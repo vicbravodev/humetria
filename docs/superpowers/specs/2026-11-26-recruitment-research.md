@@ -523,27 +523,78 @@ Basada en lo que usan las empresas de 50 a 500 personas (§2.5), en lo que exige
 1. **D1. ¿Para quién es primero: personal operativo o puestos de oficina?**
    - Operativo: volumen, WhatsApp, sin CV, preguntas eliminatorias y entrevista el mismo día.
    - Oficina: CV, varias entrevistas y scorecards.
-   - El hueco de mercado está en el operativo con WhatsApp para pymes. *Recomendación: operativo primero, sin cerrar la
-     puerta a oficina.*
+   - El hueco de mercado está en el operativo con WhatsApp para pymes.
+   - **Decidido (Victor, 2026-11-26): oficina primero**, porque ahí estarán los primeros clientes. El operativo (volumen,
+     WhatsApp) queda para después.
 2. **D2. ¿Dónde termina la entrega del contratado?**
    - (a) Solo crea al empleado.
    - (b) Además arma el expediente de ingreso con checklist de documentos y el contrato del art. 25.
    - (c) Además el alta en el IMSS.
    - (b) obliga a guardar CURP, RFC y NSS en el empleado. (c) es integrarse a IDSE: otro proyecto.
-   - *Recomendación: (a) en la primera versión y (b) como segunda fase.*
+   - **Decidido (Victor, 2026-11-26): (a) y (b) entran; (c) queda fuera.** Se crea al empleado y se arma el expediente
+     de ingreso con contrato del art. 25, así que el empleado gana CURP, RFC y NSS. El alta en el IMSS la sigue haciendo
+     la nómina del cliente.
 3. **D3. ¿Qué hace la IA?** Redactar el anuncio, revisar el lenguaje incluyente y resumir el CV caen en la excepción del
    AI Act. Puntuar o rankear candidatos es alto riesgo y choca con la LFPDPPP 26 fr. II. *Recomendación: solo tareas de
    apoyo, nunca puntuar personas.*
+   - **Decidido (Victor, 2026-11-26): (a) y (b).**
+     - La IA es una función opcional que se usa solo si se quiere: «Analizar vacante», «Áreas de oportunidad», redactar,
+       revisar lenguaje. Humi la sugiere de forma proactiva, pero no hace todo el trabajo ni es obligatoria.
+     - Además califica a los candidatos como **punto de partida**; la decisión es de RH con sus entrevistas.
+     - Obligaciones que trae (b), por R20 y R24:
+       - nunca rechaza ni avanza sola;
+       - el candidato lo sabe por el aviso de privacidad y puede oponerse (LFPDPPP 26 fr. II);
+       - se puede apagar por empresa y por vacante;
+       - queda en la bitácora;
+       - no ve datos que no vienen al caso (nombre, foto, edad, sexo).
+     - El CV y los datos del candidato van por `AiAccess` (sin datos personales y sin mandar el texto a PostHog), no por
+       la conversación de Humi.
+     - **Forma (decidido):** criterio por criterio contra los requisitos del perfil del puesto, cada uno con Cumple /
+       Parcial / No cumple / Sin dato y la cita del CV que lo respalda, más un resumen «Cumple N de M». Sin porcentaje
+       opaco.
 4. **D4. ¿La vacante necesita aprobación antes de publicarse?** En el mercado la requisición formal es premium. Si sí:
    ¿la aprueba el dueño o RH (miembros del panel), o el jefe del área (empleado, hoy sin liga con un usuario)?
    *Recomendación: en la primera versión la abre RH sin aprobación; la aprobación de la oferta va en un paso opcional.*
+   - **Decidido (Victor, 2026-11-26): ambos caminos.**
+     - El jefe que necesita la plaza la pide con una requisición que pasa por aprobación.
+     - RH puede abrir una vacante directo, sin aprobación, porque eso es lo que pasa en la práctica.
+     - En los dos casos la vacante registra cómo nació, para que el time to fill tenga su punto de partida.
+     - **El jefe no tiene cuenta en el panel: lo hace desde su portal `/me`.**
+       - No todos: RH habilita a mano, desde el panel, a las personas que pueden pedir plazas y evaluar candidatos.
+       - Para ver datos de candidatos el portal pide seguridad extra: la prueba reciente de WorkerAccess (llave o
+         passkey), y todo queda en la bitácora.
+       - Implica construir en el portal la requisición, la ficha del candidato y el scorecard, limitados a sus vacantes.
 5. **D5. ¿En qué plan entra?** El mercado limita por vacantes abiertas, no por empleados. Ejemplo: Jornada incluye 3
    vacantes abiertas; Integral, ilimitadas.
+   - **Decidido (Victor, 2026-11-26): en todos los planes, sin límite de vacantes.**
+     - Otro PR, aún no en `main` a esta fecha, quita el plan Enterprise: Integral pasa a ser el plan máximo, con lo que
+       tenía Enterprise.
+     - Reclutamiento se agrega a los planes que queden.
+   - **Dominio propio para la página de vacantes (decidido, Victor, 2026-11-26).** Ejemplo: `empleos.empresa.com`.
+     - Solo la página pública de vacantes y el formulario de postulación viven en el dominio de la empresa. El panel y
+       el portal siguen en Humetria.
+     - Entra en el alcance de este documento, pero **se hace como trabajo aparte**: su propio paso, con validación
+       dedicada y su propio PR. Toca:
+       - Cloudflare for SaaS: servicio nuevo, requiere aprobación;
+       - reconocer al tenant por dominio;
+       - CSP y Traefik/Dokploy;
+       - la pantalla para conectar y verificar el dominio.
+     - Mientras tanto, la página vive en `humetria.com/empleos/{empresa}` con la marca de la empresa.
 6. **D6. ¿Vendemos el cumplimiento de la NMX-R-025 como argumento?** Encaja con la familia de cumplimiento (NOM-035 ya
    vive ahí), pero obliga a cuidar R5, R6, R19 y R26 desde el principio.
+   - **Decidido (Victor, 2026-11-26): sí.** El módulo se ofrece como apoyo al requisito crítico de reclutamiento de la
+     NMX-R-025 e incluye el paquete de evidencia de 12 meses (R26).
+     - En la primera versión: R5, R6, R19 y R26.
+     - Sus criterios van en `docs/normas/nmx-r-025/criterios.md`, con el texto de referencia.
+     - Ningún texto promete la certificación: apoya el requisito, no lo garantiza.
 7. **D7. ¿Cuánto tiempo se guarda el CV de quien no fue contratado?** La ley no fija un plazo: lo decide cada empresa en
    su aviso de privacidad. *Recomendación: lo fija la empresa, 6 meses por omisión, y la bolsa de talento solo con
    consentimiento aparte.*
+   - **Decidido (Victor, 2026-11-26): 6 meses por omisión, modificable por la empresa.**
+     - Al vencer, el candidato se bloquea y luego se borra solo.
+     - Los contratados pasan al expediente y no se borran.
+     - *Mi propuesta, por confirmar:* la bolsa de talento solo con consentimiento aparte, con su propio plazo
+       (2 años por omisión, modificable) y aviso para renovar antes de vencer.
 
 ## 8. Pendientes de verificar
 
