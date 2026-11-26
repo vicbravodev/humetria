@@ -30,6 +30,7 @@ const MODULE_PAGES = [
     'pulse' => 'tenant.pulse.index',
     'climate' => 'tenant.climate.index',
     'compensation' => 'tenant.compensation.index',
+    'expenses' => 'tenant.expenses.index',
     'sso' => 'tenant.sso.show',
 ];
 
@@ -164,7 +165,7 @@ it('shares the modules the company has so the menu hides the rest', function ():
 
     $legacy = Tenant::factory()->create();
     $this->actingAs(ownerOf($legacy))->get(route('tenant.dashboard', $legacy))
-        ->assertInertia(fn (Assert $page) => $page->where('tenant.modules', ['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation']));
+        ->assertInertia(fn (Assert $page) => $page->where('tenant.modules', ['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'expenses']));
 });
 
 it('costs a company with no module rows no query for its modules, and one with rows a single one', function (): void {

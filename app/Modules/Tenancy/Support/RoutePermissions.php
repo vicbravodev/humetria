@@ -198,6 +198,9 @@ final class RoutePermissions
         'tenant.compensation.scenarios.benefits' => 'view-compensation',
         'tenant.compensation.scenarios.report' => 'view-compensation',
         'tenant.compensation.*' => 'manage-compensation',
+
+        // Gastos has no permissions of its own yet: the owner and RH open it until they exist.
+        'tenant.expenses.*' => 'manage-organization',
     ];
 
     /**

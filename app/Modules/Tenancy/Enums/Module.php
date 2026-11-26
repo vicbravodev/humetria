@@ -19,6 +19,7 @@ enum Module: string
     case Pulse = 'pulse';
     case Climate = 'climate';
     case Compensation = 'compensation';
+    case Expenses = 'expenses';
     case Sso = 'sso';
 
     /** The name the menu gives the tool: the console says the same thing the company sees. */
@@ -35,6 +36,7 @@ enum Module: string
             self::Pulse => 'Pulso',
             self::Climate => 'Clima',
             self::Compensation => 'Compensación',
+            self::Expenses => 'Gastos',
             self::Sso => 'Inicio de sesión único',
         };
     }

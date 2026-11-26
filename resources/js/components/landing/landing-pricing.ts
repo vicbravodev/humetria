@@ -66,6 +66,7 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
             'pulse',
             'climate',
             'compensation',
+            'expenses',
             'sso',
         ],
     },
@@ -84,6 +85,7 @@ export const PRICING_ROWS: readonly PricingRow[] = [
     { label: 'Buzón de quejas', keys: ['complaints'] },
     { label: 'Clima y pulso', keys: ['climate', 'pulse'] },
     { label: 'Compensación', keys: ['compensation'] },
+    { label: 'Gastos', keys: ['expenses'] },
     { label: 'Inicio de sesión único (SSO)', keys: ['sso'] },
 ];
 

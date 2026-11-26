@@ -16,6 +16,7 @@ function humiExemptCompanyModules(): array
 {
     return [
         Module::Sso->value => 'Es un ajuste de cómo se entra a la cuenta, no algo de la empresa que informar.',
+        Module::Expenses->value => 'Temporal: Gastos aún no guarda nada que informar; su lector llega en este mismo PR y quita esta línea.',
     ];
 }
 
@@ -25,6 +26,7 @@ function humiExemptCodeModules(): array
     return [
         'Assistant' => 'Es Humi.',
         'Blog' => 'Es contenido público del sitio, sin datos de ninguna empresa: no hay nada de la empresa que Humi informe.',
+        'Expenses' => 'Temporal: Gastos aún no tiene contratos; Humi lo lee por ellos en este mismo PR y quita esta línea.',
         'Demos' => 'Solicitudes de demo y la empresa demo: son del superadmin, no de la empresa.',
         'Messaging' => 'Es transporte (WhatsApp y eventos de correo): lo que Humi informa de las invitaciones sale de Campaigns y Engagement, y la entrega por persona no se expone nunca, solo agregados con mínimo.',
         'Notifications' => 'Solo manda avisos push sin contenido a la persona trabajadora: no guarda nada de la empresa que Humi informe, y Humi nunca ve suscripciones.',

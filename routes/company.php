@@ -90,6 +90,7 @@ Route::middleware(['auth', 'verified', ResolveTenant::class, RequireSsoWhenEnfor
     require __DIR__.'/leave.php';
     require __DIR__.'/engagement.php';
     require __DIR__.'/compensation.php';
+    require __DIR__.'/expenses.php';
     require __DIR__.'/complaints.php';
     require __DIR__.'/results.php';
     require __DIR__.'/interventions.php';
