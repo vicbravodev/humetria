@@ -115,12 +115,21 @@ Assistant    (cambia)  lectores, herramientas de conteo, sugerencias, criterios
   - cifrados en reposo con cast `encrypted` **[mía]**;
   - validados con su formato;
   - sin unicidad global; únicos por tenant cuando existen.
+  - El cifrado de Laravel da un texto distinto cada vez, así que la unicidad va en una columna hash aparte
+    (HMAC con la llave de la app), con índice único por tenant.
   - Los captura Ingreso, no Reclutamiento: al candidato no se le piden.
   - Se agregan a `PersonalDataRedactor` (ya los cubre por patrón) y a `RedactSensitiveData`, con su test.
+- **Sexo del contratado.** Hoy la columna admite nulo (se relajó para sindicatos), y el muestreo de NOM-035 lo usa.
+  - `Hires` crea al empleado sin sexo.
+  - Ingreso lo llena al capturar la CURP, que trae el sexo en la posición 11, y la persona lo confirma.
+  - Nunca se le pregunta al candidato **[mía]**.
 - **Candidato interno**:
-  - `Hires` no crea un empleado si el candidato ya es empleado (`Roster::idsByEmail`).
-  - En ese caso Reclutamiento registra un **movimiento interno**: cambio de puesto, nivel o centro, por un contrato
-    público `Organization\Contracts\Moves` que envuelve la acción existente que dispara `EmployeeMoved`.
+  - `Hires` no crea un empleado si el candidato ya es empleado.
+  - En ese caso Reclutamiento registra un **movimiento interno** por un contrato público nuevo
+    `Organization\Contracts\Moves`, que hace falta construir. Hoy `UpdateEmployee` sobrescribe el registro completo y
+    solo dispara `EmployeeMoved` si cambia el centro.
+  - La acción nueva cambia puesto, nivel o centro y dispara `EmployeeMoved` (o un evento nuevo de cambio de puesto),
+    también cuando el centro no cambia **[mía]**.
   - Es la trampa que documenta Personio: el candidato interno que duplica su perfil.
 - **`Compensation\Contracts\GradeSalaries`**: `current(category, level): ?GradeSalaryData`.
   - Si la empresa no tiene el módulo Compensación, el rango de la vacante se captura a mano.
@@ -204,12 +213,13 @@ Jefe pide requisición → aprobaciones → vacante (bloquea nivel, plazas, rang
 
 ### 6.3 Aprobaciones
 
-- **Requisición.** La cadena **[mía]**:
-  1. jefe directo del solicitante, por `ReportingLines`;
-  2. RH, cualquier miembro con el permiso `approve-requisitions`.
+- **Requisición.** Un solo paso **[mía]**:
+  - quien la pide ya es el jefe del área;
+  - la aprueba o rechaza RH: cualquier miembro del panel con `approve-requisitions`, acotado por área.
 
-  Copia el patrón `Approver` de Leave: el primer jefe activo hacia arriba y, si no hay, RH. Si un aprobador no responde
-  en N días, se escala a RH **[builder]**, como en Leave.
+  Así se lee a Victor («el jefe la pide; RH la puede crear sin aprobación»), y no hace falta abrir el portal a jefes que
+  no tienen la bandera. `requisition_approvals` guarda un paso, pero admite más si un cliente pide cadena. Un
+  recordatorio a RH si pasan N días **[builder]**.
 - **Oferta.** Pide aprobación solo si el salario sale del rango de la vacante o si la empresa lo exige siempre (ajuste en
   `recruitment_settings`). La aprueba un miembro con `approve-offers`.
 - Cada decisión queda en `RecordAudit`.
@@ -225,7 +235,7 @@ Jefe pide requisición → aprobaciones → vacante (bloquea nivel, plazas, rang
   - las vacantes donde es hiring manager o entrevistador;
   - de cada candidato de esas vacantes: ficha, CV, resumen de la IA, kit de entrevista;
   - dar su scorecard;
-  - aprobar las requisiciones que le toquen en la cadena.
+  - (aprobar no le toca: lo hace RH, §6.3).
 - **Seguridad.** Todo lo que muestra datos de un candidato va detrás de `RequireRecentProof` (llave o passkey reciente).
   Ver un CV o una ficha queda en `RecordAudit`.
 - **Límite.** No mueve etapas, no rechaza y no hace ofertas: eso es de RH en el panel **[mía]**. Su voz es la scorecard y
@@ -332,6 +342,9 @@ Cost per hire queda para después: exige capturar costos.
 
 ### 6.9 Privacidad y retención
 
+- **Contratados.** Su CV se copia como documento del expediente de Ingreso. Su postulación (scorecards, evaluación de la
+  IA, oferta) queda en Reclutamiento ligada al empleado y no corre la retención de candidatos: se conserva mientras dure
+  la relación laboral, para quality of hire, y luego aplica la retención de la empresa **[mía]**.
 - **Retención.** Al cerrar el proceso de un candidato no contratado:
   1. corre el plazo de la empresa (6 meses por omisión);
   2. el candidato pasa a **bloqueado**, sin aparecer en listas ni búsquedas;
@@ -356,7 +369,7 @@ Cost per hire queda para después: exige capturar costos.
 - R6: la declaración fija.
 - R4: el rango salarial.
 - R19: los kits y scorecards.
-- **Paquete de evidencia** (R26): un ZIP o PDF por periodo de 12 meses con anuncios publicados, la declaración, el
+- **Paquete de evidencia** (R26): un ZIP por periodo de 12 meses con anuncios publicados, la declaración, el
   catálogo de puestos (`JobGrades` y `GradeSalaries` si hay), los kits de entrevista y el procedimiento.
 - Criterios en `docs/normas/nmx-r-025/criterios.md`, con el texto de referencia; entran solos al buscador de Humi.
 - Ningún texto promete la certificación.
@@ -380,6 +393,9 @@ Sale por `Notifications/` del módulo, con el acento de la empresa, `tries=3` y 
 **Cuándo arranca.** Con `EmployeeCreated`, venga de una contratación, de un alta manual o de una importación. Las
 importaciones masivas pueden no abrir expediente; se decide con un ajuste **[builder]**.
 
+- `EmployeeCreated` solo se dispara cuando el empleado tiene centro. Una contratación siempre lo tiene: el de la vacante.
+- Al alta sin centro (sindicato) no se le abre expediente solo; RH lo abre a mano **[mía]**.
+
 | Tabla | Qué guarda |
 |---|---|
 | `onboarding_files` | Uno por empleado: estado (`collecting`/`review`/`complete`), fechas |
@@ -395,7 +411,9 @@ importaciones masivas pueden no abrir expediente; se decide con un ajuste **[bui
 3. RH revisa y acepta o rechaza cada documento, con motivo.
 4. El contrato se llena solo con la oferta aceptada (vía un contrato público de Recruitment que da los datos de la oferta
    de un empleado) más lo que capturó la persona.
-5. RH lo genera en PDF para imprimir y firmar.
+5. RH lo imprime para firmar con la impresión del navegador y el membrete existente (`print-letterhead.tsx`), sin
+   librería de PDF. El paquete de evidencia NMX sale como ZIP con `ZipArchive` (extensión de PHP, se declara
+   `ext-zip`) **[mía]**.
 
 **Firma electrónica del contrato.** Queda abierta (§12).
 
