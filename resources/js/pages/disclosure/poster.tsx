@@ -1,11 +1,11 @@
 import { Head, router, setLayoutProps } from '@inertiajs/react';
 import { Printer } from 'lucide-react';
 import { useState } from 'react';
-import DisclosureHeader from '@/components/disclosure/disclosure-header';
 import PosterSheet from '@/components/disclosure/poster-sheet';
 import RecordDialog from '@/components/disclosure/record-dialog';
 import Combobox from '@/components/humetria/combobox';
 import Notice from '@/components/humetria/notice';
+import PageHeader from '@/components/humetria/page-header';
 import PosterPage from '@/components/humetria/poster-page';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -45,10 +45,10 @@ export default function Poster({
                 tips={TIPS}
                 controls={
                     <>
-                        <DisclosureHeader
-                            eyebrow="Difusión"
+                        <PageHeader
+                            caption="Difusión"
                             title="Cartel para imprimir"
-                            lead="Uno por centro, siempre en claro para imprimir bien en blanco y negro."
+                            description="Uno por centro, siempre en claro para imprimir bien en blanco y negro."
                         />
                         <div className="grid gap-2">
                             <Label htmlFor="poster-center">El cartel de</Label>

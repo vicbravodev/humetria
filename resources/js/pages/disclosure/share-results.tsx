@@ -4,6 +4,7 @@ import ShareDelivery from '@/components/disclosure/share-delivery';
 import ShareIncludes from '@/components/disclosure/share-includes';
 import SharePreview from '@/components/disclosure/share-preview';
 import Notice from '@/components/humetria/notice';
+import PageHeader from '@/components/humetria/page-header';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { nom035Crumbs } from '@/lib/nom035/crumbs';
 import { policy as policyRoute } from '@/routes/tenant/disclosure';
@@ -30,16 +31,10 @@ export default function ShareResults(props: ShareResultsProps) {
             />
             <div className="grid w-full gap-8 px-4 py-6 min-[1240px]:grid-cols-[minmax(0,1fr)_360px] md:px-10 md:py-8">
                 <div className="flex min-w-0 flex-col gap-7">
-                    <header className="flex flex-col gap-2">
-                        <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em]">
-                            Comparte los resultados con tu equipo
-                        </h1>
-                        <p className="text-lg text-muted-foreground">
-                            Armamos un resumen corto y claro con lo que ya
-                            capturaste. A la derecha ves lo que leerá cada
-                            persona.
-                        </p>
-                    </header>
+                    <PageHeader
+                        title="Comparte los resultados con tu equipo"
+                        description="Armamos un resumen corto y claro con lo que ya capturaste. A la derecha ves lo que leerá cada persona."
+                    />
                     <Form
                         {...publish.form([tenantSlug, props.campaign.id])}
                         options={{ preserveScroll: true }}

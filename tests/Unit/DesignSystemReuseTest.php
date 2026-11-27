@@ -37,3 +37,29 @@ it('draws a card with the card utility of app.css, as pantallas does with .card'
 it('holds a form in a dialog with the FormDialog of the design system, not a copy of it', function (): void {
     expect(filesCopying('/export default function FormDialog\\b/'))->toBe([]);
 });
+
+/** @return list<string> the files of a module (its pages and its components) that write a page title of their own, an h1 in text-3xl, instead of PageHeader */
+function pageTitlesOfTheirOwn(string $module): array
+{
+    $found = [];
+
+    foreach (['pages/'.$module, 'components/'.$module] as $directory) {
+        if (! is_dir(dirname(__DIR__, 2).'/resources/js/'.$directory)) {
+            continue;
+        }
+
+        foreach (frontendSourceFiles($directory) as $file) {
+            if (preg_match('/<h1\b[^>]*\btext-3xl\b/', (string) file_get_contents((string) $file)) === 1) {
+                $found[] = $directory.'/'.$file->getFilename();
+            }
+        }
+    }
+
+    sort($found);
+
+    return $found;
+}
+
+it('titles every panel page of a module with PageHeader, not a header of its own', function (string $module): void {
+    expect(pageTitlesOfTheirOwn($module))->toBe([]);
+})->with(['disclosure']);
