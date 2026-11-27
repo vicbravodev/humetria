@@ -10,15 +10,20 @@ use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 
 /**
  * Closes the review of a request once accounting accepted every receipt of what was spent (diseño §5.4): a reimbursement is
- * approved, to be paid. The caller holds the request locked: of two that accept its last receipts, only one closes it.
+ * approved, to be paid; an advance is settled (diseño §5.1). What was proven is set against what was given: what is left
+ * over is recorded as returned; what is missing is asked for as a reimbursement tied to the advance, which goes through its
+ * managers with the threshold set against the advance and the shortfall together (so splitting it never avoids the extra
+ * level), and is approved once they are done, its receipts already accepted. The caller holds the request locked: of two
+ * that accept its last receipts, only one closes it.
  */
 final readonly class ProofClosing
 {
-    public function __construct(private ExpenseNotifier $notifier) {}
+    public function __construct(private ExpenseNotifier $notifier, private ApprovalChain $chain) {}
 
     public function closeIfDone(ExpenseRequest $request): void
     {
@@ -32,6 +37,55 @@ final readonly class ProofClosing
             $request->update(['status' => RequestStatus::Approved]);
             Log::info('expenses.reimbursement_approved', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'amount_cents' => $request->amount_cents]);
             $this->notifier->moved($request);
+
+            return;
         }
+
+        $this->settle($request);
+    }
+
+    /** What accounting accepted of what was spent: a rejected receipt never counts. */
+    public static function proven(string $requestId): int
+    {
+        return array_sum(ExpenseLine::query()->where('request_id', $requestId)->where('phase', LinePhase::Actual)->where('status', LineStatus::Accepted)->get(['amount_cents'])
+            ->map(fn (ExpenseLine $line): int => $line->amount_cents)->all());
+    }
+
+    private function settle(ExpenseRequest $advance): void
+    {
+        $proven = self::proven($advance->id);
+        $given = $advance->released_cents ?? 0;
+        $child = $proven > $given ? $this->shortfall($advance, $given, $proven - $given) : null;
+
+        $advance->update(['status' => RequestStatus::Settled, 'settled_at' => now(), 'returned_cents' => $given > $proven ? $given - $proven : null]);
+
+        Log::info('expenses.advance_settled', ['request_id' => $advance->id, 'employee_id' => $advance->employee_id, 'released_cents' => $given, 'proven_cents' => $proven, 'returned_cents' => $advance->returned_cents, 'shortfall_request_id' => $child?->id]);
+    }
+
+    /** The reimbursement of what the advance did not cover, with the first manager of the chain, or approved with nobody. */
+    private function shortfall(ExpenseRequest $advance, int $given, int $missing): ExpenseRequest
+    {
+        $today = CarbonImmutable::now(config()->string('app.display_timezone'))->startOfDay();
+        $approver = $this->chain->nextFrom($advance->employee_id, null, $today);
+
+        $child = ExpenseRequest::query()->create([
+            'tenant_id' => $advance->tenant_id,
+            'employee_id' => $advance->employee_id,
+            'kind' => RequestKind::Reimbursement,
+            'status' => $approver === null ? RequestStatus::Approved : RequestStatus::AwaitingManager,
+            'reason' => $advance->reason,
+            'project_id' => $advance->project_id,
+            'starts_on' => $advance->starts_on->toDateString(),
+            'ends_on' => $advance->ends_on->toDateString(),
+            'amount_cents' => $missing,
+            'required_levels' => $this->chain->for($advance->employee_id, $given + $missing)->levels,
+            'current_level' => 1,
+            'approver_employee_id' => $approver,
+            'step_started_on' => $today->toDateString(),
+            'parent_request_id' => $advance->id,
+        ]);
+        $this->notifier->moved($child);
+
+        return $child;
     }
 }

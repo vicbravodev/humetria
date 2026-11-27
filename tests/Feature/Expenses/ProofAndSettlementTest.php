@@ -10,15 +10,18 @@ use App\Modules\Expenses\Actions\SubmitProof;
 use App\Modules\Expenses\Data\LineDraft;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
 use App\Modules\Expenses\Jobs\ExpenseReceiptRejected;
 use App\Modules\Expenses\Jobs\ExpenseToAccounting;
+use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -248,7 +251,7 @@ it('takes out no estimate of an advance', function (): void {
 /** The advance of $5,000 of Ana, released on Thursday 5 November, for a trip from Monday 9 to Wednesday 11. */
 function released(int $cents = 5_000_00): ExpenseRequest
 {
-    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'amount_cents' => $cents]);
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'amount_cents' => $cents, 'released_cents' => $cents]);
     ExpenseLine::factory()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'category_id' => test()->hotel->id, 'amount_cents' => $cents]);
 
     return $advance;
@@ -366,4 +369,108 @@ it('sends no proof with a line still without its receipt', function (): void {
     ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id]);
 
     expect(lineRefusal(fn () => submitProof($advance)))->toBe('receipt_missing');
+});
+
+// Settling an advance (diseño §5.1): once accounting accepted every receipt of its proof, what was proven is set against
+// what was given. What is left over is recorded as returned; what is missing is asked for as a reimbursement tied to the
+// advance, which goes through the managers with the threshold set against the advance and the shortfall together.
+
+/** The advance of Ana proven with these receipts and sent to accounting, the money given being $5,000. */
+function proven(int ...$cents): ExpenseRequest
+{
+    $advance = released();
+
+    foreach ($cents as $amount) {
+        addProof($advance, test()->hotel, $amount);
+    }
+
+    return submitProof($advance);
+}
+
+function acceptAll(ExpenseRequest $request, ?Decider $by = null): void
+{
+    foreach (ExpenseLine::query()->where('request_id', $request->id)->where('phase', LinePhase::Actual)->where('status', LineStatus::Pending)->get() as $line) {
+        reviewLine($line, true, $by);
+    }
+}
+
+it('settles an advance of $5,000 proven with $4,200: the $800 left over are recorded as returned', function (): void {
+    $advance = proven(3_000_00, 1_200_00);
+    reviewLine(ExpenseLine::query()->where('request_id', $advance->id)->where('amount_cents', 3_000_00)->sole(), true);
+    expect($advance->refresh()->status)->toBe(RequestStatus::InReview);
+
+    acceptAll($advance);
+
+    expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 800_00])
+        ->and($advance->settled_at?->toIso8601String())->toBe(now()->toIso8601String())
+        ->and(ExpenseRequest::query()->where('parent_request_id', $advance->id)->exists())->toBeFalse();
+});
+
+it('settles an advance proven to the cent with nothing to return', function (): void {
+    $advance = proven(5_000_00);
+
+    acceptAll($advance);
+
+    expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => null]);
+});
+
+it('asks for the $600 missing as a reimbursement tied to the advance, with the threshold on $5,600, and settles the advance', function (): void {
+    ExpenseSetting::factory()->create(['tenant_id' => $this->tenant->id, 'approval_levels' => 1, 'threshold_cents' => 5_500_00]);
+    $boss = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
+    $this->ana->forceFill(['manager_id' => $boss->id])->save();
+    $advance = proven(4_000_00, 1_600_00);
+
+    acceptAll($advance);
+
+    $child = ExpenseRequest::query()->where('parent_request_id', $advance->id)->sole();
+    expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => null])
+        ->and($child->only(['kind', 'status', 'employee_id', 'amount_cents', 'required_levels', 'current_level', 'approver_employee_id', 'reason', 'project_id']))->toBe([
+            'kind' => RequestKind::Reimbursement, 'status' => RequestStatus::AwaitingManager, 'employee_id' => $this->ana->id, 'amount_cents' => 600_00,
+            // $600 alone is under the threshold; the advance and the shortfall together are not.
+            'required_levels' => 2, 'current_level' => 1, 'approver_employee_id' => $boss->id, 'reason' => $advance->reason, 'project_id' => null,
+        ])
+        ->and($child->only(['starts_on', 'ends_on']))->toEqual($advance->only(['starts_on', 'ends_on']));
+    Queue::assertPushed(ExpenseToApprove::class, fn (ExpenseToApprove $job): bool => $job->requestId === $child->id);
+});
+
+it('approves the reimbursement of a shortfall once its managers are done: its receipts were already accepted', function (): void {
+    $boss = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
+    $this->ana->forceFill(['manager_id' => $boss->id])->save();
+    $advance = proven(5_600_00);
+    acceptAll($advance);
+    $child = ExpenseRequest::query()->where('parent_request_id', $advance->id)->sole();
+
+    resolve(App\Modules\Expenses\Actions\DecideAsManager::class)->handle($child->id, true, Decider::manager($boss->id));
+
+    expect($child->refresh()->status)->toBe(RequestStatus::Approved);
+    Queue::assertPushed(ExpenseDecided::class, fn (ExpenseDecided $job): bool => $job->requestId === $child->id && $job->status === RequestStatus::Approved);
+});
+
+it('approves the reimbursement of a shortfall at once when nobody of the chain can take it', function (): void {
+    $advance = proven(5_600_00);
+
+    acceptAll($advance);
+
+    expect(ExpenseRequest::query()->where('parent_request_id', $advance->id)->sole()->status)->toBe(RequestStatus::Approved);
+});
+
+it('settles an advance once when two accountants accept its last receipt at once', function (): void {
+    $advance = proven(5_600_00);
+    $last = ExpenseLine::query()->where('request_id', $advance->id)->where('phase', LinePhase::Actual)->sole();
+    reviewLine($last, true);
+
+    // The second waits for the first, and finds the advance settled.
+    expect(fn () => reviewLine($last, true, Decider::accountant(memberOf($this->tenant, TenantRole::Accounting)->id)))->toThrow(AlreadyDecided::class);
+    expect(ExpenseRequest::query()->where('parent_request_id', $advance->id)->count())->toBe(1);
+});
+
+it('settles an advance when the person takes out its last rejected receipt', function (): void {
+    $advance = proven(4_200_00, 300_00);
+    reviewLine(ExpenseLine::query()->where('request_id', $advance->id)->where('amount_cents', 300_00)->sole(), false);
+    reviewLine(ExpenseLine::query()->where('request_id', $advance->id)->where('amount_cents', 4_200_00)->sole(), true);
+
+    removeLine(ExpenseLine::query()->where('request_id', $advance->id)->where('amount_cents', 300_00)->sole());
+
+    // A rejected receipt never counts as proven: taken out, the $800 left over are returned.
+    expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 800_00]);
 });
