@@ -39,8 +39,8 @@ final readonly class ChangePosition
             $effectiveOn = $data->effectiveOn->toDateString();
             $changed = array_keys($changes);
             sort($changed);
-            $this->audit->handle('organization.position_changed', $employee, ['employee_id' => $employee->id, 'effective_on' => $effectiveOn, 'changes' => $changes]);
-            DB::afterCommit(fn () => Log::info('organization.position_changed', ['employee_id' => $employee->id, 'changed' => $changed, 'effective_on' => $effectiveOn]));
+            $this->audit->handle('employee.position_changed', $employee, ['employee_id' => $employee->id, 'effective_on' => $effectiveOn, 'changes' => $changes]);
+            DB::afterCommit(fn () => Log::info('employee.position_changed', ['employee_id' => $employee->id, 'changed' => $changed, 'effective_on' => $effectiveOn]));
         });
     }
 }

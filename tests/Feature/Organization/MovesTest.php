@@ -110,7 +110,7 @@ it('refuses a work center that is not one of the company', function (): void {
     expect($this->ana->refresh()->work_center_id)->toBe($this->plant->id);
 });
 
-it('writes organization.position_changed and an audit entry', function (): void {
+it('writes employee.position_changed and an audit entry', function (): void {
     Log::spy();
 
     $this->moves->move(moveTo($this->ana->id, ['jobTitle' => 'Supervisora', 'workCenterId' => $this->office->id]));
@@ -123,13 +123,13 @@ it('writes organization.position_changed and an audit entry', function (): void 
             'job_title' => ['before' => 'Operadora', 'after' => 'Supervisora'],
         ],
     ];
-    $entry = AuditEntry::query()->where('event', 'organization.position_changed')->sole();
+    $entry = AuditEntry::query()->where('event', 'employee.position_changed')->sole();
 
     expect($entry->subject_id)->toBe($this->ana->id)
         ->and($entry->tenant_id)->toBe($this->tenant->id)
         ->and($entry->metadata)->toEqual($metadata)
         ->and(auditContent($entry))->not->toContain('Ana')->not->toContain('ana@acme.mx');
-    Log::shouldHaveReceived('info')->with('organization.position_changed', ['employee_id' => $this->ana->id, 'changed' => ['job_title', 'work_center_id'], 'effective_on' => '2026-12-01'])->once();
+    Log::shouldHaveReceived('info')->with('employee.position_changed', ['employee_id' => $this->ana->id, 'changed' => ['job_title', 'work_center_id'], 'effective_on' => '2026-12-01'])->once();
 });
 
 it('another company\'s employee is not found', function (string $id): void {

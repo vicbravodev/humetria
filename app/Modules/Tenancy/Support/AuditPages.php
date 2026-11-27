@@ -53,7 +53,6 @@ final class AuditPages
         'leave' => 'Vacaciones',
         'compensation' => 'Compensación',
         'employee' => 'Personas',
-        'organization' => 'Organización',
         'assistant' => 'Humi',
         'sso' => 'Inicio de sesión único',
         'tenancy' => 'Canales de comunicación',
