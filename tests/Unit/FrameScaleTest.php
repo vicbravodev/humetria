@@ -54,3 +54,17 @@ it('draws the icon of the two-factor dialog with IconTile, not the starter kit g
         ->toContain('<IconTile')
         ->not->toContain('GridScanIcon');
 });
+
+// Quién firma la página (design-system.md, «Logo y white label»): CompanyMark, never Logo directly. AppErrorFallback keeps
+// Logo: it wraps the Inertia app from outside, with no props and no company to sign with.
+it('signs the error page with CompanyMark, the company when there is one', function (): void {
+    expect(frameSource('pages/error.tsx'))
+        ->toContain('<CompanyMark')
+        ->not->toContain("from '@/components/humetria/logo'");
+});
+
+it('speaks to the person in the panel as tú when the company is paused', function (): void {
+    expect(frameSource('components/tenant-blocked-dialog.tsx'))
+        ->not->toContain('Su acceso')
+        ->toContain('Tu acceso se pausó.');
+});
