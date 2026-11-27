@@ -27,6 +27,8 @@ while IFS= read -r path || [ -n "$path" ]; do
         docs/operations/*) code=true ;;
         # The share image: tests/Feature/PageMetaTest.php reads its source.
         docs/design-system/og/*) code=true ;;
+        # The type steps: tests/Unit/DesignTokensOnlyTest.php checks app.css against them.
+        docs/design-system/tokens.json) code=true ;;
         docs/*) ;;
         # Anything else inside a directory is code, a README next to the code included.
         */*) code=true ;;
