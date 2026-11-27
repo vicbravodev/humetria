@@ -96,3 +96,24 @@ it('keeps each transition within the durations of the design system', function (
     'preview section colour in 200 ms' => ['humetria/preview-section.tsx', 'duration-200'],
     'arc meter in 700 ms' => ['humetria/arc-meter.tsx', 'duration-700'],
 ]);
+
+// Lucide draws at 2 px unless told otherwise; the design system draws every icon at 1.75 px (design-system.md,
+// «Iconografía»; componentes/Icon.md). The theme sets it once for every Lucide icon, so no icon sets its own.
+it('draws every Lucide icon at the 1.75 px stroke of the design system', function (): void {
+    $css = (string) file_get_contents(__DIR__.'/../../resources/css/app.css');
+
+    expect($css)->toMatch('/svg\.lucide\s*\{\s*stroke-width:\s*1\.75;\s*\}/');
+});
+
+it('lets each icon take the stroke of the theme', function (string $path): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/'.$path))->not->toContain('strokeWidth');
+})->with([
+    'components/disclosure/poster-sheet.tsx',
+    'components/disclosure/policy-write-review.tsx',
+    'components/disclosure/matrix-cell.tsx',
+    'components/complaints/poster-sheet.tsx',
+    'components/complaints-public/receipt-card.tsx',
+    'components/engagement/review-step.tsx',
+    'components/campaigns/review-step.tsx',
+    'components/ui/checkbox.tsx',
+]);

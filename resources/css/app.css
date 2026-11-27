@@ -269,6 +269,11 @@ li[data-sonner-toast] {
         line-height: 24px;
     }
 
+    /* Every Lucide icon draws at 1.75 px (Icon.md), over its own default of 2 and any strokeWidth it was given. */
+    svg.lucide {
+        stroke-width: 1.75;
+    }
+
     /* The installed app behaves like one: no pull-down bounce that reloads or scrolls the page behind, no grey flash on a tap, and
        the interface is not selected by a long press (what people type, and read-only text fields, stay selectable). */
     @media (display-mode: standalone) {

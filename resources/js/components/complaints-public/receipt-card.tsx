@@ -65,7 +65,7 @@ export default function ReceiptCard({
                         aria-hidden
                         className="inline-flex size-[52px] items-center justify-center rounded-full bg-accent text-primary"
                     >
-                        <Check className="size-6" strokeWidth={2.5} />
+                        <Check className="size-6" />
                     </span>
                     <h1 className="text-2xl leading-[30px] font-semibold">
                         Recibimos su queja

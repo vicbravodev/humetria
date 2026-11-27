@@ -57,7 +57,7 @@ export default function PosterSheet({
                             aria-hidden
                             className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
                         >
-                            <Check className="size-3.5" strokeWidth={3} />
+                            <Check className="size-3.5" />
                         </span>
                         {kind}
                     </li>

@@ -17,7 +17,7 @@ export default function MatrixCell({
     if (state === 'done') {
         return (
             <span className="inline-flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <Check aria-hidden className="size-3.5" strokeWidth={3} />
+                <Check aria-hidden className="size-3.5" />
                 <span className="sr-only">Listo</span>
             </span>
         );
