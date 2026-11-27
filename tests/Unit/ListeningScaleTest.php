@@ -25,6 +25,8 @@ it('writes the listening screens with the scale of the design system', function 
     'recommend option radius of 10 by hand' => ['components/engagement/survey/recommend-question.tsx', 'rounded-[10px]'],
     'survey buttons radius of 10 by hand' => ['components/engagement/survey/survey-navigation.tsx', 'rounded-[10px]'],
     'confidential banner radius of 10 by hand' => ['components/complaints/confidential-banner.tsx', 'rounded-[10px]'],
+    // «Detener» is a Button variant, not foreground painted by hand.
+    'Humi stop button painted by hand' => ['components/assistant/humi-composer.tsx', 'bg-foreground'],
 ]);
 
 it('titles the climate survey screens in title-portal', function (string $path): void {
@@ -49,4 +51,8 @@ it('writes no type step of the climate survey in rem or px by hand', function ()
     }
 
     expect($offenders)->toBe([]);
+});
+
+it('gives the full Humi page its breadcrumb', function (): void {
+    expect(listeningSource('pages/assistant/index.tsx'))->toContain("breadcrumbs: [{ title: 'Humi' }]");
 });

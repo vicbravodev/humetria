@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, setLayoutProps } from '@inertiajs/react';
 import HumiPage from '@/components/assistant/humi-page';
 import type { ConversationRow, Paginated } from '@/types';
 
@@ -9,6 +9,8 @@ export default function AssistantIndex({
     conversations: Paginated<ConversationRow>;
     filters: { q: string };
 }) {
+    setLayoutProps({ breadcrumbs: [{ title: 'Humi' }] });
+
     return (
         <>
             <Head title="Humi" />
