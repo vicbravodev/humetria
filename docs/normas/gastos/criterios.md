@@ -62,10 +62,11 @@ fijar quién aprueba los gastos de una persona: reemplaza solo el primer nivel.
 
 ### C-03. Plan B: ningún paso se queda sin quien lo resuelva · Humetría
 
-**Qué hacemos.** Cada día hábil una rutina revisa los pasos abiertos. Si a quien le toca dejó la cadena, está inactivo,
-está de vacaciones (solo si la empresa usa Vacaciones) o no contestó en los días hábiles que fija la empresa (3 por
-omisión), la solicitud pasa al siguiente jefe hacia arriba; sin nadie arriba, pasa directo a contabilidad. Días hábiles
-son de lunes a viernes, sin los días de descanso obligatorio de la LFT.
+**Qué hacemos.** Cada día, de madrugada (hora de la Ciudad de México), una rutina revisa los pasos abiertos. Si a quien le
+toca dejó la cadena, está inactivo, está ausente ese día por una solicitud aprobada de Vacaciones (vacaciones o un permiso;
+solo si la empresa usa Vacaciones) o no contestó en los días hábiles que fija la empresa (3 por omisión), la solicitud pasa
+al siguiente jefe hacia arriba; sin nadie arriba, pasa directo a contabilidad. Los plazos se cuentan en días hábiles: de
+lunes a viernes, sin los días de descanso obligatorio de la LFT.
 
 **Por qué.** Un jefe ausente no puede detener a la gente: si se pidió, es porque ya se gastó o se necesita.
 
@@ -131,10 +132,12 @@ acepta. Toda partida es mayor que cero.
 ### C-10. El estado ante el SAT informa, nunca bloquea · Humetría
 
 **Qué hacemos.** Después de aceptar el XML, en segundo plano, se consulta el servicio público del SAT con el UUID, el RFC
-emisor, el RFC receptor y el total [SAT-Verifica], y se guarda lo que contesta: **vigente**, **cancelado** o **no
-encontrado**; si no contesta, «sin respuesta» y se vuelve a intentar sola. Mientras no se ha consultado, la factura dice
-«no consultado». Es una marca que ven quien aprueba y contabilidad, y el tablero cuenta las facturas canceladas o no
-encontradas; **nunca impide** comprobar ni aprobar.
+emisor, el RFC receptor y el total [SAT-Verifica]. Quien aprueba y contabilidad ven en la partida una marca: «Consultando
+al SAT» mientras espera respuesta, «Vigente en el SAT», «Cancelada en el SAT», «No está en el SAT» o «El SAT no respondió».
+Si el SAT no contesta, se vuelve a intentar sola durante dos días y después se queda en «El SAT no respondió». Si el XML
+guardado falta o está dañado, queda en «El SAT no respondió» sin reintentar, porque volver a preguntar no lo arreglaría.
+Mientras la consulta al SAT está apagada (o una factura nunca se consultó), la partida no muestra ninguna marca. El tablero
+cuenta las facturas canceladas o no encontradas. La marca **nunca impide** comprobar ni aprobar.
 
 **Por qué.** El SAT puede estar caído o tardar en registrar una factura recién emitida: bloquear por eso detendría a la gente
 por algo que no controla. Una factura cancelada sí es una señal que contabilidad debe ver.
@@ -165,8 +168,8 @@ debe devolver. Los jefes deciden sobre la solicitud completa y no vuelven a revi
 ### C-13. Plazo para comprobar un anticipo, con recordatorio · Humetría
 
 **Qué hacemos.** La persona tiene los días hábiles que fija la empresa (10 por omisión) después de la última fecha del
-gasto para comprobar su anticipo. Tres días hábiles antes de que venza, se le recuerda por correo, una sola vez. Las fechas
-del gasto se cuentan en la hora de la Ciudad de México y no pueden ser futuras.
+gasto para comprobar su anticipo. Tres días hábiles antes de que venza, se le recuerda por correo, una sola vez. La fecha
+de cada comprobante se toma en la hora de la Ciudad de México y no puede ser futura.
 
 **Por qué.** Un anticipo sin comprobar es dinero de la empresa en el aire, y con el tiempo cuesta más reunir los recibos.
 
