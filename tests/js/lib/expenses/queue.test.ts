@@ -11,7 +11,7 @@ describe("the panel's requests of Gastos", () => {
         expect(EXPENSE_QUEUE_TABS.map(({ label }) => label)).toEqual([
             'Por liberar',
             'Por revisar',
-            'Por pagar',
+            'Por pagar o devolver',
             'Vencidos',
             'Todas',
         ]);

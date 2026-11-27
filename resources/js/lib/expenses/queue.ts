@@ -4,7 +4,7 @@ import type { ExpenseQueueTab } from '@/types';
 export const EXPENSE_QUEUE_TABS: { tab: ExpenseQueueTab; label: string }[] = [
     { tab: 'release', label: 'Por liberar' },
     { tab: 'review', label: 'Por revisar' },
-    { tab: 'pay', label: 'Por pagar' },
+    { tab: 'pay', label: 'Por pagar o devolver' },
     { tab: 'overdue', label: 'Vencidos' },
     { tab: 'all', label: 'Todas' },
 ];

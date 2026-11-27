@@ -42,7 +42,7 @@ export default function PortalRequestSummary({
                 )}
                 {request.returned !== null && (
                     <div className="grid gap-0.5">
-                        <dt className="text-muted-foreground">Por devolver</dt>
+                        <dt className="text-muted-foreground">Debe devolver</dt>
                         <dd className="font-semibold tabular-nums">
                             {pesosText(request.returned)}
                         </dd>

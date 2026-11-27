@@ -82,7 +82,7 @@ export type PortalExpenseDetail = PortalExpenseRequest & {
     reason: string;
     project: string | null;
     approver: string | null;
-    /** What the person returns of a settled or cancelled advance; null with nothing to return. */
+    /** What the person is to return of an advance waiting for it, or cancelled after its money was given. */
     returned: string | null;
 };
 
@@ -178,7 +178,9 @@ export type ExpenseRequestDetail = {
     levels: number;
     /** What accounting accepted of what was spent on a given advance; null before it was given. */
     proven: string | null;
-    /** What the person returns of a settled or cancelled advance; null with nothing to return. */
+    /** What the person is to return of an advance waiting for it, or cancelled after its money was given. */
+    owed: string | null;
+    /** What the person returned of a settled advance. */
     returned: string | null;
     /** The reimbursement of what a settled advance did not cover. */
     shortfall: { id: string; amount: string } | null;

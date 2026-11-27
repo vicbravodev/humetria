@@ -258,3 +258,14 @@ it('cancels no approved request', function (): void {
 
     expect($request->refresh()->status)->toBe(RequestStatus::Approved);
 });
+
+it('tells the person how much of their advance they owe while it waits for the return', function (): void {
+    $advance = anaAdvance();
+    $advance->forceFill(['status' => RequestStatus::Approved])->save();
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => 3_400_00, 'status' => LineStatus::Accepted]);
+
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $advance->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.statusLabel', 'Por devolver')->where('request.returned', '800.00')->where('canCancel', false));
+    $this->get(route('portal.expenses.show', $this->slug))
+        ->assertInertia(fn (Assert $page) => $page->where('requests.data.0.statusLabel', 'Por devolver'));
+});

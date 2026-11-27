@@ -127,7 +127,7 @@ it('opens a request with who had it, what each one decided, its lines and what t
                 'id' => $request->id, 'name' => 'Ana Solís', 'kind' => 'advance', 'kindLabel' => 'Anticipo', 'status' => 'awaiting_accounting', 'statusLabel' => 'Con contabilidad',
                 'reason' => 'Visita a la planta de Monterrey', 'project' => 'Cliente Norte', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'askedOn' => '2026-11-02',
                 'amount' => '4200.00', 'released' => null, 'proofDueOn' => null, 'approver' => null, 'level' => 1, 'levels' => 1,
-                'proven' => null, 'returned' => null, 'shortfall' => null, 'parentId' => null,
+                'proven' => null, 'owed' => null, 'returned' => null, 'shortfall' => null, 'parentId' => null,
             ])
             ->where('approvals', [['id' => $approval->id, 'step' => 'Nivel 1', 'who' => 'Beto Ruiz', 'decision' => 'approved', 'decisionLabel' => 'Aprobó', 'decidedOn' => '2026-11-03', 'reason' => null]])
             ->where('lines.0.id', $line->id)
@@ -365,3 +365,63 @@ it('offers paying only a reimbursement, and confirming the return only of an adv
 
     expect($advance->refresh()->status)->toBe(RequestStatus::Approved);
 });
+
+// An advance whose proof left money over waits for its return: accounting confirms it from the panel.
+
+/** Ana's advance of $5,000 proven with $4,200, waiting for the $800 left over. */
+function owingAdvance(): ExpenseRequest
+{
+    $advance = panelRequest(test()->ana, RequestStatus::Released, ['amount_cents' => 5_000_00]);
+    $advance->forceFill(['released_cents' => 5_000_00, 'status' => RequestStatus::Approved])->save();
+    ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'category_id' => test()->hotel->id, 'amount_cents' => 4_200_00, 'status' => App\Modules\Expenses\Enums\LineStatus::Accepted]);
+
+    return $advance;
+}
+
+it('lets only accounting or the owner confirm a return', function (): void {
+    expect(RoutePermissions::for('tenant.expenses.requests.returned'))->toBe('approve-expenses-accounting');
+});
+
+it('shows an advance waiting for what is left over, and lets accounting confirm its return', function (): void {
+    $advance = owingAdvance();
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('request.statusLabel', 'Por devolver')->where('request.owed', '800.00')->where('request.returned', null)
+            ->where('canConfirmReturn', true)->where('canPay', false));
+    $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'tab' => 'pay']))
+        ->assertInertia(fn (Assert $page) => $page->where('counts.pay', 1)->where('requests.data.0.statusLabel', 'Por devolver'));
+
+    $this->post(route('tenant.expenses.requests.returned', [$this->tenant, $advance]))
+        ->assertRedirect(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Devolución confirmada.']);
+
+    expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 800_00]);
+    $this->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.owed', null)->where('request.returned', '800.00')->where('canConfirmReturn', false));
+});
+
+it('keeps whoever only views from confirming a return, and an accountant from their own, before reading what they sent', function (): void {
+    $advance = owingAdvance();
+    $this->actingAs(memberOf($this->tenant, TenantRole::Viewer))->post(route('tenant.expenses.requests.returned', [$this->tenant, $advance]))->assertForbidden();
+
+    $this->carla->forceFill(['email' => 'ana@acme.test'])->save();
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))->assertInertia(fn (Assert $page) => $page->where('canConfirmReturn', false));
+    $this->post(route('tenant.expenses.requests.returned', [$this->tenant, $advance]))->assertForbidden();
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::Approved);
+});
+
+it('opens an advance given or settled in a fixed number of queries', function (RequestStatus $status, int $queries): void {
+    $advance = panelRequest($this->ana, $status);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'status' => App\Modules\Expenses\Enums\LineStatus::Accepted]);
+    $this->actingAs($this->carla);
+    $this->expectsDatabaseQueryCount($queries);
+
+    $this->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))->assertOk();
+})->with([
+    // The same as any request, without a project to name, and what was proven.
+    'released' => [RequestStatus::Released, EXPENSES_REQUEST_QUERIES],
+    // And the reimbursement of what was missing.
+    'settled' => [RequestStatus::Settled, EXPENSES_REQUEST_QUERIES + 1],
+]);

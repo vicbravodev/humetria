@@ -21,9 +21,11 @@ Route::get('admin/{tenant:slug}/expenses/requests', [RequestsController::class, 
 Route::get('admin/{tenant:slug}/expenses/requests/{expenseRequest}', [RequestsController::class, 'show'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.show');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/release', [RequestsController::class, 'release'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.release');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/reject', [RequestsController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.reject');
-// Accounting reviews what was spent receipt by receipt, and records that an approved reimbursement was paid.
+// Accounting reviews what was spent receipt by receipt, confirms the return of what was left over of an advance, and
+// records that an approved reimbursement was paid.
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/lines/{line}/accept', [RequestsController::class, 'accept'])->where('tenant', $notReserved)->whereUuid(['expenseRequest', 'line'])->name('tenant.expenses.lines.accept');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/lines/{line}/reject', [RequestsController::class, 'rejectLine'])->where('tenant', $notReserved)->whereUuid(['expenseRequest', 'line'])->name('tenant.expenses.lines.reject');
+Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/returned', [RequestsController::class, 'confirmReturn'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.returned');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/paid', [RequestsController::class, 'paid'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.paid');
 
 // What whoever manages Gastos sets: the rules, the centers where it is on and who approves for a person.

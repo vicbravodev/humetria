@@ -166,3 +166,25 @@ it('marks an approved reimbursement paid', function (): void {
 
     expect($panel['request']->refresh()->status)->toBe(RequestStatus::Settled);
 });
+
+it('confirms the return of what was left over of an advance', function (bool $dark, bool $mobile): void {
+    $panel = expenseRequestsPanel();
+    $advance = $panel['request'];
+    $advance->forceFill(['status' => RequestStatus::Approved, 'released_cents' => 5_000_00, 'released_at' => now(), 'proof_due_on' => '2026-11-25'])->save();
+    ExpenseLine::query()->where('request_id', $advance->id)->update(['status' => 'accepted']);
+
+    visitPage('expenses/request', "{$panel['url']}/{$advance->id}", $dark, $mobile)
+        ->assertSee('Por devolver')
+        ->assertSee('$800.00')
+        ->assertDontSee('Marcar como pagado')
+        ->click('Confirmar devolución')
+        ->assertSee('¿Ana Solís devolvió $800.00?')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Devolución confirmada.')
+        ->assertSee('Liquidada')
+        ->assertSee('Devuelto')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect($advance->refresh()->returned_cents)->toBe(800_00);
+})->with($looks);

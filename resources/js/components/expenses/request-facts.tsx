@@ -36,6 +36,10 @@ export default function RequestFacts({
         ],
         [
             'Por devolver',
+            request.owed === null ? null : pesosText(request.owed),
+        ],
+        [
+            'Devuelto',
             request.returned === null ? null : pesosText(request.returned),
         ],
     ];

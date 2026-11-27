@@ -3,6 +3,7 @@ import LineReview from '@/components/expenses/line-review';
 import PortalRequestLines from '@/components/expenses/portal-request-lines';
 import RequestActions from '@/components/expenses/request-actions';
 import RequestApprovals from '@/components/expenses/request-approvals';
+import RequestConfirmReturn from '@/components/expenses/request-confirm-return';
 import RequestFacts from '@/components/expenses/request-facts';
 import RequestPay from '@/components/expenses/request-pay';
 import RequestSettlement from '@/components/expenses/request-settlement';
@@ -23,7 +24,7 @@ import type {
 /**
  * One request of Gastos in the panel: what it says, each step it went through, its lines (above the policy, what the SAT
  * said of each invoice) and, for accounting or the owner: releasing or rejecting an advance that waits, reviewing what was
- * spent receipt by receipt, and marking a reimbursement paid.
+ * spent receipt by receipt, confirming the return of what was left over of an advance, and marking a reimbursement paid.
  */
 export default function ExpenseRequestPage({
     request,
@@ -31,6 +32,7 @@ export default function ExpenseRequestPage({
     lines,
     canDecide,
     canReview,
+    canConfirmReturn,
     canPay,
     ownRequest,
 }: {
@@ -39,6 +41,7 @@ export default function ExpenseRequestPage({
     lines: PortalExpenseLine[];
     canDecide: boolean;
     canReview: boolean;
+    canConfirmReturn: boolean;
     canPay: boolean;
     /** Whether whoever looks asked for it: they never decide it. */
     ownRequest: boolean;
@@ -70,6 +73,9 @@ export default function ExpenseRequestPage({
                 >
                     {canDecide && <RequestActions request={request} />}
                     {canPay && <RequestPay request={request} />}
+                    {canConfirmReturn && (
+                        <RequestConfirmReturn request={request} />
+                    )}
                 </PageHeader>
                 {ownRequest && (
                     <Notice>

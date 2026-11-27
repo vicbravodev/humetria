@@ -297,3 +297,18 @@ it('lets the person cancel a request with a rejected receipt', function (): void
 
     expect($request->refresh()->status)->toBe(RequestStatus::Cancelled);
 });
+
+it('tells the person how much of their advance they owe', function (bool $dark, bool $mobile): void {
+    $portal = expensesPortal('Hospedaje');
+    $advance = releasedAdvance($portal);
+    $advance->forceFill(['status' => RequestStatus::Approved])->save();
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $advance->tenant_id, 'request_id' => $advance->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 3_400_00, 'status' => 'accepted', 'photo_path' => 'receipts/hotel.jpg']);
+
+    visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", $dark, $mobile, $portal['enter'])
+        ->assertSee('Por devolver')
+        ->assertSee('Debe devolver')
+        ->assertSee('$800.00')
+        ->assertDontSee('Cancelar solicitud')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);

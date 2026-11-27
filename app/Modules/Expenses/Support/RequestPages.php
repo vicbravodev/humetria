@@ -51,7 +51,7 @@ final readonly class RequestPages
                 'kindLabel' => $request->kind->label(),
                 'amount' => Pesos::fromCents($request->amount_cents),
                 'status' => $request->status->value,
-                'statusLabel' => $request->status->label(),
+                'statusLabel' => $request->status->labelFor($request->kind),
                 'startsOn' => $request->starts_on->toDateString(),
                 'endsOn' => $request->ends_on->toDateString(),
                 'askedOn' => $request->created_at->setTimezone(config()->string('app.display_timezone'))->toDateString(),
@@ -63,10 +63,11 @@ final readonly class RequestPages
     /**
      * One request of the company, with each step it went through, its lines, and whether whoever looks may decide it now:
      * someone of accounting or the owner, while it waits to be released, its receipts while they are in review, or its
-     * payment once approved; never who asked for it. An advance given says what was proven of it, and once settled what is
-     * returned or the reimbursement of what was missing.
+     * payment (a reimbursement) or the return of what was left over (an advance) once approved; never who asked for it. An
+     * advance given says what was proven of it, what is owed, and once settled what was returned or the reimbursement of
+     * what was missing.
      *
-     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, returned: string|null, shortfall: array{id: string, amount: string}|null, parentId: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<array{id: string, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>, canDecide: bool, canReview: bool, canPay: bool, ownRequest: bool}
+     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, shortfall: array{id: string, amount: string}|null, parentId: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<array{id: string, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, ownRequest: bool}
      */
     public function show(string $requestId, int $userId, bool $approves): array
     {
@@ -88,7 +89,7 @@ final readonly class RequestPages
                 'kind' => $request->kind->value,
                 'kindLabel' => $request->kind->label(),
                 'status' => $request->status->value,
-                'statusLabel' => $request->status->label(),
+                'statusLabel' => $request->status->labelFor($request->kind),
                 'reason' => $request->reason,
                 'project' => is_string($project) ? $project : null,
                 'startsOn' => $request->starts_on->toDateString(),
@@ -101,7 +102,8 @@ final readonly class RequestPages
                 'level' => $request->current_level,
                 'levels' => $request->required_levels,
                 'proven' => $request->released_cents === null ? null : Pesos::fromCents(ProofClosing::proven($request->id)),
-                'returned' => $request->returned_cents === null ? null : Pesos::fromCents($request->returned_cents),
+                'owed' => self::owed($request),
+                'returned' => $request->status !== RequestStatus::Settled || $request->returned_cents === null ? null : Pesos::fromCents($request->returned_cents),
                 'shortfall' => $shortfall === null ? null : ['id' => $shortfall->id, 'amount' => Pesos::fromCents($shortfall->amount_cents)],
                 'parentId' => $request->parent_request_id,
             ],
@@ -118,9 +120,26 @@ final readonly class RequestPages
             'lines' => PortalPages::linesOf([$request->id])[$request->id] ?? [],
             'canDecide' => $approves && $waits && ! $own,
             'canReview' => $approves && $request->status === RequestStatus::InReview && ! $own,
+            'canConfirmReturn' => $approves && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Advance && ! $own,
             'canPay' => $approves && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Reimbursement && ! $own,
             'ownRequest' => $own,
         ];
+    }
+
+    /**
+     * What the person is to return of an advance: what was left over while it waits for its return, or what was not proven
+     * of one cancelled after its money was given.
+     */
+    public static function owed(ExpenseRequest $request): ?string
+    {
+        $cents = match (true) {
+            $request->kind !== RequestKind::Advance => null,
+            $request->status === RequestStatus::Approved => ProofClosing::owed($request),
+            $request->status === RequestStatus::Cancelled => $request->returned_cents,
+            default => null,
+        };
+
+        return $cents === null ? null : Pesos::fromCents($cents);
     }
 
     /**

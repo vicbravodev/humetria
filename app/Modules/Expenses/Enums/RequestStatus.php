@@ -34,6 +34,12 @@ enum RequestStatus: string
         };
     }
 
+    /** As the person and the panel read it: an approved advance waits for what was left over to be returned. */
+    public function labelFor(RequestKind $kind): string
+    {
+        return $this === self::Approved && $kind === RequestKind::Advance ? 'Por devolver' : $this->label();
+    }
+
     /**
      * Where a request goes once its managers are done (diseño §5.1): an advance to have its money released, a
      * reimbursement straight to the review of its receipts, never released.
