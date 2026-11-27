@@ -128,18 +128,6 @@ it('marks a chosen option with a piece of the design system, not a card of its o
             // The surveys have their own pieces: SurveyQuestion (NOM-035) and the 0 to 10 scale of clima, filled in primary.
             'survey-question.tsx',
             'recommend-question.tsx',
-            // PENDING: migrated in this branch.
-            'account-kind-choice.tsx',
-            'correction-type-field.tsx',
-            'employee-gender-field.tsx',
-            'member-role-choice.tsx',
-            'option-cards.tsx',
-            'population-field.tsx',
-            'referral-choices.tsx',
-            'replacement-gender-field.tsx',
-            'report-mark-field.tsx',
-            'role-presets.tsx',
-            'tenant-type-choice.tsx',
         ],
     )))->toBe([]);
 });

@@ -1,3 +1,4 @@
+import OptionCard from '@/components/humetria/option-card';
 import { markName } from '@/lib/attendance/next-step';
 import type { ReportMark } from '@/types';
 
@@ -17,20 +18,19 @@ export default function ReportMarkField({
                 ¿Qué marca corriges?
             </legend>
             {marks.map((mark) => (
-                <label key={mark.id} className="relative block">
-                    <input
-                        type="radio"
-                        name="mark"
-                        value={mark.id}
-                        checked={value === mark.id}
-                        onChange={() => onChange(mark.id)}
-                        className="peer absolute inset-0 m-0 cursor-pointer opacity-0"
-                    />
-                    <span className="flex min-h-12 items-center justify-center gap-1.5 rounded-lg border border-input bg-background px-2 text-center transition-colors duration-150 ease-out peer-checked:border-2 peer-checked:border-primary peer-checked:bg-accent peer-checked:font-medium peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
-                        {markName(mark.type)}
-                        <span className="tabular-nums">{mark.time}</span>
-                    </span>
-                </label>
+                <OptionCard
+                    key={mark.id}
+                    name="mark"
+                    value={mark.id}
+                    checked={value === mark.id}
+                    onChange={() => onChange(mark.id)}
+                    hideInput
+                    compact
+                    className="min-h-12 justify-center gap-1.5 bg-background text-center"
+                >
+                    {markName(mark.type)}
+                    <span className="tabular-nums">{mark.time}</span>
+                </OptionCard>
             ))}
         </fieldset>
     );
