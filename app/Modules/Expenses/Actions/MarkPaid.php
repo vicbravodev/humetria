@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Expenses\Actions;
+
+use App\Actions\RecordAudit;
+use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Exceptions\AlreadyDecided;
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\AccountingStep;
+use App\Modules\Expenses\Support\Decider;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Accounting, or the owner in its place, records that an approved reimbursement was paid (diseño §5.1): the platform moves
+ * no money. It is settled, and the audit trail keeps who did it.
+ */
+final readonly class MarkPaid
+{
+    public function __construct(private AccountingStep $step, private RecordAudit $audit) {}
+
+    /**
+     * @throws ModelNotFoundException<ExpenseRequest>
+     * @throws AuthorizationException when whoever decides asked for it
+     * @throws AlreadyDecided when it is not an approved reimbursement, or it was marked paid first
+     */
+    public function handle(string $requestId, Decider $by): ExpenseRequest
+    {
+        $request = DB::transaction(function () use ($requestId, $by): ExpenseRequest {
+            // Only a reimbursement is ever approved: an advance is settled when its proof is.
+            $request = $this->step->hold($requestId, $by, RequestStatus::Approved);
+            $request->update(['status' => RequestStatus::Settled, 'settled_at' => now()]);
+            $this->audit->handle($by->isOwner ? 'expenses.decided_by_owner' : 'expenses.marked_paid', $request, [
+                'employee_id' => $request->employee_id,
+                'kind' => $request->kind->value,
+                'amount_cents' => $request->amount_cents,
+                ...($by->isOwner ? ['paid' => true] : []),
+            ]);
+
+            return $request;
+        });
+
+        Log::info('expenses.marked_paid', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'amount_cents' => $request->amount_cents, 'by_user_id' => $by->userId, 'by_owner' => $by->isOwner]);
+
+        return $request;
+    }
+}

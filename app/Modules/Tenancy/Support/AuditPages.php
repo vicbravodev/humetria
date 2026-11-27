@@ -314,6 +314,7 @@ final class AuditPages
         'released' => 'Liberado',
         'line_id' => 'Gasto',
         'accepted' => 'Aceptado',
+        'paid' => 'Pagado',
         'working_days' => 'Días hábiles',
         'authorized_by_employee_id' => 'Autorizó (persona)',
         'authorized_by_user_id' => 'Autorizó (usuario)',

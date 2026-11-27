@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Models\AuditEntry;
 use App\Modules\Expenses\Actions\AddProofLine;
+use App\Modules\Expenses\Actions\AttachReceipt;
+use App\Modules\Expenses\Actions\MarkPaid;
 use App\Modules\Expenses\Actions\RemoveLine;
 use App\Modules\Expenses\Actions\ReviewLine;
 use App\Modules\Expenses\Actions\SubmitProof;
@@ -34,7 +36,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-mutates(ReviewLine::class, RemoveLine::class, AddProofLine::class, SubmitProof::class);
+mutates(ReviewLine::class, RemoveLine::class, AddProofLine::class, SubmitProof::class, MarkPaid::class);
 
 // Accounting reviews what was spent receipt by receipt (diseño §5.4, decided by Victor): a rejected one goes back to the
 // person, who replaces it or takes it out, and the request stays alive. Once every receipt is accepted, a reimbursement is
@@ -473,4 +475,59 @@ it('settles an advance when the person takes out its last rejected receipt', fun
 
     // A rejected receipt never counts as proven: taken out, the $800 left over are returned.
     expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 800_00]);
+});
+
+// Paying a reimbursement (diseño §5.1): the platform moves no money; accounting records that it was paid.
+
+function markPaid(ExpenseRequest $request, ?Decider $by = null): ExpenseRequest
+{
+    return resolve(MarkPaid::class)->handle($request->id, $by ?? Decider::accountant(test()->carla->id));
+}
+
+it('rejects the hotel, takes its new receipt, approves the reimbursement and marks it paid', function (): void {
+    $request = inReview();
+    reviewLine(lineOf($request, $this->taxi), true);
+    $hotel = reviewLine(lineOf($request, $this->hotel), false, reason: 'La foto no se lee.');
+
+    resolve(AttachReceipt::class)->replace($hotel->id, $this->ana->id, null, null, proofPhoto());
+    expect($hotel->fresh()?->status)->toBe(LineStatus::Pending);
+    reviewLine(lineOf($request, $this->hotel), true);
+    expect($request->refresh()->status)->toBe(RequestStatus::Approved);
+
+    markPaid($request);
+
+    expect($request->refresh()->status)->toBe(RequestStatus::Settled)
+        ->and($request->settled_at?->toIso8601String())->toBe(now()->toIso8601String());
+    expect(AuditEntry::query()->where('event', 'expenses.marked_paid')->sole()->metadata)->toEqual(['employee_id' => $this->ana->id, 'kind' => 'reimbursement', 'amount_cents' => 3_350_00]);
+});
+
+it('keeps the owner marking it paid in place of accounting in the audit trail', function (): void {
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+    markPaid($request, Decider::owner($this->owner->id));
+
+    $entry = AuditEntry::query()->sole();
+    expect($entry->event)->toBe('expenses.decided_by_owner')
+        ->and($entry->metadata)->toEqual(['employee_id' => $this->ana->id, 'kind' => 'reimbursement', 'amount_cents' => 4_200_00, 'paid' => true]);
+});
+
+it('marks paid only an approved reimbursement, once', function (Closure $request): void {
+    $request = $request();
+
+    expect(fn () => markPaid($request))->toThrow(AlreadyDecided::class);
+    expect(AuditEntry::query()->count())->toBe(0);
+})->with([
+    'still in review' => [fn () => inReview()],
+    'already paid' => [fn () => ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Settled)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id])],
+    'an advance' => [fn () => ExpenseRequest::factory()->status(RequestStatus::Settled)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id])],
+]);
+
+it('never lets an accountant mark paid what they asked for themself, nor anyone of another company', function (): void {
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $this->carla->forceFill(['email' => 'ana@acme.test'])->save();
+
+    expect(fn () => markPaid($request))->toThrow(AuthorizationException::class);
+
+    workIn(Tenant::factory()->create());
+    expect(fn () => markPaid($request, Decider::owner($this->owner->id)))->toThrow(ModelNotFoundException::class);
 });
