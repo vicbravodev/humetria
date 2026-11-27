@@ -22,7 +22,23 @@
 - Al candidato nunca se le pide edad, sexo, estado civil, foto, salud ni embarazo. A la persona contratada, nunca un certificado de no embarazo ni una prueba de VIH.
 - La IA nunca cambia una etapa ni una disposición.
 - Correos: en la carpeta `Notifications/` de cada módulo, con la marca de la empresa (`notifications::email` + `CompanySummary`). Su job lleva `tries = 3` y `backoff = [60, 300]`.
-- Toda página Inertia nueva tiene su `visitPage()` (claro/oscuro × 375 px) y está en el design system: se parte de la pantalla existente más parecida.
+- **Design system (regla de `CLAUDE.md` desde #173).**
+  - Ninguna pantalla nueva se construye sin su diseño aprobado por Victor (Tarea D). El código replica el diseño con las piezas que nombra, y el PR lo enlaza.
+  - Fuentes: `PRODUCT.md`, `DESIGN.md` y `docs/design-system/design-system.md`, en especial «Piezas para armar una pantalla» y «Composición y espacio», con `componentes/*.md`.
+  - Piezas obligatorias por caso:
+    - `PageHeader` en cada página;
+    - `CountTabs` en las listas con vistas, y `SearchField`, `ListToolbar` y `Pagination` en toda lista;
+    - `Table` con cabecera `muted`, o `StackedTable` si en el celular cada fila se vuelve tarjeta;
+    - `RowMenu` y `BulkBar` para acciones;
+    - `FormSheet` para altas y ediciones, y `ConfirmDialog` o `FormDialog` para acciones cortas;
+    - `SettingRow` en ajustes, `ChoiceField`, `OptionRows` o `PillChoice` para elegir, y `Combobox` con `serverSource` para listas que crecen;
+    - `FileDropZone` para el CV y los documentos;
+    - `EmptyState` con siguiente paso, `StatusMessage` (410, enlace vencido, sin acceso) y `Notice` o `PlanLimitNotice` («Tu plan no tiene lugares»);
+    - `StageBar` o `ProgressBar` para el avance del expediente;
+    - `PrintButton` y `PrintLetterhead` para el contrato.
+  - La pantalla de la persona trabajadora usa el marco del portal (`/me`); la página pública de vacantes, el de las páginas públicas sin sesión.
+  - Una pieza que usen dos módulos (por ejemplo, la revisión de documentos de Ingreso y la de archivos de Reclutamiento) vive en `components/humetria/`, y entonces se actualizan `DESIGN.md` y `docs/design-system/` y se corre `/design-sync` en el mismo PR.
+  - Toda página Inertia nueva tiene su `visitPage()` (claro y oscuro, escritorio y 375 px).
 - Humi al corriente en el mismo PR. `docs/normas` nuevas van en `config/humi.php` `regulations`.
 - Fechas en UTC (`timestampTz`); se muestran en `config('app.display_timezone')`.
 
@@ -250,6 +266,41 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
 - [ ] **Step 4: Run.** Expected: PASS.
 - [ ] **Step 5: Commit** `Reclutamiento: permisos, áreas y rol plantilla`.
 
+### Task D: Diseño de las pantallas, aprobado por Victor
+
+**Orden de ejecución:** las Tareas 0–6, 10 y 11 no tienen pantallas y van primero. Esta tarea va después de ellas y antes de la 7. Ninguna tarea con pantallas empieza sin su diseño aprobado.
+
+**Files:** el diseño vive en Claude Design, con el design system «Humetría» (`/design-sync` antes de empezar, para que esté al día con el código). Su enlace va en `docs/superpowers/specs/2026-11-26-recruitment-design.md` §13 «Diseño de pantallas».
+
+- [ ] **Step 1:** Por cada pantalla, nombrar la pantalla existente más parecida y las piezas de la tabla «Piezas para armar una pantalla» que usará:
+  - **Panel:**
+    - Vacantes (parte de `leave/requests`);
+    - Vacante con pipeline (nueva: columnas por etapa sin arrastrar; a 375 px, pestañas por etapa);
+    - Edición de vacante (secciones en `FormSheet` o página);
+    - Candidato (parte de la ficha del empleado);
+    - Requisiciones;
+    - Ofertas;
+    - Métricas (parte del panel de inicio y sus gráficas);
+    - Ajustes (`SettingRow`);
+    - Privacidad;
+    - Ingresos;
+    - Expediente;
+    - Contrato para imprimir (parte de `seating/dossier`).
+  - **Portal:**
+    - Contratación del jefe;
+    - Candidato y scorecard en el portal;
+    - Vacantes internas;
+    - Mi ingreso, con documentos, identidad y acuse del contrato.
+  - **Públicas:**
+    - Empleos;
+    - Vacante con formulario;
+    - Estado del candidato con su oferta;
+    - Enlace vencido.
+- [ ] **Step 2:** Diseñar en Claude Design cada pantalla en claro y oscuro, escritorio y 375 px, con estados: vacío, con datos, error y bloqueo (sin prueba reciente, módulo apagado, vacante cerrada, plan sin lugares).
+- [ ] **Step 3:** Pasarle `/impeccable critique` a cada diseño y corregir.
+- [ ] **Step 4:** Entregar los enlaces a Victor y **esperar su aprobación**. Sus cambios se aplican al diseño, no al código.
+- [ ] **Step 5:** Anotar el enlace del diseño aprobado en §13 del diseño y en cada tarea con pantallas. Commit `Reclutamiento e Ingreso: diseño de pantallas aprobado`.
+
 ### Task 7: Ajustes y catálogos con valores de arranque
 
 **Files:**
@@ -385,7 +436,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `rejects over 10 MB`;
   - `counts against the storage quota and releases on delete`;
   - `stream forces download`.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: archivos privados de candidatos con cuota`.
 
 ### Task 11: Texto del CV y limpieza antes de la IA
@@ -409,7 +460,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `removes birth dates and ages but keeps employment years` («2018 – 2022» se queda);
   - `removes the personal-attribute lines`;
   - `the cleaned text has no email, phone, CURP or RFC`.
-- [ ] **Step 2–4.** DOCX: `ZipArchive` lee `word/document.xml`; `strip_tags` después de convertir `</w:p>` en saltos de línea.
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS). DOCX: `ZipArchive` lee `word/document.xml`; `strip_tags` después de convertir `</w:p>` en saltos de línea.
 - [ ] **Step 5: Commit** `Reclutamiento: texto del CV y limpieza de datos personales antes de la IA`.
 
 ### Task 12: Página pública de vacantes, JSON-LD e Indexing API
@@ -450,7 +501,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `without credentials nothing is sent`;
   - `a Google error is logged as recruitment.job_index_failed and retried, never shown to HR`.
   - Browser: las dos páginas en los cuatro aspectos, sin errores de CSP, con axe.
-- [ ] **Step 2–4.** La marca sale de `CompanySummary` (logo y `brandColor`); el header y el pie vienen de la página pública de denuncias.
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS). La marca sale de `CompanySummary` (logo y `brandColor`); el header y el pie vienen de la página pública de denuncias.
 - [ ] **Step 5: Commit** `Reclutamiento: página pública de vacantes para Google for Jobs`.
 
 ### Task 13: Postulación pública
@@ -494,7 +545,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `throttle per address`;
   - `no CV, answers or name in logs` (`Log::spy`).
   - Browser: postulación completa a 375 px con un PDF de fixture.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: postulación pública protegida y con consentimientos`.
 
 ### Task 14: Enlace personal del candidato
@@ -525,7 +576,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `data request starts the legal clock`;
   - `opposing AI blocks assessments for that candidate`;
   - `request a new link by email is throttled and does not reveal whether the email exists`.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: enlace personal del candidato para seguir, retirarse y pedir sus datos`.
 
 ### Task 15: Pipeline de la vacante
@@ -556,7 +607,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `props carry no CV text and no answers` (solo nombre, fuente, etapa y banderas);
   - `audit on reject`.
   - Browser: el tablero en los cuatro aspectos; a 375 px las columnas pasan a pestañas.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: pipeline con movimientos, rechazo en lote con motivo y avisos`.
 
 ### Task 16: Ficha del candidato
@@ -576,7 +627,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `marking internal needs an active employee of this company`;
   - `B cannot see A's candidate (404)`;
   - `session recording never records recruitment/candidate, vacancy, offers, privacy, public, portal nor onboarding` (Vitest, `it.each`).
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: ficha del candidato con bitácora y sin grabación`.
 
 ### Task 17: Kits de entrevista, entrevistas y scorecards
@@ -609,7 +660,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `cannot edit after submit`;
   - `an interviewer not on the interview gets 404`;
   - `rescheduling sends an updated ics with the same UID and SEQUENCE+1`.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: entrevista estructurada con kit, invitación de calendario y scorecards independientes`.
 
 ### Task 18: El jefe en su portal: sección «Contratación»
@@ -643,7 +694,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `cannot move stages` (no hay ruta: `RouteSecurityTest` + 404);
   - `a deactivated employee loses access`;
   - `requesting a requisition notifies HR members with approve-requisitions`.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: jefes que contratan desde su portal, con prueba reciente`.
 
 ### Task 19: Vacantes internas en el portal
@@ -662,7 +713,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `applying twice is idempotent`;
   - `an employee without email can still apply`;
   - `HR sees the application flagged internal`.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: vacantes internas en el portal de la persona`.
 
 ### Task 20: Ofertas versionadas y su aceptación
@@ -696,7 +747,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `every transition is audited`;
   - `B cannot touch A's offers (404)`.
   - Browser: el candidato acepta desde el celular.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: ofertas versionadas con aprobación y aceptación del candidato`.
 
 ### Task 21: Contratar
@@ -726,7 +777,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `email_taken shows «Esta persona ya es empleada; regístrala como movimiento interno»` (Review Focus);
   - `without an accepted offer it is refused`;
   - `hired data is exempt from candidate retention`.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: contratar crea al empleado o lo mueve, sin recapturar`.
 
 ### Task 22: IA de apoyo
@@ -759,7 +810,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `disabled per company and per vacancy`;
   - `an audit entry per assessment`;
   - `the screen shows «Punto de partida. La decisión es de quien entrevista»`.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: IA de apoyo con evidencia por criterio y sin decidir`.
 
 ### Task 23: Métricas
@@ -777,7 +828,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   Cada métrica lleva su definición en la pantalla (investigación §3.6).
 
 - [ ] **Step 1: Write the failing tests:** cada métrica con un escenario de números conocidos; `metrics are identical before and after the candidates are deleted by retention` (salen de `stage_transitions`, que conserva vacante, tipos, fuente y fecha); los filtros; `fixed query count` (`expectsDatabaseQueryCount`); `an area-scoped recruiter only counts their areas`; `empty period shows the empty state, not zeros as facts`.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: métricas con definición estándar`.
 
 ### Task 24: Privacidad: retención, ARCO y exportación
@@ -807,7 +858,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `metrics survive deletion`;
   - `ARCO due in 5 days shows in Humi standing`;
   - `export contains everything and is audited`.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: retención con bloqueo y borrado, ARCO y exportación`.
 
 ### Task 25: NMX-R-025 y criterios para Humi
@@ -837,7 +888,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `no candidate data inside`;
   - `audited`;
   - `Humi search finds the NMX criterion on non-discriminatory ads`, como los tests de búsqueda de normas existentes.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: paquete de evidencia NMX-R-025 y criterios para Humi`.
 
 ### Task 26: Módulo Ingreso: expediente y Humi
@@ -889,7 +940,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `B cannot see A's file (404)`;
   - `list paginated with progress and missing counts in fixed queries`;
   - reader y standing como en la Tarea 5.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Ingreso: expediente que se abre solo al contratar, con revisión de documentos`.
 
 ### Task 27: «Mi ingreso» en el portal
@@ -912,7 +963,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `beneficiaries must sum 100`;
   - `another employee's file is 404`;
   - `no values in logs`.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Ingreso: la persona entrega sus documentos y datos desde su portal`.
 
 ### Task 28: Contrato del art. 25 y acuse con passkey
@@ -933,7 +984,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `acknowledgement needs a valid passkey signature for this contract`;
   - `a changed contract needs a new acknowledgement`;
   - `print page renders with the letterhead` (browser, claro, con `print` media emulado).
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Ingreso: contrato del art. 25 para imprimir y acuse con passkey`.
 
 ### Task 29: Humi sugiere
@@ -954,7 +1005,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   Nunca nombres.
 
 - [ ] **Step 1: Write the failing tests:** cada hecho con datos; `no candidate or employee names in the facts or the tool output`; `hidden when the module is off or the member lacks view-recruitment`.
-- [ ] **Step 2–4.**
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Humi: sugerencias de reclutamiento e ingreso`.
 
 ### Task 30: Empresa demo
@@ -969,7 +1020,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
 ### Task 31: Cierre
 
 - [ ] **Step 1:** `php artisan test --compact tests/Unit/BrowserCoverageTest.php tests/Feature/RouteSecurityTest.php tests/Feature/Assistant/ModuleCoverageTest.php tests/Unit/ArchitectureTest.php`. Expected: PASS.
-- [ ] **Step 2:** Revisión visual en el navegador de cada pantalla nueva, en claro, oscuro, 375, 768, 1024, 1350 y 2000 px. Se corrige lo que se vea como formulario sin diseñar.
+- [ ] **Step 2:** `/impeccable critique` y `/impeccable polish` sobre todo lo cambiado. Luego, revisión en el navegador de cada pantalla nueva, junto a su diseño aprobado (Tarea D), en claro y oscuro a 375, 768, 1024, 1350 y 2000 px, sin huecos muertos ni columnas de relleno. Si se tocaron `components/humetria`, `components/ui`, los tokens o `docs/design-system/`: actualizar `DESIGN.md` y correr `/design-sync`.
 - [ ] **Step 3:** `npm run build && composer test:browser` (solo los archivos nuevos) y `npm run check` / `types:check`.
 - [ ] **Step 4:** Suite local completa (`composer ci:check`) en verde antes de pedir el push.
 - [ ] **Step 5:** Actualizar los README de `Recruitment` y `Onboarding` y `CLAUDE.md` «Módulos» con las dos líneas nuevas. Commit `Documentación de Reclutamiento e Ingreso`.
