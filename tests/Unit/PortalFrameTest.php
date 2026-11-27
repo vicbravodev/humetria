@@ -28,6 +28,9 @@ it('renders the page of the portal in WorkerFrame once, in every state', functio
     'telework/portal-document',
     'engagement/portal-climate',
     'engagement/portal-feedback',
+    'leave/portal-team',
+    'leave/portal-statement',
+    'organization/portal-team',
 ]);
 
 it('keeps no frame of its own for the portal', function (string $frame): void {
@@ -35,4 +38,6 @@ it('keeps no frame of its own for the portal', function (string $frame): void {
 })->with([
     'telework/portal/portal-shell.tsx',
     'engagement/portal/portal-shell.tsx',
+    'leave/portal-shell.tsx',
+    'organization/portal-shell.tsx',
 ]);

@@ -56,7 +56,7 @@ const STANDALONE_NAMES = new Set([
 ]);
 
 const STANDALONE_PREFIXES = [
-    // The person's portal has its own frame (PortalShell): no account, no panel.
+    // The person's portal has its own frame (WorkerFrame): no account, no panel.
     'telework/portal',
     // The vacations pages of the person's portal (theirs, their team's, a statement): their own link, no account.
     'leave/portal',

@@ -44,14 +44,11 @@ const PAGES_WITH_THEIR_OWN_WIDTH = [
     'results/report.tsx' => 'printed report, aligned to the left',
     // The NOM-035 survey: SurveyShell, one column a person reads on a phone.
     'campaigns/survey.tsx' => 'survey on a phone',
-    // The person's portal (PortalShell), opened with their own link: one column for a phone.
+    // The person's portal (WorkerFrame, PersonFrame), opened with their own link: one column for a phone.
     'disclosure/portal-policy.tsx' => 'portal',
     'disclosure-public/centers.tsx' => 'public page of the workers',
     'disclosure-public/center.tsx' => 'public page of the workers',
     'leave/portal.tsx' => 'portal',
-    'leave/portal-team.tsx' => 'portal',
-    'leave/portal-statement.tsx' => 'portal: a sheet of the statement',
-    'organization/portal-team.tsx' => 'portal',
     'seating/portal.tsx' => 'portal',
     'seating/portal-answers.tsx' => 'portal',
     'seating/portal-report.tsx' => 'portal',

@@ -627,7 +627,7 @@ it('reaches the team from the start of the person\'s pages, and comes back', fun
         ->assertScript(pathBecomes($start.'/team'), true)
         ->assertPathIs($start.'/team')
         ->assertSee('Su jefe directo')
-        ->click('Volver a mi portal')
+        ->click('Atrás')
         ->assertScript(pathBecomes($start), true)
         ->assertPathIs($start)
         ->assertNoJavaScriptErrors();

@@ -33,7 +33,7 @@ export default function WorkerFrame({
         >
             <div
                 className={cn(
-                    'flex w-full max-w-md min-w-0 flex-col gap-5',
+                    'flex w-full max-w-md min-w-0 flex-col gap-5 print:max-w-none',
                     centered && 'items-center text-center',
                 )}
             >
