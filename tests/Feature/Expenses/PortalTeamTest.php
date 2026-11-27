@@ -13,9 +13,11 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\ExpensesWorkerSection;
 use App\Modules\Expenses\Support\PortalTeamPages;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -168,4 +170,11 @@ it('tells «Mis gastos» how many of the team wait for the person', function ():
     expenseTeamRequest($this->ana);
 
     $this->get(route('portal.expenses.show', $this->slug))->assertInertia(fn (Assert $page) => $page->where('teamPending', 1));
+});
+
+it('offers nothing of Gastos in the start once the company no longer has it, though something still waits', function (): void {
+    expenseTeamRequest($this->ana);
+    resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config()->string('app.display_timezone')));
+
+    expect(resolve(ExpensesWorkerSection::class)->for(new WorkerIdentity($this->tenant->id, $this->boss->id, 'Acme', 'Beto Ruiz')))->toBeNull();
 });

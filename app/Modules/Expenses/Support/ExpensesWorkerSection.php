@@ -11,7 +11,7 @@ use App\Modules\WorkerAccess\Data\WorkerSectionLink;
 
 /**
  * «Mis gastos» in the person's start when their work center has Gastos on, with how many requests of their team wait for
- * them. A manager whose own center has it off still sees their team's, while any waits.
+ * them. A manager whose own center has it off still sees their team's, while any waits; a company without Gastos, nothing.
  */
 final readonly class ExpensesWorkerSection implements WorkerSection
 {
@@ -19,7 +19,13 @@ final readonly class ExpensesWorkerSection implements WorkerSection
 
     public function for(WorkerIdentity $person): ?WorkerSectionLink
     {
-        $slug = $this->companies->current()->slug;
+        $company = $this->companies->current();
+
+        if ($company->stopped('expenses')) {
+            return null;
+        }
+
+        $slug = $company->slug;
         $waiting = PortalTeamPages::pendingFor($person->employeeId);
 
         if ($this->access->enabledFor($person->employeeId)) {
