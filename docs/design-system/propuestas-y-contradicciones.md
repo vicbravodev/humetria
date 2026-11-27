@@ -88,7 +88,7 @@ Dónde los artifacts no coinciden entre sí o con la app. En todas manda la app;
 | Pestaña actual del portal | Inicio por momento: relleno `accent`. Navegación inferior: `primary` sólido. | `primary` sólido. |
 | Barra en las páginas de herramienta del portal | Inicio por momento: sí. Navegación inferior: nunca. | Nunca; solo en el inicio. |
 | Encabezado del portal | Inicio por momento: sin barra, avatar arriba a la derecha. Navegación inferior: empresa y «Mi portal». | Empresa y «Mi portal» (`PersonFrame`). |
-| Escala del portal | Inicio por momento: títulos de 32 px en 700, botones de 64 px, presionar a 0.94. | Títulos de 24 px en 600, botones de 56 px, presionar a 0.99. |
+| Escala del portal | Inicio por momento: títulos de 32 px en 700, botones de 64 px, presionar a 0.94. | Títulos en `title-portal` (26/34, 600), botones de 56 px, presionar a 0.99. |
 | Prueba reciente en el portal | Hoja desde abajo. | Diálogo centrado (`recent-proof-dialog.tsx`). |
 | Avatar de Humi | Panel (3-nov): cara en un cuadrado. Asistente (16-nov): personaje con arco. | Personaje con arco (`Humi`, `HumiAvatar`). |
 | Contexto de Humi | Panel: selector y franja «Estás viendo…». Asistente: chip «Viendo: …». | Chip (`HumiContextChip`). |

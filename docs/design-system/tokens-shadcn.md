@@ -76,13 +76,16 @@ Fuera del set de shadcn, pero necesarias para el sistema. Se agregan al mismo `:
 
 | Estilo | Tamaño / interlínea | Peso | Uso |
 |---|---|---|---|
+| `report-title` | 44 / 52 | 600 | Solo el título de `ReportHeader`. |
 | `display` | 36 / 44 | 600 | Bienvenida, portada de reporte. Una por pantalla. |
 | `h1` | 30 / 38 | 600 | Título de página. |
 | `h2` | 24 / 32 | 600 | Sección; título de sección en la encuesta. |
 | `h3` | 20 / 28 | 600 | Tarjeta, diálogo. |
+| `title-portal` | 26 / 34 | 600 | Título de una pantalla del portal y de la encuesta. |
 | `h4` | 18 / 26 | 500 | Subtítulo en tarjeta. |
 | `question` | 20 / 30 | 500 | Enunciado de pregunta de la encuesta. |
 | `body-lg` | 18 / 28 | 400 | Opciones e instrucción de la encuesta. |
+| `lead` | 17 / 24 | 400 | La frase bajo el título de `PageHeader`. |
 | `body` | 16 / 24 | 400 | Cuerpo e inputs (también en móvil). |
 | `body-strong` | 16 / 24 | 500 | Botones, labels, navegación. |
 | `small` | 14 / 20 | 400 | Metadatos del panel. Nunca en la encuesta. |

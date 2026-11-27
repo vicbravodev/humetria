@@ -16,7 +16,7 @@
 >   `HumiChoicesCard`, `HumiListCard` dentro de `HumiCardFrame`), `HumiSources`, `HumiAnswerFooter` y
 >   `HumiMessageActions` (copiar, pulgares sin motivo, responder de nuevo). No hay punto al final del texto que fluye.
 > - **Fallos:** `HumiFailure` (límite con su espera, error con código de soporte y Reintentar).
-> - Las animaciones del personaje viven en `resources/css/app.css` (`.humi-bob`, `.humi-blink`, `.humi-look`). Las
+> - Las animaciones del personaje viven en `resources/css/app.css` (`.humi-blink` en reposo; sin rebote ni mirada en reposo, ver `design-system.md`, «Movimiento»). Las
 >   maquetas están en `maquetas/`.
 
 ## Referencia visual
@@ -69,7 +69,7 @@ Los valores viven en `resources/css/app.css`; no se duplican. Ahí están tambi�
 
 | Momento | Expresión | Detalle |
 |---|---|---|
-| En reposo y bienvenida | `hola` | Parpadeo suave opcional |
+| En reposo y bienvenida | `hola` | Solo parpadeo suave; sin rebote ni mirada en reposo |
 | Usuario escribiendo | `escucha` | Cambia al enfocar el composer |
 | Pensando o consultando herramientas | `calcula` | Con el texto del paso ("Revisando resultados de Planta Apodaca") |
 | Respuesta terminada con resultado | `listo` | Los trazos del arco reflejan el nivel si la respuesta trae un riesgo |
@@ -106,7 +106,7 @@ Las animaciones respetan `prefers-reduced-motion`.
 - Región `aria-live="polite"` que se actualiza al cierre de cada oración o al terminar, no token por token.
 - Todo operable con teclado; foco visible sólido (sin sombra); el foco entra al composer al abrir el panel y vuelve al lanzador al cerrarlo.
 - Contraste AA en ambos modos (los tokens ya lo cumplen). El riesgo nunca depende solo del color: segmento, texto y color.
-- Objetivos táctiles de 44 px mínimo en móvil.
+- Objetivos táctiles de 44 px siempre; un botón que mide menos a la vista lleva `touch-hit`.
 
 ## Copy de ejemplo (tú, sin exclamaciones)
 

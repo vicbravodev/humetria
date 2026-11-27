@@ -46,20 +46,31 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
 - Nulo y Bajo en jade (`risk-nulo`, `risk-bajo`), Medio en arena (`risk-medio`), Alto y Muy alto en terracota (`risk-alto`, `risk-muy-alto`). Todos desaturados y sin verde ni rojo de semáforo.
 - Etiqueta: texto `risk-*-fg` sobre `risk-*-bg`, ≥ 4.5:1 en ambos modos. Segmento lleno: ≥ 3:1 sobre `card`.
 - Con prefijo se escribe en minúscula: “Riesgo medio”.
+- **Los tonos `risk-*` fuera de la escala.** Un nivel de riesgo se muestra siempre con `RiskLevel`. Los tonos `risk-*`
+  sí sirven para urgencia, sin nombrar un nivel: un plazo vencido o por vencer, un aviso que pide atención, una zona
+  de borrado. Así los usan `Badge` (`success` y `destructive`), `UrgencyList` y el aviso del informe 7.7. Nunca como
+  semáforo de una cifra que no es riesgo ni como relleno sólido.
 
 ## Tipografía
 
 - Una familia: **Figtree** 400, 500 y 600 (`--font-sans`). Nada de cursivas ni pesos 700+.
 - Cuerpo en `body` (16/24). Inputs en 16 px también en móvil, para que iOS no haga zoom.
 - La encuesta usa `question` (20/30, 500) para el enunciado y `body-lg` (18/28) para opciones e instrucción. `small` y `caption` no se usan en la encuesta.
-- Cifras en `kpi` con `font-variant-numeric: tabular-nums`; en tablas también con cifras tabulares, alineadas a la derecha.
+- Cifras en `kpi` (32/40) con `font-variant-numeric: tabular-nums`, siempre dentro de `KpiCard`; en tablas también con cifras tabulares, alineadas a la derecha.
 - Títulos con tracking −0.01em; nunca más de una línea de `display` por pantalla.
+- Tres pasos con un solo lugar (`tokens.json`), fuera de los cuales no se escribe un tamaño a mano:
+  - `lead` (17/24, 400): la frase bajo el título de `PageHeader`.
+  - `title-portal` (26/34, 600, −0.01em): el título de una pantalla del portal y de la encuesta.
+  - `report-title` (44/52, 600, −0.01em): solo el título de `ReportHeader`, la portada del informe.
+- El título de un panel lateral (`SheetTitle`, `FormSheet`) va en `h2` (24/32).
+- Decidido el 2026-11-26 (`auditoria-2026-11-26.md`, Ola 1): el código que todavía escribe estos tamaños a mano
+  (`text-[17px]`, `text-[26px]`, `text-[44px]`, `text-[22px]`) se alinea en las olas siguientes de la auditoría.
 
 ## Espacio, forma y profundidad
 
 - Escala de espacio de 4 px: `space-2` dentro de un grupo, `space-4` margen lateral móvil, `space-6` padding de tarjeta, `space-12` entre secciones (activas / cerradas).
 - Ancho de la página: llena el marco hasta **1440 px** y, en un monitor más ancho, queda **centrada** (`data-slot="page-body"` en `AppSidebarLayout`). Ninguna página pone su propio tope de ancho: las de lista y de panel llenan el marco. Solo las de formulario o lectura se angostan a 880 px (960 un expediente), **alineadas a la izquierda**: `max-w-[880px]` sin `mx-auto`, así el contenido de todas empieza en la misma columna al navegar. El informe NOM-035 es la única excepción dentro del marco: conserva el ancho de su hoja (1120 px), también a la izquierda. Las páginas fuera del marco (encuesta, portal, canal público, enlaces compartidos, `SetupFrame`) sí se centran con su propio ancho. Lo hace cumplir `tests/Unit/PageWidthTest.php`, con la razón de cada excepción. El texto corrido lleva su propio `max-w` (≈ 620 px). Margen lateral: 16 px en móvil y 40 px desde `md`, el mismo en todas las páginas del marco.
-- `touch-min` (44 px) es el alto mínimo de botones, inputs, filas de checkbox, elementos del sidebar y pestañas. El botón `sm` mide 36 px a la vista, pero su área táctil se extiende a 44.
+- `touch-min` (44 px) es el área táctil mínima de botones, inputs, filas de checkbox, elementos del sidebar y pestañas. Lo que mide menos a la vista extiende su área a 44 con `touch-hit`: el botón `sm` (36 px), las pestañas (38 px) y las filas del sidebar en una pantalla de 900 px de alto o menos (36 px).
 - Radio base 10 px (`radius`): `radius-md` 8 px para botones e inputs, `radius-lg` 10 px para opciones y la tarjeta de la empresa en el sidebar, `radius-xl` 14 px para tarjetas (`Card` y la utilidad `card`), el panel de la página, estados vacíos y diálogos, y `radius-full` para radios, barras y badges. Es un eco de los remates redondos del logo, sin llegar a lo infantil.
 - Profundidad en dos niveles. `shadow-raised`: el panel de la página, que se levanta sobre el marco del sidebar, las barras inferiores flotantes del celular y la pastilla activa de un control segmentado. `shadow-float`: lo que flota sobre la página (popover, select abierto, diálogo, tooltip, toast). Botones, inputs y tarjetas no llevan sombra: su borde basta. En oscuro la sombra no se ve, así que la profundidad sale de un filo superior iluminado y de un marco más oscuro que el panel.
 - Foco: contorno sólido de 2 px en `ring` con 2 px de separación, ≥ 3:1 sobre cualquier superficie.
@@ -68,7 +79,7 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
 
 Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomados de las páginas de la app.
 
-- **Contenedor de página** (dentro del marco): `flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16`. Entre
+- **Contenedor de página** (dentro del marco): `flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8`. Entre
   bloques de una página, 32 px (`gap-8`); entre grupos de distinta naturaleza (activas / cerradas), 48 px (`space-12`).
   Un mismo valor para lo mismo: no se inventa un `gap-9` para una sola página.
 - **Dentro de una tarjeta:** padding de 24 px (`p-6`); encabezado (título y una frase) arriba, el contenido a todo lo
@@ -131,6 +142,9 @@ El movimiento confirma lo que la persona hizo o muestra qué cambió; nunca deco
 - **Calendario:** al cambiar de mes las semanas entran de lado y las anteriores salen hacia el otro.
 - **Tooltips:** crecen desde su disparador (`origin-(--radix-tooltip-content-transform-origin)`); una vez abierto uno, los siguientes aparecen sin animación.
 - **Gráficas del informe (la única excepción a los 300 ms):** al abrir el informe, una sola vez, las barras crecen desde su eje (`animate-report-grow`, 850 ms, escalonadas 70 ms por fila), los cuadros del resumen aparecen uno tras otro (`animate-report-pop`), cada bloque sube a su lugar (`animate-report-rise`) y los KPI cuentan hacia arriba en 1.2 s (`useCountUp`). Nada de esto pasa con `prefers-reduced-motion` ni al imprimir.
+- **Humi (la única excepción a «nunca se mueve solo»):** en reposo solo parpadea (`.humi-blink`), suave y espaciado. No
+  rebota ni mira a los lados en reposo; sus expresiones cambian solo cuando cambia su estado (escucha, calcula, listo).
+  Sus botones respetan los 44 px (`touch-hit` cuando miden menos a la vista).
 - Con `prefers-reduced-motion` desaparecen los desplazamientos y escalas; quedan los desvanecidos.
 
 ## Iconografía
@@ -145,7 +159,7 @@ El movimiento confirma lo que la persona hizo o muestra qué cambió; nunca deco
 - El logo de Humetría usa siempre los SVG del grupo de recursos **Logo**: `humetria-horizontal-color.svg` sobre claro y `humetria-horizontal-color-oscuro.svg` sobre oscuro (el componente `Logo`, `components/humetria/logo.tsx`, los cambia solo; `kind`: `logo`, `symbol` o `seal`). Mínimo 96 px de ancho; por debajo, el símbolo o el favicon.
 - Área de respeto: la altura del círculo (≈ 1/4 del símbolo) por lado.
 - **White label (PR #171, fusionado).** La empresa (o el consultor) cambia su logo (claro y oscuro) y su color de acento (`brand_color`). Tipografía y disposición nunca cambian. El acento pasa por `BrandPalette` (`app/Modules/Tenancy/Data/BrandPalette.php`), que lo ajusta hasta leerse a 4.5:1 en claro y en oscuro, también como texto sobre su fondo suave; `lib/brand-accent.ts` lo pone en la página. Se edita en la consola (`components/tenancy/tenant-brand-color-field.tsx`).
-- **Quién firma la página:** usa siempre `CompanyMark` (`components/company-mark.tsx`), nunca `Logo` directo, en el sidebar, el portal, la encuesta, los reportes y el membrete de impresión. Dentro de una empresa pinta su logo (`CompanyLogoImage`) o, sin logo, sus iniciales y nombre (`CompanyInitialsMark`); fuera de una empresa, el logo de Humetría.
+- **Quién firma la página:** usa siempre `CompanyMark` (`components/company-mark.tsx`), nunca `Logo` directo, en el sidebar, el portal, la encuesta, los reportes y el membrete de impresión. Dentro de una empresa pinta su logo (`CompanyLogoImage`) o, sin logo, sus iniciales y nombre (`CompanyInitialsMark`); fuera de una empresa, el logo de Humetría. En el sidebar, sin logo, solo van las iniciales: el nombre ya lo dice `TenantSwitcher` justo debajo.
 - Humetría aparece en las páginas de una empresa solo como el sello «hecho con humetría» (`Logo kind="seal"`), gris `#6B7472` (4.81:1 sobre blanco) a 16 px de alto, o blanco sobre oscuro. En reportes el logo de la empresa va arriba a la izquierda (≤ 48 px de alto); en la encuesta, ≤ 32 px.
 
 ## Marcos
@@ -158,7 +172,7 @@ Toda página vive en uno de estos marcos; `layouts/frames.ts` decide cuál. Una 
 
 - **Panel de la página:** el sidebar es `variant="inset"`; desde `md` el contenido va en un panel `bg-background` con `rounded-xl`, borde `sidebar-border` y `shadow-raised`, sobre el fondo `sidebar`. El cuerpo llena hasta 1440 px y se centra (ver «Espacio, forma y profundidad»).
 - **Sidebar** (`components/app-sidebar.tsx`), de arriba abajo: `CompanyMark` (al staff fuera de una empresa, además la pastilla «Consola» en `warning`); `TenantSwitcher`, la tarjeta de 56 px con iniciales y nombre de la empresa, que abre la lista cuando la persona tiene dos o más; la navegación; al pie `NextObligationCard` (solo con una evaluación en curso) y `NavUser` (fila de 56 px que abre el menú de la cuenta hacia arriba). La lista se desvanece en sus bordes (`scroll-fade`) en vez de mostrar barra.
-- **Grupos** (`lib/nav-sections.ts`, en este orden): sin título (Panel, Centros de trabajo, Empleados, Accesos), Administración, **Cumple la norma**, **Escucha a tu gente**, **Ordena tu operación** y, solo para staff, Consola, Ventas y Plataforma. Cada grupo con nombre es `NavGroup` (`components/nav-group.tsx`): una fila plegable de 44 px con el ícono de la familia, texto 600 y chevron, que empieza abierta cuando contiene la página actual y, plegada, suma los contadores de sus herramientas. Una herramienta con páginas propias (NOM-037) es `NavSubmenu` (ver `componentes/Sidebar.md`).
+- **Grupos** (`lib/nav-sections.ts`, en este orden): sin título (Panel, Centros de trabajo, Empleados, Accesos), Administración, **Cumple la norma**, **Escucha a tu gente**, **Ordena tu operación** y, solo para staff, Consola, Ventas y Plataforma. Cada grupo con nombre es `NavGroup` (`components/nav-group.tsx`): una fila plegable de 44 px con el ícono de la familia, texto 600 y chevron, que empieza abierta cuando contiene la página actual y, plegada, suma los contadores de sus herramientas en un contador neutro (`sidebar-accent` con texto `sidebar-foreground`), para no competir con la fila activa. Una herramienta con páginas propias (NOM-037) es `NavSubmenu` (ver `componentes/Sidebar.md`).
 - **Fila activa:** fondo `card`, anillo de 1 px en `sidebar-border`, peso 500 e ícono en `sidebar-primary` (`SidebarMenuButton` en `components/ui/sidebar.tsx`). El contador de una fila (evaluaciones en curso de NOM-035) va a la derecha.
 - **Plegado a íconos:** 66 px de ancho, botones de 44 × 44 con el nombre en tooltip; se pliega con el botón de la barra superior o ⌘B. Desaparecen los títulos de grupo y la tarjeta de obligación; el padre de un submenú enlaza a su primera página y la tarjeta de la empresa queda en sus iniciales.
 - **Barra superior** (`AppSidebarHeader`, 64 px, fija al desplazar, con divisor cuando el contenido pasa debajo): a la izquierda el botón de plegar (tooltip «Contraer menú ⌘B», desde `md`) y las migas (`AppBreadcrumbs`: la empresa es el inicio; en el celular solo la última); a la derecha «Buscar o ir a… ⌘K» (`CommandPalette`; solo ícono bajo `lg`) y el tema (`ThemeSwitch` de tres opciones desde `sm`, `ThemeMenu` en el celular). El menú de la cuenta vive en el sidebar, no aquí. Al suplantar, `ImpersonationBanner` va encima.
@@ -169,10 +183,11 @@ Toda página vive en uno de estos marcos; `layouts/frames.ts` decide cuál. Una 
 
 Sin sidebar ni migas: una columna para el celular. Lo pinta `PersonFrame` (`components/person-frame.tsx`):
 
-- Encabezado de 60 px: `CompanyMark` a la izquierda y, a la derecha, «Mi portal» o un enlace «Atrás» (`back`). Al pie, el sello. `centered` centra las pantallas de estado; `actions` fija la acción abajo.
+- Encabezado de 60 px: `CompanyMark` a la izquierda y «Mi portal» a la derecha. En una tarea (`back`), «Atrás» va a la izquierda, donde lo esperan iOS y Android, y `CompanyMark` pasa a la derecha. Al pie, el sello. `centered` centra las pantallas de estado; `actions` fija la acción abajo.
 - `WorkerFrame` (`components/worker-access/worker-frame.tsx`) envuelve `PersonFrame` con «Mi portal» y una columna `max-w-md`; en escritorio es la misma columna con más aire.
 - **Barra inferior:** `PortalTabBar` (`components/worker-access/portal-tab-bar.tsx`) con Inicio, Marcar, Pendientes y Cuenta. Marcar es un enlace a la página de marcar y desaparece si la empresa no tiene asistencia (quedan tres). La pestaña actual es la cápsula `primary` que se desliza (`GlideChips`); Pendientes lleva su conteo. La barra solo aparece en el inicio (`HomeScreen`): nunca en Marcar, en una tarea ni en una pantalla anónima. No confundir con `MobileTabBar`, que es la del panel de RH.
 - **Inicio** (`components/worker-access/home-start.tsx`): saludo según la hora, con fecha y centro; con asistencia, la tarjeta del día y las marcas de hoy; luego «Esperan su respuesta» y «Sus herramientas» en listas de tarjetas; al final, la oferta de avisos y `InstallGuide`.
+- **Títulos:** `title-portal` (26/34) para el título de cada pantalla del portal y de la encuesta.
 - **Tareas** (vacaciones, Ley Silla, políticas…): «Atrás» arriba y una acción fija abajo, sin barra; lo que pide datos sube como hoja desde abajo (`components/leave/request-sheet.tsx`, `components/attendance/correction-sheet.tsx`). Las pantallas de estado usan `StateMessage` centrado.
 - **Pantallas anónimas** (encuestas, canal de denuncias) no llevan barra, nombre ni enlace al portal: `SurveyShell` (`components/campaigns/survey/survey-shell.tsx`) y `components/complaints-public/public-shell.tsx`.
 - El portal trata de «usted», como la encuesta.
@@ -215,7 +230,8 @@ Las pantallas completas son las de la app (las maquetas de `pantallas/` se retir
 
 | Necesitas | Usa | Cuándo |
 |---|---|---|
-| Encabezado de página | `PageHeader` | Toda página del panel: caption opcional, título con su estado (`Badge`), una frase o una fila de datos con íconos, acciones a la derecha con la primaria al final. |
+| Encabezado de página | `PageHeader` | Toda página del panel: caption opcional, título `h1` con su estado (`Badge`), una frase en `lead` o una fila de datos con íconos, acciones a la derecha con la primaria al final. |
+| Indicador clave | `KpiCard` | Etiqueta en `caption`, cifra en `kpi` y una nota que dice qué hacer con ella; máximo 3 por pantalla (ver `componentes/KpiCard.md`). |
 | Migas | `AppBreadcrumbs` (`components/`) | Las pone el marco; la página solo pasa `breadcrumbs`. |
 | Vistas de una lista con conteo | `CountTabs` | «Pendientes 42 · Contestaron 18 · Todas 60»; cada una es un enlace y el servidor pagina. |
 | Partes de un reporte largo | `SectionTabs` | Pestañas fijas arriba que saltan a cada parte. |
