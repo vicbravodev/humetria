@@ -25,7 +25,29 @@ it('writes the frame with the scale of the design system', function (string $pat
     'danger zone of 18' => ['components/delete-user.tsx', 'py-[18px]'],
     'recovery codes in 700' => ['components/two-factor/recovery-codes-list.tsx', 'font-bold'],
     'three dots while registering a key' => ['components/passkeys/passkey-register.tsx', "'Registrando...'"],
+    'access title in 28 px' => ['components/auth-heading.tsx', 'text-[28px]'],
+    'access tile of its own' => ['components/auth-heading.tsx', 'size-[52px]'],
+    'access promise in 32 px' => ['layouts/auth/auth-promises.tsx', 'text-[32px]'],
+    'access panel radius of 18' => ['layouts/auth/auth-promises.tsx', 'rounded-[18px]'],
+    'access promises gap of 18' => ['layouts/auth/auth-promises.tsx', 'gap-[18px]'],
 ]);
+
+it('titles an access screen in h1 with its icon in IconTile', function (): void {
+    expect(frameSource('components/auth-heading.tsx'))
+        ->toContain('text-3xl')
+        ->toContain('<IconTile');
+});
+
+// What the sign-in screens confirm (a link sent, a password reset) is a message to read in line: Alert.md.
+it('confirms what happened on an access screen with Alert, not a status line of its own', function (string $path): void {
+    expect(frameSource($path))
+        ->toContain('<AuthStatus')
+        ->not->toMatch('/<p\s+role="status"/');
+})->with(['pages/auth/login.tsx', 'pages/auth/verify-email.tsx']);
+
+it('draws the confirmation of an access screen with Alert', function (): void {
+    expect(frameSource('components/auth-status.tsx'))->toContain('<Alert>');
+});
 
 it('draws the icon of the two-factor dialog with IconTile, not the starter kit grid with its shadow', function (): void {
     expect(frameSource('components/two-factor/two-factor-setup-modal.tsx'))

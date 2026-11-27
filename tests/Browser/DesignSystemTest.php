@@ -24,8 +24,8 @@ function assertLogoInsideItsBox(AwaitableWebpage $page): void
 
 it('renders the login page accessibly', function (bool $dark, bool $mobile): void {
     assertLogoInsideItsBox(visitPage('auth/login', '/admin/login', $dark, $mobile)
-        // The title reads as one, as the Login screen draws it: 28/36 in 600.
-        ->assertScript('() => { const title = getComputedStyle(document.querySelector("h1")); return title.fontSize === "28px" && title.lineHeight === "36px" && title.fontWeight === "600"; }'));
+        // The title reads as one, in the h1 step of tokens.json: 30/38 in 600.
+        ->assertScript('() => { const title = getComputedStyle(document.querySelector("h1")); return title.fontSize === "30px" && title.lineHeight === "38px" && title.fontWeight === "600"; }'));
 })->with($looks);
 
 // Every field error is announced when it appears (InputError): a screen reader hears what to fix without hunting for it.
