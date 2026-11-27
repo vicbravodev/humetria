@@ -100,6 +100,15 @@ it('draws progress against a target with ProgressBar, not a bar of its own', fun
     )))->toBe([]);
 });
 
+it('frames a public page (survey, channel, a link that does not open) with PublicFrame, not a frame of its own', function (): void {
+    // A whole page with Humetría's seal at its foot is a frame. Besides PublicFrame, only these draw one: the person's portal
+    // (PersonFrame), Marcar with no network, where there is no Inertia (OfflineFrame), and the QR screen of a tablet on a wall.
+    expect(array_values(array_diff(
+        filesCopying('/^(?=[\\s\\S]*min-h-dvh)(?=[\\s\\S]*kind="seal")/'),
+        ['kiosk-screen.tsx', 'offline-frame.tsx', 'person-frame.tsx', 'public-frame.tsx'],
+    )))->toBe([]);
+});
+
 /** @return list<string> the files of a module (its pages and its components) that write a page title of their own, an h1 in text-3xl, instead of PageHeader */
 function pageTitlesOfTheirOwn(string $module): array
 {

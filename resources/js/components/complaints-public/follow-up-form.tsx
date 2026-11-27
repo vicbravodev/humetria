@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import PublicShell from '@/components/complaints-public/public-shell';
+import PublicFrame from '@/components/public-frame';
 import InputError from '@/components/humetria/input-error';
 import PasswordInput from '@/components/humetria/password-input';
 import { Button } from '@/components/ui/button';
@@ -32,7 +32,7 @@ export default function FollowUpForm({
     const ready = reference.trim() !== '' && key.trim() !== '';
 
     return (
-        <PublicShell
+        <PublicFrame
             company={company}
             actions={
                 <Button
@@ -97,6 +97,6 @@ export default function FollowUpForm({
                     </p>
                 </form>
             </div>
-        </PublicShell>
+        </PublicFrame>
     );
 }

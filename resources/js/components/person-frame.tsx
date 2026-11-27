@@ -10,7 +10,7 @@ import { useRefreshOnResume } from '@/hooks/use-refresh-on-resume';
 import { cn } from '@/lib/utils';
 
 /**
- * The frame of the pages a person of the company opens for themselves, on a phone first (design system: SurveyShell,
+ * The frame of the pages a person of the company opens for themselves, on a phone first (design system: PublicFrame,
  * boards P1 to P4): whose company speaks, what the page is (`area`: the time record, their portal), the actions of the
  * screen stuck to the bottom where the thumb is, and Humetría only as the seal at the foot.
  *

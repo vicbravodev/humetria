@@ -166,7 +166,7 @@ El movimiento confirma lo que la persona hizo o muestra qué cambió; nunca deco
 - Área de respeto: la altura del círculo (≈ 1/4 del símbolo) por lado.
 - **White label (PR #171, fusionado).** La empresa (o el consultor) cambia su logo (claro y oscuro) y su color de acento (`brand_color`). Tipografía y disposición nunca cambian. El acento pasa por `BrandPalette` (`app/Modules/Tenancy/Data/BrandPalette.php`), que lo ajusta hasta leerse a 4.5:1 en claro y en oscuro, también como texto sobre su fondo suave; `lib/brand-accent.ts` lo pone en la página. Se edita en la consola (`components/tenancy/tenant-brand-color-field.tsx`).
 - **Quién firma la página:** usa siempre `CompanyMark` (`components/company-mark.tsx`), nunca `Logo` directo, en el sidebar, el portal, la encuesta, los reportes y el membrete de impresión. Dentro de una empresa pinta su logo (`CompanyLogoImage`) o, sin logo, sus iniciales y nombre (`CompanyInitialsMark`); fuera de una empresa, el logo de Humetría. En el sidebar, sin logo, solo van las iniciales: el nombre ya lo dice `TenantSwitcher` justo debajo. La única excepción es `AppErrorFallback` (el «Algo salió mal» de `AppErrorBoundary`): envuelve la app de Inertia desde fuera, sin props ni empresa que firmar, y pinta el logo de Humetría. La página de error de Inertia (`pages/error.tsx`) sí firma con `CompanyMark`.
-- Humetría aparece en las páginas de una empresa solo como el sello «hecho con humetría» (`Logo kind="seal"`), gris `#6B7472` (4.81:1 sobre blanco) a 16 px de alto, o blanco sobre oscuro. En reportes el logo de la empresa va arriba a la izquierda (≤ 48 px de alto); en la encuesta, ≤ 32 px.
+- Humetría aparece en las páginas de una empresa solo como el sello «hecho con humetría» (`Logo kind="seal"`), gris `#6B7472` (4.81:1 sobre blanco) a 16 px de alto, o blanco sobre oscuro. En reportes el logo de la empresa va arriba a la izquierda (≤ 48 px de alto); en la encuesta y el canal de quejas (`PublicFrame`), 40 px: a 32 px un logo real se leía muy chico en el celular.
 
 ## Marcos
 
@@ -195,7 +195,7 @@ Sin sidebar ni migas: una columna para el celular. Lo pinta `PersonFrame` (`comp
 - **Inicio** (`components/worker-access/home-start.tsx`): saludo según la hora, con fecha y centro; con asistencia, la tarjeta del día y las marcas de hoy; luego «Esperan su respuesta» y «Sus herramientas» en listas de tarjetas; al final, la oferta de avisos y `InstallGuide`.
 - **Títulos:** `title-portal` (26/34) para el título de cada pantalla del portal y de la encuesta.
 - **Tareas** (vacaciones, Ley Silla, políticas…): «Atrás» arriba y una acción fija abajo, sin barra; lo que pide datos sube como hoja desde abajo (`components/leave/request-sheet.tsx`, `components/attendance/correction-sheet.tsx`). Las pantallas de estado usan `StateMessage` centrado.
-- **Pantallas anónimas** (encuestas, canal de denuncias) no llevan barra, nombre ni enlace al portal: `SurveyShell` (`components/campaigns/survey/survey-shell.tsx`) y `components/complaints-public/public-shell.tsx`.
+- **Pantallas anónimas** (encuestas, canal de denuncias) no llevan barra, nombre ni enlace al portal: un solo marco, `PublicFrame` (`components/public-frame.tsx`), también para el enlace que no abre.
 - El portal trata de «usted», como la encuesta.
 
 #### Reglas de la app instalable (PWA)
@@ -269,7 +269,7 @@ Las pantallas completas son las de la app (las maquetas de `pantallas/` se retir
 Patrones de pantalla que ya existen y se copian:
 
 - **Panel de inicio** (`pages/dashboard.tsx`): lo urgente («Atiende primero»), las rutas de cada norma con su `StageBar` y el siguiente paso recomendado, con la semana a un lado.
-- **Encuesta** (`SurveyShell` + `SurveyQuestion`, en `components/campaigns/survey/` y `components/engagement/survey/`): `CompanyMark` y «Confidencial», progreso por sección, instrucción de entrada en un bloque `accent` y 5 opciones verticales de 56 px. En móvil va una pregunta por pantalla; en escritorio, hasta 3 de la misma sección. «Siguiente» es explícito y nunca avanza solo.
+- **Encuesta** (`PublicFrame` + `SurveyQuestion`, en `components/campaigns/survey/` y `components/engagement/survey/`): `CompanyMark` y «Confidencial», progreso por sección, instrucción de entrada en un bloque `accent` y 5 opciones verticales de 56 px. En móvil va una pregunta por pantalla; en escritorio, hasta 3 de la misma sección. «Siguiente» es explícito y nunca avanza solo.
 - **Escala de riesgo** (`RiskLevel`, y `RiskScale` en `components/results/`).
 - **Resultados** (`LevelBar`, `LevelLegend`, `ShareMeter`): primero una frase que dice cuántos quedan en riesgo alto o muy alto y qué dominio pesa más, luego la calificación final como una sola barra con su leyenda, y los dominios, categorías y áreas ordenados del peor al mejor, cada uno como barra; los conteos quedan en una tabla a un clic (en el informe, a la vista). Las preguntas van de la más desfavorable a la menos, con un `ShareMeter` por pregunta. Un grupo bajo el mínimo muestra `ProtectedCell`.
 - **Cabecera de reporte** (`ReportHeader`, `components/results/report-header.tsx`): `CompanyMark` y el sello «hecho con humetría», la norma y la guía en `primary`, título, empresa y centro, y la ficha (periodo, cuestionarios, instrumento, elaboró).

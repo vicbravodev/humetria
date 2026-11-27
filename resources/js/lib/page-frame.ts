@@ -1,6 +1,6 @@
 /** Pages that carry their own frame, outside the panel: the exact names, then the families that share a prefix. */
 const STANDALONE_NAMES = new Set([
-    // The survey has its own frame (SurveyShell).
+    // The survey has its own frame (PublicFrame).
     'landing',
     // The notice of privacy is part of the public site: the landing's header and footer, not the panel.
     'privacy-notice',

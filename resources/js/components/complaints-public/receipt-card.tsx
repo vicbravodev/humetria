@@ -1,6 +1,6 @@
 import { Check, Copy, KeyRound } from 'lucide-react';
 import CodeRow from '@/components/complaints-public/code-row';
-import PublicShell from '@/components/complaints-public/public-shell';
+import PublicFrame from '@/components/public-frame';
 import ShareReceipt from '@/components/complaints-public/share-receipt';
 import { Button } from '@/components/ui/button';
 import { useClipboard } from '@/hooks/use-clipboard';
@@ -31,7 +31,7 @@ export default function ReceiptCard({
     const text = copyText(receipt.reference, receipt.key);
 
     return (
-        <PublicShell
+        <PublicFrame
             company={company}
             actions={
                 <>
@@ -89,6 +89,6 @@ export default function ReceiptCard({
                 </p>
                 <ShareReceipt receipt={receipt} />
             </section>
-        </PublicShell>
+        </PublicFrame>
     );
 }
