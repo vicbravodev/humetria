@@ -43,6 +43,11 @@ final class CfdiReader
             throw new UnreadableCfdi('no_stamp');
         }
 
+        // Gastos is national: every amount is in pesos, so a CFDI in another currency is not a receipt here.
+        if ($value('/c:Comprobante/@Moneda') !== 'MXN') {
+            throw new UnreadableCfdi('not_mxn');
+        }
+
         $uuid = mb_strtoupper($value('/c:Comprobante/c:Complemento/t:TimbreFiscalDigital/@UUID'));
         $issuer = mb_strtoupper($value('/c:Comprobante/c:Emisor/@Rfc'));
         $receiver = mb_strtoupper($value('/c:Comprobante/c:Receptor/@Rfc'));

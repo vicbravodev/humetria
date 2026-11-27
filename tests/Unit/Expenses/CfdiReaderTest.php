@@ -64,6 +64,11 @@ it('refuses a CFDI that is not of income', function (): void {
     expect(cfdiRefusal(cfdiFixture('cfdi40-egreso')))->toBe('not_income');
 });
 
+it('refuses a CFDI that is not in pesos', function (string $currency): void {
+    expect(cfdiRefusal(str_replace('Moneda="MXN"', $currency, cfdiFixture('cfdi40-income'))))->toBe('not_mxn')
+        ->and(cfdiRefusal(str_replace('Moneda="MXN"', $currency, cfdiFixture('cfdi33-income'))))->toBe('not_mxn');
+})->with(['Moneda="USD"', 'Moneda="mxn"', 'Moneda="XXX"', '']);
+
 it('refuses a CFDI without the stamp of the SAT', function (): void {
     expect(cfdiRefusal(cfdiFixture('cfdi40-unstamped')))->toBe('no_stamp');
 });
@@ -99,6 +104,12 @@ it('takes the size limit from the config', function (): void {
 
     expect(cfdiRefusal(cfdiFixture('cfdi40-income')))->toBe('too_large');
 });
+
+it('says the size limit the config sets', function (int $kb, string $message): void {
+    config(['expenses.max_xml_kb' => $kb]);
+
+    expect((new UnreadableCfdi('too_large'))->getMessage())->toBe($message);
+})->with([[1024, 'El archivo pasa de 1 MB.'], [2048, 'El archivo pasa de 2 MB.'], [512, 'El archivo pasa de 512 KB.']]);
 
 it('refuses what is not a CFDI', function (string $xml): void {
     expect(cfdiRefusal($xml))->toBe('not_cfdi');
@@ -141,5 +152,6 @@ it('says each refusal in words the person can act on', function (): void {
         ->and($message(cfdiFixture('cfdi40-doctype')))->toBe('El archivo no es un CFDI válido.')
         ->and($message(cfdiFixture('cfdi40-egreso')))->toBe('La factura debe ser de ingreso.')
         ->and($message(cfdiFixture('cfdi40-unstamped')))->toBe('La factura no está timbrada.')
+        ->and($message(str_replace('Moneda="MXN"', 'Moneda="USD"', cfdiFixture('cfdi40-income'))))->toBe('La factura debe estar en pesos (MXN).')
         ->and($message(str_repeat(' ', 1024 * 1024 + 1)))->toBe('El archivo pasa de 1 MB.');
 });
