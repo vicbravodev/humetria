@@ -269,3 +269,13 @@ it('tells the person how much of their advance they owe while it waits for the r
     $this->get(route('portal.expenses.show', $this->slug))
         ->assertInertia(fn (Assert $page) => $page->where('requests.data.0.statusLabel', 'Por devolver'));
 });
+
+it('tells the person their advance is overdue while its proof is late, as the panel counts it', function (): void {
+    $advance = anaAdvance();
+    $advance->forceFill(['overdue_at' => '2026-11-04 18:00:00'])->save();
+
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $advance->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.statusLabel', 'Vencido')->where('canAddProof', true));
+    $this->get(route('portal.expenses.show', $this->slug))
+        ->assertInertia(fn (Assert $page) => $page->where('requests.data.0.statusLabel', 'Vencido'));
+});

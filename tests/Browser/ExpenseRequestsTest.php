@@ -204,7 +204,7 @@ it('resolves an overdue advance with the payroll', function (bool $dark, bool $m
     $advance->forceFill(['status' => RequestStatus::Released, 'released_cents' => 4_200_00, 'released_at' => '2026-10-20 18:00:00', 'proof_due_on' => '2026-11-03', 'overdue_at' => '2026-11-04 06:50:00'])->save();
 
     visitPage('expenses/request', "{$panel['url']}/{$advance->id}", $dark, $mobile)
-        ->assertSee('Entregado')
+        ->assertSee('Vencido')
         ->click('Resolver vencido')
         ->assertSee('Ana Solís no comprobó a tiempo su anticipo de $4,200.00.')
         ->click('[role=dialog] label:has-text("Descuento por nómina")')

@@ -450,3 +450,15 @@ it('opens an advance given or settled in a fixed number of queries', function (R
     // And the reimbursement of what was missing.
     'settled' => [RequestStatus::Settled, EXPENSES_REQUEST_QUERIES + 1],
 ]);
+
+it('says «Vencido» of an advance overdue and unresolved, as its tab counts it, and «Entregado» while in time', function (): void {
+    $overdue = panelRequest($this->ana, RequestStatus::Released, ['overdue_at' => '2026-11-04 18:00:00']);
+    $inTime = panelRequest($this->ana, RequestStatus::Released);
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $overdue]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.status', 'released')->where('request.statusLabel', 'Vencido'));
+    $this->get(route('tenant.expenses.requests.show', [$this->tenant, $inTime]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.statusLabel', 'Entregado'));
+    $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'tab' => 'overdue']))
+        ->assertInertia(fn (Assert $page) => $page->where('requests.data.0.statusLabel', 'Vencido'));
+});

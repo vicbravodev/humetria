@@ -94,4 +94,12 @@ final class ExpenseRequest extends Model
             'cancelled_at' => 'immutable_datetime',
         ];
     }
+
+    /** How the person and the panel read where it stands: an advance whose proof is late and unresolved is «Vencido», as its tab counts it. */
+    public function statusLabel(): string
+    {
+        return $this->status === RequestStatus::Released && $this->overdue_at !== null && $this->overdue_resolution === null
+            ? 'Vencido'
+            : $this->status->labelFor($this->kind);
+    }
 }
