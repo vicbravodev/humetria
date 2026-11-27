@@ -40,4 +40,5 @@ it('keeps no frame of its own for the portal', function (string $frame): void {
     'engagement/portal/portal-shell.tsx',
     'leave/portal-shell.tsx',
     'organization/portal-shell.tsx',
+    'disclosure/person-shell.tsx',
 ]);
