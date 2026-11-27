@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 import { isChosen, optionCardClass, optionInputClass } from '@/lib/option-card';
 import { cn } from '@/lib/utils';
 
-export type CardOption = {
-    value: string;
+export type CardOption<V extends string = string> = {
+    value: V;
     label: ReactNode;
     hint?: ReactNode;
-    disabled?: boolean;
+    disabled?: boolean | undefined;
 };
 
 /**
@@ -14,7 +14,7 @@ export type CardOption = {
  * several, each sent by `name` as it is. Left to the form with `defaultValue`, or controlled with `value` and
  * `onChange`. The error goes under the cards.
  */
-export default function OptionCardGroup({
+export default function OptionCardGroup<V extends string>({
     name,
     legend,
     legendHidden = false,
@@ -32,11 +32,11 @@ export default function OptionCardGroup({
     /** The legend is only read aloud: the page already asks it. */
     legendHidden?: boolean;
     type?: 'radio' | 'checkbox';
-    options: CardOption[];
-    defaultValue?: string | string[] | undefined;
-    value?: string | string[] | undefined;
+    options: CardOption<V>[];
+    defaultValue?: V | V[] | undefined;
+    value?: V | V[] | undefined;
     /** Called with the value of the option that changed. */
-    onChange?: ((value: string) => void) | undefined;
+    onChange?: ((value: V) => void) | undefined;
     /** How many cards share a row from `sm` up. */
     columns?: 1 | 2 | 3;
     error?: string | undefined;

@@ -37,9 +37,9 @@ export function optionInputClass(shape: {
 }
 
 /** Whether an option is among the chosen, or undefined when there is nothing to compare with (left to the form). */
-export function isChosen(
-    chosen: string | string[] | undefined,
-    value: string,
+export function isChosen<V extends string>(
+    chosen: V | V[] | undefined,
+    value: V,
 ): boolean | undefined {
     if (chosen === undefined) {
         return undefined;
