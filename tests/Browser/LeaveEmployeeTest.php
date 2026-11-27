@@ -69,6 +69,12 @@ it('shows RH the record of a person: periods, ledger, requests and statements', 
         ->assertNoJavaScriptErrors();
 })->with($looks);
 
+// The percentage inside a large arch is a KPI figure: text-kpi (32/40), like the figures other pages put in it.
+it('writes the percentage inside the arch of the period as a KPI figure', function (): void {
+    visitPage('leave/employee', leaveEmployeePanel()['url'])
+        ->assertScript('() => { const figure = getComputedStyle(document.querySelector("[data-slot=arc-meter] span")); return `${figure.fontSize}/${figure.lineHeight} ${figure.fontWeight}`; }', '32px/40px 600');
+});
+
 it('shows what a person who left is owed, in days', function (bool $dark, bool $mobile): void {
     visitPage('leave/employee', leaveEmployeePanel(left: true)['url'], $dark, $mobile)
         ->assertSee('Baja')
