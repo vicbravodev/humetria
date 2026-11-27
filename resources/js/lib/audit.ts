@@ -73,6 +73,7 @@ const LABELS: Record<string, string> = {
     'employee.manager_changed': 'Jefe directo cambiado',
     'employee.deactivated': 'Persona dada de baja',
     'employee.reactivated': 'Persona reactivada',
+    'organization.position_changed': 'Cambio de puesto',
     'nom035.dossier_viewed': 'Expediente de NOM-035 consultado',
     'disclosure.poster_viewed': 'Cartel de difusión consultado',
     'disclosure.dossier_viewed': 'Expediente de difusión consultado',
