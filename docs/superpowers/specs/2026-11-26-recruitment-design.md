@@ -1,6 +1,6 @@
 # Reclutamiento e Ingreso: diseño
 
-Fecha: 2026-11-26. Estado: **propuesto, falta la aprobación de Victor**.
+Fecha: 2026-11-26. Estado: **aprobado por Victor (2026-11-26)**. Plan: `docs/superpowers/plans/2026-11-26-recruitment.md`.
 
 - Investigación de origen, con fuentes, requisitos R1–R26 y decisiones D1–D7:
   `docs/superpowers/specs/2026-11-26-recruitment-research.md`.
