@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\AuditEntry;
 use App\Modules\Expenses\Actions\AddProofLine;
 use App\Modules\Expenses\Actions\AttachReceipt;
+use App\Modules\Expenses\Actions\ConfirmReturn;
 use App\Modules\Expenses\Actions\MarkPaid;
 use App\Modules\Expenses\Actions\RemoveLine;
 use App\Modules\Expenses\Actions\ReviewLine;
@@ -36,7 +37,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-mutates(ReviewLine::class, RemoveLine::class, AddProofLine::class, SubmitProof::class, MarkPaid::class);
+mutates(ReviewLine::class, RemoveLine::class, AddProofLine::class, SubmitProof::class, MarkPaid::class, ConfirmReturn::class);
 
 // Accounting reviews what was spent receipt by receipt (diseño §5.4, decided by Victor): a rejected one goes back to the
 // person, who replaces it or takes it out, and the request stays alive. Once every receipt is accepted, a reimbursement is
@@ -396,16 +397,22 @@ function acceptAll(ExpenseRequest $request, ?Decider $by = null): void
     }
 }
 
-it('settles an advance of $5,000 proven with $4,200: the $800 left over are recorded as returned', function (): void {
+it('waits for the $800 left over of an advance of $5,000 proven with $4,200, and settles it once accounting confirms their return', function (): void {
     $advance = proven(3_000_00, 1_200_00);
     reviewLine(ExpenseLine::query()->where('request_id', $advance->id)->where('amount_cents', 3_000_00)->sole(), true);
     expect($advance->refresh()->status)->toBe(RequestStatus::InReview);
 
     acceptAll($advance);
 
-    expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 800_00])
-        ->and($advance->settled_at?->toIso8601String())->toBe(now()->toIso8601String())
+    expect($advance->refresh()->only(['status', 'returned_cents', 'settled_at']))->toBe(['status' => RequestStatus::Approved, 'returned_cents' => null, 'settled_at' => null])
         ->and(ExpenseRequest::query()->where('parent_request_id', $advance->id)->exists())->toBeFalse();
+
+    $this->travel(2)->days();
+    confirmReturn($advance);
+
+    expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 800_00])
+        ->and($advance->settled_at?->toIso8601String())->toBe(now()->toIso8601String());
+    expect(AuditEntry::query()->where('event', 'expenses.return_confirmed')->sole()->metadata)->toEqual(['employee_id' => $this->ana->id, 'returned_cents' => 800_00]);
 });
 
 it('settles an advance proven to the cent with nothing to return', function (): void {
@@ -466,15 +473,16 @@ it('settles an advance once when two accountants accept its last receipt at once
     expect(ExpenseRequest::query()->where('parent_request_id', $advance->id)->count())->toBe(1);
 });
 
-it('settles an advance when the person takes out its last rejected receipt', function (): void {
+it('closes the proof of an advance when the person takes out its last rejected receipt', function (): void {
     $advance = proven(4_200_00, 300_00);
     reviewLine(ExpenseLine::query()->where('request_id', $advance->id)->where('amount_cents', 300_00)->sole(), false);
     reviewLine(ExpenseLine::query()->where('request_id', $advance->id)->where('amount_cents', 4_200_00)->sole(), true);
 
     removeLine(ExpenseLine::query()->where('request_id', $advance->id)->where('amount_cents', 300_00)->sole());
 
-    // A rejected receipt never counts as proven: taken out, the $800 left over are returned.
-    expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 800_00]);
+    // A rejected receipt never counts as proven: taken out, the $800 left over are to be returned.
+    expect($advance->refresh()->status)->toBe(RequestStatus::Approved);
+    expect(confirmReturn($advance)->refresh()->returned_cents)->toBe(800_00);
 });
 
 // Paying a reimbursement (diseño §5.1): the platform moves no money; accounting records that it was paid.
@@ -530,4 +538,50 @@ it('never lets an accountant mark paid what they asked for themself, nor anyone 
 
     workIn(Tenant::factory()->create());
     expect(fn () => markPaid($request, Decider::owner($this->owner->id)))->toThrow(ModelNotFoundException::class);
+});
+
+function confirmReturn(ExpenseRequest $advance, ?Decider $by = null): ExpenseRequest
+{
+    return resolve(ConfirmReturn::class)->handle($advance->id, $by ?? Decider::accountant(test()->carla->id));
+}
+
+/** An advance of Ana whose proof left $800 over, waiting for their return. */
+function owing(): ExpenseRequest
+{
+    $advance = proven(4_200_00);
+    acceptAll($advance);
+
+    return $advance->refresh();
+}
+
+it('keeps the owner confirming a return in place of accounting in the audit trail', function (): void {
+    confirmReturn(owing(), Decider::owner($this->owner->id));
+
+    $entry = AuditEntry::query()->where('event', 'expenses.decided_by_owner')->sole();
+    expect($entry->metadata)->toEqual(['employee_id' => $this->ana->id, 'returned_cents' => 800_00, 'returned' => true]);
+});
+
+it('confirms a return once, and only of an advance waiting for it', function (Closure $request): void {
+    $request = $request();
+
+    expect(fn () => confirmReturn($request))->toThrow(AlreadyDecided::class);
+})->with([
+    'already settled' => [fn () => confirmReturn(owing())],
+    'still in review' => [fn () => proven(4_200_00)],
+]);
+
+it('confirms no return of a reimbursement', function (): void {
+    $reimbursement = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+    expect(fn () => confirmReturn($reimbursement))->toThrow(ValidationException::class, 'Un reembolso no se devuelve: márcalo como pagado.');
+    expect($reimbursement->refresh()->status)->toBe(RequestStatus::Approved);
+});
+
+it('never lets an accountant confirm the return of what they asked for themself', function (): void {
+    $this->carla->forceFill(['email' => 'ana@acme.test'])->save();
+    $advance = proven(4_200_00);
+    acceptAll($advance, Decider::accountant(memberOf($this->tenant, TenantRole::Accounting)->id));
+
+    expect(fn () => confirmReturn($advance))->toThrow(AuthorizationException::class);
+    expect($advance->refresh()->status)->toBe(RequestStatus::Approved);
 });

@@ -233,6 +233,7 @@ const LABELS: Record<string, string> = {
     'expenses.receipt_rejected':
         'Comprobante de gasto rechazado por contabilidad',
     'expenses.marked_paid': 'Reembolso marcado como pagado',
+    'expenses.return_confirmed': 'Devolución de anticipo confirmada',
     'expenses.decided_by_owner':
         'Gasto resuelto por el dueño en lugar de contabilidad',
     'leave.opening_balances_imported':

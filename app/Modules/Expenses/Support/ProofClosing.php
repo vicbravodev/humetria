@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Closes the review of a request once accounting accepted every receipt of what was spent (diseño §5.4): a reimbursement is
- * approved, to be paid; an advance is settled (diseño §5.1). What was proven is set against what was given: what is left
- * over is recorded as returned; what is missing is asked for as a reimbursement tied to the advance, which goes through its
+ * approved, to be paid; an advance is settled (diseño §5.1). What was proven is set against what was given: with something
+ * left over, the advance waits (approved) for accounting to confirm its return; what is missing is asked for as a reimbursement tied to the advance, which goes through its
  * managers with the threshold set against the advance and the shortfall together (so splitting it never avoids the extra
  * level), and is approved once they are done, its receipts already accepted. The caller holds the request locked: of two
  * that accept its last receipts, only one closes it.
@@ -57,9 +57,16 @@ final readonly class ProofClosing
         $given = $advance->released_cents ?? 0;
         $child = $proven > $given ? $this->shortfall($advance, $given, $proven - $given) : null;
 
-        $advance->update(['status' => RequestStatus::Settled, 'settled_at' => now(), 'returned_cents' => $given > $proven ? $given - $proven : null]);
+        // What was left over is owed: the advance waits for accounting to confirm its return (ConfirmReturn).
+        $advance->update($given > $proven ? ['status' => RequestStatus::Approved] : ['status' => RequestStatus::Settled, 'settled_at' => now()]);
 
-        Log::info('expenses.advance_settled', ['request_id' => $advance->id, 'employee_id' => $advance->employee_id, 'released_cents' => $given, 'proven_cents' => $proven, 'returned_cents' => $advance->returned_cents, 'shortfall_request_id' => $child?->id]);
+        Log::info('expenses.advance_proven', ['request_id' => $advance->id, 'employee_id' => $advance->employee_id, 'status' => $advance->status->value, 'released_cents' => $given, 'proven_cents' => $proven, 'shortfall_request_id' => $child?->id]);
+    }
+
+    /** What is left over of an advance once its proof was accepted: what the person owes. */
+    public static function owed(ExpenseRequest $advance): int
+    {
+        return max(0, ($advance->released_cents ?? 0) - self::proven($advance->id));
     }
 
     /** The reimbursement of what the advance did not cover, with the first manager of the chain, or approved with nobody. */
