@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Expenses\Actions\CancelRequest;
+use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\Decider;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Models\Tenant;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Queue;
+
+mutates(CancelRequest::class);
+
+// The person cancels what they asked for (diseño §5.4): while it waits for a manager or for accounting, or once accounting
+// rejected one of its receipts (a reimbursement of something the company does not recognize). Cancelling an advance whose
+// money was given records that what was not proven is to be returned.
+
+beforeEach(function (): void {
+    workIn($this->tenant = Tenant::factory()->create());
+    $this->travelTo('2026-11-20 18:00:00');
+    Queue::fake();
+    $this->ana = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
+});
+
+/** @param  array<string, mixed>  $attributes */
+function anaAsked(RequestStatus $status, bool $reimbursement = false, array $attributes = []): ExpenseRequest
+{
+    $factory = ExpenseRequest::factory();
+
+    return ($reimbursement ? $factory->reimbursement() : $factory)->status($status)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, ...$attributes]);
+}
+
+function spentOn(ExpenseRequest $request, int $cents, LineStatus $status): ExpenseLine
+{
+    return ExpenseLine::factory()->actual()->create([
+        'tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'amount_cents' => $cents, 'status' => $status,
+        'rejection_reason' => $status === LineStatus::Rejected ? 'No es de este viaje.' : null,
+    ]);
+}
+
+function cancel(ExpenseRequest $request, ?string $employeeId = null): ExpenseRequest
+{
+    return resolve(CancelRequest::class)->handle($request->id, Decider::requester($employeeId ?? test()->ana->id));
+}
+
+function cancelRefusal(ExpenseRequest $request): ?string
+{
+    try {
+        cancel($request);
+    } catch (RequestRefused $refused) {
+        return $refused->reason;
+    }
+
+    return null;
+}
+
+it('cancels what still waits for a manager or for accounting', function (RequestStatus $status): void {
+    $request = cancel(anaAsked($status))->refresh();
+
+    expect($request->status)->toBe(RequestStatus::Cancelled)
+        ->and($request->cancelled_at?->toIso8601String())->toBe(now()->toIso8601String())
+        ->and($request->returned_cents)->toBeNull();
+})->with([RequestStatus::AwaitingManager, RequestStatus::AwaitingAccounting]);
+
+it('cancels a reimbursement with a rejected receipt', function (): void {
+    $request = anaAsked(RequestStatus::InReview, true);
+    spentOn($request, 300_00, LineStatus::Accepted);
+    spentOn($request, 3_000_00, LineStatus::Rejected);
+
+    expect(cancel($request)->refresh()->status)->toBe(RequestStatus::Cancelled);
+});
+
+it('cancels a given advance with a rejected receipt: what was not proven is to be returned, never what was rejected', function (): void {
+    $advance = anaAsked(RequestStatus::InReview, attributes: ['amount_cents' => 5_000_00, 'released_cents' => 5_000_00]);
+    spentOn($advance, 3_000_00, LineStatus::Accepted);
+    spentOn($advance, 1_000_00, LineStatus::Pending);
+    spentOn($advance, 800_00, LineStatus::Rejected);
+
+    expect(cancel($advance)->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Cancelled, 'returned_cents' => 2_000_00]);
+});
+
+it('cancels nothing without a rejected receipt once it left the managers and accounting', function (RequestStatus $status, bool $reimbursement): void {
+    $request = anaAsked($status, $reimbursement);
+    spentOn($request, 300_00, LineStatus::Accepted);
+
+    expect(cancelRefusal($request))->toBe('not_cancellable')
+        ->and($request->refresh()->status)->toBe($status);
+})->with([
+    'an approved reimbursement' => [RequestStatus::Approved, true],
+    'a reimbursement in review' => [RequestStatus::InReview, true],
+    'a given advance' => [RequestStatus::Released, false],
+    'a settled advance' => [RequestStatus::Settled, false],
+    'a rejected one' => [RequestStatus::Rejected, false],
+    'a cancelled one' => [RequestStatus::Cancelled, false],
+]);
+
+it('cancels nothing of someone else, nor of another company', function (): void {
+    $colleague = ExpenseRequest::factory()->create(['tenant_id' => $this->tenant->id]);
+
+    expect(fn () => cancel($colleague))->toThrow(ModelNotFoundException::class);
+    expect($colleague->refresh()->status)->toBe(RequestStatus::AwaitingManager);
+
+    $mine = anaAsked(RequestStatus::AwaitingManager);
+    workIn(Tenant::factory()->create());
+    expect(fn () => cancel($mine))->toThrow(ModelNotFoundException::class);
+});
