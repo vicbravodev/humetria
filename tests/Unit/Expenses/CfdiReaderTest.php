@@ -50,6 +50,14 @@ it('reads a stamped CFDI 3.3 of income', function (): void {
         ->and($facts->productKeys)->toBe(['15101514']);
 });
 
+it('reads the RFC of a person, with Ñ and &, of 13 characters', function (): void {
+    $xml = str_replace(['Rfc="aaa010101aaa"', 'Rfc=" XAXX010101000 "'], ['Rfc="ñ&amp;ab800101a1b"', 'Rfc="&amp;AB010101AA1"'], cfdiFixture('cfdi40-income'));
+    $facts = CfdiReader::read($xml);
+
+    expect($facts->issuerRfc)->toBe('Ñ&AB800101A1B')
+        ->and($facts->receiverRfc)->toBe('&AB010101AA1');
+});
+
 it('reads a total without decimals exactly', function (string $total, int $cents): void {
     $xml = str_replace('Total="10403.2"', "Total=\"{$total}\"", cfdiFixture('cfdi40-income'));
 
@@ -123,6 +131,15 @@ it('refuses what is not a CFDI', function (string $xml): void {
     'no issuer' => str_replace('Rfc="aaa010101aaa"', '', cfdiFixture('cfdi40-income')),
     'no receiver' => str_replace('Rfc=" XAXX010101000 "', '', cfdiFixture('cfdi40-income')),
     'no date' => str_replace('Fecha="2026-11-20T21:45:10"', '', cfdiFixture('cfdi40-income')),
+    'a uuid that is not one' => str_replace('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b', 'not-a-uuid; drop', cfdiFixture('cfdi40-income')),
+    'a uuid in braces' => str_replace('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b', '{5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b}', cfdiFixture('cfdi40-income')),
+    'a uuid without hyphens' => str_replace('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b', '5f8e2a1c3b4d4e6f9a7b1c2d3e4f5a6b', cfdiFixture('cfdi40-income')),
+    'a uuid with a letter past f' => str_replace('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b', '5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6g', cfdiFixture('cfdi40-income')),
+    'an issuer rfc that is not one' => str_replace('Rfc="aaa010101aaa"', 'Rfc="AAA010101AAA; DROP"', cfdiFixture('cfdi40-income')),
+    'an issuer rfc too short' => str_replace('Rfc="aaa010101aaa"', 'Rfc="AA010101AAA"', cfdiFixture('cfdi40-income')),
+    'a receiver rfc that is not one' => str_replace('Rfc=" XAXX010101000 "', 'Rfc="'.str_repeat('X', 5000).'"', cfdiFixture('cfdi40-income')),
+    'a receiver rfc with letters for its date' => str_replace('Rfc=" XAXX010101000 "', 'Rfc="XAXXAB0101000"', cfdiFixture('cfdi40-income')),
+    'two stamps' => str_replace('</cfdi:Complemento>', '<tfd:TimbreFiscalDigital Version="1.1" UUID="0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D"/></cfdi:Complemento>', cfdiFixture('cfdi40-income')),
     'a date that is not one' => str_replace('Fecha="2026-11-20T21:45:10"', 'Fecha="2026-13-40T21:45:10"', cfdiFixture('cfdi40-income')),
 ]);
 

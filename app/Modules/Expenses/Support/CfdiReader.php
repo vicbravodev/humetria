@@ -21,6 +21,12 @@ final class CfdiReader
 
     private const string STAMP_NAMESPACE = 'http://www.sat.gob.mx/TimbreFiscalDigital';
 
+    /** The UUID goes to the SAT and is the key a company never uses twice: only the canonical 8-4-4-4-12 form. */
+    private const string UUID = '/^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/';
+
+    /** A company (3 letters) or a person (4), the date it was registered, and its 3 characters of homoclave. */
+    private const string RFC = '/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/u';
+
     /** @throws UnreadableCfdi */
     public static function read(string $xml): CfdiFacts
     {
@@ -39,7 +45,9 @@ final class CfdiReader
             throw new UnreadableCfdi('not_income');
         }
 
-        if ($path->evaluate('count(/c:Comprobante/c:Complemento/t:TimbreFiscalDigital)') === 0.0) {
+        $stamps = $path->evaluate('count(/c:Comprobante/c:Complemento/t:TimbreFiscalDigital)');
+
+        if ($stamps === 0.0) {
             throw new UnreadableCfdi('no_stamp');
         }
 
@@ -54,7 +62,8 @@ final class CfdiReader
         $total = Pesos::toCents($value('/c:Comprobante/@Total'));
         $date = substr($value('/c:Comprobante/@Fecha'), 0, 10);
 
-        if ($uuid === '' || $issuer === '' || $receiver === '' || $total === null || ! CarbonImmutable::canBeCreatedFromFormat($date, 'Y-m-d')) {
+        if ($stamps !== 1.0 || preg_match(self::UUID, $uuid) !== 1 || preg_match(self::RFC, $issuer) !== 1 || preg_match(self::RFC, $receiver) !== 1
+            || $total === null || ! CarbonImmutable::canBeCreatedFromFormat($date, 'Y-m-d')) {
             throw new UnreadableCfdi('not_cfdi');
         }
 
