@@ -30,7 +30,7 @@ export default function PortalRequestLine({
                 <span className="flex flex-wrap items-center gap-2">
                     {line.category}
                     {line.exceedsPolicy && (
-                        <Badge variant="secondary">Excede la política</Badge>
+                        <Badge variant="warning">Excede la política</Badge>
                     )}
                     <LineVerdict line={line} />
                 </span>
