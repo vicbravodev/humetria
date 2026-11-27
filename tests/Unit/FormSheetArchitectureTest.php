@@ -30,6 +30,7 @@ dataset('record forms', [
     'tenancy/create-tenant-dialog.tsx',
     'tenancy/edit-tenant-dialog.tsx',
     'tenancy/tenant-logo-dialog.tsx',
+    'complaints/designate-dialog.tsx',
     'interventions/progress-dialog.tsx',
     'interventions/follow-up-dialog.tsx',
     'disclosure/record-dialog.tsx',
