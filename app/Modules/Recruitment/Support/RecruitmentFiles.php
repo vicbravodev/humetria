@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Support;
 
 use App\Modules\Billing\Contracts\StorageGuard;
-use App\Modules\Billing\Exceptions\StorageQuotaExceeded;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -39,8 +38,7 @@ final readonly class RecruitmentFiles
      *
      * @throws InvalidArgumentException when the kind is none of those.
      * @throws ValidationException on `$field` when it is not a PDF or a DOCX, or it weighs more than 10 MB.
-     * @throws StorageQuotaExceeded when the plan's storage cannot hold it.
-     * @throws RuntimeException when the disk could not write it.
+     * @throws RuntimeException when the plan's storage cannot hold it or the disk could not write it.
      */
     public function put(UploadedFile $file, string $tenantId, string $kind, string $field = 'file'): StoredFile
     {
