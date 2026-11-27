@@ -213,14 +213,18 @@ it('refuses a second advance while one is open only when the company blocks it',
 })->with([
     'released, blocked' => ['released', true, 'open_advance'],
     'in review, blocked' => ['in_review', true, 'open_advance'],
+    'waiting for its return, blocked' => ['approved', true, 'open_advance'],
     'released, not blocked' => ['released', false, null],
+    'waiting for its return, not blocked' => ['approved', false, null],
+    // Settled once accounting confirmed the return: resolved.
     'settled, blocked' => ['settled', true, null],
     'waiting for its manager, blocked' => ['awaiting_manager', true, null],
 ]);
 
-it('lets a reimbursement in review or another person\'s advance not block an advance', function (): void {
+it('lets a reimbursement in review or approved, or another person\'s advance, not block an advance', function (): void {
     ExpenseSetting::factory()->create(['tenant_id' => $this->tenant->id, 'block_open_advances' => true]);
     ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
     ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->boss->id]);
 
     expect(expenseRefusalOf(fn () => submitExpense(expenseAdvanceOf($this->ana))))->toBeNull();

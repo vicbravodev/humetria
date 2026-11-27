@@ -32,7 +32,7 @@ final class PortalExpenseRequest extends FormRequest
 
     /** Why the request cannot be made, as "usted": the field it is said on and the words. */
     private const array REFUSALS = [
-        'open_advance' => ['kind', 'Tiene un anticipo sin comprobar. Compruébelo antes de pedir otro.'],
+        'open_advance' => ['kind', 'Tiene un anticipo sin comprobar o por devolver. Resuélvalo antes de pedir otro.'],
         'category_unavailable' => ['lines', 'Uno de los conceptos ya no está disponible. Elija otro.'],
         'project_unavailable' => ['project_id', 'Ese proyecto ya no está disponible. Elija otro.'],
         'receipt_missing' => ['receipt_{n}', 'Cada gasto necesita su comprobante.'],

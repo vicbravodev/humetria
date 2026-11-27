@@ -50,13 +50,13 @@ enum RequestStatus: string
     }
 
     /**
-     * An advance in these is open: its money was given and is not proven yet. With the block of the company on, the person
-     * cannot ask for another.
+     * An advance in these is open, not resolved: its money was given and is not proven yet, or what was left over is not
+     * returned yet (approved). With the block of the company on, the person cannot ask for another.
      *
      * @return list<self>
      */
     public static function openAdvance(): array
     {
-        return [self::Released, self::InReview];
+        return [self::Released, self::InReview, self::Approved];
     }
 }
