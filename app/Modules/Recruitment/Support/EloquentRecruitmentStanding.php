@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Recruitment\Support;
+
+use App\Modules\Recruitment\Contracts\RecruitmentStanding;
+use App\Modules\Recruitment\Data\RecruitmentStandingData;
+use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Enums\OfferStatus;
+use App\Modules\Recruitment\Enums\RequisitionStatus;
+use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Enums\VacancyStatus;
+use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\DataRequest;
+use App\Modules\Recruitment\Models\Offer;
+use App\Modules\Recruitment\Models\Requisition;
+use App\Modules\Recruitment\Models\Vacancy;
+use Carbon\CarbonImmutable;
+
+/** The counts of the current company's recruitment, each one query. */
+final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
+{
+    /** An ARCO request is due soon with this many days or less left. */
+    private const int DUE_SOON_DAYS = 5;
+
+    public function current(): RecruitmentStandingData
+    {
+        $active = Application::query()
+            ->join('pipeline_stages', 'pipeline_stages.id', '=', 'applications.pipeline_stage_id')
+            ->join('vacancies', 'vacancies.id', '=', 'applications.vacancy_id')
+            ->where('vacancies.status', VacancyStatus::Open->value)
+            ->where('applications.disposition', Disposition::Active->value);
+        $stages = [];
+
+        // ponytail: one count per type (six), typed by the database; a grouped query if the stages ever multiply.
+        foreach (StageType::cases() as $type) {
+            $stages[$type->value] = (clone $active)->where('pipeline_stages.type', $type->value)->count();
+        }
+
+        $dueBy = CarbonImmutable::now(config()->string('app.display_timezone'))->addDays(self::DUE_SOON_DAYS)->toDateString();
+
+        return new RecruitmentStandingData(
+            Vacancy::query()->where('status', VacancyStatus::Open->value)->count(),
+            $stages,
+            Requisition::query()->where('status', RequisitionStatus::Pending->value)->count(),
+            Offer::query()->where('status', OfferStatus::Sent->value)->count(),
+            DataRequest::query()->where('status', 'open')->where('due_on', '<=', $dueBy)->count(),
+        );
+    }
+}

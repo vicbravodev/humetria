@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Recruitment\Data;
+
+/**
+ * `openVacancies` are the vacancies taking applications; `applicationsByStage` the active applications of those vacancies,
+ * by the type of their stage (every StageType value, at zero when empty); `pendingRequisitions` the requisitions waiting for
+ * approval; `offersAwaitingAnswer` the offers sent and not answered; `dataRequestsDueSoon` the open ARCO requests with 5
+ * days or less to their due date in the company's zone, the overdue ones included.
+ */
+final readonly class RecruitmentStandingData
+{
+    /**
+     * @param  array<string, int>  $applicationsByStage
+     */
+    public function __construct(
+        public int $openVacancies,
+        public array $applicationsByStage,
+        public int $pendingRequisitions,
+        public int $offersAwaitingAnswer,
+        public int $dataRequestsDueSoon,
+    ) {}
+}

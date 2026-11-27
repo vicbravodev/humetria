@@ -34,6 +34,7 @@ final readonly class AssistantScopeFactory
         'view-climate',
         'view-attendance',
         'view-org-chart',
+        'view-recruitment',
         'view-work-centers',
     ];
 

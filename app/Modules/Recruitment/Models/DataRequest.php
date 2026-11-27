@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Recruitment\Models;
+
+use App\Concerns\BelongsToCurrentTenant;
+use App\Modules\Recruitment\Enums\DataRequestType;
+use Carbon\CarbonImmutable;
+use Database\Factories\Recruitment\DataRequestFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * An ARCO request of a candidate, with the day it is due (20 days, LFPDPPP) and who answered it.
+ *
+ * @property string $id
+ * @property string $tenant_id
+ * @property string $candidate_id
+ * @property DataRequestType $type
+ * @property CarbonImmutable $received_at
+ * @property CarbonImmutable $due_on
+ * @property string $status
+ * @property CarbonImmutable|null $answered_at
+ * @property int|null $answered_by_user_id
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Fillable(['tenant_id', 'candidate_id', 'type', 'received_at', 'due_on', 'status', 'answered_at', 'answered_by_user_id'])]
+#[UseFactory(DataRequestFactory::class)]
+final class DataRequest extends Model
+{
+    /** @use HasFactory<DataRequestFactory> */
+    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'type' => DataRequestType::class,
+            'received_at' => 'immutable_datetime',
+            'due_on' => 'immutable_date',
+            'answered_at' => 'immutable_datetime',
+            'answered_by_user_id' => 'integer',
+        ];
+    }
+}
