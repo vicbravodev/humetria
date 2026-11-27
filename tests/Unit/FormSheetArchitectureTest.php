@@ -24,6 +24,12 @@ dataset('record forms', [
     'telework/join-roster-dialog.tsx',
     'interventions/add-row-dialog.tsx',
     'attendance/schedule-dialog.tsx',
+    'interventions/progress-dialog.tsx',
+    'interventions/follow-up-dialog.tsx',
+    'disclosure/record-dialog.tsx',
+    'disclosure/signatures-dialog.tsx',
+    'disclosure/paper-dialog.tsx',
+    'results/report-details-dialog.tsx',
 ]);
 
 it('keeps the form of a record, or its button, in the side panel', function (string $file): void {

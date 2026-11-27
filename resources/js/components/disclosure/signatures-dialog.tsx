@@ -1,7 +1,7 @@
 import Combobox from '@/components/humetria/combobox';
 import DatePicker from '@/components/humetria/date-picker';
 import EvidenceField from '@/components/disclosure/evidence-field';
-import FormDialog from '@/components/humetria/form-dialog';
+import FormSheet from '@/components/humetria/form-sheet';
 import InputError from '@/components/humetria/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,7 +26,7 @@ export default function SignaturesDialog({
     const tenantSlug = useTenantSlug();
 
     return (
-        <FormDialog
+        <FormSheet
             open={open}
             onOpenChange={onOpenChange}
             title="Registrar firmas en papel"
@@ -92,6 +92,6 @@ export default function SignaturesDialog({
                     />
                 </>
             )}
-        </FormDialog>
+        </FormSheet>
     );
 }

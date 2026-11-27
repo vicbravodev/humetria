@@ -38,7 +38,11 @@ export default function FormSheet({
     submit: string;
     /** The button that opens it, wrapped in a `SheetTrigger`; without one the page opens it through `open`. */
     trigger?: ReactNode;
-    children: (errors: Errors) => ReactNode;
+    /** The fields, with the errors of the last try and a way to clear one while it is being corrected. */
+    children: (
+        errors: Errors,
+        clearErrors: (...fields: string[]) => void,
+    ) => ReactNode;
 }) {
     // Opened from a menu or a row, not from its own trigger: Escape gives the focus back to what had it (the menu's
     // button), not to the page.
@@ -80,10 +84,10 @@ export default function FormSheet({
                     onSuccess={() => onOpenChange(false)}
                     className="flex min-h-0 flex-1 flex-col"
                 >
-                    {({ processing, errors }) => (
+                    {({ processing, errors, clearErrors }) => (
                         <>
                             <div className="grid flex-1 content-start gap-6 overflow-y-auto px-6 py-5">
-                                {children(errors)}
+                                {children(errors, clearErrors)}
                             </div>
                             <SheetFooter className="flex-row justify-end gap-2 border-t px-6 py-4">
                                 <SheetClose asChild>
