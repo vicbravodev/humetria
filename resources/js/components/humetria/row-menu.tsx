@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import { Ellipsis } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -17,6 +18,11 @@ export type RowMenuItem = {
     /** A link, or a handler when the action is not a page. */
     href?: NonNullable<InertiaLinkProps['href']>;
     onSelect?: () => void;
+    /**
+     * Sent once the menu has closed, instead of on select: a request that redraws the page mid-animation leaves the
+     * menu unable to open again.
+     */
+    afterClose?: () => void;
     /** The one that cannot be undone: apart, in the destructive color. */
     destructive?: boolean;
 };
@@ -28,11 +34,15 @@ export type RowMenuItem = {
 export default function RowMenu({
     label,
     items,
+    test,
 }: {
     /** Says whose row it is, for screen readers: "Acciones de Ana Pérez". */
     label: string;
     items: RowMenuItem[];
+    /** The data-test of the button, for the browser tests. */
+    test?: string;
 }) {
+    const pending = useRef<(() => void) | null>(null);
     const regular = items.filter((item) => item.destructive !== true);
     const destructive = items.filter((item) => item.destructive === true);
     const body = (item: RowMenuItem) => {
@@ -49,8 +59,13 @@ export default function RowMenu({
         <DropdownMenuItem
             key={item.label}
             asChild={item.href !== undefined}
+            // 32 px to the eye, 44 px to the finger: a phone opens these menus too.
+            className="touch-hit"
             variant={item.destructive === true ? 'destructive' : 'default'}
-            onSelect={item.onSelect}
+            onSelect={() => {
+                item.onSelect?.();
+                pending.current = item.afterClose ?? null;
+            }}
         >
             {item.href === undefined ? (
                 body(item)
@@ -68,12 +83,22 @@ export default function RowMenu({
                     size="icon"
                     aria-label={label}
                     data-slot="row-menu"
+                    data-test={test}
                     className="text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
                 >
                     <Ellipsis className="size-5" />
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-44">
+            <DropdownMenuContent
+                align="end"
+                className="min-w-44"
+                onCloseAutoFocus={() => {
+                    const send = pending.current;
+
+                    pending.current = null;
+                    send?.();
+                }}
+            >
                 {regular.map(entry)}
                 {regular.length > 0 && destructive.length > 0 && (
                     <DropdownMenuSeparator />

@@ -38,6 +38,14 @@ it('holds a form in a dialog with the FormDialog of the design system, not a cop
     expect(filesCopying('/export default function FormDialog\\b/'))->toBe([]);
 });
 
+it('opens the actions of a row with RowMenu, not a dropdown of its own', function (): void {
+    // The console's menu of a company keeps its own: its terms and restrictions are items with their own dialogs and submenus.
+    expect(array_values(array_diff(
+        filesCopying('/data-\[state=open\]:bg-accent data-\[state=open\]:text-foreground/'),
+        ['tenant-row-actions.tsx'],
+    )))->toBe([]);
+});
+
 /** @return list<string> the files of a module (its pages and its components) that write a page title of their own, an h1 in text-3xl, instead of PageHeader */
 function pageTitlesOfTheirOwn(string $module): array
 {
