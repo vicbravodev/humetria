@@ -16,6 +16,7 @@ use App\Modules\Expenses\Jobs\VerifyCfdi;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CfdiReader;
+use App\Modules\Expenses\Support\ExpenseNotifier;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
 use App\Modules\Expenses\Support\ReceiptFiles;
@@ -45,11 +46,13 @@ final readonly class AttachReceipt
         private PolicyResolver $policies,
         private Roster $roster,
         private WorkCenters $workCenters,
+        private ExpenseNotifier $notifier,
     ) {}
 
     /**
      * The receipt the person gives from their portal for a line of theirs: one of their released advance, or one accounting
-     * rejected while it reviews. The line waits for accounting again; the files of the receipt it had go, with their room.
+     * rejected while it reviews. The line waits for accounting again, who is told so; the files of the receipt it had go,
+     * with their room.
      *
      * @throws ModelNotFoundException<ExpenseLine|ExpenseRequest> when the line is not of a request of this person
      * @throws RequestRefused line_closed, or what `handle()` refuses
@@ -59,8 +62,9 @@ final readonly class AttachReceipt
         $requestId = ExpenseLine::query()->findOrFail($lineId, ['request_id'])->request_id;
         ExpenseRequest::query()->where('employee_id', $employeeId)->findOrFail($requestId, ['id']);
         $old = [];
+        $review = null;
 
-        $saved = DB::transaction(function () use ($lineId, $requestId, $xml, $pdf, $photo, &$old): ExpenseLine {
+        $saved = DB::transaction(function () use ($lineId, $requestId, $xml, $pdf, $photo, &$old, &$review): ExpenseLine {
             // Held until the end: accounting never reviews a receipt while it is being replaced.
             RequestLock::of($requestId);
             $request = ExpenseRequest::query()->lockForUpdate()->findOrFail($requestId);
@@ -76,13 +80,18 @@ final readonly class AttachReceipt
             if (! $proving) {
                 // Accounting has something to review again: its business days count from today, and the owner may be told.
                 $request->update(['step_started_on' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(), 'owner_alerted_at' => null]);
+                $review = $request;
             }
 
             return $this->handle($lineId, $xml, $pdf, $photo);
         });
 
-        // Kept for good: the old receipt goes, and its room is given back.
+        // Kept for good: the old receipt goes, and its room is given back; accounting is told it has it to review again.
         $this->files->discard(...$old);
+
+        if ($review !== null) {
+            $this->notifier->moved($review);
+        }
 
         return $saved;
     }

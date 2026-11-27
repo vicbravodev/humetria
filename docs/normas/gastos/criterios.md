@@ -161,7 +161,8 @@ decide la deducción de la empresa.
 ### C-12. Contabilidad revisa comprobante por comprobante · Humetría
 
 **Qué hacemos.** En la comprobación, contabilidad acepta o rechaza **cada comprobante** (con motivo), nunca la solicitud
-entera: la solicitud sigue viva. Un comprobante rechazado regresa a la persona, que lo corrige, lo reemplaza o lo quita. Con
+entera: la solicitud sigue viva. Un comprobante rechazado regresa a la persona, que lo corrige, lo reemplaza o lo quita;
+cuando lo reemplaza, se le avisa a contabilidad que tiene algo que revisar de nuevo. Con
 un comprobante rechazado, la solicitud se puede cancelar. Cancelar un anticipo ya entregado que no quedó comprobado completo no
 lo cancela: queda **«por devolver»** con lo que no se aceptó, hasta que contabilidad confirma la devolución (C-15), y las
 facturas que la persona dejó sin aceptar quedan libres; si quedó comprobado completo, se cancela. Los jefes deciden sobre la solicitud completa y no vuelven a revisar la comprobación.

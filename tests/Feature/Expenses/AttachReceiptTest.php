@@ -10,6 +10,7 @@ use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Jobs\VerifyCfdi;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
@@ -18,6 +19,7 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Enums\TenantRole;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -406,6 +408,23 @@ it('hands the request back to accounting once a rejected receipt is replaced: it
     $request = ExpenseRequest::query()->findOrFail($this->line->request_id);
     expect($request->step_started_on->toDateString())->toBe('2026-11-18')
         ->and($request->owner_alerted_at)->toBeNull();
+});
+
+it('tells accounting a request is back for review once a rejected receipt is replaced, never while an advance is being proven', function (): void {
+    $carla = memberOf($this->tenant, TenantRole::Accounting);
+    rejectedLine();
+    Queue::fake();
+
+    resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, receiptFixture('policy.pdf'), null);
+
+    Queue::assertPushed(ExpenseToAccounting::class, 1);
+    Queue::assertPushed(ExpenseToAccounting::class, fn (ExpenseToAccounting $job): bool => $job->requestId === $this->line->request_id && $job->status === RequestStatus::InReview && $job->userId === $carla->id);
+
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $proving = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 350_00]);
+    resolve(AttachReceipt::class)->replace($proving->id, $this->ana->id, null, receiptFixture('policy.pdf'), null);
+
+    Queue::assertPushed(ExpenseToAccounting::class, 1);
 });
 
 it('replaces an invoice with a photo, and the line keeps nothing of the invoice', function (): void {
