@@ -21,7 +21,38 @@ it('writes the NOM-037 and Ley Silla screens with the scale of the design system
     'route notices with a fixed id' => ['telework/route-before.tsx', 'id="before"'],
     'route notices radius of 16' => ['telework/route-before.tsx', 'rounded-2xl'],
     'route notices padding of 22' => ['telework/route-before.tsx', 'p-[22px]'],
+    'seating route notices radius of 16' => ['seating/route-before.tsx', 'rounded-2xl'],
+    'seating route notices padding of 22' => ['seating/route-before.tsx', 'p-[22px]'],
+    'route inputs radius of 16' => ['seating/route-inputs-card.tsx', 'rounded-2xl'],
+    'route inputs padding of 22' => ['seating/route-inputs-card.tsx', 'p-[22px]'],
+    'committee seats radius of 16' => ['telework/committee-seats.tsx', 'rounded-2xl'],
+    'committee seats padding of 20' => ['telework/committee-seats.tsx', 'bg-accent p-5'],
+    'measure column radius of 16' => ['seating/measure-column.tsx', 'rounded-2xl'],
+    'document row padding of 22' => ['telework/document-row.tsx', 'px-[22px]'],
+    'review row padding of 22' => ['telework/review-row.tsx', 'px-[22px]'],
+    'notice row padding of 22' => ['telework/notice-row.tsx', 'px-[22px]'],
+    'acknowledgement summary padding of 22' => ['telework/ack-summary.tsx', 'px-[22px]'],
+    'compliance row padding of 22' => ['telework/compliance-row.tsx', 'px-[22px]'],
+    'training row padding of 22' => ['telework/training-row.tsx', 'px-[22px]'],
+    'roster person row padding of 22' => ['telework/roster-person-row.tsx', 'px-[22px]'],
+    'assessment score padding of 22' => ['seating/assessment-score-card.tsx', 'p-[22px]'],
+    'assessment checklist padding of 22' => ['seating/assessment-checklist.tsx', 'p-[22px]'],
+    'written document review gap of 18' => ['telework/write-review.tsx', 'gap-[18px]'],
+    'decision hint in 14 px by hand' => ['telework/review-decision-fields.tsx', 'text-[14px]'],
+    'roster area hint in 14 px by hand' => ['telework/roster-area.tsx', 'text-[14px]'],
+    'written document verdict in 28 px' => ['telework/write-review.tsx', 'text-[28px]'],
+    'applies title in 34 px' => ['telework/applies-intro.tsx', 'md:text-[34px]'],
+    'supporting row check with a stroke of 3' => ['telework/supporting-row.tsx', 'strokeWidth'],
+    'written document check with a stroke of 2.5' => ['telework/write-review.tsx', 'strokeWidth'],
+    'question number in mono' => ['telework/question-row.tsx', 'font-mono'],
+    'review answer number in mono' => ['telework/review-answer.tsx', 'font-mono'],
+    'written sheet with a radius of 8 and a floating shadow' => ['telework/written-sheet.tsx', 'shadow-float'],
+    'agreements action as a link painted like a button' => ['seating/agreements-table.tsx', 'inline-flex h-10'],
 ]);
+
+it('moves the NOM-037 rows in 100 ms ease-out', function (string $path): void {
+    expect(teleworkSeatingSource($path))->toContain('duration-100 ease-out');
+})->with(['telework/review-row.tsx', 'telework/question-group.tsx']);
 
 it('names each route notice by useId', function (): void {
     expect(teleworkSeatingSource('telework/route-before.tsx'))->toContain('useId()');

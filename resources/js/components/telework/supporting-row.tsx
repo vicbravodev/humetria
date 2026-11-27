@@ -36,11 +36,7 @@ export default function SupportingRow({
                 )}
             >
                 {row.view !== null && (
-                    <Check
-                        aria-hidden
-                        className="size-[18px]"
-                        strokeWidth={3}
-                    />
+                    <Check aria-hidden className="size-[18px]" />
                 )}
                 <span className="sr-only">
                     {row.view === null ? 'Falta' : 'Listo'}

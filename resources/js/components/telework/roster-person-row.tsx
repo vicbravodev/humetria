@@ -18,7 +18,7 @@ export default function CenterPersonRow({ person }: { person: CenterPerson }) {
     ].filter((line) => line !== null && line !== undefined);
 
     return (
-        <li className="flex flex-wrap items-start justify-between gap-3 border-t px-[22px] py-4 first:border-t-0">
+        <li className="flex flex-wrap items-start justify-between gap-3 border-t px-6 py-4 first:border-t-0">
             <div className="flex min-w-0 flex-col gap-0.5">
                 {person.href === null ? (
                     <p className="font-medium">{person.name}</p>

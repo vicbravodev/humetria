@@ -24,7 +24,7 @@ export default function MeasureColumn({
     return (
         <section
             aria-labelledby={id}
-            className="flex min-h-40 flex-col gap-3 rounded-2xl bg-muted p-3"
+            className="flex min-h-40 flex-col gap-3 rounded-xl bg-muted p-3"
         >
             <div className="flex items-center gap-2 px-1 py-1">
                 <span

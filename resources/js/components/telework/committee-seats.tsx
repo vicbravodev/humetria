@@ -7,7 +7,7 @@ export default function CommitteeSeats({ seats }: { seats: CommitteeSeat[] }) {
         <aside className="flex flex-col gap-4">
             <section
                 aria-labelledby="sees"
-                className="flex flex-col gap-1.5 rounded-2xl bg-accent p-5"
+                className="flex flex-col gap-1.5 rounded-xl bg-accent p-6"
             >
                 <h2 id="sees" className="font-semibold">
                     Qué puedes ver aquí

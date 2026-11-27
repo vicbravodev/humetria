@@ -38,7 +38,7 @@ export default function ReviewDecisionFields({
                         />
                         <span className="grid">
                             <span className="font-medium">{option.label}</span>
-                            <span className="text-[14px] text-muted-foreground">
+                            <span className="text-sm text-muted-foreground">
                                 {option.hint}
                             </span>
                         </span>

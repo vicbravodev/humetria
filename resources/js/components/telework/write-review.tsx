@@ -33,7 +33,7 @@ export default function WriteReview({
     }
 
     return (
-        <div className="flex flex-col gap-[18px]">
+        <div className="flex flex-col gap-4">
             <FlowProgress
                 label="Lista para revisar"
                 left={null}
@@ -44,9 +44,9 @@ export default function WriteReview({
                 aria-hidden
                 className="inline-flex size-[52px] items-center justify-center rounded-full bg-primary text-primary-foreground"
             >
-                <Check className="size-[26px]" strokeWidth={2.5} />
+                <Check className="size-[26px]" />
             </span>
-            <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.01em]">
+            <h1 className="text-3xl leading-[38px] font-semibold tracking-[-0.01em]">
                 {policy
                     ? 'Tu política cubre los 12 temas'
                     : 'Tu documento está listo'}

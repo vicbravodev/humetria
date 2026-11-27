@@ -2,6 +2,7 @@ import { shortDate } from '@/lib/calendar-date';
 import { Timer } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
 import Pagination from '@/components/humetria/pagination';
+import { Button } from '@/components/ui/button';
 import {
     Table,
     TableBody,
@@ -38,12 +39,9 @@ export default function AgreementsTable({
                     Acuerdos de pausas
                 </h2>
                 {action !== null && (
-                    <a
-                        href={action}
-                        className="touch-hit inline-flex h-10 items-center rounded-md border border-input bg-card px-4 font-medium hover:bg-muted"
-                    >
-                        Registrar acuerdo
-                    </a>
+                    <Button asChild variant="outline">
+                        <a href={action}>Registrar acuerdo</a>
+                    </Button>
                 )}
             </div>
             {agreements.total === 0 && missing.length === 0 ? (
