@@ -11,6 +11,7 @@ use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\CompanyExpenseOverview;
 use App\Modules\Expenses\Support\DashboardPages;
 use App\Modules\Organization\Models\Area;
 use App\Modules\Organization\Models\Employee;
@@ -184,6 +185,23 @@ it('names what narrows it, and takes a filter it cannot read as no filter', func
     // A period backwards is the month.
     $this->get(route('tenant.expenses.index', [$this->tenant, 'from' => '2026-11-30', 'to' => '2026-11-01']))
         ->assertInertia(fn (Assert $page) => $page->where('filters.from', '2026-11-01')->where('filters.to', '2026-11-30'));
+});
+
+it('leaves out of «Comprobado» what was accepted of a request later cancelled, for Humi too', function (): void {
+    novemberSpend();
+    // Ana's reimbursement with a receipt accepted and another rejected, which she cancelled.
+    $cancelled = spendRequest($this->ana, RequestStatus::Cancelled, '2026-11-12 18:00:00', ['amount_cents' => 900_00], reimbursement: true);
+    spentLine($cancelled, $this->hotel, 600_00, '2026-11-12', LineStatus::Accepted);
+    spentLine($cancelled, $this->food, 300_00, '2026-11-12', LineStatus::Rejected, ['rejection_reason' => 'No es de la empresa.']);
+
+    $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.proven', ['count' => 3, 'amount' => '1751.25'])
+            ->where('groups.2.rows', fn ($rows): bool => collect($rows)->firstWhere('id', $this->ana->id)['amount'] === '1500.50'));
+
+    $snapshot = resolve(CompanyExpenseOverview::class)->snapshot();
+    expect($snapshot->monthProvenCents)->toBe(1_751_25)
+        ->and(array_sum(array_column($snapshot->monthByCategory, 'cents')))->toBe(1_751_25);
 });
 
 it('never counts another company, not even narrowed by its ids', function (): void {

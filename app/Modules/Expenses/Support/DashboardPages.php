@@ -28,7 +28,8 @@ use Illuminate\Pagination\LengthAwarePaginator;
  *
  * - «Aprobado»: the amount of the requests their managers and accounting let through (released, in review, approved,
  *   settled; never rejected nor cancelled) asked for in the period, by the day they were asked.
- * - «Comprobado»: the actual lines accounting accepted, by the day they were spent (`spent_on`) in the period; «% no
+ * - «Comprobado»: the actual lines accounting accepted, of requests not cancelled since, by the day they were spent
+ *   (`spent_on`) in the period; «% no
  *   deducible» is the part of it that is not deductible, rounded, and none when nothing was accepted.
  * - «Exceden la política» and the invoices cancelled or unknown to the SAT: the actual lines spent in the period, whatever
  *   accounting said of them.
@@ -59,13 +60,20 @@ final readonly class DashboardPages
     /** What was let through by the managers and by accounting. */
     private const array APPROVED = [RequestStatus::Released, RequestStatus::InReview, RequestStatus::Approved, RequestStatus::Settled];
 
-    /** The lines' totals: what was accepted, what of it is not deductible, and above the policy or of an invoice the SAT refused. */
-    private const string LINE_TOTALS = 'count(*) filter (where status = ?) as proven_count, '
-        .'coalesce(sum(amount_cents) filter (where status = ?), 0)::bigint as proven_cents, '
-        .'coalesce(sum(amount_cents) filter (where status = ? and not deductible), 0)::bigint as non_deductible_cents, '
+    /**
+     * The lines' totals: what was accepted (of a request not cancelled), what of it is not deductible, and above the policy or
+     * of an invoice the SAT refused.
+     */
+    private const string LINE_TOTALS = 'count(*) filter (where '.self::PROVEN.') as proven_count, '
+        .'coalesce(sum(amount_cents) filter (where '.self::PROVEN.'), 0)::bigint as proven_cents, '
+        .'coalesce(sum(amount_cents) filter (where '.self::PROVEN.' and not deductible), 0)::bigint as non_deductible_cents, '
         .'count(*) filter (where exceeds_policy) as exceeding, '
         .'count(*) filter (where sat_status = ?) as cfdi_cancelled, '
         .'count(*) filter (where sat_status = ?) as cfdi_not_found';
+
+    /** A line proven: accepted, of a request not cancelled since. Its bindings: accepted, cancelled. */
+    private const string PROVEN = 'status = ? and not exists (select 1 from expense_requests r where r.id = expense_lines.request_id '
+        .'and r.tenant_id = expense_lines.tenant_id and r.status = ?)';
 
     /**
      * The advances as they stand: open (released or in review), to return (approved: what was given less what was accepted
@@ -205,6 +213,18 @@ final readonly class DashboardPages
     }
 
     /**
+     * The lines proven in the period of the requests the filters keep: accepted, of a request not cancelled since.
+     *
+     * @param  list<string>|null  $people
+     * @return Builder<ExpenseLine>
+     */
+    public function proven(DashboardFilters $filters, ?array $people): Builder
+    {
+        return $this->lines($filters, $people)->where('status', LineStatus::Accepted)
+            ->whereNotIn('request_id', ExpenseRequest::query()->where('status', RequestStatus::Cancelled)->select('id'));
+    }
+
+    /**
      * @param  list<string>|null  $people
      * @return Builder<ExpenseRequest>
      */
@@ -236,16 +256,16 @@ final readonly class DashboardPages
     }
 
     /**
-     * The actual lines' totals, in whole cents: what was accepted, what of it is not deductible, and above the policy or of
-     * an invoice the SAT refused.
+     * The actual lines' totals, in whole cents: what was accepted (of a request not cancelled), what of it is not deductible,
+     * and above the policy or of an invoice the SAT refused.
      *
      * @param  list<string>|null  $people
      * @return array{provenCount: int, provenCents: int, nonDeductibleCents: int, exceeding: int, cfdiCancelled: int, cfdiNotFound: int}
      */
     public function lineTotals(DashboardFilters $filters, ?array $people): array
     {
-        $accepted = LineStatus::Accepted->value;
-        $row = $this->lines($filters, $people)->toBase()->selectRaw(self::LINE_TOTALS, [$accepted, $accepted, $accepted, SatStatus::Cancelled->value, SatStatus::NotFound->value])->first();
+        $proven = [LineStatus::Accepted->value, RequestStatus::Cancelled->value];
+        $row = $this->lines($filters, $people)->toBase()->selectRaw(self::LINE_TOTALS, [...$proven, ...$proven, ...$proven, SatStatus::Cancelled->value, SatStatus::NotFound->value])->first();
 
         return [
             'provenCount' => self::int($row?->proven_count),
@@ -286,7 +306,8 @@ final readonly class DashboardPages
     }
 
     /**
-     * What was proven, by person, project and category in one read, then summed by each group.
+     * What was proven (accepted, of a request not cancelled), by person, project and category in one read, then summed by
+     * each group.
      *
      * @param  array{askers: array<string, RosterEntry>, people: list<string>|null, centers: array<string, string>, categories: array<string, string>, projects: array<string, string>}  $scope
      * @return list<Group>
@@ -296,6 +317,7 @@ final readonly class DashboardPages
         $rows = $this->lines($filters, $scope['people'])
             ->where('expense_lines.status', LineStatus::Accepted)
             ->join('expense_requests', fn (JoinClause $join) => $join->on('expense_requests.id', '=', 'expense_lines.request_id')->on('expense_requests.tenant_id', '=', 'expense_lines.tenant_id'))
+            ->where('expense_requests.status', '<>', RequestStatus::Cancelled->value)
             ->toBase()
             ->select('expense_requests.employee_id', 'expense_requests.project_id', 'expense_lines.category_id')
             ->selectRaw('count(*) as total, sum(expense_lines.amount_cents)::bigint as cents')

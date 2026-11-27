@@ -6,7 +6,6 @@ namespace App\Modules\Expenses\Support;
 
 use App\Modules\Expenses\Contracts\ExpenseOverview;
 use App\Modules\Expenses\Data\ExpenseSnapshot;
-use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseCategory;
@@ -52,7 +51,7 @@ final readonly class CompanyExpenseOverview implements ExpenseOverview
     /** @return list<array{category: string, cents: int}> */
     private function byCategory(DashboardFilters $month): array
     {
-        $sums = $this->pages->lines($month, null)->where('status', LineStatus::Accepted)->toBase()
+        $sums = $this->pages->proven($month, null)->toBase()
             ->select('category_id')->selectRaw('sum(amount_cents)::bigint as cents')->groupBy('category_id')->pluck('cents', 'category_id');
         if ($sums->isEmpty()) {
             return [];
