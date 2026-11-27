@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy\Models;
 
+use App\Concerns\SearchesText;
 use App\Models\User;
 use App\Modules\Tenancy\Enums\InvitationStatus;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -43,7 +44,7 @@ use Spatie\Permission\Models\Role;
 final class TenantInvitation extends Model
 {
     /** @use HasFactory<TenantInvitationFactory> */
-    use HasFactory, HasVersion4Uuids;
+    use HasFactory, HasVersion4Uuids, SearchesText;
 
     public const int VALID_DAYS = 7;
 

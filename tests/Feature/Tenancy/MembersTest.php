@@ -100,6 +100,49 @@ it('pages the people with access and the invitations, each on its own, the owner
             ->has('invitations.data', 0));
 });
 
+it('finds people and open invitations by name or email, without accents and in any order of the words, only in this company', function (): void {
+    TenantMembership::factory()->for($this->tenant)->for(User::factory()->create(['name' => 'José Pérez', 'email' => 'jose@acme.mx']))->hr()->create();
+    TenantMembership::factory()->for($this->tenant)->for(User::factory()->create(['name' => 'Ana Lectora', 'email' => 'ana@acme.mx']))->viewer()->create();
+    TenantMembership::factory()->for($other = Tenant::factory()->create())->for(User::factory()->create(['name' => 'José Ajeno']))->viewer()->create();
+    TenantInvitation::factory()->for($this->tenant)->role(TenantRole::Viewer)->create(['name' => 'Josefina Ruiz', 'email' => 'fina@acme.mx']);
+    TenantInvitation::factory()->for($this->tenant)->role(TenantRole::Viewer)->create(['name' => 'Carla', 'email' => 'carla@acme.mx']);
+    TenantInvitation::factory()->for($this->tenant)->role(TenantRole::Viewer)->cancelled()->create(['name' => 'José Cancelado']);
+    TenantInvitation::factory()->for($other)->role(TenantRole::Viewer)->create(['name' => 'José De Otra']);
+
+    $this->actingAs($this->owner)
+        ->get(route('tenant.members.index', [$this->tenant, 'q' => ' jose ']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.q', 'jose')
+            ->where('members.data', fn ($members): bool => collect($members)->pluck('name')->all() === ['José Pérez'])
+            ->where('invitations.data', fn ($invitations): bool => collect($invitations)->pluck('name')->all() === ['Josefina Ruiz']));
+
+    $this->actingAs($this->owner)
+        ->get(route('tenant.members.index', [$this->tenant, 'q' => 'perez jose']))
+        ->assertInertia(fn (Assert $page) => $page->where('members.total', 1)->where('invitations.total', 0));
+
+    $this->actingAs($this->owner)
+        ->get(route('tenant.members.index', [$this->tenant, 'q' => 'carla@acme']))
+        ->assertInertia(fn (Assert $page) => $page->where('members.total', 0)->where('invitations.data.0.name', 'Carla'));
+
+    $this->actingAs($this->owner)
+        ->get(route('tenant.members.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page->where('filters.q', '')->where('members.total', 3)->where('invitations.total', 2));
+});
+
+it('keeps the search in the links of each page', function (): void {
+    foreach (range(1, 26) as $index) {
+        TenantMembership::factory()->for($this->tenant)->for(User::factory()->create(['name' => sprintf('Aaa %02d', $index)]))->viewer()->create();
+    }
+
+    $this->actingAs($this->owner)
+        ->get(route('tenant.members.index', [$this->tenant, 'q' => 'aaa', 'members' => 2]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('members.total', 26)
+            ->has('members.data', 1)
+            ->where('members.data.0.name', 'Aaa 26')
+            ->where('members.prev_page_url', fn (string $url): bool => str_contains($url, 'q=aaa')));
+});
+
 it('is only for the owner', function (TenantRole $role): void {
     $this->actingAs(memberOf($this->tenant, $role))
         ->get(route('tenant.members.index', $this->tenant))

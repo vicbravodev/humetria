@@ -170,6 +170,9 @@ export type MemberInvitationRow = {
     expires_on: string;
 };
 
+/** What «Usuarios» is filtered by, as the server read it. */
+export type MembersFilters = { q: string };
+
 export type RoleOption = { value: CompanyRoleKey; label: string };
 
 /** A role an invitation can give, with what it switches on: the floor of its «Permisos adicionales». */

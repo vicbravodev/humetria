@@ -3,6 +3,7 @@ import { ShieldCheck, UserPlus } from 'lucide-react';
 import Pagination from '@/components/humetria/pagination';
 import PageHeader from '@/components/humetria/page-header';
 import MembersTable from '@/components/tenancy/members-table';
+import MembersToolbar from '@/components/tenancy/members-toolbar';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { create } from '@/routes/tenant/members/invitations';
@@ -10,15 +11,18 @@ import { index as rolesIndex } from '@/routes/tenant/roles';
 import type {
     MemberInvitationRow,
     MemberRow,
+    MembersFilters,
     Paginated,
     RoleOption,
 } from '@/types';
 
 export default function Members({
+    filters,
     members,
     invitations,
     roles,
 }: {
+    filters: MembersFilters;
     members: Paginated<MemberRow>;
     invitations: Paginated<MemberInvitationRow>;
     roles: RoleOption[];
@@ -49,6 +53,7 @@ export default function Members({
                         </Link>
                     </Button>
                 </PageHeader>
+                <MembersToolbar filters={filters} />
                 <div className="flex flex-col gap-3">
                     <MembersTable
                         members={members.data}

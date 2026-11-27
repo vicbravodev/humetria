@@ -28,6 +28,7 @@ use App\Modules\Tenancy\Support\PermissionGroups;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -44,9 +45,10 @@ final class MemberController extends Controller
 
     public function __construct(private readonly CompanyRoles $roles, private readonly Impersonation $impersonation) {}
 
-    public function index(Tenant $tenant, #[CurrentUser] User $user): Response
+    public function index(Request $request, Tenant $tenant, #[CurrentUser] User $user): Response
     {
         $this->authorizeOwner();
+        $search = $request->string('q')->trim()->limit(100, '')->toString();
         $roles = $this->roles->inCompany($tenant);
 
         $owner = array_find_key($roles, fn (CompanyRoleSummary $role): bool => $role->key === TenantRole::Owner->value);
@@ -55,6 +57,7 @@ final class MemberController extends Controller
             ->with('user')
             ->join('users', 'users.id', '=', 'tenant_memberships.user_id')
             ->whereIn('tenant_memberships.user_id', array_keys($roles))
+            ->whereHas('user', fn (Builder $person) => $person->matching(['name', 'email'], $search))
             // The owner first, then by name.
             ->orderByRaw('tenant_memberships.user_id = ? desc', [$owner ?? 0])
             ->orderBy('users.name')
@@ -65,8 +68,9 @@ final class MemberController extends Controller
         $extras = $this->roles->directPermissionCounts($tenant, array_values(array_map(fn (TenantMembership $member): int => $member->user_id, $members->items())));
 
         return Inertia::render('tenancy/members', [
+            'filters' => ['q' => $search],
             'members' => $members->through(fn (TenantMembership $member): array => $this->memberRow($member, $roles[$member->user_id] ?? null, $user, $extras[$member->user_id] ?? 0)),
-            'invitations' => $tenant->invitations()->open()->forOwner(false)->with('role')->latest()->orderByDesc('id')
+            'invitations' => $tenant->invitations()->open()->forOwner(false)->matching(['name', 'email'], $search)->with('role')->latest()->orderByDesc('id')
                 ->paginate(self::PER_PAGE, pageName: 'invitations')
                 ->withQueryString()
                 ->through(fn (TenantInvitation $invitation): array => [

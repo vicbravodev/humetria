@@ -44,6 +44,17 @@ it('lists who has access and the pending invitations', function (bool $dark, boo
         ->assertSee('Pendiente');
 })->with($looks);
 
+it('finds a person by name or email, in the server', function (): void {
+    acmeWithPeople();
+
+    visit('/admin/acme/members')
+        ->type('[aria-label="Buscar por nombre o correo"]', 'beto')
+        ->assertQueryStringHas('q', 'beto')
+        ->assertSee('Beto Ramírez')
+        ->assertDontSee('Carla Díaz')
+        ->assertNoJavaScriptErrors();
+});
+
 it('invites from its own page, with a summary of what the chosen role and extras let do beside the form', function (bool $dark, bool $mobile): void {
     acmeWithPeople();
 
