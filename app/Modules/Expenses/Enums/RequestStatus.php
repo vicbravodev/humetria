@@ -35,6 +35,15 @@ enum RequestStatus: string
     }
 
     /**
+     * Where a request goes once its managers are done (diseño §5.1): an advance to have its money released, a
+     * reimbursement straight to the review of its receipts, never released.
+     */
+    public static function withAccounting(RequestKind $kind): self
+    {
+        return $kind === RequestKind::Advance ? self::AwaitingAccounting : self::InReview;
+    }
+
+    /**
      * An advance in these is open: its money was given and is not proven yet. With the block of the company on, the person
      * cannot ask for another.
      *

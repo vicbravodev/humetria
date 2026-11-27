@@ -11,6 +11,7 @@ use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
@@ -21,6 +22,7 @@ use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
@@ -137,7 +139,8 @@ it('adds the level of the threshold only above it', function (int $first, int $l
     'one cent above it' => [3_000_01, 3],
 ]);
 
-it('goes straight to accounting when nobody of the chain can approve it, and emails no manager', function (): void {
+it('goes straight to accounting when nobody of the chain can approve it: accounting is told, no manager', function (): void {
+    $accountant = memberOf($this->tenant, TenantRole::Accounting);
     $alone = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
 
     $request = submitExpense(expenseAdvanceOf($alone));
@@ -146,6 +149,15 @@ it('goes straight to accounting when nobody of the chain can approve it, and ema
         ->and($request->approver_employee_id)->toBeNull()
         ->and($request->required_levels)->toBe(1);
     Queue::assertNotPushed(ExpenseToApprove::class);
+    Queue::assertPushed(ExpenseToAccounting::class, fn (ExpenseToAccounting $job): bool => $job->requestId === $request->id && $job->userId === $accountant->id && $job->status === RequestStatus::AwaitingAccounting);
+});
+
+it('sends a reimbursement nobody of the chain can approve straight to the review of its receipts, never to be released', function (): void {
+    memberOf($this->tenant, TenantRole::Accounting);
+    $alone = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
+
+    expect(submitExpense(expenseReimbursementOf($alone))->status)->toBe(RequestStatus::InReview);
+    Queue::assertPushed(ExpenseToAccounting::class, fn (ExpenseToAccounting $job): bool => $job->status === RequestStatus::InReview);
 });
 
 it('skips a manager who left and asks the next one up', function (): void {

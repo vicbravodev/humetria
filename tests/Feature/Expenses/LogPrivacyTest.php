@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Modules\Expenses\Actions\DecideAsManager;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\Decider;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -102,4 +105,15 @@ it('logs neither who issued an invoice nor its UUID: the issuer can be a person'
         ->not->toContain('XAXX010101000')
         ->not->toContain('5f8e2a1c')
         ->not->toContain('5F8E2A1C');
+});
+
+it('logs no reason along a manager rejecting a request', function (): void {
+    workIn($tenant = Tenant::factory()->create());
+    $boss = Employee::factory()->create(['tenant_id' => $tenant->id]);
+    $ana = Employee::factory()->reportingTo($boss)->create();
+    $request = ExpenseRequest::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'approver_employee_id' => $boss->id]);
+
+    resolve(DecideAsManager::class)->handle($request->id, false, Decider::manager($boss->id), 'No pagamos consultas al oncólogo');
+
+    expect(File::get($this->logPath))->toContain('"expenses.request_rejected"')->not->toContain('oncólogo');
 });

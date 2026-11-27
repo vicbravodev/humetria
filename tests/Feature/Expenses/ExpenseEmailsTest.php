@@ -2,19 +2,29 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
+use App\Modules\Expenses\Enums\ApprovalDecision;
+use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Jobs\ExpenseDecided;
+use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
+use App\Modules\Expenses\Models\ExpenseApproval;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Notifications\ExpenseDecided as ExpenseDecidedMail;
 use App\Modules\Expenses\Notifications\ExpenseToApprove as ExpenseToApproveMail;
+use App\Modules\Expenses\Notifications\ExpenseToRelease;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Mockery\MockInterface;
 
-mutates(ExpenseToApprove::class, ExpenseToApproveMail::class);
+mutates(ExpenseToApprove::class, ExpenseToApproveMail::class, ExpenseToAccounting::class, ExpenseToRelease::class, ExpenseDecided::class, ExpenseDecidedMail::class);
 
 // The email to the manager whose it is to answer (H05): a job, queued once the request is saved, that reads the request again
 // when it runs, so one that changed in between tells nobody what is no longer true.
@@ -32,13 +42,13 @@ function expenseWaitingFor(Employee $manager, RequestStatus $status = RequestSta
     return ExpenseRequest::factory()->status($status)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'approver_employee_id' => $manager->id, 'amount_cents' => 4_200_50, 'reason' => 'Visita al cliente de Saltillo']);
 }
 
-it('runs after the commit and is retried twice, a minute and five minutes later', function (): void {
-    $instance = (new ReflectionClass(ExpenseToApprove::class))->newInstanceWithoutConstructor();
+it('runs after the commit and is retried twice, a minute and five minutes later', function (string $job): void {
+    $instance = (new ReflectionClass($job))->newInstanceWithoutConstructor();
 
     expect($instance)->toBeInstanceOf(ShouldQueueAfterCommit::class)
         ->and($instance->tries)->toBe(3)
         ->and($instance->backoff)->toBe([60, 300]);
-});
+})->with([ExpenseToApprove::class, ExpenseToAccounting::class, ExpenseDecided::class]);
 
 it('tells the manager whose it is, as usted, with the kind and the amount and never the reason', function (): void {
     $request = expenseWaitingFor($this->boss);
@@ -94,3 +104,117 @@ it('tells nobody when the person who asked can no longer be read, rather than na
 
     Notification::assertNothingSent();
 });
+
+/**
+ * A request of Ana that left her managers: with accounting to be released, or in review.
+ */
+function expenseWithAccounting(RequestKind $kind = RequestKind::Advance): ExpenseRequest
+{
+    return ExpenseRequest::factory()->state(['kind' => $kind])->status(RequestStatus::withAccounting($kind))->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'amount_cents' => 4_200_50, 'reason' => 'Visita al cliente de Saltillo']);
+}
+
+it('tells someone of accounting, tuteando, that an advance is theirs to release, never with the reason', function (): void {
+    $carla = memberOf($this->tenant, TenantRole::Accounting);
+    $carla->forceFill(['name' => 'Carla Paz', 'email' => 'carla@autopartes.test'])->save();
+    $request = expenseWithAccounting();
+
+    ExpenseToAccounting::dispatchSync($this->tenant->id, $request->id, RequestStatus::AwaitingAccounting, $carla->id);
+
+    Notification::assertSentOnDemand(ExpenseToRelease::class, function (ExpenseToRelease $mail, array $channels, AnonymousNotifiable $notifiable): bool {
+        $message = $mail->toMail($notifiable);
+        $html = (string) $message->render();
+
+        expect($notifiable->routes['mail'])->toBe('carla@autopartes.test')
+            ->and($message->subject)->toBe('Libera el anticipo de $4,200.50 de Ana Solís')
+            ->and($message->actionUrl)->toBe(route('tenant.expenses.index', 'autopartes'))
+            ->and($html)->toContain('Hola, Carla Paz')->toContain('Te toca liberar el dinero o rechazarlo.')->not->toContain('Saltillo');
+
+        return true;
+    });
+});
+
+it('tells accounting that a reimbursement is theirs to review', function (): void {
+    $carla = memberOf($this->tenant, TenantRole::Accounting);
+    $request = expenseWithAccounting(RequestKind::Reimbursement);
+
+    ExpenseToAccounting::dispatchSync($this->tenant->id, $request->id, RequestStatus::InReview, $carla->id);
+
+    Notification::assertSentOnDemand(ExpenseToRelease::class, function (ExpenseToRelease $mail, array $channels, AnonymousNotifiable $notifiable): bool {
+        $message = $mail->toMail($notifiable);
+
+        expect($message->subject)->toBe('Revisa el reembolso de $4,200.50 de Ana Solís')
+            ->and((string) $message->render())->toContain('Te toca revisar sus comprobantes.');
+
+        return true;
+    });
+});
+
+it('tells accounting nothing when the request moved on, the person no longer approves, or asked for it themself', function (Closure $arrange): void {
+    $carla = memberOf($this->tenant, TenantRole::Accounting);
+    $request = expenseWithAccounting();
+    $arrange($request, $carla);
+
+    ExpenseToAccounting::dispatchSync($this->tenant->id, $request->id, RequestStatus::AwaitingAccounting, $carla->id);
+
+    Notification::assertNothingSent();
+})->with([
+    'released already' => [fn (ExpenseRequest $request) => $request->forceFill(['status' => RequestStatus::Released, 'released_cents' => 1, 'released_at' => now(), 'proof_due_on' => '2026-11-25'])->save()],
+    'no longer accounting' => [fn (ExpenseRequest $request, User $carla) => DB::table('model_has_roles')->where('model_id', $carla->id)->delete()],
+    'asked for it' => [function (ExpenseRequest $request, User $carla): void {
+        $carla->forceFill(['email' => 'Ana@Autopartes.test'])->save();
+        test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
+    }],
+]);
+
+it('tells the person their request was rejected, with the reason they are owed', function (): void {
+    test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
+    $request = ExpenseRequest::factory()->status(RequestStatus::Rejected)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'amount_cents' => 4_200_50]);
+    ExpenseApproval::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'approver_employee_id' => $this->boss->id, 'decision' => ApprovalDecision::Rejected, 'reason' => 'Sin presupuesto este mes.']);
+
+    ExpenseDecided::dispatchSync($this->tenant->id, $request->id, RequestStatus::Rejected);
+
+    Notification::assertSentOnDemand(ExpenseDecidedMail::class, function (ExpenseDecidedMail $mail, array $channels, AnonymousNotifiable $notifiable) use ($request): bool {
+        $message = $mail->toMail($notifiable);
+
+        expect($notifiable->routes['mail'])->toBe('ana@autopartes.test')
+            ->and($message->subject)->toBe('Su solicitud fue rechazada')
+            ->and($message->actionUrl)->toBe(route('portal.expenses.requests.show', ['tenant' => 'autopartes', 'request' => $request->id]))
+            ->and((string) $message->render())->toContain('Hola, Ana Solís')->toContain('Su solicitud de anticipo de $4,200.50 fue rechazada.')->toContain('Motivo: Sin presupuesto este mes.');
+
+        return true;
+    });
+});
+
+it('tells the person the money of their advance was released', function (): void {
+    test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
+    $request = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'amount_cents' => 4_200_50]);
+
+    ExpenseDecided::dispatchSync($this->tenant->id, $request->id, RequestStatus::Released);
+
+    Notification::assertSentOnDemand(ExpenseDecidedMail::class, function (ExpenseDecidedMail $mail, array $channels, AnonymousNotifiable $notifiable): bool {
+        $message = $mail->toMail($notifiable);
+
+        expect($message->subject)->toBe('Su anticipo fue liberado')
+            ->and((string) $message->render())->toContain('Contabilidad liberó su anticipo de $4,200.50.')->not->toContain('Motivo');
+
+        return true;
+    });
+});
+
+it('tells the person nothing when the request moved on, or they have no email or left', function (Closure $arrange): void {
+    test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
+    $request = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $arrange($request);
+
+    ExpenseDecided::dispatchSync($this->tenant->id, $request->id, RequestStatus::Released);
+
+    Notification::assertNothingSent();
+})->with([
+    'moved on' => [fn (ExpenseRequest $request) => $request->forceFill(['status' => RequestStatus::Settled, 'settled_at' => now()])->save()],
+    'no email' => [fn () => test()->ana->forceFill(['email' => null])->save()],
+    'left' => [fn () => test()->ana->forceFill(['deactivated_at' => now(), 'terminated_on' => '2026-11-01'])->save()],
+    'unreadable' => [function (): void {
+        $roster = resolve(Roster::class);
+        test()->mock(Roster::class, fn (MockInterface $mock) => $mock->shouldReceive('find')->andReturnUsing(fn (string $id) => $id === test()->ana->id ? null : $roster->find($id)));
+    }],
+]);

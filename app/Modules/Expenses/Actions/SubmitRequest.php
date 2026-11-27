@@ -35,9 +35,9 @@ use Throwable;
 /**
  * A person asks for an advance (diseño §5.1), with its lines estimated, or for a reimbursement, with what was spent and the
  * receipt of each line (AttachReceipt), all saved together or not at all. It is born with the first manager of their chain
- * who can take it, with the levels of the company frozen (one more above the threshold); with nobody, with accounting. A
- * line above the cap of its category is marked, never refused. Only people of a work center with Gastos on can ask, and an
- * open advance blocks another advance when the company says so. The reason and the descriptions never reach the logs.
+ * who can take it, with the levels of the company frozen (one more above the threshold); with nobody, with accounting (an
+ * advance to be released, a reimbursement to be reviewed). A line above the cap of its category is marked, never refused.
+ * Only people of a work center with Gastos on can ask, and an open advance blocks another advance when the company says so. The reason and the descriptions never reach the logs.
  */
 final readonly class SubmitRequest
 {
@@ -94,7 +94,7 @@ final readonly class SubmitRequest
             'lines' => count($draft->lines),
             'required_levels' => $request->required_levels,
         ]);
-        $this->notifier->toApprove($request);
+        $this->notifier->moved($request);
 
         return $request;
     }
@@ -120,7 +120,7 @@ final readonly class SubmitRequest
             'tenant_id' => $this->tenant->id(),
             'employee_id' => $draft->employeeId,
             'kind' => $draft->kind,
-            'status' => $approver === null ? RequestStatus::AwaitingAccounting : RequestStatus::AwaitingManager,
+            'status' => $approver === null ? RequestStatus::withAccounting($draft->kind) : RequestStatus::AwaitingManager,
             'reason' => trim($draft->reason),
             'project_id' => $draft->projectId,
             'starts_on' => $draft->startsOn->toDateString(),

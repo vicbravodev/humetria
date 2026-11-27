@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Support;
 
+use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Jobs\ExpenseDecided;
+use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Tenancy\Contracts\Members;
 
 /**
  * The emails of a request of the current company, by mail only. Each one is a job that waits for the request to be saved
@@ -14,11 +18,27 @@ use App\Modules\Expenses\Models\ExpenseRequest;
  */
 final readonly class ExpenseNotifier
 {
-    /** Tells the manager who has the step that it is theirs to answer. With nobody, it is with accounting: no manager is told. */
-    public function toApprove(ExpenseRequest $request): void
+    public function __construct(private Members $members) {}
+
+    /**
+     * Tells whoever the request now waits for, or the person when it was answered: the manager who has the step; accounting,
+     * to release an advance or review a reimbursement; the person, when it was rejected or its money released.
+     */
+    public function moved(ExpenseRequest $request): void
     {
-        if ($request->approver_employee_id !== null) {
-            ExpenseToApprove::dispatch($request->tenant_id, $request->id, $request->approver_employee_id);
+        match ($request->status) {
+            RequestStatus::AwaitingManager => $request->approver_employee_id === null ? null : ExpenseToApprove::dispatch($request->tenant_id, $request->id, $request->approver_employee_id),
+            RequestStatus::AwaitingAccounting, RequestStatus::InReview => $this->toAccounting($request),
+            RequestStatus::Rejected, RequestStatus::Released => ExpenseDecided::dispatch($request->tenant_id, $request->id, $request->status),
+            default => null,
+        };
+    }
+
+    /** One email to each person who approves as accounting: whoever answers first decides. */
+    private function toAccounting(ExpenseRequest $request): void
+    {
+        foreach ($this->members->holding('approve-expenses-accounting') as $member) {
+            ExpenseToAccounting::dispatch($request->tenant_id, $request->id, $request->status, $member->userId);
         }
     }
 }

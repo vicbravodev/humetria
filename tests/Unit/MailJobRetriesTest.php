@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modules\Disclosure\Jobs\SendPolicyReminder;
 use App\Modules\Engagement\Jobs\SendFeedbackPublished;
+use App\Modules\Expenses\Jobs\ExpenseDecided;
+use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Results\Jobs\SendReferralReminder;
 use App\Modules\Results\Jobs\SendSupportNotice;
@@ -35,6 +37,8 @@ it('retries a job that sends one email', function (string $job): void {
     SendRisksToConfirm::class,
     SendStandingQuestions::class,
     ExpenseToApprove::class,
+    ExpenseToAccounting::class,
+    ExpenseDecided::class,
 ]);
 
 /**
