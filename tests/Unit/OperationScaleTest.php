@@ -83,3 +83,8 @@ it('gives RH an example answer to a correction that treats the person as usted',
 it('marks the chosen correction or offline mark with the accent, without a stripe', function (string $path): void {
     expect(operationSource($path))->toContain('bg-accent')->not->toContain('border-l-[3px]');
 })->with(['attendance/correction-list-item.tsx', 'attendance/offline-mark-list-item.tsx']);
+
+// A setting is a SettingRow (design-system.md, «Piezas»: «Un ajuste»): the start of the periods and the working week of the law.
+it('shows the working week and the start of Vacaciones as SettingRow', function (): void {
+    expect(operationSource('leave/week-card.tsx'))->toContain('<SettingRow')->not->toContain('p-[22px]');
+});
