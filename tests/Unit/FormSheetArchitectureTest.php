@@ -25,6 +25,8 @@ dataset('record forms', [
     'interventions/add-row-dialog.tsx',
     'attendance/schedule-dialog.tsx',
     'leave/record-leave-form.tsx',
+    'billing/account-dialog.tsx',
+    'billing/add-charge-dialog.tsx',
     'interventions/progress-dialog.tsx',
     'interventions/follow-up-dialog.tsx',
     'disclosure/record-dialog.tsx',
