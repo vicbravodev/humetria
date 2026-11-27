@@ -118,6 +118,33 @@ it('scrolls the sidebar on a short screen without a scrollbar, fading the edge t
     resizeTo($page, 1440, 1400)->assertScript($state, 'none false false');
 });
 
+it('tightens the rows of the sidebar to 36 px on a screen 900 px tall or less, each still touched 44 px tall', function (): void {
+    $page = visitPage('dashboard', panelCompany());
+    $page->click('Cumple la norma');
+    // The heights of the rows in view (a tool, a family), and the rows shorter than 44 px that a touch 3 px above them
+    // misses: the touch reaches past what shows only if nothing clips it.
+    $rows = <<<'JS'
+        () => {
+            const nav = document.querySelector('[data-sidebar="content"]').getBoundingClientRect();
+            const selector = '[data-sidebar="menu-button"], [data-sidebar="group-label"]';
+            const rows = [...document.querySelectorAll(`[data-sidebar="content"] :is(${selector})`)].filter((row) => {
+                const box = row.getBoundingClientRect();
+                return box.height > 0 && box.top - 4 >= nav.top && box.bottom + 4 <= nav.bottom;
+            });
+            const heights = [...new Set(rows.map((row) => Math.round(row.getBoundingClientRect().height)))].join();
+            const missed = rows.filter((row) => {
+                const box = row.getBoundingClientRect();
+                return box.height < 44 && document.elementFromPoint(box.left + box.width / 2, box.top - 3)?.closest(selector) !== row;
+            }).length;
+
+            return `${heights} ${missed}`;
+        }
+        JS;
+
+    resizeTo($page, 1440, 900)->assertScript($rows, '36 0');
+    resizeTo($page, 1440, 901)->assertScript($rows, '44 0');
+});
+
 it('shows no next obligation without an evaluation in course', function (): void {
     visitPage('dashboard', signInToPanel())->assertMissing('[data-test="next-obligation"]');
 });

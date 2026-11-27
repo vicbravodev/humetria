@@ -423,10 +423,12 @@ html:has([data-smooth-scroll]) {
 
 /*
  * What unfolds in the sidebar (a family of tools, a tool's pages): it grows to its height and back with the strong ease-out,
- * instead of popping in. With reduced motion it just appears.
+ * instead of popping in. With reduced motion it just appears. It clips 4 px past its edge, so the touch of its first and
+ * last rows (`touch-hit`, 44 px around a row of 36) still reaches beyond what shows.
  */
 @utility unfold {
-    overflow: hidden;
+    overflow: clip;
+    overflow-clip-margin: 4px;
 
     &[data-state='open'] {
         animation: 200ms var(--ease-out) collapsible-down;

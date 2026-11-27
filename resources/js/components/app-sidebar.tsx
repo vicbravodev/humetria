@@ -94,10 +94,11 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            {/* No scrollbar: the list fades where it continues. On a short screen the rows tighten so it fits more often. */}
+            {/* No scrollbar: the list fades where it continues. On a short screen the rows tighten to 36 px so it fits more often,
+                each still touched 44 px tall (`touch-hit`, unclipped while the sidebar is open: folded, a row is 44 px anyway). */}
             <SidebarContent
                 ref={nav}
-                className="scroll-fade gap-4 px-1 [@media(min-width:768px)_and_(max-height:900px)]:gap-2 [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:h-9"
+                className="scroll-fade gap-4 px-1 [@media(min-width:768px)_and_(max-height:900px)]:gap-2 [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:touch-hit [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:h-9 [@media(min-width:768px)_and_(max-height:900px)]:group-data-[state=expanded]:[&_[data-sidebar=menu-button]]:overflow-visible"
             >
                 {/* The company's own pages go without a heading; each family of tools under its name. */}
                 {sections.map((section) =>
