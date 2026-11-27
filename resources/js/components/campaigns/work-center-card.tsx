@@ -19,11 +19,9 @@ import type { WorkCenterEvaluation } from '@/types';
 export default function WorkCenterCard({
     center,
     canManage,
-    minGroup,
 }: {
     center: WorkCenterEvaluation;
     canManage: boolean;
-    minGroup: number;
 }) {
     const tenantSlug = useTenantSlug();
     const status = centerStatus(center);
@@ -64,11 +62,7 @@ export default function WorkCenterCard({
             {center.openCampaign?.status === 'active' ? (
                 <CenterProgress campaign={center.openCampaign} />
             ) : (
-                <CenterFollowUp
-                    center={center}
-                    canManage={canManage}
-                    minGroup={minGroup}
-                />
+                <CenterFollowUp center={center} canManage={canManage} />
             )}
         </article>
     );

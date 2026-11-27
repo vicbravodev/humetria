@@ -23,13 +23,11 @@ export default function Campaigns({
     closed,
     workCenters,
     centersBySize,
-    minGroup,
 }: {
     events: Paginated<CampaignSummary>;
     closed: Paginated<CampaignSummary>;
     workCenters: Paginated<WorkCenterEvaluation>;
     centersBySize: CentersBySize;
-    minGroup: number;
 }) {
     // Always set here: this page only exists inside a company.
     const { tenant } = usePage().props;
@@ -51,7 +49,7 @@ export default function Campaigns({
                         </span>
                     }
                 >
-                    {canManage && <CampaignActions minGroup={minGroup} />}
+                    {canManage && <CampaignActions />}
                 </PageHeader>
                 <section
                     aria-label="Centros de trabajo"
@@ -81,7 +79,6 @@ export default function Campaigns({
                                     key={center.id}
                                     center={center}
                                     canManage={canManage}
-                                    minGroup={minGroup}
                                 />
                             ))}
                         </div>

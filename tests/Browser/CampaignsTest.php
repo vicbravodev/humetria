@@ -62,14 +62,26 @@ it('follows a running evaluation and the history from each work center', functio
         ->assertSee('Historial');
 })->with($looks);
 
-it('opens the new-evaluation assistant at its second step from a work center', function (bool $dark, bool $mobile): void {
+it('opens the new evaluation on its own page, at its second step from a work center', function (bool $dark, bool $mobile): void {
     $tenant = campaignsCompany();
-    staffOf($tenant, WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']), 60);
+    $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']);
+    staffOf($tenant, $plant, 60);
 
-    visitPage('campaigns/index', '/admin/acme/campaigns', $dark, $mobile, fn ($page) => $page
-        ->click('button:has-text("Evaluar")')
+    visitPage('campaigns/create', '/admin/acme/campaigns', $dark, $mobile, fn ($page) => $page
+        ->click('a:has-text("Evaluar")')
+        ->assertScript(pathBecomes('/admin/acme/campaigns/new'), true)
+        ->assertQueryStringHas('work_center', $plant->id)
         ->assertSee('Nueva evaluación')
         ->assertSee('A quién se aplica la Guía III'));
+})->with($looks);
+
+it('shows the new evaluation page at its first step', function (bool $dark, bool $mobile): void {
+    campaignsCompany();
+
+    visitPage('campaigns/create', '/admin/acme/campaigns/new', $dark, $mobile)
+        ->assertSee('Nueva evaluación')
+        ->assertSee('Centro de trabajo')
+        ->assertSee('Siguiente: guías y muestra');
 })->with($looks);
 
 it('sets both header actions on one row beside the sidebar, and stacks them whole on a phone', function (bool $dark): void {
@@ -136,7 +148,7 @@ it('prepares an evaluation from the panel, reached from the sidebar', function (
         ->click('Evaluaciones')
         ->assertScript(pathBecomes('/admin/acme/campaigns'), true)
         ->assertPathIs('/admin/acme/campaigns')
-        ->click('button:has-text("Evaluar")')
+        ->click('a:has-text("Evaluar")')
         ->assertSee('Planta Norte · 60 personas')
         ->assertSee('Con más de 50 personas aplican las Guías I y III.')
         ->assertSee('Muestra representativa · 53 personas')

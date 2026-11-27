@@ -103,7 +103,7 @@ it('lists each work center with its open evaluation and progress, its last evalu
                 ],
             ])
             ->where('centersBySize', ['small' => 0, 'medium' => 1, 'large' => 1])
-            ->where('minGroup', 5));
+            ->missing('minGroup'));
 });
 
 it('measures a Guía II evaluation against everyone invited, and a draft not at all', function (): void {
@@ -163,12 +163,40 @@ it('pages the Guía I by event, the closed evaluations and the work centers, eac
             ->where('workCenters.data.0.name', 'Centro 01'));
 });
 
-it('gives the assistant the work center chosen to evaluate, only when asked for it', function (): void {
+it('opens the new evaluation on its own page: at the first step, or at the second with the work center it came from', function (): void {
+    staffOf($this->tenant, $this->plant, 60);
+    $other = WorkCenter::factory()->for(Tenant::factory()->create())->create();
+    $archived = WorkCenter::factory()->for($this->tenant)->archived()->create();
+
+    $this->actingAs($this->hr)
+        ->get(route('tenant.campaigns.create', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('campaigns/create')
+            ->where('workCenter', null)
+            ->where('minGroup', 5)
+            ->missing('candidate'));
+
+    $this->actingAs($this->hr)
+        ->get(route('tenant.campaigns.create', [$this->tenant, 'work_center' => $this->plant->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('workCenter.id', $this->plant->id)
+            ->where('workCenter.workers', 60)
+            ->where('workCenter.guides', ['I', 'III'])
+            ->where('workCenter.eligible', true));
+
+    foreach ([$other->id, $archived->id, 'not-a-uuid'] as $workCenter) {
+        $this->actingAs($this->hr)
+            ->get(route('tenant.campaigns.create', [$this->tenant, 'work_center' => $workCenter]))
+            ->assertInertia(fn (Assert $page) => $page->where('workCenter', null));
+    }
+});
+
+it('gives the new evaluation the work center chosen at its first step, only when asked for it', function (): void {
     staffOf($this->tenant, $this->plant, 60);
     $other = WorkCenter::factory()->for(Tenant::factory()->create())->create();
 
     $this->actingAs($this->hr)
-        ->get(route('tenant.campaigns.index', [$this->tenant, 'evaluate' => $this->plant->id]))
+        ->get(route('tenant.campaigns.create', [$this->tenant, 'evaluate' => $this->plant->id]))
         ->assertInertia(fn (Assert $page) => $page
             ->missing('candidate')
             ->reloadOnly('candidate', fn (Assert $reload) => $reload
@@ -178,8 +206,18 @@ it('gives the assistant the work center chosen to evaluate, only when asked for 
                 ->where('candidate.eligible', true)));
 
     $this->actingAs($this->hr)
-        ->get(route('tenant.campaigns.index', [$this->tenant, 'evaluate' => $other->id]))
+        ->get(route('tenant.campaigns.create', [$this->tenant, 'evaluate' => $other->id]))
         ->assertInertia(fn (Assert $page) => $page->reloadOnly('candidate', fn (Assert $reload) => $reload->where('candidate', null)));
+});
+
+it('lets only those who manage campaigns open a new evaluation, and only in their company', function (): void {
+    $this->actingAs(memberOf($this->tenant, TenantRole::Viewer))
+        ->get(route('tenant.campaigns.create', $this->tenant))
+        ->assertForbidden();
+
+    $this->actingAs($this->hr)
+        ->get(route('tenant.campaigns.create', Tenant::factory()->create()))
+        ->assertNotFound();
 });
 
 it('reads the evaluations page in a fixed number of queries', function (int $centers): void {

@@ -127,8 +127,9 @@ Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomad
   - **Página propia:** un flujo largo o de varios pasos (importar empleados, una evaluación nueva, escribir una
     política). En el portal, los datos de una tarea suben en una hoja desde abajo (ver «Reglas de la app instalable»).
   - Las altas de la Ola 4 de la auditoría (`auditoria-2026-11-26.md`) ya están en `FormSheet` o `FormDialog`; lo fijan
-    `tests/Unit/FormSheetArchitectureTest.php` y `tests/Unit/FormDialogArchitectureTest.php`. Quedan fuera de la regla
-    `campaigns/new-evaluation-dialog` (va a página propia), `telework/end-telework-dialog` y `telework/ack-paper-dialog`,
+    `tests/Unit/FormSheetArchitectureTest.php` y `tests/Unit/FormDialogArchitectureTest.php`. La evaluación nueva de
+    NOM-035 ya es página propia (`pages/campaigns/create`). Quedan fuera de la regla `telework/end-telework-dialog` y
+    `telework/ack-paper-dialog`,
     los cuatro diálogos de revisión de NOM-037, `complaints/channel-procedure` y las altas incrustadas de Ley Silla:
     se mueven a la forma que les toca. Lo nuevo nace con la regla.
 - **Celular primero en el portal, escritorio primero en el panel:** el panel se revisa a 1024 y 1350 px antes que a
