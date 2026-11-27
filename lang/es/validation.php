@@ -581,5 +581,8 @@ return [
         'approver_id' => 'quien aprueba',
         'sat_prefixes' => 'claves del SAT',
         'enabled' => 'estado',
+        'no_invoice_cap' => 'tope sin factura',
+        'caps' => 'topes',
+        'caps.*' => 'tope',
     ],
 ];

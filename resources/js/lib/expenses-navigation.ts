@@ -2,10 +2,11 @@ import { Receipt } from 'lucide-react';
 
 import { index as expensesIndex } from '@/routes/tenant/expenses';
 import { show as expensesCatalogs } from '@/routes/tenant/expenses/catalogs';
+import { index as expensesPolicies } from '@/routes/tenant/expenses/policies';
 import { show as expensesSettings } from '@/routes/tenant/expenses/settings';
 import type { NavItem, NavTenant } from '@/types';
 
-/** The entry of Gastos for whoever may view it, with its settings and catalogs for whoever manages it; nothing for the rest. */
+/** The entry of Gastos for whoever may view it, with its settings, policies and catalogs for whoever manages it; nothing for the rest. */
 const expenses = (tenant: NavTenant): NavItem => ({
     title: 'Gastos',
     href: expensesIndex(tenant.slug),
@@ -15,6 +16,7 @@ const expenses = (tenant: NavTenant): NavItem => ({
               children: [
                   { title: 'Resumen', href: expensesIndex(tenant.slug) },
                   { title: 'Ajustes', href: expensesSettings(tenant.slug) },
+                  { title: 'Políticas', href: expensesPolicies(tenant.slug) },
                   { title: 'Catálogos', href: expensesCatalogs(tenant.slug) },
               ],
           }

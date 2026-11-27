@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Modules\Expenses\Http\Controllers\CatalogsController;
 use App\Modules\Expenses\Http\Controllers\ExpensesController;
+use App\Modules\Expenses\Http\Controllers\PoliciesController;
 use App\Modules\Expenses\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,3 +31,9 @@ Route::post('admin/{tenant:slug}/expenses/categories/{category}/archive', [Catal
 Route::post('admin/{tenant:slug}/expenses/projects', [CatalogsController::class, 'storeProject'])->where('tenant', $notReserved)->name('tenant.expenses.projects.store');
 Route::put('admin/{tenant:slug}/expenses/projects/{project}', [CatalogsController::class, 'updateProject'])->where('tenant', $notReserved)->whereUuid('project')->name('tenant.expenses.projects.update');
 Route::post('admin/{tenant:slug}/expenses/projects/{project}/archive', [CatalogsController::class, 'archiveProject'])->where('tenant', $notReserved)->whereUuid('project')->name('tenant.expenses.projects.archive');
+
+// The policies: caps per line of each category and without invoice, for the whole company, a staff group or a job grade.
+Route::get('admin/{tenant:slug}/expenses/policies', [PoliciesController::class, 'index'])->where('tenant', $notReserved)->name('tenant.expenses.policies.index');
+Route::post('admin/{tenant:slug}/expenses/policies', [PoliciesController::class, 'store'])->where('tenant', $notReserved)->name('tenant.expenses.policies.store');
+Route::put('admin/{tenant:slug}/expenses/policies/{policy}', [PoliciesController::class, 'update'])->where('tenant', $notReserved)->whereUuid('policy')->name('tenant.expenses.policies.update');
+Route::get('admin/{tenant:slug}/expenses/grades/options', [PoliciesController::class, 'grades'])->where('tenant', $notReserved)->name('tenant.expenses.grades.options');

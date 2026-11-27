@@ -31,7 +31,7 @@ describe('Gastos in the sidebar', () => {
         ).toBeUndefined();
     });
 
-    it('adds Ajustes and Catálogos only for whoever manages it', () => {
+    it('adds Ajustes, Políticas and Catálogos only for whoever manages it', () => {
         expect(
             gastos(acme('owner'))?.children?.map((child) => [
                 child.title,
@@ -40,6 +40,7 @@ describe('Gastos in the sidebar', () => {
         ).toEqual([
             ['Resumen', '/admin/acme/expenses'],
             ['Ajustes', '/admin/acme/expenses/settings'],
+            ['Políticas', '/admin/acme/expenses/policies'],
             ['Catálogos', '/admin/acme/expenses/catalogs'],
         ]);
         expect(gastos(acme('viewer'))?.children).toBeUndefined();

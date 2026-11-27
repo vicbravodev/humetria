@@ -34,3 +34,22 @@ export type ExpenseCategoryRow = {
 
 /** A project or client a request may name. */
 export type ExpenseProjectRow = { id: string; name: string; archived: boolean };
+
+/** Whom a policy of expenses goes to; the most specific wins. */
+export type ExpensePolicyScope = 'default' | 'staff_group' | 'job_grade';
+
+/** A policy of expenses with its caps in pesos as the form shows them, by category id; none is no cap. */
+export type ExpensePolicyRow = {
+    id: string;
+    name: string;
+    scope: ExpensePolicyScope;
+    staffGroup: 'unionized' | 'trusted' | null;
+    jobGradeId: string | null;
+    /** Whom it goes to, in words: «Toda la empresa», «Sindicalizados», «Gerencia · G3». */
+    target: string;
+    noInvoiceCap: string | null;
+    caps: Partial<Record<string, string>>;
+};
+
+/** A category in use, to cap it in a policy. */
+export type ExpensePolicyCategory = { id: string; name: string };

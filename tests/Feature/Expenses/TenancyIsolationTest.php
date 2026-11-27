@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Expenses\Models\ExpenseApproverOverride;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
+use App\Modules\Expenses\Models\ExpensePolicy;
+use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -57,4 +59,28 @@ it('answers 404 to changing or archiving a category or a project of another comp
 
     expect($categoryOfB->name)->toBe('De B')->and($categoryOfB->archived_at)->toBeNull()
         ->and($projectOfB->name)->toBe('De B')->and($projectOfB->archived_at)->toBeNull();
+});
+
+it('does not read or change the policies and caps of another company with a query', function (): void {
+    $a = Tenant::factory()->create();
+    $capOfB = ExpensePolicyCap::factory()->create();
+    $b = Tenant::query()->findOrFail($capOfB->tenant_id);
+
+    workIn($a);
+    expect(ExpensePolicy::query()->count())->toBe(0)
+        ->and(ExpensePolicyCap::query()->count())->toBe(0)
+        ->and(ExpensePolicy::query()->whereKey($capOfB->policy_id)->update(['name' => 'Tomada']))->toBe(0);
+
+    workIn($b);
+    expect(ExpensePolicy::query()->count())->toBe(1)->and(ExpensePolicyCap::query()->count())->toBe(1);
+});
+
+it('answers 404 to changing a policy of another company by its URL', function (): void {
+    $a = Tenant::factory()->create();
+    $policyOfB = ExpensePolicy::factory()->create(['name' => 'De B']);
+    $this->actingAs(memberOf($a, TenantRole::Owner));
+
+    $this->put(route('tenant.expenses.policies.update', [$a, $policyOfB->id]), ['name' => 'Tomada', 'scope' => 'default'])->assertNotFound();
+
+    expect(ExpensePolicy::query()->withoutGlobalScopes()->findOrFail($policyOfB->id)->name)->toBe('De B');
 });

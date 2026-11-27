@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Expenses\Models\ExpenseApproverOverride;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
+use App\Modules\Expenses\Models\ExpensePolicy;
+use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
@@ -112,4 +114,40 @@ it('changes who approves for a person without letting the person change, and tak
         ->assertNoJavaScriptErrors();
 
     expect(ExpenseApproverOverride::query()->count())->toBe(0);
+});
+
+it('shows the policies with whom they go to and their caps', function (bool $dark, bool $mobile): void {
+    [$tenant, $url] = expensesBrowserCompany();
+    $lodging = ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Hospedaje']);
+    $policy = ExpensePolicy::factory()->create(['tenant_id' => $tenant->id, 'name' => 'General', 'no_invoice_cap_cents' => 30_000]);
+    ExpensePolicyCap::factory()->create(['tenant_id' => $tenant->id, 'policy_id' => $policy->id, 'category_id' => $lodging->id, 'max_cents' => 150_000]);
+
+    $page = visitPage('expenses/policies', "{$url}/policies", $dark, $mobile)
+        ->assertSee('Políticas')
+        ->assertSee('Toda la empresa')
+        ->assertSee('Hospedaje $1,500.00')
+        ->assertSee('$300.00')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    // On a phone the row stacks: each amount says what it caps, as the header does on a desktop.
+    if ($mobile) {
+        $page->assertSee('Sin factura: $300.00');
+    }
+})->with($looks);
+
+it('opens a new policy with a cap per category, and says what to do when there are none', function (): void {
+    [$tenant, $url] = expensesBrowserCompany();
+
+    visitPage('expenses/policies', "{$url}/policies")
+        ->assertSee('Aún no hay políticas')
+        ->assertNoJavaScriptErrors();
+
+    ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Hospedaje']);
+
+    visitPage('expenses/policies', "{$url}/policies")
+        ->press('Nueva política')
+        ->assertSee('Tope por partida (pesos)')
+        ->assertSee('Hospedaje')
+        ->assertNoJavaScriptErrors();
 });

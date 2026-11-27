@@ -66,6 +66,7 @@ const ARRAY_PROPS = [
     'leave/employee:periods' => 'resumen corto: los periodos de una persona, uno por aniversario',
     'leave/employee:statements' => 'resumen corto: las constancias anuales de una persona, una por periodo',
     'leave/policies:policyOptions' => 'catálogo corto: las políticas activas de la empresa, para elegir cuál sigue cada grupo',
+    'expenses/policies:categories' => 'catálogo corto: las categorías en uso de la empresa, para poner el tope de cada una',
     'leave/policy:floors' => 'catálogo fijo: los días que da la ley para cada año de servicio, de 1 a 60 (art. 76)',
     'leave/calendar:holidays' => 'catálogo corto: los festivos de un mes, para sombrear sus columnas',
     'leave/calendar:out' => 'resumen corto: cuántas personas están fuera cada día del mes, un número por día',
