@@ -43,7 +43,7 @@ export default function ReportHeader({
                     {report.guide.replace('Guía', 'Guía de referencia')} ·
                     Numeral 7.7
                 </p>
-                <h1 className="max-w-[820px] text-4xl leading-[44px] font-semibold tracking-[-0.02em] md:text-[44px] md:leading-[52px]">
+                <h1 className="max-w-[820px] text-report-title max-md:text-4xl max-md:leading-[44px]">
                     Diagnóstico de factores de riesgo psicosocial
                 </h1>
                 <p className="text-lg leading-7 text-muted-foreground">

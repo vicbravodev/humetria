@@ -93,16 +93,19 @@ it('uses no raw colors in the frontend', function () {
 });
 
 // The type steps outside Tailwind's own scale go by their token (resources/css/app.css, docs/design-system/tokens-shadcn.md):
-// text-caption 13/18, text-meta 15/22, text-lead 17/24 and text-title-portal 26/34. Written by hand they drift (13 px with
-// a 16 px leading, 15 px with none, 17 px with 24, 26 or 28, 26 px with 32 or 34).
+// text-caption 13/18, text-meta 15/22, text-lead 17/24, text-title-portal 26/34 and text-report-title 44/52. Written by
+// hand they drift (13 px with a 16 px leading, 15 px with none, 17 px with 24, 26 or 28, 26 px with 32 or 34).
 // components/ui stays out, as above: the shadcn primitives keep their own spelling, pinned by ShadcnAdjustmentsTest.
-const HAND_WRITTEN_SIZE = '/text-\[(?:13|15|17|26)px\]/';
+const HAND_WRITTEN_SIZE = '/text-\[(?:13|15|17|26|44)px\]/';
 
 /** A file that keeps a hand-written size, with the reason no step of the scale fits it. */
 const HAND_WRITTEN_SIZE_EXCEPTIONS = [
     'components/landing/tool-page-features.tsx' => 'The public site\'s responsive display title (26 → 32 px, tracking −0.025em): the app scale has no step for it.',
     'components/engagement/portal/portal-participation.tsx' => 'A participation figure, not a title: it moves to text-kpi with KpiCard.',
     'components/compensation/report-years.tsx' => 'A report figure, not a title: it moves to text-kpi with KpiCard.',
+    'components/landing/landing-layout.ts' => 'The public site\'s hero title (44 → 56 px): the app scale has no step for it.',
+    'components/telework/center-progress-card.tsx' => 'A progress figure, not a title: it moves to text-kpi with KpiCard.',
+    'components/results/report-kpi.tsx' => 'The report\'s KPI figure, not a title: it moves to text-kpi with KpiCard.',
 ];
 
 it('writes the type steps outside Tailwind\'s scale with their tokens', function (): void {
