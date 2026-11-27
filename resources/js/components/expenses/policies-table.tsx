@@ -1,11 +1,7 @@
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
 import Pagination from '@/components/humetria/pagination';
 import StackedTable from '@/components/humetria/stacked-table';
 import PoliciesEmpty from '@/components/expenses/policies-empty';
 import PolicyRow from '@/components/expenses/policy-row';
-import PolicySheet from '@/components/expenses/policy-sheet';
-import { Button } from '@/components/ui/button';
 import {
     TableBody,
     TableCaption,
@@ -27,25 +23,8 @@ export default function PoliciesTable({
     policies: Paginated<ExpensePolicyRow>;
     categories: ExpensePolicyCategory[];
 }) {
-    const [adding, setAdding] = useState(false);
-
     return (
         <section aria-label="Políticas" className="grid gap-4">
-            <div className="flex justify-end">
-                <Button
-                    onClick={() => setAdding(true)}
-                    className="max-sm:h-11 max-sm:w-full"
-                >
-                    <Plus />
-                    Nueva política
-                </Button>
-                <PolicySheet
-                    open={adding}
-                    onOpenChange={setAdding}
-                    policy={null}
-                    categories={categories}
-                />
-            </div>
             {policies.total === 0 ? (
                 <PoliciesEmpty />
             ) : (

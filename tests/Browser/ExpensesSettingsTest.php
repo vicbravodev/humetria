@@ -127,6 +127,8 @@ it('shows the policies with whom they go to and their caps', function (bool $dar
         ->assertSee('Toda la empresa')
         ->assertSee('Hospedaje $1,500.00')
         ->assertSee('$300.00')
+        // Like the policies of Vacaciones, the way to add one is beside the title.
+        ->assertPresent('main header button:has-text("Nueva política")')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 

@@ -1,6 +1,7 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import { Scale } from 'lucide-react';
 import PageHeader from '@/components/humetria/page-header';
+import PolicyAdd from '@/components/expenses/policy-add';
 import PoliciesTable from '@/components/expenses/policies-table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { expensesTrail } from '@/lib/expenses/trail';
@@ -37,7 +38,9 @@ export default function ExpensePolicies({
                             text: 'Gana la más específica: nivel, luego grupo, luego toda la empresa',
                         },
                     ]}
-                />
+                >
+                    <PolicyAdd categories={categories} />
+                </PageHeader>
                 <PoliciesTable policies={policies} categories={categories} />
             </div>
         </>
