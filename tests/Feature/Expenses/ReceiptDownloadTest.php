@@ -182,12 +182,15 @@ it('answers 404 in the portal to whoever may not see a receipt, never saying it 
     'the manager, a kind given as a list' => [fn ($test) => route('portal.expenses.team.file', [asPerson($test->boss->id), $test->request->id, $test->line->id, 'kind' => ['pdf']])],
     'the person, without a kind' => [fn ($test) => route('portal.expenses.lines.file', [asPerson($test->ana->id), $test->request->id, $test->line->id])],
     'the person, a kind the line does not have' => [fn ($test) => route('portal.expenses.lines.file', [asPerson($test->ana->id), $test->request->id, receiptLine($test->request, ['pdf' => 'pdf'])->id, 'kind' => 'photo'])],
-    'the person, whose center has Gastos off' => [function ($test) {
-        ExpenseCenter::query()->delete();
-
-        return route('portal.expenses.lines.file', [asPerson($test->ana->id), $test->request->id, $test->line->id, 'kind' => 'pdf']);
-    }],
 ]);
+
+// Final ruling #1: a center with Gastos off keeps the person's own requests theirs, receipts included.
+it('serves the person a receipt of their own request after their center switched Gastos off', function (): void {
+    ExpenseCenter::query()->delete();
+    $line = receiptLine($this->request, ['pdf' => 'pdf']);
+
+    $this->get(route('portal.expenses.lines.file', [asPerson($this->ana->id), $this->request->id, $line->id, 'kind' => 'pdf']))->assertOk();
+});
 
 it('answers 404 to a receipt of another company, through the portal of a person of that company', function (): void {
     $this->request->update(['status' => RequestStatus::AwaitingManager, 'approver_employee_id' => $this->boss->id]);

@@ -252,7 +252,7 @@ final readonly class SubmitRequest
         $open = ExpenseRequest::query()
             ->where('employee_id', $employeeId)
             ->where('kind', RequestKind::Advance)
-            ->whereIn('status', RequestStatus::openAdvance())
+            ->whereIn('status', RequestStatus::open())
             ->exists();
 
         if ($open && ExpenseSetting::forCurrent()->block_open_advances) {

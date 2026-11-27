@@ -33,7 +33,7 @@ final class ReceiptsController extends Controller
         return $response;
     }
 
-    /** The person, of their own request (where their center has Gastos, as the page that shows it). */
+    /** The person, of their own request, whatever their center (as the page that shows it). */
     public function own(Request $http, string $tenant, string $request, string $line, PortalVisitor $visitor, ReceiptFiles $files): StreamedResponse
     {
         $found = ExpenseRequest::query()->where('employee_id', $visitor->current()->employeeId)->findOrFail($request, ['id']);
@@ -44,7 +44,7 @@ final class ReceiptsController extends Controller
     /** The manager, of a request of their team while it waits for them: the same ones their page lists. */
     public function team(Request $http, string $tenant, string $request, string $line, PortalVisitor $visitor, ReceiptFiles $files): StreamedResponse
     {
-        $found = PortalTeamPages::waitingFor($visitor->manager()->employeeId)->findOrFail($request, ['id']);
+        $found = PortalTeamPages::waitingFor($visitor->current()->employeeId)->findOrFail($request, ['id']);
 
         return self::serve(ExpenseLine::query()->where('request_id', $found->id)->findOrFail($line), self::kindOf($http), $files);
     }

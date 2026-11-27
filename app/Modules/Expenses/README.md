@@ -53,8 +53,10 @@ reacomodan los pasos abiertos), `Tenancy` (`CompanyModules`, `Companies`, `Membe
 ## Activación
 
 `Module::Expenses` en `CompanyModules`, incluido en el plan Integral (y Enterprise). Dentro de la empresa, solo los centros
-activos lo ven en el portal; un centro nuevo no lo trae. Apagarlo no esconde lo abierto: se termina desde el panel, solo
-se bloquea pedir nuevas.
+activos lo ven en el portal; un centro nuevo no lo trae. Apagarlo para un centro (o cambiar a la persona a un centro sin
+Gastos) solo bloquea pedir algo nuevo: lo que la persona ya pidió lo sigue viendo, comprobando, corrigiendo, cancelando y
+descargando en su portal, y «Mis gastos» sigue en su inicio mientras tenga algo sin resolver. Apagarlo para la empresa
+cierra sus páginas del portal; lo abierto se termina desde el panel.
 
 ## Rutina diaria
 

@@ -76,6 +76,25 @@ it('takes a recent proof that it is the person for every change, throttled like 
     expect(Route::getRoutes()->getByName($name)?->gatherMiddleware())->toContain('throttle:portal-actions')->toContain('worker.proof');
 })->with(['portal.expenses.lines.store', 'portal.expenses.lines.receipt', 'portal.expenses.lines.remove', 'portal.expenses.requests.proof', 'portal.expenses.requests.cancel']);
 
+// Final ruling #1: a center with Gastos off blocks only asking for something new; the person still proves, fixes and
+// cancels what they already asked for.
+it('lets the person finish what they asked for after their center switched Gastos off', function (): void {
+    ExpenseCenter::query()->delete();
+    $advance = anaAdvance();
+
+    $this->post(route('portal.expenses.lines.store', [$this->slug, $advance->id]), proofForm())->assertSessionHasNoErrors();
+    $this->post(route('portal.expenses.requests.proof', [$this->slug, $advance->id]))->assertSessionHasNoErrors();
+    expect($advance->refresh()->status)->toBe(RequestStatus::InReview);
+
+    $rejected = anaRejected();
+    $this->post(route('portal.expenses.lines.receipt', [$this->slug, $rejected->id, rejectedOf($rejected)->id]), ['receipt_0' => new UploadedFile(__DIR__.'/../../Fixtures/photo.jpg', 'ticket.jpg', null, null, true)])->assertSessionHasNoErrors();
+    expect(ExpenseLine::query()->where('request_id', $rejected->id)->where('status', LineStatus::Rejected)->exists())->toBeFalse();
+
+    $waiting = anaAdvance(RequestStatus::AwaitingAccounting);
+    $this->post(route('portal.expenses.requests.cancel', [$this->slug, $waiting->id]))->assertSessionHasNoErrors();
+    expect($waiting->refresh()->status)->toBe(RequestStatus::Cancelled);
+});
+
 it('offers proving a released advance, with the categories in use', function (): void {
     $advance = anaAdvance();
 

@@ -15,8 +15,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * «Mis gastos» in the person's pages: what they asked for, one request at a time, and asking for an advance. The session
- * says who they are, and only ever shows, and acts on, what is of that person.
+ * «Mis gastos» in the person's pages: what they asked for, one request at a time, whatever their center, and asking for an
+ * advance where their center has Gastos on. The session says who they are, and only ever shows, and acts on, what is of
+ * that person.
  */
 final class PortalExpensesController extends Controller
 {
@@ -24,7 +25,7 @@ final class PortalExpensesController extends Controller
     {
         $person = $visitor->current();
 
-        return Inertia::render('expenses/portal', ['slug' => $tenant, 'company' => $person->companyName, ...$pages->index($person->employeeId)]);
+        return Inertia::render('expenses/portal', ['slug' => $tenant, 'company' => $person->companyName, 'canAsk' => $visitor->asks($person), ...$pages->index($person->employeeId)]);
     }
 
     public function request(string $tenant, string $request, PortalVisitor $visitor, PortalPages $pages): Response
@@ -34,9 +35,11 @@ final class PortalExpensesController extends Controller
         return Inertia::render('expenses/portal-request', ['slug' => $tenant, 'company' => $person->companyName, ...$pages->request($person->employeeId, $request)]);
     }
 
+    /** Asking for something new needs Gastos on in the person's center: elsewhere it is a 404. */
     public function store(string $tenant, PortalExpenseRequest $request, PortalVisitor $visitor, SubmitRequest $submit): RedirectResponse
     {
         $person = $visitor->current();
+        abort_unless($visitor->asks($person), 404);
 
         try {
             $submit->handle($request->draft($person->employeeId));

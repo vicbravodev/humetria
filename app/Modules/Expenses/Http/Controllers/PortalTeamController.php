@@ -23,12 +23,12 @@ final class PortalTeamController extends Controller
 {
     public function show(string $tenant, PortalVisitor $visitor, PortalTeamPages $pages): Response
     {
-        $person = $visitor->manager();
+        $person = $visitor->current();
 
         return Inertia::render('expenses/portal-team', [
             'slug' => $tenant,
             'company' => $person->companyName,
-            'ownExpenses' => $visitor->asks($person),
+            'ownExpenses' => $visitor->keeps($person),
             'requests' => $pages->requests($person->employeeId),
         ]);
     }
@@ -47,7 +47,7 @@ final class PortalTeamController extends Controller
     private function answer(string $tenant, string $requestId, bool $approve, ?string $reason, PortalVisitor $visitor, DecideAsManager $decide): RedirectResponse
     {
         try {
-            $decide->handle($requestId, $approve, Decider::manager($visitor->manager()->employeeId), $reason);
+            $decide->handle($requestId, $approve, Decider::manager($visitor->current()->employeeId), $reason);
             Inertia::flash('toast', ['type' => 'success', 'message' => $approve ? 'Solicitud aprobada.' : 'Solicitud rechazada.']);
         } catch (AlreadyDecided) {
             Inertia::flash('toast', ['type' => 'error', 'message' => 'Ya se resolvió.']);

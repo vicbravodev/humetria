@@ -183,17 +183,25 @@ it('answers 404 to a request of someone else, of the company or of another one',
     'another company' => [fn () => ExpenseRequest::factory()->create()],
 ]);
 
-it('answers 404 to a person whose center does not have Gastos on, and takes nothing from them', function (): void {
+// Final ruling #1: a center with Gastos off (or a person moved to one) blocks only asking for something new; what the person
+// already asked for stays theirs to see and finish.
+it('keeps what a person whose center has Gastos off asked for, and only refuses a new request with a 404', function (): void {
     $plant = WorkCenter::factory()->for($this->tenant)->create();
     $carlos = Employee::factory()->reportingTo($this->boss)->create(['work_center_id' => $plant->id]);
     $mine = expensePortalRequest($carlos);
     asPerson($carlos->id);
 
-    $this->get(route('portal.expenses.show', $this->slug))->assertNotFound();
-    $this->get(route('portal.expenses.requests.show', [$this->slug, $mine->id]))->assertNotFound();
+    $this->get(route('portal.expenses.show', $this->slug))
+        ->assertInertia(fn (Assert $page) => $page->component('expenses/portal')->where('canAsk', false)->where('requests.data.0.id', $mine->id));
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $mine->id]))
+        ->assertInertia(fn (Assert $page) => $page->component('expenses/portal-request')->where('request.id', $mine->id));
     $this->post(route('portal.expenses.requests.store', $this->slug), expenseAdvanceForm())->assertNotFound();
 
     expect(ExpenseRequest::query()->count())->toBe(1);
+});
+
+it('offers asking for a new request where the person\'s center has Gastos on', function (): void {
+    $this->get(route('portal.expenses.show', $this->slug))->assertInertia(fn (Assert $page) => $page->where('canAsk', true));
 });
 
 it('answers 404 to the pages of a company without Gastos', function (): void {
@@ -428,3 +436,22 @@ it('offers Mis gastos in the start of a person whose center has it, after the va
     resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
     expect($section->for(new WorkerIdentity($this->tenant->id, $this->ana->id, 'Acme', 'Ana Solís')))->toBeNull();
 });
+
+it('still offers Mis gastos where the center has it off while the person has a request not resolved', function (RequestStatus $status, bool $offered): void {
+    $plant = WorkCenter::factory()->for($this->tenant)->create();
+    $carlos = Employee::factory()->reportingTo($this->boss)->create(['work_center_id' => $plant->id]);
+    ExpenseRequest::factory()->status($status)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $carlos->id, 'approver_employee_id' => $this->boss->id]);
+
+    $link = resolve(ExpensesWorkerSection::class)->for(new WorkerIdentity($this->tenant->id, $carlos->id, 'Acme', 'Carlos'));
+
+    expect($link?->href)->toBe($offered ? route('portal.expenses.show', $this->tenant->slug) : null);
+})->with([
+    'waiting for its manager' => [RequestStatus::AwaitingManager, true],
+    'waiting for accounting' => [RequestStatus::AwaitingAccounting, true],
+    'released' => [RequestStatus::Released, true],
+    'in review' => [RequestStatus::InReview, true],
+    'to return or to pay' => [RequestStatus::Approved, true],
+    'settled' => [RequestStatus::Settled, false],
+    'rejected' => [RequestStatus::Rejected, false],
+    'cancelled' => [RequestStatus::Cancelled, false],
+]);

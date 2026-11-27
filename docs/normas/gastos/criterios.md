@@ -244,8 +244,9 @@ o corrige. Los prefijos iniciales son:
 ### C-19. Se activa por empresa y por centro de trabajo · Humetría
 
 **Qué hacemos.** Gastos viene en el plan Integral. Dentro de la empresa se elige en qué centros de trabajo está activo: solo
-la gente de esos centros lo ve en su portal. Un centro nuevo no lo trae activo. Si se apaga para un centro o para la
-empresa, las solicitudes abiertas siguen visibles y se pueden terminar desde el panel; solo se bloquea pedir nuevas.
+la gente de esos centros lo ve en su portal. Un centro nuevo no lo trae activo. Si se apaga para un centro (o la persona
+cambia a un centro sin Gastos), solo se bloquea pedir algo nuevo: la persona sigue viendo, comprobando, corrigiendo y
+cancelando en su portal lo que ya pidió. Si se apaga para la empresa, las solicitudes abiertas se terminan desde el panel.
 
 **Por qué.** No toda la plantilla viaja o gasta por la empresa (oficinas sí, operación no, por ejemplo).
 

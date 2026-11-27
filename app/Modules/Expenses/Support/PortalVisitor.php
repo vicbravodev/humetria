@@ -8,29 +8,19 @@ use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
 
 /**
- * Who opens a Gastos page of the person: the person of the session, whose work center has Gastos on (diseño §5.7). Anyone
- * else is a 404 that says nothing more.
+ * Who opens a Gastos page of the person: the person of the session, whatever their own center. What they already asked for
+ * stays theirs to see and finish after their center switched Gastos off (or they moved to one without it); only asking for
+ * something new needs it on (diseño §5.7, final ruling #1). Without a session, a 404 that says nothing more.
  */
 final readonly class PortalVisitor
 {
     public function __construct(private WorkerSession $session, private CenterAccess $access) {}
 
-    public function current(): WorkerIdentity
-    {
-        $person = $this->session->current();
-
-        if ($person === null || ! $this->access->enabledFor($person->employeeId)) {
-            abort(404);
-        }
-
-        return $person;
-    }
-
     /**
-     * The person of the session, whatever their own center: a manager answers their team's requests even where they
-     * themself cannot ask (what is not theirs to answer is still a 404, DecideAsManager).
+     * The person of the session: of their own requests, the actions themselves check they are theirs; a manager answers
+     * their team's (what is not theirs to answer is a 404, DecideAsManager).
      */
-    public function manager(): WorkerIdentity
+    public function current(): WorkerIdentity
     {
         return $this->session->current() ?? abort(404);
     }
@@ -39,5 +29,11 @@ final readonly class PortalVisitor
     public function asks(WorkerIdentity $person): bool
     {
         return $this->access->enabledFor($person->employeeId);
+    }
+
+    /** Whether «Mis gastos» is theirs to open: they can ask, or something they asked for is not resolved yet. */
+    public function keeps(WorkerIdentity $person): bool
+    {
+        return $this->asks($person) || PortalPages::hasOpen($person->employeeId);
     }
 }

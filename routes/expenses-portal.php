@@ -15,7 +15,8 @@ use App\Modules\WorkerAccess\Http\Middleware\ResolveWorkerTenant;
 use Illuminate\Support\Facades\Route;
 
 // The company of the slug (a company without Gastos answers 404), then the person's session (a visitor goes to enter, and
-// comes back here); a person whose center has Gastos off is a 404 too (PortalVisitor), save in the requests of their team. Throttled per session and per address
+// comes back here). A person whose center has Gastos off keeps what they asked for; only asking for something new is a 404
+// (PortalVisitor, final ruling #1). Throttled per session and per address
 // (portal-views and portal-actions). Asking for an advance takes a recent proof that it is the person (worker.proof).
 Route::middleware([ResolveWorkerTenant::class, RequirePortalTool::class.':expenses', RequireWorkerSession::class])->prefix('me/{tenant:slug}/expenses')->group(function (): void {
     Route::get('/', [PortalExpensesController::class, 'show'])->middleware('throttle:portal-views')->name('portal.expenses.show');

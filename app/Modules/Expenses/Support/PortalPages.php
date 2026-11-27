@@ -93,6 +93,12 @@ final readonly class PortalPages
         ];
     }
 
+    /** Whether the person has a request not resolved yet: one to see through after their center switched Gastos off. */
+    public static function hasOpen(string $employeeId): bool
+    {
+        return ExpenseRequest::query()->where('employee_id', $employeeId)->whereIn('status', RequestStatus::open())->exists();
+    }
+
     /**
      * The categories in use, to pick one.
      *
