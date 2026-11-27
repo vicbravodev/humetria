@@ -370,6 +370,16 @@ it('shows the report of a scenario with its analysis, one notice of accuracy and
         ->assertDontSee('Valor para la persona y costo para la empresa');
 })->with($looks);
 
+// Jerarquía por pantalla (design-system.md): at most three KPIs; what each $1 of raise costs goes in a line below them.
+it('sums the report up in three figures and says what each $1 of raise costs below them', function (): void {
+    $url = signInToPanel();
+    $scenario = reportScenario(Tenant::query()->where('slug', 'acme')->sole());
+
+    visitPage('compensation/report', "{$url}/compensation/scenarios/{$scenario->id}/report")
+        ->assertScript('() => document.querySelectorAll("#resumen .text-kpi").length', 3)
+        ->assertSee('Cada $1 de aumento cuesta');
+});
+
 it('has the final figures of the report in print without waiting for the count', function (): void {
     $url = signInToPanel();
     $scenario = reportScenario(Tenant::query()->where('slug', 'acme')->sole());
