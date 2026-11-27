@@ -61,12 +61,15 @@ export default function PageHeader({
                     </ul>
                 )}
             </div>
-            {children !== undefined && (
-                // On a phone the actions take a row of their own, so the ones that grow share it or stack whole.
-                <div className="flex flex-wrap items-center gap-2 max-sm:w-full print:hidden">
-                    {children}
-                </div>
-            )}
+            {/* `{canManage && …}` hands in false: no actions, no row for them. */}
+            {children !== undefined &&
+                children !== null &&
+                children !== false && (
+                    // On a phone the actions take a row of their own, so the ones that grow share it or stack whole.
+                    <div className="flex flex-wrap items-center gap-2 max-sm:w-full print:hidden">
+                        {children}
+                    </div>
+                )}
         </header>
     );
 }

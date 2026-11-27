@@ -1201,3 +1201,14 @@ it('downloads the constitution act from the Comisión page', function (): void {
         ->assertScript('() => fetch(document.querySelector(\'a[href$="/committee/act"]\').href).then((response) => response.status + " " + response.headers.get("content-type") + " " + response.headers.get("cache-control"))', '200 application/pdf no-store, private')
         ->assertNoJavaScriptErrors();
 });
+
+it('draws no empty row of actions under the title for whoever only reads NOM-037', function (): void {
+    [, , $tenant] = teleworkerCenter();
+    $this->actingAs(memberOf($tenant, TenantRole::Viewer));
+
+    // On a phone an empty block of actions takes a row of its own and leaves a gap under the title.
+    visitPage('telework/index', '/admin/acme/telework', mobile: true)
+        ->assertSee('Teletrabajo en tus centros')
+        ->assertDontSee('Revisar otro centro')
+        ->assertScript('() => document.querySelector("h1").closest("header").children.length', 1);
+});
