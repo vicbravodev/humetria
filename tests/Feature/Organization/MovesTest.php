@@ -12,6 +12,7 @@ use App\Modules\Organization\Models\Area;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Organization\Models\JobGrade;
 use App\Modules\Organization\Support\ActionMoves;
+use App\Modules\Organization\Support\Placement;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
-mutates(ChangePosition::class, ActionMoves::class);
+mutates(ChangePosition::class, ActionMoves::class, Placement::class);
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create();
