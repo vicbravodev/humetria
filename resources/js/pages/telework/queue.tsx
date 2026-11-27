@@ -1,6 +1,7 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import { ClipboardCheck } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
+import PageHeader from '@/components/humetria/page-header';
 import CommitteeSeats from '@/components/telework/committee-seats';
 import CommitteeTask from '@/components/telework/committee-task';
 import { greeting, pendingLine } from '@/lib/telework/queue';
@@ -25,14 +26,10 @@ export default function TeleworkQueue({
             <Head title="Mis pendientes de la Comisión" />
             <div className="grid w-full gap-8 px-4 py-6 min-[1240px]:grid-cols-[minmax(0,1fr)_320px] md:px-10 md:py-8">
                 <div className="flex min-w-0 flex-col gap-6">
-                    <header className="flex flex-col gap-2">
-                        <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em]">
-                            {greeting(name)}
-                        </h1>
-                        <p className="text-lg text-muted-foreground">
-                            {pendingLine(tasks)}
-                        </p>
-                    </header>
+                    <PageHeader
+                        title={greeting(name)}
+                        description={pendingLine(tasks)}
+                    />
                     {tasks.length === 0 ? (
                         <EmptyState
                             icon={ClipboardCheck}

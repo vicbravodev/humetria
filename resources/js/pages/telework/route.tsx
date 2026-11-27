@@ -1,4 +1,5 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
+import PageHeader from '@/components/humetria/page-header';
 import RouteBefore from '@/components/telework/route-before';
 import ProgressBar from '@/components/humetria/progress-bar';
 import RouteHumiCard from '@/components/humetria/route-humi-card';
@@ -48,14 +49,14 @@ export default function TeleworkRoute({
         <>
             <Head title={`Ruta NOM-037 · ${workCenter.name}`} />
             <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
-                <header className="flex max-w-[760px] flex-col gap-2">
-                    <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em] text-balance">
-                        Tu ruta para cumplir con el teletrabajo
-                    </h1>
-                    <p className="text-lg text-muted-foreground">
-                        {routeIntro(workCenter.name, teleworkers, route)}
-                    </p>
-                </header>
+                <PageHeader
+                    title="Tu ruta para cumplir con el teletrabajo"
+                    description={routeIntro(
+                        workCenter.name,
+                        teleworkers,
+                        route,
+                    )}
+                />
                 <div className="grid gap-8 min-[1240px]:grid-cols-[minmax(0,1fr)_360px] min-[1240px]:grid-rows-[auto_1fr]">
                     {accidents.length > 0 && (
                         <div className="flex flex-col gap-4 min-[1240px]:col-start-2 min-[1240px]:row-start-1">

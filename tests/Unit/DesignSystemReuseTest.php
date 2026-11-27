@@ -49,7 +49,21 @@ function pageTitlesOfTheirOwn(string $module): array
         }
 
         foreach (frontendSourceFiles($directory) as $file) {
-            if (preg_match('/<h1\b[^>]*\btext-3xl\b/', (string) file_get_contents((string) $file)) === 1) {
+            // Not a panel page, so not PageHeader: the setup flow (SetupFrame) and its verdicts, the dossier that is
+            // printed for an inspection with its several lines of data, and «Todo al día», a state with its own seal.
+            $notAPanelPage = [
+                'components/telework/applies-intro.tsx',
+                'components/telework/applies-no.tsx',
+                'components/telework/applies-yes.tsx',
+                'components/telework/dossier-header.tsx',
+                'components/seating/dossier-header.tsx',
+                'components/tenancy/route-done.tsx',
+                'pages/tenancy/applies.tsx',
+                'pages/tenancy/onboarding.tsx',
+            ];
+
+            if (! in_array($directory.'/'.$file->getFilename(), $notAPanelPage, true)
+                && preg_match('/<h1\b[^>]*\btext-3xl\b/', (string) file_get_contents((string) $file)) === 1) {
                 $found[] = $directory.'/'.$file->getFilename();
             }
         }
@@ -62,4 +76,4 @@ function pageTitlesOfTheirOwn(string $module): array
 
 it('titles every panel page of a module with PageHeader, not a header of its own', function (string $module): void {
     expect(pageTitlesOfTheirOwn($module))->toBe([]);
-})->with(['disclosure', 'complaints', 'compensation']);
+})->with(['disclosure', 'complaints', 'compensation', 'telework']);
