@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Expenses\Enums\ApprovalDecision;
+use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
+use App\Modules\Expenses\Jobs\ExpenseReceiptRejected;
 use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseApproval;
+use App\Modules\Expenses\Models\ExpenseCategory;
+use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Notifications\ExpenseDecided as ExpenseDecidedMail;
+use App\Modules\Expenses\Notifications\ExpenseReceiptRejected as ExpenseReceiptRejectedMail;
 use App\Modules\Expenses\Notifications\ExpenseToApprove as ExpenseToApproveMail;
 use App\Modules\Expenses\Notifications\ExpenseToRelease;
 use App\Modules\Expenses\Support\ExpenseNotifier;
@@ -26,7 +31,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
 
-mutates(ExpenseToApprove::class, ExpenseToApproveMail::class, ExpenseToAccounting::class, ExpenseToRelease::class, ExpenseDecided::class, ExpenseDecidedMail::class);
+mutates(ExpenseToApprove::class, ExpenseToApproveMail::class, ExpenseToAccounting::class, ExpenseToRelease::class, ExpenseDecided::class, ExpenseDecidedMail::class, ExpenseReceiptRejected::class, ExpenseReceiptRejectedMail::class);
 
 // The email to the manager whose it is to answer (H05): a job, queued once the request is saved, that reads the request again
 // when it runs, so one that changed in between tells nobody what is no longer true.
@@ -261,3 +266,64 @@ it('tells the owner when the only one of accounting is who asked, since nobody e
 
     Notification::assertSentOnDemand(ExpenseToRelease::class, fn (ExpenseToRelease $mail, array $channels, AnonymousNotifiable $notifiable): bool => $notifiable->routes['mail'] === 'olga@autopartes.test');
 });
+
+it('tells the person every receipt of their reimbursement was accepted', function (): void {
+    test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'amount_cents' => 3_350_00]);
+
+    ExpenseDecided::dispatchSync($this->tenant->id, $request->id, RequestStatus::Approved);
+
+    Notification::assertSentOnDemand(ExpenseDecidedMail::class, function (ExpenseDecidedMail $mail, array $channels, AnonymousNotifiable $notifiable): bool {
+        $message = $mail->toMail($notifiable);
+
+        expect($message->subject)->toBe('Su reembolso fue aprobado')
+            ->and((string) $message->render())->toContain('Contabilidad aceptó los comprobantes de su reembolso de $3,350.00. Queda pendiente su pago.')->not->toContain('Motivo');
+
+        return true;
+    });
+});
+
+/** The hotel of Ana's reimbursement, $3,000, rejected by accounting. */
+function rejectedReceipt(): ExpenseLine
+{
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]);
+
+    return ExpenseLine::factory()->actual()->create([
+        'tenant_id' => test()->tenant->id, 'request_id' => $request->id, 'amount_cents' => 3_000_00, 'status' => LineStatus::Rejected, 'rejection_reason' => 'La factura es de otra fecha.',
+        'category_id' => ExpenseCategory::factory()->create(['tenant_id' => test()->tenant->id, 'name' => 'Hospedaje'])->id,
+    ]);
+}
+
+it('tells the person, as usted, which receipt accounting rejected and why, to replace it or take it out', function (): void {
+    test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
+    $line = rejectedReceipt();
+
+    ExpenseReceiptRejected::dispatchSync($this->tenant->id, $line->id);
+
+    Notification::assertSentOnDemand(ExpenseReceiptRejectedMail::class, function (ExpenseReceiptRejectedMail $mail, array $channels, AnonymousNotifiable $notifiable) use ($line): bool {
+        $message = $mail->toMail($notifiable);
+
+        expect($notifiable->routes['mail'])->toBe('ana@autopartes.test')
+            ->and($message->subject)->toBe('Contabilidad rechazó un comprobante')
+            ->and($message->actionUrl)->toBe(route('portal.expenses.requests.show', ['tenant' => 'autopartes', 'request' => $line->request_id]))
+            ->and((string) $message->render())->toContain('Hola, Ana Solís')->toContain('Contabilidad rechazó el comprobante de Hospedaje por $3,000.00.')
+            ->toContain('Motivo: La factura es de otra fecha.')->toContain('Puede reemplazarlo o quitar ese gasto.');
+
+        return true;
+    });
+});
+
+it('tells the person nothing of a receipt replaced or taken out since, or when they have no email or left', function (Closure $arrange): void {
+    test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
+    $line = rejectedReceipt();
+    $arrange($line);
+
+    ExpenseReceiptRejected::dispatchSync($this->tenant->id, $line->id);
+
+    Notification::assertNothingSent();
+})->with([
+    'replaced' => [fn (ExpenseLine $line) => $line->forceFill(['status' => LineStatus::Pending, 'rejection_reason' => null])->save()],
+    'taken out' => [fn (ExpenseLine $line) => $line->delete()],
+    'no email' => [fn () => test()->ana->forceFill(['email' => null])->save()],
+    'left' => [fn () => test()->ana->forceFill(['deactivated_at' => now(), 'terminated_on' => '2026-11-01'])->save()],
+]);

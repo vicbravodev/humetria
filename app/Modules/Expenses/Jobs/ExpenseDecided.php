@@ -18,7 +18,8 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Tells the person, by email, that their request was rejected (with its reason) or its money released. The request is read
+ * Tells the person, by email, that their request was rejected (with its reason), its money released, or its receipts all
+ * accepted. The request is read
  * again when it runs: one that moved on since tells nothing. Only ids travel in the job; whoever has no email, or left, gets
  * none.
  */
@@ -48,6 +49,6 @@ final class ExpenseDecided implements ShouldQueue, ShouldQueueAfterCommit
             ? ExpenseApproval::query()->where('request_id', $request->id)->where('decision', ApprovalDecision::Rejected)->latest('decided_at')->value('reason')
             : null;
 
-        Notification::route('mail', $person->email)->notify(new ExpenseDecidedMail($links->to('portal.expenses.requests.show', ['request' => $request->id]), $company, $person->name, $request->kind->label(), $request->amount_cents, $this->status === RequestStatus::Released, is_string($reason) ? $reason : null));
+        Notification::route('mail', $person->email)->notify(new ExpenseDecidedMail($links->to('portal.expenses.requests.show', ['request' => $request->id]), $company, $person->name, $request->kind->label(), $request->amount_cents, $this->status, is_string($reason) ? $reason : null));
     }
 }

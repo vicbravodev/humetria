@@ -36,24 +36,28 @@ final readonly class AccountingStep
      */
     public function take(string $requestId, Decider $by): ExpenseRequest
     {
-        $found = ExpenseRequest::query()->findOrFail($requestId, ['id', 'employee_id', 'kind']);
-
-        if ($by->userId === null || $this->askedBy($by->userId, $found->employee_id)) {
-            throw new AuthorizationException;
-        }
+        $found = $this->notOwn($requestId, $by);
 
         if ($found->kind === RequestKind::Reimbursement) {
             throw ValidationException::withMessages(['request' => 'Un reembolso no se rechaza completo: rechaza sus comprobantes uno por uno.']);
         }
 
-        RequestLock::of($requestId);
-        $request = ExpenseRequest::query()->lockForUpdate()->findOrFail($requestId);
+        return $this->locked($requestId, RequestStatus::AwaitingAccounting);
+    }
 
-        if ($request->status !== RequestStatus::AwaitingAccounting) {
-            throw new AlreadyDecided;
-        }
+    /**
+     * The request, locked until the transaction ends, still in `$status`: in review, for its receipts one by one; approved,
+     * to be paid.
+     *
+     * @throws ModelNotFoundException<ExpenseRequest> when the company has no such request
+     * @throws AuthorizationException when whoever decides has no account, or asked for it
+     * @throws AlreadyDecided when someone moved it on first
+     */
+    public function hold(string $requestId, Decider $by, RequestStatus $status): ExpenseRequest
+    {
+        $this->notOwn($requestId, $by);
 
-        return $request;
+        return $this->locked($requestId, $status);
     }
 
     /** Keeps what was decided: a row without level nor manager, and the audit trail, never with the reason. */
@@ -80,5 +84,33 @@ final readonly class AccountingStep
         $email = $this->members->find($userId)->email ?? null;
 
         return $email !== null && in_array($employeeId, $this->roster->idsByEmail($email), true);
+    }
+
+    /** @throws AlreadyDecided when it is no longer in `$status` once it is ours */
+    private function locked(string $requestId, RequestStatus $status): ExpenseRequest
+    {
+        RequestLock::of($requestId);
+        $request = ExpenseRequest::query()->lockForUpdate()->findOrFail($requestId);
+
+        if ($request->status !== $status) {
+            throw new AlreadyDecided;
+        }
+
+        return $request;
+    }
+
+    /**
+     * @throws ModelNotFoundException<ExpenseRequest> when the company has no such request
+     * @throws AuthorizationException when whoever decides has no account, or asked for it
+     */
+    private function notOwn(string $requestId, Decider $by): ExpenseRequest
+    {
+        $found = ExpenseRequest::query()->findOrFail($requestId, ['id', 'employee_id', 'kind']);
+
+        if ($by->userId === null || $this->askedBy($by->userId, $found->employee_id)) {
+            throw new AuthorizationException;
+        }
+
+        return $found;
     }
 }

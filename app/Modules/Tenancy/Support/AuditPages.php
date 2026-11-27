@@ -312,6 +312,8 @@ final class AuditPages
         'profile_after' => 'Perfil después',
         'approved' => 'Aprobada',
         'released' => 'Liberado',
+        'line_id' => 'Gasto',
+        'accepted' => 'Aceptado',
         'working_days' => 'Días hábiles',
         'authorized_by_employee_id' => 'Autorizó (persona)',
         'authorized_by_user_id' => 'Autorizó (usuario)',

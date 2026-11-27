@@ -228,6 +228,10 @@ const LABELS: Record<string, string> = {
     'leave.request_cancelled': 'Solicitud de vacaciones cancelada',
     'expenses.advance_released': 'Anticipo liberado por contabilidad',
     'expenses.advance_rejected': 'Anticipo rechazado por contabilidad',
+    'expenses.receipt_accepted':
+        'Comprobante de gasto aceptado por contabilidad',
+    'expenses.receipt_rejected':
+        'Comprobante de gasto rechazado por contabilidad',
     'expenses.decided_by_owner':
         'Gasto resuelto por el dueño en lugar de contabilidad',
     'leave.opening_balances_imported':

@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Notifications;
 
 use App\Modules\Billing\Contracts\MailBag;
+use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Support\Pesos;
 use App\Modules\Tenancy\Data\CompanySummary;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Tells a person, as "usted", that their request was rejected, with the reason they are owed, or that the money of their
- * advance was released. It links their own request in their portal.
+ * Tells a person, as "usted", that their request was rejected, with the reason they are owed, that the money of their
+ * advance was released, or that every receipt of their reimbursement was accepted. It links their own request in their
+ * portal.
  */
 final class ExpenseDecided extends Notification implements MailBag
 {
@@ -22,7 +24,7 @@ final class ExpenseDecided extends Notification implements MailBag
         private readonly string $name,
         private readonly string $kind,
         private readonly int $amountCents,
-        private readonly bool $released,
+        private readonly RequestStatus $status,
         private readonly ?string $reason,
     ) {}
 
@@ -38,11 +40,19 @@ final class ExpenseDecided extends Notification implements MailBag
     {
         $what = mb_strtolower($this->kind).' de '.Pesos::text($this->amountCents);
         $mail = (new MailMessage)->markdown('notifications::email', ['company' => $this->company, 'formal' => true])
-            ->subject($this->released ? 'Su anticipo fue liberado' : 'Su solicitud fue rechazada')
+            ->subject(match ($this->status) {
+                RequestStatus::Released => 'Su anticipo fue liberado',
+                RequestStatus::Approved => 'Su reembolso fue aprobado',
+                default => 'Su solicitud fue rechazada',
+            })
             ->greeting("Hola, {$this->name}")
-            ->line($this->released ? "Contabilidad liberó su {$what}. Guarde sus comprobantes para comprobarlo." : "Su solicitud de {$what} fue rechazada.");
+            ->line(match ($this->status) {
+                RequestStatus::Released => "Contabilidad liberó su {$what}. Guarde sus comprobantes para comprobarlo.",
+                RequestStatus::Approved => "Contabilidad aceptó los comprobantes de su {$what}. Queda pendiente su pago.",
+                default => "Su solicitud de {$what} fue rechazada.",
+            });
 
-        if (! $this->released && $this->reason !== null) {
+        if ($this->reason !== null) {
             $mail->line("Motivo: {$this->reason}");
         }
 

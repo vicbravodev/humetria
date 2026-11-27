@@ -24,14 +24,15 @@ final readonly class ExpenseNotifier
 
     /**
      * Tells whoever the request now waits for, or the person when it was answered: the manager who has the step; accounting,
-     * to release an advance or review a reimbursement; the person, when it was rejected or its money released.
+     * to release an advance or review a reimbursement; the person, when it was rejected, its money released or its
+     * receipts all accepted.
      */
     public function moved(ExpenseRequest $request): void
     {
         match ($request->status) {
             RequestStatus::AwaitingManager => $request->approver_employee_id === null ? null : ExpenseToApprove::dispatch($request->tenant_id, $request->id, $request->approver_employee_id),
             RequestStatus::AwaitingAccounting, RequestStatus::InReview => $this->toAccounting($request),
-            RequestStatus::Rejected, RequestStatus::Released => ExpenseDecided::dispatch($request->tenant_id, $request->id, $request->status),
+            RequestStatus::Rejected, RequestStatus::Released, RequestStatus::Approved => ExpenseDecided::dispatch($request->tenant_id, $request->id, $request->status),
             default => null,
         };
     }
