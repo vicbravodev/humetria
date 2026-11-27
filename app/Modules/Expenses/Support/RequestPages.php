@@ -12,7 +12,6 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterQuery;
 use App\Modules\Tenancy\Contracts\Members;
-use App\Modules\Tenancy\Data\MemberSummary;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -73,7 +72,6 @@ final readonly class RequestPages
         $project = $request->project_id === null ? null : ExpenseProject::query()->whereKey($request->project_id)->value('name');
         $approvals = ExpenseApproval::query()->where('request_id', $request->id)->orderBy('decided_at')->orderBy('id')->get();
         $people = $this->roster->findMany(array_values(array_unique(array_filter([$request->employee_id, $request->approver_employee_id, ...$approvals->pluck('approver_employee_id')->all()], is_string(...)))));
-        $users = $approvals->whereNotNull('decided_by_user_id')->isEmpty() ? [] : array_column(array_map(fn (MemberSummary $member): array => ['id' => $member->userId, 'name' => $member->name], $this->members->all()), 'name', 'id');
         $own = $this->step->askedBy($userId, $request->employee_id);
         $waits = $request->status === RequestStatus::AwaitingAccounting && $request->kind === RequestKind::Advance;
 
@@ -100,7 +98,8 @@ final readonly class RequestPages
             'approvals' => array_values($approvals->map(fn (ExpenseApproval $approval): array => [
                 'id' => $approval->id,
                 'step' => $approval->level === null ? 'Contabilidad' : "Nivel {$approval->level}",
-                'who' => $approval->approver_employee_id === null ? $users[$approval->decided_by_user_id ?? 0] ?? '' : ($people[$approval->approver_employee_id] ?? null)->name ?? '',
+                // Accounting's: the member by id (the company's members are read once, for whether whoever looks asked for it).
+                'who' => $approval->approver_employee_id === null ? $this->members->find($approval->decided_by_user_id ?? 0)->name ?? '' : ($people[$approval->approver_employee_id] ?? null)->name ?? '',
                 'decision' => $approval->decision->value,
                 'decisionLabel' => $approval->decision->label(),
                 'decidedOn' => $approval->decided_at->setTimezone(config()->string('app.display_timezone'))->toDateString(),
