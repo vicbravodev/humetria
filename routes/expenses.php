@@ -5,9 +5,27 @@ declare(strict_types=1);
 // Required from routes/company.php, inside the company group: these routes live under /admin/{tenant}/expenses.
 // Every name starts with tenant.expenses.
 
+use App\Modules\Expenses\Http\Controllers\CatalogsController;
 use App\Modules\Expenses\Http\Controllers\ExpensesController;
+use App\Modules\Expenses\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 /** @var string $notReserved */
 // RH's overview of advances and reimbursements.
 Route::get('admin/{tenant:slug}/expenses', [ExpensesController::class, 'index'])->where('tenant', $notReserved)->name('tenant.expenses.index');
+
+// What whoever manages Gastos sets: the rules, the centers where it is on and who approves for a person.
+Route::get('admin/{tenant:slug}/expenses/settings', [SettingsController::class, 'show'])->where('tenant', $notReserved)->name('tenant.expenses.settings.show');
+Route::put('admin/{tenant:slug}/expenses/settings', [SettingsController::class, 'update'])->where('tenant', $notReserved)->name('tenant.expenses.settings.update');
+Route::put('admin/{tenant:slug}/expenses/centers/{workCenter}', [SettingsController::class, 'updateCenter'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.expenses.centers.update');
+Route::put('admin/{tenant:slug}/expenses/approvers', [SettingsController::class, 'updateApprover'])->where('tenant', $notReserved)->name('tenant.expenses.approvers.update');
+Route::get('admin/{tenant:slug}/expenses/people/options', [SettingsController::class, 'people'])->where('tenant', $notReserved)->name('tenant.expenses.people.options');
+
+// The catalogs: categories and projects, archived and never deleted.
+Route::get('admin/{tenant:slug}/expenses/catalogs', [CatalogsController::class, 'show'])->where('tenant', $notReserved)->name('tenant.expenses.catalogs.show');
+Route::post('admin/{tenant:slug}/expenses/categories', [CatalogsController::class, 'storeCategory'])->where('tenant', $notReserved)->name('tenant.expenses.categories.store');
+Route::put('admin/{tenant:slug}/expenses/categories/{category}', [CatalogsController::class, 'updateCategory'])->where('tenant', $notReserved)->whereUuid('category')->name('tenant.expenses.categories.update');
+Route::post('admin/{tenant:slug}/expenses/categories/{category}/archive', [CatalogsController::class, 'archiveCategory'])->where('tenant', $notReserved)->whereUuid('category')->name('tenant.expenses.categories.archive');
+Route::post('admin/{tenant:slug}/expenses/projects', [CatalogsController::class, 'storeProject'])->where('tenant', $notReserved)->name('tenant.expenses.projects.store');
+Route::put('admin/{tenant:slug}/expenses/projects/{project}', [CatalogsController::class, 'updateProject'])->where('tenant', $notReserved)->whereUuid('project')->name('tenant.expenses.projects.update');
+Route::post('admin/{tenant:slug}/expenses/projects/{project}/archive', [CatalogsController::class, 'archiveProject'])->where('tenant', $notReserved)->whereUuid('project')->name('tenant.expenses.projects.archive');

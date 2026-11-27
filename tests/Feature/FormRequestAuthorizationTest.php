@@ -58,6 +58,13 @@ it('refuses a viewer before validating what they sent', function (string $method
     'verify the selected offline marks' => ['post', 'tenant.attendance.offline.verify-many', []],
     'hand over equipment' => ['post', 'tenant.telework.teleworkers.equipment.store', ['teleworker' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'record manual acknowledgements' => ['post', 'tenant.telework.documents.acknowledgements.store', ['document' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'change the Gastos settings' => ['put', 'tenant.expenses.settings.update', []],
+    'turn Gastos on for a center' => ['put', 'tenant.expenses.centers.update', ['workCenter' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'set who approves for a person' => ['put', 'tenant.expenses.approvers.update', []],
+    'add an expense category' => ['post', 'tenant.expenses.categories.store', []],
+    'change an expense category' => ['put', 'tenant.expenses.categories.update', ['category' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'add an expense project' => ['post', 'tenant.expenses.projects.store', []],
+    'change an expense project' => ['put', 'tenant.expenses.projects.update', ['project' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
 ]);
 
 it('answers 404 to whoever is not on the staff before a console request validates', function (string $method, string $route): void {

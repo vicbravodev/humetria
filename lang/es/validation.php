@@ -573,5 +573,13 @@ return [
         'rows.*.year_to' => 'año final',
         'rows.*.days' => 'días',
         'item' => 'pregunta',
+        'approval_levels' => 'niveles de aprobación',
+        'threshold' => 'umbral',
+        'escalation_business_days' => 'días hábiles para contestar',
+        'proof_business_days' => 'días hábiles para comprobar',
+        'block_open_advances' => 'bloqueo de anticipos abiertos',
+        'approver_id' => 'quien aprueba',
+        'sat_prefixes' => 'claves del SAT',
+        'enabled' => 'estado',
     ],
 ];

@@ -1,10 +1,25 @@
 import { Receipt } from 'lucide-react';
 
 import { index as expensesIndex } from '@/routes/tenant/expenses';
+import { show as expensesCatalogs } from '@/routes/tenant/expenses/catalogs';
+import { show as expensesSettings } from '@/routes/tenant/expenses/settings';
 import type { NavItem, NavTenant } from '@/types';
 
-/** The entry of Gastos for whoever may view it; nothing for the rest. */
+/** The entry of Gastos for whoever may view it, with its settings and catalogs for whoever manages it; nothing for the rest. */
+const expenses = (tenant: NavTenant): NavItem => ({
+    title: 'Gastos',
+    href: expensesIndex(tenant.slug),
+    icon: Receipt,
+    ...(tenant.can.manage_expenses
+        ? {
+              children: [
+                  { title: 'Resumen', href: expensesIndex(tenant.slug) },
+                  { title: 'Ajustes', href: expensesSettings(tenant.slug) },
+                  { title: 'Catálogos', href: expensesCatalogs(tenant.slug) },
+              ],
+          }
+        : {}),
+});
+
 export const expensesNavItems = (tenant: NavTenant): NavItem[] =>
-    tenant.can.view_expenses
-        ? [{ title: 'Gastos', href: expensesIndex(tenant.slug), icon: Receipt }]
-        : [];
+    tenant.can.view_expenses ? [expenses(tenant)] : [];

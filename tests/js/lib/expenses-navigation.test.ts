@@ -31,6 +31,21 @@ describe('Gastos in the sidebar', () => {
         ).toBeUndefined();
     });
 
+    it('adds Ajustes and Catálogos only for whoever manages it', () => {
+        expect(
+            gastos(acme('owner'))?.children?.map((child) => [
+                child.title,
+                toUrl(child.href),
+            ]),
+        ).toEqual([
+            ['Resumen', '/admin/acme/expenses'],
+            ['Ajustes', '/admin/acme/expenses/settings'],
+            ['Catálogos', '/admin/acme/expenses/catalogs'],
+        ]);
+        expect(gastos(acme('viewer'))?.children).toBeUndefined();
+        expect(gastos(acme('accounting'))?.children).toBeUndefined();
+    });
+
     it('is all Contabilidad has in Ordena tu operación', () => {
         expect(
             operationsNavItems(acme('accounting')).map((item) => item.title),
