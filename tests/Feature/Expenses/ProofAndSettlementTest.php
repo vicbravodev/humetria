@@ -32,6 +32,8 @@ use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -451,6 +453,16 @@ it('asks for the $600 missing as a reimbursement tied to the advance, with the t
         ])
         ->and($child->only(['starts_on', 'ends_on']))->toEqual($advance->only(['starts_on', 'ends_on']));
     Queue::assertPushed(ExpenseToApprove::class, fn (ExpenseToApprove $job): bool => $job->requestId === $child->id);
+});
+
+it('keeps one reimbursement of a shortfall per advance: the database refuses a second one', function (): void {
+    $advance = proven(5_600_00);
+    acceptAll($advance);
+    $child = ExpenseRequest::query()->where('parent_request_id', $advance->id)->sole();
+
+    expect(fn () => DB::transaction(fn () => ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'parent_request_id' => $advance->id])))
+        ->toThrow(UniqueConstraintViolationException::class, 'expense_requests_one_shortfall');
+    expect(ExpenseRequest::query()->where('parent_request_id', $advance->id)->pluck('id')->all())->toBe([$child->id]);
 });
 
 it('approves the reimbursement of a shortfall once its managers are done: its receipts were already accepted', function (): void {

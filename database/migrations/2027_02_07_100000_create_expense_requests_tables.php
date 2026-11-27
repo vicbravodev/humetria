@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Schema;
  * next person of the chain at the same level, so a level may have more than one row there, but only one approval. A row of
  * accounting (or of the owner in its place) has no level nor manager: only the user who decided.
  *
+ * An advance has at most one reimbursement of what it did not cover (`parent_request_id`, unique).
+ *
  * `proof_reminded_at` is when the person was reminded that the proof of their advance is due soon (once); an advance overdue
  * is resolved as returned, deducted from the payroll or taken as income of the person.
  *
@@ -161,6 +163,7 @@ return new class extends Migration
                 ADD CONSTRAINT expense_approvals_accounting_by_a_user CHECK (approver_employee_id IS NOT NULL OR decided_by_user_id IS NOT NULL),
                 ADD CONSTRAINT expense_approvals_rejection_explained CHECK (decision <> 'rejected' OR length(btrim(coalesce(reason, ''))) > 0);
 
+            CREATE UNIQUE INDEX expense_requests_one_shortfall ON expense_requests (parent_request_id) WHERE parent_request_id IS NOT NULL;
             CREATE UNIQUE INDEX expense_lines_cfdi_once ON expense_lines (tenant_id, cfdi_uuid) WHERE cfdi_uuid IS NOT NULL;
             CREATE UNIQUE INDEX expense_approvals_one_approval_per_level ON expense_approvals (request_id, level) WHERE decision = 'approved';
         SQL);
