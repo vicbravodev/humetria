@@ -26,8 +26,6 @@ it('writes the operation screens with the scale of the design system', function 
     'scenario name caption tracked 0.06em' => ['compensation/scenario-name-field.tsx', 'tracking-[0.06em]'],
     'scenario table proposal in 700' => ['compensation/report-scenario-table.tsx', 'font-bold'],
     'scenario table proposal on the accent at 40 %' => ['compensation/report-scenario-table.tsx', 'bg-accent/40'],
-    // On screen the accent marks the proposal; on paper, without color, a bar at its side does (CompensationTest).
-    'scenario table proposal with a stripe on screen' => ['compensation/report-scenario-table.tsx', "'border-l-4"],
     'scenario cost card with a shadow' => ['compensation/scenario-cost-aside.tsx', 'shadow-raised'],
     'compare distance card with a shadow' => ['compensation/compare-distance.tsx', 'shadow-raised'],
     'compare distance card with a stripe' => ['compensation/compare-distance.tsx', 'border-l-4'],
@@ -72,6 +70,14 @@ it('shows the hint of a part of the compensation report as meta text on every wi
 
 // The answer of RH to a correction is read by the person in the portal, which treats them as «usted»
 // (design-system.md: el panel tutea y la encuesta trata de «usted»); its example says it so.
+// On screen the accent marks the proposal of the scenario table; only on paper, without color, a bar at its side does
+// (CompensationTest: the table of raise levels on paper).
+it('marks the proposal of the scenario table with a bar on paper only', function (): void {
+    expect(operationSource('compensation/report-scenario-table.tsx'))
+        ->toContain('print:border-l-4')
+        ->not->toMatch('/(?<!print:)border-l-4/');
+});
+
 it('gives RH an example answer to a correction that treats the person as usted', function (): void {
     expect(operationSource('attendance/correction-decision.tsx'))
         ->toContain('avise a su supervisor')
