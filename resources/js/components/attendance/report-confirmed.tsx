@@ -17,7 +17,7 @@ export default function ReportConfirmed({
                 Días confirmados
             </span>
             <div className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-3xl leading-[38px] font-semibold tracking-[-0.02em] whitespace-nowrap tabular-nums">
+                <span className="text-kpi whitespace-nowrap tabular-nums">
                     {percent} %
                 </span>
                 <span className="text-caption text-muted-foreground">

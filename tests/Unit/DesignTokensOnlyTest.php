@@ -205,11 +205,6 @@ const KPI_BY_HAND_EXCEPTIONS = [
     'components/attendance/correction-ask.tsx' => 'The time a correction asks for, read as a clock next to its mark, not a KPI.',
     'components/attendance/kiosk-header.tsx' => 'The kiosk\'s clock, read from across the room: a clock, not a KPI.',
     'components/attendance/punch-done.tsx' => 'The time of the mark just taken, the answer of the screen (design-system.md, «Portal de la persona trabajadora»): a clock, not a KPI.',
-    'components/attendance/report-confirmed.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
-    'components/attendance/report-figure.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
-    'components/attendance/setup-step-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
-    'components/attendance/week-panel.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
-    'components/attendance/week-total.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/worker-access/home-day-card.tsx' => 'The running timer of the day on the portal\'s home: a clock, not a KPI.',
 ];
 

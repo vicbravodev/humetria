@@ -49,7 +49,7 @@ export default function WeekPanel({
                     Horas de la semana
                 </span>
                 <p className="flex items-baseline gap-2.5">
-                    <span className="text-[32px] leading-10 font-semibold tracking-[-0.01em] tabular-nums">
+                    <span className="text-kpi tabular-nums">
                         {duration(ordinaryMinutes + overtimeMinutes)}
                     </span>
                     <span className="text-sm text-muted-foreground">
