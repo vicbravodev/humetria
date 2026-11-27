@@ -117,6 +117,7 @@ function pageTitlesOfTheirOwn(string $module): array
                 'components/telework/applies-intro.tsx',
                 'components/telework/applies-no.tsx',
                 'components/telework/applies-yes.tsx',
+                'components/disclosure/policy-write-review.tsx',
                 'components/telework/dossier-header.tsx',
                 'components/seating/dossier-header.tsx',
                 'components/tenancy/route-done.tsx',

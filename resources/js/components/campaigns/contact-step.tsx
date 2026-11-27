@@ -25,12 +25,7 @@ export default function ContactStep({
             {contact.unreachable > 0 && (
                 <Notice
                     action={
-                        <Button
-                            asChild
-                            variant="outline"
-                            size="sm"
-                            className="border-current bg-transparent text-inherit hover:bg-transparent hover:text-inherit"
-                        >
+                        <Button asChild variant="outline" size="sm">
                             <Link href={employeesUrl}>Agregar contacto</Link>
                         </Button>
                     }

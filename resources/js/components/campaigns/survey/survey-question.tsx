@@ -54,7 +54,7 @@ export default function SurveyQuestion({
                         className={cn(
                             'font-medium',
                             paired
-                                ? 'text-[1.0625rem] leading-[1.625rem]'
+                                ? 'text-lg'
                                 : 'text-xl leading-[1.875rem] tracking-[-0.005em]',
                         )}
                     >
@@ -73,7 +73,7 @@ export default function SurveyQuestion({
                             className={cn(
                                 'flex cursor-pointer items-center gap-3 rounded-lg border border-input bg-card px-4 py-3 text-lg leading-7 transition-[border-color,background-color] duration-150 hover:bg-muted',
                                 paired ? 'min-h-12' : 'min-h-14',
-                                'md:flex-1 md:basis-0 md:flex-col md:justify-center md:gap-2 md:px-2 md:py-3.5 md:text-center md:text-base md:leading-[1.375rem]',
+                                'md:flex-1 md:basis-0 md:flex-col md:justify-center md:gap-2 md:px-2 md:py-3.5 md:text-center',
                                 'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
                                 value === option.value &&
                                     'border-2 border-primary bg-accent px-[15px] py-[11px] font-medium hover:bg-accent md:px-[7px] md:py-[13px]',

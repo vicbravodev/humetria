@@ -4,7 +4,7 @@ import type { RiskLevelInfo } from '@/types';
 /** The five levels with the action each one needs (design system: RiskScale), from Nulo to Muy alto. */
 export default function RiskScale({ levels }: { levels: RiskLevelInfo[] }) {
     return (
-        <dl className="@container rounded-lg border bg-card">
+        <dl className="@container card">
             {levels.map((level) => (
                 <div
                     key={level.value}

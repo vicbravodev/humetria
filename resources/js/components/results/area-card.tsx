@@ -25,7 +25,7 @@ export default function AreaCard({
 
     return (
         <div
-            className="flex break-inside-avoid flex-col gap-4 rounded-lg border bg-card p-6 motion-safe:animate-report-rise"
+            className="flex break-inside-avoid flex-col gap-4 card p-6 motion-safe:animate-report-rise"
             style={{ animationDelay: `${index * 100}ms` }}
         >
             <div className="flex items-baseline justify-between gap-3">

@@ -40,7 +40,7 @@ export default function SurveyStep({
             <div
                 ref={focusOnMount}
                 tabIndex={-1}
-                className="flex flex-col gap-1 rounded-xl bg-accent px-4 py-3.5 text-[1.0625rem] leading-[1.625rem] text-accent-foreground focus:outline-none md:mb-2 md:px-[18px] md:py-4 md:text-lg md:leading-7"
+                className="flex flex-col gap-1 rounded-xl bg-accent px-4 py-3.5 text-lg text-accent-foreground focus:outline-none md:mb-2 md:px-[18px] md:py-4"
             >
                 {section.title !== null && (
                     <p className="font-semibold">{section.title}</p>

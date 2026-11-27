@@ -24,7 +24,7 @@ export default function FocusCard({
     return (
         <article
             className={cn(
-                'flex break-inside-avoid flex-col gap-4 rounded-lg border bg-card p-6 motion-safe:animate-report-rise',
+                'flex break-inside-avoid flex-col gap-4 card p-6 motion-safe:animate-report-rise',
                 rank === 1 && 'border-t-[3px] border-t-risk-muy-alto',
             )}
             style={{ animationDelay: `${(rank - 1) * 100}ms` }}

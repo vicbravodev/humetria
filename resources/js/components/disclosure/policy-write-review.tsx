@@ -48,7 +48,7 @@ export default function PolicyWriteReview({
             >
                 <Check className="size-[26px]" strokeWidth={2.5} />
             </span>
-            <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.01em]">
+            <h1 className="text-3xl leading-[38px] font-semibold tracking-[-0.01em]">
                 Tu política cubre lo que pide la norma
             </h1>
             <p className="text-lead text-muted-foreground">

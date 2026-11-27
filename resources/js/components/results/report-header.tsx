@@ -34,11 +34,11 @@ export default function ReportHeader({
                     !sealOnScreen && 'hidden print:flex',
                 )}
             >
-                <CompanyMark className="h-14" />
+                <CompanyMark className="h-12" />
                 <Logo kind="seal" className="h-4" />
             </div>
             <div className="flex flex-col gap-2.5">
-                <p className="text-caption font-medium tracking-[0.06em] text-primary uppercase">
+                <p className="text-caption font-medium tracking-[0.02em] text-primary uppercase">
                     NOM-035-STPS-2018 ·{' '}
                     {report.guide.replace('Guía', 'Guía de referencia')} ·
                     Numeral 7.7

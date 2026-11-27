@@ -33,7 +33,7 @@ export default function ReportDomains({
             description="A la derecha del eje, los cuestionarios en riesgo alto o muy alto; a la izquierda, el resto. Mientras más larga la barra derecha, más urgente."
             pageBreak
         >
-            <div className="break-inside-avoid rounded-lg border bg-card px-4 pt-6 pb-5 md:px-7">
+            <div className="break-inside-avoid card px-4 pt-6 pb-5 md:px-7">
                 <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_56px] items-end border-b pb-3 md:grid-cols-[300px_minmax(0,1fr)_minmax(0,1fr)_72px]">
                     <span className="hidden md:block">
                         <ReportCaption>Categoría y dominio</ReportCaption>

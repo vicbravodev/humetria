@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * The NOM-035 screens (survey, results, report, intervention program and dissemination) speak the scale of the design
+ * system (docs/design-system/design-system.md, «Tipografía» and «Espacio, forma y profundidad»): the survey reads in
+ * title-portal, question and body-lg; the report's sections in h2 and its captions in caption; radii, shadows and the
+ * report's logo by their tokens. Each case names the file and what it wrote by hand.
+ */
+
+function nom035Source(string $path): string
+{
+    return (string) file_get_contents(__DIR__.'/../../resources/js/components/'.$path);
+}
+
+it('writes the NOM-035 screens with the scale of the design system', function (string $path, string $byHand): void {
+    expect(nom035Source($path))->not->toContain($byHand);
+})->with([
+    'survey intro title in 26/34 by hand' => ['campaigns/survey/guide-intro.tsx', 'text-[1.625rem]'],
+    'survey thanks title in 26/34 by hand' => ['campaigns/survey/survey-done.tsx', 'text-[1.625rem]'],
+    'survey intro instruction and button in 17 px' => ['campaigns/survey/guide-intro.tsx', 'text-[1.0625rem]'],
+    'survey section instruction in 17 px' => ['campaigns/survey/survey-step.tsx', 'text-[1.0625rem]'],
+    'survey paired question in 17 px' => ['campaigns/survey/survey-question.tsx', 'text-[1.0625rem]'],
+    'survey options in 16/22 on a desktop' => ['campaigns/survey/survey-question.tsx', 'md:text-base'],
+    'survey next button in 17 px' => ['campaigns/survey/survey-navigation.tsx', 'text-[1.0625rem]'],
+    'survey sent button in 17 px' => ['campaigns/survey/guide-sent.tsx', 'text-[1.0625rem]'],
+    'survey flow button in 17 px' => ['campaigns/survey/survey-flow.tsx', 'text-[1.0625rem]'],
+    'survey next button radius' => ['campaigns/survey/survey-navigation.tsx', 'rounded-[10px]'],
+    'survey start button radius' => ['campaigns/survey/guide-intro.tsx', 'rounded-[10px]'],
+    'survey sent button radius' => ['campaigns/survey/guide-sent.tsx', 'rounded-[10px]'],
+    'survey flow button radius' => ['campaigns/survey/survey-flow.tsx', 'rounded-[10px]'],
+    'report section title in 28 px' => ['results/report-section.tsx', 'text-[28px]'],
+    'report annex title in 28 px' => ['results/report-annex.tsx', 'text-[28px]'],
+    'policy verdict in 28 px' => ['disclosure/policy-write-review.tsx', 'text-[28px]'],
+    'work center title in 18/26' => ['campaigns/work-center-card.tsx', 'text-lg leading-[26px]'],
+    'report caption in 12 px' => ['results/report-caption.tsx', 'text-xs'],
+    'report caption tracked 0.06em' => ['results/report-caption.tsx', 'tracking-[0.06em]'],
+    'report cover caption tracked 0.06em' => ['results/report-header.tsx', 'tracking-[0.06em]'],
+    'report logo of 56 px' => ['results/report-header.tsx', 'CompanyMark className="h-14"'],
+    'evaluation card with a shadow' => ['campaigns/campaign-card.tsx', 'shadow-xs'],
+    'sending progress floats with the raised shadow' => ['campaigns/sending-progress.tsx', 'shadow-raised'],
+    'public complaint card radius of 16' => ['disclosure/public-complaint-card.tsx', 'rounded-2xl'],
+    'contact notice button painted by hand' => ['campaigns/contact-step.tsx', 'text-inherit'],
+]);
+
+it('titles the survey screens in title-portal', function (string $path): void {
+    expect(nom035Source($path))->toContain('text-title-portal');
+})->with(['campaigns/survey/guide-intro.tsx', 'campaigns/survey/survey-done.tsx']);
+
+it('lays the report out in cards with the card utility, not one of its own', function (string $path): void {
+    expect(nom035Source($path))->not->toContain('rounded-lg border bg-card');
+})->with([
+    'results/report-kpi.tsx',
+    'results/focus-card.tsx',
+    'results/area-card.tsx',
+    'results/report-summary.tsx',
+    'results/report-domains.tsx',
+    'results/report-incises.tsx',
+    'results/report-annex.tsx',
+    'results/risk-scale.tsx',
+]);
+
+// 17 px is `lead` (17/24) for a large button and `body-lg` (text-lg, 18/28) for reading; 26/34 is `title-portal`.
+it('writes no type step of the NOM-035 survey in rem by hand', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles('components/campaigns/survey') as $file) {
+        if (preg_match('/text-\[1\.(?:0625|625)rem\]/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $file->getFilename();
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});

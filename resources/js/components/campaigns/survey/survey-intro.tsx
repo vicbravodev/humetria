@@ -35,9 +35,7 @@ export default function SurveyIntro({
                         {context}
                     </p>
                 )}
-                <h1 className="text-[1.625rem] leading-[2.125rem] font-semibold tracking-[-0.01em]">
-                    {copy.title}
-                </h1>
+                <h1 className="text-title-portal">{copy.title}</h1>
                 <p className="mt-2 text-muted-foreground">
                     {company} {copy.purpose}
                 </p>

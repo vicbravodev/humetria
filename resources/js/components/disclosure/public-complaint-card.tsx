@@ -14,7 +14,7 @@ export default function PublicComplaintCard({
     return (
         <section
             aria-labelledby="complaint"
-            className="flex flex-col gap-3 rounded-2xl bg-accent p-5"
+            className="flex flex-col gap-3 rounded-xl bg-accent p-5"
         >
             <h2 id="complaint" className="text-lg leading-7 font-semibold">
                 ¿Algo no está bien en su trabajo?

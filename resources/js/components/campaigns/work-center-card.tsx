@@ -37,9 +37,7 @@ export default function WorkCenterCard({
         <article className="flex flex-col gap-[18px] card p-[22px]">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                    <h3 className="text-lg leading-[26px] font-semibold">
-                        {center.name}
-                    </h3>
+                    <h3 className="text-xl font-semibold">{center.name}</h3>
                     <p className="text-sm text-muted-foreground">
                         {center.activity}
                     </p>
