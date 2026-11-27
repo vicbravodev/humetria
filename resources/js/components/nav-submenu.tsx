@@ -40,7 +40,7 @@ export function NavSubmenu({
                         {item.badge !== undefined && item.badge > 0 && (
                             <span
                                 data-sidebar="menu-badge"
-                                className="ml-auto rounded-full bg-sidebar-accent px-[7px] text-xs leading-5 font-medium tabular-nums"
+                                className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-[7px] text-xs font-semibold text-primary tabular-nums"
                             >
                                 {item.badge}
                             </span>
