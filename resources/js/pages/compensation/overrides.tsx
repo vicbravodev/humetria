@@ -51,7 +51,11 @@ export default function Overrides({
                         className="sm:max-w-[400px]"
                     />
                     {people.data.length === 0 ? (
-                        <OverridesEmpty filtered={filters.q !== ''} />
+                        <OverridesEmpty
+                            filtered={filters.q !== ''}
+                            onClear={() => type('')}
+                            create={<NewOverrideButton />}
+                        />
                     ) : (
                         <OverridesTable people={people.data} />
                     )}

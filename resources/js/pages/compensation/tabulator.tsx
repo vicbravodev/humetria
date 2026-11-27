@@ -55,7 +55,11 @@ export default function Tabulator({
                         />
                     )}
                     {grades.data.length === 0 ? (
-                        <TabulatorEmpty filtered={filters.q !== ''} />
+                        <TabulatorEmpty
+                            filtered={filters.q !== ''}
+                            onClear={() => type('')}
+                            create={<NewSalaryButton />}
+                        />
                     ) : (
                         <TabulatorTable grades={grades.data} today={today} />
                     )}

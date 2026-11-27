@@ -1,4 +1,5 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
+import CreateEmployeeSheet from '@/components/organization/create-employee-sheet';
 import PlanLimitNotice from '@/components/humetria/plan-limit-notice';
 import Pagination from '@/components/humetria/pagination';
 import EmployeesActions from '@/components/organization/employees-actions';
@@ -9,6 +10,7 @@ import EmployeesToolbar from '@/components/organization/employees-toolbar';
 import UnionEmployeesTable from '@/components/organization/union-employees-table';
 import PageHeader from '@/components/humetria/page-header';
 import { useIsUnion } from '@/hooks/use-is-union';
+import { atLimit } from '@/lib/limits';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import {
     employeeQuery,
@@ -48,6 +50,7 @@ export default function Employees({
     // Always set here: this page only exists inside a company.
     const tenantSlug = useTenantSlug();
     const union = useIsUnion();
+    const { tenant } = usePage().props;
     const choices = {
         workCentersUrl: workCenterOptions.url(tenantSlug),
         areasUrl: areaOptions.url(tenantSlug),
@@ -98,6 +101,14 @@ export default function Employees({
                     <EmployeesEmpty
                         filtered={filtered}
                         inactive={filters.status === 'inactive'}
+                        create={
+                            tenant?.can.manage_organization === true ? (
+                                <CreateEmployeeSheet
+                                    choices={choices}
+                                    full={atLimit(planLimit)}
+                                />
+                            ) : undefined
+                        }
                     />
                 ) : union ? (
                     <UnionEmployeesTable
