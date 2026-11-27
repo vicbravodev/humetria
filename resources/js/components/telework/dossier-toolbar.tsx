@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { ArrowLeft, Printer } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ArrowLeft } from 'lucide-react';
+import PrintButton from '@/components/humetria/print-button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { center } from '@/routes/tenant/telework';
 
@@ -20,10 +20,7 @@ export default function DossierToolbar({
                 <ArrowLeft aria-hidden="true" className="size-[18px]" />
                 Centro de trabajo
             </Link>
-            <Button type="button" onClick={() => window.print()}>
-                <Printer aria-hidden="true" />
-                Imprimir o guardar PDF
-            </Button>
+            <PrintButton />
         </div>
     );
 }

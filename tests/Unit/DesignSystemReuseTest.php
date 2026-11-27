@@ -68,6 +68,10 @@ it('says what needs a look with Notice, not a sand box of its own', function ():
     ])))->toBe([]);
 });
 
+it('prints a page with PrintButton, not a button of its own', function (): void {
+    expect(filesCopying('/onClick=\{\(\) => window\.print\(\)\}/'))->toBe([]);
+});
+
 /** @return list<string> the files of a module (its pages and its components) that write a page title of their own, an h1 in text-3xl, instead of PageHeader */
 function pageTitlesOfTheirOwn(string $module): array
 {

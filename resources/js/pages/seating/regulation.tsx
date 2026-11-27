@@ -1,10 +1,10 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
-import { Factory, Printer } from 'lucide-react';
+import { Factory } from 'lucide-react';
 import PageHeader from '@/components/humetria/page-header';
+import PrintButton from '@/components/humetria/print-button';
 import RegulationBody from '@/components/seating/regulation-body';
 import RegulationEmpty from '@/components/seating/regulation-empty';
 import RegulationNotice from '@/components/seating/regulation-notice';
-import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { seatingCrumbs } from '@/lib/seating/crumbs';
 import type { RegulationRecord } from '@/types';
@@ -36,16 +36,7 @@ export default function SeatingRegulation({
                     description="Lo que dice sobre trabajar de pie: factores de riesgo, pausas y dónde están los asientos."
                     facts={[{ icon: Factory, text: workCenter.name }]}
                 >
-                    {regulation !== null && (
-                        <Button
-                            variant="outline"
-                            className="print:hidden"
-                            onClick={() => window.print()}
-                        >
-                            <Printer aria-hidden />
-                            Imprimir o guardar PDF
-                        </Button>
-                    )}
+                    {regulation !== null && <PrintButton variant="outline" />}
                 </PageHeader>
                 <RegulationNotice text={notice} />
                 {regulation === null ? (

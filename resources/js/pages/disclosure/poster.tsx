@@ -1,5 +1,4 @@
 import { Head, router, setLayoutProps } from '@inertiajs/react';
-import { Printer } from 'lucide-react';
 import { useState } from 'react';
 import PosterSheet from '@/components/disclosure/poster-sheet';
 import RecordDialog from '@/components/disclosure/record-dialog';
@@ -7,6 +6,7 @@ import Combobox from '@/components/humetria/combobox';
 import Notice from '@/components/humetria/notice';
 import PageHeader from '@/components/humetria/page-header';
 import PosterPage from '@/components/humetria/poster-page';
+import PrintButton from '@/components/humetria/print-button';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -81,12 +81,13 @@ export default function Poster({
                             </p>
                         </div>
                         <div className="grid gap-2">
-                            <Button onClick={() => window.print()}>
-                                <Printer aria-hidden />
-                                {center === null
-                                    ? 'Imprimir'
-                                    : `Imprimir el de ${center.name}`}
-                            </Button>
+                            <PrintButton
+                                label={
+                                    center === null
+                                        ? 'Imprimir los carteles'
+                                        : `Imprimir el de ${center.name}`
+                                }
+                            />
                             <Button
                                 variant="outline"
                                 onClick={() => setRecording(true)}

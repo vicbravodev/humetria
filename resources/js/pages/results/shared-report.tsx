@@ -47,7 +47,7 @@ export default function SharedReport({
                 start={<CompanyMark className="h-10" />}
                 className="max-w-[1120px] md:px-6"
             >
-                <PrintButton variant="outline" label="Imprimir" />
+                <PrintButton variant="outline" label="Imprimir el informe" />
             </ReportLinkBar>
             <main className="mx-auto flex min-h-svh w-full max-w-[1120px] flex-col gap-8 px-4 pt-4 pb-24 md:px-6 print:p-0">
                 <ReportLinkNotice>

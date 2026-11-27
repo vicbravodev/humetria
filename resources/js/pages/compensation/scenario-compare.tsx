@@ -1,10 +1,9 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
-import { Printer } from 'lucide-react';
 import CompareCard from '@/components/compensation/compare-card';
 import CompareDistance from '@/components/compensation/compare-distance';
 import ScenarioCompareTable from '@/components/compensation/scenario-compare-table';
 import PageHeader from '@/components/humetria/page-header';
-import { Button } from '@/components/ui/button';
+import PrintButton from '@/components/humetria/print-button';
 import { useScenarioCrumbs } from '@/hooks/use-scenario-routes';
 import type {
     CompareDistance as Distance,
@@ -36,15 +35,10 @@ export default function ScenarioCompare(props: {
                     title="Comparar escenarios"
                     description="Ordenados del más barato al más caro. Abajo, lo que separa a los dos más caros: la distancia a negociar."
                 >
-                    <Button
-                        type="button"
+                    <PrintButton
                         variant="outline"
-                        onClick={() => window.print()}
-                        className="print:hidden"
-                    >
-                        <Printer aria-hidden />
-                        Imprimir comparación
-                    </Button>
+                        label="Imprimir la comparación"
+                    />
                 </PageHeader>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]">
                     {props.scenarios.map((scenario) => (
