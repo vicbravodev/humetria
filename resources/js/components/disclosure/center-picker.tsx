@@ -80,7 +80,7 @@ export default function CenterPicker({
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="size-6"
+                                    className="touch-hit size-6"
                                     aria-label={`Quitar ${center.label}`}
                                     onClick={() =>
                                         setChosen((current) =>
