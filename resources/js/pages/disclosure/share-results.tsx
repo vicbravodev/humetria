@@ -30,7 +30,7 @@ export default function ShareResults(props: ShareResultsProps) {
                 title={`Compartir los resultados · ${props.workCenter.name}`}
             />
             <div className="grid w-full gap-8 px-4 py-6 min-[1240px]:grid-cols-[minmax(0,1fr)_360px] md:px-10 md:py-8">
-                <div className="flex min-w-0 flex-col gap-7">
+                <div className="flex min-w-0 flex-col gap-8">
                     <PageHeader
                         title="Comparte los resultados con tu equipo"
                         description="Armamos un resumen corto y claro con lo que ya capturaste. A la derecha ves lo que leerá cada persona."
@@ -38,7 +38,7 @@ export default function ShareResults(props: ShareResultsProps) {
                     <Form
                         {...publish.form([tenantSlug, props.campaign.id])}
                         options={{ preserveScroll: true }}
-                        className="flex flex-col gap-7"
+                        className="flex flex-col gap-8"
                     >
                         {({ processing }) => (
                             <>

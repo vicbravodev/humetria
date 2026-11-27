@@ -47,6 +47,7 @@ it('writes the NOM-035 screens with the scale of the design system', function (s
     'contact channel with a false checkbox' => ['campaigns/contact-channel-row.tsx', '<Check'],
     'contact channel count in 12 px' => ['campaigns/contact-channel-row.tsx', 'text-xs'],
     'contact channel radius of 10 by hand' => ['campaigns/contact-channel-row.tsx', 'rounded-[10px]'],
+    'share results blocks 28 px apart' => ['../pages/disclosure/share-results.tsx', 'gap-7'],
 ]);
 
 it('titles the survey screens in title-portal', function (string $path): void {
