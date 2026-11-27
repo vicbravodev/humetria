@@ -8,6 +8,7 @@ use App\Modules\Expenses\Enums\ApprovalDecision;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Models\ExpenseApproval;
+use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\ApprovalChain;
 use App\Modules\Expenses\Support\Decider;
@@ -70,7 +71,12 @@ final readonly class DecideAsManager
                 'decided_at' => now(),
             ]);
 
-            $approve ? $this->moveOn($request, $managerId) : $request->update(['status' => RequestStatus::Rejected, 'approver_employee_id' => null]);
+            if ($approve) {
+                $this->moveOn($request, $managerId);
+            } else {
+                $request->update(['status' => RequestStatus::Rejected, 'approver_employee_id' => null]);
+                ExpenseLine::voidOf($request->id);
+            }
 
             return $request;
         });

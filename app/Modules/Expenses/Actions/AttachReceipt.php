@@ -177,8 +177,8 @@ final readonly class AttachReceipt
             throw new RequestRefused('invoice_other_company');
         }
 
-        // The line's own invoice, sent again (with the PDF it lacked), is still its own.
-        if (ExpenseLine::query()->where('cfdi_uuid', $invoice->uuid)->whereKeyNot($line->id)->exists()) {
+        // The line's own invoice, sent again (with the PDF it lacked), is still its own; a voided line holds none.
+        if (ExpenseLine::query()->where('cfdi_uuid', $invoice->uuid)->whereNull('voided_at')->whereKeyNot($line->id)->exists()) {
             throw new RequestRefused('invoice_used');
         }
 

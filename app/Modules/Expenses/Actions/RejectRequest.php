@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Actions;
 
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
+use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\AccountingStep;
 use App\Modules\Expenses\Support\Decider;
@@ -41,6 +42,7 @@ final readonly class RejectRequest
         $request = DB::transaction(function () use ($requestId, $by, $reason): ExpenseRequest {
             $request = $this->step->take($requestId, $by);
             $request->update(['status' => RequestStatus::Rejected]);
+            ExpenseLine::voidOf($request->id);
             $this->step->record($request, $by, false, $reason);
 
             return $request;

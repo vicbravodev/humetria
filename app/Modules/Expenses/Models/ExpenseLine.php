@@ -43,10 +43,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $photo_path
  * @property SatStatus|null $sat_status
  * @property CarbonImmutable|null $sat_checked_at
+ * @property CarbonImmutable|null $voided_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'spent_on', 'description', 'status', 'rejection_reason', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'receiver_rfc', 'cfdi_total_cents', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at'])]
+#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'spent_on', 'description', 'status', 'rejection_reason', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'receiver_rfc', 'cfdi_total_cents', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at', 'voided_at'])]
 #[UseFactory(ExpenseLineFactory::class)]
 final class ExpenseLine extends Model
 {
@@ -54,6 +55,12 @@ final class ExpenseLine extends Model
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
 
     protected $attributes = ['status' => 'pending', 'exceeds_policy' => false, 'deductible' => false];
+
+    /** Voids the lines of a request rejected or cancelled: their invoices are free to prove another line (criterio C-08). */
+    public static function voidOf(string $requestId): void
+    {
+        self::query()->where('request_id', $requestId)->whereNull('voided_at')->update(['voided_at' => now()]);
+    }
 
     /**
      * @return array<string, string>
@@ -70,6 +77,7 @@ final class ExpenseLine extends Model
             'exceeds_policy' => 'boolean',
             'deductible' => 'boolean',
             'sat_checked_at' => 'immutable_datetime',
+            'voided_at' => 'immutable_datetime',
         ];
     }
 }

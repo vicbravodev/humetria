@@ -39,6 +39,7 @@ por nivel de puesto o grupo solo van los topes de la política (pasarse no bloqu
 
 El XML se lee al subirlo (`CfdiReader`, sin DTD ni entidades, con tamaño máximo): CFDI de ingreso timbrado, RFC receptor
 del perfil del centro de la persona (`Tenancy\Contracts\WorkCenters`), UUID sin usar en la empresa y total en centavos.
+Las partidas de una solicitud rechazada o cancelada quedan anuladas (`voided_at`) y su factura libre para otra.
 El estado ante el SAT se consulta en segundo plano (`VerifyCfdi`, contrato `CfdiVerifier`): es informativo y **nunca
 bloquea**. Sin factura: foto o PDF, la partida queda no deducible.
 

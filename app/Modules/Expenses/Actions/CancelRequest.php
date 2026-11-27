@@ -47,6 +47,7 @@ final readonly class CancelRequest
                 'cancelled_at' => now(),
                 'returned_cents' => $request->released_cents === null ? null : max(0, $request->released_cents - ProofClosing::proven($requestId)),
             ]);
+            ExpenseLine::voidOf($requestId);
 
             return $request;
         });

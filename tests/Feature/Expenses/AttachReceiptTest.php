@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use App\Modules\Billing\Models\UsageCounter;
 use App\Modules\Expenses\Actions\AttachReceipt;
+use App\Modules\Expenses\Actions\CancelRequest;
+use App\Modules\Expenses\Actions\DecideAsManager;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Jobs\VerifyCfdi;
@@ -12,6 +15,7 @@ use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\Decider;
 use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\Organization\Models\Employee;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -212,6 +216,26 @@ it('refuses an invoice another line of the company already used, and keeps nothi
         ->and(receiptDisk()->allFiles())->toBe([]);
 });
 
+it('takes again an invoice of a request rejected whole or cancelled: its lines no longer hold it', function (Closure $close): void {
+    invoicedCompany();
+    Queue::fake();
+    $boss = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
+    $other = ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'approver_employee_id' => $boss->id]);
+    $held = ExpenseLine::factory()->invoiced('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')->create(['tenant_id' => $this->tenant->id, 'request_id' => $other->id, 'category_id' => $this->taxi->id]);
+
+    $close($other, $held, $boss);
+
+    expect($held->fresh()?->voided_at?->toIso8601String())->toBe(now()->toIso8601String())
+        ->and(resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)->fresh()?->cfdi_uuid)->toBe('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b');
+})->with([
+    'rejected by its manager' => [fn (ExpenseRequest $request, ExpenseLine $line, Employee $boss) => resolve(DecideAsManager::class)->handle($request->id, false, Decider::manager($boss->id), 'No corresponde a un viaje.')],
+    'cancelled by the person' => [function (ExpenseRequest $request, ExpenseLine $line): void {
+        $request->forceFill(['status' => RequestStatus::InReview, 'approver_employee_id' => null])->save();
+        $line->forceFill(['status' => LineStatus::Rejected, 'rejection_reason' => 'No es de este viaje.'])->save();
+        resolve(CancelRequest::class)->handle($request->id, Decider::requester(test()->ana->id));
+    }],
+]);
+
 it('takes an invoice another company used: the UUID is unique within each company', function (): void {
     invoicedCompany();
     ExpenseLine::factory()->invoiced('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')->create();
@@ -406,7 +430,7 @@ it('never reaches the line of someone else, nor of another company', function (C
 
     expect(fn () => resolve(AttachReceipt::class)->replace($line()->id, $this->ana->id, null, null, receiptFixture('photo.jpg')))->toThrow(ModelNotFoundException::class);
 })->with([
-    'of a colleague' => [fn () => ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => ExpenseRequest::factory()->reimbursement()->status(App\Modules\Expenses\Enums\RequestStatus::InReview)->create(['tenant_id' => test()->tenant->id])->id, 'status' => LineStatus::Rejected, 'rejection_reason' => 'No.'])],
+    'of a colleague' => [fn () => ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => test()->tenant->id])->id, 'status' => LineStatus::Rejected, 'rejection_reason' => 'No.'])],
     'of another company' => [fn () => ExpenseLine::factory()->actual()->create()],
 ]);
 

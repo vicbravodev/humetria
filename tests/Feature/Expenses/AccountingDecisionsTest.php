@@ -10,6 +10,7 @@ use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
 use App\Modules\Expenses\Models\ExpenseApproval;
+use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\Decider;
@@ -81,6 +82,15 @@ it('rejects a whole advance with its reason, which the person reads', function (
         ->and($request->released_at)->toBeNull()
         ->and(ExpenseApproval::query()->sole()->only(['decided_by_user_id', 'decision', 'reason']))->toBe(['decided_by_user_id' => $this->carla->id, 'decision' => ApprovalDecision::Rejected, 'reason' => 'Sin presupuesto este mes.']);
     Queue::assertPushed(ExpenseDecided::class, fn (ExpenseDecided $job): bool => $job->status === RequestStatus::Rejected);
+});
+
+it('voids the lines of an advance it rejects whole', function (): void {
+    $request = toRelease();
+    $line = ExpenseLine::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id]);
+
+    rejectWhole($request, Decider::accountant($this->carla->id));
+
+    expect($line->fresh()?->voided_at?->toIso8601String())->toBe(now()->toIso8601String());
 });
 
 it('asks for the reason of a rejection, 5 to 500 characters', function (?string $reason): void {

@@ -117,7 +117,8 @@ de que la factura es de ella y no de la persona. Humetría no decide si el gasto
 
 **Qué hacemos.** El folio fiscal (UUID) de un CFDI solo puede comprobar una partida en toda la empresa. Si ya se usó, en la
 misma solicitud o en otra, de la misma persona o de otra, se rechaza con «Esta factura ya se usó», también cuando dos
-personas la suben al mismo tiempo. Una factura es una partida.
+personas la suben al mismo tiempo. Una factura es una partida. La factura de una solicitud rechazada o cancelada queda
+libre: ya no comprueba nada, así que se puede usar en otra.
 
 **Por qué.** Es la forma más común de cobrar dos veces el mismo gasto.
 

@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\Schema;
  * next person of the chain at the same level, so a level may have more than one row there, but only one approval. A row of
  * accounting (or of the owner in its place) has no level nor manager: only the user who decided.
  *
+ * A line is voided (`voided_at`) when its request is rejected or cancelled: its invoice is free to prove another line, so
+ * the UUID of a CFDI is unique among the lines not voided of a company.
+ *
  * An advance has at most one reimbursement of what it did not cover (`parent_request_id`, unique).
  *
  * `proof_reminded_at` is when the person was reminded that the proof of their advance is due soon (once); an advance overdue
@@ -90,6 +93,7 @@ return new class extends Migration
             $table->string('photo_path')->nullable();
             $table->string('sat_status', 11)->nullable();
             $table->timestampTz('sat_checked_at')->nullable();
+            $table->timestampTz('voided_at')->nullable();
             $table->timestampsTz();
 
             $table->foreign(['request_id', 'tenant_id'])->references(['id', 'tenant_id'])->on('expense_requests')->restrictOnDelete();
@@ -164,7 +168,7 @@ return new class extends Migration
                 ADD CONSTRAINT expense_approvals_rejection_explained CHECK (decision <> 'rejected' OR length(btrim(coalesce(reason, ''))) > 0);
 
             CREATE UNIQUE INDEX expense_requests_one_shortfall ON expense_requests (parent_request_id) WHERE parent_request_id IS NOT NULL;
-            CREATE UNIQUE INDEX expense_lines_cfdi_once ON expense_lines (tenant_id, cfdi_uuid) WHERE cfdi_uuid IS NOT NULL;
+            CREATE UNIQUE INDEX expense_lines_cfdi_once ON expense_lines (tenant_id, cfdi_uuid) WHERE cfdi_uuid IS NOT NULL AND voided_at IS NULL;
             CREATE UNIQUE INDEX expense_approvals_one_approval_per_level ON expense_approvals (request_id, level) WHERE decision = 'approved';
         SQL);
     }
