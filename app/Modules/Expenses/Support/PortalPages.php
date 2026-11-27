@@ -33,7 +33,7 @@ final readonly class PortalPages
      */
     public function index(string $employeeId): array
     {
-        $requests = ExpenseRequest::query()->where('employee_id', $employeeId)->orderByDesc('created_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
+        $requests = ExpenseRequest::withWaitingOnThePerson(ExpenseRequest::query()->where('employee_id', $employeeId))->orderByDesc('created_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
 
         return [
             'today' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\AuditEntry;
 use App\Modules\Expenses\Enums\ApprovalDecision;
+use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Models\ExpenseApproval;
@@ -83,6 +84,29 @@ it('opens on what waits to be released, the oldest first, with how many each tab
             ->where('requests.data.0', ['id' => $older->id, 'name' => 'Ana Solís', 'kindLabel' => 'Anticipo', 'amount' => '4200.50', 'status' => 'awaiting_accounting', 'statusLabel' => 'Con contabilidad', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'askedOn' => '2026-11-02', 'proofDueOn' => null])
             ->where('requests.data.1.id', $newer->id));
 });
+
+// Whether an overdue advance in review waits on the person is read with the page, never one query per row.
+it('reads «Vencido» of many overdue advances in review waiting on the person in the same queries', function (string $tab, int $total): void {
+    foreach ([$this->ana, $this->caro, $this->ana] as $person) {
+        $advance = panelRequest($person, RequestStatus::InReview, ['released_cents' => 1_000_00, 'overdue_at' => '2026-11-04 18:00:00']);
+        ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'status' => LineStatus::Rejected, 'rejection_reason' => 'No es de este viaje.']);
+    }
+    // One with a receipt replaced, for accounting to review again: not waiting on the person, so in review, not overdue.
+    $replaced = panelRequest($this->caro, RequestStatus::InReview, ['released_cents' => 1_000_00, 'overdue_at' => '2026-11-04 18:00:00']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $replaced->id, 'status' => LineStatus::Rejected, 'rejection_reason' => 'No es de este viaje.']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $replaced->id]);
+
+    $labels = [...array_fill_keys(ExpenseRequest::query()->whereKeyNot($replaced->id)->pluck('id')->all(), 'Vencido'), $replaced->id => 'En revisión'];
+
+    $this->actingAs($this->carla);
+    $this->expectsDatabaseQueryCount(EXPENSES_REQUESTS_QUERIES);
+
+    $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'tab' => $tab]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('requests.total', $total)
+            ->where('requests.data', fn ($rows): bool => collect($rows)->mapWithKeys(fn (array $row): array => [$row['id'] => $row['statusLabel']])->sortKeys()->all()
+                === collect($labels)->only(collect($rows)->pluck('id')->all())->sortKeys()->all()));
+})->with(['overdue' => ['overdue', 3], 'all' => ['all', 4]]);
 
 it('shows each tab what it holds, and an unknown tab as the first', function (string $tab, int $total): void {
     panelRequest($this->ana, RequestStatus::AwaitingAccounting);
@@ -286,7 +310,7 @@ it('lets only accounting or the owner review the receipts and mark paid', functi
 
 it('shows each receipt with what accounting said of it, and lets accounting review them while it is in review', function (): void {
     [$request, $line] = inPanelReview();
-    $line->forceFill(['status' => App\Modules\Expenses\Enums\LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.'])->save();
+    $line->forceFill(['status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.'])->save();
 
     $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
         ->assertInertia(fn (Assert $page) => $page
@@ -309,7 +333,7 @@ it('accepts and rejects a receipt from the panel and says so', function (): void
         ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Comprobante rechazado.']);
     expect($line->refresh()->rejection_reason)->toBe('La foto no se lee.');
 
-    $line->forceFill(['status' => App\Modules\Expenses\Enums\LineStatus::Pending, 'rejection_reason' => null])->save();
+    $line->forceFill(['status' => LineStatus::Pending, 'rejection_reason' => null])->save();
     $this->post(route('tenant.expenses.lines.accept', [$this->tenant, $request, $line]))
         ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Comprobante aceptado.']);
     expect($request->refresh()->status)->toBe(RequestStatus::Approved);
@@ -323,7 +347,7 @@ it('rejects a receipt only with a reason', function (): void {
 
     $this->actingAs($this->carla)->post(route('tenant.expenses.lines.reject', [$this->tenant, $request, $line]), ['reason' => 'Nop.'])->assertSessionHasErrors('reason');
 
-    expect($line->refresh()->status)->toBe(App\Modules\Expenses\Enums\LineStatus::Pending);
+    expect($line->refresh()->status)->toBe(LineStatus::Pending);
 });
 
 it('answers 404 to a receipt of another request, or of another company', function (): void {
@@ -334,7 +358,7 @@ it('answers 404 to a receipt of another request, or of another company', functio
     $this->actingAs($this->carla)->post(route('tenant.expenses.lines.accept', [$this->tenant, $request, $other]))->assertNotFound();
     $this->post(route('tenant.expenses.lines.accept', [$this->tenant, $request, $foreign->id]))->assertNotFound();
 
-    expect($other->refresh()->status)->toBe(App\Modules\Expenses\Enums\LineStatus::Pending);
+    expect($other->refresh()->status)->toBe(LineStatus::Pending);
 });
 
 it('refuses an accountant the receipts of their own request before reading what they sent', function (): void {
@@ -344,7 +368,7 @@ it('refuses an accountant the receipts of their own request before reading what 
     $this->actingAs($this->carla)->post(route('tenant.expenses.lines.reject', [$this->tenant, $request, $line]), ['reason' => ''])->assertForbidden();
     $this->post(route('tenant.expenses.lines.accept', [$this->tenant, $request, $line]))->assertForbidden();
 
-    expect($line->refresh()->status)->toBe(App\Modules\Expenses\Enums\LineStatus::Pending);
+    expect($line->refresh()->status)->toBe(LineStatus::Pending);
 });
 
 it('keeps whoever only views or manages Gastos from reviewing or paying', function (TenantRole $role): void {
@@ -369,7 +393,7 @@ it('marks an approved reimbursement paid from the panel and says so', function (
 
 it('shows a settled advance with what was proven, what is returned, and the reimbursement of what was missing', function (): void {
     $advance = panelRequest($this->ana, RequestStatus::Settled, ['amount_cents' => 5_000_00, 'released_cents' => 5_000_00, 'returned_cents' => 800_00]);
-    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => 4_200_00, 'status' => App\Modules\Expenses\Enums\LineStatus::Accepted]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => 4_200_00, 'status' => LineStatus::Accepted]);
     $short = panelRequest($this->caro, RequestStatus::Settled, ['released_cents' => 5_000_00]);
     $child = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->caro->id, 'parent_request_id' => $short->id, 'amount_cents' => 600_00]);
 
@@ -398,7 +422,7 @@ function owingAdvance(): ExpenseRequest
 {
     $advance = panelRequest(test()->ana, RequestStatus::Released, ['amount_cents' => 5_000_00]);
     $advance->forceFill(['released_cents' => 5_000_00, 'status' => RequestStatus::Approved])->save();
-    ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'category_id' => test()->hotel->id, 'amount_cents' => 4_200_00, 'status' => App\Modules\Expenses\Enums\LineStatus::Accepted]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'category_id' => test()->hotel->id, 'amount_cents' => 4_200_00, 'status' => LineStatus::Accepted]);
 
     return $advance;
 }
@@ -439,7 +463,7 @@ it('keeps whoever only views from confirming a return, and an accountant from th
 
 it('opens an advance given or settled in a fixed number of queries', function (RequestStatus $status, int $queries): void {
     $advance = panelRequest($this->ana, $status);
-    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'status' => App\Modules\Expenses\Enums\LineStatus::Accepted]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'status' => LineStatus::Accepted]);
     $this->actingAs($this->carla);
     $this->expectsDatabaseQueryCount($queries);
 

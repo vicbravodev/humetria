@@ -12,6 +12,7 @@ use App\Modules\Expenses\Enums\OverdueResolution;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use Carbon\CarbonImmutable;
+use Closure;
 use Database\Factories\Expenses\ExpenseRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -113,7 +114,9 @@ final class ExpenseRequest extends Model
     {
         return $this->overdue_at !== null && $this->overdue_resolution === null && match ($this->status) {
             RequestStatus::Released => true,
-            RequestStatus::InReview => self::query()->whereKey($this->id)->where(fn (Builder $query) => self::waitingOnThePerson($query))->exists(),
+            RequestStatus::InReview => array_key_exists('waiting_on_the_person', $this->getAttributes())
+                ? $this->getAttributes()['waiting_on_the_person'] === true
+                : self::query()->whereKey($this->id)->where(fn (Builder $query) => self::waitingOnThePerson($query))->exists(),
             default => false,
         };
     }
@@ -139,12 +142,32 @@ final class ExpenseRequest extends Model
      */
     public static function waitingOnThePerson(Builder $requests): Builder
     {
-        $lines = fn (LineStatus $status) => fn (QueryBuilder $line) => $line->from('expense_lines')
+        return $requests->whereExists(self::actualLines(LineStatus::Rejected))->whereNotExists(self::actualLines(LineStatus::Pending));
+    }
+
+    /**
+     * Reads with each request of a page whether it would wait on the person, as `waitingOnThePerson()` says it, so a list
+     * tells «Vencido» without one query per row.
+     *
+     * @param  Builder<self>  $requests
+     * @return Builder<self>
+     */
+    public static function withWaitingOnThePerson(Builder $requests): Builder
+    {
+        // `select true where …` is true when it waits on the person, null when it does not.
+        $waiting = $requests->getQuery()->newQuery()->selectRaw('true')
+            ->whereExists(self::actualLines(LineStatus::Rejected))->whereNotExists(self::actualLines(LineStatus::Pending));
+
+        return $requests->select('expense_requests.*')->selectSub($waiting, 'waiting_on_the_person');
+    }
+
+    /** @return Closure(QueryBuilder): QueryBuilder the actual lines in `$status` of the request of the outer query */
+    private static function actualLines(LineStatus $status): Closure
+    {
+        return fn (QueryBuilder $line): QueryBuilder => $line->from('expense_lines')
             ->whereColumn('expense_lines.request_id', 'expense_requests.id')
             ->whereColumn('expense_lines.tenant_id', 'expense_requests.tenant_id')
             ->where('expense_lines.phase', LinePhase::Actual->value)
             ->where('expense_lines.status', $status->value);
-
-        return $requests->whereExists($lines(LineStatus::Rejected))->whereNotExists($lines(LineStatus::Pending));
     }
 }

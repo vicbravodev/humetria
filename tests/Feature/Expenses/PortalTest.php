@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseCategory;
@@ -95,6 +96,24 @@ function expensePortalRequest(Employee $person, array $attributes = []): Expense
 {
     return ExpenseRequest::factory()->create(['tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'approver_employee_id' => test()->boss->id, ...$attributes]);
 }
+
+// The session, the company and its modules, the person, the page of requests and its count, the team pending and the
+// categories and projects: the same with one overdue advance in review as with many.
+const EXPENSES_PORTAL_QUERIES = 14;
+
+it('reads «Vencido» of the person\'s overdue advances in review in the same queries, however many', function (int $overdue): void {
+    foreach (range(1, $overdue) as $ignored) {
+        $advance = expensePortalRequest($this->ana, ['status' => RequestStatus::InReview, 'released_cents' => 1_000_00, 'overdue_at' => '2026-11-01 18:00:00']);
+        ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'status' => LineStatus::Rejected, 'rejection_reason' => 'No es de este viaje.']);
+    }
+
+    $this->expectsDatabaseQueryCount(EXPENSES_PORTAL_QUERIES);
+
+    $this->get(route('portal.expenses.show', $this->slug))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('requests.total', $overdue)
+            ->where('requests.data', fn ($rows): bool => collect($rows)->pluck('statusLabel')->unique()->all() === ['Vencido']));
+})->with([1, 4]);
 
 it('lives in the person\'s pages, outside the panel, throttled like the rest of them', function (): void {
     expect(route('portal.expenses.show', 'acme', absolute: false))->toBe('/me/acme/expenses')

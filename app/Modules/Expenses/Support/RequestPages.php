@@ -38,7 +38,7 @@ final readonly class RequestPages
     {
         $tab = in_array($tab, self::TABS, true) ? $tab : self::TABS[0];
         $people = $search === '' ? null : $this->roster->matchingIds(new RosterQuery(search: $search));
-        $page = self::inTab(self::among($people), $tab)->orderBy('id')->paginate(self::PER_PAGE)->withQueryString();
+        $page = ExpenseRequest::withWaitingOnThePerson(self::inTab(self::among($people), $tab))->orderBy('id')->paginate(self::PER_PAGE)->withQueryString();
         $names = $this->roster->findMany(array_values(array_unique(array_map(fn (ExpenseRequest $request): string => $request->employee_id, $page->items()))));
 
         return [
