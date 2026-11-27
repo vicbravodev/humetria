@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Schema;
  *
  * `required_levels` is frozen when it is asked (the levels of the company, one more above the threshold); `current_level`
  * is the step in progress, from 1: the level an approval of `expense_approvals` is taken at. Plan B hands a step to the
- * next person of the chain at the same level, so a level may have more than one row there, but only one approval.
+ * next person of the chain at the same level, so a level may have more than one row there, but only one approval. A row of
+ * accounting (or of the owner in its place) has no level nor manager: only the user who decided.
  *
  * The checks go one way only (a status needs its dates), never back: a request keeps who had it after it moved on.
  */
@@ -94,8 +95,8 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('tenant_id')->constrained()->restrictOnDelete();
             $table->uuid('request_id');
-            $table->smallInteger('level');
-            $table->uuid('approver_employee_id');
+            $table->smallInteger('level')->nullable();
+            $table->uuid('approver_employee_id')->nullable();
             $table->uuid('decided_by_employee_id')->nullable();
             $table->foreignId('decided_by_user_id')->nullable()->constrained('users')->restrictOnDelete();
             $table->string('decision', 9);
@@ -150,6 +151,8 @@ return new class extends Migration
                 ADD CONSTRAINT expense_approvals_level_range CHECK (level BETWEEN 1 AND 6),
                 ADD CONSTRAINT expense_approvals_decision_known CHECK (decision IN ('approved', 'rejected', 'skipped', 'escalated')),
                 ADD CONSTRAINT expense_approvals_one_decider CHECK (decided_by_employee_id IS NULL OR decided_by_user_id IS NULL),
+                ADD CONSTRAINT expense_approvals_manager_step_or_accounting CHECK ((level IS NULL) = (approver_employee_id IS NULL)),
+                ADD CONSTRAINT expense_approvals_accounting_by_a_user CHECK (approver_employee_id IS NOT NULL OR decided_by_user_id IS NOT NULL),
                 ADD CONSTRAINT expense_approvals_rejection_explained CHECK (decision <> 'rejected' OR length(btrim(coalesce(reason, ''))) > 0);
 
             CREATE UNIQUE INDEX expense_lines_cfdi_once ON expense_lines (tenant_id, cfdi_uuid) WHERE cfdi_uuid IS NOT NULL;

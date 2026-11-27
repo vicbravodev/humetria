@@ -226,6 +226,10 @@ const LABELS: Record<string, string> = {
     'leave.request_recorded_by_hr': 'Solicitud de vacaciones registrada por RH',
     'leave.policy_saved': 'Política de vacaciones guardada',
     'leave.request_cancelled': 'Solicitud de vacaciones cancelada',
+    'expenses.advance_released': 'Anticipo liberado por contabilidad',
+    'expenses.advance_rejected': 'Anticipo rechazado por contabilidad',
+    'expenses.decided_by_owner':
+        'Gasto resuelto por el dueño en lugar de contabilidad',
     'leave.opening_balances_imported':
         'Saldos iniciales de vacaciones importados',
     'leave.balance_adjusted': 'Saldo de vacaciones ajustado',
