@@ -1,0 +1,264 @@
+# Criterios de Gastos (anticipos, reembolsos y comprobación con CFDI) en Humetría
+
+Versión 1 (propuesta) · 27 de noviembre de 2026.
+
+Este documento explica **cómo funciona Gastos y por qué**. Cada criterio dice qué hace la plataforma y de dónde sale la
+decisión. **Manda** sobre cualquier otro documento del repositorio en cuanto a la interpretación: si el código o un diseño
+lo contradicen, se corrige el código o el diseño, o se actualiza este documento con su justificación.
+
+Cada criterio marca su origen en el título:
+
+- **Ley**: lo dice la ley, citada literal.
+- **Humetría**: es una regla de la plataforma, donde la ley calla o hay que elegir cómo hacerlo. Nunca se presenta en
+  pantalla como texto de la ley.
+- **Ley + Humetría**: la ley explica por qué importa y la forma de llevarlo es nuestra; el criterio separa una de otra.
+
+Fuentes:
+
+- **[LISR]** Ley del Impuesto sobre la Renta, PDF de la Cámara de Diputados, texto vigente, última reforma publicada en el
+  DOF el 01-04-2024 (descargado el 2026-11-27, SHA-256 `803c2875…f786`). <https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf>
+  Se usan los artículos 27 (fracc. III), 28 (fracc. V), 93 (fracc. XVII) y 99 (fracc. VI).
+- **[SAT-Verifica]** Servicio público del SAT «Verificación de Comprobantes Fiscales Digitales por Internet», que pide el
+  folio fiscal (UUID), el RFC emisor, el RFC receptor y el total. <https://verificacfdi.facturaelectronica.sat.gob.mx/>
+  La plataforma consulta su servicio web, `https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc`.
+- **[c_ClaveProdServ]** Catálogo de productos y servicios del SAT para el CFDI (catálogos del Anexo 20).
+
+**Lo que no se pudo cotejar con su fuente primaria** (2026-11-27) y por eso no se usa como fuente:
+
+- El catálogo **c_ClaveProdServ**: el archivo del SAT (`catCFDI`) no se pudo descargar (la dirección conocida responde 403
+  y no se localizó la vigente). Las claves de C-18 están **por confirmar**.
+- El Reglamento de la LISR sobre viáticos sin comprobante: no se cotejó, así que ningún criterio lo cita.
+- La Ley Federal del Trabajo sobre descuentos al salario (para «descuento por nómina» en C-14): no se cotejó; la
+  plataforma solo registra la decisión de la empresa, no dice si procede.
+
+Las firmas de abogados, los blogs y la prensa no se usan como fuente.
+
+Fuera de todo el módulo: Humetría **no calcula impuestos ni decide qué es deducible** para la empresa, no paga ni cobra:
+registra solicitudes, aprobaciones, comprobantes y decisiones.
+
+---
+
+## A. Solicitudes y aprobación
+
+### C-01. Dos tipos de solicitud: anticipo y reembolso · Humetría
+
+**Qué hacemos.** Un **anticipo** se pide antes de gastar, con partidas estimadas (categoría y monto); aprobado,
+contabilidad libera el dinero y la persona comprueba después lo que gastó de verdad. Un **reembolso** se pide después de
+gastar, ya con sus comprobantes, y aprobado se marca como pagado. Toda solicitud lleva motivo, fechas del gasto y, si la
+empresa los usa, un proyecto o cliente de su catálogo. Todo es nacional y en pesos mexicanos.
+
+**Por qué.** Son dos momentos distintos del dinero (antes o después del gasto) y cada uno cierra de otra forma: el
+anticipo con su comprobación y, si sobra, su devolución (C-15); el reembolso con el pago.
+
+### C-02. Aprueba la línea de mando del organigrama: niveles, umbral y aprobador por persona · Humetría
+
+**Qué hacemos.** La solicitud pasa primero por el jefe directo de la persona según el organigrama y, si la empresa fija
+más niveles, por el jefe de ese jefe, y así. Cada empresa decide **cuántos niveles** (1 por omisión) y un **umbral**
+opcional: arriba de ese monto se suma un nivel. En un anticipo se compara su total estimado; en el reembolso de un
+faltante, el anticipo más el faltante, para que partir el gasto no evite el nivel extra. Como excepción, la empresa puede
+fijar quién aprueba los gastos de una persona: reemplaza solo el primer nivel.
+
+**Por qué.** El organigrama ya dice quién responde por quién; armar cadenas a mano para cientos de personas no escala.
+
+### C-03. Plan B: ningún paso se queda sin quien lo resuelva · Humetría
+
+**Qué hacemos.** Cada día hábil una rutina revisa los pasos abiertos. Si a quien le toca dejó la cadena, está inactivo,
+está de vacaciones (solo si la empresa usa Vacaciones) o no contestó en los días hábiles que fija la empresa (3 por
+omisión), la solicitud pasa al siguiente jefe hacia arriba; sin nadie arriba, pasa directo a contabilidad. Días hábiles
+son de lunes a viernes, sin los días de descanso obligatorio de la LFT.
+
+**Por qué.** Un jefe ausente no puede detener a la gente: si se pidió, es porque ya se gastó o se necesita.
+
+### C-04. Nadie aprueba lo suyo · Humetría
+
+**Qué hacemos.** Quien pidió nunca decide su propia solicitud, ni como jefe ni como contabilidad. Si quien pide es el
+último jefe de su cadena, la solicitud pasa a contabilidad; si quien pide es de contabilidad, decide otra persona del
+grupo o el dueño.
+
+**Por qué.** Es el control más básico sobre el dinero de la empresa.
+
+### C-05. Contabilidad siempre; el dueño como respaldo · Humetría
+
+**Qué hacemos.** Después de los jefes, **siempre** decide contabilidad; no se puede quitar. Contabilidad es un grupo:
+cualquier persona con el permiso «aprueba como contabilidad» decide, la primera que contesta, y la otra ve que ya se
+resolvió. En un anticipo interviene dos veces: libera el dinero y, al final, revisa la comprobación. En un reembolso, una
+vez. Si nadie más tiene ese permiso, el aviso le llega al dueño; si el paso espera más de los días hábiles de la empresa,
+se le avisa al dueño, que puede decidir en lugar de contabilidad. Lo que decide contabilidad, o el dueño en su lugar, queda
+en la bitácora. Rechazar exige motivo. Quien pidió ve en qué paso va y quién lo tiene.
+
+**Por qué.** Los jefes aprueban que el gasto tenga sentido; contabilidad, que el dinero y los comprobantes estén en orden.
+
+## B. Comprobantes
+
+### C-06. Con factura: CFDI de ingreso, timbrado, legible y en pesos · Humetría
+
+**Qué hacemos.** Comprobar con factura es subir su XML (obligatorio) y su PDF (opcional). El XML se lee al momento y se
+rechaza, con un mensaje claro, si no es un CFDI (versión 3.3 o 4.0), si no es de ingreso (`TipoDeComprobante` = I), si no
+trae el timbre fiscal (`TimbreFiscalDigital`), si su moneda no es MXN, si es demasiado grande o si trae declaraciones que
+podrían leer otros archivos (DOCTYPE o entidades).
+
+**Por qué.** Solo así se pueden revisar el receptor, el folio y el total (C-07 a C-09). Una nota de crédito o una factura
+en otra moneda no comprueba un gasto nacional en pesos.
+
+### C-07. El RFC receptor es el de la empresa · Ley + Humetría
+
+**Qué dice la ley.** Para deducir, un gasto debe «Estar amparad[o] con un comprobante fiscal» [LISR, art. 27, fracc.
+III]; los viáticos «deberán estar amparados con un comprobante fiscal» cuando se realicen en territorio nacional [LISR,
+art. 28, fracc. V].
+
+**Qué hacemos.** Una factura cuyo RFC receptor no es el de la empresa no se acepta. El RFC se toma del perfil del centro de
+trabajo de la persona, porque un centro puede tener su propia razón social.
+
+**Qué es nuestro.** La ley pide el comprobante; que el receptor sea la empresa es la forma en que la plataforma se asegura
+de que la factura es de ella y no de la persona. Humetría no decide si el gasto es deducible: eso lo resuelve la empresa.
+
+### C-08. Cada factura se usa una sola vez en la empresa · Humetría
+
+**Qué hacemos.** El folio fiscal (UUID) de un CFDI solo puede comprobar una partida en toda la empresa. Si ya se usó, en la
+misma solicitud o en otra, de la misma persona o de otra, se rechaza con «Esta factura ya se usó», también cuando dos
+personas la suben al mismo tiempo. Una factura es una partida.
+
+**Por qué.** Es la forma más común de cobrar dos veces el mismo gasto.
+
+### C-09. La partida no supera el total de la factura · Humetría
+
+**Qué hacemos.** El monto de la partida puede ser **menor o igual** al total del CFDI (por ejemplo, si la factura trae
+consumos personales y solo se reclama una parte); la diferencia se le muestra a quien aprueba. Mayor que el total no se
+acepta. Toda partida es mayor que cero.
+
+**Por qué.** No se puede reclamar más de lo que ampara la factura.
+
+### C-10. El estado ante el SAT informa, nunca bloquea · Humetría
+
+**Qué hacemos.** Después de aceptar el XML, en segundo plano, se consulta el servicio público del SAT con el UUID, el RFC
+emisor, el RFC receptor y el total [SAT-Verifica], y se guarda lo que contesta: **vigente**, **cancelado** o **no
+encontrado**; si no contesta, «sin respuesta» y se vuelve a intentar sola. Mientras no se ha consultado, la factura dice
+«no consultado». Es una marca que ven quien aprueba y contabilidad, y el tablero cuenta las facturas canceladas o no
+encontradas; **nunca impide** comprobar ni aprobar.
+
+**Por qué.** El SAT puede estar caído o tardar en registrar una factura recién emitida: bloquear por eso detendría a la gente
+por algo que no controla. Una factura cancelada sí es una señal que contabilidad debe ver.
+
+### C-11. Sin factura: comprobante en foto o PDF, no deducible, con tope opcional · Ley + Humetría
+
+**Qué dice la ley.** La deducción exige comprobante fiscal [LISR, art. 27, fracc. III] y los viáticos que se realizan en
+territorio nacional deben estar amparados con un comprobante fiscal [LISR, art. 28, fracc. V].
+
+**Qué hacemos.** Un gasto sin factura (una propina, un taxi) se comprueba con una foto o un PDF del recibo, obligatorio, y la
+partida queda marcada **no deducible**. La política puede fijar un tope de gasto sin factura por partida (C-17). El tablero
+muestra qué parte de lo comprobado no es deducible.
+
+**Qué es nuestro.** Marcarlo como no deducible es la lectura prudente de la ley: la plataforma no evalúa excepciones ni
+decide la deducción de la empresa.
+
+### C-12. Contabilidad revisa comprobante por comprobante · Humetría
+
+**Qué hacemos.** En la comprobación, contabilidad acepta o rechaza **cada comprobante** (con motivo), nunca la solicitud
+entera: la solicitud sigue viva. Un comprobante rechazado regresa a la persona, que lo corrige, lo reemplaza o lo quita. Con
+un comprobante rechazado, la solicitud se puede cancelar; cancelar un anticipo ya entregado deja registrado que el dinero se
+debe devolver. Los jefes deciden sobre la solicitud completa y no vuelven a revisar la comprobación.
+
+**Por qué.** Si se pidió es porque ya se gastó o se necesita: rechazar todo por un recibo mal tomado castiga a la persona.
+
+## C. Plazos, vencidos y cierre
+
+### C-13. Plazo para comprobar un anticipo, con recordatorio · Humetría
+
+**Qué hacemos.** La persona tiene los días hábiles que fija la empresa (10 por omisión) después de la última fecha del
+gasto para comprobar su anticipo. Tres días hábiles antes de que venza, se le recuerda por correo, una sola vez. Las fechas
+del gasto se cuentan en la hora de la Ciudad de México y no pueden ser futuras.
+
+**Por qué.** Un anticipo sin comprobar es dinero de la empresa en el aire, y con el tiempo cuesta más reunir los recibos.
+
+### C-14. Anticipo vencido sin comprobar: se registra qué se hizo · Ley + Humetría
+
+**Qué dice la ley.** No se paga ISR por «Los viáticos, cuando sean efectivamente erogados en servicio del patrón y se
+compruebe esta circunstancia con los comprobantes fiscales correspondientes» [LISR, art. 93, fracc. XVII]. El patrón debe
+dar a sus trabajadores, a más tardar el 15 de febrero, constancia y comprobante fiscal del monto total de los viáticos
+pagados en el año por los que aplicó esa fracción [LISR, art. 99, fracc. VI].
+
+**Qué hacemos.** Un anticipo que llega a su plazo sin comprobación queda **«vencido sin comprobar»**: se le avisa a contabilidad
+y aparece en la pestaña «Vencidos» y en el tablero de RH y contabilidad. Contabilidad registra qué se hizo: **devolución**, **descuento por
+nómina** o **tratarlo como ingreso de la persona**, y queda en la bitácora. Si la comprobación llega tarde, entra a revisión
+como cualquier otra.
+
+**Qué es nuestro.** La exención de la ley depende de comprobar el viático; por eso la plataforma avisa del anticipo sin
+comprobar. Qué hacer con él lo decide la empresa con su asesor: Humetría solo registra la decisión, no calcula el impuesto
+ni dice si un descuento procede, y no mueve dinero.
+
+### C-15. Cierre del anticipo: lo que sobra se devuelve, lo que falta se pide como reembolso · Humetría
+
+**Qué hacemos.** Cuando contabilidad acepta el último comprobante, lo comprobado se compara con lo entregado. Si coincide,
+el anticipo se liquida. Si **sobra**, queda **«por devolver»** con lo que se debe hasta que contabilidad confirma la
+devolución (queda en la bitácora). Si **falta**, el faltante se pide como un reembolso ligado al anticipo, que pasa por los
+jefes (con el umbral del anticipo más el faltante, C-02) y queda aprobado para pagarse, con sus comprobantes ya aceptados.
+
+**Por qué.** Cada peso entregado termina comprobado, devuelto o reconocido.
+
+### C-16. Bloquear un anticipo nuevo con uno abierto · Humetría
+
+**Qué hacemos.** La empresa decide si una persona puede pedir otro anticipo mientras tiene uno abierto: entregado, en
+revisión o por devolver. Apagado por omisión. Con el bloqueo encendido, la solicitud se rechaza con su motivo.
+
+**Por qué.** Evita que se acumulen anticipos sin comprobar a nombre de una misma persona.
+
+## D. Política, categorías y activación
+
+### C-17. Topes por categoría, por grupo o nivel de puesto; pasarse no bloquea · Ley + Humetría
+
+**Qué dice la ley.** Para la deducción de viáticos, la ley pone límites diarios, por ejemplo para alimentación «$750.00
+diarios por cada beneficiario» en territorio nacional, y excluye los viáticos que se apliquen «dentro de una faja de 50
+kilómetros que circunde al establecimiento del contribuyente» [LISR, art. 28, fracc. V].
+
+**Qué hacemos.** La política de gastos fija, opcionalmente, un monto máximo **por partida** en cada categoría y el tope de
+gasto sin factura. Hay una política de la empresa y otras por grupo de personal o por nivel de puesto; gana la más
+específica. Pasarse **no bloquea**: la partida se marca «excede la política» y quien aprueba lo ve. Los niveles, el umbral,
+los días del plan B, el plazo de comprobación y el bloqueo de anticipos son uno solo por empresa (C-02, C-03, C-13, C-16).
+
+**Qué es nuestro.** Los topes son de la empresa, no de la ley: Humetría no aplica los límites diarios ni la distancia del
+artículo 28 (no lleva gasto por día ni por destino). Una empresa que quiera alinear sus topes con ellos los configura.
+
+### C-18. Categorías iniciales y claves del SAT que las sugieren · Humetría
+
+**Qué hacemos.** Cada empresa arranca con cinco categorías, que puede renombrar, archivar o ampliar: Hospedaje, Alimentos,
+Transporte, Casetas y gasolina, y Otros. Al leer un CFDI se sugiere la categoría cuyo prefijo de clave de producto o
+servicio [c_ClaveProdServ] empieza la clave de algún concepto de la factura (gana el prefijo más largo); la persona confirma
+o corrige. Los prefijos iniciales son:
+
+| Categoría | Prefijos |
+|---|---|
+| Hospedaje | 9011 |
+| Alimentos | 9010 |
+| Transporte | 7811 |
+| Casetas y gasolina | 1510, 9512 |
+| Otros | — |
+
+**Por confirmar.** Estos prefijos no se cotejaron con el catálogo c_ClaveProdServ del SAT, que no se pudo descargar
+(2026-11-27). Son una sugerencia: nunca deciden solos, y la empresa puede cambiarlos.
+
+### C-19. Se activa por empresa y por centro de trabajo · Humetría
+
+**Qué hacemos.** Gastos viene en el plan Integral. Dentro de la empresa se elige en qué centros de trabajo está activo: solo
+la gente de esos centros lo ve en su portal. Un centro nuevo no lo trae activo. Si se apaga para un centro o para la
+empresa, las solicitudes abiertas siguen visibles y se pueden terminar desde el panel; solo se bloquea pedir nuevas.
+
+**Por qué.** No toda la plantilla viaja o gasta por la empresa (oficinas sí, operación no, por ejemplo).
+
+## E. Datos y privacidad
+
+### C-20. Quién ve qué, y qué sabe Humi · Humetría
+
+**Qué hacemos.** Los gastos son datos identificados (no anónimos). La persona ve las suyas en su portal; su jefe, las de su
+gente que le toca decidir. En el panel, ver gastos es de dueño, RH, consulta y Contabilidad; administrarlos (políticas,
+categorías, proyectos, centros y exportar a CSV) es de dueño y RH; aprobar como contabilidad, del dueño y de Contabilidad.
+Los registros del sistema guardan ids y
+conteos, **nunca** el motivo, la descripción ni el motivo de rechazo; las decisiones de contabilidad, del dueño en su lugar,
+marcar pagado, resolver un vencido y exportar quedan en la bitácora. **Humi** solo sabe conteos y montos totales (qué espera,
+qué está vencido, lo comprobado del mes por categoría, facturas canceladas o no encontradas), y solo se lo dice a quien
+puede ver gastos: nunca nombres, motivos, RFC ni folios.
+
+**Por qué.** Lo que una persona gastó y por qué es información personal: la ve quien la necesita para decidir.
+
+## Historial
+
+- Versión 1 (2026-11-27): primera versión, con el módulo.

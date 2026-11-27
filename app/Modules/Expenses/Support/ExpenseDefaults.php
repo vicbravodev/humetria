@@ -6,8 +6,8 @@ namespace App\Modules\Expenses\Support;
 
 /**
  * What a company starts Gastos with (diseño §5.2): the five categories, each with the prefixes of the SAT's product keys
- * (c_ClaveProdServ) that suggest it when a CFDI is read. Task 13 confirms each prefix against the catalog and cites it in
- * docs/normas/gastos/criterios.md.
+ * (c_ClaveProdServ) that suggest it when a CFDI is read. docs/normas/gastos/criterios.md (C-18) lists them, still to be
+ * checked against the SAT's catalog.
  */
 final class ExpenseDefaults
 {
