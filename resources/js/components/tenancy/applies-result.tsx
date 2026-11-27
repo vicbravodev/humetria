@@ -24,7 +24,7 @@ export default function AppliesResult({
             </h2>
             <p className="text-muted-foreground">{result.body}</p>
             {result.extra !== '' && (
-                <p className="rounded-[10px] bg-muted px-3.5 py-3 text-sm">
+                <p className="rounded-lg bg-muted px-3.5 py-3 text-sm">
                     {result.extra}
                 </p>
             )}

@@ -40,7 +40,7 @@ export default function HomeDayCard({
     return (
         <section
             aria-label="Su jornada"
-            className="flex flex-col gap-4 card p-5"
+            className="flex flex-col gap-4 card p-6"
         >
             <div className="flex items-center gap-3.5">
                 <ToneTile icon={icon} tone={tone} />

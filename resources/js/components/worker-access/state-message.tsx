@@ -38,13 +38,13 @@ export default function StateMessage({
             <span
                 aria-hidden
                 className={cn(
-                    'flex size-20 shrink-0 animate-in items-center justify-center rounded-2xl duration-200 ease-out fade-in zoom-in-96',
+                    'flex size-20 shrink-0 animate-in items-center justify-center rounded-xl duration-200 ease-out fade-in zoom-in-96',
                     TONES[tone],
                 )}
             >
                 <Icon className="size-10" />
             </span>
-            <h1 className="text-2xl leading-8 font-semibold tracking-tight text-balance">
+            <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em] text-balance">
                 {title}
             </h1>
             <div className="max-w-xs text-muted-foreground">{children}</div>

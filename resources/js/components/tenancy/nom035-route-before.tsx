@@ -14,7 +14,7 @@ export default function Nom035RouteBefore({
     return (
         <section
             aria-labelledby="before"
-            className="flex flex-col gap-3 rounded-2xl bg-risk-alto-bg p-[22px] text-risk-alto-fg"
+            className="flex flex-col gap-3 rounded-xl bg-risk-alto-bg p-6 text-risk-alto-fg"
         >
             <h2 id="before" className="text-sm font-semibold">
                 Antes de seguir

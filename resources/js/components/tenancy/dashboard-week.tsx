@@ -5,7 +5,7 @@ export default function DashboardWeek({ items }: { items: WeekItem[] }) {
     return (
         <section
             aria-labelledby="week"
-            className="flex flex-col gap-2.5 card p-[22px]"
+            className="flex flex-col gap-2.5 card p-6"
         >
             <h2 id="week" className="text-sm font-semibold">
                 Esta semana

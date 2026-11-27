@@ -28,7 +28,7 @@ export default function LinkFirstUse() {
     return (
         <div className="flex w-full max-w-md flex-col gap-6">
             <div className="flex flex-col gap-1.5">
-                <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.01em]">
+                <h1 className="text-title-portal tracking-[-0.01em]">
                     Le damos la bienvenida
                 </h1>
                 <p className="text-lg text-muted-foreground">
