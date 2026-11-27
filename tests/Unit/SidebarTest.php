@@ -24,7 +24,7 @@ it('hovers every row in secondary, an open parent too', function (): void {
 
 it('keeps no part the app does not use, with a ring focus or a linear ease', function (string $part): void {
     expect(sidebarSource('components/ui/sidebar.tsx'))->not->toContain("function {$part}(");
-})->with(['SidebarRail', 'SidebarGroupAction', 'SidebarMenuAction']);
+})->with(['SidebarRail', 'SidebarGroupAction', 'SidebarMenuAction', 'SidebarInput', 'SidebarSeparator', 'SidebarGroupContent', 'SidebarMenuSkeleton']);
 
 it('counts the pending items of a submenu in primary on accent, as SidebarMenuBadge does', function (): void {
     expect(sidebarSource('components/nav-submenu.tsx'))
