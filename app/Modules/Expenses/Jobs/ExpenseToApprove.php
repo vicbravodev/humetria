@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Notification;
 /**
  * Tells a manager, by email, that a request of their team is theirs to answer. The request is read again when it runs: one
  * that was answered, cancelled or handed to someone else since is no longer theirs, and tells nobody. Only ids travel in
- * the job; whoever has no email, or left, gets none.
+ * the job; whoever has no email, or left, gets none, and nobody does when the person who asked can no longer be read.
  */
 final class ExpenseToApprove implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -43,10 +43,11 @@ final class ExpenseToApprove implements ShouldQueue, ShouldQueueAfterCommit
 
         $people = $roster->findMany([$request->employee_id, $this->managerId]);
         $manager = $people[$this->managerId] ?? null;
+        $requester = $people[$request->employee_id] ?? null;
 
-        if ($manager !== null && $manager->active && $manager->email !== null) {
+        if ($requester !== null && $manager !== null && $manager->active && $manager->email !== null) {
             // The page of their team's requests comes with the decisions; until then the link opens their own Gastos.
-            Notification::route('mail', $manager->email)->notify(new ExpenseToApproveMail($links->to('portal.expenses.show'), $company, $manager->name, ($people[$request->employee_id] ?? $manager)->name, $request->kind->label(), $request->amount_cents));
+            Notification::route('mail', $manager->email)->notify(new ExpenseToApproveMail($links->to('portal.expenses.show'), $company, $manager->name, $requester->name, $request->kind->label(), $request->amount_cents));
         }
     }
 }

@@ -6,11 +6,13 @@ use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Notifications\ExpenseToApprove as ExpenseToApproveMail;
+use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
+use Mockery\MockInterface;
 
 mutates(ExpenseToApprove::class, ExpenseToApproveMail::class);
 
@@ -79,6 +81,16 @@ it('tells nobody when another manager has it now, or the manager has no email or
 
 it('tells nobody about a request that no longer exists', function (): void {
     ExpenseToApprove::dispatchSync($this->tenant->id, '00000000-0000-4000-8000-000000000000', $this->boss->id);
+
+    Notification::assertNothingSent();
+});
+
+it('tells nobody when the person who asked can no longer be read, rather than naming the manager as them', function (): void {
+    $request = expenseWaitingFor($this->boss);
+    $roster = resolve(Roster::class);
+    $this->mock(Roster::class, fn (MockInterface $mock) => $mock->shouldReceive('findMany')->andReturnUsing(fn (array $ids): array => array_diff_key($roster->findMany($ids), [$this->ana->id => true])));
+
+    ExpenseToApprove::dispatchSync($this->tenant->id, $request->id, $this->boss->id);
 
     Notification::assertNothingSent();
 });
