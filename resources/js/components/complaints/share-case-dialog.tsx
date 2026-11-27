@@ -1,17 +1,9 @@
-import { Form } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import Combobox from '@/components/humetria/combobox';
+import FormDialog from '@/components/humetria/form-dialog';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import type { Option } from '@/lib/option-search';
 import { share } from '@/routes/tenant/complaints/cases';
@@ -28,44 +20,36 @@ export default function ShareCaseDialog({
     const [open, setOpen] = useState(false);
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-                <Button variant="outline" disabled={candidates.length === 0}>
-                    <UserPlus aria-hidden />
-                    Compartir
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogTitle>Compartir este caso</DialogTitle>
-                <DialogDescription>
-                    La persona que elijas podrá leerlo y quedará en el
-                    historial. Solo se ofrecen quienes atienden y no están en
-                    conflicto con esta queja.
-                </DialogDescription>
-                <Form
-                    {...share.form({ tenant: tenantSlug, complaint: caseId })}
-                    options={{ preserveScroll: true }}
-                    onSuccess={() => setOpen(false)}
-                    className="flex flex-col gap-4"
-                >
-                    {({ processing, errors }) => (
-                        <>
-                            <Combobox
-                                id="share-person"
-                                name="user_id"
-                                source={{ options: candidates }}
-                                placeholder="Elige a la persona"
-                                invalid={errors['user_id'] !== undefined}
-                            />
-                            <InputError message={errors['user_id']} />
-                            <Button disabled={processing} className="self-end">
-                                {processing && <Spinner />}
-                                Compartir
-                            </Button>
-                        </>
-                    )}
-                </Form>
-            </DialogContent>
-        </Dialog>
+        <>
+            <Button
+                variant="outline"
+                disabled={candidates.length === 0}
+                onClick={() => setOpen(true)}
+            >
+                <UserPlus aria-hidden />
+                Compartir
+            </Button>
+            <FormDialog
+                open={open}
+                onOpenChange={setOpen}
+                title="Compartir este caso"
+                description="La persona que elijas podrá leerlo y quedará en el historial. Solo se ofrecen quienes atienden y no están en conflicto con esta queja."
+                form={share.form({ tenant: tenantSlug, complaint: caseId })}
+                submit="Compartir"
+            >
+                {(errors) => (
+                    <div className="grid gap-2">
+                        <Combobox
+                            id="share-person"
+                            name="user_id"
+                            source={{ options: candidates }}
+                            placeholder="Elige a la persona"
+                            invalid={errors['user_id'] !== undefined}
+                        />
+                        <InputError message={errors['user_id']} />
+                    </div>
+                )}
+            </FormDialog>
+        </>
     );
 }

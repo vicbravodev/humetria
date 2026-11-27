@@ -10,6 +10,8 @@ declare(strict_types=1);
 dataset('short forms', [
     'tenancy/activate-tenant-dialog.tsx',
     'tenancy/invite-owner-dialog.tsx',
+    'complaints/close-case-dialog.tsx',
+    'complaints/share-case-dialog.tsx',
 ]);
 
 it('keeps a short form in FormDialog', function (string $file): void {
