@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { pesosText } from '@/lib/expenses/pesos';
+import { satLabel, satWarns } from '@/lib/expenses/sat';
 import { shortDate } from '@/lib/leave/format';
 import type { PortalExpenseLine } from '@/types';
 
@@ -11,7 +12,8 @@ const RECEIPT_NAMES: Record<PortalExpenseLine['receipts'][number], string> = {
 
 /**
  * A line of a request: category and amount, marked above the cap of the person's policy; what was spent also says its
- * day, what it was and what proves it, and that without an invoice it is not deductible.
+ * day, what it was and what proves it, and that without an invoice it is not deductible. Whoever decides also reads what the
+ * SAT said of its invoice.
  */
 export default function PortalRequestLine({
     line,
@@ -46,6 +48,15 @@ export default function PortalRequestLine({
                     ))}
                     {!line.deductible && (
                         <Badge variant="secondary">No deducible</Badge>
+                    )}
+                    {line.sat !== undefined && line.sat !== null && (
+                        <Badge
+                            variant={
+                                satWarns(line.sat) ? 'destructive' : 'outline'
+                            }
+                        >
+                            {satLabel(line.sat)}
+                        </Badge>
                     )}
                 </span>
             )}

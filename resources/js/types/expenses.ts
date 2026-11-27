@@ -97,6 +97,32 @@ export type PortalExpenseLine = {
     description: string | null;
     receipts: ('xml' | 'pdf' | 'photo')[];
     deductible: boolean;
+    /** What the SAT said of its invoice: only whoever decides reads it; null without an invoice or before asking. */
+    sat?: ExpenseSatStatus | null;
+};
+
+/** What the SAT said of the CFDI of a line. */
+export type ExpenseSatStatus =
+    | 'pending'
+    | 'valid'
+    | 'cancelled'
+    | 'not_found'
+    | 'unavailable';
+
+/** A request of the team that waits for the manager in their portal: who asks, for what, and its lines. */
+export type TeamExpenseRequest = {
+    id: string;
+    name: string;
+    kindLabel: string;
+    amount: string;
+    startsOn: string;
+    endsOn: string;
+    reason: string;
+    project: string | null;
+    /** The level it is at and how many it takes. */
+    level: number;
+    levels: number;
+    lines: PortalExpenseLine[];
 };
 
 /** A category or a project in use, to pick one. */

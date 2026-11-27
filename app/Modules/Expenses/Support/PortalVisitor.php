@@ -25,4 +25,19 @@ final readonly class PortalVisitor
 
         return $person;
     }
+
+    /**
+     * The person of the session, whatever their own center: a manager answers their team's requests even where they
+     * themself cannot ask (what is not theirs to answer is still a 404, DecideAsManager).
+     */
+    public function manager(): WorkerIdentity
+    {
+        return $this->session->current() ?? abort(404);
+    }
+
+    /** Whether the person of the session can ask for expenses themself: their center has Gastos on. */
+    public function asks(WorkerIdentity $person): bool
+    {
+        return $this->access->enabledFor($person->employeeId);
+    }
 }

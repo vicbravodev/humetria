@@ -96,6 +96,8 @@ it('asks for a recent proof on exactly the delicate pages and forms of the perso
         'portal.documents.acknowledge',
         'portal.equipment.respond',
         'portal.expenses.requests.store',
+        'portal.expenses.team.approve',
+        'portal.expenses.team.reject',
         'portal.policy.acknowledge',
         'portal.seating.acknowledgment',
         'portal.seating.acknowledgments.store',

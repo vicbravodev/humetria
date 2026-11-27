@@ -46,8 +46,7 @@ final class ExpenseToApprove implements ShouldQueue, ShouldQueueAfterCommit
         $requester = $people[$request->employee_id] ?? null;
 
         if ($requester !== null && $manager !== null && $manager->active && $manager->email !== null) {
-            // The page of their team's requests comes with the decisions; until then the link opens their own Gastos.
-            Notification::route('mail', $manager->email)->notify(new ExpenseToApproveMail($links->to('portal.expenses.show'), $company, $manager->name, $requester->name, $request->kind->label(), $request->amount_cents));
+            Notification::route('mail', $manager->email)->notify(new ExpenseToApproveMail($links->to('portal.expenses.team.show'), $company, $manager->name, $requester->name, $request->kind->label(), $request->amount_cents));
         }
     }
 }

@@ -61,7 +61,7 @@ it('tells the manager whose it is, as usted, with the kind and the amount and ne
 
         expect($notifiable->routes['mail'])->toBe('beto@autopartes.test')
             ->and($message->subject)->toBe('Ana Solís pidió un anticipo de $4,200.50')
-            ->and($message->actionUrl)->toBe(route('portal.expenses.show', 'autopartes'))
+            ->and($message->actionUrl)->toBe(route('portal.expenses.team.show', 'autopartes'))
             ->and($html)->toContain('Hola, Beto Ruiz')->toContain('Le toca a usted revisarlo.')->not->toContain('Saltillo');
 
         return true;

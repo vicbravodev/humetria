@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import PortalRequestSheet from '@/components/expenses/portal-request-sheet';
 import PortalRequests from '@/components/expenses/portal-requests';
+import PortalTeamLink from '@/components/expenses/portal-team-link';
 import { Button } from '@/components/ui/button';
 import WorkerFrame from '@/components/worker-access/worker-frame';
 import { home } from '@/routes/worker';
@@ -15,6 +16,7 @@ export default function ExpensesPortal({
     slug,
     company,
     today,
+    teamPending,
     requests,
     categories,
     projects,
@@ -23,6 +25,8 @@ export default function ExpensesPortal({
     company: string;
     /** Today as the company lives it, Y-m-d. */
     today: string;
+    /** How many requests of their team wait for their answer. */
+    teamPending: number;
     requests: Paginated<PortalExpenseRequest>;
     /** The categories in use of the company. */
     categories: ExpenseOption[];
@@ -49,6 +53,7 @@ export default function ExpensesPortal({
             <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
                 Mis gastos
             </h1>
+            <PortalTeamLink slug={slug} pending={teamPending} />
             <PortalRequests slug={slug} requests={requests} />
             <PortalRequestSheet
                 slug={slug}

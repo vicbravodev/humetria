@@ -22,9 +22,10 @@ final readonly class PortalPages
     public function __construct(private Roster $roster) {}
 
     /**
-     * Their requests, the newest first, and the categories and projects in use to ask for another.
+     * Their requests, the newest first, how many of their team wait for them, and the categories and projects in use to ask
+     * for another.
      *
-     * @return array{today: string, requests: LengthAwarePaginator<int, array{id: string, kind: string, kindLabel: string, startsOn: string, endsOn: string, amount: string, status: string, statusLabel: string}>, categories: list<array{id: string, name: string}>, projects: list<array{id: string, name: string}>}
+     * @return array{today: string, teamPending: int, requests: LengthAwarePaginator<int, array{id: string, kind: string, kindLabel: string, startsOn: string, endsOn: string, amount: string, status: string, statusLabel: string}>, categories: list<array{id: string, name: string}>, projects: list<array{id: string, name: string}>}
      */
     public function index(string $employeeId): array
     {
@@ -32,6 +33,7 @@ final readonly class PortalPages
 
         return [
             'today' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
+            'teamPending' => PortalTeamPages::pendingFor($employeeId),
             'requests' => $requests->through(fn (ExpenseRequest $request): array => [
                 'id' => $request->id,
                 'kind' => $request->kind->value,
@@ -51,13 +53,11 @@ final readonly class PortalPages
      * One request of the person, with its lines and who has it; one that is not theirs does not exist. A line says what
      * proves it (a PDF, a photo), never where its files are.
      *
-     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null}, lines: list<array{id: string, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool}>}
+     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null}, lines: list<array{id: string, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>}
      */
     public function request(string $employeeId, string $requestId): array
     {
         $request = ExpenseRequest::query()->where('employee_id', $employeeId)->findOrFail($requestId);
-        $lines = ExpenseLine::query()->where('request_id', $request->id)->orderBy('created_at')->orderBy('id')->get();
-        $categories = ExpenseCategory::query()->whereKey($lines->pluck('category_id')->unique()->values())->get(['id', 'name'])->mapWithKeys(fn (ExpenseCategory $category): array => [$category->id => $category->name]);
         $project = $request->project_id === null ? null : ExpenseProject::query()->whereKey($request->project_id)->value('name');
 
         return [
@@ -74,7 +74,25 @@ final readonly class PortalPages
                 'amount' => Pesos::fromCents($request->amount_cents),
                 'approver' => $request->approver_employee_id === null ? null : $this->roster->find($request->approver_employee_id)?->name,
             ],
-            'lines' => array_values($lines->map(fn (ExpenseLine $line): array => [
+            'lines' => self::linesOf([$request->id], withSat: false)[$request->id] ?? [],
+        ];
+    }
+
+    /**
+     * The lines of these requests, in two queries whatever their number, by request. A line says what proves it (a PDF, a
+     * photo), never where its files are, and, for whoever decides, what the SAT said of its invoice.
+     *
+     * @param  list<string>  $requestIds
+     * @return array<string, list<array{id: string, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>>
+     */
+    public static function linesOf(array $requestIds, bool $withSat = true): array
+    {
+        $lines = ExpenseLine::query()->whereIn('request_id', $requestIds)->orderBy('created_at')->orderBy('id')->get();
+        $categories = ExpenseCategory::query()->whereKey($lines->pluck('category_id')->unique()->values())->get(['id', 'name'])->mapWithKeys(fn (ExpenseCategory $category): array => [$category->id => $category->name]);
+        $rows = [];
+
+        foreach ($lines as $line) {
+            $rows[$line->request_id][] = [
                 'id' => $line->id,
                 'category' => $categories->get($line->category_id, ''),
                 'amount' => Pesos::fromCents($line->amount_cents),
@@ -83,7 +101,10 @@ final readonly class PortalPages
                 'description' => $line->description,
                 'receipts' => array_values(array_filter([$line->xml_path === null ? null : 'xml', $line->pdf_path === null ? null : 'pdf', $line->photo_path === null ? null : 'photo'])),
                 'deductible' => $line->deductible,
-            ])->all()),
-        ];
+                ...($withSat ? ['sat' => $line->sat_status?->value] : []),
+            ];
+        }
+
+        return $rows;
     }
 }
