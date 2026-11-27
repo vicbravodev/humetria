@@ -31,7 +31,10 @@ export default function ApproversTable({
                     el organigrama. Agrega una excepción solo cuando el
                     organigrama no dice quién aprueba sus gastos.
                 </p>
-                <Button onClick={() => setAdding(true)}>
+                <Button
+                    onClick={() => setAdding(true)}
+                    className="max-sm:h-11 max-sm:w-full"
+                >
                     <Plus />
                     Nueva excepción
                 </Button>

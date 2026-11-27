@@ -26,7 +26,10 @@ export default function CategoriesTable({
     return (
         <section aria-label="Categorías" className="grid gap-4">
             <div className="flex justify-end">
-                <Button onClick={() => setAdding(true)}>
+                <Button
+                    onClick={() => setAdding(true)}
+                    className="max-sm:h-11 max-sm:w-full"
+                >
                     <Plus />
                     Nueva categoría
                 </Button>

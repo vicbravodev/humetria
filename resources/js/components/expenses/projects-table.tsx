@@ -26,7 +26,10 @@ export default function ProjectsTable({
     return (
         <section aria-label="Proyectos y clientes" className="grid gap-4">
             <div className="flex justify-end">
-                <Button onClick={() => setAdding(true)}>
+                <Button
+                    onClick={() => setAdding(true)}
+                    className="max-sm:h-11 max-sm:w-full"
+                >
                     <Plus />
                     Nuevo proyecto
                 </Button>
