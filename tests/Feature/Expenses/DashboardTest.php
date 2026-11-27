@@ -275,3 +275,39 @@ it('keeps apart two people of the same name in the groups', function (): void {
                 ['id' => $juans[0]->id, 'name' => 'Juan Pérez', 'amount' => '200.00', 'count' => 1],
             ]));
 });
+
+it('approves by the day in Mexico City: the first and last minutes of the month by its clock', function (): void {
+    // 31 October and 1 December in Mexico City: outside November.
+    spendRequest($this->ana, RequestStatus::Settled, '2026-11-01 05:30:00', ['amount_cents' => 1_00], reimbursement: true);
+    spendRequest($this->ana, RequestStatus::Settled, '2026-12-01 06:00:00', ['amount_cents' => 2_00], reimbursement: true);
+    // 1 November at midnight and 30 November at 23:30 in Mexico City: inside.
+    spendRequest($this->ana, RequestStatus::Settled, '2026-11-01 06:00:00', ['amount_cents' => 10_00], reimbursement: true);
+    spendRequest($this->ana, RequestStatus::Settled, '2026-12-01 05:30:00', ['amount_cents' => 20_00], reimbursement: true);
+
+    $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page->where('summary.approved', ['count' => 2, 'amount' => '30.00']));
+});
+
+it('shows the five largest of each group and fifteen lines a page', function (): void {
+    $request = spendRequest($this->ana, RequestStatus::Settled, '2026-11-03 18:00:00', reimbursement: true);
+
+    foreach (range(1, 6) as $i) {
+        $category = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => "Categoría {$i}"]);
+        spentLine($request, $category, $i * 100_00, '2026-11-04', LineStatus::Accepted);
+    }
+
+    foreach (range(1, 10) as $i) {
+        spentLine($request, $this->food, 1_00, '2026-11-05', LineStatus::Pending);
+    }
+
+    expect(DashboardPages::TOP)->toBe(5)->and(DashboardPages::PER_PAGE)->toBe(15);
+
+    $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('groups.3.rows', 5)
+            ->where('groups.3.rows.0.name', 'Categoría 6')
+            ->where('groups.3.rows.4.name', 'Categoría 2')
+            ->where('lines.total', 16)
+            ->where('lines.per_page', 15)
+            ->has('lines.data', 15));
+});
