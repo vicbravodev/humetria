@@ -21,7 +21,7 @@ export default function LoopActionCard({
             <h2 className="text-lg font-semibold">Mejoras vistas</h2>
             {loopAction.shown ? (
                 <>
-                    <p className="text-[34px] leading-10 font-semibold tracking-[-0.02em] tabular-nums">
+                    <p className="text-kpi tabular-nums">
                         {favorableText(loopAction.favorable, minGroup)}
                     </p>
                     <p className="text-sm text-muted-foreground">

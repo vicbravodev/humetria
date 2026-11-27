@@ -45,8 +45,10 @@ export default function TrendCard({
                     <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                         <span
                             className={cn(
-                                'font-semibold tracking-[-0.02em] tabular-nums',
-                                prominent ? 'text-[32px]' : 'text-2xl',
+                                'tabular-nums',
+                                prominent
+                                    ? 'text-kpi'
+                                    : 'text-2xl font-semibold tracking-[-0.02em]',
                             )}
                         >
                             {columnsOf([latest], series.kind)[0]?.valueText}
