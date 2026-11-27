@@ -94,3 +94,11 @@ it('marks the chosen correction or offline mark with the accent, without a strip
 it('shows the working week and the start of Vacaciones as SettingRow', function (): void {
     expect(operationSource('leave/week-card.tsx'))->toContain('<SettingRow')->not->toContain('p-[22px]');
 });
+
+// The answer of RH to a disputed week is read by the person in «Mi semana», in the portal, which treats them as «usted»
+// (design-system.md, «Voz y texto»); its example says it so.
+it('gives RH an example answer to a disputed week that treats the person as usted', function (): void {
+    expect(operationSource('attendance/resolve-dispute-sheet.tsx'))
+        ->toContain('corregimos su salida del martes. Confirme su semana otra vez.')
+        ->not->toContain('tu salida');
+});

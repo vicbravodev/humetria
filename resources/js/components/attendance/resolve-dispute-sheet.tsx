@@ -62,7 +62,7 @@ export default function ResolveDisputeSheet({
                             aria-invalid={
                                 errors['note'] === undefined ? undefined : true
                             }
-                            placeholder="Por ejemplo: Revisamos el lector y corregimos tu salida del martes. Confirma tu semana otra vez."
+                            placeholder="Por ejemplo: Revisamos el lector y corregimos su salida del martes. Confirme su semana otra vez."
                         />
                         <InputError message={errors['note']} />
                     </div>
