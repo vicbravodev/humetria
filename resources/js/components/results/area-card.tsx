@@ -40,7 +40,7 @@ export default function AreaCard({
                 <div className="flex flex-col items-end">
                     <span
                         className={cn(
-                            'text-[32px] leading-9 font-semibold tracking-[-0.01em] tabular-nums',
+                            'text-kpi tabular-nums',
                             tone !== null && riskText(tone),
                         )}
                     >

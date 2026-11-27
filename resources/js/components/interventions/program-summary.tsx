@@ -44,7 +44,7 @@ export default function ProgramSummary({ program }: { program: ProgramData }) {
                     label={`${percent} % de avance del Programa`}
                     size="lg"
                 >
-                    <span className="text-[40px] leading-none font-semibold tracking-[-0.03em] tabular-nums">
+                    <span className="text-kpi tabular-nums">
                         {percent}&nbsp;%
                     </span>
                     <span className="max-w-[100px] text-caption leading-4 text-muted-foreground">

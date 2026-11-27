@@ -60,7 +60,7 @@ export default function ResultsOverview({
                     label={answered}
                     size="lg"
                 >
-                    <span className="text-[40px] leading-none font-semibold tracking-[-0.03em] tabular-nums">
+                    <span className="text-kpi tabular-nums">
                         {percentText(
                             participation.answered,
                             participation.invited,

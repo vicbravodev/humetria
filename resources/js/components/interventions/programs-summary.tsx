@@ -25,7 +25,7 @@ export default function ProgramsSummary({ summary }: { summary: Summary }) {
                     <span className="text-sm text-muted-foreground">
                         {label}
                     </span>
-                    <span className="text-[32px] leading-10 font-semibold tracking-[-0.02em] tabular-nums">
+                    <span className="text-kpi tabular-nums">
                         {summary[key]}
                     </span>
                 </div>

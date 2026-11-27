@@ -25,7 +25,7 @@ export default function ProgressCard({
                 label={`${progress.completed} ${caption}`}
                 size="lg"
             >
-                <span className="text-[46px] leading-none font-semibold tracking-[-0.03em] tabular-nums">
+                <span className="text-kpi tabular-nums">
                     {progress.completed}
                 </span>
                 <span className="max-w-[116px] text-caption leading-4 text-muted-foreground">
