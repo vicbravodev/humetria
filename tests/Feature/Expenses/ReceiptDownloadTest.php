@@ -178,6 +178,8 @@ it('answers 404 in the portal to whoever may not see a receipt, never saying it 
     'the person, a line of another request' => [fn ($test) => route('portal.expenses.lines.file', [asPerson($test->ana->id), ExpenseRequest::factory()->create(['tenant_id' => $test->tenant->id, 'employee_id' => $test->ana->id])->id, $test->line->id, 'kind' => 'pdf'])],
     'the manager, a line of another request' => [fn ($test) => route('portal.expenses.team.file', [asPerson($test->boss->id), expenseRequestFor($test->ana, $test->boss)->id, $test->line->id, 'kind' => 'pdf'])],
     'the person, a kind that is not one' => [fn ($test) => route('portal.expenses.lines.file', [asPerson($test->ana->id), $test->request->id, $test->line->id, 'kind' => 'exe'])],
+    'the person, a kind given as a list' => [fn ($test) => route('portal.expenses.lines.file', [asPerson($test->ana->id), $test->request->id, $test->line->id, 'kind' => ['pdf']])],
+    'the manager, a kind given as a list' => [fn ($test) => route('portal.expenses.team.file', [asPerson($test->boss->id), $test->request->id, $test->line->id, 'kind' => ['pdf']])],
     'the person, without a kind' => [fn ($test) => route('portal.expenses.lines.file', [asPerson($test->ana->id), $test->request->id, $test->line->id])],
     'the person, a kind the line does not have' => [fn ($test) => route('portal.expenses.lines.file', [asPerson($test->ana->id), $test->request->id, receiptLine($test->request, ['pdf' => 'pdf'])->id, 'kind' => 'photo'])],
     'the person, whose center has Gastos off' => [function ($test) {

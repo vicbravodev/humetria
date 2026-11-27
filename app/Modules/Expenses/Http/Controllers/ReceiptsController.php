@@ -38,7 +38,7 @@ final class ReceiptsController extends Controller
     {
         $found = ExpenseRequest::query()->where('employee_id', $visitor->current()->employeeId)->findOrFail($request, ['id']);
 
-        return self::serve(ExpenseLine::query()->where('request_id', $found->id)->findOrFail($line), $http->string('kind')->toString(), $files);
+        return self::serve(ExpenseLine::query()->where('request_id', $found->id)->findOrFail($line), self::kindOf($http), $files);
     }
 
     /** The manager, of a request of their team while it waits for them: the same ones their page lists. */
@@ -46,7 +46,15 @@ final class ReceiptsController extends Controller
     {
         $found = PortalTeamPages::waitingFor($visitor->manager()->employeeId)->findOrFail($request, ['id']);
 
-        return self::serve(ExpenseLine::query()->where('request_id', $found->id)->findOrFail($line), $http->string('kind')->toString(), $files);
+        return self::serve(ExpenseLine::query()->where('request_id', $found->id)->findOrFail($line), self::kindOf($http), $files);
+    }
+
+    /** The kind asked in the query: anything but a plain word (a list, nothing) is no kind, and so a 404. */
+    private static function kindOf(Request $http): string
+    {
+        $kind = $http->query('kind');
+
+        return is_string($kind) ? $kind : '';
     }
 
     private static function serve(ExpenseLine $line, string $kind, ReceiptFiles $files): StreamedResponse
