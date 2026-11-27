@@ -6,9 +6,9 @@ import CaseSide from '@/components/complaints/case-side';
 import CaseStatus from '@/components/complaints/case-status';
 import CaseSteps from '@/components/complaints/case-steps';
 import CaseStory from '@/components/complaints/case-story';
-import ComplaintsHeader from '@/components/complaints/complaints-header';
 import ConfidentialBanner from '@/components/complaints/confidential-banner';
 import PrintCaseButton from '@/components/complaints/print-case-button';
+import PageHeader from '@/components/humetria/page-header';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { describeDate } from '@/lib/calendar-date';
@@ -73,8 +73,8 @@ export default function Case(props: Props) {
                     Solo la ven las personas asignadas a este caso. No la
                     compartas fuera de ellas.
                 </ConfidentialBanner>
-                <ComplaintsHeader
-                    eyebrow={detail.typeLabel}
+                <PageHeader
+                    caption={detail.typeLabel}
                     title={detail.reference}
                     mono
                     status={
@@ -83,7 +83,7 @@ export default function Case(props: Props) {
                             acknowledged={deadlines.acknowledgedOn !== null}
                         />
                     }
-                    lead={caseLead(
+                    description={caseLead(
                         detail,
                         describeDate(detail.receivedOn) ?? detail.receivedOn,
                     )}
@@ -95,7 +95,7 @@ export default function Case(props: Props) {
                             Casos
                         </Link>
                     </Button>
-                </ComplaintsHeader>
+                </PageHeader>
                 <CaseSteps
                     steps={caseSteps(
                         detail.status,

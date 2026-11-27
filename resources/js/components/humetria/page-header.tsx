@@ -12,6 +12,7 @@ export default function PageHeader({
     status,
     description,
     facts,
+    mono = false,
     children,
 }: {
     caption?: string;
@@ -19,6 +20,8 @@ export default function PageHeader({
     status?: ReactNode;
     description?: ReactNode;
     facts?: PageFact[];
+    /** A reference (a case, a folio) reads in the monospaced font, as the person wrote it down. */
+    mono?: boolean;
     children?: ReactNode;
 }) {
     return (
@@ -28,7 +31,13 @@ export default function PageHeader({
                     <p className="text-meta text-muted-foreground">{caption}</p>
                 )}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <h1 className="text-3xl leading-[38px] font-semibold tracking-[-0.01em] text-balance">
+                    <h1
+                        className={
+                            mono
+                                ? 'font-mono text-3xl leading-[38px] font-semibold tracking-[0.02em]'
+                                : 'text-3xl leading-[38px] font-semibold tracking-[-0.01em] text-balance'
+                        }
+                    >
                         {title}
                     </h1>
                     {status}
@@ -54,7 +63,7 @@ export default function PageHeader({
             </div>
             {children !== undefined && (
                 // On a phone the actions take a row of their own, so the ones that grow share it or stack whole.
-                <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+                <div className="flex flex-wrap items-center gap-2 max-sm:w-full print:hidden">
                     {children}
                 </div>
             )}

@@ -1,7 +1,7 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
-import ComplaintsHeader from '@/components/complaints/complaints-header';
 import ProcedureFacts from '@/components/complaints/procedure-facts';
+import PageHeader from '@/components/humetria/page-header';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { index } from '@/routes/tenant/complaints';
@@ -38,10 +38,10 @@ export default function Procedure({
         <>
             <Head title="Cómo se atiende" />
             <div className="flex w-full max-w-[880px] flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
-                <ComplaintsHeader
-                    eyebrow="NOM-035 · numeral 8.1 b"
+                <PageHeader
+                    caption="NOM-035 · numeral 8.1 b"
                     title="Cómo se atiende"
-                    lead="Lo que la empresa promete a quien presenta una queja, y cómo la atiendes tú."
+                    description="Lo que la empresa promete a quien presenta una queja, y cómo la atiendes tú."
                 >
                     <Button variant="outline" asChild>
                         <Link href={index(tenantSlug)}>
@@ -49,7 +49,7 @@ export default function Procedure({
                             <ArrowRight aria-hidden />
                         </Link>
                     </Button>
-                </ComplaintsHeader>
+                </PageHeader>
                 <section
                     aria-labelledby="procedure"
                     className="flex flex-col gap-5 card p-6"

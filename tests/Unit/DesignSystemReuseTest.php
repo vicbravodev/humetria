@@ -62,4 +62,4 @@ function pageTitlesOfTheirOwn(string $module): array
 
 it('titles every panel page of a module with PageHeader, not a header of its own', function (string $module): void {
     expect(pageTitlesOfTheirOwn($module))->toBe([]);
-})->with(['disclosure']);
+})->with(['disclosure', 'complaints']);

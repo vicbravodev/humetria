@@ -2,9 +2,9 @@ import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import ChannelActivate from '@/components/complaints/channel-activate';
 import ChannelOpen from '@/components/complaints/channel-open';
-import ComplaintsHeader from '@/components/complaints/complaints-header';
 import OverdueNotice from '@/components/complaints/overdue-notice';
 import UnassignedNotice from '@/components/complaints/unassigned-notice';
+import PageHeader from '@/components/humetria/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -53,15 +53,15 @@ export default function Channel({
         <>
             <Head title="Canal de quejas y denuncias" />
             <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
-                <ComplaintsHeader
-                    eyebrow="NOM-035 · numeral 8.1 b"
+                <PageHeader
+                    caption="NOM-035 · numeral 8.1 b"
                     title="Canal de quejas y denuncias"
                     status={
                         <Badge variant={channelBadge(channel.status).variant}>
                             {channelSince(channel.status, channel.publishedOn)}
                         </Badge>
                     }
-                    lead="Por aquí tus personas avisan, de forma anónima o confidencial, de un mal ambiente de trabajo, de violencia laboral o de un acontecimiento traumático severo."
+                    description="Por aquí tus personas avisan, de forma anónima o confidencial, de un mal ambiente de trabajo, de violencia laboral o de un acontecimiento traumático severo."
                 >
                     {handles && (
                         <Button variant="outline" asChild>
@@ -71,7 +71,7 @@ export default function Channel({
                             </Link>
                         </Button>
                     )}
-                </ComplaintsHeader>
+                </PageHeader>
                 <UnassignedNotice count={unassigned} />
                 <OverdueNotice count={overdueAcknowledgements} />
                 {url === null || qr === null ? (
