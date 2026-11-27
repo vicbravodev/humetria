@@ -164,6 +164,7 @@ it('shows a request of the person with its lines and who has it', function (): v
                 'endsOn' => '2026-11-11',
                 'amount' => '4200.00',
                 'approver' => 'Beto Ruiz',
+                'returned' => null,
             ])
             ->where('lines', [['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '3000.00', 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'receipts' => [], 'deductible' => false]]));
 });

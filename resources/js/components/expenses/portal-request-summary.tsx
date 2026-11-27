@@ -4,7 +4,7 @@ import { expenseStatusTone, withWhom } from '@/lib/expenses/status';
 import { dateSpan } from '@/lib/leave/format';
 import type { PortalExpenseDetail } from '@/types';
 
-/** The head of a request: what and how much, where it stands and who has it, and what the person wrote. */
+/** The head of a request: what and how much, where it stands and who has it, what is to be returned, and what the person wrote. */
 export default function PortalRequestSummary({
     request,
 }: {
@@ -38,6 +38,14 @@ export default function PortalRequestSummary({
                     <div className="grid gap-0.5">
                         <dt className="text-muted-foreground">Proyecto</dt>
                         <dd>{request.project}</dd>
+                    </div>
+                )}
+                {request.returned !== null && (
+                    <div className="grid gap-0.5">
+                        <dt className="text-muted-foreground">Por devolver</dt>
+                        <dd className="font-semibold tabular-nums">
+                            {pesosText(request.returned)}
+                        </dd>
                     </div>
                 )}
                 <div className="grid gap-0.5">

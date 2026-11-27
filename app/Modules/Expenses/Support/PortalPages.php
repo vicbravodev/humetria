@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Support;
 
+use App\Modules\Expenses\Enums\LinePhase;
+use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\RequestKind;
+use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseProject;
@@ -44,21 +48,26 @@ final readonly class PortalPages
                 'status' => $request->status->value,
                 'statusLabel' => $request->status->label(),
             ]),
-            'categories' => array_values(ExpenseCategory::query()->whereNull('archived_at')->orderBy('name')->orderBy('id')->get(['id', 'name'])->map(fn (ExpenseCategory $category): array => ['id' => $category->id, 'name' => $category->name])->all()),
+            'categories' => self::categories(),
             'projects' => array_values(ExpenseProject::query()->whereNull('archived_at')->orderBy('name')->orderBy('id')->get(['id', 'name'])->map(fn (ExpenseProject $project): array => ['id' => $project->id, 'name' => $project->name])->all()),
         ];
     }
 
     /**
      * One request of the person, with its lines and who has it; one that is not theirs does not exist. A line says what
-     * proves it (a PDF, a photo), never where its files are.
+     * proves it (a PDF, a photo), never where its files are. It says what the person may do with it now: prove the advance
+     * whose money was given (with the categories to choose and today, the last day what was spent can say), send that
+     * proof once it has something, and cancel it while it waits or once a receipt was rejected; and what is to be returned.
      *
-     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>}
+     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>, canAddProof: bool, canSubmitProof: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>}
      */
     public function request(string $employeeId, string $requestId): array
     {
         $request = ExpenseRequest::query()->where('employee_id', $employeeId)->findOrFail($requestId);
         $project = $request->project_id === null ? null : ExpenseProject::query()->whereKey($request->project_id)->value('name');
+        $lines = self::linesOf([$request->id], withSat: false)[$request->id] ?? [];
+        $proving = $request->kind === RequestKind::Advance && $request->status === RequestStatus::Released;
+        $rejected = $request->status === RequestStatus::InReview && array_any($lines, fn (array $line): bool => $line['status'] === LineStatus::Rejected->value);
 
         return [
             'request' => [
@@ -73,9 +82,25 @@ final readonly class PortalPages
                 'endsOn' => $request->ends_on->toDateString(),
                 'amount' => Pesos::fromCents($request->amount_cents),
                 'approver' => $request->approver_employee_id === null ? null : $this->roster->find($request->approver_employee_id)?->name,
+                'returned' => $request->returned_cents === null ? null : Pesos::fromCents($request->returned_cents),
             ],
-            'lines' => self::linesOf([$request->id], withSat: false)[$request->id] ?? [],
+            'lines' => $lines,
+            'canAddProof' => $proving,
+            'canSubmitProof' => $proving && array_any($lines, fn (array $line): bool => $line['phase'] === LinePhase::Actual->value),
+            'canCancel' => $rejected || in_array($request->status, [RequestStatus::AwaitingManager, RequestStatus::AwaitingAccounting], true),
+            'today' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
+            'categories' => $proving ? self::categories() : [],
         ];
+    }
+
+    /**
+     * The categories in use, to pick one.
+     *
+     * @return list<array{id: string, name: string}>
+     */
+    private static function categories(): array
+    {
+        return array_values(ExpenseCategory::query()->whereNull('archived_at')->orderBy('name')->orderBy('id')->get(['id', 'name'])->map(fn (ExpenseCategory $category): array => ['id' => $category->id, 'name' => $category->name])->all());
     }
 
     /**

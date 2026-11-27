@@ -9,9 +9,12 @@ use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Exceptions\UnreadableCfdi;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\CategorySuggestion;
+use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
 use App\Modules\Expenses\Support\RequestLock;
@@ -21,8 +24,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * The person adds what they really spent to their advance once its money was given (diseño §5.1): a category, the amount,
- * the day (never after today in Mexico City) and its receipt (AttachReceipt), all saved together or not at all. Above the
+ * The person adds what they really spent to their advance once its money was given (diseño §5.1): a category (left empty,
+ * the one its invoice says), the amount, the day (never after today in Mexico City) and its receipt (AttachReceipt), all
+ * saved together or not at all. Above the
  * cap of its category it is marked, never refused. The description never reaches the logs.
  */
 final readonly class AddProofLine
@@ -34,13 +38,14 @@ final readonly class AddProofLine
 
     /**
      * @throws ModelNotFoundException<ExpenseRequest> when the advance is not of this person
-     * @throws RequestRefused receipt_missing, spent_on_missing, spent_on_future, amount_not_positive, category_unavailable,
+     * @throws RequestRefused category_missing, invoice_unreadable, receipt_missing, spent_on_missing, spent_on_future, amount_not_positive, category_unavailable,
      *                        line_closed, too_many_lines, or what AttachReceipt refuses
      */
     public function handle(string $requestId, string $employeeId, LineDraft $draft): ExpenseLine
     {
         ExpenseRequest::query()->where('employee_id', $employeeId)->findOrFail($requestId, ['id']);
         $today = CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString();
+        $draft = $this->categorized($draft);
 
         $refusal = match (true) {
             ! $draft->hasReceipt() => 'receipt_missing',
@@ -86,5 +91,21 @@ final readonly class AddProofLine
         Log::info('expenses.proof_line_added', ['line_id' => $line->id, 'request_id' => $line->request_id, 'exceeds_policy' => $line->exceeds_policy]);
 
         return $line;
+    }
+
+    /** A line left without its category takes the one its invoice says; without an invoice, the person chooses it. */
+    private function categorized(LineDraft $draft): LineDraft
+    {
+        if ($draft->categoryId !== '') {
+            return $draft;
+        }
+
+        try {
+            $suggested = $draft->xml === null ? null : CategorySuggestion::for(CfdiReader::read((string) file_get_contents($draft->xml))->productKeys);
+        } catch (UnreadableCfdi $unreadable) {
+            throw new RequestRefused('invoice_unreadable', previous: $unreadable);
+        }
+
+        return $draft->withCategory($suggested ?? throw new RequestRefused('category_missing'));
     }
 }

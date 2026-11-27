@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\RequirePortalTool;
 use App\Modules\Expenses\Http\Controllers\PortalExpensesController;
+use App\Modules\Expenses\Http\Controllers\PortalProofController;
 use App\Modules\Expenses\Http\Controllers\PortalTeamController;
 use App\Modules\WorkerAccess\Http\Middleware\RequireWorkerSession;
 use App\Modules\WorkerAccess\Http\Middleware\ResolveWorkerTenant;
@@ -20,6 +21,15 @@ Route::middleware([ResolveWorkerTenant::class, RequirePortalTool::class.':expens
     Route::post('requests', [PortalExpensesController::class, 'store'])->middleware(['throttle:portal-actions', 'worker.proof'])->name('portal.expenses.requests.store');
     // One of their requests; one that is not theirs is a 404.
     Route::get('requests/{request}', [PortalExpensesController::class, 'request'])->whereUuid('request')->middleware('throttle:portal-views')->name('portal.expenses.requests.show');
+    // Proving an advance whose money was given, replacing or taking out a receipt accounting rejected, and cancelling: of
+    // their own requests only (a 404 otherwise), each after a recent proof.
+    Route::middleware(['throttle:portal-actions', 'worker.proof'])->whereUuid(['request', 'line'])->group(function (): void {
+        Route::post('requests/{request}/lines', [PortalProofController::class, 'storeLine'])->name('portal.expenses.lines.store');
+        Route::post('requests/{request}/lines/{line}/receipt', [PortalProofController::class, 'replaceReceipt'])->name('portal.expenses.lines.receipt');
+        Route::post('requests/{request}/lines/{line}/remove', [PortalProofController::class, 'removeLine'])->name('portal.expenses.lines.remove');
+        Route::post('requests/{request}/proof', [PortalProofController::class, 'submitProof'])->name('portal.expenses.requests.proof');
+        Route::post('requests/{request}/cancel', [PortalProofController::class, 'cancel'])->name('portal.expenses.requests.cancel');
+    });
 
     // A manager answers the requests of their team that wait for them, whatever their own center: one that never was
     // theirs to answer is a 404. Answering takes a recent proof.

@@ -42,6 +42,14 @@ final class PortalExpenseRequest extends FormRequest
         'invoice_short' => ['invoice_{n}', 'El monto de este gasto pasa del total de la factura.'],
         'spent_on_future' => ['lines.{n}.spent_on', 'El día del gasto no puede ser después de hoy.'],
         'category_missing' => ['lines.{n}.category_id', 'No encontramos la categoría en la factura. Elíjala.'],
+        'line_closed' => ['request', 'Esta solicitud ya no admite cambios.'],
+        'line_estimate' => ['request', 'Esta solicitud ya no admite cambios.'],
+        'too_many_lines' => ['lines', 'Una comprobación lleva a lo más 20 gastos.'],
+        'no_lines' => ['lines', 'Agregue al menos un gasto con su comprobante.'],
+        'last_line' => ['request', 'Es el único gasto. Si ya no aplica, cancele la solicitud.'],
+        'not_cancellable' => ['request', 'Esta solicitud ya no se puede cancelar.'],
+        'amount_not_positive' => ['lines.{n}.amount', 'Escriba un monto mayor a cero, en pesos, como 1500.50.'],
+        'spent_on_missing' => ['lines.{n}.spent_on', 'Escriba el día del gasto.'],
     ];
 
     /** The session of the person is the credential (RequireWorkerSession): the controller asks it who they are. */
@@ -63,9 +71,7 @@ final class PortalExpenseRequest extends FormRequest
             $perLine["lines.{$index}.category_id"] = [$invoice ? 'nullable' : 'required', 'uuid'];
 
             if ($spent) {
-                // The content decides what each is (CfdiReader, ReceiptFiles); here only that they came, and their weight.
-                $perLine["invoice_{$index}"] = ['nullable', 'file', 'max:'.config()->integer('expenses.max_xml_kb')];
-                $perLine["receipt_{$index}"] = ["required_without:invoice_{$index}", 'nullable', 'file', 'max:'.config()->integer('expenses.max_document_kb')];
+                $perLine = [...$perLine, ...self::receiptRules($index)];
             }
         }
 
@@ -77,13 +83,7 @@ final class PortalExpenseRequest extends FormRequest
             'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
             'lines' => ['required', 'list', 'min:1', 'max:'.self::MOST_LINES],
             'lines.*' => ['array:category_id,amount,spent_on,description'],
-            'lines.*.amount' => ['required', function (string $attribute, mixed $value, Closure $fail): void {
-                $cents = is_string($value) ? Pesos::toCents($value) : null;
-
-                if ($cents === null || $cents <= 0) {
-                    $fail('Escriba un monto mayor a cero, en pesos, como 1500.50.');
-                }
-            }],
+            'lines.*.amount' => ['required', self::amountRule()],
             'lines.*.spent_on' => ['exclude_unless:kind,reimbursement', 'required', 'date_format:Y-m-d'],
             'lines.*.description' => ['exclude_unless:kind,reimbursement', 'nullable', 'string', 'max:500'],
             ...$perLine,
@@ -102,6 +102,30 @@ final class PortalExpenseRequest extends FormRequest
             'lines.*.category_id.required' => 'Elija la categoría de este concepto.',
             'lines.*.amount.required' => 'Escriba un monto mayor a cero, en pesos, como 1500.50.',
             'lines.*.spent_on.required' => 'Escriba el día del gasto.',
+            ...self::receiptMessages(),
+        ];
+    }
+
+    /**
+     * The receipt of the line `$index` of what was spent: the XML of its invoice, or a photo or a PDF without one. The
+     * content decides what each is (CfdiReader, ReceiptFiles); here only that they came, and their weight.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function receiptRules(int $index): array
+    {
+        return [
+            "invoice_{$index}" => ['nullable', 'file', 'max:'.config()->integer('expenses.max_xml_kb')],
+            "receipt_{$index}" => ["required_without:invoice_{$index}", 'nullable', 'file', 'max:'.config()->integer('expenses.max_document_kb')],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function receiptMessages(): array
+    {
+        return [
             'receipt_*.required_without' => 'Cada gasto necesita su comprobante.',
             'invoice_*.file' => (new UnreadableCfdi('not_cfdi'))->getMessage(),
             'invoice_*.max' => (new UnreadableCfdi('too_large'))->getMessage(),
@@ -110,30 +134,50 @@ final class PortalExpenseRequest extends FormRequest
         ];
     }
 
+    /**
+     * An amount typed in pesos, above zero.
+     *
+     * @return Closure(string, mixed, Closure(string): mixed): void
+     */
+    public static function amountRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            $cents = is_string($value) ? Pesos::toCents($value) : null;
+
+            if ($cents === null || $cents <= 0) {
+                $fail('Escriba un monto mayor a cero, en pesos, como 1500.50.');
+            }
+        };
+    }
+
+    /**
+     * The paths of the uploads of the receipt of the line `$index`: its PDF, its photo and the XML of its invoice. What the
+     * content of the file says it is decides, never its name: a PDF goes as one, anything else as a photo.
+     *
+     * @return array{pdf: string|null, photo: string|null, xml: string|null}
+     */
+    public static function receiptOf(FormRequest $request, int $index): array
+    {
+        $upload = $request->file("receipt_{$index}");
+        $receipt = $upload instanceof UploadedFile ? $upload->getRealPath() ?: null : null;
+        $invoice = $request->file("invoice_{$index}");
+        $pdf = $upload instanceof UploadedFile && $upload->getMimeType() === 'application/pdf';
+
+        return [
+            'pdf' => $pdf ? $receipt : null,
+            'photo' => $pdf ? null : $receipt,
+            'xml' => $invoice instanceof UploadedFile ? $invoice->getRealPath() ?: null : null,
+        ];
+    }
+
     public function draft(string $employeeId): RequestDraft
     {
         $kind = $this->enum('kind', RequestKind::class) ?? RequestKind::Advance;
         $lines = [];
 
-        foreach ($this->array('lines') as $index => $line) {
-            $line = is_array($line) ? $line : [];
-            $upload = $kind === RequestKind::Reimbursement ? $this->file("receipt_{$index}") : null;
-            $receipt = $upload instanceof UploadedFile ? $upload->getRealPath() ?: null : null;
-            $invoice = $kind === RequestKind::Reimbursement ? $this->file("invoice_{$index}") : null;
-            // What the content of the file says it is, never its name: a PDF goes as one, anything else as a photo.
-            $pdf = $upload instanceof UploadedFile && $upload->getMimeType() === 'application/pdf';
-            $spentOn = $line['spent_on'] ?? null;
-            $description = $line['description'] ?? null;
-
-            $lines[] = new LineDraft(
-                is_string($line['category_id'] ?? null) ? $line['category_id'] : '',
-                is_string($line['amount'] ?? null) ? Pesos::toCents($line['amount']) ?? 0 : 0,
-                is_string($spentOn) ? CarbonImmutable::parse($spentOn) : null,
-                is_string($description) ? $description : null,
-                $pdf ? $receipt : null,
-                $pdf ? null : $receipt,
-                $invoice instanceof UploadedFile ? $invoice->getRealPath() ?: null : null,
-            );
+        // A list (the rules say so): each receipt is of the line of its number.
+        foreach (array_values($this->array('lines')) as $index => $line) {
+            $lines[] = self::lineOf(is_array($line) ? $line : [], $kind === RequestKind::Reimbursement ? self::receiptOf($this, $index) : ['pdf' => null, 'photo' => null, 'xml' => null]);
         }
 
         $project = $this->string('project_id')->toString();
@@ -146,6 +190,28 @@ final class PortalExpenseRequest extends FormRequest
             CarbonImmutable::parse($this->string('starts_on')->toString()),
             CarbonImmutable::parse($this->string('ends_on')->toString()),
             $lines,
+        );
+    }
+
+    /**
+     * A line as it was sent, with the paths of its receipt.
+     *
+     * @param  array<mixed>  $line
+     * @param  array{pdf: string|null, photo: string|null, xml: string|null}  $receipt
+     */
+    public static function lineOf(array $line, array $receipt): LineDraft
+    {
+        $spentOn = $line['spent_on'] ?? null;
+        $description = $line['description'] ?? null;
+
+        return new LineDraft(
+            is_string($line['category_id'] ?? null) ? $line['category_id'] : '',
+            is_string($line['amount'] ?? null) ? Pesos::toCents($line['amount']) ?? 0 : 0,
+            is_string($spentOn) ? CarbonImmutable::parse($spentOn) : null,
+            is_string($description) ? $description : null,
+            $receipt['pdf'],
+            $receipt['photo'],
+            $receipt['xml'],
         );
     }
 

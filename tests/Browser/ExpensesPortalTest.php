@@ -220,3 +220,80 @@ it('says in usted what is missing, without closing the form', function (): void 
 
     expect(ExpenseRequest::query()->count())->toBe(0);
 });
+
+/** Ana's advance of $4,200, its money given on Thursday 5 November, with its hotel estimated. */
+function releasedAdvance(array $portal): ExpenseRequest
+{
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $portal['ana']->tenant_id, 'employee_id' => $portal['ana']->id]);
+    ExpenseLine::factory()->create(['tenant_id' => $advance->tenant_id, 'request_id' => $advance->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 4_200_00]);
+
+    return $advance;
+}
+
+it('lets a person prove their advance from the phone and send it to accounting', function (bool $dark): void {
+    Storage::fake(config()->string('filesystems.expense_files'));
+    $portal = expensesPortal('Hospedaje');
+    $advance = releasedAdvance($portal);
+
+    visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", $dark, true, $portal['enter'])
+        ->assertSee('Compruebe su anticipo')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Hospedaje')
+        ->press('Agregar gasto')
+        ->click('#expense-line-0-category')
+        ->click('[role="option"]:has-text("Hospedaje")')
+        ->type('[id="expense-line-0-lines[0][amount]"]', '3900')
+        ->click('#expense-line-0-spent-on')
+        ->click('[data-state="open"] [data-day="2026-11-02"] button')
+        ->assertScript(calendarClosed(), true)
+        ->attach('#expense-line-0-receipt', __DIR__.'/../Fixtures/policy.pdf')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Agregamos el gasto. Envíe la comprobación cuando tenga todos.')
+        ->assertSeeIn('section[aria-labelledby="expense-proof"]', '$3,900.00')
+        ->press('Enviar comprobación')
+        ->click('[role=alertdialog] button[type=submit], [role=dialog] button[type=submit]')
+        ->assertSee('Enviamos su comprobación. Contabilidad revisará cada comprobante.')
+        ->assertSee('En revisión')
+        ->assertDontSee('Agregar gasto')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::InReview);
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('shows a rejected receipt with its reason and lets the person replace it', function (bool $dark, bool $mobile): void {
+    Storage::fake(config()->string('filesystems.expense_files'));
+    $portal = expensesPortal('Hospedaje');
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $portal['ana']->tenant_id, 'employee_id' => $portal['ana']->id, 'amount_cents' => 3_000_00]);
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 3_000_00, 'photo_path' => 'receipts/old.jpg', 'status' => 'rejected', 'rejection_reason' => 'La foto no se lee.']);
+
+    visitPage('expenses/portal-request', "{$portal['url']}/requests/{$request->id}", $dark, $mobile, $portal['enter'])
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Rechazado')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Motivo: La foto no se lee.')
+        ->assertSee('Cancelar solicitud')
+        ->press('Reemplazar comprobante')
+        ->attach('#expense-line-0-receipt', __DIR__.'/../Fixtures/policy.pdf')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Reemplazamos el comprobante. Contabilidad lo revisará de nuevo.')
+        ->assertDontSee('Motivo: La foto no se lee.')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect($line->refresh()->status->value)->toBe('pending');
+})->with($looks);
+
+it('lets the person cancel a request with a rejected receipt', function (): void {
+    $portal = expensesPortal('Hospedaje');
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $portal['ana']->tenant_id, 'employee_id' => $portal['ana']->id]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $portal['hotel']->id, 'status' => 'rejected', 'rejection_reason' => 'No es de la empresa.']);
+
+    visitPage('expenses/portal-request', "{$portal['url']}/requests/{$request->id}", reach: $portal['enter'])
+        ->press('Cancelar solicitud')
+        ->assertSee('¿Cancelar su solicitud?')
+        ->click('[role=alertdialog] button[type=submit], [role=dialog] button[type=submit]')
+        ->assertSee('Cancelamos su solicitud.')
+        ->assertSee('Cancelada')
+        ->assertDontSee('Cancelar solicitud')
+        ->assertNoJavaScriptErrors();
+
+    expect($request->refresh()->status)->toBe(RequestStatus::Cancelled);
+});

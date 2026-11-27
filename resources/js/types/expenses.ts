@@ -82,6 +82,8 @@ export type PortalExpenseDetail = PortalExpenseRequest & {
     reason: string;
     project: string | null;
     approver: string | null;
+    /** What the person returns of a settled or cancelled advance; null with nothing to return. */
+    returned: string | null;
 };
 
 /**
