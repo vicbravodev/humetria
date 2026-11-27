@@ -140,3 +140,20 @@ it('reads counts and amounts only: never who asked, why, an RFC nor a folio', fu
         ->not->toContain('XAXX010101000')
         ->not->toContain('6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d');
 });
+
+it('says a single thing that waits without a list', function (): void {
+    ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => $this->a->id]);
+
+    expect(expensesLine($this)['summary'])->toBe('Hay 1 anticipo por liberar.');
+});
+
+it('puts two categories of the same amount in the order of their names', function (): void {
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->a->id]);
+
+    foreach (['Transporte', 'Alimentos'] as $name) {
+        $category = ExpenseCategory::factory()->create(['tenant_id' => $this->a->id, 'name' => $name]);
+        ExpenseLine::factory()->actual()->create(['tenant_id' => $this->a->id, 'request_id' => $request->id, 'category_id' => $category->id, 'status' => LineStatus::Accepted, 'amount_cents' => 500_00]);
+    }
+
+    expect(resolve(ExpenseOverview::class)->snapshot()->monthByCategory)->toBe([['category' => 'Alimentos', 'cents' => 500_00], ['category' => 'Transporte', 'cents' => 500_00]]);
+});
