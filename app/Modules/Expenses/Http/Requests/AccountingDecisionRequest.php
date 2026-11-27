@@ -4,17 +4,28 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Http\Requests;
 
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\AccountingStep;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Someone of accounting, or the owner in its place, releases or rejects a whole advance. Rejecting needs its reason, since
- * the person reads it. Whoever asked for it is refused by the action itself (AccountingStep).
+ * Someone of accounting, or the owner in its place, releases or rejects a whole advance, never one they asked for themself
+ * (refused before reading what was sent; the action refuses it again). Rejecting needs its reason, since the person reads
+ * it. A request the company does not have is left to the action: a 404.
  */
 final class AccountingDecisionRequest extends FormRequest
 {
-    public function authorize(): bool
+    public function authorize(AccountingStep $step): bool
     {
-        return $this->user()?->can('approve-expenses-accounting') === true;
+        $user = $this->user();
+
+        if ($user?->can('approve-expenses-accounting') !== true) {
+            return false;
+        }
+
+        $employeeId = ExpenseRequest::query()->whereKey($this->route('expenseRequest'))->value('employee_id');
+
+        return ! is_string($employeeId) || ! $step->askedBy($user->id, $employeeId);
     }
 
     /**

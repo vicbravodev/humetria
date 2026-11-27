@@ -231,3 +231,12 @@ it('answers 404 to a request of another company, to read it or to decide it', fu
 
     expect(ExpenseRequest::query()->withoutGlobalScopes()->findOrFail($other->id)->status)->toBe(RequestStatus::AwaitingAccounting);
 });
+
+it('refuses an accountant their own request before reading what they sent', function (): void {
+    $this->carla->forceFill(['email' => 'ana@acme.test'])->save();
+    $request = panelRequest($this->ana, RequestStatus::AwaitingAccounting);
+
+    $this->actingAs($this->carla)->post(route('tenant.expenses.requests.reject', [$this->tenant, $request]), ['reason' => ''])->assertForbidden();
+
+    expect($request->refresh()->status)->toBe(RequestStatus::AwaitingAccounting);
+});
