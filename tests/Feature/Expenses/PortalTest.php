@@ -203,6 +203,26 @@ it('sends an advance with its lines in pesos and tells the person it went to the
     Queue::assertPushed(ExpenseToApprove::class);
 });
 
+it('takes who asks, the company, the state, the total and the levels from the server, never from what was sent', function (): void {
+    $other = Tenant::factory()->create();
+
+    $this->post(route('portal.expenses.requests.store', $this->slug), expenseAdvanceForm([
+        'employee_id' => $this->boss->id,
+        'tenant_id' => $other->id,
+        'status' => 'approved',
+        'amount_cents' => 1,
+        'required_levels' => 6,
+    ]))->assertSessionHasNoErrors();
+
+    expect(ExpenseRequest::query()->sole()->only(['employee_id', 'tenant_id', 'status', 'amount_cents', 'required_levels']))->toBe([
+        'employee_id' => $this->ana->id,
+        'tenant_id' => $this->tenant->id,
+        'status' => RequestStatus::AwaitingManager,
+        'amount_cents' => 4_200_50,
+        'required_levels' => 1,
+    ]);
+});
+
 it('marks a line above its cap and still sends the request', function (): void {
     $policy = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id]);
     ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $policy->id, 'category_id' => $this->hotel->id, 'max_cents' => 2_500_00]);
