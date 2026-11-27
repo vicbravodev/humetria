@@ -22,6 +22,7 @@ use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\Expenses\Support\RequestLock;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -71,6 +72,11 @@ final readonly class AttachReceipt
             }
 
             $old = array_values(array_filter([$line->xml_path, $line->pdf_path, $line->photo_path]));
+
+            if (! $proving) {
+                // Accounting has something to review again: its business days count from today, and the owner may be told.
+                $request->update(['step_started_on' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(), 'owner_alerted_at' => null]);
+            }
 
             return $this->handle($lineId, $xml, $pdf, $photo);
         });

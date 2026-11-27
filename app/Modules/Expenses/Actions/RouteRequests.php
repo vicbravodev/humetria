@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Actions;
 
 use App\Modules\Expenses\Enums\ApprovalDecision;
+use App\Modules\Expenses\Enums\LinePhase;
+use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Jobs\ExpenseNeedsOwner;
 use App\Modules\Expenses\Models\ExpenseApproval;
+use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\ApprovalChain;
@@ -116,7 +119,8 @@ final readonly class RouteRequests
 
     /**
      * Tells the owner, once, of each request that waits for accounting with nobody of it able to decide (the person who
-     * asked never decides their own) or past the business days of the company. Never of what the owner asked for.
+     * asked never decides their own) or past the business days of the company; a review counts as late only while it has
+     * a receipt left for accounting to look at. Never of what the owner asked for.
      */
     private function alertOwner(CarbonImmutable $today): int
     {
@@ -129,13 +133,16 @@ final readonly class RouteRequests
 
         $days = ExpenseSetting::forCurrent()->escalation_business_days;
         $holders = $this->members->holding('approve-expenses-accounting');
+        // A review with no receipt left to look at waits for the person to replace a rejected one, not for accounting.
+        $toReview = ExpenseLine::query()->whereIn('request_id', $waiting->pluck('id'))->where('phase', LinePhase::Actual)->where('status', LineStatus::Pending)->distinct()->pluck('request_id')->all();
         $people = $this->roster->findMany(array_values(array_unique($waiting->map(fn (ExpenseRequest $request): string => $request->employee_id)->all())));
         $alerted = 0;
 
         foreach ($waiting as $request) {
             $email = $people[$request->employee_id]->email ?? null;
             $nobody = ! array_any(ExpenseNotifier::accountants($holders, $email), fn (MemberSummary $member): bool => $member->role->key !== 'owner');
-            $late = BusinessDays::add($request->step_started_on, $days)->toDateString() < $today->toDateString();
+            $late = ($request->status === RequestStatus::AwaitingAccounting || in_array($request->id, $toReview, true))
+                && BusinessDays::add($request->step_started_on, $days)->toDateString() < $today->toDateString();
 
             if (mb_strtolower($email ?? '') === mb_strtolower($owner->email) || (! $nobody && ! $late)) {
                 continue;

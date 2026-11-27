@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Expenses\Actions\DecideAsManager;
 use App\Modules\Expenses\Actions\RouteRequests;
 use App\Modules\Expenses\Enums\ApprovalDecision;
+use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Jobs\ExpenseNeedsOwner;
@@ -14,6 +15,8 @@ use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseApproval;
 use App\Modules\Expenses\Models\ExpenseApproverOverride;
+use App\Modules\Expenses\Models\ExpenseCategory;
+use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\Decider;
@@ -260,6 +263,19 @@ it('tells the owner once accounting let the business days run out, not before', 
         ->and(routeExpenses()['ownerAlerts'])->toBe(0);
     Queue::assertPushed(ExpenseNeedsOwner::class, fn (ExpenseNeedsOwner $job): bool => $job->requestId === $request->id && $job->userId === $this->owner->id);
 });
+
+it('does not tell the owner of a review that waits for the person to replace a rejected receipt', function (LineStatus $other, int $alerts): void {
+    $this->travelTo('2026-11-06 06:50:00');
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'step_started_on' => '2026-11-02']);
+    $category = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $category->id, 'status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $category->id, 'status' => $other]);
+
+    expect(routeExpenses()['ownerAlerts'])->toBe($alerts);
+})->with([
+    'nothing left for accounting' => [LineStatus::Accepted, 0],
+    'a receipt still to review' => [LineStatus::Pending, 1],
+]);
 
 it('does not tell the owner of what they asked for themself', function (): void {
     $this->travelTo('2026-11-06 06:50:00');

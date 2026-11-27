@@ -361,6 +361,17 @@ it('replaces a rejected receipt: the line waits for accounting again, and the ol
         ->and(($this->used)())->toBe(receiptDisk()->size($line->pdf_path ?? ''));
 });
 
+it('hands the request back to accounting once a rejected receipt is replaced: its days count from today', function (): void {
+    rejectedLine();
+    ExpenseRequest::query()->whereKey($this->line->request_id)->update(['step_started_on' => '2026-11-02', 'owner_alerted_at' => '2026-11-06 06:50:00']);
+
+    resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, receiptFixture('policy.pdf'), null);
+
+    $request = ExpenseRequest::query()->findOrFail($this->line->request_id);
+    expect($request->step_started_on->toDateString())->toBe('2026-11-18')
+        ->and($request->owner_alerted_at)->toBeNull();
+});
+
 it('replaces an invoice with a photo, and the line keeps nothing of the invoice', function (): void {
     invoicedCompany();
     ExpenseRequest::query()->whereKey($this->line->request_id)->update(['status' => 'in_review', 'approver_employee_id' => null]);
