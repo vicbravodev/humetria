@@ -295,6 +295,7 @@ it('refuses what cannot be proven, and keeps nothing', function (Closure $draft,
     'after today' => [fn () => new LineDraft(test()->hotel->id, 100_00, CarbonImmutable::parse('2026-11-21'), photo: proofPhoto()), 'spent_on_future'],
     'nothing' => [fn () => new LineDraft(test()->hotel->id, 0, CarbonImmutable::parse('2026-11-10'), photo: proofPhoto()), 'amount_not_positive'],
     'an archived category' => [fn () => new LineDraft(ExpenseCategory::factory()->create(['tenant_id' => test()->tenant->id, 'archived_at' => now()])->id, 100_00, CarbonImmutable::parse('2026-11-10'), photo: proofPhoto()), 'category_unavailable'],
+    'an invoice it cannot read, to take its category from' => [fn () => new LineDraft('', 100_00, CarbonImmutable::parse('2026-11-10'), xml: sys_get_temp_dir().'/gone-invoice.xml'), 'receipt_unreadable'],
 ]);
 
 it('adds nothing to an advance that is not being proven, nor to a reimbursement', function (Closure $request): void {

@@ -105,7 +105,7 @@ final readonly class AttachReceipt
 
         $employeeId = ExpenseRequest::query()->findOrFail($line->request_id)->employee_id;
         // Read once: what is stored is exactly what the reader checked.
-        $xml = $xml === null ? null : (string) file_get_contents($xml);
+        $xml = $xml === null ? null : ReceiptFiles::bytesOf($xml);
         $invoice = $xml === null ? null : $this->checkedInvoice($line, $employeeId, $xml);
         $stored = [];
         // Where the SAT is switched off it is never asked: the invoice stays «no consultado» (null), never pending forever.

@@ -210,9 +210,11 @@ final readonly class SubmitRequest
     private function invoiceOf(string $xml, int $index): CfdiFacts
     {
         try {
-            return CfdiReader::read((string) file_get_contents($xml));
+            return CfdiReader::read(ReceiptFiles::bytesOf($xml));
         } catch (UnreadableCfdi $unreadable) {
             throw new RequestRefused('invoice_unreadable', $index, $unreadable);
+        } catch (RequestRefused $refused) {
+            throw new RequestRefused($refused->reason, $index);
         }
     }
 

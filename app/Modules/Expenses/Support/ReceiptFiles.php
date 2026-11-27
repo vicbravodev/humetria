@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Support;
 
 use App\Modules\Billing\Contracts\StorageGuard;
 use App\Modules\Expenses\Exceptions\RequestRefused;
+use finfo;
 use GdImage;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
@@ -29,14 +30,28 @@ final readonly class ReceiptFiles
 
     public function __construct(private StorageGuard $storage) {}
 
+    /**
+     * The bytes of an upload: one the server can no longer read (gone, or not a file) is a receipt it cannot take.
+     *
+     * @throws RequestRefused receipt_unreadable
+     */
+    public static function bytesOf(string $file): string
+    {
+        $bytes = is_file($file) ? @file_get_contents($file) : false;
+
+        return $bytes === false ? throw new RequestRefused('receipt_unreadable') : $bytes;
+    }
+
     /** @throws RequestRefused receipt_unreadable or receipt_too_large */
     public function keepPdf(string $file, string $tenantId): string
     {
-        if (mime_content_type($file) !== 'application/pdf') {
+        $bytes = self::bytesOf($file);
+
+        if ((new finfo(FILEINFO_MIME_TYPE))->buffer($bytes) !== 'application/pdf') {
             throw new RequestRefused('receipt_unreadable');
         }
 
-        return $this->keep((string) file_get_contents($file), $tenantId, 'pdf', config()->integer('expenses.max_document_kb'));
+        return $this->keep($bytes, $tenantId, 'pdf', config()->integer('expenses.max_document_kb'));
     }
 
     /**
@@ -57,7 +72,7 @@ final readonly class ReceiptFiles
     /** @throws RequestRefused receipt_unreadable or receipt_too_large */
     public function keepPhoto(string $file, string $tenantId): string
     {
-        $bytes = (string) file_get_contents($file);
+        $bytes = self::bytesOf($file);
         $info = @getimagesizefromstring($bytes);
         $type = $info === false ? null : $info[2];
 
@@ -74,8 +89,13 @@ final readonly class ReceiptFiles
         $png = $type === IMAGETYPE_PNG;
         ob_start();
         $png ? imagepng($image) : imagejpeg($image, null, 90);
+        $encoded = ob_get_clean();
 
-        return $this->keep((string) ob_get_clean(), $tenantId, $png ? 'png' : 'jpg', config()->integer('expenses.max_photo_kb'));
+        if ($encoded === false) {
+            throw new RequestRefused('receipt_unreadable');
+        }
+
+        return $this->keep($encoded, $tenantId, $png ? 'png' : 'jpg', config()->integer('expenses.max_photo_kb'));
     }
 
     /** @throws RuntimeException when the plan's storage cannot hold a new file this size. */

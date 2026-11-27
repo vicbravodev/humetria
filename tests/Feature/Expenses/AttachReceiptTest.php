@@ -112,6 +112,18 @@ it('refuses what is not what it says, and keeps none of what it was sent', funct
     'a good PDF and a bad photo' => [fn () => receiptFixture('policy.pdf'), fn () => receiptWith('no soy foto')],
 ]);
 
+it('refuses a receipt whose upload it cannot read, and keeps nothing', function (?string $xml, ?string $pdf, ?string $photo): void {
+    invoicedCompany();
+
+    expect(attachRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, $xml, $pdf, $photo)))->toBe('receipt_unreadable')
+        ->and(receiptDisk()->allFiles())->toBe([])
+        ->and(($this->used)())->toBe(0);
+})->with([
+    'the invoice' => [sys_get_temp_dir().'/gone-receipt.xml', null, null],
+    'the PDF' => [null, sys_get_temp_dir().'/gone-receipt.pdf', null],
+    'the photo' => [null, null, sys_get_temp_dir().'/gone-receipt.jpg'],
+]);
+
 it('refuses a receipt heavier than its limit, a photo once re-encoded', function (string $key, ?string $pdf, ?string $photo): void {
     // The fixtures weigh under 1 KB: only a limit of zero is lighter than them.
     config(["expenses.{$key}" => 0]);

@@ -285,6 +285,24 @@ it('does not hold a reimbursement for an open advance, even with the block on', 
     expect(submitExpense(expenseReimbursementOf($this->ana))->kind)->toBe(RequestKind::Reimbursement);
 });
 
+it('says which line has the invoice it cannot read, to take its category from', function (): void {
+    $lines = [
+        new LineDraft($this->hotel->id, 3_000_00, CarbonImmutable::parse('2026-10-28'), pdf: __DIR__.'/../../Fixtures/policy.pdf'),
+        new LineDraft('', 350_00, CarbonImmutable::parse('2026-10-29'), xml: sys_get_temp_dir().'/gone-invoice.xml'),
+    ];
+
+    try {
+        submitExpense(expenseReimbursementOf($this->ana, $lines));
+        $refused = null;
+    } catch (RequestRefused $refusal) {
+        $refused = $refusal;
+    }
+
+    expect($refused?->reason)->toBe('receipt_unreadable')
+        ->and($refused?->lineIndex)->toBe(1)
+        ->and(ExpenseRequest::query()->count())->toBe(0);
+});
+
 it('says which line has the receipt it cannot keep, and keeps none of the files of the others', function (): void {
     $lines = [
         new LineDraft($this->hotel->id, 3_000_00, CarbonImmutable::parse('2026-10-28'), pdf: __DIR__.'/../../Fixtures/policy.pdf'),

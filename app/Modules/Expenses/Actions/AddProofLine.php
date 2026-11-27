@@ -17,6 +17,7 @@ use App\Modules\Expenses\Support\CategorySuggestion;
 use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
+use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\Expenses\Support\RequestLock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -101,7 +102,7 @@ final readonly class AddProofLine
         }
 
         try {
-            $suggested = $draft->xml === null ? null : CategorySuggestion::for(CfdiReader::read((string) file_get_contents($draft->xml))->productKeys);
+            $suggested = $draft->xml === null ? null : CategorySuggestion::for(CfdiReader::read(ReceiptFiles::bytesOf($draft->xml))->productKeys);
         } catch (UnreadableCfdi $unreadable) {
             throw new RequestRefused('invoice_unreadable', previous: $unreadable);
         }
