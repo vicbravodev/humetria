@@ -4,6 +4,7 @@ import CommentList from '@/components/engagement/results/comment-list';
 import CommentTabs from '@/components/engagement/results/comment-tabs';
 import RetrySummaryButton from '@/components/engagement/results/retry-summary-button';
 import SummaryThemes from '@/components/engagement/results/summary-themes';
+import SurveyProgressButton from '@/components/engagement/survey-progress-button';
 import EmptyState from '@/components/humetria/empty-state';
 import Notice from '@/components/humetria/notice';
 import ResultsSubheader from '@/components/engagement/results/results-subheader';
@@ -77,6 +78,7 @@ export default function Comments({
                     <EmptyState
                         icon={Hourglass}
                         title="Los comentarios estarán disponibles al cerrar la encuesta"
+                        action={<SurveyProgressButton surveyId={survey.id} />}
                     >
                         Mientras sigue abierta, cada comentario nuevo diría qué
                         escribió quien acaba de contestar.

@@ -4,6 +4,7 @@ import CommitmentsBoard from '@/components/engagement/commitments/commitments-bo
 import PublishFeedbackButton from '@/components/engagement/commitments/publish-feedback-button';
 import LoopActionCard from '@/components/engagement/results/loop-action-card';
 import ResultsNav from '@/components/engagement/results/results-nav';
+import SurveyProgressButton from '@/components/engagement/survey-progress-button';
 import EmptyState from '@/components/humetria/empty-state';
 import PageHeader from '@/components/humetria/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -74,6 +75,7 @@ export default function Commitments(props: EngagementCommitments) {
                     <EmptyState
                         icon={Hourglass}
                         title="Los compromisos se registran al cerrar la encuesta"
+                        action={<SurveyProgressButton surveyId={survey.id} />}
                     >
                         Antes de que cierre no hay resultados que atender, y
                         cada grupo se muestra solo cuando ya es lo bastante

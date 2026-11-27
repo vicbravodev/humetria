@@ -51,7 +51,10 @@ export default function Handlers({
                         Designar a alguien
                     </Button>
                 </PageHeader>
-                <HandlersTable handlers={handlers} />
+                <HandlersTable
+                    handlers={handlers}
+                    onDesignate={() => setDesignating(true)}
+                />
             </div>
             <DesignateDialog
                 open={designating}
