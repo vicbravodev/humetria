@@ -111,3 +111,28 @@ test('removes links and handles whole, so a name inside them does not leak', fun
     expect(cleaner()->clean($text, 'José Pérez'))
         ->toBe('Perfil [enlace], [enlace] y [enlace] o [enlace]; [enlace] y [enlace]');
 });
+
+test('removes any domain or page that can carry the name', function () {
+    expect(cleaner()->clean('Sitio joseperez.dev, about.me/joseperez y jose-perez.me', 'José Pérez'))
+        ->toBe('Sitio [enlace], [enlace] y [enlace]');
+});
+
+test('abbreviations and technologies with a dot are not links', function () {
+    $text = 'Grupo Industrial S.A. de C.V., Lic. en Admón. por la U.N.A.M., p.ej. ASP.NET, Node.js y Vue.js; a.io';
+
+    expect(cleaner()->clean($text, 'José Pérez'))->toBe($text);
+});
+
+test('two or more spaces separate columns for the personal attributes', function () {
+    expect(cleaner()->clean('Nombre: José Pérez  Estado civil: casado   Puesto: analista', 'José Pérez'))
+        ->toBe('Nombre: [nombre]  [dato personal]   Puesto: analista');
+});
+
+test('a long line or a long run of dotted words is still cleaned, not emptied', function () {
+    $dotted = str_repeat('aa.', 50_000);
+    $long = str_repeat('palabra ', 20_000);
+
+    expect(cleaner()->clean("{$dotted} José", 'José Pérez'))->toBe("{$dotted} [nombre]")
+        ->and(cleaner()->clean("Sexo: {$long}\nJosé", 'José Pérez'))->toBe("[dato personal]\n[nombre]")
+        ->and(cleaner()->clean('3 mayo'.str_repeat(' ', 200_000).'José', 'José Pérez'))->toBe('3 mayo'.str_repeat(' ', 200_000).'[nombre]');
+});
