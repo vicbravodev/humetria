@@ -1,9 +1,9 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Home, HeartPulse, TriangleAlert } from 'lucide-react';
+import { Head } from '@inertiajs/react';
+import { Home, HeartPulse, TriangleAlert } from 'lucide-react';
 import IconTile from '@/components/humetria/icon-tile';
 import PortalNoticeDialog from '@/components/telework/portal/portal-notice-dialog';
 import PortalNoticesList from '@/components/telework/portal/portal-notices-list';
-import PortalShell from '@/components/telework/portal/portal-shell';
+import WorkerFrame from '@/components/worker-access/worker-frame';
 import { NOTICE_KINDS } from '@/lib/telework/notices';
 import { show } from '@/routes/portal/telework';
 import type { NoticeKindValue, Paginated, PortalNotice } from '@/types';
@@ -30,16 +30,9 @@ export default function PortalNotices({
     notices: Paginated<PortalNotice>;
 }) {
     return (
-        <PortalShell company={company}>
+        <WorkerFrame company={company} back={show.url(slug)}>
             <Head title="Sus avisos" />
-            <div className="flex w-full max-w-2xl flex-col gap-6">
-                <Link
-                    href={show.url(slug)}
-                    className="touch-hit flex w-fit items-center gap-1.5 text-base font-medium text-primary"
-                >
-                    <ArrowLeft aria-hidden className="size-4" />
-                    Volver a mi teletrabajo
-                </Link>
+            <div className="flex w-full flex-col gap-6">
                 <div className="flex flex-col gap-2">
                     <h1 className="text-title-portal">
                         Sus avisos por escrito
@@ -84,6 +77,6 @@ export default function PortalNotices({
                 </ul>
                 <PortalNoticesList notices={notices} />
             </div>
-        </PortalShell>
+        </WorkerFrame>
     );
 }

@@ -1,7 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { PartyPopper } from 'lucide-react';
 import PortalHome from '@/components/telework/portal/portal-home';
-import PortalShell from '@/components/telework/portal/portal-shell';
 import { Button } from '@/components/ui/button';
 import StateMessage from '@/components/worker-access/state-message';
 import WorkerFrame from '@/components/worker-access/worker-frame';
@@ -10,7 +9,7 @@ import { show } from '@/routes/portal/notices';
 import { home } from '@/routes/worker';
 import type { PortalPending } from '@/types';
 
-/** The person's telework section, in their session. */
+/** The person's telework section, in their session: the same frame with something pending or with nothing. */
 export default function PortalSection({
     slug,
     company,
@@ -22,27 +21,29 @@ export default function PortalSection({
     canNotify: boolean;
     pending: PortalPending;
 }) {
-    if (nothingPending(pending)) {
-        return (
-            <WorkerFrame
-                company={company}
-                centered
-                back={home.url(slug)}
-                actions={
-                    canNotify ? (
-                        <Button
-                            asChild
-                            variant="outline"
-                            className="h-14 w-full text-lg font-semibold"
-                        >
-                            <Link href={show.url(slug)}>
-                                Sus avisos por escrito
-                            </Link>
-                        </Button>
-                    ) : undefined
-                }
-            >
-                <Head title="Su teletrabajo" />
+    const empty = nothingPending(pending);
+
+    return (
+        <WorkerFrame
+            company={company}
+            centered={empty}
+            back={home.url(slug)}
+            actions={
+                empty && canNotify ? (
+                    <Button
+                        asChild
+                        variant="outline"
+                        className="h-14 w-full text-lg font-semibold"
+                    >
+                        <Link href={show.url(slug)}>
+                            Sus avisos por escrito
+                        </Link>
+                    </Button>
+                ) : undefined
+            }
+        >
+            <Head title="Su teletrabajo" />
+            {empty ? (
                 <StateMessage
                     icon={PartyPopper}
                     tone="ok"
@@ -52,14 +53,13 @@ export default function PortalSection({
                     por correo. Si necesita algo antes, pida a Recursos Humanos
                     de su empresa.
                 </StateMessage>
-            </WorkerFrame>
-        );
-    }
-
-    return (
-        <PortalShell company={company}>
-            <Head title="Su teletrabajo" />
-            <PortalHome slug={slug} canNotify={canNotify} pending={pending} />
-        </PortalShell>
+            ) : (
+                <PortalHome
+                    slug={slug}
+                    canNotify={canNotify}
+                    pending={pending}
+                />
+            )}
+        </WorkerFrame>
     );
 }

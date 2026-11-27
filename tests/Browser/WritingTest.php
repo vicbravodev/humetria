@@ -132,7 +132,7 @@ it('lets the person read a written document from their portal before confirming 
 
     visitPage('telework/portal-document', "/me/{$plant->tenant->slug}/telework/documents/{$document->id}/file", $dark, $mobile, enteringTo($employee->id, 'Horario y desconexión'))
         ->assertSee('Autopartes Demo')
-        ->assertSee('Volver a su teletrabajo')
+        ->assertSee('Atrás')
         ->assertSee('La jornada en teletrabajo es de 9:00 a 18:00.');
 })->with(['light' => false, 'dark' => true])->with(['desktop' => false, 'phone' => true]);
 

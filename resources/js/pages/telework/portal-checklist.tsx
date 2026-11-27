@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import ChecklistForm from '@/components/telework/checklist-form';
-import PortalShell from '@/components/telework/portal/portal-shell';
+import WorkerFrame from '@/components/worker-access/worker-frame';
+import { show } from '@/routes/portal/telework';
 import type { PortalApplication, PortalQuestion } from '@/types';
 
 export default function PortalChecklist({
@@ -21,7 +22,7 @@ export default function PortalChecklist({
     questions: PortalQuestion[];
 }) {
     return (
-        <PortalShell company={company}>
+        <WorkerFrame company={company} back={show.url(slug)}>
             <Head title="Su lista de verificación" />
             <ChecklistForm
                 slug={slug}
@@ -31,6 +32,6 @@ export default function PortalChecklist({
                 consent={consent.text}
                 questions={questions}
             />
-        </PortalShell>
+        </WorkerFrame>
     );
 }

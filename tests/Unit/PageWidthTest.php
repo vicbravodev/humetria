@@ -58,8 +58,6 @@ const PAGES_WITH_THEIR_OWN_WIDTH = [
     'seating/portal-answers.tsx' => 'portal',
     'seating/portal-report.tsx' => 'portal',
     'seating/portal-acknowledgment.tsx' => 'portal',
-    'telework/portal-document.tsx' => 'portal',
-    'telework/portal-notices.tsx' => 'portal',
     // The public channel for complaints: no account, one column.
     'complaints-public/form.tsx' => 'public channel',
     'complaints-public/follow-up.tsx' => 'public channel',
