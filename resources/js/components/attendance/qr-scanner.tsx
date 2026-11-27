@@ -1,9 +1,10 @@
 import { X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import QrDenied from '@/components/attendance/qr-denied';
 import QrStatusLine from '@/components/attendance/qr-status-line';
 import QrViewfinder from '@/components/attendance/qr-viewfinder';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useQrScanner } from '@/hooks/use-qr-scanner';
 import { scanView } from '@/lib/pwa/qr-scan-view';
 import { cn } from '@/lib/utils';
@@ -40,62 +41,75 @@ export default function QrScanner({
     });
     const view = scanView(status, read);
 
-    useEffect(() => {
-        void start();
-    }, [start]);
+    // The dialog mounts its content a moment after the reader: the camera opens once its video is there.
+    const showVideo = useCallback(
+        (video: HTMLVideoElement | null) => {
+            videoRef.current = video;
+
+            if (video !== null) {
+                void start();
+            }
+        },
+        [videoRef, start],
+    );
 
     useEffect(() => () => clearTimeout(pending.current), []);
 
+    const close = () => {
+        clearTimeout(pending.current);
+        stop();
+        onClose();
+    };
+
     return (
-        <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Leer el código de la pantalla"
-            className="fixed inset-0 z-50 flex flex-col bg-background"
-        >
-            <video
-                ref={videoRef}
-                playsInline
-                muted
-                aria-label="Vista de la cámara"
-                className={cn(
-                    'absolute inset-0 size-full object-cover',
-                    !view.seeing && 'hidden',
+        <Dialog open onOpenChange={(open) => !open && close()}>
+            <DialogContent
+                aria-describedby={undefined}
+                className="inset-0 flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-background p-0 shadow-none data-[state=open]:animate-none sm:max-w-none [&>button:last-child]:hidden"
+            >
+                <DialogTitle className="sr-only">
+                    Leer el código de la pantalla
+                </DialogTitle>
+                <video
+                    ref={showVideo}
+                    playsInline
+                    muted
+                    aria-label="Vista de la cámara"
+                    className={cn(
+                        'absolute inset-0 size-full object-cover',
+                        !view.seeing && 'hidden',
+                    )}
+                />
+                {status === 'denied' && (
+                    <QrDenied onRetry={() => void start()} onClose={onClose} />
                 )}
-            />
-            {status === 'denied' && (
-                <QrDenied onRetry={() => void start()} onClose={onClose} />
-            )}
-            {status !== 'denied' && (
-                <>
-                    <div className="relative flex flex-1 items-center justify-center">
-                        {(view.seeing || read) && (
-                            <QrViewfinder state={view.state} />
-                        )}
-                    </div>
-                    <div className="relative mx-auto flex w-full max-w-md flex-col gap-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-                        <QrStatusLine
-                            text={view.text}
-                            opening={status === 'opening' && !read}
-                            problem={view.problem}
-                            shown={view.seeing || read}
-                        />
-                        <Button
-                            variant="outline"
-                            size="lg"
-                            className="w-full bg-background"
-                            onClick={() => {
-                                clearTimeout(pending.current);
-                                stop();
-                                onClose();
-                            }}
-                        >
-                            <X aria-hidden />
-                            Cerrar cámara
-                        </Button>
-                    </div>
-                </>
-            )}
-        </div>
+                {status !== 'denied' && (
+                    <>
+                        <div className="relative flex flex-1 items-center justify-center">
+                            {(view.seeing || read) && (
+                                <QrViewfinder state={view.state} />
+                            )}
+                        </div>
+                        <div className="relative mx-auto flex w-full max-w-md flex-col gap-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                            <QrStatusLine
+                                text={view.text}
+                                opening={status === 'opening' && !read}
+                                problem={view.problem}
+                                shown={view.seeing || read}
+                            />
+                            <Button
+                                variant="outline"
+                                size="lg"
+                                className="w-full bg-background"
+                                onClick={close}
+                            >
+                                <X aria-hidden />
+                                Cerrar cámara
+                            </Button>
+                        </div>
+                    </>
+                )}
+            </DialogContent>
+        </Dialog>
     );
 }
