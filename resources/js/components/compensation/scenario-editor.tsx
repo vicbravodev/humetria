@@ -63,10 +63,9 @@ export default function ScenarioEditor({
                     <div ref={live.anchorRef} className="grid gap-7">
                         <ScenarioNameField
                             caption={
-                                scenario === null
-                                    ? 'Nuevo escenario'
-                                    : 'Escenario'
+                                scenario === null ? 'Compensación' : 'Escenario'
                             }
+                            title={scenario?.name ?? 'Nuevo escenario'}
                             defaultValue={scenario?.name ?? defaults.name}
                             error={shown['name']}
                         />

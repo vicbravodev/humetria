@@ -664,6 +664,21 @@ it('shows the editor of a new scenario with its assumptions', function (bool $da
         ->assertSee('Meta de inflación del Banco de México');
 })->with($looks);
 
+// Every panel page carries its h1 through PageHeader (design-system.md, «Piezas»); the name is a field under it.
+it('titles the editor of a scenario with its h1 and asks for its name in a field under it', function (): void {
+    $url = signInToPanel();
+    $scenario = Scenario::factory()->create(['tenant_id' => Tenant::query()->where('slug', 'acme')->sole()->id, 'name' => 'Revisión 2027']);
+
+    visit("{$url}/compensation/scenarios/create")
+        ->assertScript('() => document.querySelector("main h1")?.textContent', 'Nuevo escenario')
+        ->assertScript('() => document.getElementById("scenario-name").labels[0].textContent', 'Nombre del escenario');
+
+    visit("{$url}/compensation/scenarios/{$scenario->id}")
+        ->assertScript('() => document.querySelector("main h1")?.textContent', 'Revisión 2027')
+        ->assertValue('name', 'Revisión 2027')
+        ->assertNoJavaScriptErrors();
+});
+
 it('reads the start date of a scenario in one line beside the retroactive and the years, at 1440 px', function (): void {
     $url = signInToPanel();
 
