@@ -84,3 +84,20 @@ it('answers 404 to changing a policy of another company by its URL', function ()
 
     expect(ExpensePolicy::query()->withoutGlobalScopes()->findOrFail($policyOfB->id)->name)->toBe('De B');
 });
+
+it('does not read or change the requests, lines and approvals of another company with a query', function (): void {
+    $a = Tenant::factory()->create();
+    $approvalOfB = App\Modules\Expenses\Models\ExpenseApproval::factory()->create();
+    $lineOfB = App\Modules\Expenses\Models\ExpenseLine::factory()->create(['tenant_id' => $approvalOfB->tenant_id, 'request_id' => $approvalOfB->request_id]);
+
+    workIn($a);
+    expect(App\Modules\Expenses\Models\ExpenseRequest::query()->find($approvalOfB->request_id))->toBeNull()
+        ->and(App\Modules\Expenses\Models\ExpenseRequest::query()->whereKey($approvalOfB->request_id)->update(['reason' => 'Tomada por A']))->toBe(0)
+        ->and(App\Modules\Expenses\Models\ExpenseLine::query()->find($lineOfB->id))->toBeNull()
+        ->and(App\Modules\Expenses\Models\ExpenseApproval::query()->count())->toBe(0);
+
+    workIn(Tenant::query()->findOrFail($approvalOfB->tenant_id));
+    expect(App\Modules\Expenses\Models\ExpenseRequest::query()->count())->toBe(1)
+        ->and(App\Modules\Expenses\Models\ExpenseLine::query()->count())->toBe(1)
+        ->and(App\Modules\Expenses\Models\ExpenseApproval::query()->count())->toBe(1);
+});

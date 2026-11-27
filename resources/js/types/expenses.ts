@@ -53,3 +53,44 @@ export type ExpensePolicyRow = {
 
 /** A category in use, to cap it in a policy. */
 export type ExpensePolicyCategory = { id: string; name: string };
+
+/** Where a request of Gastos stands. */
+export type ExpenseRequestStatus =
+    | 'awaiting_manager'
+    | 'awaiting_accounting'
+    | 'released'
+    | 'in_review'
+    | 'approved'
+    | 'settled'
+    | 'rejected'
+    | 'cancelled';
+
+/** A request of the person in their portal; its amount in pesos as the form writes it («4200.50»). */
+export type PortalExpenseRequest = {
+    id: string;
+    kind: 'advance' | 'reimbursement';
+    kindLabel: string;
+    startsOn: string;
+    endsOn: string;
+    amount: string;
+    status: ExpenseRequestStatus;
+    statusLabel: string;
+};
+
+/** One request of the person, opened: its reason, its project and who has it (none once it left the managers). */
+export type PortalExpenseDetail = PortalExpenseRequest & {
+    reason: string;
+    project: string | null;
+    approver: string | null;
+};
+
+/** A line of a request: its category and amount, and whether it is above the cap of the person's policy. */
+export type PortalExpenseLine = {
+    id: string;
+    category: string;
+    amount: string;
+    exceedsPolicy: boolean;
+};
+
+/** A category or a project in use, to pick one. */
+export type ExpenseOption = { id: string; name: string };

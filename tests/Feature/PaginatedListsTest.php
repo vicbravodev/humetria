@@ -225,6 +225,13 @@ it('sends each list of records as a paginator', function (string $component, Clo
 
         return route('portal.vacations.team.show', asPerson($employee->id));
     }, ['requests']],
+    'my expenses in the portal' => ['expenses/portal', function () {
+        [$tenant] = listsCompany();
+        $employee = Database\Factories\Organization\EmployeeFactory::new()->create(['tenant_id' => $tenant->id]);
+        Database\Factories\Expenses\ExpenseCenterFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $employee->work_center_id]);
+
+        return route('portal.expenses.show', asPerson($employee->id));
+    }, ['requests']],
     'Clima' => ['engagement/index', fn () => route('tenant.climate.index', listsCompany()[0]), ['surveys']],
     'a draft of Clima' => ['engagement/show', function () {
         [$tenant] = listsCompany();

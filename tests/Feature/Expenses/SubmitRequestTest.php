@@ -1,0 +1,228 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Expenses\Actions\SubmitRequest;
+use App\Modules\Expenses\Data\LineDraft;
+use App\Modules\Expenses\Data\RequestDraft;
+use App\Modules\Expenses\Enums\LinePhase;
+use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\RequestKind;
+use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Jobs\ExpenseToApprove;
+use App\Modules\Expenses\Models\ExpenseCategory;
+use App\Modules\Expenses\Models\ExpenseCenter;
+use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpensePolicy;
+use App\Modules\Expenses\Models\ExpensePolicyCap;
+use App\Modules\Expenses\Models\ExpenseProject;
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Models\ExpenseSetting;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Queue;
+
+mutates(SubmitRequest::class);
+
+beforeEach(function (): void {
+    workIn($this->tenant = Tenant::factory()->create());
+    // Monday 2 November 2026, noon in Mexico City.
+    $this->travelTo('2026-11-02 18:00:00');
+    Queue::fake();
+    $this->office = WorkCenter::factory()->for($this->tenant)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
+    $this->boss = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
+    $this->ana = Employee::factory()->reportingTo($this->boss)->create(['work_center_id' => $this->office->id]);
+    $this->hotel = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Hospedaje']);
+    $this->meals = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Alimentos']);
+});
+
+/**
+ * An advance of Ana for a trip from Monday 9 to Wednesday 11 November: $3,000 of hotel and $1,200 of meals, unless told otherwise.
+ *
+ * @param  list<LineDraft>|null  $lines
+ */
+function expenseAdvanceOf(Employee $person, ?array $lines = null, ?string $projectId = null, RequestKind $kind = RequestKind::Advance): RequestDraft
+{
+    return new RequestDraft(
+        $person->id,
+        $kind,
+        'Visita a la planta de Monterrey',
+        $projectId,
+        CarbonImmutable::parse('2026-11-09'),
+        CarbonImmutable::parse('2026-11-11'),
+        $lines ?? [new LineDraft(test()->hotel->id, 3_000_00), new LineDraft(test()->meals->id, 1_200_00)],
+    );
+}
+
+function submitExpense(RequestDraft $draft): ExpenseRequest
+{
+    return resolve(SubmitRequest::class)->handle($draft);
+}
+
+function expenseRefusalOf(Closure $submit): ?string
+{
+    try {
+        $submit();
+    } catch (RequestRefused $refused) {
+        return $refused->reason;
+    }
+
+    return null;
+}
+
+it('asks for an advance: its manager has it, with the levels of the company frozen and an email queued for them', function (): void {
+    $request = submitExpense(expenseAdvanceOf($this->ana));
+
+    expect($request->only(['employee_id', 'reason', 'project_id', 'amount_cents', 'required_levels', 'current_level', 'approver_employee_id']))->toBe([
+        'employee_id' => $this->ana->id,
+        'reason' => 'Visita a la planta de Monterrey',
+        'project_id' => null,
+        'amount_cents' => 4_200_00,
+        'required_levels' => 1,
+        'current_level' => 1,
+        'approver_employee_id' => $this->boss->id,
+    ])
+        ->and($request->kind)->toBe(RequestKind::Advance)
+        ->and($request->status)->toBe(RequestStatus::AwaitingManager)
+        ->and($request->starts_on->toDateString())->toBe('2026-11-09')
+        ->and($request->ends_on->toDateString())->toBe('2026-11-11')
+        ->and($request->step_started_on->toDateString())->toBe('2026-11-02');
+
+    $lines = ExpenseLine::query()->where('request_id', $request->id)->orderByDesc('amount_cents')->get();
+    expect($lines)->toHaveCount(2)
+        ->and($lines->map(fn (ExpenseLine $line): array => [$line->category_id, $line->amount_cents, $line->phase, $line->status, $line->exceeds_policy, $line->deductible, $line->spent_on])->all())->toBe([
+            [$this->hotel->id, 3_000_00, LinePhase::Estimate, LineStatus::Pending, false, false, null],
+            [$this->meals->id, 1_200_00, LinePhase::Estimate, LineStatus::Pending, false, false, null],
+        ]);
+
+    Queue::assertPushed(ExpenseToApprove::class, fn (ExpenseToApprove $job): bool => $job->tenantId === $this->tenant->id && $job->requestId === $request->id && $job->managerId === $this->boss->id);
+});
+
+it('names a project of the company', function (): void {
+    $project = ExpenseProject::factory()->create(['tenant_id' => $this->tenant->id]);
+
+    expect(submitExpense(expenseAdvanceOf($this->ana, projectId: $project->id))->project_id)->toBe($project->id);
+});
+
+it('adds the level of the threshold only above it', function (int $first, int $levels): void {
+    ExpenseSetting::factory()->create(['tenant_id' => $this->tenant->id, 'approval_levels' => 2, 'threshold_cents' => 4_200_00]);
+
+    expect(submitExpense(expenseAdvanceOf($this->ana, [new LineDraft($this->hotel->id, $first), new LineDraft($this->meals->id, 1_200_00)]))->required_levels)->toBe($levels);
+})->with([
+    'the total equal to the threshold' => [3_000_00, 2],
+    'one cent above it' => [3_000_01, 3],
+]);
+
+it('goes straight to accounting when nobody of the chain can approve it, and emails no manager', function (): void {
+    $alone = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
+
+    $request = submitExpense(expenseAdvanceOf($alone));
+
+    expect($request->status)->toBe(RequestStatus::AwaitingAccounting)
+        ->and($request->approver_employee_id)->toBeNull()
+        ->and($request->required_levels)->toBe(1);
+    Queue::assertNotPushed(ExpenseToApprove::class);
+});
+
+it('skips a manager who left and asks the next one up', function (): void {
+    $director = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
+    $gone = Employee::factory()->reportingTo($director)->deactivated()->create();
+    $carlos = Employee::factory()->reportingTo($gone)->create(['work_center_id' => $this->office->id]);
+
+    expect(submitExpense(expenseAdvanceOf($carlos))->approver_employee_id)->toBe($director->id);
+});
+
+it('starts the step on the day of Mexico City, not of UTC', function (): void {
+    // 05:00 UTC of Tuesday is still Monday 23:00 in Mexico City.
+    $this->travelTo('2026-11-03 05:00:00');
+
+    expect(submitExpense(expenseAdvanceOf($this->ana))->step_started_on->toDateString())->toBe('2026-11-02');
+});
+
+it('marks a line above the cap of its category, never at it, and does not stop the request', function (int $amount, bool $exceeds): void {
+    $policy = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id]);
+    ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $policy->id, 'category_id' => $this->hotel->id, 'max_cents' => 2_500_00]);
+
+    $request = submitExpense(expenseAdvanceOf($this->ana, [new LineDraft($this->hotel->id, $amount), new LineDraft($this->meals->id, 1_200_00)]));
+
+    expect(ExpenseLine::query()->where('request_id', $request->id)->where('category_id', $this->hotel->id)->sole()->exceeds_policy)->toBe($exceeds)
+        ->and(ExpenseLine::query()->where('request_id', $request->id)->where('category_id', $this->meals->id)->sole()->exceeds_policy)->toBeFalse();
+})->with([
+    'at the cap' => [2_500_00, false],
+    'one cent above' => [2_500_01, true],
+]);
+
+it('refuses a person whose work center does not have Gastos on, and writes nothing', function (): void {
+    $plant = WorkCenter::factory()->for($this->tenant)->create();
+    $carlos = Employee::factory()->reportingTo($this->boss)->create(['work_center_id' => $plant->id]);
+
+    expect(expenseRefusalOf(fn () => submitExpense(expenseAdvanceOf($carlos))))->toBe('center_disabled')
+        ->and(ExpenseRequest::query()->count())->toBe(0)
+        ->and(ExpenseLine::query()->count())->toBe(0);
+    Queue::assertNothingPushed();
+});
+
+it('refuses a person of another company as if their center had Gastos off', function (): void {
+    $other = Employee::factory()->create();
+
+    expect(expenseRefusalOf(fn () => submitExpense(expenseAdvanceOf($other))))->toBe('center_disabled');
+});
+
+it('refuses a second advance while one is open only when the company blocks it', function (string $status, bool $blocks, ?string $refusal): void {
+    ExpenseSetting::factory()->create(['tenant_id' => $this->tenant->id, 'block_open_advances' => $blocks]);
+    ExpenseRequest::factory()->status(RequestStatus::from($status))->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+    expect(expenseRefusalOf(fn () => submitExpense(expenseAdvanceOf($this->ana))))->toBe($refusal)
+        ->and(ExpenseRequest::query()->count())->toBe($refusal === null ? 2 : 1);
+})->with([
+    'released, blocked' => ['released', true, 'open_advance'],
+    'in review, blocked' => ['in_review', true, 'open_advance'],
+    'released, not blocked' => ['released', false, null],
+    'settled, blocked' => ['settled', true, null],
+    'waiting for its manager, blocked' => ['awaiting_manager', true, null],
+]);
+
+it('lets a reimbursement in review or another person\'s advance not block an advance', function (): void {
+    ExpenseSetting::factory()->create(['tenant_id' => $this->tenant->id, 'block_open_advances' => true]);
+    ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->boss->id]);
+
+    expect(expenseRefusalOf(fn () => submitExpense(expenseAdvanceOf($this->ana))))->toBeNull();
+});
+
+it('refuses a reimbursement without its receipts', function (): void {
+    expect(expenseRefusalOf(fn () => submitExpense(expenseAdvanceOf($this->ana, kind: RequestKind::Reimbursement))))->toBe('receipt_missing')
+        ->and(ExpenseRequest::query()->count())->toBe(0);
+});
+
+it('refuses a request with no lines or with a line of zero or less', function (array $amounts, string $refusal): void {
+    $lines = array_map(fn (int $amount): LineDraft => new LineDraft($this->hotel->id, $amount), $amounts);
+
+    expect(expenseRefusalOf(fn () => submitExpense(expenseAdvanceOf($this->ana, $lines))))->toBe($refusal)
+        ->and(ExpenseRequest::query()->count())->toBe(0);
+})->with([
+    'no lines' => [[], 'no_lines'],
+    'a line of zero' => [[1_000_00, 0], 'amount_not_positive'],
+    'a negative line' => [[-1], 'amount_not_positive'],
+]);
+
+it('refuses a category or a project archived or of another company', function (Closure $draft, string $refusal): void {
+    expect(expenseRefusalOf(fn () => submitExpense($draft())))->toBe($refusal)
+        ->and(ExpenseRequest::query()->count())->toBe(0);
+})->with([
+    'an archived category' => [fn () => expenseAdvanceOf(test()->ana, [new LineDraft(ExpenseCategory::factory()->archived()->create(['tenant_id' => test()->tenant->id])->id, 100_00)]), 'category_unavailable'],
+    'a category of another company' => [fn () => expenseAdvanceOf(test()->ana, [new LineDraft(ExpenseCategory::factory()->create()->id, 100_00)]), 'category_unavailable'],
+    'an archived project' => [fn () => expenseAdvanceOf(test()->ana, projectId: ExpenseProject::factory()->create(['tenant_id' => test()->tenant->id, 'archived_at' => now()])->id), 'project_unavailable'],
+    'a project of another company' => [fn () => expenseAdvanceOf(test()->ana, projectId: ExpenseProject::factory()->create()->id), 'project_unavailable'],
+]);
+
+it('keeps a line of zero out of the database too', function (): void {
+    $request = ExpenseRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+    expect(fn () => ExpenseLine::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->hotel->id, 'amount_cents' => 0]))->toThrow(QueryException::class);
+});

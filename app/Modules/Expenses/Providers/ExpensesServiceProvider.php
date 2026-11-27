@@ -4,10 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Providers;
 
+use App\Modules\Expenses\Support\ExpensesWorkerSection;
 use Illuminate\Support\ServiceProvider;
 
 /**
  * Gastos: anticipos y reembolsos. Its panel routes live in routes/expenses.php, required from the company group in
- * routes/company.php. Contracts and listeners are bound here as they appear.
+ * routes/company.php, and the portal routes in routes/expenses-portal.php, required from routes/web.php. Contracts and
+ * listeners are bound here as they appear.
  */
-final class ExpensesServiceProvider extends ServiceProvider {}
+final class ExpensesServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->tag([ExpensesWorkerSection::class], 'worker.sections');
+    }
+}

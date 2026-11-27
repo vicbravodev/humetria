@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Expenses\Support;
+
+use App\Modules\Expenses\Models\ExpenseCategory;
+use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpenseProject;
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Organization\Contracts\Roster;
+use Carbon\CarbonImmutable;
+use Illuminate\Pagination\LengthAwarePaginator;
+
+/**
+ * What «Mis gastos» shows a person in their portal: only what is theirs. Amounts as the form writes them («4200.50»).
+ */
+final readonly class PortalPages
+{
+    public const int PER_PAGE = 10;
+
+    public function __construct(private Roster $roster) {}
+
+    /**
+     * Their requests, the newest first, and the categories and projects in use to ask for another.
+     *
+     * @return array{today: string, requests: LengthAwarePaginator<int, array{id: string, kind: string, kindLabel: string, startsOn: string, endsOn: string, amount: string, status: string, statusLabel: string}>, categories: list<array{id: string, name: string}>, projects: list<array{id: string, name: string}>}
+     */
+    public function index(string $employeeId): array
+    {
+        $requests = ExpenseRequest::query()->where('employee_id', $employeeId)->orderByDesc('created_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
+
+        return [
+            'today' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
+            'requests' => $requests->through(fn (ExpenseRequest $request): array => [
+                'id' => $request->id,
+                'kind' => $request->kind->value,
+                'kindLabel' => $request->kind->label(),
+                'startsOn' => $request->starts_on->toDateString(),
+                'endsOn' => $request->ends_on->toDateString(),
+                'amount' => Pesos::fromCents($request->amount_cents),
+                'status' => $request->status->value,
+                'statusLabel' => $request->status->label(),
+            ]),
+            'categories' => array_values(ExpenseCategory::query()->whereNull('archived_at')->orderBy('name')->orderBy('id')->get(['id', 'name'])->map(fn (ExpenseCategory $category): array => ['id' => $category->id, 'name' => $category->name])->all()),
+            'projects' => array_values(ExpenseProject::query()->whereNull('archived_at')->orderBy('name')->orderBy('id')->get(['id', 'name'])->map(fn (ExpenseProject $project): array => ['id' => $project->id, 'name' => $project->name])->all()),
+        ];
+    }
+
+    /**
+     * One request of the person, with its lines and who has it; one that is not theirs does not exist.
+     *
+     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null}, lines: list<array{id: string, category: string, amount: string, exceedsPolicy: bool}>}
+     */
+    public function request(string $employeeId, string $requestId): array
+    {
+        $request = ExpenseRequest::query()->where('employee_id', $employeeId)->findOrFail($requestId);
+        $lines = ExpenseLine::query()->where('request_id', $request->id)->orderBy('created_at')->orderBy('id')->get();
+        $categories = ExpenseCategory::query()->whereKey($lines->pluck('category_id')->unique()->values())->get(['id', 'name'])->mapWithKeys(fn (ExpenseCategory $category): array => [$category->id => $category->name]);
+        $project = $request->project_id === null ? null : ExpenseProject::query()->whereKey($request->project_id)->value('name');
+
+        return [
+            'request' => [
+                'id' => $request->id,
+                'kind' => $request->kind->value,
+                'kindLabel' => $request->kind->label(),
+                'status' => $request->status->value,
+                'statusLabel' => $request->status->label(),
+                'reason' => $request->reason,
+                'project' => is_string($project) ? $project : null,
+                'startsOn' => $request->starts_on->toDateString(),
+                'endsOn' => $request->ends_on->toDateString(),
+                'amount' => Pesos::fromCents($request->amount_cents),
+                'approver' => $request->approver_employee_id === null ? null : $this->roster->find($request->approver_employee_id)?->name,
+            ],
+            'lines' => array_values($lines->map(fn (ExpenseLine $line): array => [
+                'id' => $line->id,
+                'category' => $categories->get($line->category_id, ''),
+                'amount' => Pesos::fromCents($line->amount_cents),
+                'exceedsPolicy' => $line->exceeds_policy,
+            ])->all()),
+        ];
+    }
+}

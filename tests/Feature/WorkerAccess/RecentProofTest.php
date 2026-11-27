@@ -95,6 +95,7 @@ it('asks for a recent proof on exactly the delicate pages and forms of the perso
     expect($delicate)->toBe([
         'portal.documents.acknowledge',
         'portal.equipment.respond',
+        'portal.expenses.requests.store',
         'portal.policy.acknowledge',
         'portal.seating.acknowledgment',
         'portal.seating.acknowledgments.store',

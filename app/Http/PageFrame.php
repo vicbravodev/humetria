@@ -48,7 +48,7 @@ final class PageFrame
     ];
 
     /** The families that share a prefix. */
-    public const array STANDALONE_PREFIXES = ['telework/portal', 'leave/portal', 'seating/portal', 'complaints-public/', 'disclosure-public/'];
+    public const array STANDALONE_PREFIXES = ['telework/portal', 'leave/portal', 'expenses/portal', 'seating/portal', 'complaints-public/', 'disclosure-public/'];
 
     public static function isStandalone(string $component): bool
     {

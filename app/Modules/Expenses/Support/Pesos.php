@@ -22,4 +22,10 @@ final class Pesos
     {
         return intdiv($cents, 100).'.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
+
+    /** Whole cents as a person reads them: «$4,200.50». */
+    public static function text(int $cents): string
+    {
+        return '$'.number_format(intdiv($cents, 100)).'.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
 }

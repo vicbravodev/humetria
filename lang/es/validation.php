@@ -584,5 +584,9 @@ return [
         'no_invoice_cap' => 'tope sin factura',
         'caps' => 'topes',
         'caps.*' => 'tope',
+        'project_id' => 'proyecto',
+        'lines' => 'conceptos',
+        'lines.*.category_id' => 'categoría',
+        'lines.*.amount' => 'monto',
     ],
 ];

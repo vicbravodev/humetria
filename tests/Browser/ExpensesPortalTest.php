@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Models\ExpenseCategory;
+use App\Modules\Expenses\Models\ExpenseCenter;
+use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use Illuminate\Support\Facades\Queue;
+
+// Light and dark, on a desktop and on a phone.
+$looks = [
+    'light' => [false, false],
+    'dark' => [true, false],
+    'light, phone' => [false, true],
+    'dark, phone' => [true, true],
+];
+
+/**
+ * Ana, who reports to Beto in an office with Gastos on, on a Monday at noon in Mexico City, with two categories in use.
+ *
+ * @return array{ana: Employee, boss: Employee, hotel: ExpenseCategory, url: string, enter: Closure}
+ */
+function expensesPortal(string $landsOn = 'Mis gastos'): array
+{
+    test()->travelTo('2026-11-02 18:00:00');
+    Queue::fake();
+    $tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Autopartes Demo']);
+    $office = WorkCenter::factory()->for($tenant)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $office->id]);
+    $boss = Employee::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Beto Ruiz', 'work_center_id' => $office->id]);
+    $ana = Employee::factory()->reportingTo($boss)->create(['name' => 'Ana Solís', 'work_center_id' => $office->id]);
+    $hotel = ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Hospedaje']);
+    ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Alimentos']);
+    workIn($tenant);
+
+    // Asking for an advance takes a recent proof: she enters with a link and proves it is her with a code.
+    return ['ana' => $ana, 'boss' => $boss, 'hotel' => $hotel, 'url' => '/me/acme/expenses', 'enter' => enteringProvedTo($ana->id, $landsOn)];
+}
+
+it('shows a person what they asked for', function (bool $dark, bool $mobile): void {
+    $portal = expensesPortal();
+    ExpenseRequest::factory()->create(['tenant_id' => $portal['ana']->tenant_id, 'employee_id' => $portal['ana']->id, 'approver_employee_id' => $portal['boss']->id, 'amount_cents' => 4_200_50]);
+
+    visitPage('expenses/portal', $portal['url'], $dark, $mobile, $portal['enter'])
+        ->assertSee('Mis gastos')
+        ->assertNotPresent('[data-sidebar="sidebar"]')
+        ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Anticipo de $4,200.50')
+        ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Con su jefe')
+        ->assertSeeIn('section[aria-labelledby="expense-requests"]', '9 al 11 de noviembre de 2026')
+        ->assertSee('Nueva solicitud')
+        ->assertDontSee('Enviar solicitud')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('tells a person with no requests yet how to ask', function (): void {
+    visitPage('expenses/portal', ($portal = expensesPortal())['url'], reach: $portal['enter'])
+        ->assertSee('Aún no ha pedido nada.');
+});
+
+it('shows a request with its lines and who has it', function (bool $dark, bool $mobile): void {
+    $portal = expensesPortal('Conceptos');
+    $request = ExpenseRequest::factory()->create(['tenant_id' => $portal['ana']->tenant_id, 'employee_id' => $portal['ana']->id, 'approver_employee_id' => $portal['boss']->id]);
+    ExpenseLine::factory()->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 4_200_00, 'exceeds_policy' => true]);
+
+    visitPage('expenses/portal-request', "{$portal['url']}/requests/{$request->id}", $dark, $mobile, $portal['enter'])
+        ->assertSee('Anticipo de $4,200.00')
+        ->assertSee('La tiene Beto Ruiz.')
+        ->assertSee('Visita a la planta de Monterrey')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Hospedaje')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Excede la política')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('lets a person ask for an advance from the phone and see it with their manager', function (bool $dark): void {
+    $portal = expensesPortal();
+
+    visitPage('expenses/portal', $portal['url'], $dark, true, $portal['enter'])
+        ->press('Nueva solicitud')
+        ->assertButtonEnabled('Enviar solicitud')
+        ->type('#expense-reason', 'Visita a la planta de Monterrey')
+        ->click('#expense-starts-on')
+        ->click('[data-state="open"] [data-day="2026-11-09"] button')
+        ->assertScript(calendarClosed(), true)
+        ->click('#expense-ends-on')
+        ->click('[data-state="open"] [data-day="2026-11-11"] button')
+        ->assertScript(calendarClosed(), true)
+        ->click('#expense-line-0-category')
+        ->click('[role="option"]:has-text("Hospedaje")')
+        ->type('[id="expense-line-0-lines[0][amount]"]', '3000')
+        ->press('Agregar concepto')
+        ->click('#expense-line-1-category')
+        ->click('[role="option"]:has-text("Alimentos")')
+        ->type('[id="expense-line-1-lines[1][amount]"]', '1200.50')
+        ->press('Enviar solicitud')
+        ->assertSee('Enviamos su solicitud. Le avisaremos cuando la respondan.')
+        ->assertMissing('[role="dialog"]')
+        ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Anticipo de $4,200.50')
+        ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Con su jefe')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    $request = ExpenseRequest::query()->sole();
+    expect($request->only(['employee_id', 'amount_cents', 'approver_employee_id']))->toBe(['employee_id' => $portal['ana']->id, 'amount_cents' => 4_200_50, 'approver_employee_id' => $portal['boss']->id])
+        ->and($request->status)->toBe(RequestStatus::AwaitingManager);
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('says in usted what is missing, without closing the form', function (): void {
+    $portal = expensesPortal();
+
+    visitPage('expenses/portal', $portal['url'], reach: $portal['enter'])
+        ->press('Nueva solicitud')
+        ->press('Enviar solicitud')
+        ->assertSee('Escriba un monto mayor a cero, en pesos, como 1500.50.')
+        ->assertSee('Elija la categoría de este concepto.')
+        ->assertPresent('[role="dialog"]');
+
+    expect(ExpenseRequest::query()->count())->toBe(0);
+});

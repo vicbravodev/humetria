@@ -40,6 +40,8 @@ it('says which pages carry their own frame', function (string $component, bool $
     ['seating/reports', false],
     ['telework/portal-checklist', true],
     ['leave/portal-team', true],
+    ['expenses/portal-request', true],
+    ['expenses/settings', false],
     ['complaints-public/form', true],
     ['error', true],
     ['organization/employees', false],

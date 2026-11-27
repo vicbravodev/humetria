@@ -1,0 +1,256 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Jobs\ExpenseToApprove;
+use App\Modules\Expenses\Models\ExpenseCategory;
+use App\Modules\Expenses\Models\ExpenseCenter;
+use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpensePolicy;
+use App\Modules\Expenses\Models\ExpensePolicyCap;
+use App\Modules\Expenses\Models\ExpenseProject;
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Models\ExpenseSetting;
+use App\Modules\Expenses\Support\ExpensesWorkerSection;
+use App\Modules\Expenses\Support\PortalPages;
+use App\Modules\Expenses\Support\PortalVisitor;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Contracts\CompanyModules;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Data\WorkerIdentity;
+use App\Modules\WorkerAccess\Enums\EntryVia;
+use App\Modules\WorkerAccess\Support\WorkerSessionStore;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
+
+mutates(PortalPages::class, PortalVisitor::class, ExpensesWorkerSection::class);
+
+beforeEach(function (): void {
+    workIn($this->tenant = Tenant::factory()->create(['trade_name' => 'Acme']));
+    // Monday 2 November 2026, noon in Mexico City.
+    $this->travelTo('2026-11-02 18:00:00');
+    Queue::fake();
+    $this->office = WorkCenter::factory()->for($this->tenant)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
+    $this->boss = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Beto Ruiz', 'work_center_id' => $this->office->id]);
+    $this->ana = Employee::factory()->reportingTo($this->boss)->create(['name' => 'Ana Solís', 'work_center_id' => $this->office->id]);
+    $this->hotel = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Hospedaje']);
+    $this->meals = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Alimentos']);
+    $this->slug = asPerson($this->ana->id);
+});
+
+/**
+ * @param  array<string, mixed>  $with
+ * @return array<string, mixed>
+ */
+function expenseAdvanceForm(array $with = []): array
+{
+    return [
+        'kind' => 'advance',
+        'reason' => 'Visita a la planta de Monterrey',
+        'project_id' => '',
+        'starts_on' => '2026-11-09',
+        'ends_on' => '2026-11-11',
+        'lines' => [
+            ['category_id' => test()->hotel->id, 'amount' => '3000'],
+            ['category_id' => test()->meals->id, 'amount' => '1200.50'],
+        ],
+        ...$with,
+    ];
+}
+
+/**
+ * @param  array<string, mixed>  $attributes
+ */
+function expensePortalRequest(Employee $person, array $attributes = []): ExpenseRequest
+{
+    return ExpenseRequest::factory()->create(['tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'approver_employee_id' => test()->boss->id, ...$attributes]);
+}
+
+it('lives in the person\'s pages, outside the panel, throttled like the rest of them', function (): void {
+    expect(route('portal.expenses.show', 'acme', absolute: false))->toBe('/me/acme/expenses')
+        ->and(Route::getRoutes()->getByName('portal.expenses.show')?->gatherMiddleware())->toContain('throttle:portal-views')
+        ->and(Route::getRoutes()->getByName('portal.expenses.requests.show')?->gatherMiddleware())->toContain('throttle:portal-views')
+        ->and(Route::getRoutes()->getByName('portal.expenses.requests.store')?->gatherMiddleware())->toContain('throttle:portal-actions')->toContain('worker.proof');
+});
+
+it('shows the person only their own requests, the newest first, with the categories and projects in use', function (): void {
+    $older = expensePortalRequest($this->ana, ['amount_cents' => 1_500_00, 'created_at' => '2026-10-01 18:00:00']);
+    $newer = expensePortalRequest($this->ana, ['amount_cents' => 4_200_50]);
+    expensePortalRequest($this->boss);
+    $project = ExpenseProject::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Cliente Norte']);
+    ExpenseProject::factory()->create(['tenant_id' => $this->tenant->id, 'archived_at' => now()]);
+    ExpenseCategory::factory()->archived()->create(['tenant_id' => $this->tenant->id]);
+
+    $this->get(route('portal.expenses.show', $this->slug))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('expenses/portal')
+            ->where('slug', $this->tenant->slug)
+            ->where('company', 'Acme')
+            ->where('today', '2026-11-02')
+            ->where('requests.total', 2)
+            ->where('requests.data.0', [
+                'id' => $newer->id,
+                'kind' => 'advance',
+                'kindLabel' => 'Anticipo',
+                'startsOn' => '2026-11-09',
+                'endsOn' => '2026-11-11',
+                'amount' => '4200.50',
+                'status' => 'awaiting_manager',
+                'statusLabel' => 'Con su jefe',
+            ])
+            ->where('requests.data.1.id', $older->id)
+            ->where('categories', [['id' => $this->meals->id, 'name' => 'Alimentos'], ['id' => $this->hotel->id, 'name' => 'Hospedaje']])
+            ->where('projects', [['id' => $project->id, 'name' => 'Cliente Norte']]));
+});
+
+it('lists the requests a few at a time', function (): void {
+    foreach (range(1, PortalPages::PER_PAGE + 1) as $day) {
+        expensePortalRequest($this->ana, ['created_at' => CarbonImmutable::parse('2026-10-01 18:00:00')->addDays($day)]);
+    }
+
+    $this->get(route('portal.expenses.show', $this->slug))
+        ->assertInertia(fn (Assert $page) => $page->has('requests.data', PortalPages::PER_PAGE)->where('requests.total', PortalPages::PER_PAGE + 1));
+});
+
+it('shows a request of the person with its lines and who has it', function (): void {
+    $project = ExpenseProject::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Cliente Norte']);
+    $request = expensePortalRequest($this->ana, ['project_id' => $project->id, 'reason' => 'Visita a la planta de Monterrey']);
+    $line = ExpenseLine::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->hotel->id, 'amount_cents' => 3_000_00, 'exceeds_policy' => true]);
+
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $request->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('expenses/portal-request')
+            ->where('request', [
+                'id' => $request->id,
+                'kind' => 'advance',
+                'kindLabel' => 'Anticipo',
+                'status' => 'awaiting_manager',
+                'statusLabel' => 'Con su jefe',
+                'reason' => 'Visita a la planta de Monterrey',
+                'project' => 'Cliente Norte',
+                'startsOn' => '2026-11-09',
+                'endsOn' => '2026-11-11',
+                'amount' => '4200.00',
+                'approver' => 'Beto Ruiz',
+            ])
+            ->where('lines', [['id' => $line->id, 'category' => 'Hospedaje', 'amount' => '3000.00', 'exceedsPolicy' => true]]));
+});
+
+it('says no manager has a request that went on to accounting', function (): void {
+    $request = expensePortalRequest($this->ana, ['status' => RequestStatus::AwaitingAccounting, 'approver_employee_id' => null]);
+
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $request->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.approver', null)->where('request.statusLabel', 'Con contabilidad'));
+});
+
+it('answers 404 to a request of someone else, of the company or of another one', function (Closure $request): void {
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $request()->id]))->assertNotFound();
+})->with([
+    'a peer' => [fn () => expensePortalRequest(test()->boss)],
+    'another company' => [fn () => ExpenseRequest::factory()->create()],
+]);
+
+it('answers 404 to a person whose center does not have Gastos on, and takes nothing from them', function (): void {
+    $plant = WorkCenter::factory()->for($this->tenant)->create();
+    $carlos = Employee::factory()->reportingTo($this->boss)->create(['work_center_id' => $plant->id]);
+    $mine = expensePortalRequest($carlos);
+    asPerson($carlos->id);
+
+    $this->get(route('portal.expenses.show', $this->slug))->assertNotFound();
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $mine->id]))->assertNotFound();
+    $this->post(route('portal.expenses.requests.store', $this->slug), expenseAdvanceForm())->assertNotFound();
+
+    expect(ExpenseRequest::query()->count())->toBe(1);
+});
+
+it('answers 404 to the pages of a company without Gastos', function (): void {
+    resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
+
+    $this->get(route('portal.expenses.show', $this->slug))->assertNotFound();
+});
+
+it('takes an advance only after a recent proof that it is the person', function (): void {
+    enteredAs($this->ana->id, EntryVia::Key);
+    $this->travel(5)->minutes();
+    $page = route('portal.expenses.show', $this->slug);
+
+    $this->from($page)->post(route('portal.expenses.requests.store', $this->slug), expenseAdvanceForm())->assertRedirect($page)->assertInertiaFlash('proofRequired.mode', 'code');
+    expect(ExpenseRequest::query()->count())->toBe(0);
+
+    resolve(WorkerSessionStore::class)->prove();
+    $this->from($page)->post(route('portal.expenses.requests.store', $this->slug), expenseAdvanceForm())->assertRedirect($page)->assertSessionHasNoErrors();
+    expect(ExpenseRequest::query()->count())->toBe(1);
+});
+
+it('sends an advance with its lines in pesos and tells the person it went to their manager', function (): void {
+    $project = ExpenseProject::factory()->create(['tenant_id' => $this->tenant->id]);
+
+    $this->post(route('portal.expenses.requests.store', $this->slug), expenseAdvanceForm(['project_id' => $project->id]))
+        ->assertRedirect(route('portal.expenses.show', $this->slug))
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.message', 'Enviamos su solicitud. Le avisaremos cuando la respondan.');
+
+    $request = ExpenseRequest::query()->sole();
+    expect($request->only(['employee_id', 'project_id', 'amount_cents', 'approver_employee_id']))->toBe(['employee_id' => $this->ana->id, 'project_id' => $project->id, 'amount_cents' => 4_200_50, 'approver_employee_id' => $this->boss->id])
+        ->and(ExpenseLine::query()->orderBy('amount_cents')->pluck('amount_cents')->all())->toBe([1_200_50, 3_000_00]);
+    Queue::assertPushed(ExpenseToApprove::class);
+});
+
+it('marks a line above its cap and still sends the request', function (): void {
+    $policy = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id]);
+    ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $policy->id, 'category_id' => $this->hotel->id, 'max_cents' => 2_500_00]);
+
+    $this->post(route('portal.expenses.requests.store', $this->slug), expenseAdvanceForm())->assertSessionHasNoErrors();
+
+    expect(ExpenseLine::query()->where('category_id', $this->hotel->id)->sole()->exceeds_policy)->toBeTrue();
+});
+
+it('says in usted what is wrong with what was sent, and writes nothing', function (Closure $with, string $field, string $message): void {
+    $this->post(route('portal.expenses.requests.store', $this->slug), expenseAdvanceForm($with()))->assertSessionHasErrors([$field => $message]);
+
+    expect(ExpenseRequest::query()->count())->toBe(0);
+})->with([
+    'a short reason' => [fn (): array => ['reason' => 'Viaj'], 'reason', 'El campo motivo debe tener al menos 5 caracteres.'],
+    'no lines' => [fn (): array => ['lines' => []], 'lines', 'Agregue al menos un concepto con su monto.'],
+    'a line of zero' => [fn (): array => ['lines' => [['category_id' => test()->hotel->id, 'amount' => '0']]], 'lines.0.amount', 'Escriba un monto mayor a cero, en pesos, como 1500.50.'],
+    'a line that is no amount' => [fn (): array => ['lines' => [['category_id' => test()->hotel->id, 'amount' => 'mil']]], 'lines.0.amount', 'Escriba un monto mayor a cero, en pesos, como 1500.50.'],
+    'the last day before the first' => [fn (): array => ['ends_on' => '2026-11-08'], 'ends_on', 'El campo fecha de fin debe ser una fecha posterior o igual a fecha de inicio.'],
+    'a reimbursement' => [fn (): array => ['kind' => 'reimbursement'], 'kind', 'El tipo de solicitud seleccionado no es válido.'],
+]);
+
+it('says why a request cannot be made in words of its own', function (Closure $setup, string $field, string $message): void {
+    $with = $setup();
+
+    $this->post(route('portal.expenses.requests.store', $this->slug), expenseAdvanceForm($with))->assertSessionHasErrors([$field => $message]);
+})->with([
+    'an open advance with the block on' => [function (): array {
+        ExpenseSetting::factory()->create(['tenant_id' => test()->tenant->id, 'block_open_advances' => true]);
+        expensePortalRequest(test()->ana, ['status' => RequestStatus::Released, 'approver_employee_id' => null, 'released_cents' => 4_200_00, 'released_at' => now(), 'proof_due_on' => '2026-11-20']);
+
+        return [];
+    }, 'kind', 'Tiene un anticipo sin comprobar. Compruébelo antes de pedir otro.'],
+    'an archived category' => [fn (): array => ['lines' => [['category_id' => ExpenseCategory::factory()->archived()->create(['tenant_id' => test()->tenant->id])->id, 'amount' => '100']]], 'lines', 'Uno de los conceptos ya no está disponible. Elija otro.'],
+    'a project of another company' => [fn (): array => ['project_id' => ExpenseProject::factory()->create()->id], 'project_id', 'Ese proyecto ya no está disponible. Elija otro.'],
+]);
+
+it('offers Mis gastos in the start of a person whose center has it, after the vacations', function (): void {
+    $section = resolve(ExpensesWorkerSection::class);
+    $plant = WorkCenter::factory()->for($this->tenant)->create();
+    $carlos = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $plant->id]);
+
+    $link = $section->for(new WorkerIdentity($this->tenant->id, $this->ana->id, 'Acme', 'Ana Solís'));
+    expect($link?->key)->toBe('expenses')
+        ->and($link?->label)->toBe('Mis gastos')
+        ->and($link?->href)->toBe(route('portal.expenses.show', $this->tenant->slug))
+        ->and($section->for(new WorkerIdentity($this->tenant->id, $carlos->id, 'Acme', 'Carlos')))->toBeNull();
+
+    resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
+    expect($section->for(new WorkerIdentity($this->tenant->id, $this->ana->id, 'Acme', 'Ana Solís')))->toBeNull();
+});

@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Expenses\Models;
+
+use App\Concerns\BelongsToCurrentTenant;
+use App\Modules\Expenses\Enums\LinePhase;
+use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\SatStatus;
+use Carbon\CarbonImmutable;
+use Database\Factories\Expenses\ExpenseLineFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A line of a request (diseño §5.2): estimated in an advance, actual (what was spent, with its receipt) in its proof and in a
+ * reimbursement. With a CFDI it keeps what the invoice says and what the SAT answered; without one it is not deductible.
+ * Above the cap of its category it is marked, never refused. The description and the reason of a rejection never reach
+ * the logs.
+ *
+ * @property string $id
+ * @property string $tenant_id
+ * @property string $request_id
+ * @property LinePhase $phase
+ * @property string $category_id
+ * @property int $amount_cents
+ * @property CarbonImmutable|null $spent_on
+ * @property string|null $description
+ * @property LineStatus $status
+ * @property string|null $rejection_reason
+ * @property bool $exceeds_policy
+ * @property bool $deductible
+ * @property string|null $cfdi_uuid
+ * @property string|null $issuer_rfc
+ * @property string|null $receiver_rfc
+ * @property int|null $cfdi_total_cents
+ * @property string|null $xml_path
+ * @property string|null $pdf_path
+ * @property string|null $photo_path
+ * @property SatStatus|null $sat_status
+ * @property CarbonImmutable|null $sat_checked_at
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'spent_on', 'description', 'status', 'rejection_reason', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'receiver_rfc', 'cfdi_total_cents', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at'])]
+#[UseFactory(ExpenseLineFactory::class)]
+final class ExpenseLine extends Model
+{
+    /** @use HasFactory<ExpenseLineFactory> */
+    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+
+    protected $attributes = ['status' => 'pending', 'exceeds_policy' => false, 'deductible' => false];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'phase' => LinePhase::class,
+            'status' => LineStatus::class,
+            'sat_status' => SatStatus::class,
+            'amount_cents' => 'integer',
+            'cfdi_total_cents' => 'integer',
+            'spent_on' => 'immutable_date',
+            'exceeds_policy' => 'boolean',
+            'deductible' => 'boolean',
+            'sat_checked_at' => 'immutable_datetime',
+        ];
+    }
+}

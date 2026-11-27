@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Expenses\Enums;
+
+/**
+ * Where a request stands (diseño §5.3 and §5.4): with a manager of its chain, with accounting, released (an advance whose
+ * money was given and waits for its proof), in review of its receipts, approved (a reimbursement to pay), settled,
+ * rejected or cancelled.
+ */
+enum RequestStatus: string
+{
+    case AwaitingManager = 'awaiting_manager';
+    case AwaitingAccounting = 'awaiting_accounting';
+    case Released = 'released';
+    case InReview = 'in_review';
+    case Approved = 'approved';
+    case Settled = 'settled';
+    case Rejected = 'rejected';
+    case Cancelled = 'cancelled';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::AwaitingManager => 'Con su jefe',
+            self::AwaitingAccounting => 'Con contabilidad',
+            self::Released => 'Entregado',
+            self::InReview => 'En revisión',
+            self::Approved => 'Aprobada',
+            self::Settled => 'Liquidada',
+            self::Rejected => 'Rechazada',
+            self::Cancelled => 'Cancelada',
+        };
+    }
+
+    /**
+     * An advance in these is open: its money was given and is not proven yet. With the block of the company on, the person
+     * cannot ask for another.
+     *
+     * @return list<self>
+     */
+    public static function openAdvance(): array
+    {
+        return [self::Released, self::InReview];
+    }
+}
