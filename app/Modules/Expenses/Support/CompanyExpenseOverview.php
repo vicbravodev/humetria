@@ -54,6 +54,10 @@ final readonly class CompanyExpenseOverview implements ExpenseOverview
     {
         $sums = $this->pages->lines($month, null)->where('status', LineStatus::Accepted)->toBase()
             ->select('category_id')->selectRaw('sum(amount_cents)::bigint as cents')->groupBy('category_id')->pluck('cents', 'category_id');
+        if ($sums->isEmpty()) {
+            return [];
+        }
+
         $names = ExpenseCategory::query()->whereKey($sums->keys()->all())->pluck('name', 'id');
         $rows = $sums->map(fn (mixed $cents, string $id): array => ['category' => self::text($names->get($id)), 'cents' => is_int($cents) ? $cents : 0])->values()->all();
         usort($rows, fn (array $a, array $b): int => [$b['cents'], $a['category']] <=> [$a['cents'], $b['category']]);

@@ -157,3 +157,12 @@ it('puts two categories of the same amount in the order of their names', functio
 
     expect(resolve(ExpenseOverview::class)->snapshot()->monthByCategory)->toBe([['category' => 'Alimentos', 'cents' => 500_00], ['category' => 'Transporte', 'cents' => 500_00]]);
 });
+
+it('reads where Gastos stands in four queries when nothing was proven this month: no catalog read', function (): void {
+    ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => $this->a->id]);
+
+    // The lines' totals, the advances, the requests by status and the categories proven.
+    $this->expectsDatabaseQueryCount(4);
+
+    expect(resolve(ExpenseOverview::class)->snapshot()->monthByCategory)->toBe([]);
+});
