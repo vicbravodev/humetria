@@ -30,7 +30,7 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
         minimum: 1990,
         centers: 1,
         featured: false,
-        modules: ['attendance', 'vacations', 'org_chart'],
+        modules: ['attendance', 'vacations', 'org_chart', 'recruitment'],
     },
     {
         id: 'cumplimiento',
@@ -46,6 +46,7 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
             'complaints',
             'pulse',
             'climate',
+            'recruitment',
         ],
     },
     {
@@ -66,6 +67,7 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
             'pulse',
             'climate',
             'compensation',
+            'recruitment',
             'sso',
         ],
     },

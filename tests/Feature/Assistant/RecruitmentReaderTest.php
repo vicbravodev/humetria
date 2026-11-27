@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Modules\Assistant\Support\Readers\RecruitmentReader;
 use App\Modules\Assistant\Tools\GetComplianceOverview;
 use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
+use Carbon\CarbonImmutable;
 use Database\Factories\Recruitment\ApplicationFactory;
 use Database\Factories\Recruitment\CandidateFactory;
 use Database\Factories\Recruitment\DataRequestFactory;
@@ -72,4 +74,15 @@ it('tells nothing to whoever may not see recruitment', function (): void {
     $this->scope = assistantScopeIn($this->a);
 
     expect(recruitmentLine($this))->toBeNull();
+});
+
+it('tells nothing to a company without the module, and tells it to one whose plan has it', function (): void {
+    VacancyFactory::new()->open()->createOne(['tenant_id' => $this->a->id]);
+    resolve(CompanyModules::class)->syncPlan($this->a->id, ['nom035'], CarbonImmutable::now(config()->string('app.display_timezone')));
+
+    expect(recruitmentLine($this))->toBeNull();
+
+    resolve(CompanyModules::class)->syncPlan($this->a->id, ['recruitment'], CarbonImmutable::now(config()->string('app.display_timezone')));
+
+    expect(recruitmentLine($this))->toMatchArray(['state' => 'in_progress', 'summary' => 'Tienes 1 vacante abierta, aún sin postulaciones activas.']);
 });
