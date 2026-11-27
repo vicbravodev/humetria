@@ -69,7 +69,7 @@ final readonly class DashboardPages
 
     /**
      * The advances as they stand: open (released or in review), to return (approved: what was given less what was accepted
-     * of it) and overdue (released, overdue and not resolved).
+     * of it) and overdue (overdue and not resolved: released, or in review waiting on the person).
      */
     private const string ADVANCE_TOTALS = 'count(*) filter (where status in (?, ?)) as open_total, '
         .'coalesce(sum(released_cents) filter (where status in (?, ?)), 0)::bigint as open_cents, '
@@ -77,8 +77,16 @@ final readonly class DashboardPages
         .'coalesce(sum(greatest(0, coalesce(released_cents, 0) - (select coalesce(sum(l.amount_cents), 0) from expense_lines l '
         .'where l.request_id = expense_requests.id and l.tenant_id = expense_requests.tenant_id and l.phase = ? and l.status = ?))) '
         .'filter (where status = ?), 0)::bigint as return_cents, '
-        .'count(*) filter (where status = ? and overdue_at is not null and overdue_resolution is null) as overdue_total, '
-        .'coalesce(sum(released_cents) filter (where status = ? and overdue_at is not null and overdue_resolution is null), 0)::bigint as overdue_cents';
+        .'count(*) filter (where '.self::OVERDUE.') as overdue_total, '
+        .'coalesce(sum(released_cents) filter (where '.self::OVERDUE.'), 0)::bigint as overdue_cents';
+
+    /**
+     * Overdue and unresolved, as `ExpenseRequest::isOverdue()` says it: released, or in review waiting on the person (a
+     * receipt rejected, none left to review). Its bindings: released, in review, then actual and rejected, actual and pending.
+     */
+    private const string OVERDUE = 'overdue_at is not null and overdue_resolution is null and (status = ? or (status = ? '
+        .'and exists (select 1 from expense_lines l where l.request_id = expense_requests.id and l.tenant_id = expense_requests.tenant_id and l.phase = ? and l.status = ?) '
+        .'and not exists (select 1 from expense_lines l where l.request_id = expense_requests.id and l.tenant_id = expense_requests.tenant_id and l.phase = ? and l.status = ?)))';
 
     public function __construct(private Roster $roster, private WorkCenters $workCenters, private Areas $areas) {}
 
@@ -261,8 +269,10 @@ final readonly class DashboardPages
         $released = RequestStatus::Released->value;
         $approved = RequestStatus::Approved->value;
         $open = [$released, RequestStatus::InReview->value];
+        $actual = LinePhase::Actual->value;
+        $overdue = [...$open, $actual, LineStatus::Rejected->value, $actual, LineStatus::Pending->value];
         $row = $this->requests($filters, $people)->where('kind', RequestKind::Advance)->toBase()
-            ->selectRaw(self::ADVANCE_TOTALS, [...$open, ...$open, $approved, LinePhase::Actual->value, LineStatus::Accepted->value, $approved, $released, $released])
+            ->selectRaw(self::ADVANCE_TOTALS, [...$open, ...$open, $approved, LinePhase::Actual->value, LineStatus::Accepted->value, $approved, ...$overdue, ...$overdue])
             ->first();
 
         return [

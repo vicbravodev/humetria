@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Jobs\ExpenseNeedsOwner;
 use App\Modules\Expenses\Jobs\ExpenseOverdueAlert;
 use App\Modules\Expenses\Jobs\ExpenseProofReminder;
+use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Notifications\ExpenseNeedsOwner as ExpenseNeedsOwnerMail;
 use App\Modules\Expenses\Notifications\ExpenseOverdueAlert as ExpenseOverdueAlertMail;
@@ -80,6 +82,25 @@ it('tells the person, as usted, that their advance went past its day', function 
 
         return true;
     });
+});
+
+it('tells the person and accounting of an advance in review past its day that waits on the person, until a receipt is replaced', function (): void {
+    $carla = memberOf($this->tenant, TenantRole::Accounting);
+    $request = advanceToProve(['status' => RequestStatus::InReview, 'overdue_at' => now()]);
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.']);
+
+    ExpenseProofReminder::dispatchSync($this->tenant->id, $request->id, true);
+    ExpenseOverdueAlert::dispatchSync($this->tenant->id, $request->id, $carla->id);
+
+    Notification::assertSentOnDemandTimes(ExpenseProofReminderMail::class, 1);
+    Notification::assertSentOnDemandTimes(ExpenseOverdueAlertMail::class, 1);
+
+    $line->update(['status' => LineStatus::Pending, 'rejection_reason' => null]);
+    ExpenseProofReminder::dispatchSync($this->tenant->id, $request->id, true);
+    ExpenseOverdueAlert::dispatchSync($this->tenant->id, $request->id, $carla->id);
+
+    Notification::assertSentOnDemandTimes(ExpenseProofReminderMail::class, 1);
+    Notification::assertSentOnDemandTimes(ExpenseOverdueAlertMail::class, 1);
 });
 
 it('reminds nobody of an advance proven since, no longer overdue, or of a person without email or who left', function (Closure $arrange, bool $overdue): void {

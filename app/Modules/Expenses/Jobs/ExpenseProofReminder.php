@@ -38,7 +38,10 @@ final class ExpenseProofReminder implements ShouldQueue, ShouldQueueAfterCommit
         $request = ExpenseRequest::query()->find($this->requestId);
         $person = $request === null ? null : $roster->find($request->employee_id);
 
-        if ($request?->proof_due_on === null || $request->status !== RequestStatus::Released || ($request->overdue_at !== null) !== $this->overdue || $person === null || ! $person->active || $person->email === null) {
+        // Still true when it runs: overdue and unresolved, or still to be proven and not overdue yet.
+        $true = $this->overdue ? $request?->isOverdue() : $request?->status === RequestStatus::Released && $request->overdue_at === null;
+
+        if ($request?->proof_due_on === null || $true !== true || $person === null || ! $person->active || $person->email === null) {
             return;
         }
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Jobs;
 
-use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Notifications\ExpenseOverdueAlert as ExpenseOverdueAlertMail;
 use App\Modules\Expenses\Support\ExpenseNotifier;
@@ -40,7 +39,7 @@ final class ExpenseOverdueAlert implements ShouldQueue, ShouldQueueAfterCommit
         $request = ExpenseRequest::query()->find($this->requestId);
         $requester = $request === null ? null : $roster->find($request->employee_id);
 
-        if ($request?->proof_due_on === null || $request->status !== RequestStatus::Released || $request->overdue_at === null || $requester === null) {
+        if ($request?->proof_due_on === null || ! $request->isOverdue() || $requester === null) {
             return;
         }
 

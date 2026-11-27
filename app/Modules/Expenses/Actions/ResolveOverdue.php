@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Accounting, or the owner in its place, records what was done about an advance not proven by its day (diseño §5.6): what
+ * Accounting, or the owner in its place, records what was done about an advance not proven by its day (diseño §5.6), never
+ * sent or waiting on the person with a receipt rejected and none left to review (final ruling #2): what
  * was not proven was returned (and that is recorded), deducted from the payroll or taken as income of the person. The
  * advance is settled; the platform moves no money and the audit trail keeps who decided.
  */
@@ -37,10 +38,11 @@ final readonly class ResolveOverdue
     public function handle(string $requestId, OverdueResolution $how, Decider $by): ExpenseRequest
     {
         $request = DB::transaction(function () use ($requestId, $how, $by): ExpenseRequest {
-            $request = $this->step->hold($requestId, $by, RequestStatus::Released);
+            $request = $this->step->hold($requestId, $by, RequestStatus::Released, RequestStatus::InReview);
 
-            if ($request->overdue_at === null) {
-                throw ValidationException::withMessages(['request' => 'Este anticipo todavía está en plazo para comprobarse.']);
+            if (! $request->isOverdue()) {
+                // A review accounting has something to look at again is no longer overdue: someone moved it on first.
+                throw $request->status === RequestStatus::InReview ? new AlreadyDecided : ValidationException::withMessages(['request' => 'Este anticipo todavía está en plazo para comprobarse.']);
             }
 
             $request->update([

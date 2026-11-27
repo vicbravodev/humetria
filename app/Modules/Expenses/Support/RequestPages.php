@@ -124,7 +124,7 @@ final readonly class RequestPages
             'canReview' => $approves && $request->status === RequestStatus::InReview && ! $own,
             'canConfirmReturn' => $approves && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Advance && ! $own,
             'canPay' => $approves && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Reimbursement && ! $own,
-            'canResolveOverdue' => $approves && $request->status === RequestStatus::Released && $request->overdue_at !== null && ! $own,
+            'canResolveOverdue' => $approves && $request->isOverdue() && ! $own,
             'ownRequest' => $own,
         ];
     }
@@ -170,15 +170,15 @@ final readonly class RequestPages
     }
 
     /**
-     * An advance whose term ran out without its proof, still not sent, and what was done about it not recorded yet (diseño
-     * §5.6). One whose proof came late is in review.
+     * An advance whose term ran out without its proof, still not sent or waiting on the person (a receipt rejected, none left
+     * to review), and what was done about it not recorded yet (diseño §5.6). One whose proof came late is in review.
      *
      * @param  Builder<ExpenseRequest>  $requests
      * @return Builder<ExpenseRequest>
      */
     private static function overdue(Builder $requests): Builder
     {
-        return $requests->where('status', RequestStatus::Released)->whereNotNull('overdue_at')->whereNull('overdue_resolution');
+        return ExpenseRequest::whereOverdue($requests);
     }
 
     /**

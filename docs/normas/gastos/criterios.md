@@ -183,10 +183,11 @@ compruebe esta circunstancia con los comprobantes fiscales correspondientes» [L
 dar a sus trabajadores, a más tardar el 15 de febrero, constancia y comprobante fiscal del monto total de los viáticos
 pagados en el año por los que aplicó esa fracción [LISR, art. 99, fracc. VI].
 
-**Qué hacemos.** Un anticipo que llega a su plazo sin comprobación queda **«vencido sin comprobar»**: se le avisa a contabilidad
+**Qué hacemos.** Un anticipo que llega a su plazo sin comprobación queda **«vencido sin comprobar»**; también uno cuya
+comprobación se envió pero espera a la persona (un comprobante rechazado y ninguno por revisar) cuando pasa su plazo: se le avisa a contabilidad
 y aparece en la pestaña «Vencidos» y en el tablero de RH y contabilidad. Contabilidad registra qué se hizo: **devolución**, **descuento por
-nómina** o **tratarlo como ingreso de la persona**, y queda en la bitácora. Si la comprobación llega tarde, entra a revisión
-como cualquier otra.
+nómina** o **tratarlo como ingreso de la persona**, y queda en la bitácora. Si la comprobación llega tarde (o la persona reemplaza
+el comprobante rechazado), entra a revisión como cualquier otra y deja de estar vencido.
 
 **Qué es nuestro.** La exención de la ley depende de comprobar el viático; por eso la plataforma avisa del anticipo sin
 comprobar. Qué hacer con él lo decide la empresa con su asesor: Humetría solo registra la decisión, no calcula el impuesto

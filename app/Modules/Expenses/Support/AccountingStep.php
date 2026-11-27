@@ -46,18 +46,18 @@ final readonly class AccountingStep
     }
 
     /**
-     * The request, locked until the transaction ends, still in `$status`: in review, for its receipts one by one; approved,
-     * to be paid.
+     * The request, locked until the transaction ends, still in one of `$statuses`: in review, for its receipts one by one;
+     * approved, to be paid; released or in review, overdue.
      *
      * @throws ModelNotFoundException<ExpenseRequest> when the company has no such request
      * @throws AuthorizationException when whoever decides has no account, or asked for it
      * @throws AlreadyDecided when someone moved it on first
      */
-    public function hold(string $requestId, Decider $by, RequestStatus $status): ExpenseRequest
+    public function hold(string $requestId, Decider $by, RequestStatus ...$statuses): ExpenseRequest
     {
         $this->notOwn($requestId, $by);
 
-        return $this->locked($requestId, $status);
+        return $this->locked($requestId, ...$statuses);
     }
 
     /** Keeps what was decided: a row without level nor manager, and the audit trail, never with the reason. */
@@ -86,13 +86,13 @@ final readonly class AccountingStep
         return $email !== null && in_array($employeeId, $this->roster->idsByEmail($email), true);
     }
 
-    /** @throws AlreadyDecided when it is no longer in `$status` once it is ours */
-    private function locked(string $requestId, RequestStatus $status): ExpenseRequest
+    /** @throws AlreadyDecided when it is no longer in one of `$statuses` once it is ours */
+    private function locked(string $requestId, RequestStatus ...$statuses): ExpenseRequest
     {
         RequestLock::of($requestId);
         $request = ExpenseRequest::query()->lockForUpdate()->findOrFail($requestId);
 
-        if ($request->status !== $status) {
+        if (! in_array($request->status, $statuses, true)) {
             throw new AlreadyDecided;
         }
 

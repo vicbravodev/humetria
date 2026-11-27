@@ -13,6 +13,7 @@ use App\Modules\Expenses\Jobs\ExpenseDecided;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\CompanyExpenseOverview;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -88,6 +89,27 @@ it('never lets an accountant resolve what they asked for themself', function ():
 
     expect(fn () => resolveOverdue($advance, OverdueResolution::Payroll))->toThrow(AuthorizationException::class);
     expect($advance->refresh()->status)->toBe(RequestStatus::Released);
+});
+
+// Final ruling #2: an advance in review past its day with a receipt rejected and none left to review waits on the person:
+// it is under «Vencidos» and resolved as one never proven, until the person replaces the receipt.
+it('resolves an overdue advance in review that waits on the person, and lets it go once a receipt is replaced', function (): void {
+    $advance = ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'amount_cents' => 5_000_00, 'released_cents' => 5_000_00, 'overdue_at' => now()]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'amount_cents' => 1_200_00, 'status' => LineStatus::Accepted]);
+    $rejected = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'amount_cents' => 800_00, 'status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.']);
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.index', [$this->tenant, 'tab' => 'overdue']))
+        ->assertInertia(fn (Assert $page) => $page->where('counts.overdue', 1)->where('requests.data.0.id', $advance->id)->where('requests.data.0.statusLabel', 'Vencido'));
+    $this->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))->assertInertia(fn (Assert $page) => $page->where('canResolveOverdue', true)->where('request.statusLabel', 'Vencido'));
+    expect(resolve(CompanyExpenseOverview::class)->snapshot()->overdue)->toBe(1);
+
+    $rejected->update(['status' => LineStatus::Pending, 'rejection_reason' => null]);
+    $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'tab' => 'overdue']))->assertInertia(fn (Assert $page) => $page->where('counts.overdue', 0));
+    $this->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))->assertInertia(fn (Assert $page) => $page->where('canResolveOverdue', false)->where('request.statusLabel', 'En revisión'));
+    expect(fn () => resolveOverdue($advance, OverdueResolution::Payroll))->toThrow(AlreadyDecided::class);
+
+    $rejected->update(['status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.']);
+    expect(resolveOverdue($advance, OverdueResolution::Returned)->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 3_800_00]);
 });
 
 it('scenario 4: the overdue advance waits under «Vencidos» until accounting resolves it with the payroll from the panel', function (): void {

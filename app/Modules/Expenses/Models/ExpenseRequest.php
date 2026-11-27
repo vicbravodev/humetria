@@ -6,6 +6,8 @@ namespace App\Modules\Expenses\Models;
 
 use App\Concerns\BelongsToCurrentTenant;
 use App\Concerns\MatchesManyIds;
+use App\Modules\Expenses\Enums\LinePhase;
+use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\OverdueResolution;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
@@ -13,9 +15,11 @@ use Carbon\CarbonImmutable;
 use Database\Factories\Expenses\ExpenseRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * What a person asks for (diseño §5.1): an advance or a reimbursement, with its reason, its dates and the sum of its lines.
@@ -95,11 +99,52 @@ final class ExpenseRequest extends Model
         ];
     }
 
-    /** How the person and the panel read where it stands: an advance whose proof is late and unresolved is «Vencido», as its tab counts it. */
+    /** How the person and the panel read where it stands: an advance overdue and unresolved is «Vencido», as its tab counts it. */
     public function statusLabel(): string
     {
-        return $this->status === RequestStatus::Released && $this->overdue_at !== null && $this->overdue_resolution === null
-            ? 'Vencido'
-            : $this->status->labelFor($this->kind);
+        return $this->isOverdue() ? 'Vencido' : $this->status->labelFor($this->kind);
+    }
+
+    /**
+     * An advance past its day without its proof and not resolved yet (diseño §5.6): never sent, or sent and waiting on the
+     * person, with a receipt rejected and none left for accounting to review (final ruling #2).
+     */
+    public function isOverdue(): bool
+    {
+        return $this->overdue_at !== null && $this->overdue_resolution === null && match ($this->status) {
+            RequestStatus::Released => true,
+            RequestStatus::InReview => self::query()->whereKey($this->id)->where(fn (Builder $query) => self::waitingOnThePerson($query))->exists(),
+            default => false,
+        };
+    }
+
+    /**
+     * The overdue advances not resolved yet, as `isOverdue()` says it of one.
+     *
+     * @param  Builder<self>  $requests
+     * @return Builder<self>
+     */
+    public static function whereOverdue(Builder $requests): Builder
+    {
+        return $requests->whereNotNull('overdue_at')->whereNull('overdue_resolution')
+            ->where(fn (Builder $query) => $query->where('status', RequestStatus::Released)
+                ->orWhere(fn (Builder $review) => self::waitingOnThePerson($review->where('status', RequestStatus::InReview))));
+    }
+
+    /**
+     * A review with a receipt rejected and none left for accounting: it waits on the person to replace or take it out.
+     *
+     * @param  Builder<self>  $requests
+     * @return Builder<self>
+     */
+    public static function waitingOnThePerson(Builder $requests): Builder
+    {
+        $lines = fn (LineStatus $status) => fn (QueryBuilder $line) => $line->from('expense_lines')
+            ->whereColumn('expense_lines.request_id', 'expense_requests.id')
+            ->whereColumn('expense_lines.tenant_id', 'expense_requests.tenant_id')
+            ->where('expense_lines.phase', LinePhase::Actual->value)
+            ->where('expense_lines.status', $status->value);
+
+        return $requests->whereExists($lines(LineStatus::Rejected))->whereNotExists($lines(LineStatus::Pending));
     }
 }

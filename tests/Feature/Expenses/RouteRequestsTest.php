@@ -333,6 +333,27 @@ it('does not mark overdue an advance whose proof was sent, nor one waiting for w
         ->and(reloadedExpense($request)->overdue_at)->toBeNull();
 })->with([RequestStatus::InReview, RequestStatus::Approved]);
 
+// Final ruling #2: an advance whose proof was sent but waits on the person (a receipt rejected, none left to review) past its
+// day is overdue too, as one never proven.
+it('marks overdue an advance in review past its day that waits on the person: a receipt rejected and none left to review', function (array $lines, bool $overdue): void {
+    $this->travelTo('2026-11-30 06:50:00');
+    $request = ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'released_cents' => 4_200_00, 'released_at' => '2026-11-05 18:00:00', 'proof_due_on' => '2026-11-25', 'step_started_on' => '2026-11-26']);
+
+    foreach ($lines as $status) {
+        ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'status' => $status, 'rejection_reason' => $status === LineStatus::Rejected ? 'La foto no se lee.' : null]);
+    }
+
+    expect(routeExpenses()['overdue'])->toBe($overdue ? 1 : 0)
+        ->and(routeExpenses()['overdue'])->toBe(0)
+        ->and(reloadedExpense($request)->overdue_at !== null)->toBe($overdue);
+    Queue::assertPushed(ExpenseProofReminder::class, $overdue ? 1 : 0);
+    Queue::assertPushed(ExpenseOverdueAlert::class, $overdue ? 1 : 0);
+})->with([
+    'a receipt rejected, the rest accepted' => [[LineStatus::Rejected, LineStatus::Accepted], true],
+    'a receipt rejected and one left to review' => [[LineStatus::Rejected, LineStatus::Pending], false],
+    'all left to review' => [[LineStatus::Pending], false],
+]);
+
 it('runs as a command and reports what it did', function (): void {
     $this->travelTo('2026-11-06 06:50:00');
     waitingExpense();

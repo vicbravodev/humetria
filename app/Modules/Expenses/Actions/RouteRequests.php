@@ -23,6 +23,7 @@ use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Data\MemberSummary;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -179,16 +180,17 @@ final readonly class RouteRequests
     }
 
     /**
-     * An advance still not proven the day after its proof was due is overdue: its person and accounting are told, once. One
-     * whose proof was sent, or waiting for what was left over, is not.
+     * An advance still not proven the day after its proof was due is overdue: its person and accounting are told, once. So is
+     * one whose proof was sent but waits on the person, a receipt rejected and none left to review (final ruling #2). One
+     * whose proof accounting is reviewing, or waiting for what was left over, is not.
      */
     private function markOverdue(CarbonImmutable $today): int
     {
         $overdue = 0;
-        $late = ExpenseRequest::query()->where('status', RequestStatus::Released)->whereNull('overdue_at')->where('proof_due_on', '<', $today->toDateString())->get(['id', 'tenant_id', 'employee_id']);
+        $late = self::unproven(ExpenseRequest::query()->where('proof_due_on', '<', $today->toDateString()))->get(['id', 'tenant_id', 'employee_id']);
 
         foreach ($late as $advance) {
-            if (ExpenseRequest::query()->whereKey($advance->id)->where('status', RequestStatus::Released)->whereNull('overdue_at')->update(['overdue_at' => now()]) === 1) {
+            if (self::unproven(ExpenseRequest::query()->whereKey($advance->id))->update(['overdue_at' => now()]) === 1) {
                 Log::info('expenses.advance_overdue', ['request_id' => $advance->id, 'employee_id' => $advance->employee_id]);
                 $this->notifier->overdue($advance);
                 $overdue++;
@@ -196,6 +198,18 @@ final readonly class RouteRequests
         }
 
         return $overdue;
+    }
+
+    /**
+     * Not overdue yet and not proven: released, or in review waiting on the person.
+     *
+     * @param  Builder<ExpenseRequest>  $requests
+     * @return Builder<ExpenseRequest>
+     */
+    private static function unproven(Builder $requests): Builder
+    {
+        return $requests->whereNull('overdue_at')->where(fn (Builder $query) => $query->where('status', RequestStatus::Released)
+            ->orWhere(fn (Builder $review) => ExpenseRequest::waitingOnThePerson($review->where('status', RequestStatus::InReview))));
     }
 
     /**

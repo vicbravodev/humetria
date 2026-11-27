@@ -18,7 +18,8 @@ su fuente: `docs/normas/gastos/criterios.md` (entran solos al buscador de Humi).
 ## Estados (`RequestStatus`)
 
 `awaiting_manager` (Con su jefe) → `awaiting_accounting` (Con contabilidad, solo anticipos) → `released` (Entregado; «Vencido»
-si pasó su plazo sin comprobar y nadie lo ha resuelto) → `in_review` (En revisión) → `approved` (Aprobada; en un anticipo,
+si pasó su plazo sin comprobar y nadie lo ha resuelto) → `in_review` (En revisión; «Vencido» también si pasó su plazo
+esperando a la persona: un comprobante rechazado y ninguno por revisar) → `approved` (Aprobada; en un anticipo,
 «Por devolver») → `settled` (Liquidada). Fuera del camino: `rejected` y `cancelled`.
 
 ## Quién decide
@@ -62,8 +63,8 @@ cierra sus páginas del portal; lo abierto se termina desde el panel.
 ## Rutina diaria
 
 `expenses:route-requests` (00:50, hora de México): plan B de los pasos, aviso al dueño de lo que esperó a contabilidad,
-recordatorio a la persona tres días hábiles antes de su plazo de comprobación y marca de anticipos **vencidos**, que
-quedan en la pestaña «Vencidos» hasta que contabilidad registra cómo se resolvió (devolución, descuento por nómina o
+recordatorio a la persona tres días hábiles antes de su plazo de comprobación y marca de anticipos **vencidos** (sin
+comprobar, o en revisión esperando a la persona con un comprobante rechazado), que quedan en la pestaña «Vencidos» hasta que contabilidad registra cómo se resolvió (devolución, descuento por nómina o
 ingreso de la persona). Correr dos veces no cambia nada ni manda dos correos.
 
 ## Configuración (`config/expenses.php`)
