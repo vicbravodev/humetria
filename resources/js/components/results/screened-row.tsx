@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import Initials from '@/components/humetria/initials';
+import { Badge } from '@/components/ui/badge';
 import { referralChip } from '@/lib/referral';
 import { cn } from '@/lib/utils';
 import type { ScreenedPerson } from '@/types';
@@ -37,16 +38,11 @@ export default function ScreenedRow({
                             .join(' · ')}
                     </span>
                 </span>
-                <span
-                    className={cn(
-                        'rounded-full px-2.5 py-0.5 text-caption font-medium whitespace-nowrap',
-                        chip.tone === 'pending'
-                            ? 'bg-risk-medio-bg text-risk-medio-fg'
-                            : 'bg-accent text-primary',
-                    )}
+                <Badge
+                    variant={chip.tone === 'pending' ? 'warning' : 'default'}
                 >
                     {chip.label}
-                </span>
+                </Badge>
             </Link>
         </li>
     );

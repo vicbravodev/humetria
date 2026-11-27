@@ -3,6 +3,7 @@ import { History, ShieldCheck } from 'lucide-react';
 import PageHeader from '@/components/humetria/page-header';
 import SettingRow from '@/components/humetria/setting-row';
 import GroupMinimumForm from '@/components/tenancy/group-minimum-form';
+import { Badge } from '@/components/ui/badge';
 
 /** «Privacidad de los resultados» (the owner's): the minimum of people a group needs before its result is shown. */
 export default function Privacy({
@@ -31,11 +32,11 @@ export default function Privacy({
                         icon={ShieldCheck}
                         title="Mínimo de personas por grupo"
                         status={
-                            <span className="rounded-full bg-muted px-2.5 py-0.5 text-caption text-muted-foreground">
+                            <Badge variant="secondary">
                                 {chosen === null
                                     ? 'Valor recomendado'
                                     : 'Elegido por tu empresa'}
-                            </span>
+                            </Badge>
                         }
                         description="Protege a quien responde: con menos personas, el resultado de un grupo puede dejar adivinar quién respondió. Un área, turno o centro con menos personas que este mínimo no muestra su resultado."
                     >

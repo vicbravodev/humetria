@@ -24,6 +24,7 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { Badge } from '@/components/ui/badge';
 import { useNavTenant } from '@/hooks/use-nav-tenant';
 import { useCloseMenuOnVisit } from '@/hooks/use-close-menu-on-visit';
 import { useScrollEdges } from '@/hooks/use-scroll-edges';
@@ -83,9 +84,7 @@ export function AppSidebar() {
                         />
                         {/* Humetría staff outside any company: the platform console (pantalla Consola-Empresas). */}
                         {auth.isStaff && tenant === null && (
-                            <span className="inline-flex h-[26px] items-center rounded-full bg-warning px-2.5 text-caption font-medium text-warning-foreground">
-                                Consola
-                            </span>
+                            <Badge variant="warning">Consola</Badge>
                         )}
                     </span>
                     <span className="hidden group-data-[collapsible=icon]:contents">

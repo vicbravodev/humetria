@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Badge } from '@/components/ui/badge';
 
 /** One incise of num. 7.7: its letter, its title and what it says, or a mark while HR has not filled it in. */
 export default function ReportIncise({
@@ -22,9 +23,7 @@ export default function ReportIncise({
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                     <h3 className="text-lead font-semibold">{title}</h3>
                     {pending && (
-                        <span className="rounded-md bg-risk-medio-bg px-2.5 py-[3px] text-caption font-medium text-risk-medio-fg">
-                            Pendiente de capturar
-                        </span>
+                        <Badge variant="warning">Pendiente de capturar</Badge>
                     )}
                 </div>
                 <div className="text-meta">{children}</div>

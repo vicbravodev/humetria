@@ -72,6 +72,10 @@ it('prints a page with PrintButton, not a button of its own', function (): void 
     expect(filesCopying('/onClick=\{\(\) => window\.print\(\)\}/'))->toBe([]);
 });
 
+it('says the state of something with Badge, not a pill of its own', function (): void {
+    expect(filesCopying('/rounded-(?:full|md) (?:bg-\S+ )?px-2\.5 py-(?:0\.5|\[3px\]) text-caption|h-\[26px\] items-center rounded-full/'))->toBe([]);
+});
+
 /** @return list<string> the files of a module (its pages and its components) that write a page title of their own, an h1 in text-3xl, instead of PageHeader */
 function pageTitlesOfTheirOwn(string $module): array
 {
