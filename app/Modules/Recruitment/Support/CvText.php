@@ -65,9 +65,10 @@ final class CvText
                 return null;
             }
 
-            $xml = str_replace(['</w:p>', '<w:br/>', '<w:tab/>'], ["\n", "\n", "\t"], $xml);
+            // Paragraphs, line and page breaks and tabs become whitespace, so a surname never sticks to the next word.
+            $xml = preg_replace(['/<\/w:p>/', '/<w:(?:br|cr)\b[^>]*\/>/', '/<w:tab\b[^>]*\/>/'], ["\n", "\n", "\t"], $xml);
 
-            return html_entity_decode(strip_tags($xml), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+            return $xml === null ? null : html_entity_decode(strip_tags($xml), ENT_XML1 | ENT_QUOTES, 'UTF-8');
         } finally {
             fclose($file);
         }

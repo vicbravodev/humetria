@@ -78,3 +78,10 @@ test('a DOCX that is not a zip, has no body or has a huge body returns null', fu
 test('any other type of file returns null', function () {
     expect((new CvText)->extract(cvFixture('cv.pdf'), 'text/plain'))->toBeNull();
 });
+
+test('line breaks, page breaks and tabs of a DOCX keep the words apart', function () {
+    $runs = 'José Pérez</w:t><w:br w:type="page"/><w:t>Gómez</w:t><w:cr/><w:t>Ruiz</w:t><w:br /><w:t>Díaz</w:t><w:tab w:val="1"/><w:t>'.str_repeat('a', 200);
+
+    expect((new CvText)->extract(docxWith(paragraphs($runs)), DOCX_MIME))
+        ->toBe("José Pérez\nGómez\nRuiz\nDíaz\t".str_repeat('a', 200));
+});

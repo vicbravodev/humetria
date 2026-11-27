@@ -14,7 +14,21 @@ use App\Modules\Assistant\Contracts\AiAccess;
  */
 final readonly class CandidateTextCleaner
 {
-    private const string MONTHS = 'enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre';
+    /** Full names before their abbreviations, and never followed by a letter: «may» is not the start of «mayores». */
+    private const string MONTH = '(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre'
+        .'|ene|feb|mar|abr|may|jun|jul|ago|sept|sep|set|oct|nov|dic)(?!\p{L})\.?';
+
+    /** A day of the month, with its ordinal if it has one: «3», «03», «1º», «1°», «1o.». */
+    private const string DAY = '\b\d{1,2}(?:º|°|o\.?)?';
+
+    /**
+     * A label that says something about who the person is, at the start of a line or after a separator (tab, |, ·, comma
+     * or semicolon: a two-column CV comes out of the PDF as one line split by tabs), with its value up to the next one.
+     * The value may hold commas («Puebla, Pue., 3 de mayo»), so a comma does not end it: better too much than too little.
+     */
+    private const string PERSONAL_ATTRIBUTE = '/(?:^|(?<=[\t|·,;]))\h*[-•*·]?\h*'
+        .'(?:estado\h+civil|sexo|nacionalidad|religi[oó]n|(?:lugar\h+y\h+)?(?:fecha|a[ñn]o|lugar)\h+de\h+nac(?:imiento|\.)|nacimiento)'
+        .'(?!\p{L})[^\t|·;\n]*/imu';
 
     /** Each letter of a name as written without accents, and the letters it can appear as in the text. */
     private const array VARIANTS = [
@@ -27,21 +41,26 @@ final readonly class CandidateTextCleaner
     {
         $text = mb_scrub($text, 'UTF-8');
 
-        $text = $this->replace([
-            '/^\h*[-•*·]?\h*(?:estado civil|sexo|nacionalidad|religi[oó]n|fecha de nacimiento)\b.*$/imu' => '[dato personal]',
-        ], $text);
+        $text = $this->replace([self::PERSONAL_ATTRIBUTE => '[dato personal]'], $text);
 
         if ($text === null) {
             return '';
         }
 
         $text = $this->replace([
-            '/\b\d{1,2}\s+(?:de\s+)?(?:'.self::MONTHS.')\s+(?:de(?:l)?\s+)?\d{4}\b/iu' => '[fecha]',
+            // Links and handles go whole, before the name: «linkedin.com/in/joseperez» has the name without a word boundary.
+            // Each starts only where a run of its characters starts, so a long run is scanned once.
+            '/\b(?:https?:\/\/|www\.)[^\s,;()<>\[\]]+/iu' => '[enlace]',
+            '/(?<![\w.-])[\w.-]+\.(?:com|mx|net|org|io)(?!\w)(?:\/[^\s,;()<>\[\]]*)?/iu' => '[enlace]',
+            '/(?<![\w.+-])[\w.+-]*@[\w.-]+/u' => '[enlace]',
+            // Possessive spaces (`\s*+`): a long run of blanks after a month is read once, never given back piece by piece.
+            '/'.self::DAY.'\s*+(?:(?:de|[\/.-])\s*+)?'.self::MONTH.'\s*+(?:(?:,|del?|[\/.-])\s*+)?\d{4}\b/iu' => '[fecha]',
+            '/(?<!\p{L})'.self::MONTH.'\s*+'.self::DAY.'\s*+,?\s*+\d{4}\b/iu' => '[fecha]',
             '/\b\d{1,2}[\/.-]\d{1,2}[\/.-](?:\d{4}|\d{2})\b/u' => '[fecha]',
-            '/\b\d{4}-\d{1,2}-\d{1,2}\b/u' => '[fecha]',
-            '/\bedad\b\h*:?\h*\d{1,3}(?:\h+años)?/iu' => '[edad]',
+            '/\b\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}\b/u' => '[fecha]',
+            '/\bedad\b\h*:?\h*\d{1,3}(?:\h+a[ñn]os)?/iu' => '[edad]',
             // «10 años de experiencia» is a duration, not an age; other durations («5 años en el puesto») go too.
-            '/\b\d{1,3}\h+años\b(?!\h+de\h+experiencia)/iu' => '[edad]',
+            '/\b\d{1,3}\h+a[ñn]os\b(?!\h+de\h+experiencia)/iu' => '[edad]',
             ...$this->namePatterns($candidateName),
         ], $this->ai->redact($text));
 

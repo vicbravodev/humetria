@@ -74,3 +74,40 @@ test('the cleaned text has no email, phone, CURP or RFC', function () {
 test('a text with a broken byte is still cleaned, never passed through', function () {
     expect(cleaner()->clean("José Pérez \xC3 analista", 'José Pérez'))->toBe('[nombre] ? analista');
 });
+
+test('removes personal attributes in the middle of a line, up to the next separator', function () {
+    $text = "Nombre: Ana Ruiz\tEstado civil: casada\tSexo: F\nPuesto: analista | Nacionalidad: mexicana | Inglés\nCiudad: León; Religión: católica";
+
+    expect(cleaner()->clean($text, 'Ana Ruiz'))
+        ->toBe("Nombre: [nombre]\t[dato personal]\t[dato personal]\nPuesto: analista |[dato personal]| Inglés\nCiudad: León;[dato personal]");
+});
+
+test('removes every header of the birth with its value', function () {
+    $text = "Fecha de nac.: 1990\nAño de nacimiento: 1990\nAno de nacimiento: 1990\nNacimiento: 1990\nLugar de nacimiento: Puebla\nLugar y fecha de nacimiento: Puebla, Pue., 3 de mayo de 1990\nPuesto: analista";
+
+    expect(cleaner()->clean($text, 'José Pérez'))
+        ->toBe(str_repeat("[dato personal]\n", 6).'Puesto: analista');
+});
+
+test('removes dates in every common spelling', function (string $date) {
+    expect(cleaner()->clean("Nací el {$date} en León.", 'José Pérez'))->toBe('Nací el [fecha] en León.');
+})->with([
+    '1990/05/03', '1990.05.03', '3 de Mayo, 1990', 'Mayo 3, 1990', 'mayo 3 1990', '03 may 1990', '03-may-1990',
+    '3 sept. 1990', '1º de mayo de 1990', '1o. de mayo de 1990', '1° de mayo del 1990', "3 de\nmayo de 1990",
+]);
+
+test('an abbreviated month does not take part of a word', function () {
+    expect(cleaner()->clean('Ascendí 3 mayores 2019 y 2 marcas 2020.', 'José Pérez'))->toBe('Ascendí 3 mayores 2019 y 2 marcas 2020.');
+});
+
+test('removes an age written without the tilde', function () {
+    expect(cleaner()->clean('Tengo 35 anos. Edad: 35 anos. 10 anos de experiencia.', 'José Pérez'))
+        ->toBe('Tengo [edad]. [edad]. 10 anos de experiencia.');
+});
+
+test('removes links and handles whole, so a name inside them does not leak', function () {
+    $text = 'Perfil linkedin.com/in/joseperez, github.com/jperez y https://www.joseperez.mx/cv o www.jose-perez.net; joseperez@x y @jperez';
+
+    expect(cleaner()->clean($text, 'José Pérez'))
+        ->toBe('Perfil [enlace], [enlace] y [enlace] o [enlace]; [enlace] y [enlace]');
+});
