@@ -37,6 +37,12 @@ dataset('record forms', [
     'disclosure/signatures-dialog.tsx',
     'disclosure/paper-dialog.tsx',
     'results/report-details-dialog.tsx',
+    'seating/seat-form.tsx',
+    'seating/document-form.tsx',
+    'seating/sector-form.tsx',
+    'seating/measure-form.tsx',
+    'seating/agreement-form.tsx',
+    'seating/survey-launch-form.tsx',
 ]);
 
 it('keeps the form of a record, or its button, in the side panel', function (string $file): void {

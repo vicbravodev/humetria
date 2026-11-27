@@ -86,7 +86,7 @@ export default function FormSheet({
                 >
                     {({ processing, errors, clearErrors }) => (
                         <>
-                            <div className="grid flex-1 content-start gap-6 overflow-y-auto px-6 py-5">
+                            <div className="grid flex-1 content-start gap-6 overflow-y-auto px-6 py-5 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
                                 {children(errors, clearErrors)}
                             </div>
                             <SheetFooter className="flex-row justify-end gap-2 border-t px-6 py-4">

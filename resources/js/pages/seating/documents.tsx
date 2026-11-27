@@ -26,6 +26,13 @@ export default function SeatingDocuments({
             title: 'Documentos',
         }),
     });
+    const register = canManage ? (
+        <DocumentForm
+            workCenterId={workCenter.id}
+            kinds={kinds}
+            incisos={incisos}
+        />
+    ) : null;
 
     return (
         <>
@@ -35,17 +42,10 @@ export default function SeatingDocuments({
                     title="Documentos"
                     description="Lo que muestras en una inspección: el reglamento, las actas de la Comisión y el diagnóstico y programa. Solo PDF; nada se borra."
                     facts={[{ icon: Factory, text: workCenter.name }]}
-                />
-                <DocumentsTable documents={documents} />
-                {canManage && (
-                    <div className="max-w-[880px] card p-6">
-                        <DocumentForm
-                            workCenterId={workCenter.id}
-                            kinds={kinds}
-                            incisos={incisos}
-                        />
-                    </div>
-                )}
+                >
+                    {register}
+                </PageHeader>
+                <DocumentsTable documents={documents} register={register} />
             </div>
         </>
     );

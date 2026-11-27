@@ -1,5 +1,6 @@
 import { shortDate } from '@/lib/calendar-date';
 import { FileText } from 'lucide-react';
+import type { ReactNode } from 'react';
 import EmptyState from '@/components/humetria/empty-state';
 import Pagination from '@/components/humetria/pagination';
 import {
@@ -15,12 +16,19 @@ import type { SeatingDocumentRow, Paginated } from '@/types';
 /** The PDFs RH keeps for the inspection: what each is, its date, the incisos it covers and the file. */
 export default function DocumentsTable({
     documents,
+    register,
 }: {
     documents: Paginated<SeatingDocumentRow>;
+    /** The way to keep the first document: the same one the header gives; null for who may not. */
+    register: ReactNode | null;
 }) {
     if (documents.total === 0) {
         return (
-            <EmptyState icon={FileText} title="Sin documentos">
+            <EmptyState
+                icon={FileText}
+                title="Sin documentos"
+                {...(register === null ? {} : { action: register })}
+            >
                 Guarda aquí el reglamento, las actas de la Comisión y el
                 diagnóstico y programa donde se integró la Figura 1.
             </EmptyState>

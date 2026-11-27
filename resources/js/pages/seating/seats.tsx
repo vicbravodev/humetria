@@ -44,6 +44,10 @@ export default function SeatingSeats({
             title: 'Asientos',
         }),
     });
+    const choices = { kinds, uses, conditions, features };
+    const register = canManage ? (
+        <SeatForm workCenterId={workCenter.id} seat={null} {...choices} />
+    ) : null;
 
     return (
         <>
@@ -52,7 +56,9 @@ export default function SeatingSeats({
                 <PageHeader
                     title="Asientos"
                     facts={[{ icon: Factory, text: workCenter.name }]}
-                />
+                >
+                    {register}
+                </PageHeader>
                 {shortfalls.length > 0 && (
                     <Notice>
                         <strong>
@@ -73,18 +79,15 @@ export default function SeatingSeats({
                     workCenterId={workCenter.id}
                     seats={seats}
                     canManage={canManage}
+                    register={register}
                 />
-                {canManage && (
-                    <div className="max-w-[880px] card p-6 [&>form>section:first-child]:border-t-0 [&>form>section:first-child]:pt-0">
-                        <SeatForm
-                            workCenterId={workCenter.id}
-                            seat={editing}
-                            kinds={kinds}
-                            uses={uses}
-                            conditions={conditions}
-                            features={features}
-                        />
-                    </div>
+                {canManage && editing !== null && (
+                    <SeatForm
+                        key={editing.id}
+                        workCenterId={workCenter.id}
+                        seat={editing}
+                        {...choices}
+                    />
                 )}
             </div>
         </>

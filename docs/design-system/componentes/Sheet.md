@@ -1,16 +1,20 @@
 Panel lateral derecho para dar de alta o editar un registro sin perder de vista la lista; es `FormSheet`
 (`components/humetria/form-sheet.tsx`), sobre `Sheet` de shadcn.
 
-**Cuándo:** alta o edición de un registro con varios campos, y hay una lista detrás → panel lateral derecho.
+**Cuándo:** alta o edición de un registro con varios campos, y hay una lista detrás → panel lateral derecho. Un alta
+nunca va incrustada como tarjeta bajo la lista: la abre su botón en el encabezado y, si la lista está vacía, el mismo
+botón en el `EmptyState`.
 Confirmar, destruir o una acción de uno o dos campos → modal centrado (`Dialog.md`).
 
 **Recibe:** `title`, `description`, `form` (el `.form()` de Wayfinder), `submit` (el verbo de la acción),
-`trigger` opcional (un `SheetTrigger`) y los campos como `children(errors)`.
+`trigger` opcional (un `SheetTrigger`) y los campos como `children(errors)`. Un registro que se edita desde un enlace
+(`?edit=`) abre su propio panel sin `trigger`, ya abierto; el botón del encabezado siempre da de alta uno nuevo.
 
 - Un solo panel: fondo `popover`, a todo lo ancho en el celular (`w-full`) y de 520 px desde la tableta, separado
   8 px del borde, con radio `radius-xl` y `shadow-float`. No se copia su clase en otro archivo: se usa `FormSheet`.
 - Encabezado con título en 18/26 y descripción bajo un divisor; los campos se desplazan dentro del panel; el pie
-  (Cancelar en `outline` y la acción) queda fijo abajo, bajo un divisor.
+  (Cancelar en `outline` y la acción) queda fijo abajo, bajo un divisor. Los campos pueden ir en secciones
+  (`SettingRow`): la primera pierde su divisor de arriba.
 - Se cierra cuando el servidor acepta el formulario y la página conserva su scroll; con errores se queda abierto.
 - El foco entra al panel al abrirlo, `Escape` lo cierra y el foco regresa al botón que lo abrió.
 - Lo usan: empleados, compensación, acciones e hileras del programa de intervención, centros de trabajo, días

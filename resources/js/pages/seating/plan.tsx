@@ -1,12 +1,10 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
-import { Factory, Plus } from 'lucide-react';
+import { Factory } from 'lucide-react';
 import PageHeader from '@/components/humetria/page-header';
-import AgreementForm from '@/components/seating/agreement-form';
 import AgreementsTable from '@/components/seating/agreements-table';
 import MeasureForm from '@/components/seating/measure-form';
 import MeasuresBoard from '@/components/seating/measures-board';
 import MeasuresRuleLine from '@/components/seating/measures-rule-line';
-import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { seatingCrumbs } from '@/lib/seating/crumbs';
 import type { MeasuresRule } from '@/lib/seating/plan';
@@ -58,12 +56,13 @@ export default function SeatingPlan({
                     facts={[{ icon: Factory, text: workCenter.name }]}
                 >
                     {canManage && (
-                        <Button asChild>
-                            <a href="#registrar-medida">
-                                <Plus aria-hidden />
-                                Registrar medida
-                            </a>
-                        </Button>
+                        <MeasureForm
+                            workCenterId={workCenter.id}
+                            editing={null}
+                            kinds={kinds}
+                            statuses={statuses}
+                            owners={owners}
+                        />
                     )}
                 </PageHeader>
                 <MeasuresRuleLine rule={measuresRule} />
@@ -72,33 +71,22 @@ export default function SeatingPlan({
                     measures={measures}
                     canManage={canManage}
                 />
-                {canManage && (
-                    <div
-                        id="registrar-medida"
-                        className="max-w-[880px] scroll-mt-6 card p-6"
-                    >
-                        <MeasureForm
-                            workCenterId={workCenter.id}
-                            editing={editing}
-                            kinds={kinds}
-                            statuses={statuses}
-                            owners={owners}
-                        />
-                    </div>
+                {canManage && editing !== null && (
+                    <MeasureForm
+                        key={editing.id}
+                        workCenterId={workCenter.id}
+                        editing={editing}
+                        kinds={kinds}
+                        statuses={statuses}
+                        owners={owners}
+                    />
                 )}
                 <AgreementsTable
                     agreements={agreements}
                     missing={withoutAgreement}
-                    action={canManage ? '#registrar-acuerdo' : null}
+                    workCenterId={workCenter.id}
+                    canManage={canManage}
                 />
-                {canManage && (
-                    <div
-                        id="registrar-acuerdo"
-                        className="max-w-[880px] scroll-mt-6 card p-6"
-                    >
-                        <AgreementForm workCenterId={workCenter.id} />
-                    </div>
-                )}
             </div>
         </>
     );

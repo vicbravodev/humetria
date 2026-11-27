@@ -11,6 +11,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import AgreementForm from '@/components/seating/agreement-form';
 import AgreementMissingRow from '@/components/seating/agreement-missing-row';
 import type { AgreementRow, Paginated } from '@/types';
 
@@ -21,13 +22,15 @@ import type { AgreementRow, Paginated } from '@/types';
 export default function AgreementsTable({
     agreements,
     missing,
-    action,
+    workCenterId,
+    canManage,
 }: {
     agreements: Paginated<AgreementRow>;
     /** The positions without an agreement, by name. */
     missing: string[];
-    /** Where an agreement is registered; null for who may not. */
-    action: string | null;
+    workCenterId: string;
+    /** Whether the way to register an agreement shows. */
+    canManage: boolean;
 }) {
     return (
         <section
@@ -38,10 +41,13 @@ export default function AgreementsTable({
                 <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
                     Acuerdos de pausas
                 </h2>
-                {action !== null && (
-                    <Button asChild variant="outline">
-                        <a href={action}>Registrar acuerdo</a>
-                    </Button>
+                {canManage && (
+                    <AgreementForm
+                        workCenterId={workCenterId}
+                        trigger={
+                            <Button variant="outline">Registrar acuerdo</Button>
+                        }
+                    />
                 )}
             </div>
             {agreements.total === 0 && missing.length === 0 ? (
@@ -92,7 +98,8 @@ export default function AgreementsTable({
                                 <AgreementMissingRow
                                     key={name}
                                     name={name}
-                                    action={action}
+                                    workCenterId={workCenterId}
+                                    canManage={canManage}
                                 />
                             ))}
                         </TableBody>

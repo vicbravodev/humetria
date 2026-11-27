@@ -1,16 +1,17 @@
-import { Form } from '@inertiajs/react';
 import { Armchair, Factory } from 'lucide-react';
+import { useState } from 'react';
+import FormSheet from '@/components/humetria/form-sheet';
 import InputError from '@/components/humetria/input-error';
 import SettingRow from '@/components/humetria/setting-row';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { SheetTrigger } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { CHOICE_CLASS } from '@/lib/seating/choice-class';
 import { update } from '@/routes/tenant/seating/profile';
 import type { SectorOption, SeatingProfile } from '@/types';
 
-/** The declaration of a center (pantallas: Ajustes): its sector, whether nobody works standing, and a note. */
+/** The declaration of a center in the side panel: its sector, whether nobody works standing, and a note. */
 export default function SectorForm({
     workCenterId,
     sectors,
@@ -21,22 +22,33 @@ export default function SectorForm({
     profile: SeatingProfile | null;
 }) {
     const tenantSlug = useTenantSlug();
+    const [open, setOpen] = useState(false);
+    const label = profile === null ? 'Declarar sector' : 'Editar declaración';
 
     return (
-        <Form
-            {...update.form([tenantSlug, workCenterId])}
-            options={{ preserveScroll: true }}
-            noValidate
-            className="flex flex-col gap-7"
+        <FormSheet
+            open={open}
+            onOpenChange={setOpen}
+            title={label}
+            description="Queda con fecha en el expediente del centro."
+            form={update.form([tenantSlug, workCenterId])}
+            submit="Guardar declaración"
+            trigger={
+                <SheetTrigger asChild>
+                    <Button variant={profile === null ? 'default' : 'outline'}>
+                        {label}
+                    </Button>
+                </SheetTrigger>
+            }
         >
-            {({ processing, errors }) => (
+            {(errors) => (
                 <>
                     <SettingRow
                         icon={Factory}
                         title="Sector del centro"
                         description="La ley alcanza a servicios, comercio y análogos; a los industriales, solo donde la naturaleza del trabajo permite el asiento."
                     >
-                        <fieldset className="grid gap-2 sm:grid-cols-2">
+                        <fieldset className="grid gap-2">
                             <legend className="sr-only">Sector</legend>
                             {sectors.map((sector) => (
                                 <label
@@ -89,14 +101,8 @@ export default function SectorForm({
                         />
                         <InputError message={errors['note']} />
                     </SettingRow>
-                    <div className="flex justify-end border-t pt-4">
-                        <Button disabled={processing}>
-                            {processing && <Spinner />}
-                            Guardar declaración
-                        </Button>
-                    </div>
                 </>
             )}
-        </Form>
+        </FormSheet>
     );
 }
