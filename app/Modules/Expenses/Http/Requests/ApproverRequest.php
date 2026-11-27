@@ -7,8 +7,8 @@ namespace App\Modules\Expenses\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Who approves the expenses of one person first; no approver takes the exception away. Whoever manages Gastos only.
- * SaveApproverOverride answers the rest: a person of another company, the person themself.
+ * Who approves the expenses of one person first, always named: taking the exception away is its own route. Whoever manages
+ * Gastos only. SaveApproverOverride answers the rest: a person of another company, the person themself.
  */
 final class ApproverRequest extends FormRequest
 {
@@ -22,7 +22,7 @@ final class ApproverRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['employee_id' => ['required', 'uuid'], 'approver_id' => ['nullable', 'uuid']];
+        return ['employee_id' => ['required', 'uuid'], 'approver_id' => ['required', 'uuid']];
     }
 
     public function employeeId(): string
@@ -30,8 +30,8 @@ final class ApproverRequest extends FormRequest
         return $this->string('employee_id')->toString();
     }
 
-    public function approverId(): ?string
+    public function approverId(): string
     {
-        return $this->filled('approver_id') ? $this->string('approver_id')->toString() : null;
+        return $this->string('approver_id')->toString();
     }
 }

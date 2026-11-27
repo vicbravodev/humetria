@@ -10,6 +10,7 @@ use App\Modules\Expenses\Actions\SaveCenters;
 use App\Modules\Expenses\Actions\SaveSettings;
 use App\Modules\Expenses\Http\Requests\ApproverRequest;
 use App\Modules\Expenses\Http\Requests\CenterRequest;
+use App\Modules\Expenses\Http\Requests\RemoveApproverRequest;
 use App\Modules\Expenses\Http\Requests\SettingsRequest;
 use App\Modules\Expenses\Models\ExpenseCenter;
 use App\Modules\Expenses\Support\SettingsPages;
@@ -50,20 +51,28 @@ final class SettingsController extends Controller
         $on = ExpenseCenter::workCenterIds();
         $enabled = $request->enabled();
 
-        if ($enabled && $centers->findActive($workCenter) === null) {
+        // Off works for a center archived since; on, only for one in use. Neither for one of another company.
+        if (($enabled ? $centers->findActive($workCenter) : $centers->profile($workCenter)) === null) {
             abort(404);
         }
 
         $save->handle($enabled ? [...$on, $workCenter] : array_values(array_diff($on, [$workCenter])));
 
-        return $this->done($enabled ? 'Gastos activo en el centro.' : 'Gastos apagado en el centro. Las solicitudes abiertas siguen.');
+        return $this->done($enabled ? 'Gastos activo en el centro.' : 'Gastos apagado en el centro. Las solicitudes abiertas siguen; ya no se pueden pedir nuevas.');
     }
 
     public function updateApprover(ApproverRequest $request, SaveApproverOverride $save): RedirectResponse
     {
         $save->handle($request->employeeId(), $request->approverId());
 
-        return $this->done($request->approverId() === null ? 'La persona vuelve a seguir su organigrama.' : 'Aprobador guardado.');
+        return $this->done('Aprobador guardado.');
+    }
+
+    public function removeApprover(RemoveApproverRequest $request, SaveApproverOverride $save): RedirectResponse
+    {
+        $save->handle($request->employeeId(), null);
+
+        return $this->done('La persona vuelve a seguir su organigrama.');
     }
 
     /**

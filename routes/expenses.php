@@ -19,6 +19,7 @@ Route::get('admin/{tenant:slug}/expenses/settings', [SettingsController::class, 
 Route::put('admin/{tenant:slug}/expenses/settings', [SettingsController::class, 'update'])->where('tenant', $notReserved)->name('tenant.expenses.settings.update');
 Route::put('admin/{tenant:slug}/expenses/centers/{workCenter}', [SettingsController::class, 'updateCenter'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.expenses.centers.update');
 Route::put('admin/{tenant:slug}/expenses/approvers', [SettingsController::class, 'updateApprover'])->where('tenant', $notReserved)->name('tenant.expenses.approvers.update');
+Route::post('admin/{tenant:slug}/expenses/approvers/remove', [SettingsController::class, 'removeApprover'])->where('tenant', $notReserved)->name('tenant.expenses.approvers.remove');
 Route::get('admin/{tenant:slug}/expenses/people/options', [SettingsController::class, 'people'])->where('tenant', $notReserved)->name('tenant.expenses.people.options');
 
 // The catalogs: categories and projects, archived and never deleted.

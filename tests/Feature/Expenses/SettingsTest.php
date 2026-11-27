@@ -177,6 +177,27 @@ it('turns Gastos on and off for one center, leaving the others as they were', fu
     expect(ExpenseCenter::query()->pluck('work_center_id')->all())->toBe([$plant->id]);
 });
 
+it('answers 404 to turning Gastos off for a center of another company or one that does not exist', function (): void {
+    $foreign = WorkCenter::factory()->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $foreign->tenant_id, 'work_center_id' => $foreign->id]);
+    $this->actingAs($this->hr);
+
+    $this->put(route('tenant.expenses.centers.update', [$this->tenant, $foreign->id]), ['enabled' => '0'])->assertNotFound();
+    $this->put(route('tenant.expenses.centers.update', [$this->tenant, '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']), ['enabled' => '0'])->assertNotFound();
+
+    expect(ExpenseCenter::query()->withoutGlobalScopes()->count())->toBe(1);
+});
+
+it('turns Gastos off for a center archived since it was turned on', function (): void {
+    $old = WorkCenter::factory()->for($this->tenant)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $old->id]);
+    $old->update(['archived_at' => now()]);
+
+    $this->actingAs($this->hr)->put(route('tenant.expenses.centers.update', [$this->tenant, $old->id]), ['enabled' => '0'])->assertSessionHasNoErrors();
+
+    expect(ExpenseCenter::query()->count())->toBe(0);
+});
+
 it('answers 404 to turning Gastos on for a center of another company or an archived one', function (): void {
     $foreign = WorkCenter::factory()->create();
     $archived = WorkCenter::factory()->for($this->tenant)->create(['archived_at' => now()]);
@@ -212,8 +233,31 @@ it('sets who approves the expenses of one person, changes it and takes it away',
     $this->put(route('tenant.expenses.approvers.update', $this->tenant), ['employee_id' => $person->id, 'approver_id' => $other->id])->assertSessionHasNoErrors();
     expect(ExpenseApproverOverride::query()->sole()->approver_employee_id)->toBe($other->id);
 
-    $this->put(route('tenant.expenses.approvers.update', $this->tenant), ['employee_id' => $person->id, 'approver_id' => ''])->assertSessionHasNoErrors();
+    $this->post(route('tenant.expenses.approvers.remove', $this->tenant), ['employee_id' => $person->id])->assertSessionHasNoErrors();
     expect(ExpenseApproverOverride::query()->count())->toBe(0);
+});
+
+it('asks for the approver when saving an exception, and never takes one away from that form', function (): void {
+    $person = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
+    $alone = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
+    $boss = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
+    ExpenseApproverOverride::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $person->id, 'approver_employee_id' => $boss->id]);
+    $this->actingAs($this->hr);
+
+    $this->put(route('tenant.expenses.approvers.update', $this->tenant), ['employee_id' => $person->id, 'approver_id' => ''])->assertSessionHasErrors('approver_id');
+    $this->put(route('tenant.expenses.approvers.update', $this->tenant), ['employee_id' => $alone->id])->assertSessionHasErrors('approver_id')
+        ->assertSessionMissing('inertia.flash_data');
+
+    expect(ExpenseApproverOverride::query()->sole()->approver_employee_id)->toBe($boss->id);
+});
+
+it('takes an exception away only for a person of the company', function (): void {
+    $foreign = ExpenseApproverOverride::factory()->create();
+
+    $this->actingAs($this->hr)->post(route('tenant.expenses.approvers.remove', $this->tenant), ['employee_id' => $foreign->employee_id])
+        ->assertSessionHasErrors('employee_id');
+
+    expect(ExpenseApproverOverride::query()->withoutGlobalScopes()->count())->toBe(1);
 });
 
 it('refuses a person as their own approver', function (): void {
@@ -266,6 +310,7 @@ it('keeps the settings, the centers, the approvers and the people search for who
     $this->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm())->assertForbidden();
     $this->put(route('tenant.expenses.centers.update', [$this->tenant, $center->id]), ['enabled' => '1'])->assertForbidden();
     $this->put(route('tenant.expenses.approvers.update', $this->tenant), ['employee_id' => $person->id, 'approver_id' => $boss->id])->assertForbidden();
+    $this->post(route('tenant.expenses.approvers.remove', $this->tenant), ['employee_id' => $person->id])->assertForbidden();
 
     expect(ExpenseSetting::query()->count())->toBe(0)
         ->and(ExpenseCenter::query()->count())->toBe(0)

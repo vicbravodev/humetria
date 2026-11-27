@@ -31,7 +31,8 @@ export default function CentersTable({
         <section aria-label="Centros activos" className="grid gap-4">
             <p className="text-sm text-muted-foreground">
                 Solo la gente de los centros activos ve Gastos en su portal. Al
-                apagar uno, las solicitudes abiertas se terminan desde aquí.
+                apagar uno, las solicitudes abiertas siguen; ya no se pueden
+                pedir nuevas.
             </p>
             <StackedTable>
                 <TableCaption className="sr-only">Centros activos</TableCaption>

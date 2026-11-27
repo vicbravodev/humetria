@@ -40,25 +40,29 @@ export default function ApproverSheet({
         >
             {(errors) => (
                 <div className="grid gap-5">
-                    <div className="grid gap-2">
-                        <Label htmlFor="approver-employee">Persona</Label>
-                        <Combobox
-                            id="approver-employee"
-                            name="employee_id"
-                            source={serverSource(people)}
-                            defaultValue={
-                                row === null
-                                    ? undefined
-                                    : {
-                                          value: row.employeeId,
-                                          label: row.employee,
-                                      }
-                            }
-                            placeholder="Busca a la persona"
-                            invalid={errors['employee_id'] !== undefined}
-                        />
-                        <InputError message={errors['employee_id']} />
-                    </div>
+                    {row === null ? (
+                        <div className="grid gap-2">
+                            <Label htmlFor="approver-employee">Persona</Label>
+                            <Combobox
+                                id="approver-employee"
+                                name="employee_id"
+                                source={serverSource(people)}
+                                placeholder="Busca a la persona"
+                                invalid={errors['employee_id'] !== undefined}
+                            />
+                            <InputError message={errors['employee_id']} />
+                        </div>
+                    ) : (
+                        <div className="grid gap-1">
+                            <input
+                                type="hidden"
+                                name="employee_id"
+                                value={row.employeeId}
+                            />
+                            <span className="text-sm font-medium">Persona</span>
+                            <p className="text-base">{row.employee}</p>
+                        </div>
+                    )}
                     <div className="grid gap-2">
                         <Label htmlFor="approver-approver">
                             Aprueba sus gastos

@@ -88,3 +88,28 @@ it('shows the projects tab, and says what to do when there are no categories yet
         ->assertSee('Aún no hay categorías')
         ->assertNoJavaScriptErrors();
 });
+
+it('changes who approves for a person without letting the person change, and takes the exception away', function (): void {
+    [$tenant, $url] = expensesBrowserCompany();
+    $person = Employee::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Ana Asesora']);
+    ExpenseApproverOverride::factory()->create([
+        'tenant_id' => $tenant->id,
+        'employee_id' => $person->id,
+        'approver_employee_id' => Employee::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Beto Regional'])->id,
+    ]);
+
+    visitPage('expenses/settings', "{$url}/settings?tab=approvers")
+        ->press('Cambiar')
+        ->assertSee('Cambiar el aprobador')
+        ->assertScript('() => document.querySelector("#approver-employee") === null', true)
+        ->assertValue('[role=dialog] input[name=employee_id]', $person->id)
+        ->assertSee('Ana Asesora')
+        ->assertNoJavaScriptErrors();
+
+    visitPage('expenses/settings', "{$url}/settings?tab=approvers")
+        ->press('Quitar')
+        ->assertSee('Todos siguen su organigrama')
+        ->assertNoJavaScriptErrors();
+
+    expect(ExpenseApproverOverride::query()->count())->toBe(0);
+});

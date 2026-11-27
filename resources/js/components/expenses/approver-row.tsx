@@ -4,7 +4,7 @@ import ApproverSheet from '@/components/expenses/approver-sheet';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { update } from '@/routes/tenant/expenses/approvers';
+import { remove } from '@/routes/tenant/expenses/approvers';
 import type { ExpenseApproverRow } from '@/types';
 
 /** A person whose expenses someone else approves first: change who, or send them back to their org chart. */
@@ -24,7 +24,7 @@ export default function ApproverRow({ row }: { row: ExpenseApproverRow }) {
                         Cambiar
                     </Button>
                     <Form
-                        {...update.form(tenantSlug)}
+                        {...remove.form(tenantSlug)}
                         options={{ preserveScroll: true }}
                     >
                         <input
@@ -32,7 +32,6 @@ export default function ApproverRow({ row }: { row: ExpenseApproverRow }) {
                             name="employee_id"
                             value={row.employeeId}
                         />
-                        <input type="hidden" name="approver_id" value="" />
                         <Button
                             type="submit"
                             variant="ghost"
