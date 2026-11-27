@@ -77,3 +77,22 @@ it('marks the focus of charts and history rows with the outline of the design sy
     'engagement/pulse/signed-columns.tsx',
     'engagement/survey-history-row.tsx',
 ]);
+
+// A transition that names no curve takes the strong ease-out of the theme (design-system.md, «Movimiento»), not
+// Tailwind's own cubic-bezier(0.4, 0, 0.2, 1): every bare transition-colors or duration-100 reads as the DS curve.
+it('gives every transition without a curve the ease-out of the design system', function (): void {
+    $css = (string) file_get_contents(__DIR__.'/../../resources/css/app.css');
+
+    expect($css)
+        ->toContain('--ease-out: cubic-bezier(0.23, 1, 0.32, 1);')
+        ->toContain('--default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);');
+});
+
+// Colour changes take 100-150 ms and no interface passes 300 ms (design-system.md, «Movimiento»).
+it('keeps each transition within the durations of the design system', function (string $path, string $tooLong): void {
+    expect(polishSource($path))->not->toContain($tooLong);
+})->with([
+    'QR window colour in 200 ms' => ['attendance/qr-viewfinder.tsx', 'duration-200'],
+    'preview section colour in 200 ms' => ['humetria/preview-section.tsx', 'duration-200'],
+    'arc meter in 700 ms' => ['humetria/arc-meter.tsx', 'duration-700'],
+]);
