@@ -84,12 +84,19 @@ export type PortalExpenseDetail = PortalExpenseRequest & {
     approver: string | null;
 };
 
-/** A line of a request: its category and amount, and whether it is above the cap of the person's policy. */
+/**
+ * A line of a request: its category and amount, and whether it is above the cap of the person's policy. What was spent
+ * also says its day, what it was and what proves it (never where its files are), and whether it is deductible.
+ */
 export type PortalExpenseLine = {
     id: string;
     category: string;
     amount: string;
     exceedsPolicy: boolean;
+    spentOn: string | null;
+    description: string | null;
+    receipts: ('pdf' | 'photo')[];
+    deductible: boolean;
 };
 
 /** A category or a project in use, to pick one. */

@@ -23,8 +23,10 @@ use App\Modules\WorkerAccess\Data\WorkerIdentity;
 use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 mutates(PortalPages::class, PortalVisitor::class, ExpensesWorkerSection::class);
@@ -34,6 +36,7 @@ beforeEach(function (): void {
     // Monday 2 November 2026, noon in Mexico City.
     $this->travelTo('2026-11-02 18:00:00');
     Queue::fake();
+    Storage::fake(config()->string('filesystems.expense_files'));
     $this->office = WorkCenter::factory()->for($this->tenant)->create();
     ExpenseCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
     $this->boss = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Beto Ruiz', 'work_center_id' => $this->office->id]);
@@ -61,6 +64,28 @@ function expenseAdvanceForm(array $with = []): array
         ],
         ...$with,
     ];
+}
+
+/**
+ * A reimbursement of the hotel with the PDF of its bill and of a taxi with the photo of its ticket, as the form sends them.
+ *
+ * @param  array<string, mixed>  $with
+ * @return array<string, mixed>
+ */
+function expenseReimbursementForm(array $with = []): array
+{
+    return expenseAdvanceForm([
+        'kind' => 'reimbursement',
+        'starts_on' => '2026-10-28',
+        'ends_on' => '2026-10-29',
+        'lines' => [
+            ['category_id' => test()->hotel->id, 'amount' => '3000', 'spent_on' => '2026-10-28', 'description' => 'Dos noches'],
+            ['category_id' => test()->meals->id, 'amount' => '350', 'spent_on' => '2026-10-29', 'description' => ''],
+        ],
+        'receipt_0' => new UploadedFile(__DIR__.'/../../Fixtures/policy.pdf', 'factura.pdf', null, null, true),
+        'receipt_1' => new UploadedFile(__DIR__.'/../../Fixtures/photo.jpg', 'ticket.jpg', null, null, true),
+        ...$with,
+    ]);
 }
 
 /**
@@ -140,7 +165,7 @@ it('shows a request of the person with its lines and who has it', function (): v
                 'amount' => '4200.00',
                 'approver' => 'Beto Ruiz',
             ])
-            ->where('lines', [['id' => $line->id, 'category' => 'Hospedaje', 'amount' => '3000.00', 'exceedsPolicy' => true]]));
+            ->where('lines', [['id' => $line->id, 'category' => 'Hospedaje', 'amount' => '3000.00', 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'receipts' => [], 'deductible' => false]]));
 });
 
 it('says no manager has a request that went on to accounting', function (): void {
@@ -242,7 +267,7 @@ it('says in usted what is wrong with what was sent, and writes nothing', functio
     'a line of zero' => [fn (): array => ['lines' => [['category_id' => test()->hotel->id, 'amount' => '0']]], 'lines.0.amount', 'Escriba un monto mayor a cero, en pesos, como 1500.50.'],
     'a line that is no amount' => [fn (): array => ['lines' => [['category_id' => test()->hotel->id, 'amount' => 'mil']]], 'lines.0.amount', 'Escriba un monto mayor a cero, en pesos, como 1500.50.'],
     'the last day before the first' => [fn (): array => ['ends_on' => '2026-11-08'], 'ends_on', 'El campo fecha de fin debe ser una fecha posterior o igual a fecha de inicio.'],
-    'a reimbursement' => [fn (): array => ['kind' => 'reimbursement'], 'kind', 'El tipo de solicitud seleccionado no es válido.'],
+    'a kind that is neither' => [fn (): array => ['kind' => 'loan'], 'kind', 'El tipo de solicitud seleccionado no es válido.'],
 ]);
 
 it('says why a request cannot be made in words of its own', function (Closure $setup, string $field, string $message): void {
@@ -259,6 +284,65 @@ it('says why a request cannot be made in words of its own', function (Closure $s
     'an archived category' => [fn (): array => ['lines' => [['category_id' => ExpenseCategory::factory()->archived()->create(['tenant_id' => test()->tenant->id])->id, 'amount' => '100']]], 'lines', 'Uno de los conceptos ya no está disponible. Elija otro.'],
     'a project of another company' => [fn (): array => ['project_id' => ExpenseProject::factory()->create()->id], 'project_id', 'Ese proyecto ya no está disponible. Elija otro.'],
 ]);
+
+it('sends a reimbursement with the receipt of each line, kept on the private disk', function (): void {
+    $this->post(route('portal.expenses.requests.store', $this->slug), expenseReimbursementForm())
+        ->assertRedirect(route('portal.expenses.show', $this->slug))
+        ->assertSessionHasNoErrors();
+
+    $request = ExpenseRequest::query()->sole();
+    $lines = ExpenseLine::query()->orderByDesc('amount_cents')->get();
+    expect($request->kind->value)->toBe('reimbursement')
+        ->and($request->amount_cents)->toBe(3_350_00)
+        ->and($lines->map(fn (ExpenseLine $line): array => [$line->spent_on?->toDateString(), $line->description, $line->pdf_path !== null, $line->photo_path !== null, $line->deductible])->all())->toBe([
+            ['2026-10-28', 'Dos noches', true, false, false],
+            ['2026-10-29', null, false, true, false],
+        ])
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toHaveCount(2);
+});
+
+it('says in usted what is wrong with a line of a reimbursement, and keeps nothing', function (Closure $with, string $field, string $message): void {
+    $form = expenseReimbursementForm($with());
+
+    $this->post(route('portal.expenses.requests.store', $this->slug), $form)->assertSessionHasErrors([$field => $message]);
+
+    expect(ExpenseRequest::query()->count())->toBe(0)
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([]);
+})->with([
+    'no receipt' => [fn (): array => ['receipt_1' => null], 'receipt_1', 'Cada gasto necesita su comprobante.'],
+    'a text instead of a file' => [fn (): array => ['receipt_1' => 'ticket.jpg'], 'receipt_1', 'Cada gasto necesita su comprobante.'],
+    'no day' => [fn (): array => ['lines' => [expenseReimbursementForm()['lines'][0], [...expenseReimbursementForm()['lines'][1], 'spent_on' => '']]], 'lines.1.spent_on', 'Escriba el día del gasto.'],
+    'a text named .jpg' => [fn (): array => ['receipt_1' => UploadedFile::fake()->createWithContent('ticket.jpg', 'texto plano')], 'receipt_1', 'El comprobante debe ser una foto JPG o PNG, o un PDF.'],
+    'heavier than a PDF may be' => [fn (): array => ['receipt_1' => UploadedFile::fake()->create('ticket.pdf', config()->integer('expenses.max_document_kb') + 1, 'application/pdf')], 'receipt_1', 'El comprobante debe pesar menos de 8 MB si es foto, o de 20 MB si es PDF.'],
+]);
+
+it('takes the lines only as a list, so each receipt is of the line of its number', function (): void {
+    $form = expenseReimbursementForm();
+    $form['lines'] = [1 => $form['lines'][0], 0 => $form['lines'][1]];
+
+    $this->post(route('portal.expenses.requests.store', $this->slug), $form)->assertSessionHasErrors('lines');
+
+    expect(ExpenseRequest::query()->count())->toBe(0);
+});
+
+it('says a photo heavier than its limit on its own line', function (): void {
+    config(['expenses.max_photo_kb' => 0]);
+
+    $this->post(route('portal.expenses.requests.store', $this->slug), expenseReimbursementForm())
+        ->assertSessionHasErrors(['receipt_1' => 'El comprobante debe pesar menos de 0 MB si es foto, o de 20 MB si es PDF.']);
+});
+
+it('shows each line of a reimbursement with its day and what proves it, never where its files are', function (): void {
+    $this->post(route('portal.expenses.requests.store', $this->slug), expenseReimbursementForm())->assertSessionHasNoErrors();
+    $request = ExpenseRequest::query()->sole();
+
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $request->id]))
+        ->assertOk()
+        ->assertDontSee('receipts/')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('lines.0.receipts', ['pdf'])->where('lines.0.spentOn', '2026-10-28')->where('lines.0.description', 'Dos noches')->where('lines.0.deductible', false)
+            ->where('lines.1.receipts', ['photo'])->where('lines.1.description', null));
+});
 
 it('offers Mis gastos in the start of a person whose center has it, after the vacations', function (): void {
     $section = resolve(ExpensesWorkerSection::class);

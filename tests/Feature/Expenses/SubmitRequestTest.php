@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Billing\Models\UsageCounter;
 use App\Modules\Expenses\Actions\SubmitRequest;
 use App\Modules\Expenses\Data\LineDraft;
 use App\Modules\Expenses\Data\RequestDraft;
@@ -25,6 +26,7 @@ use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 
 mutates(SubmitRequest::class);
 
@@ -33,6 +35,7 @@ beforeEach(function (): void {
     // Monday 2 November 2026, noon in Mexico City.
     $this->travelTo('2026-11-02 18:00:00');
     Queue::fake();
+    Storage::fake(config()->string('filesystems.expense_files'));
     $this->office = WorkCenter::factory()->for($this->tenant)->create();
     ExpenseCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
     $this->boss = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
@@ -57,6 +60,22 @@ function expenseAdvanceOf(Employee $person, ?array $lines = null, ?string $proje
         CarbonImmutable::parse('2026-11-11'),
         $lines ?? [new LineDraft(test()->hotel->id, 3_000_00), new LineDraft(test()->meals->id, 1_200_00)],
     );
+}
+
+/**
+ * A reimbursement of Ana for what she spent on that trip: the hotel with the PDF of its bill and a taxi with the photo of
+ * its ticket, unless told otherwise.
+ *
+ * @param  list<LineDraft>|null  $lines
+ */
+function expenseReimbursementOf(Employee $person, ?array $lines = null): RequestDraft
+{
+    $fixtures = __DIR__.'/../../Fixtures/';
+
+    return expenseAdvanceOf($person, $lines ?? [
+        new LineDraft(test()->hotel->id, 3_000_00, CarbonImmutable::parse('2026-10-28'), 'Dos noches', pdf: $fixtures.'policy.pdf'),
+        new LineDraft(test()->meals->id, 350_00, CarbonImmutable::parse('2026-10-29'), photo: $fixtures.'photo.jpg'),
+    ], kind: RequestKind::Reimbursement);
 }
 
 function submitExpense(RequestDraft $draft): ExpenseRequest
@@ -198,6 +217,82 @@ it('lets a reimbursement in review or another person\'s advance not block an adv
 it('refuses a reimbursement without its receipts', function (): void {
     expect(expenseRefusalOf(fn () => submitExpense(expenseAdvanceOf($this->ana, kind: RequestKind::Reimbursement))))->toBe('receipt_missing')
         ->and(ExpenseRequest::query()->count())->toBe(0);
+});
+
+it('asks for a reimbursement with what was spent and its receipts, not deductible without an invoice, through the same chain', function (): void {
+    $request = submitExpense(expenseReimbursementOf($this->ana));
+
+    expect($request->kind)->toBe(RequestKind::Reimbursement)
+        ->and($request->status)->toBe(RequestStatus::AwaitingManager)
+        ->and($request->approver_employee_id)->toBe($this->boss->id)
+        ->and($request->amount_cents)->toBe(3_350_00);
+
+    $lines = ExpenseLine::query()->where('request_id', $request->id)->orderByDesc('amount_cents')->get();
+    expect($lines->map(fn (ExpenseLine $line): array => [$line->phase, $line->status, $line->spent_on?->toDateString(), $line->description, $line->deductible, $line->pdf_path !== null, $line->photo_path !== null])->all())->toBe([
+        [LinePhase::Actual, LineStatus::Pending, '2026-10-28', 'Dos noches', false, true, false],
+        [LinePhase::Actual, LineStatus::Pending, '2026-10-29', null, false, false, true],
+    ])
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toEqualCanonicalizing([$lines[0]->pdf_path, $lines[1]->photo_path]);
+    Queue::assertPushed(ExpenseToApprove::class, fn (ExpenseToApprove $job): bool => $job->requestId === $request->id);
+});
+
+it('refuses a reimbursement with a line without its receipt or without its day, and keeps no file', function (Closure $lines, string $refusal): void {
+    expect(expenseRefusalOf(fn () => submitExpense(expenseReimbursementOf($this->ana, $lines()))))->toBe($refusal)
+        ->and(ExpenseRequest::query()->count())->toBe(0)
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([]);
+})->with([
+    'one line without receipt' => [fn () => [
+        new LineDraft(test()->hotel->id, 3_000_00, CarbonImmutable::parse('2026-10-28'), photo: __DIR__.'/../../Fixtures/photo.jpg'),
+        new LineDraft(test()->meals->id, 350_00, CarbonImmutable::parse('2026-10-29')),
+    ], 'receipt_missing'],
+    'one line without its day' => [fn () => [new LineDraft(test()->meals->id, 350_00, photo: __DIR__.'/../../Fixtures/photo.jpg')], 'spent_on_missing'],
+]);
+
+it('marks a reimbursement line without invoice above the no-invoice cap, and still sends it', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+
+    $request = submitExpense(expenseReimbursementOf($this->ana));
+
+    expect(ExpenseLine::query()->where('request_id', $request->id)->orderBy('amount_cents')->pluck('exceeds_policy')->all())->toBe([true, true])
+        ->and($request->status)->toBe(RequestStatus::AwaitingManager);
+});
+
+it('does not hold a reimbursement for an open advance, even with the block on', function (): void {
+    ExpenseSetting::factory()->create(['tenant_id' => $this->tenant->id, 'block_open_advances' => true]);
+    ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+    expect(submitExpense(expenseReimbursementOf($this->ana))->kind)->toBe(RequestKind::Reimbursement);
+});
+
+it('says which line has the receipt it cannot keep, and keeps none of the files of the others', function (): void {
+    $lines = [
+        new LineDraft($this->hotel->id, 3_000_00, CarbonImmutable::parse('2026-10-28'), pdf: __DIR__.'/../../Fixtures/policy.pdf'),
+        new LineDraft($this->meals->id, 350_00, CarbonImmutable::parse('2026-10-29'), photo: __DIR__.'/../../Fixtures/policy.pdf'),
+    ];
+
+    try {
+        submitExpense(expenseReimbursementOf($this->ana, $lines));
+        $refused = null;
+    } catch (RequestRefused $refusal) {
+        $refused = $refusal;
+    }
+
+    expect($refused?->reason)->toBe('receipt_unreadable')
+        ->and($refused?->lineIndex)->toBe(1)
+        ->and(ExpenseRequest::query()->count())->toBe(0)
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([]);
+});
+
+it('leaves no file and no storage taken when the request cannot be saved after its receipts went in', function (): void {
+    [, $account] = paidCompany();
+    planFor($account, [], $this->tenant);
+    config(['billing.versions.v2.plans.cumplimiento.quotas.storage_bytes' => 100_000_000]);
+    ExpenseLine::created(fn (ExpenseLine $line) => $line->amount_cents === 350_00 ? throw new RuntimeException('database down') : null);
+
+    expect(fn () => submitExpense(expenseReimbursementOf($this->ana)))->toThrow(RuntimeException::class, 'database down')
+        ->and(ExpenseRequest::query()->count())->toBe(0)
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([])
+        ->and((int) UsageCounter::query()->where('tenant_id', $this->tenant->id)->where('meter', 'storage_bytes')->sum('used'))->toBe(0);
 });
 
 it('refuses a request with no lines or with a line of zero or less', function (array $amounts, string $refusal): void {

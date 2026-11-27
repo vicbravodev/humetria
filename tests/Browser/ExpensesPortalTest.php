@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
@@ -11,6 +12,7 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 
 // Light and dark, on a desktop and on a phone.
 $looks = [
@@ -110,6 +112,62 @@ it('lets a person ask for an advance from the phone and see it with their manage
     expect($request->only(['employee_id', 'amount_cents', 'approver_employee_id']))->toBe(['employee_id' => $portal['ana']->id, 'amount_cents' => 4_200_50, 'approver_employee_id' => $portal['boss']->id])
         ->and($request->status)->toBe(RequestStatus::AwaitingManager);
 })->with(['light' => [false], 'dark' => [true]]);
+
+// The receipt goes as the PDF of the bill: an upload reaches the browser tests' server with every byte above 0x7F turned
+// into «?», so a JPEG never arrives whole there. The photo, its re-encoding and its camera data are proven in
+// tests/Feature/Expenses (AttachReceiptTest, PortalTest).
+it('lets a person ask for a reimbursement from the phone with the receipt of what they spent', function (bool $dark): void {
+    Storage::fake(config()->string('filesystems.expense_files'));
+    $portal = expensesPortal();
+
+    visitPage('expenses/portal', $portal['url'], $dark, true, $portal['enter'])
+        ->press('Nueva solicitud')
+        ->click('label:has-text("Reembolso")')
+        ->assertSee('Lo que ya gastó, con el comprobante de cada gasto.')
+        ->type('#expense-reason', 'Taxi a la planta de Monterrey')
+        // On the phone the days are picked on the calendar: the taxi was this morning.
+        ->click('#expense-starts-on')
+        ->click('[data-state="open"] [data-day="2026-11-02"] button')
+        ->assertScript(calendarClosed(), true)
+        ->click('#expense-ends-on')
+        ->click('[data-state="open"] [data-day="2026-11-02"] button')
+        ->assertScript(calendarClosed(), true)
+        ->click('#expense-line-0-category')
+        ->click('[role="option"]:has-text("Hospedaje")')
+        ->type('[id="expense-line-0-lines[0][amount]"]', '350')
+        ->click('#expense-line-0-spent-on')
+        ->click('[data-state="open"] [data-day="2026-11-02"] button')
+        ->assertScript(calendarClosed(), true)
+        ->type('#expense-line-0-description', 'Taxi del aeropuerto')
+        ->attach('#expense-line-0-receipt', __DIR__.'/../Fixtures/policy.pdf')
+        ->assertSee('policy.pdf')
+        ->press('Enviar solicitud')
+        ->assertSee('Enviamos su solicitud. Le avisaremos cuando la respondan.')
+        ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Reembolso de $350.00')
+        ->click('section[aria-labelledby="expense-requests"] a')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Taxi del aeropuerto')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'PDF')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'No deducible')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    $line = ExpenseLine::query()->sole();
+    expect(ExpenseRequest::query()->sole()->kind)->toBe(RequestKind::Reimbursement)
+        ->and($line->spent_on?->toDateString())->toBe('2026-11-02')
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->exists($line->pdf_path ?? ''))->toBeTrue();
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('asks for the receipt of each expense, without closing the form', function (): void {
+    $portal = expensesPortal();
+
+    visitPage('expenses/portal', $portal['url'], reach: $portal['enter'])
+        ->press('Nueva solicitud')
+        ->click('label:has-text("Reembolso")')
+        ->press('Enviar solicitud')
+        ->assertSee('Cada gasto necesita su comprobante.')
+        ->assertSee('Escriba el día del gasto.')
+        ->assertPresent('[role="dialog"]');
+});
 
 it('says in usted what is missing, without closing the form', function (): void {
     $portal = expensesPortal();

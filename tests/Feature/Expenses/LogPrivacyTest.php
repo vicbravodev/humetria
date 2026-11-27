@@ -7,9 +7,11 @@ use App\Modules\Expenses\Models\ExpenseCenter;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function (): void {
     $this->logPath = storage_path('logs/expenses-privacy-'.getmypid().'.log');
@@ -45,4 +47,32 @@ it('logs no reason along asking for an advance', function (): void {
     expect($log)->toContain('"expenses.request_submitted"')
         ->not->toContain('oncólogo')
         ->not->toContain('Houston');
+});
+
+it('logs no reason, no description and no file along asking for a reimbursement', function (): void {
+    $this->travelTo('2026-11-02 18:00:00');
+    Storage::fake(config()->string('filesystems.expense_files'));
+    workIn($tenant = Tenant::factory()->create());
+    $office = WorkCenter::factory()->for($tenant)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $office->id]);
+    $boss = Employee::factory()->create(['tenant_id' => $tenant->id]);
+    $ana = Employee::factory()->reportingTo($boss)->create(['work_center_id' => $office->id]);
+    $category = ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Farmacia']);
+    $slug = asPerson($ana->id);
+
+    $this->post(route('portal.expenses.requests.store', $slug), [
+        'kind' => 'reimbursement',
+        'reason' => 'Consulta con mi oncólogo en Houston',
+        'starts_on' => '2026-10-28',
+        'ends_on' => '2026-10-28',
+        'lines' => [['category_id' => $category->id, 'amount' => '350', 'spent_on' => '2026-10-28', 'description' => 'Quimioterapia oral']],
+        'receipt_0' => new UploadedFile(__DIR__.'/../../Fixtures/photo.jpg', 'receta.jpg', null, null, true),
+    ])->assertSessionHasNoErrors();
+
+    $log = File::get($this->logPath);
+    expect($log)->toContain('"expenses.request_submitted"')->toContain('"expenses.receipt_attached"')
+        ->not->toContain('oncólogo')
+        ->not->toContain('Quimioterapia')
+        ->not->toContain('receta')
+        ->not->toContain('receipts/');
 });

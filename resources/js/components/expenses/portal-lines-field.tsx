@@ -8,11 +8,14 @@ import type { ExpenseOption } from '@/types';
 /** The most lines a request takes (PortalExpenseRequest::MOST_LINES). */
 const MOST_LINES = 20;
 
-/** What the advance is estimated in: one line per category, as many as the person adds, never fewer than one. */
+/** What the request is for: one line per expense, as many as the person adds, never fewer than one. */
 export default function PortalLinesField({
+    spentBy,
     categories,
     errors,
 }: {
+    /** Today, Y-m-d, when the lines are what was spent; null when they are estimated. */
+    spentBy: string | null;
     categories: ExpenseOption[];
     errors: Record<string, string | undefined>;
 }) {
@@ -26,6 +29,7 @@ export default function PortalLinesField({
                 <PortalLineField
                     key={key}
                     index={index}
+                    spentBy={spentBy}
                     categories={categories}
                     errors={errors}
                     {...(keys.length > 1

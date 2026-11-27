@@ -1,8 +1,7 @@
-import { Badge } from '@/components/ui/badge';
-import { pesosText } from '@/lib/expenses/pesos';
+import PortalRequestLine from '@/components/expenses/portal-request-line';
 import type { PortalExpenseLine } from '@/types';
 
-/** The lines of a request: category and amount, and the ones above the cap of the person's policy, marked. */
+/** The lines of a request, one under the other. */
 export default function PortalRequestLines({
     lines,
 }: {
@@ -15,22 +14,7 @@ export default function PortalRequestLines({
             </h2>
             <ul className="divide-y card">
                 {lines.map((line) => (
-                    <li
-                        key={line.id}
-                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4 text-base"
-                    >
-                        <span className="flex flex-wrap items-center gap-2">
-                            {line.category}
-                            {line.exceedsPolicy && (
-                                <Badge variant="secondary">
-                                    Excede la política
-                                </Badge>
-                            )}
-                        </span>
-                        <span className="font-semibold tabular-nums">
-                            {pesosText(line.amount)}
-                        </span>
-                    </li>
+                    <PortalRequestLine key={line.id} line={line} />
                 ))}
             </ul>
         </section>

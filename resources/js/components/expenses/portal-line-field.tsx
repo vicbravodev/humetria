@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/humetria/input-error';
+import PortalSpentFields from '@/components/expenses/portal-spent-fields';
 import PesosField from '@/components/pesos-field';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -13,14 +14,20 @@ import {
 } from '@/components/ui/select';
 import type { ExpenseOption } from '@/types';
 
-/** One line of the advance: its category and the amount estimated, and the way to take it out when there are more. */
+/**
+ * One line of the request: its category and the amount (estimated in an advance; spent, with its day and receipt, in a
+ * reimbursement), and the way to take it out when there are more.
+ */
 export default function PortalLineField({
     index,
+    spentBy,
     categories,
     errors,
     onRemove,
 }: {
     index: number;
+    /** Today, Y-m-d, when the line is what was spent; null when it is estimated. */
+    spentBy: string | null;
     categories: ExpenseOption[];
     errors: Record<string, string | undefined>;
     onRemove?: () => void;
@@ -53,10 +60,17 @@ export default function PortalLineField({
             </div>
             <PesosField
                 name={`lines[${index}][amount]`}
-                label="Monto estimado"
+                label={spentBy === null ? 'Monto estimado' : 'Monto'}
                 idPrefix={id}
                 error={errors[`lines.${index}.amount`]}
             />
+            {spentBy !== null && (
+                <PortalSpentFields
+                    index={index}
+                    today={spentBy}
+                    errors={errors}
+                />
+            )}
             {onRemove !== undefined && (
                 <Button
                     type="button"

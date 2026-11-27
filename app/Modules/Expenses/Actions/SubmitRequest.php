@@ -21,16 +21,19 @@ use App\Modules\Expenses\Support\ExpenseNotifier;
 use App\Modules\Expenses\Support\PersonLock;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
+use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
- * A person asks for an advance (diseño §5.1), with its lines estimated. It is born with the first manager of their chain who
- * can take it, with the levels of the company frozen (one more above the threshold); with nobody, with accounting. A line
- * above the cap of its category is marked, never refused. Only people of a work center with Gastos on can ask, and an
- * open advance blocks another when the company says so. The reason never reaches the logs.
+ * A person asks for an advance (diseño §5.1), with its lines estimated, or for a reimbursement, with what was spent and the
+ * receipt of each line (AttachReceipt), all saved together or not at all. It is born with the first manager of their chain
+ * who can take it, with the levels of the company frozen (one more above the threshold); with nobody, with accounting. A
+ * line above the cap of its category is marked, never refused. Only people of a work center with Gastos on can ask, and an
+ * open advance blocks another advance when the company says so. The reason and the descriptions never reach the logs.
  */
 final readonly class SubmitRequest
 {
@@ -40,10 +43,14 @@ final readonly class SubmitRequest
         private PolicyResolver $policies,
         private ApprovalChain $chain,
         private ExpenseNotifier $notifier,
+        private AttachReceipt $receipts,
+        private ReceiptFiles $files,
     ) {}
 
     /**
-     * @throws RequestRefused center_disabled, receipt_missing, no_lines, amount_not_positive, category_unavailable, project_unavailable or open_advance
+     * A receipt that cannot be kept is refused as AttachReceipt says it, with the index of its line.
+     *
+     * @throws RequestRefused center_disabled, receipt_missing, spent_on_missing, no_lines, amount_not_positive, category_unavailable, project_unavailable or open_advance
      */
     public function handle(RequestDraft $draft): ExpenseRequest
     {
@@ -51,54 +58,28 @@ final readonly class SubmitRequest
             throw new RequestRefused('center_disabled');
         }
 
-        // Each line of a reimbursement is what was spent, proven by its receipt; a draft carries none.
+        $this->checkLines($draft->lines);
+
         if ($draft->kind === RequestKind::Reimbursement) {
-            throw new RequestRefused('receipt_missing');
+            $this->checkSpent($draft->lines);
         }
 
-        $this->checkLines($draft->lines);
         $this->checkProject($draft->projectId);
         $today = CarbonImmutable::now(config()->string('app.display_timezone'))->startOfDay();
         $amount = array_sum(array_map(fn (LineDraft $line): int => $line->amountCents, $draft->lines));
 
-        $request = DB::transaction(function () use ($draft, $today, $amount): ExpenseRequest {
-            // Held until the end: two advances of the same person never both pass the check of an open one.
-            PersonLock::of($draft->employeeId);
-            $this->checkOpenAdvance($draft->employeeId);
-            $approver = $this->chain->nextFrom($draft->employeeId, null, $today);
-            $terms = $this->policies->for([$draft->employeeId])[$draft->employeeId] ?? new PolicyTerms;
+        $stored = [];
 
-            $request = ExpenseRequest::query()->create([
-                'tenant_id' => $this->tenant->id(),
-                'employee_id' => $draft->employeeId,
-                'kind' => $draft->kind,
-                'status' => $approver === null ? RequestStatus::AwaitingAccounting : RequestStatus::AwaitingManager,
-                'reason' => trim($draft->reason),
-                'project_id' => $draft->projectId,
-                'starts_on' => $draft->startsOn->toDateString(),
-                'ends_on' => $draft->endsOn->toDateString(),
-                'amount_cents' => $amount,
-                'required_levels' => $this->chain->for($draft->employeeId, $amount)->levels,
-                'current_level' => 1,
-                'approver_employee_id' => $approver,
-                'step_started_on' => $today->toDateString(),
-            ]);
+        try {
+            $request = DB::transaction(function () use ($draft, $today, $amount, &$stored): ExpenseRequest {
+                return $this->save($draft, $today, $amount, $stored);
+            });
+        } catch (Throwable $failure) {
+            // The receipts went in inside the transaction: its rollback gave their storage back, the files go now.
+            $this->files->delete(...$stored);
 
-            foreach ($draft->lines as $line) {
-                $cap = $terms->capFor($line->categoryId);
-
-                ExpenseLine::query()->create([
-                    'tenant_id' => $request->tenant_id,
-                    'request_id' => $request->id,
-                    'phase' => LinePhase::Estimate,
-                    'category_id' => $line->categoryId,
-                    'amount_cents' => $line->amountCents,
-                    'exceeds_policy' => $cap !== null && $line->amountCents > $cap,
-                ]);
-            }
-
-            return $request;
-        });
+            throw $failure;
+        }
 
         Log::info('expenses.request_submitted', [
             'request_id' => $request->id,
@@ -109,6 +90,67 @@ final readonly class SubmitRequest
             'required_levels' => $request->required_levels,
         ]);
         $this->notifier->toApprove($request);
+
+        return $request;
+    }
+
+    /**
+     * @param  list<string>  $stored  the paths of the receipts kept so far, for the caller to delete on a rollback
+     */
+    private function save(RequestDraft $draft, CarbonImmutable $today, int $amount, array &$stored): ExpenseRequest
+    {
+        // Held until the end: two advances of the same person never both pass the check of an open one.
+        PersonLock::of($draft->employeeId);
+
+        if ($draft->kind === RequestKind::Advance) {
+            $this->checkOpenAdvance($draft->employeeId);
+        }
+
+        $approver = $this->chain->nextFrom($draft->employeeId, null, $today);
+        $terms = $this->policies->for([$draft->employeeId])[$draft->employeeId] ?? new PolicyTerms;
+        $spent = $draft->kind === RequestKind::Reimbursement;
+
+        $request = ExpenseRequest::query()->create([
+            'tenant_id' => $this->tenant->id(),
+            'employee_id' => $draft->employeeId,
+            'kind' => $draft->kind,
+            'status' => $approver === null ? RequestStatus::AwaitingAccounting : RequestStatus::AwaitingManager,
+            'reason' => trim($draft->reason),
+            'project_id' => $draft->projectId,
+            'starts_on' => $draft->startsOn->toDateString(),
+            'ends_on' => $draft->endsOn->toDateString(),
+            'amount_cents' => $amount,
+            'required_levels' => $this->chain->for($draft->employeeId, $amount)->levels,
+            'current_level' => 1,
+            'approver_employee_id' => $approver,
+            'step_started_on' => $today->toDateString(),
+        ]);
+
+        foreach ($draft->lines as $index => $line) {
+            $cap = $terms->capFor($line->categoryId);
+            $description = trim($line->description ?? '');
+
+            $saved = ExpenseLine::query()->create([
+                'tenant_id' => $request->tenant_id,
+                'request_id' => $request->id,
+                'phase' => $spent ? LinePhase::Actual : LinePhase::Estimate,
+                'category_id' => $line->categoryId,
+                'amount_cents' => $line->amountCents,
+                'spent_on' => $spent ? $line->spentOn?->toDateString() : null,
+                'description' => $spent && $description !== '' ? $description : null,
+                'exceeds_policy' => $cap !== null && $line->amountCents > $cap,
+            ]);
+
+            if ($spent) {
+                try {
+                    $saved = $this->receipts->handle($saved->id, null, $line->pdf, $line->photo);
+                } catch (RequestRefused $refused) {
+                    throw new RequestRefused($refused->reason, $index);
+                }
+
+                array_push($stored, ...array_filter([$saved->pdf_path, $saved->photo_path]));
+            }
+        }
 
         return $request;
     }
@@ -130,6 +172,22 @@ final readonly class SubmitRequest
 
         if (ExpenseCategory::query()->whereKey($categories)->whereNull('archived_at')->count() !== count($categories)) {
             throw new RequestRefused('category_unavailable');
+        }
+    }
+
+    /**
+     * What was spent says on which day and comes with its receipt, every line of it.
+     *
+     * @param  list<LineDraft>  $lines
+     */
+    private function checkSpent(array $lines): void
+    {
+        if (array_any($lines, fn (LineDraft $line): bool => ! $line->hasReceipt())) {
+            throw new RequestRefused('receipt_missing');
+        }
+
+        if (array_any($lines, fn (LineDraft $line): bool => $line->spentOn === null)) {
+            throw new RequestRefused('spent_on_missing');
         }
     }
 

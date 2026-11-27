@@ -3,13 +3,18 @@ import DatePicker from '@/components/humetria/date-picker';
 import InputError from '@/components/humetria/input-error';
 import { Label } from '@/components/ui/label';
 
-/** The first and the last day of the expense: from today on, and the last never before the first. */
+/**
+ * The first and the last day of the expense, the last never before the first: from today on for an advance, up to today
+ * for what was already spent.
+ */
 export default function PortalDatesField({
     today,
+    spent,
     firstError,
     lastError,
 }: {
     today: string;
+    spent: boolean;
     firstError: string | undefined;
     lastError: string | undefined;
 }) {
@@ -23,7 +28,7 @@ export default function PortalDatesField({
                 <DatePicker
                     id="expense-starts-on"
                     name="starts_on"
-                    min={today}
+                    {...(spent ? { max: today } : { min: today })}
                     value={first}
                     onChange={setFirst}
                     invalid={firstError !== undefined}
@@ -37,7 +42,12 @@ export default function PortalDatesField({
                 <DatePicker
                     id="expense-ends-on"
                     name="ends_on"
-                    min={first === '' ? today : first}
+                    {...(spent
+                        ? {
+                              max: today,
+                              ...(first === '' ? {} : { min: first }),
+                          }
+                        : { min: first === '' ? today : first })}
                     value={last}
                     onChange={setLast}
                     invalid={lastError !== undefined}

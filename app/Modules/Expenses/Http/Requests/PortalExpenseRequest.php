@@ -12,13 +12,16 @@ use App\Modules\Expenses\Support\Pesos;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * What a person asks for from their portal: an advance, its reason, a project when it has one, the days of the expense and
- * its lines, each a category and an amount typed in pesos. Whose request it is comes from the session, never from what is
- * sent.
+ * What a person asks for from their portal: an advance or a reimbursement, its reason, a project when it has one, the days
+ * of the expense and its lines, each a category and an amount typed in pesos; in a reimbursement each line also brings the
+ * day it was spent, an optional description and its receipt, a photo or a PDF, sent as `receipt_{n}` beside the lines (a
+ * flat name, as the portal's photos: an upload under a nested name does not reach the browser tests' server). Whose request
+ * it is comes from the session, never from what is sent.
  */
 final class PortalExpenseRequest extends FormRequest
 {
@@ -30,6 +33,8 @@ final class PortalExpenseRequest extends FormRequest
         'open_advance' => ['kind', 'Tiene un anticipo sin comprobar. Compruébelo antes de pedir otro.'],
         'category_unavailable' => ['lines', 'Uno de los conceptos ya no está disponible. Elija otro.'],
         'project_unavailable' => ['project_id', 'Ese proyecto ya no está disponible. Elija otro.'],
+        'receipt_missing' => ['receipt', 'Cada gasto necesita su comprobante.'],
+        'receipt_unreadable' => ['receipt', 'El comprobante debe ser una foto JPG o PNG, o un PDF.'],
     ];
 
     /** The session of the person is the credential (RequireWorkerSession): the controller asks it who they are. */
@@ -43,15 +48,23 @@ final class PortalExpenseRequest extends FormRequest
      */
     public function rules(): array
     {
+        $receipts = [];
+
+        if ($this->input('kind') === RequestKind::Reimbursement->value) {
+            // The content decides what it is (ReceiptFiles); here only that it came and is not heavier than a PDF may be.
+            foreach (array_keys($this->array('lines')) as $index) {
+                $receipts["receipt_{$index}"] = ['required', 'file', 'max:'.config()->integer('expenses.max_document_kb')];
+            }
+        }
+
         return [
-            // Only advances for now: a reimbursement comes with its receipts.
-            'kind' => ['required', Rule::in([RequestKind::Advance->value])],
+            'kind' => ['required', Rule::enum(RequestKind::class)],
             'reason' => ['required', 'string', 'min:5', 'max:1000'],
             'project_id' => ['nullable', 'uuid'],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
-            'lines' => ['required', 'array', 'min:1', 'max:'.self::MOST_LINES],
-            'lines.*' => ['array:category_id,amount'],
+            'lines' => ['required', 'list', 'min:1', 'max:'.self::MOST_LINES],
+            'lines.*' => ['array:category_id,amount,spent_on,description'],
             'lines.*.category_id' => ['required', 'uuid'],
             'lines.*.amount' => ['required', function (string $attribute, mixed $value, Closure $fail): void {
                 $cents = is_string($value) ? Pesos::toCents($value) : null;
@@ -60,6 +73,9 @@ final class PortalExpenseRequest extends FormRequest
                     $fail('Escriba un monto mayor a cero, en pesos, como 1500.50.');
                 }
             }],
+            'lines.*.spent_on' => ['exclude_unless:kind,reimbursement', 'required', 'date_format:Y-m-d'],
+            'lines.*.description' => ['exclude_unless:kind,reimbursement', 'nullable', 'string', 'max:500'],
+            ...$receipts,
         ];
     }
 
@@ -74,18 +90,34 @@ final class PortalExpenseRequest extends FormRequest
             'lines.max' => 'Una solicitud lleva a lo más '.self::MOST_LINES.' conceptos.',
             'lines.*.category_id.required' => 'Elija la categoría de este concepto.',
             'lines.*.amount.required' => 'Escriba un monto mayor a cero, en pesos, como 1500.50.',
+            'lines.*.spent_on.required' => 'Escriba el día del gasto.',
+            'receipt_*.required' => 'Cada gasto necesita su comprobante.',
+            'receipt_*.file' => 'Cada gasto necesita su comprobante.',
+            'receipt_*.max' => self::tooLarge(),
         ];
     }
 
     public function draft(string $employeeId): RequestDraft
     {
+        $kind = $this->enum('kind', RequestKind::class) ?? RequestKind::Advance;
         $lines = [];
 
-        foreach ($this->array('lines') as $line) {
+        foreach ($this->array('lines') as $index => $line) {
             $line = is_array($line) ? $line : [];
+            $upload = $kind === RequestKind::Reimbursement ? $this->file("receipt_{$index}") : null;
+            $receipt = $upload instanceof UploadedFile ? $upload->getRealPath() ?: null : null;
+            // What the content of the file says it is, never its name: a PDF goes as one, anything else as a photo.
+            $pdf = $upload instanceof UploadedFile && $upload->getMimeType() === 'application/pdf';
+            $spentOn = $line['spent_on'] ?? null;
+            $description = $line['description'] ?? null;
+
             $lines[] = new LineDraft(
                 is_string($line['category_id'] ?? null) ? $line['category_id'] : '',
                 is_string($line['amount'] ?? null) ? Pesos::toCents($line['amount']) ?? 0 : 0,
+                is_string($spentOn) ? CarbonImmutable::parse($spentOn) : null,
+                is_string($description) ? $description : null,
+                $pdf ? $receipt : null,
+                $pdf ? null : $receipt,
             );
         }
 
@@ -93,7 +125,7 @@ final class PortalExpenseRequest extends FormRequest
 
         return new RequestDraft(
             $employeeId,
-            RequestKind::Advance,
+            $kind,
             $this->string('reason')->toString(),
             $project === '' ? null : $project,
             CarbonImmutable::parse($this->string('starts_on')->toString()),
@@ -103,12 +135,22 @@ final class PortalExpenseRequest extends FormRequest
     }
 
     /**
-     * A refusal as the error of its field; one with no words of its own goes to the reason.
+     * A refusal as the error of its field (the receipt of its line, for one of a line); one with no words of its own goes to
+     * the reason.
      */
     public static function refusal(RequestRefused $refused): ValidationException
     {
-        [$field, $message] = self::REFUSALS[$refused->reason] ?? ['reason', 'No fue posible registrar su solicitud. Avise a Recursos Humanos.'];
+        [$field, $message] = $refused->reason === 'receipt_too_large' ? ['receipt', self::tooLarge()] : self::REFUSALS[$refused->reason] ?? ['reason', 'No fue posible registrar su solicitud. Avise a Recursos Humanos.'];
+
+        if ($field === 'receipt') {
+            $field = $refused->lineIndex === null ? 'lines' : "receipt_{$refused->lineIndex}";
+        }
 
         return ValidationException::withMessages([$field => $message]);
+    }
+
+    private static function tooLarge(): string
+    {
+        return 'El comprobante debe pesar menos de '.(config()->integer('expenses.max_photo_kb') / 1024).' MB si es foto, o de '.(config()->integer('expenses.max_document_kb') / 1024).' MB si es PDF.';
     }
 }

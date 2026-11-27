@@ -48,9 +48,10 @@ final readonly class PortalPages
     }
 
     /**
-     * One request of the person, with its lines and who has it; one that is not theirs does not exist.
+     * One request of the person, with its lines and who has it; one that is not theirs does not exist. A line says what
+     * proves it (a PDF, a photo), never where its files are.
      *
-     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null}, lines: list<array{id: string, category: string, amount: string, exceedsPolicy: bool}>}
+     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null}, lines: list<array{id: string, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool}>}
      */
     public function request(string $employeeId, string $requestId): array
     {
@@ -78,6 +79,10 @@ final readonly class PortalPages
                 'category' => $categories->get($line->category_id, ''),
                 'amount' => Pesos::fromCents($line->amount_cents),
                 'exceedsPolicy' => $line->exceeds_policy,
+                'spentOn' => $line->spent_on?->toDateString(),
+                'description' => $line->description,
+                'receipts' => array_values(array_filter([$line->pdf_path === null ? null : 'pdf', $line->photo_path === null ? null : 'photo'])),
+                'deductible' => $line->deductible,
             ])->all()),
         ];
     }

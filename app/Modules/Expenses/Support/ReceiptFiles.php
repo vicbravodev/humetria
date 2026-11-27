@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Expenses\Support;
+
+use App\Modules\Billing\Contracts\StorageGuard;
+use App\Modules\Expenses\Exceptions\RequestRefused;
+use GdImage;
+use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * The private disk of the receipts of Gastos, at `receipts/{company}/{uuid}.ext`. Nothing here is ever a public URL: files
+ * leave only through `stream()`, after the caller checked who may see them. The extension and the client's MIME type
+ * prove nothing, so the content decides: a PDF is kept as it came; a photo must be a real JPEG or PNG that GD can open and
+ * is re-encoded, so whatever the camera wrote (GPS included) does not survive.
+ */
+final readonly class ReceiptFiles
+{
+    /** Pixels GD may be asked to decode: a small file can unpack to gigabytes. */
+    private const int MAX_PIXELS = 25_000_000;
+
+    public function __construct(private StorageGuard $storage) {}
+
+    /** @throws RequestRefused receipt_unreadable or receipt_too_large */
+    public function keepPdf(string $file, string $tenantId): string
+    {
+        if (mime_content_type($file) !== 'application/pdf') {
+            throw new RequestRefused('receipt_unreadable');
+        }
+
+        return $this->keep((string) file_get_contents($file), $tenantId, 'pdf', config()->integer('expenses.max_document_kb'));
+    }
+
+    /** @throws RequestRefused receipt_unreadable or receipt_too_large */
+    public function keepPhoto(string $file, string $tenantId): string
+    {
+        $bytes = (string) file_get_contents($file);
+        $info = @getimagesizefromstring($bytes);
+        $type = $info === false ? null : $info[2];
+
+        if ($info === false || ! in_array($type, [IMAGETYPE_JPEG, IMAGETYPE_PNG], true) || $info[0] * $info[1] > self::MAX_PIXELS) {
+            throw new RequestRefused('receipt_unreadable');
+        }
+
+        $image = @imagecreatefromstring($bytes);
+
+        if (! $image instanceof GdImage) {
+            throw new RequestRefused('receipt_unreadable');
+        }
+
+        $png = $type === IMAGETYPE_PNG;
+        ob_start();
+        $png ? imagepng($image) : imagejpeg($image, null, 90);
+
+        return $this->keep((string) ob_get_clean(), $tenantId, $png ? 'png' : 'jpg', config()->integer('expenses.max_photo_kb'));
+    }
+
+    /** @throws RuntimeException when the plan's storage cannot hold a new file this size. */
+    public function put(string $path, string $contents): void
+    {
+        $this->storage->admit($path, strlen($contents));
+
+        if (! $this->disk()->put($path, $contents)) {
+            $this->storage->release($path, strlen($contents));
+
+            throw new RuntimeException('The file could not be stored.');
+        }
+    }
+
+    public function stream(string $path): StreamedResponse
+    {
+        return $this->disk()->response($path);
+    }
+
+    /** Missing paths are fine: deleting twice, or after a rollback (which already gave the quota back), must not fail. */
+    public function delete(string ...$paths): void
+    {
+        $this->disk()->delete($paths);
+    }
+
+    /** Deletes files stored outside a transaction and gives back the quota `put()` took for them. */
+    public function discard(string ...$paths): void
+    {
+        foreach ($paths as $path) {
+            if ($this->disk()->exists($path)) {
+                $this->storage->release($path, $this->disk()->size($path));
+            }
+        }
+
+        $this->delete(...$paths);
+    }
+
+    private function keep(string $bytes, string $tenantId, string $extension, int $maxKb): string
+    {
+        if (strlen($bytes) > $maxKb * 1024) {
+            throw new RequestRefused('receipt_too_large');
+        }
+
+        $path = "receipts/{$tenantId}/".Str::uuid().".{$extension}";
+        $this->put($path, $bytes);
+
+        return $path;
+    }
+
+    private function disk(): FilesystemAdapter
+    {
+        return Storage::disk(config()->string('filesystems.expense_files'));
+    }
+}

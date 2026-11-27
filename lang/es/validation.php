@@ -588,5 +588,8 @@ return [
         'lines' => 'conceptos',
         'lines.*.category_id' => 'categoría',
         'lines.*.amount' => 'monto',
+        'lines.*.spent_on' => 'día del gasto',
+        'lines.*.description' => 'descripción',
+        'lines.*.receipt' => 'comprobante',
     ],
 ];

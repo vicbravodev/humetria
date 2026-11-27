@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/sheet';
 import type { ExpenseOption } from '@/types';
 
-/** «Nueva solicitud» as a sheet from the bottom, over the page: the form of an advance, and nothing else, while they ask. */
+/** «Nueva solicitud» as a sheet from the bottom, over the page: the form of an advance or a reimbursement, and nothing else. */
 export default function PortalRequestSheet({
     slug,
     today,
@@ -32,11 +32,11 @@ export default function PortalRequestSheet({
             >
                 <SheetHeader className="pr-14">
                     <SheetTitle className="text-xl leading-7">
-                        Pedir un anticipo
+                        Nueva solicitud
                     </SheetTitle>
                     <SheetDescription className="text-base">
-                        El dinero antes de su gasto. Después lo comprueba con
-                        sus facturas.
+                        Pida dinero antes de gastar o el reembolso de lo que ya
+                        gastó.
                     </SheetDescription>
                 </SheetHeader>
                 <PortalRequestForm
