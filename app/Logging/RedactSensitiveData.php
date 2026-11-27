@@ -165,6 +165,12 @@ final class RedactSensitiveData implements ProcessorInterface
             'endpoint',
             'p256dh',
             'auth',
+            // Organización: identidad: a person's CURP and NSS identify them (the RFC is above), and so do their hashes.
+            'curp',
+            'nss',
+            'curp_hash',
+            'rfc_hash',
+            'nss_hash',
         ];
 
         foreach ($data as $key => $value) {

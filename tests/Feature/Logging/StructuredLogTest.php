@@ -117,6 +117,8 @@ it('redacts each sensitive key', function (string $key): void {
     'qr', 'justification', 'lat_e5', 'lng_e5',
     // Avisos push: the address of a phone's push service and its keys identify the phone.
     'endpoint', 'p256dh', 'auth',
+    // Organización: identidad: a person's CURP and NSS (the RFC is above), and the hashes that find a person by them.
+    'curp', 'nss', 'curp_hash', 'rfc_hash', 'nss_hash',
 ]);
 
 it('redacts every salary key at any depth', function (): void {
