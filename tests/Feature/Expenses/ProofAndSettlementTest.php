@@ -3,8 +3,11 @@
 declare(strict_types=1);
 
 use App\Models\AuditEntry;
+use App\Modules\Expenses\Actions\AddProofLine;
 use App\Modules\Expenses\Actions\RemoveLine;
 use App\Modules\Expenses\Actions\ReviewLine;
+use App\Modules\Expenses\Actions\SubmitProof;
+use App\Modules\Expenses\Data\LineDraft;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestStatus;
@@ -12,6 +15,7 @@ use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
 use App\Modules\Expenses\Jobs\ExpenseReceiptRejected;
+use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
@@ -19,6 +23,7 @@ use App\Modules\Expenses\Support\Decider;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Queue;
@@ -26,7 +31,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-mutates(ReviewLine::class, RemoveLine::class);
+mutates(ReviewLine::class, RemoveLine::class, AddProofLine::class, SubmitProof::class);
 
 // Accounting reviews what was spent receipt by receipt (diseño §5.4, decided by Victor): a rejected one goes back to the
 // person, who replaces it or takes it out, and the request stays alive. Once every receipt is accepted, a reimbursement is
@@ -235,4 +240,130 @@ it('takes out no estimate of an advance', function (): void {
 
     expect(lineRefusal(fn () => removeLine($estimate)))->toBe('line_closed')
         ->and($estimate->fresh()?->phase)->toBe(LinePhase::Estimate);
+});
+
+// The proof of an advance (diseño §5.1): once its money was given, the person adds what they really spent, each with its
+// receipt, and sends it for accounting to review.
+
+/** The advance of $5,000 of Ana, released on Thursday 5 November, for a trip from Monday 9 to Wednesday 11. */
+function released(int $cents = 5_000_00): ExpenseRequest
+{
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'amount_cents' => $cents]);
+    ExpenseLine::factory()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'category_id' => test()->hotel->id, 'amount_cents' => $cents]);
+
+    return $advance;
+}
+
+function addProof(ExpenseRequest $advance, ExpenseCategory $category, int $cents, string $spentOn = '2026-11-10', ?string $employeeId = null): ExpenseLine
+{
+    return resolve(AddProofLine::class)->handle($advance->id, $employeeId ?? test()->ana->id, new LineDraft($category->id, $cents, CarbonImmutable::parse($spentOn), 'Cena con el cliente', photo: proofPhoto()));
+}
+
+function submitProof(ExpenseRequest $advance, ?string $employeeId = null): ExpenseRequest
+{
+    return resolve(SubmitProof::class)->handle($advance->id, $employeeId ?? test()->ana->id);
+}
+
+it('adds what was spent to a released advance, with its receipt, waiting for accounting', function (): void {
+    $advance = released();
+
+    $line = addProof($advance, $this->hotel, 4_000_00)->fresh();
+
+    expect($line?->only(['phase', 'status', 'amount_cents', 'description', 'deductible']))->toBe(['phase' => LinePhase::Actual, 'status' => LineStatus::Pending, 'amount_cents' => 4_000_00, 'description' => 'Cena con el cliente', 'deductible' => false])
+        ->and($line?->spent_on?->toDateString())->toBe('2026-11-10')
+        ->and($line?->photo_path)->not->toBeNull()
+        ->and($advance->refresh()->only(['status', 'amount_cents']))->toBe(['status' => RequestStatus::Released, 'amount_cents' => 5_000_00]);
+});
+
+it('refuses what cannot be proven, and keeps nothing', function (Closure $draft, string $refusal): void {
+    $advance = released();
+
+    expect(lineRefusal(fn () => resolve(AddProofLine::class)->handle($advance->id, $this->ana->id, $draft())))->toBe($refusal)
+        ->and(ExpenseLine::query()->where('phase', LinePhase::Actual)->count())->toBe(0)
+        ->and(Storage::disk('fake-expense_files')->allFiles())->toBe([]);
+})->with([
+    'no receipt' => [fn () => new LineDraft(test()->hotel->id, 100_00, CarbonImmutable::parse('2026-11-10')), 'receipt_missing'],
+    'no day' => [fn () => new LineDraft(test()->hotel->id, 100_00, photo: proofPhoto()), 'spent_on_missing'],
+    'after today' => [fn () => new LineDraft(test()->hotel->id, 100_00, CarbonImmutable::parse('2026-11-21'), photo: proofPhoto()), 'spent_on_future'],
+    'nothing' => [fn () => new LineDraft(test()->hotel->id, 0, CarbonImmutable::parse('2026-11-10'), photo: proofPhoto()), 'amount_not_positive'],
+    'an archived category' => [fn () => new LineDraft(ExpenseCategory::factory()->create(['tenant_id' => test()->tenant->id, 'archived_at' => now()])->id, 100_00, CarbonImmutable::parse('2026-11-10'), photo: proofPhoto()), 'category_unavailable'],
+]);
+
+it('adds nothing to an advance that is not being proven, nor to a reimbursement', function (Closure $request): void {
+    expect(lineRefusal(fn () => addProof($request(), $this->taxi, 100_00)))->toBe('line_closed');
+})->with([
+    'sent for review' => [fn () => ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id])],
+    'with accounting' => [fn () => ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id])],
+    'a reimbursement' => [fn () => inReview()],
+]);
+
+it('adds nothing to the advance of someone else', function (): void {
+    $other = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id]);
+
+    expect(fn () => addProof($other, $this->taxi, 100_00))->toThrow(ModelNotFoundException::class);
+});
+
+it('takes at most twenty lines of proof', function (): void {
+    $advance = released();
+    ExpenseLine::factory()->actual()->count(20)->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id]);
+
+    expect(lineRefusal(fn () => addProof($advance, $this->taxi, 100_00)))->toBe('too_many_lines');
+});
+
+it('marks a line of proof above the cap of its category and still keeps it', function (): void {
+    App\Modules\Expenses\Models\ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => App\Modules\Expenses\Models\ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id])->id, 'category_id' => $this->hotel->id, 'max_cents' => 1_500_00]);
+
+    expect(addProof(released(), $this->hotel, 1_500_01)->exceeds_policy)->toBeTrue();
+});
+
+it('lets the person take out a line of proof before sending it', function (): void {
+    $advance = released();
+    $line = addProof($advance, $this->hotel, 4_000_00);
+
+    removeLine($line);
+
+    expect(ExpenseLine::query()->whereKey($line->id)->exists())->toBeFalse()
+        ->and(Storage::disk('fake-expense_files')->allFiles())->toBe([])
+        ->and($advance->refresh()->amount_cents)->toBe(5_000_00);
+});
+
+it('sends the proof to accounting', function (): void {
+    memberOf($this->tenant, TenantRole::Accounting);
+    $advance = released();
+    addProof($advance, $this->hotel, 4_000_00);
+
+    expect(submitProof($advance)->refresh()->status)->toBe(RequestStatus::InReview);
+    Queue::assertPushed(ExpenseToAccounting::class, fn (ExpenseToAccounting $job): bool => $job->requestId === $advance->id && $job->status === RequestStatus::InReview);
+});
+
+it('sends no proof without what was spent, even after taking it all out', function (): void {
+    $advance = released();
+    expect(lineRefusal(fn () => submitProof($advance)))->toBe('no_lines');
+
+    removeLine(addProof($advance, $this->hotel, 4_000_00));
+
+    expect(lineRefusal(fn () => submitProof($advance)))->toBe('no_lines')
+        ->and($advance->refresh()->status)->toBe(RequestStatus::Released);
+});
+
+it('sends the proof once, and only of the person\'s own advance', function (): void {
+    $advance = released();
+    addProof($advance, $this->hotel, 4_000_00);
+    submitProof($advance);
+
+    expect(lineRefusal(fn () => submitProof($advance)))->toBe('line_closed')
+        ->and(fn () => submitProof(released(), Employee::factory()->create(['tenant_id' => $this->tenant->id])->id))->toThrow(ModelNotFoundException::class);
+});
+
+function proofPhoto(): string
+{
+    return __DIR__.'/../../Fixtures/photo.jpg';
+}
+
+it('sends no proof with a line still without its receipt', function (): void {
+    $advance = released();
+    addProof($advance, $this->hotel, 4_000_00);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id]);
+
+    expect(lineRefusal(fn () => submitProof($advance)))->toBe('receipt_missing');
 });
