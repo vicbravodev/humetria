@@ -80,13 +80,12 @@ it('writes no type step of the NOM-035 survey in rem by hand', function (): void
     expect($offenders)->toBe([]);
 });
 
-// A chosen option turns to a 2 px border in primary and weight 500, as OptionRows draws it (design-system.md, «Opción
-// elegida»). These are checkboxes of a server form with a hint per row, which OptionRows (a controlled question of a flow)
-// and ChoiceField (one choice) don't hold, so they keep their row and take its chosen state.
-it('marks a chosen option with a 2 px border and weight 500', function (string $path): void {
+// A chosen option turns to a 2 px border in primary and weight 500 (design-system.md, «Opción elegida»). These are
+// checkboxes of a server form, with a hint per row in some: OptionCardGroup draws them, so the chosen state is the DS's.
+it('marks a chosen option with the option cards of the design system', function (string $path): void {
     expect(nom035Source($path))
-        ->toContain('has-checked:border-2 has-checked:border-primary')
-        ->toContain('has-checked:font-medium');
+        ->toContain("from '@/components/humetria/option-card-group'")
+        ->not->toContain('has-checked:');
 })->with([
     'interventions/area-checklist.tsx',
     'interventions/copy-dialog.tsx',

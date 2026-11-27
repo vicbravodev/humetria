@@ -252,7 +252,7 @@ Las pantallas completas son las de la app (las maquetas de `pantallas/` se retir
 | Lista vacía | `EmptyState` | Ícono, título, qué la llena y el botón al siguiente paso. |
 | Pantalla de error o bloqueo | `StatusMessage` | 403, 404, enlace vencido, sin acceso. |
 | Un ajuste | `SettingRow` | Ícono en cuadro suave, nombre con estado, una frase y su acción a la derecha. |
-| Elegir de una lista corta | `ChoiceField` (tarjetas), `OptionRows` (filas de 52 px, radio o casilla), `PillChoice` (Sí / No en fila) | En pantallas nuevas no se rehace el estilo de tarjeta elegida: se usa una de estas. |
+| Elegir de una lista corta | `OptionCardGroup` (tarjetas de un formulario del servidor, radio o casilla, con `name`), `OptionCard` (una tarjeta suelta), `ChoiceField` (tarjetas controladas), `OptionRows` (filas de 52 px de un flujo), `PillChoice` (Sí / No en fila) | No se rehace el estilo de tarjeta elegida: se usa una de estas (`DesignSystemReuseTest`). |
 | Elegir de una lista larga | `Combobox` (con `serverSource` si crece) | |
 | Fechas, horas, teléfono, cifras | `DatePicker`, `DateRangePicker`, `MonthPicker`, `TimePicker`, `PhoneInput`, `NumberStepper`, `FileDropZone` | |
 | Campo de texto con label y error | `FormField` (`components/form-field.tsx`), `InputError` | |

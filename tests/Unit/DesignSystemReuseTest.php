@@ -109,6 +109,54 @@ it('frames a public page (survey, channel, a link that does not open) with Publi
     )))->toBe([]);
 });
 
+it('marks a chosen option with a piece of the design system, not a card of its own', function (): void {
+    // The chosen card (2 px border in primary, accent fill, weight 500) is drawn by OptionCard and OptionCardGroup, with
+    // their look in lib/option-card.ts, and by OptionRows, ChoiceField and PillChoice. A border in primary on a checked input
+    // outside them is a copy. These others are not an option of a form drawn as a card:
+    expect(array_values(array_diff(
+        filesCopying('/(?:has|peer)-checked:border-primary|border-2 border-primary bg-accent/'),
+        [
+            // The look itself, shared by OptionCard and OptionCardGroup.
+            'option-card.ts',
+            // A button, not an option: the next mark of Marcar, and a template that fills the schedule form.
+            'punch-every-step.tsx',
+            'schedule-templates.tsx',
+            // The row of Figura 1 that applies to the position, marked in a result that is read, not chosen.
+            'figure-one-result.tsx',
+            // The landing draws its own pills, outside the panel.
+            'demo-pill.tsx',
+            // The surveys have their own pieces: SurveyQuestion (NOM-035) and the 0 to 10 scale of clima, filled in primary.
+            'survey-question.tsx',
+            'recommend-question.tsx',
+            // PENDING: migrated in this branch.
+            'accident-action-chips.tsx',
+            'account-kind-choice.tsx',
+            'assessment-score-field.tsx',
+            'checklist-question.tsx',
+            'choice-card.tsx',
+            'choice-class.ts',
+            'close-case-dialog.tsx',
+            'correction-type-field.tsx',
+            'designate-choice.tsx',
+            'document-kind-field.tsx',
+            'employee-gender-field.tsx',
+            'end-telework-fields.tsx',
+            'member-role-choice.tsx',
+            'mode-options.tsx',
+            'option-cards.tsx',
+            'population-field.tsx',
+            'referral-choices.tsx',
+            'replacement-gender-field.tsx',
+            'report-mark-field.tsx',
+            'review-decision-fields.tsx',
+            'review-period-field.tsx',
+            'role-presets.tsx',
+            'tenant-type-choice.tsx',
+            'training-fields.tsx',
+        ],
+    )))->toBe([]);
+});
+
 /** @return list<string> the files of a module (its pages and its components) that write a page title of their own, an h1 in text-3xl, instead of PageHeader */
 function pageTitlesOfTheirOwn(string $module): array
 {

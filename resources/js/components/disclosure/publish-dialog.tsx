@@ -1,6 +1,7 @@
 import CenterPicker from '@/components/disclosure/center-picker';
 import FormDialog from '@/components/humetria/form-dialog';
 import InputError from '@/components/humetria/input-error';
+import OptionCardGroup from '@/components/humetria/option-card-group';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { INCISOS } from '@/lib/disclosure';
 import type { Option } from '@/lib/option-search';
@@ -49,39 +50,29 @@ export default function PublishDialog({
                             errors['work_center_ids.0']
                         }
                     />
-                    <fieldset className="grid gap-2">
-                        <legend className="mb-1 text-sm font-medium">
-                            La política contempla (numeral 5.1)
-                        </legend>
-                        {INCISOS.map(({ value, label }) => (
-                            <label
-                                key={value}
-                                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-input bg-card px-4 py-2.5 hover:bg-muted has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:px-[15px] has-checked:py-[9px] has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
-                            >
-                                <input
-                                    type="checkbox"
-                                    name="covers[]"
-                                    value={value}
-                                    defaultChecked
-                                    className="size-5 shrink-0 accent-primary"
-                                />
+                    <OptionCardGroup
+                        type="checkbox"
+                        name="covers[]"
+                        legend="La política contempla (numeral 5.1)"
+                        options={INCISOS.map(({ value, label }) => ({
+                            value,
+                            label: (
                                 <span>
                                     <span className="mr-1 font-medium">
                                         {value})
                                     </span>
                                     {label}
                                 </span>
-                            </label>
-                        ))}
-                        <InputError
-                            message={
-                                errors['covers'] ??
-                                errors['covers.0'] ??
-                                errors['covers.1'] ??
-                                errors['covers.2']
-                            }
-                        />
-                    </fieldset>
+                            ),
+                        }))}
+                        defaultValue={INCISOS.map(({ value }) => value)}
+                        error={
+                            errors['covers'] ??
+                            errors['covers.0'] ??
+                            errors['covers.1'] ??
+                            errors['covers.2']
+                        }
+                    />
                     <div className="grid gap-2">
                         <label className="flex cursor-pointer items-start gap-3">
                             <input
