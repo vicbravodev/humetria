@@ -1,14 +1,6 @@
 import InputError from '@/components/humetria/input-error';
+import { inviteHint } from '@/lib/roles';
 import type { RoleOption } from '@/types';
-
-const HINTS: Record<string, string> = {
-    hr: 'Avanza tareas y documentos. También ve canalización y compensación.',
-    viewer: 'Ve rutas, resultados agregados y el expediente de NOM-037, sin cambiar nada. Para dirección.',
-    committee:
-        'Valida lugares de teletrabajo y firma evaluaciones de Ley Silla de los centros donde participa.',
-    complaints:
-        'Solo el canal de quejas: atiende los casos que le designen. Para un asesor externo de confianza.',
-};
 
 /** What the invited person will do, as option cards (board V3-Roles); the form keeps which one is chosen. */
 export default function MemberRoleChoice({
@@ -44,8 +36,7 @@ export default function MemberRoleChoice({
                         <span className="flex flex-col">
                             <span className="font-medium">{role.label}</span>
                             <span className="text-sm text-muted-foreground">
-                                {HINTS[role.value] ??
-                                    'Rol propio de tu empresa: entra con los permisos que le diste.'}
+                                {inviteHint(role.value)}
                             </span>
                         </span>
                     </label>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roleSummary, rolesTab } from '@/lib/roles';
+import { inviteHint, roleSummary, rolesTab } from '@/lib/roles';
 
 describe('roleSummary', () => {
     it('says in a few words what each role does', () => {
@@ -51,5 +51,22 @@ describe('rolesTab', () => {
         expect(rolesTab('/admin/acme/roles?q=aud', 0)).toBe('propios');
         expect(rolesTab('/admin/acme/roles', 0)).toBe('plantillas');
         expect(rolesTab('/admin/acme/roles?tab=otra', 0)).toBe('plantillas');
+    });
+});
+
+describe('inviteHint', () => {
+    it('tells the owner what the recruiter template opens, never that it is a role of their own', () => {
+        expect(inviteHint('recruiter')).toBe(
+            'Solo Reclutamiento: vacantes, candidatos, requisiciones y ofertas. Sin ajustes ni privacidad de candidatos.',
+        );
+        expect(inviteHint('complaints')).toBe(
+            'Solo el canal de quejas: atiende los casos que le designen. Para un asesor externo de confianza.',
+        );
+    });
+
+    it('says a role of the company allows what the owner switched on', () => {
+        expect(inviteHint('custom_1b4e28ba')).toBe(
+            'Rol propio de tu empresa: entra con los permisos que le diste.',
+        );
     });
 });

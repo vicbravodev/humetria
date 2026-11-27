@@ -98,10 +98,10 @@ it('a union account cannot be granted recruitment permissions', function (): voi
 });
 
 /*
- * «Por área» is the area of «Roles y permisos»: one access level per tool plus its extras (PermissionAreas). Narrowing the list
- * of vacancies to the departments a recruiter works with is the vacancy list's job, not this layer's.
+ * The areas of «Roles y permisos» (PermissionAreas): one access level per tool plus its extras. Narrowing the list of vacancies
+ * to the departments a recruiter works with belongs to the vacancy list (Task 8).
  */
-it('area scoping limits a recruiter to vacancies of their areas', function (): void {
+it('gives a recruiter Reclutamiento at Administrar and nothing elsewhere', function (): void {
     $tenant = Tenant::factory()->create();
     $areas = fn (TenantRole $role): array => array_column(array_map(
         fn (AreaAccess $area): array => ['area' => $area->area, 'level' => $area->level, 'extras' => $area->extras],
