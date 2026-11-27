@@ -178,3 +178,86 @@ it('gives the title and figure steps the weight and tracking of tokens.json', fu
         ->toContain("--text-{$step}--font-weight: ".data_get($style, 'fontWeight').';')
         ->toContain("--text-{$step}--letter-spacing: ".data_get($style, 'letterSpacing').';');
 })->with(['title-portal', 'report-title', 'kpi']);
+
+// A KPI figure goes in text-kpi (32/40, 600, −0.01em), inside KpiCard or by itself (design-system.md, «Tipografía»):
+// written by hand it drifts from 28 to 48 px. What gives one away is a class string with tabular figures and a size
+// above text-2xl; a title never carries tabular-nums. A size and tabular-nums in two strings of one cn() slip past.
+/** @return list<string> the class strings of the source that write a KPI figure by hand */
+function kpiFiguresByHand(string $source): array
+{
+    preg_match_all('/"[^"\n]*"|\'[^\'\n]*\'|`[^`]*`/', $source, $strings);
+
+    return array_values(array_filter($strings[0], fn (string $classes): bool => preg_match('/(?<![\w-])tabular-nums(?![\w-])/', $classes) === 1
+        && preg_match('/(?<![\w-])text-(?:\[(?:2[89]|[34]\d)px\]|[345]xl)(?![\w-])/', $classes) === 1));
+}
+
+it('recognises a KPI figure written by hand and lets the kpi step through', function (string $source, bool $byHand): void {
+    expect(kpiFiguresByHand($source) !== [])->toBe($byHand);
+})->with([
+    'pixels' => ['<p className="text-[40px] leading-[48px] font-semibold tabular-nums">', true],
+    'scale step' => ["'text-3xl font-semibold tabular-nums'", true],
+    'responsive' => ['`font-semibold tabular-nums sm:text-5xl`', true],
+    'kpi step' => ['<p className="text-kpi tabular-nums">', false],
+    'title' => ['<h1 className="text-3xl leading-10 font-semibold">', false],
+    'small figure' => ['<dd className="text-2xl font-semibold tabular-nums">', false],
+    'table cell' => ['<td className="text-right tabular-nums">', false],
+    'larger word' => ['"text-[40px]-ish tabular-numsy"', false],
+]);
+
+/** A file that keeps a big figure by hand, with the reason it is not a KPI. */
+const KPI_BY_HAND_EXCEPTIONS = [
+    'components/attendance/correction-ask.tsx' => 'The time a correction asks for, read as a clock next to its mark, not a KPI.',
+    'components/attendance/kiosk-header.tsx' => 'The kiosk\'s clock, read from across the room: a clock, not a KPI.',
+    'components/attendance/punch-done.tsx' => 'The time of the mark just taken, the answer of the screen (design-system.md, «Portal de la persona trabajadora»): a clock, not a KPI.',
+    'components/attendance/report-confirmed.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/attendance/report-figure.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/attendance/setup-step-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/attendance/week-panel.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/attendance/week-total.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/campaigns/closed-summary.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/campaigns/progress-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/compensation/benefit-cost-aside.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/compensation/compare-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/compensation/report-figure.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/compensation/scenario-cost-aside.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/disclosure/ack-centers-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/engagement/results/loop-action-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/engagement/results/recommendation-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/interventions/program-summary.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/interventions/programs-summary.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/leave/import-plan.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/leave/portal-balance.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/leave/record-summary.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/leave/summary-kpis.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/organization/import-stats.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/results/area-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/results/focus-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/results/results-overview.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/seating/assessment-result.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/seating/assessment-score-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/seating/requirements-summary.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/telework/center-progress-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
+    'components/worker-access/home-day-card.tsx' => 'The running timer of the day on the portal\'s home: a clock, not a KPI.',
+];
+
+it('writes every KPI figure in text-kpi', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (! str_starts_with($path, 'components/ui/')
+            && ! array_key_exists($path, KPI_BY_HAND_EXCEPTIONS)
+            && kpiFiguresByHand((string) file_get_contents((string) $file)) !== []) {
+            $offenders[] = $path;
+        }
+    }
+
+    sort($offenders);
+
+    expect($offenders)->toBe([]);
+});
+
+it('keeps only KPI exceptions that still write a figure by hand', function (string $path): void {
+    expect(kpiFiguresByHand((string) file_get_contents(__DIR__.'/../../resources/js/'.$path)))->not->toBe([]);
+})->with(array_keys(KPI_BY_HAND_EXCEPTIONS));
