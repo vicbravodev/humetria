@@ -12,6 +12,7 @@ use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\ExpenseNotifier;
 use App\Modules\Expenses\Support\RequestLock;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -52,7 +53,8 @@ final readonly class SubmitProof
                 throw new RequestRefused('receipt_missing');
             }
 
-            $request->update(['status' => RequestStatus::InReview]);
+            // A new step of accounting: its business days count from today, and the owner may be told of it again.
+            $request->update(['status' => RequestStatus::InReview, 'step_started_on' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(), 'owner_alerted_at' => null]);
 
             return $request;
         });

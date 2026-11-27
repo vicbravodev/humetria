@@ -7,6 +7,8 @@ namespace App\Modules\Expenses\Support;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
+use App\Modules\Expenses\Jobs\ExpenseOverdueAlert;
+use App\Modules\Expenses\Jobs\ExpenseProofReminder;
 use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseRequest;
@@ -38,6 +40,23 @@ final readonly class ExpenseNotifier
             RequestStatus::Settled => $request->kind === RequestKind::Advance ? ExpenseDecided::dispatch($request->tenant_id, $request->id, $request->status) : null,
             default => null,
         };
+    }
+
+    /** Reminds the person that the proof of their advance is due soon. */
+    public function proofDueSoon(ExpenseRequest $advance): void
+    {
+        ExpenseProofReminder::dispatch($advance->tenant_id, $advance->id, false);
+    }
+
+    /** Tells the person that their advance went past its day without its proof, and each person who approves as accounting. */
+    public function overdue(ExpenseRequest $advance): void
+    {
+        ExpenseProofReminder::dispatch($advance->tenant_id, $advance->id, true);
+        $requester = $this->roster->find($advance->employee_id);
+
+        foreach (self::accountants($this->members->holding('approve-expenses-accounting'), $requester->email ?? null) as $member) {
+            ExpenseOverdueAlert::dispatch($advance->tenant_id, $advance->id, $member->userId);
+        }
     }
 
     /** One email to each person who approves as accounting: whoever answers first decides. */

@@ -42,6 +42,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable|null $proof_due_on
  * @property int|null $returned_cents
  * @property string|null $parent_request_id
+ * @property CarbonImmutable|null $proof_reminded_at
  * @property CarbonImmutable|null $overdue_at
  * @property string|null $overdue_resolution
  * @property CarbonImmutable|null $settled_at
@@ -49,7 +50,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'employee_id', 'kind', 'status', 'reason', 'project_id', 'starts_on', 'ends_on', 'amount_cents', 'required_levels', 'current_level', 'approver_employee_id', 'step_started_on', 'owner_alerted_at', 'released_cents', 'released_at', 'proof_due_on', 'returned_cents', 'parent_request_id', 'overdue_at', 'overdue_resolution', 'settled_at', 'cancelled_at'])]
+#[Fillable(['tenant_id', 'employee_id', 'kind', 'status', 'reason', 'project_id', 'starts_on', 'ends_on', 'amount_cents', 'required_levels', 'current_level', 'approver_employee_id', 'step_started_on', 'owner_alerted_at', 'released_cents', 'released_at', 'proof_due_on', 'proof_reminded_at', 'returned_cents', 'parent_request_id', 'overdue_at', 'overdue_resolution', 'settled_at', 'cancelled_at'])]
 #[UseFactory(ExpenseRequestFactory::class)]
 final class ExpenseRequest extends Model
 {
@@ -85,6 +86,7 @@ final class ExpenseRequest extends Model
             'released_at' => 'immutable_datetime',
             'proof_due_on' => 'immutable_date',
             'returned_cents' => 'integer',
+            'proof_reminded_at' => 'immutable_datetime',
             'overdue_at' => 'immutable_datetime',
             'settled_at' => 'immutable_datetime',
             'cancelled_at' => 'immutable_datetime',

@@ -167,14 +167,15 @@ final readonly class RequestPages
     }
 
     /**
-     * An advance whose term ran out without its proof, and what was done about it not recorded yet (diseño §5.6).
+     * An advance whose term ran out without its proof, still not sent, and what was done about it not recorded yet (diseño
+     * §5.6). One whose proof came late is in review.
      *
      * @param  Builder<ExpenseRequest>  $requests
      * @return Builder<ExpenseRequest>
      */
     private static function overdue(Builder $requests): Builder
     {
-        return $requests->whereNotNull('overdue_at')->whereNull('overdue_resolution');
+        return $requests->where('status', RequestStatus::Released)->whereNotNull('overdue_at')->whereNull('overdue_resolution');
     }
 
     /**

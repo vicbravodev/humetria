@@ -7,6 +7,9 @@ use App\Modules\Expenses\Actions\RouteRequests;
 use App\Modules\Expenses\Enums\ApprovalDecision;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Jobs\ExpenseNeedsOwner;
+use App\Modules\Expenses\Jobs\ExpenseOverdueAlert;
+use App\Modules\Expenses\Jobs\ExpenseProofReminder;
 use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseApproval;
@@ -224,6 +227,88 @@ it('gives what waited for a person who leaves to the next manager up right away'
 
     expect(reloadedExpense($request)->approver_employee_id)->toBe($this->regional->id);
 });
+
+/**
+ * An advance of Ana whose money was given and is to be proven by `$dueOn`.
+ */
+function releasedExpense(string $dueOn): ExpenseRequest
+{
+    return ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'proof_due_on' => $dueOn]);
+}
+
+it('tells the owner once of what waits for accounting when nobody but them can decide it', function (RequestStatus $status): void {
+    // The only person of accounting asked for it: they never decide their own.
+    $this->ana->update(['email' => $this->accountant->email]);
+    $request = ExpenseRequest::factory()->status($status)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'step_started_on' => '2026-11-05']);
+
+    expect(routeExpenses()['ownerAlerts'])->toBe(1)
+        ->and(reloadedExpense($request)->owner_alerted_at?->toDateTimeString())->toBe('2026-11-05 06:50:00');
+    Queue::assertPushed(ExpenseNeedsOwner::class, fn (ExpenseNeedsOwner $job): bool => $job->requestId === $request->id && $job->status === $status && $job->userId === $this->owner->id);
+
+    $this->travelTo('2026-11-06 06:50:00');
+    expect(routeExpenses()['ownerAlerts'])->toBe(0);
+    Queue::assertPushed(ExpenseNeedsOwner::class, 1);
+})->with([RequestStatus::AwaitingAccounting, RequestStatus::InReview]);
+
+it('tells the owner once accounting let the business days run out, not before', function (): void {
+    $request = ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'step_started_on' => '2026-11-02']);
+
+    expect(routeExpenses()['ownerAlerts'])->toBe(0);
+
+    $this->travelTo('2026-11-06 06:50:00');
+    expect(routeExpenses()['ownerAlerts'])->toBe(1)
+        ->and(routeExpenses()['ownerAlerts'])->toBe(0);
+    Queue::assertPushed(ExpenseNeedsOwner::class, fn (ExpenseNeedsOwner $job): bool => $job->requestId === $request->id && $job->userId === $this->owner->id);
+});
+
+it('does not tell the owner of what they asked for themself', function (): void {
+    $this->travelTo('2026-11-06 06:50:00');
+    $this->ana->update(['email' => $this->owner->email]);
+    ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'step_started_on' => '2026-11-02']);
+
+    expect(routeExpenses()['ownerAlerts'])->toBe(0);
+    Queue::assertNotPushed(ExpenseNeedsOwner::class);
+});
+
+it('reminds the person once, exactly three business days before their proof is due', function (): void {
+    // Due on Tuesday 10 November: Friday 6, Monday 9 and Tuesday 10 are its last three business days.
+    $request = releasedExpense('2026-11-10');
+
+    $this->travelTo('2026-11-04 06:50:00');
+    expect(routeExpenses()['reminders'])->toBe(0);
+
+    $this->travelTo('2026-11-05 06:50:00');
+    expect(routeExpenses()['reminders'])->toBe(1)
+        ->and(routeExpenses()['reminders'])->toBe(0)
+        ->and(reloadedExpense($request)->proof_reminded_at?->toDateTimeString())->toBe('2026-11-05 06:50:00');
+    Queue::assertPushed(ExpenseProofReminder::class, fn (ExpenseProofReminder $job): bool => $job->requestId === $request->id && ! $job->overdue);
+    Queue::assertPushed(ExpenseProofReminder::class, 1);
+});
+
+it('scenario 4: an advance not proven by its day is overdue the next one, and its person and accounting are told once', function (): void {
+    $request = releasedExpense('2026-11-05');
+
+    expect(routeExpenses()['overdue'])->toBe(0);
+
+    $this->travelTo('2026-11-06 06:50:00');
+    expect(routeExpenses()['overdue'])->toBe(1)
+        ->and(routeExpenses()['overdue'])->toBe(0)
+        ->and(reloadedExpense($request)->overdue_at?->toDateTimeString())->toBe('2026-11-06 06:50:00');
+    Queue::assertPushed(ExpenseProofReminder::class, fn (ExpenseProofReminder $job): bool => $job->requestId === $request->id && $job->overdue);
+    Queue::assertPushed(ExpenseOverdueAlert::class, fn (ExpenseOverdueAlert $job): bool => $job->requestId === $request->id && $job->userId === $this->accountant->id);
+    Queue::assertPushed(ExpenseOverdueAlert::class, 1);
+
+    $this->actingAs($this->accountant)->get(route('tenant.expenses.requests.index', [$this->tenant, 'tab' => 'overdue']))
+        ->assertInertia(fn ($page) => $page->where('counts.overdue', 1)->where('requests.data.0.id', $request->id));
+});
+
+it('does not mark overdue an advance whose proof was sent, nor one waiting for what was left over', function (RequestStatus $status): void {
+    $this->travelTo('2026-11-30 06:50:00');
+    $request = ExpenseRequest::factory()->status($status)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'released_cents' => 4_200_00, 'released_at' => '2026-11-05 18:00:00', 'proof_due_on' => '2026-11-25', 'step_started_on' => '2026-11-30']);
+
+    expect(routeExpenses()['overdue'])->toBe(0)
+        ->and(reloadedExpense($request)->overdue_at)->toBeNull();
+})->with([RequestStatus::InReview, RequestStatus::Approved]);
 
 it('runs as a command and reports what it did', function (): void {
     $this->travelTo('2026-11-06 06:50:00');

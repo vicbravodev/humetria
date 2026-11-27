@@ -5,6 +5,9 @@ declare(strict_types=1);
 use App\Modules\Disclosure\Jobs\SendPolicyReminder;
 use App\Modules\Engagement\Jobs\SendFeedbackPublished;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
+use App\Modules\Expenses\Jobs\ExpenseNeedsOwner;
+use App\Modules\Expenses\Jobs\ExpenseOverdueAlert;
+use App\Modules\Expenses\Jobs\ExpenseProofReminder;
 use App\Modules\Expenses\Jobs\ExpenseReceiptRejected;
 use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
@@ -41,6 +44,9 @@ it('retries a job that sends one email', function (string $job): void {
     ExpenseToAccounting::class,
     ExpenseDecided::class,
     ExpenseReceiptRejected::class,
+    ExpenseProofReminder::class,
+    ExpenseOverdueAlert::class,
+    ExpenseNeedsOwner::class,
 ]);
 
 /**

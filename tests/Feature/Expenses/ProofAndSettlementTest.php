@@ -342,6 +342,17 @@ it('sends the proof to accounting', function (): void {
     Queue::assertPushed(ExpenseToAccounting::class, fn (ExpenseToAccounting $job): bool => $job->requestId === $advance->id && $job->status === RequestStatus::InReview);
 });
 
+it('starts the review of the proof as a new step of accounting: its days count from today, and the owner may be told again', function (): void {
+    $advance = released();
+    $advance->update(['step_started_on' => '2026-11-02', 'owner_alerted_at' => '2026-11-06 06:50:00']);
+    addProof($advance, $this->hotel, 4_000_00);
+
+    $advance = submitProof($advance)->refresh();
+
+    expect($advance->step_started_on->toDateString())->toBe('2026-11-20')
+        ->and($advance->owner_alerted_at)->toBeNull();
+});
+
 it('sends no proof without what was spent, even after taking it all out', function (): void {
     $advance = released();
     expect(lineRefusal(fn () => submitProof($advance)))->toBe('no_lines');

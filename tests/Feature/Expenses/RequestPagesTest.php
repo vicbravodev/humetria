@@ -99,6 +99,13 @@ it('shows each tab what it holds, and an unknown tab as the first', function (st
     'unknown' => ['nope', 1],
 ]);
 
+it('takes out of «Vencidos» an overdue advance whose proof was sent late: it is in review', function (): void {
+    panelRequest($this->ana, RequestStatus::InReview, ['overdue_at' => '2026-11-04 18:00:00']);
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.index', [$this->tenant, 'tab' => 'overdue']))
+        ->assertInertia(fn (Assert $page) => $page->where('requests.total', 0)->where('counts.overdue', 0)->where('counts.review', 1));
+});
+
 it('finds by the name of who asked, and the counts follow the search', function (): void {
     panelRequest($this->ana, RequestStatus::AwaitingAccounting);
     panelRequest($this->caro, RequestStatus::AwaitingAccounting);

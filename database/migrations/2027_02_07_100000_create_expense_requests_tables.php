@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\Schema;
  * next person of the chain at the same level, so a level may have more than one row there, but only one approval. A row of
  * accounting (or of the owner in its place) has no level nor manager: only the user who decided.
  *
+ * `proof_reminded_at` is when the person was reminded that the proof of their advance is due soon (once); an advance overdue
+ * is resolved as returned, deducted from the payroll or taken as income of the person.
+ *
  * The checks go one way only (a status needs its dates), never back: a request keeps who had it after it moved on.
  */
 return new class extends Migration
@@ -43,6 +46,7 @@ return new class extends Migration
             $table->date('proof_due_on')->nullable();
             $table->bigInteger('returned_cents')->nullable();
             $table->uuid('parent_request_id')->nullable();
+            $table->timestampTz('proof_reminded_at')->nullable();
             $table->timestampTz('overdue_at')->nullable();
             $table->string('overdue_resolution', 20)->nullable();
             $table->timestampTz('settled_at')->nullable();
@@ -127,6 +131,8 @@ return new class extends Migration
                 ADD CONSTRAINT expense_requests_parent_of_a_reimbursement CHECK (parent_request_id IS NULL OR kind = 'reimbursement'),
                 ADD CONSTRAINT expense_requests_parent_not_itself CHECK (parent_request_id IS NULL OR parent_request_id <> id),
                 ADD CONSTRAINT expense_requests_overdue_resolved_after CHECK (overdue_resolution IS NULL OR overdue_at IS NOT NULL),
+                ADD CONSTRAINT expense_requests_overdue_resolution_known CHECK (overdue_resolution IS NULL OR overdue_resolution IN ('returned', 'payroll', 'income')),
+                ADD CONSTRAINT expense_requests_reminded_of_an_advance CHECK (proof_reminded_at IS NULL OR kind = 'advance'),
                 ADD CONSTRAINT expense_requests_settled_when CHECK (status <> 'settled' OR settled_at IS NOT NULL),
                 ADD CONSTRAINT expense_requests_cancelled_when CHECK (status <> 'cancelled' OR cancelled_at IS NOT NULL);
 
