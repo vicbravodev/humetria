@@ -14,6 +14,8 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\Organization\Models\Employee;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 mutates(AttachReceipt::class, ReceiptFiles::class);
@@ -279,4 +281,23 @@ it('leaves nothing behind when the line cannot be saved', function (): void {
     expect(fn () => resolve(AttachReceipt::class)->handle($this->line->id, null, receiptFixture('policy.pdf'), receiptFixture('photo.jpg')))->toThrow(RuntimeException::class, 'database down')
         ->and(receiptDisk()->allFiles())->toBe([])
         ->and(($this->used)())->toBe(0);
+});
+
+it('refuses as a used invoice only the violation of its own index, and still leaves nothing behind for any other', function (): void {
+    invoicedCompany();
+    // Another unique violation inside the save: the row's own primary key taken twice.
+    ExpenseLine::saving(function (ExpenseLine $line): void {
+        DB::table('expense_lines')->insert((array) DB::table('expense_lines')->where('id', $line->id)->first());
+    });
+
+    expect(fn () => resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), receiptFixture('policy.pdf'), null))
+        ->toThrow(fn (UniqueConstraintViolationException $violation) => expect($violation->index)->toBe('expense_lines_pkey'))
+        ->and(receiptDisk()->allFiles())->toBe([])
+        ->and(($this->used)())->toBe(0);
+});
+
+it('keeps the very bytes of the XML it was given, the same the reader read', function (): void {
+    $path = resolve(ReceiptFiles::class)->keepXml('<cfdi:Comprobante/>', $this->tenant->id);
+
+    expect(receiptDisk()->get($path))->toBe('<cfdi:Comprobante/>')->and($path)->toEndWith('.xml');
 });

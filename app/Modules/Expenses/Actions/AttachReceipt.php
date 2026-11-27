@@ -52,6 +52,8 @@ final readonly class AttachReceipt
         }
 
         $employeeId = ExpenseRequest::query()->findOrFail($line->request_id)->employee_id;
+        // Read once: what is stored is exactly what the reader checked.
+        $xml = $xml === null ? null : (string) file_get_contents($xml);
         $invoice = $xml === null ? null : $this->checkedInvoice($line, $employeeId, $xml);
         $stored = [];
 
@@ -83,12 +85,12 @@ final readonly class AttachReceipt
 
                 return $line;
             });
-        } catch (UniqueConstraintViolationException) {
+        } catch (UniqueConstraintViolationException $violation) {
             // Another line took the invoice between the check and the save: the transaction (a savepoint inside the
-            // request's) is already rolled back, so the request's can still answer.
+            // request's) is already rolled back, so the request's can still answer. Any other index is not this.
             $this->files->delete(...$stored);
 
-            throw new RequestRefused('invoice_used');
+            throw $violation->index === 'expense_lines_cfdi_once' ? new RequestRefused('invoice_used') : $violation;
         } catch (Throwable $failure) {
             $this->files->delete(...$stored);
 
@@ -96,11 +98,11 @@ final readonly class AttachReceipt
         }
     }
 
-    /** What the invoice says, once it is to the company, unused and enough for the line; nothing is stored before. */
+    /** What the invoice (its bytes) says, once it is to the company, unused and enough for the line; nothing is stored before. */
     private function checkedInvoice(ExpenseLine $line, string $employeeId, string $xml): CfdiFacts
     {
         try {
-            $invoice = CfdiReader::read((string) file_get_contents($xml));
+            $invoice = CfdiReader::read($xml);
         } catch (UnreadableCfdi $unreadable) {
             throw new RequestRefused('invoice_unreadable', previous: $unreadable);
         }
