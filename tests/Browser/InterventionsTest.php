@@ -170,6 +170,16 @@ it('lists the Programas of the company, by state', function (bool $dark, bool $m
         ->assertSee('Evaluaciones cerradas');
 })->with($looks);
 
+// Jerarquía por pantalla (design-system.md): at most three KPIs; the finished Programas are counted in a line below them.
+it('shows the Programas by state in three figures and counts the finished ones below them', function (): void {
+    [$url, $campaign] = programEvaluation();
+    programWithActions($campaign);
+
+    visitPage('interventions/index', "{$url}/programs")
+        ->assertScript('() => document.querySelectorAll("main .text-kpi").length', 3)
+        ->assertSee('Terminados: 0');
+});
+
 it('says there are no closed evaluations yet', function (): void {
     $url = signInToPanel();
 
