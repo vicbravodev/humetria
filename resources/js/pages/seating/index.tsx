@@ -1,6 +1,7 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { Building2 } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
+import PageHeader from '@/components/humetria/page-header';
 import Pagination from '@/components/humetria/pagination';
 import CenterRouteRow from '@/components/seating/center-route-row';
 import { Button } from '@/components/ui/button';
@@ -32,15 +33,10 @@ export default function SeatingIndex({
         <>
             <Head title="Ley Silla" />
             <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
-                <header className="flex flex-wrap items-end justify-between gap-4">
-                    <div className="flex max-w-[760px] flex-col gap-2">
-                        <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em]">
-                            Trabajo de pie en tus centros
-                        </h1>
-                        <p className="text-lg text-muted-foreground">
-                            {centersIntro(summary)}
-                        </p>
-                    </div>
+                <PageHeader
+                    title="Trabajo de pie en tus centros"
+                    description={centersIntro(summary)}
+                >
                     {canManage && (
                         <Button asChild variant="outline">
                             <Link href={onboarding(tenantSlug)}>
@@ -48,7 +44,7 @@ export default function SeatingIndex({
                             </Link>
                         </Button>
                     )}
-                </header>
+                </PageHeader>
                 <section aria-labelledby="each" className="flex flex-col gap-3">
                     <div>
                         <h2 id="each" className="text-xl font-semibold">
