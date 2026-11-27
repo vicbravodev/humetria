@@ -185,11 +185,11 @@ function humiRegulationsStream(): string
     return implode('', array_map(fn (array $part): string => 'data: '.json_encode($part)."\n\n", $parts))."data: [DONE]\n\n";
 }
 
-it('draws the markdown of an answer and its norm card, once, and Humi reacts: it floats, and listens when the person writes', function (bool $dark): void {
+it('draws the markdown of an answer and its norm card, once, and Humi reacts: at rest it only blinks, and listens when the person writes', function (bool $dark): void {
     visitPage('dashboard', humiPanelCompany(), $dark)
         ->assertScript(humiServes(humiRegulationsStream()), 'ready')
         ->click('[aria-label="Abrir a Humi"]')
-        ->assertScript('() => document.querySelectorAll(\'header .humi-bob\').length', 1)
+        ->assertScript('() => [...new Set(document.getAnimations().filter((animation) => animation.effect.getTiming().iterations === Infinity && animation.effect.target.closest(\'header svg[aria-label^="Humi"]\') !== null).map((animation) => animation.animationName))].join()', 'humi-blink')
         ->assertScript('() => document.querySelectorAll(\'header path[d="M148 238 H172"]\').length', 0)
         ->click('[aria-label="Pregúntale algo a Humi"]')
         ->assertScript('() => document.querySelectorAll(\'header path[d="M148 238 H172"]\').length', 1)
@@ -486,15 +486,16 @@ it('keeps Humi calculating while the answer comes', function (): void {
         ->assertSee('Pensando')
         ->assertScript(humiFaceIn('header'), 'calcula')
         ->assertScript(humiFaceIn('[role="log"] [role="status"]'), 'calcula')
-        ->assertScript('() => getComputedStyle(document.querySelector(\'[role="log"] [role="status"] .humi-look\')).animationName', 'humi-look');
+        // Calculating it does not look around: its face changed with the state, and it only blinks.
+        ->assertScript('() => [...new Set(document.getAnimations().filter((animation) => animation.effect.getTiming().iterations === Infinity && animation.effect.target.closest(\'[role="log"] [role="status"] svg[aria-label^="Humi"]\') !== null).map((animation) => animation.animationName))].join()', 'humi-blink');
 });
 
 it('keeps Humi still with reduced motion', function (): void {
     visit(humiPanelCompany(), ['reducedMotion' => 'reduce'])
         ->click('[aria-label="Abrir a Humi"]')
         ->assertSee('Hola, soy Humi')
-        ->assertScript('() => [...document.querySelectorAll(\'aside[aria-label="Humi"] .humi-bob, aside[aria-label="Humi"] .humi-blink, aside[aria-label="Humi"] .humi-look\')].map((element) => getComputedStyle(element).animationName).filter((name) => name !== "none").length', 0)
-        ->assertScript('() => document.querySelectorAll(\'aside[aria-label="Humi"] .humi-bob\').length > 0', true);
+        ->assertScript('() => [...document.querySelectorAll(\'aside[aria-label="Humi"] .humi-blink\')].map((element) => getComputedStyle(element).animationName).filter((name) => name !== "none").length', 0)
+        ->assertScript('() => document.querySelectorAll(\'aside[aria-label="Humi"] .humi-blink\').length > 0', true);
 });
 
 it('reads as a page of its own: the history by day with a search on the server, a column of 720 px and the box at the bottom', function (): void {

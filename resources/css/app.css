@@ -662,7 +662,8 @@ html:has([data-smooth-scroll]) {
 }
 
 /* A report prints alone: no sidebar, no top bar, no panel frame, and anything marked print:hidden stays on screen. */
-/* Humi, the assistant: the colors of its face follow the theme, and it floats and blinks softly. */
+/* Humi, the assistant: the colors of its face follow the theme. In the app it only blinks softly at rest; the float
+ * (`humi-bob`) is left to the landing's Humi. */
 :root {
     --humi-eye: var(--primary-foreground);
     --humi-pupil: var(--foreground);
@@ -691,16 +692,6 @@ html:has([data-smooth-scroll]) {
     }
 }
 
-@keyframes humi-look {
-    25% {
-        transform: translateX(-7px);
-    }
-
-    75% {
-        transform: translateX(7px);
-    }
-}
-
 @keyframes humi-change {
     from {
         opacity: 0.35;
@@ -710,10 +701,6 @@ html:has([data-smooth-scroll]) {
 
 .humi-bob {
     animation: humi-bob 3.4s ease-in-out infinite;
-}
-
-.humi-look {
-    animation: humi-look 1.6s ease-in-out infinite;
 }
 
 .humi-change {
@@ -827,7 +814,6 @@ html:has([data-smooth-scroll]) {
 
     .humi-bob,
     .humi-blink,
-    .humi-look,
     .humi-change {
         animation: none;
     }
