@@ -139,6 +139,7 @@ it('refuses what is not a CFDI', function (string $xml): void {
     'an issuer rfc too short' => str_replace('Rfc="aaa010101aaa"', 'Rfc="AA010101AAA"', cfdiFixture('cfdi40-income')),
     'a receiver rfc that is not one' => str_replace('Rfc=" XAXX010101000 "', 'Rfc="'.str_repeat('X', 5000).'"', cfdiFixture('cfdi40-income')),
     'a receiver rfc with letters for its date' => str_replace('Rfc=" XAXX010101000 "', 'Rfc="XAXXAB0101000"', cfdiFixture('cfdi40-income')),
+    'a receiver rfc with arabic-indic digits for its date' => str_replace('Rfc=" XAXX010101000 "', 'Rfc="XAXX٠١٠١٠١000"', cfdiFixture('cfdi40-income')),
     'two stamps' => str_replace('</cfdi:Complemento>', '<tfd:TimbreFiscalDigital Version="1.1" UUID="0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D"/></cfdi:Complemento>', cfdiFixture('cfdi40-income')),
     'a date that is not one' => str_replace('Fecha="2026-11-20T21:45:10"', 'Fecha="2026-13-40T21:45:10"', cfdiFixture('cfdi40-income')),
 ]);

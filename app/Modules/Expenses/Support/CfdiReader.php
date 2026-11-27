@@ -25,7 +25,7 @@ final class CfdiReader
     private const string UUID = '/^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/';
 
     /** A company (3 letters) or a person (4), the date it was registered, and its 3 characters of homoclave. */
-    private const string RFC = '/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/u';
+    private const string RFC = '/^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/u';
 
     /** @throws UnreadableCfdi */
     public static function read(string $xml): CfdiFacts
