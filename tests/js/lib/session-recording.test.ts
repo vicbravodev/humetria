@@ -77,6 +77,8 @@ describe('recordable', () => {
         ['the Guía I list', 'results/screenings'],
         ['Humi', 'assistant/index'],
         ['the personal account', 'settings/security'],
+        ['Gastos (receipts and personal amounts)', 'expenses/request'],
+        ['the dashboard of Gastos', 'expenses/index'],
     ])('never records %s', (_name, component) => {
         expect(recordable(panel(component))).toBe(false);
     });
