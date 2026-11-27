@@ -92,6 +92,14 @@ it('switches the views of a list with CountTabs, not a track of its own', functi
     )))->toBe([]);
 });
 
+it('draws progress against a target with ProgressBar, not a bar of its own', function (): void {
+    // The deadline of a complaint turns terracotta when it is due: a tone ProgressBar does not have.
+    expect(array_values(array_diff(
+        filesCopying('/h-1\.5 overflow-hidden rounded-full bg-track/'),
+        ['due-bar.tsx'],
+    )))->toBe([]);
+});
+
 /** @return list<string> the files of a module (its pages and its components) that write a page title of their own, an h1 in text-3xl, instead of PageHeader */
 function pageTitlesOfTheirOwn(string $module): array
 {
