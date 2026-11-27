@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Support;
 
+use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
 use App\Modules\Expenses\Jobs\ExpenseToAccounting;
@@ -24,8 +25,8 @@ final readonly class ExpenseNotifier
 
     /**
      * Tells whoever the request now waits for, or the person when it was answered: the manager who has the step; accounting,
-     * to release an advance or review a reimbursement; the person, when it was rejected, its money released or its
-     * receipts all accepted.
+     * to release an advance or review a reimbursement; the person, when it was rejected, its money released, its receipts
+     * all accepted (an advance: with what is left over to return) or an advance settled.
      */
     public function moved(ExpenseRequest $request): void
     {
@@ -33,6 +34,8 @@ final readonly class ExpenseNotifier
             RequestStatus::AwaitingManager => $request->approver_employee_id === null ? null : ExpenseToApprove::dispatch($request->tenant_id, $request->id, $request->approver_employee_id),
             RequestStatus::AwaitingAccounting, RequestStatus::InReview => $this->toAccounting($request),
             RequestStatus::Rejected, RequestStatus::Released, RequestStatus::Approved => ExpenseDecided::dispatch($request->tenant_id, $request->id, $request->status),
+            // A reimbursement paid tells nothing; an advance settled does, with what was returned or was missing.
+            RequestStatus::Settled => $request->kind === RequestKind::Advance ? ExpenseDecided::dispatch($request->tenant_id, $request->id, $request->status) : null,
             default => null,
         };
     }

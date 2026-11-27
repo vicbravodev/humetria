@@ -327,3 +327,56 @@ it('tells the person nothing of a receipt replaced or taken out since, or when t
     'no email' => [fn () => test()->ana->forceFill(['email' => null])->save()],
     'left' => [fn () => test()->ana->forceFill(['deactivated_at' => now(), 'terminated_on' => '2026-11-01'])->save()],
 ]);
+
+/**
+ * Ana's advance of $5,000 whose proof was accepted, in `$status`, with what she proved.
+ */
+function provenAdvance(RequestStatus $status, int $proven, array $attributes = []): ExpenseRequest
+{
+    test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'amount_cents' => 5_000_00]);
+    $advance->forceFill(['released_cents' => 5_000_00, 'status' => $status, 'settled_at' => $status === RequestStatus::Settled ? now() : null, ...$attributes])->save();
+    ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'amount_cents' => $proven, 'status' => LineStatus::Accepted]);
+
+    return $advance;
+}
+
+function decidedMail(string $requestId, RequestStatus $status): string
+{
+    ExpenseDecided::dispatchSync(test()->tenant->id, $requestId, $status);
+    $rendered = '';
+
+    Notification::assertSentOnDemand(ExpenseDecidedMail::class, function (ExpenseDecidedMail $mail, array $channels, AnonymousNotifiable $notifiable) use (&$rendered): bool {
+        $message = $mail->toMail($notifiable);
+        $rendered = $message->subject.' | '.$message->render();
+
+        return $notifiable->routes['mail'] === 'ana@autopartes.test';
+    });
+
+    return $rendered;
+}
+
+it('tells the person how much of their advance they owe once its proof was accepted', function (): void {
+    $advance = provenAdvance(RequestStatus::Approved, 4_200_00);
+
+    expect(decidedMail($advance->id, RequestStatus::Approved))->toContain('Debe devolver parte de su anticipo |')
+        ->toContain('Contabilidad aceptó la comprobación de su anticipo de $5,000.00. Debe devolver $800.00.')
+        ->toContain('Contabilidad confirmará cuando lo reciba.');
+});
+
+it('tells the person their advance was settled, with what they returned', function (): void {
+    $advance = provenAdvance(RequestStatus::Settled, 4_200_00, ['returned_cents' => 800_00]);
+
+    expect(decidedMail($advance->id, RequestStatus::Settled))->toContain('Su anticipo quedó liquidado |')
+        ->toContain('Su anticipo de $5,000.00 quedó liquidado.')
+        ->toContain('Contabilidad confirmó que devolvió $800.00.')
+        ->not->toContain('Faltaron');
+});
+
+it('tells the person their advance was settled and the missing part is reimbursed apart', function (): void {
+    $advance = provenAdvance(RequestStatus::Settled, 5_600_00);
+    ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'approver_employee_id' => $this->boss->id, 'parent_request_id' => $advance->id, 'amount_cents' => 600_00]);
+
+    expect(decidedMail($advance->id, RequestStatus::Settled))->toContain('Faltaron $600.00: se los reembolsaremos en una solicitud aparte. Le avisaremos cuando esté aprobada.')
+        ->not->toContain('devolvió');
+});

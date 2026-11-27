@@ -60,6 +60,7 @@ final readonly class ProofClosing
         // What was left over is owed: the advance waits for accounting to confirm its return (ConfirmReturn).
         $advance->update($given > $proven ? ['status' => RequestStatus::Approved] : ['status' => RequestStatus::Settled, 'settled_at' => now()]);
 
+        $this->notifier->moved($advance);
         Log::info('expenses.advance_proven', ['request_id' => $advance->id, 'employee_id' => $advance->employee_id, 'status' => $advance->status->value, 'released_cents' => $given, 'proven_cents' => $proven, 'shortfall_request_id' => $child?->id]);
     }
 

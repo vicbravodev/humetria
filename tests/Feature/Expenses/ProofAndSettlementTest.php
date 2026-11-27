@@ -593,3 +593,30 @@ it('marks no advance paid: one waiting for its return is confirmed, never paid',
     expect($advance->refresh()->status)->toBe(RequestStatus::Approved)
         ->and(AuditEntry::query()->where('event', 'expenses.marked_paid')->exists())->toBeFalse();
 });
+
+// The person is told by email how their advance closed: what they owe, that it was settled, and what was missing.
+
+it('tells the person what they owe once their proof is accepted, and that it was settled once the return is confirmed', function (): void {
+    $advance = owing();
+    Queue::assertPushed(ExpenseDecided::class, fn (ExpenseDecided $job): bool => $job->requestId === $advance->id && $job->status === RequestStatus::Approved);
+
+    confirmReturn($advance);
+
+    Queue::assertPushed(ExpenseDecided::class, fn (ExpenseDecided $job): bool => $job->requestId === $advance->id && $job->status === RequestStatus::Settled);
+});
+
+it('tells the person their advance was settled, and of the reimbursement of what was missing', function (int $cents): void {
+    $boss = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
+    $this->ana->forceFill(['manager_id' => $boss->id])->save();
+    $advance = proven($cents);
+
+    acceptAll($advance);
+
+    Queue::assertPushed(ExpenseDecided::class, fn (ExpenseDecided $job): bool => $job->requestId === $advance->id && $job->status === RequestStatus::Settled);
+})->with(['proven to the cent' => [5_000_00], 'with $600 missing' => [5_600_00]]);
+
+it('tells no one the advance was settled before it was', function (): void {
+    proven(4_200_00);
+
+    Queue::assertNotPushed(ExpenseDecided::class);
+});

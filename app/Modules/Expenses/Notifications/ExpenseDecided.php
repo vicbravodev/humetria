@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Notifications;
 
 use App\Modules\Billing\Contracts\MailBag;
+use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Support\Pesos;
+use App\Modules\Expenses\Support\Settlement;
 use App\Modules\Tenancy\Data\CompanySummary;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
  * Tells a person, as "usted", that their request was rejected, with the reason they are owed, that the money of their
- * advance was released, or that every receipt of their reimbursement was accepted. It links their own request in their
- * portal.
+ * advance was released, that every receipt of their reimbursement was accepted, that the proof of their advance was
+ * accepted and how much they owe, or that their advance was settled (what they returned, what was missing). It links their
+ * own request in their portal.
  */
 final class ExpenseDecided extends Notification implements MailBag
 {
@@ -22,10 +25,11 @@ final class ExpenseDecided extends Notification implements MailBag
         private readonly string $url,
         private readonly CompanySummary $company,
         private readonly string $name,
-        private readonly string $kind,
+        private readonly RequestKind $kind,
         private readonly int $amountCents,
         private readonly RequestStatus $status,
         private readonly ?string $reason,
+        private readonly Settlement $settlement = new Settlement,
     ) {}
 
     /**
@@ -38,25 +42,45 @@ final class ExpenseDecided extends Notification implements MailBag
 
     public function toMail(object $notifiable): MailMessage
     {
-        $what = mb_strtolower($this->kind).' de '.Pesos::text($this->amountCents);
+        $what = mb_strtolower($this->kind->label()).' de '.Pesos::text($this->amountCents);
+        $owes = $this->settlement->owedCents !== null;
         $mail = (new MailMessage)->markdown('notifications::email', ['company' => $this->company, 'formal' => true])
-            ->subject(match ($this->status) {
-                RequestStatus::Released => 'Su anticipo fue liberado',
-                RequestStatus::Approved => 'Su reembolso fue aprobado',
+            ->subject(match (true) {
+                $this->status === RequestStatus::Released => 'Su anticipo fue liberado',
+                $this->status === RequestStatus::Settled => 'Su anticipo quedó liquidado',
+                $owes => 'Debe devolver parte de su anticipo',
+                $this->status === RequestStatus::Approved => 'Su reembolso fue aprobado',
                 default => 'Su solicitud fue rechazada',
             })
             ->greeting("Hola, {$this->name}")
-            ->line(match ($this->status) {
-                RequestStatus::Released => "Contabilidad liberó su {$what}. Guarde sus comprobantes para comprobarlo.",
-                RequestStatus::Approved => "Contabilidad aceptó los comprobantes de su {$what}. Queda pendiente su pago.",
+            ->line(match (true) {
+                $this->status === RequestStatus::Released => "Contabilidad liberó su {$what}. Guarde sus comprobantes para comprobarlo.",
+                $this->status === RequestStatus::Settled => 'Su '.$what.' quedó liquidado.',
+                $owes => "Contabilidad aceptó la comprobación de su {$what}. Debe devolver ".Pesos::text($this->settlement->owedCents ?? 0).'.',
+                $this->status === RequestStatus::Approved => "Contabilidad aceptó los comprobantes de su {$what}. Queda pendiente su pago.",
                 default => "Su solicitud de {$what} fue rechazada.",
             });
 
-        if ($this->reason !== null) {
-            $mail->line("Motivo: {$this->reason}");
+        foreach ($this->details() as $line) {
+            $mail->line($line);
         }
 
         return $mail->action('Ver mi solicitud', $this->url);
+    }
+
+    /**
+     * What follows: the reason of a rejection, or how the money of an advance stands.
+     *
+     * @return list<string>
+     */
+    private function details(): array
+    {
+        return array_values(array_filter([
+            $this->reason === null ? null : "Motivo: {$this->reason}",
+            $this->settlement->owedCents === null ? null : 'Contabilidad confirmará cuando lo reciba.',
+            $this->settlement->returnedCents === null ? null : 'Contabilidad confirmó que devolvió '.Pesos::text($this->settlement->returnedCents).'.',
+            $this->settlement->missingCents === null ? null : 'Faltaron '.Pesos::text($this->settlement->missingCents).': se los reembolsaremos en una solicitud aparte. Le avisaremos cuando esté aprobada.',
+        ]));
     }
 
     public function mailBag(): string
