@@ -42,6 +42,11 @@ it('writes the NOM-035 screens with the scale of the design system', function (s
     'sending progress floats with the raised shadow' => ['campaigns/sending-progress.tsx', 'shadow-raised'],
     'public complaint card radius of 16' => ['disclosure/public-complaint-card.tsx', 'rounded-2xl'],
     'contact notice button painted by hand' => ['campaigns/contact-step.tsx', 'text-inherit'],
+    // How many people a channel reaches is a fact of the draft, not a control: no chosen-option border, no false checkbox.
+    'contact channel as a chosen option' => ['campaigns/contact-channel-row.tsx', 'border-2'],
+    'contact channel with a false checkbox' => ['campaigns/contact-channel-row.tsx', '<Check'],
+    'contact channel count in 12 px' => ['campaigns/contact-channel-row.tsx', 'text-xs'],
+    'contact channel radius of 10 by hand' => ['campaigns/contact-channel-row.tsx', 'rounded-[10px]'],
 ]);
 
 it('titles the survey screens in title-portal', function (string $path): void {
