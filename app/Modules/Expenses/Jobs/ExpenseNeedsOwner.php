@@ -16,8 +16,8 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Tells the owner, by email, that a request waits for accounting and nobody of it can decide it, or let the business days of
- * the company run out: they may decide in its place (diseño §5.4). The request is read again when it runs: one that moved on
+ * Tells the owner, by email, that a request waited for accounting past the business days of the company: they may decide
+ * in its place (diseño §5.4). The request is read again when it runs: one that moved on
  * since tells nobody. Only ids travel in the job.
  */
 final class ExpenseNeedsOwner implements ShouldQueue, ShouldQueueAfterCommit

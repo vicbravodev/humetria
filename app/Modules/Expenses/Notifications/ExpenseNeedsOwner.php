@@ -11,9 +11,8 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Tells the owner, tuteando as the panel does, that a request waits for accounting with nobody to decide it, or past the
- * business days of the company: they may decide in its place, and it stays in the audit trail. The kind and the amount,
- * never the reason.
+ * Tells the owner, tuteando as the panel does, that a request waited for accounting past the business days of the company:
+ * they may decide in its place, and it stays in the audit trail. The kind and the amount, never the reason.
  */
 final class ExpenseNeedsOwner extends Notification implements MailBag
 {
@@ -41,7 +40,7 @@ final class ExpenseNeedsOwner extends Notification implements MailBag
         return (new MailMessage)->markdown('notifications::email', ['company' => $this->company])
             ->subject("Contabilidad no ha resuelto el {$what} de {$this->requester}")
             ->greeting("Hola, {$this->name}")
-            ->line("El {$what} de {$this->requester} espera a contabilidad, y nadie de contabilidad lo ha resuelto a tiempo o puede hacerlo.")
+            ->line("El {$what} de {$this->requester} espera a contabilidad, y nadie de contabilidad lo ha resuelto a tiempo.")
             ->line('Como dueño puedes decidir en su lugar; queda en la bitácora.')
             ->action('Ver solicitud', $this->url);
     }

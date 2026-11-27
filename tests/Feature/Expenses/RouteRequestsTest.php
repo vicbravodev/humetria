@@ -239,17 +239,24 @@ function releasedExpense(string $dueOn): ExpenseRequest
     return ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'proof_due_on' => $dueOn]);
 }
 
-it('tells the owner once of what waits for accounting when nobody but them can decide it', function (RequestStatus $status): void {
-    // The only person of accounting asked for it: they never decide their own.
+it('tells the owner, once, only when what waits for accounting is late, even when only they can decide it', function (RequestStatus $status): void {
+    // The only person of accounting asked for it: the owner already got the accounting mail as its fallback.
     $this->ana->update(['email' => $this->accountant->email]);
     $request = ExpenseRequest::factory()->status($status)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'step_started_on' => '2026-11-05']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id])->id]);
 
+    // Arrived Thursday 5: Friday 6, Monday 9 and Tuesday 10 are its three business days.
+    foreach (['2026-11-05', '2026-11-06', '2026-11-10'] as $day) {
+        $this->travelTo("{$day} 06:50:00");
+        expect(routeExpenses()['ownerAlerts'])->toBe(0);
+    }
+    Queue::assertNotPushed(ExpenseNeedsOwner::class);
+
+    $this->travelTo('2026-11-11 06:50:00');
     expect(routeExpenses()['ownerAlerts'])->toBe(1)
-        ->and(reloadedExpense($request)->owner_alerted_at?->toDateTimeString())->toBe('2026-11-05 06:50:00');
+        ->and(reloadedExpense($request)->owner_alerted_at?->toDateTimeString())->toBe('2026-11-11 06:50:00')
+        ->and(routeExpenses()['ownerAlerts'])->toBe(0);
     Queue::assertPushed(ExpenseNeedsOwner::class, fn (ExpenseNeedsOwner $job): bool => $job->requestId === $request->id && $job->status === $status && $job->userId === $this->owner->id);
-
-    $this->travelTo('2026-11-06 06:50:00');
-    expect(routeExpenses()['ownerAlerts'])->toBe(0);
     Queue::assertPushed(ExpenseNeedsOwner::class, 1);
 })->with([RequestStatus::AwaitingAccounting, RequestStatus::InReview]);
 

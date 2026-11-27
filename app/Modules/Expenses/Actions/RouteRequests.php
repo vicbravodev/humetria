@@ -31,8 +31,8 @@ use Throwable;
 /**
  * The daily routine of Gastos, for every company that uses it (diseño §5.4 and §5.6): plan B of the chain, so a step whose
  * manager left it, is inactive or away today, or did not answer in the business days the company gives, goes to the next
- * one up at the same level, or to accounting with nobody left; the owner is told of what waits for accounting with nobody
- * of it to decide, or past those days; the person is reminded three business days before the proof of their advance is
+ * one up at the same level, or to accounting with nobody left; the owner is told of what waited for accounting past those
+ * days; the person is reminded three business days before the proof of their advance is
  * due, and an advance not proven by its day is overdue. Running it again changes nothing and emails nobody twice.
  */
 final readonly class RouteRequests
@@ -118,9 +118,10 @@ final readonly class RouteRequests
     }
 
     /**
-     * Tells the owner, once, of each request that waits for accounting with nobody of it able to decide (the person who
-     * asked never decides their own) or past the business days of the company; a review counts as late only while it has
-     * a receipt left for accounting to look at. Never of what the owner asked for.
+     * Tells the owner, once, of each request that waits for accounting past the business days of the company; a review
+     * counts as late only while it has a receipt left for accounting to look at. With nobody of accounting able to decide
+     * (the person who asked never decides their own), the owner already got the accounting mail when it arrived: that alone
+     * is no alert. Never of what the owner asked for.
      */
     private function alertOwner(CarbonImmutable $today): int
     {
@@ -144,7 +145,7 @@ final readonly class RouteRequests
             $late = ($request->status === RequestStatus::AwaitingAccounting || in_array($request->id, $toReview, true))
                 && BusinessDays::add($request->step_started_on, $days)->toDateString() < $today->toDateString();
 
-            if (mb_strtolower($email ?? '') === mb_strtolower($owner->email) || (! $nobody && ! $late)) {
+            if (mb_strtolower($email ?? '') === mb_strtolower($owner->email) || ! $late) {
                 continue;
             }
 
