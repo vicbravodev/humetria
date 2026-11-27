@@ -9,6 +9,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Mockery\MockInterface;
 
 mutates(RecruitmentFiles::class);
 
@@ -37,17 +38,19 @@ function recruitmentPdf(string $name = 'cv.pdf', string $padding = ''): Uploaded
 /** @param array<string, string> $entries */
 function recruitmentZip(string $name, array $entries): UploadedFile
 {
-    $path = tempnam(sys_get_temp_dir(), 'zip');
+    $path = tempnam(sys_get_temp_dir(), 'zip') ?: throw new RuntimeException('No temporary file for the zip.');
     $zip = new ZipArchive;
-    $zip->open((string) $path, ZipArchive::OVERWRITE);
+    $zip->open($path, ZipArchive::OVERWRITE);
 
     foreach ($entries as $entry => $contents) {
         $zip->addFromString($entry, $contents);
     }
 
     $zip->close();
+    $bytes = file_get_contents($path) ?: throw new RuntimeException('The zip could not be read.');
+    unlink($path);
 
-    return UploadedFile::fake()->createWithContent($name, (string) file_get_contents((string) $path));
+    return UploadedFile::fake()->createWithContent($name, $bytes);
 }
 
 function recruitmentDocx(string $name = 'cv.docx'): UploadedFile
@@ -137,3 +140,24 @@ it('stream forces download', function (): void {
     expect($response->getStatusCode())->toBe(200)
         ->and($response->headers->get('Content-Disposition'))->toStartWith('attachment;')->toContain('CV de Ana.pdf');
 });
+
+it('keeps the quota taken when the disk could not delete the file', function (): void {
+    config(['billing.versions.v2.plans.cumplimiento.quotas.storage_bytes' => 1000]);
+    [, $account] = paidCompany();
+    $tenant = planFor($account);
+    $stored = $this->files->put(recruitmentPdf(), $tenant->id, 'cv');
+    $name = config()->string('filesystems.recruitment_files');
+    Storage::set($name, Mockery::mock(Storage::disk($name), function (MockInterface $disk): void {
+        $disk->shouldReceive('delete')->andReturnFalse();
+    })->makePartial());
+
+    $this->files->delete($stored->path);
+
+    expect((int) UsageCounter::query()->where('tenant_id', $tenant->id)->where('meter', 'storage_bytes')->sum('used'))->toBe($stored->bytes);
+});
+
+it('downloads under a clean name when the one given carries slashes', function (string $given): void {
+    $stored = $this->files->put(recruitmentPdf(), $this->tenant->id, 'cv');
+
+    expect($this->files->stream($stored->path, $given)->headers->get('Content-Disposition'))->toBe('attachment; filename="CV de Ana.pdf"');
+})->with(['a slash' => ['../otros/CV de Ana.pdf'], 'a backslash' => ['C:\\Users\\ana\\CV de Ana.pdf']]);

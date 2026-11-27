@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Support;
 
 use App\Modules\Billing\Contracts\StorageGuard;
+use App\Modules\Billing\Exceptions\StorageQuotaExceeded;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -36,8 +37,10 @@ final readonly class RecruitmentFiles
     /**
      * @param  string  $kind  'cv', 'attachment' or 'offer_letter'.
      *
+     * @throws InvalidArgumentException when the kind is none of those.
      * @throws ValidationException on `$field` when it is not a PDF or a DOCX, or it weighs more than 10 MB.
-     * @throws RuntimeException when the plan's storage cannot hold it.
+     * @throws StorageQuotaExceeded when the plan's storage cannot hold it.
+     * @throws RuntimeException when the disk could not write it.
      */
     public function put(UploadedFile $file, string $tenantId, string $kind, string $field = 'file'): StoredFile
     {
@@ -65,9 +68,10 @@ final readonly class RecruitmentFiles
         return new StoredFile($path, $bytes, $mime, $file->getClientOriginalName());
     }
 
+    /** Only the last segment of the name is kept: a `/` or `\` in a header filename is refused. */
     public function stream(string $path, string $downloadName): StreamedResponse
     {
-        return $this->disk()->download($path, $downloadName);
+        return $this->disk()->download($path, basename(str_replace('\\', '/', $downloadName)));
     }
 
     public function read(string $path): string
@@ -75,12 +79,20 @@ final readonly class RecruitmentFiles
         return $this->disk()->get($path) ?? throw new RuntimeException('The file could not be read.');
     }
 
-    /** Gives back the quota the file took. A missing path is fine: deleting twice, or after a rollback, must not fail. */
+    /**
+     * Gives back the quota the file took, once the disk really deleted it. A missing path is fine: deleting twice, or after a
+     * rollback, must not fail.
+     */
     public function delete(string $path): void
     {
-        if ($this->disk()->exists($path)) {
-            $this->storage->release($path, $this->disk()->size($path));
-            $this->disk()->delete($path);
+        if (! $this->disk()->exists($path)) {
+            return;
+        }
+
+        $bytes = $this->disk()->size($path);
+
+        if ($this->disk()->delete($path)) {
+            $this->storage->release($path, $bytes);
         }
     }
 
