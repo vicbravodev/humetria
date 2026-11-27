@@ -69,3 +69,11 @@ it('says where a week or a kiosk stands with Badge', function (string $path): vo
 it('shows the hint of a part of the compensation report as meta text on every width', function (): void {
     expect(operationSource('compensation/report-part.tsx'))->not->toContain('rounded-full')->not->toContain('sm:inline-flex');
 });
+
+// The answer of RH to a correction is read by the person in the portal, which treats them as «usted»
+// (design-system.md: el panel tutea y la encuesta trata de «usted»); its example says it so.
+it('gives RH an example answer to a correction that treats the person as usted', function (): void {
+    expect(operationSource('attendance/correction-decision.tsx'))
+        ->toContain('avise a su supervisor')
+        ->not->toContain('avisa a tu supervisor');
+});
