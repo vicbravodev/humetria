@@ -24,6 +24,7 @@ dataset('record forms', [
     'telework/join-roster-dialog.tsx',
     'interventions/add-row-dialog.tsx',
     'attendance/schedule-dialog.tsx',
+    'leave/record-leave-form.tsx',
     'interventions/progress-dialog.tsx',
     'interventions/follow-up-dialog.tsx',
     'disclosure/record-dialog.tsx',
