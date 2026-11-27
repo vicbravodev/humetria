@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Expenses\Support;
+
+use App\Modules\Expenses\Data\CfdiFacts;
+use App\Modules\Expenses\Exceptions\UnreadableCfdi;
+use Carbon\CarbonImmutable;
+use DOMDocument;
+use DOMXPath;
+
+/**
+ * Reads an uploaded CFDI (4.0 or 3.3) without trusting it: no DOCTYPE, so no entity is ever expanded nor a file or URL
+ * fetched; no network; a size limit before parsing; and libxml errors kept internal, so broken XML is a refusal, never
+ * a PHP warning.
+ */
+final class CfdiReader
+{
+    private const array CFDI_NAMESPACES = ['http://www.sat.gob.mx/cfd/4', 'http://www.sat.gob.mx/cfd/3'];
+
+    private const string STAMP_NAMESPACE = 'http://www.sat.gob.mx/TimbreFiscalDigital';
+
+    /** @throws UnreadableCfdi */
+    public static function read(string $xml): CfdiFacts
+    {
+        if (strlen($xml) > config()->integer('expenses.max_xml_kb') * 1024) {
+            throw new UnreadableCfdi('too_large');
+        }
+
+        if (stripos($xml, '<!DOCTYPE') !== false) {
+            throw new UnreadableCfdi('doctype');
+        }
+
+        $path = self::parse($xml);
+        $value = fn (string $query): string => self::values($path, $query)[0] ?? '';
+
+        if ($value('/c:Comprobante/@TipoDeComprobante') !== 'I') {
+            throw new UnreadableCfdi('not_income');
+        }
+
+        if ($path->evaluate('count(/c:Comprobante/c:Complemento/t:TimbreFiscalDigital)') === 0.0) {
+            throw new UnreadableCfdi('no_stamp');
+        }
+
+        $uuid = mb_strtoupper($value('/c:Comprobante/c:Complemento/t:TimbreFiscalDigital/@UUID'));
+        $issuer = mb_strtoupper($value('/c:Comprobante/c:Emisor/@Rfc'));
+        $receiver = mb_strtoupper($value('/c:Comprobante/c:Receptor/@Rfc'));
+        $total = Pesos::toCents($value('/c:Comprobante/@Total'));
+        $date = substr($value('/c:Comprobante/@Fecha'), 0, 10);
+
+        if ($uuid === '' || $issuer === '' || $receiver === '' || $total === null || ! CarbonImmutable::canBeCreatedFromFormat($date, 'Y-m-d')) {
+            throw new UnreadableCfdi('not_cfdi');
+        }
+
+        $keys = self::values($path, '/c:Comprobante/c:Conceptos/c:Concepto/@ClaveProdServ');
+
+        return new CfdiFacts($uuid, $issuer, $receiver, $total, CarbonImmutable::parse($date), $keys);
+    }
+
+    /**
+     * The trimmed text of every node the query finds, in document order.
+     *
+     * @return list<string>
+     */
+    private static function values(DOMXPath $path, string $query): array
+    {
+        $values = [];
+
+        foreach ($path->query($query) ?: [] as $node) {
+            $values[] = trim($node->nodeValue ?? '');
+        }
+
+        return $values;
+    }
+
+    /** The XPath over a CFDI root, with `c` bound to its version's namespace and `t` to the stamp's. */
+    private static function parse(string $xml): DOMXPath
+    {
+        $document = new DOMDocument;
+        $internal = libxml_use_internal_errors(true);
+        // LIBXML_NONET only: never LIBXML_NOENT nor LIBXML_DTDLOAD, which would expand entities or load a DTD.
+        $loaded = $xml !== '' && $document->loadXML($xml, LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($internal);
+
+        // A DOCTYPE the text check could not see (another encoding) still shows up once parsed.
+        if ($loaded && $document->doctype !== null) {
+            throw new UnreadableCfdi('doctype');
+        }
+
+        $root = $document->documentElement;
+
+        if (! $loaded || $root === null || $root->localName !== 'Comprobante' || ! in_array($root->namespaceURI, self::CFDI_NAMESPACES, true)) {
+            throw new UnreadableCfdi('not_cfdi');
+        }
+
+        $path = new DOMXPath($document);
+        $path->registerNamespace('c', (string) $root->namespaceURI);
+        $path->registerNamespace('t', self::STAMP_NAMESPACE);
+
+        return $path;
+    }
+}
