@@ -124,3 +124,28 @@ it('writes organization.identity_recorded with what was recorded, never the valu
     Log::shouldHaveReceived('info')->once()->withArgs(fn (string $message, array $context): bool => $message === 'organization.identity_recorded'
         && $context === ['employee_id' => $this->ana->id, 'fields' => ['curp', 'nss'], 'gender_filled' => true]);
 });
+
+it('takes spaces, dots and dashes out of an NSS, and refuses anything else in it', function (string $nss): void {
+    $outcome = $this->documents->record($this->ana->id, new IdentityDocumentsData(null, null, $nss));
+
+    expect($outcome->status)->toBe('invalid')
+        ->and($outcome->field)->toBe('nss')
+        ->and($this->documents->for($this->ana->id))->toEqual(new IdentityDocumentsData(null, null, null));
+})->with(['a letter inside' => '1234567890A3', 'a word before' => 'NSS 12345678903', 'a slash' => '1234567890/3']);
+
+it('takes an NSS written with separators', function (): void {
+    $this->documents->record($this->ana->id, new IdentityDocumentsData(null, null, ' 12 34.5678-9 03 '));
+
+    expect($this->documents->for($this->ana->id)?->nss)->toBe(IDENTITY_NSS);
+});
+
+it('records on no one when the id is not a UUID', function (): void {
+    $outcome = $this->documents->record('not-a-uuid', new IdentityDocumentsData(IDENTITY_CURP, null, null));
+
+    expect($outcome->status)->toBe('invalid')
+        ->and($outcome->field)->toBeNull();
+});
+
+it('reads no one when the id is not a UUID', function (): void {
+    expect($this->documents->for('not-a-uuid'))->toBeNull();
+});

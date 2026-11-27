@@ -12,6 +12,7 @@ use App\Modules\Organization\Models\Employee;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 final class EloquentIdentityDocuments implements IdentityDocuments
 {
@@ -20,14 +21,14 @@ final class EloquentIdentityDocuments implements IdentityDocuments
         $documents = array_filter([
             'curp' => $data->curp === null ? null : mb_strtoupper(trim($data->curp)),
             'rfc' => $data->rfc === null ? null : mb_strtoupper(trim($data->rfc)),
-            'nss' => $data->nss === null ? null : preg_replace('/\D/', '', $data->nss) ?? '',
+            'nss' => $data->nss === null ? null : preg_replace('/[\s.\-]/', '', $data->nss) ?? '',
         ], fn (?string $value): bool => $value !== null);
 
         if ($documents === []) {
             return new IdentityOutcome('saved', null);
         }
 
-        $employee = Employee::query()->find($employeeId);
+        $employee = Str::isUuid($employeeId) ? Employee::query()->find($employeeId) : null;
 
         if ($employee === null) {
             return new IdentityOutcome('invalid', null);
@@ -72,7 +73,7 @@ final class EloquentIdentityDocuments implements IdentityDocuments
 
     public function for(string $employeeId): ?IdentityDocumentsData
     {
-        $employee = Employee::query()->find($employeeId, ['id', 'curp', 'rfc', 'nss']);
+        $employee = Str::isUuid($employeeId) ? Employee::query()->find($employeeId, ['id', 'curp', 'rfc', 'nss']) : null;
 
         return $employee === null ? null : new IdentityDocumentsData($employee->curp, $employee->rfc, $employee->nss);
     }

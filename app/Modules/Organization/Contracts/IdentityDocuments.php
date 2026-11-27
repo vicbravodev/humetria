@@ -14,7 +14,7 @@ use App\Modules\Organization\Data\IdentityOutcome;
 interface IdentityDocuments
 {
     /**
-     * Records the documents given (a null one stays as it was), uppercased, or the NSS in digits only. All or nothing: the
+     * Records the documents given (a null one stays as it was), uppercased, or the NSS without its spaces, dots and dashes. All or nothing: the
      * first one that is not well formed is `invalid`, one another person of the company has is `duplicate`, and a person
      * outside the company is `invalid` with no field. A CURP also fills the person's gender when they have none.
      */
