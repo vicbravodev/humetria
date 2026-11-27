@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import PageHeader from '@/components/humetria/page-header';
 import OverviewBreakdown from '@/components/tenancy/overview-breakdown';
 import OverviewCard from '@/components/tenancy/overview-card';
+import OverviewMore from '@/components/tenancy/overview-more';
 import { DEMO_VIEWS, demoQuery } from '@/lib/demo-requests';
 import { demosLine, pesos, quietLine, whatsAppLine } from '@/lib/overview';
 import { companiesQuery } from '@/lib/tenant-status';
@@ -19,7 +20,7 @@ const STATUSES: { value: TenantView; label: string }[] = [
     { value: 'archived', label: 'Archivadas' },
 ];
 
-/** «Resumen»: the platform in five figures, each one a way into its list. */
+/** «Resumen»: the platform in three KPIs and two more counts below them, each one a way into its list. */
 export default function Overview({
     companies: counts,
     revenueCents,
@@ -35,7 +36,7 @@ export default function Overview({
                     title="Resumen"
                     description="Cómo va la plataforma hoy: empresas, ingreso, demos y quién no ha vuelto."
                 />
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid items-start gap-4 lg:grid-cols-3">
                     <OverviewCard
                         title="Empresas"
                         figure={String(counts.all)}
@@ -65,13 +66,6 @@ export default function Overview({
                         action="Ver cuentas"
                     />
                     <OverviewCard
-                        title="WhatsApp del mes"
-                        figure={`${whatsApp.messages} mensajes`}
-                        caption={whatsAppLine(whatsApp)}
-                        href={accounts()}
-                        action="Ver cuentas"
-                    />
-                    <OverviewCard
                         title="Solicitudes de demo"
                         figure={String(demos.all)}
                         caption={demosLine(demos.new)}
@@ -91,14 +85,25 @@ export default function Overview({
                             }))}
                         />
                     </OverviewCard>
-                    <OverviewCard
-                        title="Sin entrar en 30 días"
-                        figure={String(inactive)}
-                        caption={quietLine(inactive)}
-                        href={companies()}
-                        action="Ver empresas"
-                    />
                 </div>
+                <OverviewMore
+                    rows={[
+                        {
+                            title: 'WhatsApp del mes',
+                            figure: `${whatsApp.messages} mensajes`,
+                            caption: whatsAppLine(whatsApp),
+                            href: accounts(),
+                            action: 'Ver cuentas',
+                        },
+                        {
+                            title: 'Sin entrar en 30 días',
+                            figure: String(inactive),
+                            caption: quietLine(inactive),
+                            href: companies(),
+                            action: 'Ver empresas',
+                        },
+                    ]}
+                />
             </div>
         </>
     );

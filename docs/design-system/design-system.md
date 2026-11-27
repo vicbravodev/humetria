@@ -223,7 +223,7 @@ web.dev, MDN, Apple (barras de pestañas) y Material (hojas y diálogos); se apl
 
 ### Consola de superadmin
 
-Es el mismo marco del panel, sin empresa: `CompanyMark` muestra el logo de Humetría con la pastilla «Consola» y los grupos son Consola (Resumen, Empresas, Cuentas), Ventas (Solicitudes de demo, Sala de demo) y Plataforma (`lib/staff-navigation.ts`). Sus pantallas usan las mismas piezas que el panel: `PageHeader`, `CountTabs` y `SearchField` sobre tablas paginadas (`components/tenancy/tenants-toolbar.tsx`, `tenants-table.tsx`), `OverviewCard` en el resumen. Sus formularios siguen la misma regla que el panel («Formularios», en «Composición y espacio»): la empresa, su marca, la cuenta y el cargo abren en `FormSheet`; activar e invitar al responsable, en `FormDialog`.
+Es el mismo marco del panel, sin empresa: `CompanyMark` muestra el logo de Humetría con la pastilla «Consola» y los grupos son Consola (Resumen, Empresas, Cuentas), Ventas (Solicitudes de demo, Sala de demo) y Plataforma (`lib/staff-navigation.ts`). Sus pantallas usan las mismas piezas que el panel: `PageHeader`, `CountTabs` y `SearchField` sobre tablas paginadas (`components/tenancy/tenants-toolbar.tsx`, `tenants-table.tsx`), `OverviewCard` en el resumen: tres KPI (empresas, ingreso y demos) y, debajo, en filas con su enlace, lo demás que cuenta (WhatsApp del mes y quién no ha entrado en 30 días). Sus formularios siguen la misma regla que el panel («Formularios», en «Composición y espacio»): la empresa, su marca, la cuenta y el cargo abren en `FormSheet`; activar e invitar al responsable, en `FormDialog`.
 
 ### Fuera del marco
 

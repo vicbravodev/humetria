@@ -145,3 +145,19 @@ it('titles every panel page of a module with PageHeader, not a header of its own
     basename(...),
     glob(dirname(__DIR__, 2).'/resources/js/pages/*', GLOB_ONLYDIR) ?: [],
 ));
+
+// Jerarquía por pantalla (design-system.md, «Composición y espacio»): at most three KPIs on a screen; whatever else the
+// screen counts goes below them, a click away, without the kpi step.
+it('shows at most three KPIs on a screen', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $count = preg_match_all('/<(?:KpiCard|OverviewCard|ReportKpi)\b/', (string) file_get_contents((string) $file));
+
+        if (! str_contains((string) $file, '/components/humetria/') && $count > 3) {
+            $offenders[] = $file->getFilename().": {$count}";
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
