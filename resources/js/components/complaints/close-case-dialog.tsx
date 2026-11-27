@@ -43,7 +43,7 @@ export default function CloseCaseDialog({
                             {resolutions.map((resolution) => (
                                 <label
                                     key={resolution.value}
-                                    className="flex min-h-11 items-center gap-3 rounded-lg border px-4 py-2.5 has-checked:border-primary has-checked:bg-accent"
+                                    className="flex min-h-11 items-center gap-3 rounded-lg border border-input px-4 py-2.5 has-checked:border-primary has-checked:bg-accent"
                                 >
                                     <input
                                         type="radio"

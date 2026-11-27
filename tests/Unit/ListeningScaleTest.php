@@ -25,6 +25,8 @@ it('writes the listening screens with the scale of the design system', function 
     'recommend option radius of 10 by hand' => ['components/engagement/survey/recommend-question.tsx', 'rounded-[10px]'],
     'survey buttons radius of 10 by hand' => ['components/engagement/survey/survey-navigation.tsx', 'rounded-[10px]'],
     'confidential banner radius of 10 by hand' => ['components/complaints/confidential-banner.tsx', 'rounded-[10px]'],
+    // An option row outlines in border-input (≥ 3:1), not in the decorative border.
+    'close case option in the decorative border' => ['components/complaints/close-case-dialog.tsx', 'rounded-lg border px-4'],
     // «Detener» is a Button variant, not foreground painted by hand.
     'Humi stop button painted by hand' => ['components/assistant/humi-composer.tsx', 'bg-foreground'],
 ]);
