@@ -21,9 +21,7 @@ export default function QrDenied({
                 >
                     <CameraOff className="size-11" />
                 </span>
-                <h2 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
-                    La cámara está apagada
-                </h2>
+                <h2 className="text-title-portal">La cámara está apagada</h2>
                 <p className="text-base text-pretty text-muted-foreground">
                     Humetría no puede leer el código sin la cámara. Permítala en
                     los ajustes de su teléfono, para Humetría o para su

@@ -93,10 +93,17 @@ it('uses no raw colors in the frontend', function () {
 });
 
 // The type steps outside Tailwind's own scale go by their token (resources/css/app.css, docs/design-system/tokens-shadcn.md):
-// text-caption 13/18, text-meta 15/22 and text-lead 17/24. Written by hand they drift (13 px with a 16 px leading, 15 px
-// with none, 17 px with 24, 26 or 28).
+// text-caption 13/18, text-meta 15/22, text-lead 17/24 and text-title-portal 26/34. Written by hand they drift (13 px with
+// a 16 px leading, 15 px with none, 17 px with 24, 26 or 28, 26 px with 32 or 34).
 // components/ui stays out, as above: the shadcn primitives keep their own spelling, pinned by ShadcnAdjustmentsTest.
-const HAND_WRITTEN_SIZE = '/text-\[(?:13|15|17)px\]/';
+const HAND_WRITTEN_SIZE = '/text-\[(?:13|15|17|26)px\]/';
+
+/** A file that keeps a hand-written size, with the reason no step of the scale fits it. */
+const HAND_WRITTEN_SIZE_EXCEPTIONS = [
+    'components/landing/tool-page-features.tsx' => 'The public site\'s responsive display title (26 → 32 px, tracking −0.025em): the app scale has no step for it.',
+    'components/engagement/portal/portal-participation.tsx' => 'A participation figure, not a title: it moves to text-kpi with KpiCard.',
+    'components/compensation/report-years.tsx' => 'A report figure, not a title: it moves to text-kpi with KpiCard.',
+];
 
 it('writes the type steps outside Tailwind\'s scale with their tokens', function (): void {
     $offenders = [];
@@ -105,6 +112,7 @@ it('writes the type steps outside Tailwind\'s scale with their tokens', function
         $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
 
         if (! str_starts_with($path, 'components/ui/')
+            && ! array_key_exists($path, HAND_WRITTEN_SIZE_EXCEPTIONS)
             && preg_match(HAND_WRITTEN_SIZE, (string) file_get_contents((string) $file)) === 1) {
             $offenders[] = $path;
         }
@@ -112,6 +120,10 @@ it('writes the type steps outside Tailwind\'s scale with their tokens', function
 
     expect($offenders)->toBe([]);
 });
+
+it('keeps only exceptions that still write a size by hand', function (string $path): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/'.$path))->toMatch(HAND_WRITTEN_SIZE);
+})->with(array_keys(HAND_WRITTEN_SIZE_EXCEPTIONS));
 
 // The type steps that live as Tailwind tokens in app.css @theme carry the size and leading tokens.json gives them, so
 // `text-lead` or `text-title-portal` can't drift from the design system's single source.

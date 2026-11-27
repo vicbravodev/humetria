@@ -51,9 +51,7 @@ export default function PunchOfflineSaved({
                     >
                         <CloudOff className="size-7" />
                     </span>
-                    <h1 className="mt-2 text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
-                        {SAVED_TITLE}
-                    </h1>
+                    <h1 className="mt-2 text-title-portal">{SAVED_TITLE}</h1>
                     <p className="text-muted-foreground">
                         {savedText(declared)}
                     </p>

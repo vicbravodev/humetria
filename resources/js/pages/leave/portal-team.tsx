@@ -49,7 +49,7 @@ export default function LeavePortalTeam({
                     Volver a mis vacaciones
                 </Link>
                 <div className="flex flex-col gap-2">
-                    <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+                    <h1 className="text-title-portal">
                         Solicitudes de mi equipo
                     </h1>
                     <p className="text-muted-foreground">

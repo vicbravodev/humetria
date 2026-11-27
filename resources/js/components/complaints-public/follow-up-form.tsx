@@ -57,7 +57,7 @@ export default function FollowUpForm({
                     }}
                 >
                     <div className="flex flex-col gap-1.5">
-                        <h1 className="text-[26px] leading-8 font-semibold tracking-[-0.01em]">
+                        <h1 className="text-title-portal">
                             Ver cómo va su queja
                         </h1>
                         <p className="text-muted-foreground">

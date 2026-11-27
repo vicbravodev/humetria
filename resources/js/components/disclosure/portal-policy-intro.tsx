@@ -18,7 +18,7 @@ export default function PortalPolicyIntro({
                     Política · versión {version} · {publishedOn}
                 </p>
             )}
-            <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+            <h1 className="text-title-portal">
                 Política de prevención de riesgos psicosociales
             </h1>
             <p className="text-muted-foreground">

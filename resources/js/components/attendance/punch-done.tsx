@@ -64,7 +64,7 @@ export default function PunchDone({
                     >
                         <CircleCheck className="size-7" />
                     </span>
-                    <h1 className="mt-2 text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+                    <h1 className="mt-2 text-title-portal">
                         {doneTitle(last?.type ?? '')}
                     </h1>
                     <p className="text-5xl leading-[52px] font-semibold tracking-[-0.03em] tabular-nums">

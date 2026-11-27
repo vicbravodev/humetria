@@ -53,9 +53,7 @@ export default function PunchProgress({
                         pathLength={100}
                     />
                 </svg>
-                <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
-                    Verificando
-                </h1>
+                <h1 className="text-title-portal">Verificando</h1>
                 <p className="max-w-xs text-lead text-muted-foreground">
                     Comprobamos el código y su ubicación. Con una conexión lenta
                     puede tardar unos segundos.

@@ -22,9 +22,7 @@ export default function WeekHeading({ week }: { week: WeekView }) {
                 {week.name}
             </p>
             <div className="flex items-center justify-between gap-3">
-                <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
-                    Su semana
-                </h1>
+                <h1 className="text-title-portal">Su semana</h1>
                 <span
                     className={cn(
                         'inline-flex min-h-8 shrink-0 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap',

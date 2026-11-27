@@ -21,7 +21,7 @@ export default function FormIntro({
     return (
         <div className="flex flex-1 flex-col gap-5">
             <div className="flex flex-col gap-2.5">
-                <h1 className="text-[26px] leading-8 font-semibold tracking-[-0.01em]">
+                <h1 className="text-title-portal">
                     ¿Algo no está bien en su trabajo?
                 </h1>
                 <p className="text-muted-foreground">

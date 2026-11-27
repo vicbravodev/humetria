@@ -49,9 +49,7 @@ export default function PublicCenter({
                     <p className="text-caption font-semibold tracking-[0.06em] text-primary uppercase">
                         Para las personas trabajadoras
                     </p>
-                    <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
-                        {center.name}
-                    </h1>
+                    <h1 className="text-title-portal">{center.name}</h1>
                     <p className="text-muted-foreground">
                         Lo que la empresa le informa sobre su bienestar en el
                         trabajo.

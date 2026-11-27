@@ -28,9 +28,7 @@ export default function PortalHome({
                 Volver a mi portal
             </Link>
             <div className="flex flex-col gap-2">
-                <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
-                    Su teletrabajo
-                </h1>
+                <h1 className="text-title-portal">Su teletrabajo</h1>
                 <p className="text-muted-foreground">
                     Lo que su empresa y la Comisión de Seguridad e Higiene le
                     piden, y lo que ya envió.

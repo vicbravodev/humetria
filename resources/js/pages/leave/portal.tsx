@@ -67,9 +67,7 @@ export default function LeavePortal({
             }
         >
             <Head title="Mis vacaciones" />
-            <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
-                Mis vacaciones
-            </h1>
+            <h1 className="text-title-portal">Mis vacaciones</h1>
             <PortalBalance
                 periods={periods}
                 advanced={advanced}

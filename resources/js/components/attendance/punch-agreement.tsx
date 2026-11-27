@@ -52,7 +52,7 @@ export default function PunchAgreement({
                     <p className="text-caption font-medium tracking-wide text-primary uppercase">
                         Acuerdo de registro · versión {agreement.version}
                     </p>
-                    <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] text-balance">
+                    <h1 className="text-title-portal text-balance">
                         Antes de marcar, acepte el acuerdo
                     </h1>
                     <p className="text-muted-foreground">

@@ -25,9 +25,7 @@ export default function PortalDone({
             >
                 <Icon className="size-10" />
             </span>
-            <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] text-balance">
-                {title}
-            </h1>
+            <h1 className="text-title-portal text-balance">{title}</h1>
             <p className="max-w-xs text-lead text-muted-foreground">
                 {children}
             </p>

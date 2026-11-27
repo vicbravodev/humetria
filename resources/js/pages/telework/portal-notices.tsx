@@ -41,7 +41,7 @@ export default function PortalNotices({
                     Volver a mi teletrabajo
                 </Link>
                 <div className="flex flex-col gap-2">
-                    <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+                    <h1 className="text-title-portal">
                         Sus avisos por escrito
                     </h1>
                     <p className="text-muted-foreground">
