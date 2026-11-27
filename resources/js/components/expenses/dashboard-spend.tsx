@@ -22,12 +22,12 @@ export default function DashboardSpend({
     return (
         <section
             aria-labelledby="expenses-spend"
-            className="flex flex-col gap-3"
+            className="@container flex flex-col gap-3"
         >
             <h2 id="expenses-spend" className="sr-only">
                 Gasto del periodo
             </h2>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @6xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
                 <DashboardStat
                     icon={BadgeCheck}
                     title="Aprobado"

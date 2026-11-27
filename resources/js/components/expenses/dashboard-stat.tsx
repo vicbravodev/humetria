@@ -16,7 +16,7 @@ export default function DashboardStat({
     children: ReactNode;
 }) {
     return (
-        <div className="flex flex-col gap-3 card p-6">
+        <div className="@container flex flex-col gap-3 card p-6">
             <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                 <Icon aria-hidden className="size-4" />
                 {title}
@@ -24,8 +24,8 @@ export default function DashboardStat({
             <p
                 className={
                     lead
-                        ? 'text-[40px] leading-[48px] font-semibold tracking-[-0.03em] tabular-nums'
-                        : 'text-[32px] leading-10 font-semibold tracking-[-0.02em] tabular-nums'
+                        ? 'text-[min(40px,12cqi)] leading-[1.2] font-semibold tracking-[-0.03em] tabular-nums'
+                        : 'text-[min(32px,12cqi)] leading-[1.25] font-semibold tracking-[-0.02em] tabular-nums'
                 }
             >
                 {value}

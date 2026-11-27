@@ -55,3 +55,21 @@ it('shows what was approved and proven in the month, where, and line by line', f
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
+
+it('keeps a total in the millions inside its card, at every width', function (int $width): void {
+    $this->travelTo('2026-11-20 18:00:00');
+    Queue::fake();
+    $url = signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->sole();
+    workIn($tenant);
+    $ana = Employee::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Ana Solís']);
+    $hotel = ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Hospedaje']);
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'amount_cents' => 4_951_473_56, 'created_at' => '2026-11-10 18:00:00']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $tenant->id, 'request_id' => $request->id, 'category_id' => $hotel->id, 'amount_cents' => 4_951_473_56, 'status' => LineStatus::Accepted]);
+
+    visitPage('expenses/index', "{$url}/expenses")
+        ->resize($width, 900)
+        ->assertSee('$4,951,473.56')
+        ->assertScript('() => [...document.querySelectorAll("section[aria-labelledby=expenses-spend] .card")].every((card) => card.scrollWidth <= card.clientWidth)')
+        ->assertNoJavaScriptErrors();
+})->with([375, 768, 1024, 1350, 2000]);

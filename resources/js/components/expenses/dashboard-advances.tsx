@@ -20,7 +20,7 @@ export default function DashboardAdvances({
     return (
         <section
             aria-labelledby="expenses-advances"
-            className="flex flex-col gap-3"
+            className="@container flex flex-col gap-3"
         >
             <h2
                 id="expenses-advances"
@@ -28,7 +28,7 @@ export default function DashboardAdvances({
             >
                 Anticipos hoy
             </h2>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 @xl:grid-cols-3">
                 <DashboardStat
                     icon={HandCoins}
                     title="Abiertos"
