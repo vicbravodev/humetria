@@ -75,7 +75,7 @@ export default function RulesCard({
                             <RulesNumberField
                                 name="proof_business_days"
                                 label="Días hábiles para comprobar un anticipo"
-                                hint="Se cuentan desde la última fecha del gasto. De 1 a 60."
+                                hint="Desde la última fecha del gasto, o desde la entrega si fue después. De 1 a 60."
                                 range={[1, 60]}
                                 defaultValue={setting.proofBusinessDays}
                                 error={errors['proof_business_days']}

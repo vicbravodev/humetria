@@ -69,6 +69,15 @@ it('releases the whole advance, due to be proven ten business days after its las
     Queue::assertPushed(ExpenseDecided::class, fn (ExpenseDecided $job): bool => $job->requestId === $request->id && $job->status === RequestStatus::Released);
 });
 
+it('counts the term from the day it is released when that comes after its last day, in Mexico City', function (): void {
+    $request = toRelease();
+    // Thursday 19 November, 11 pm in Mexico City (Friday 20 in UTC), a week after the trip ended.
+    $this->travelTo('2026-11-20 05:00:00');
+
+    // Thursday 19 → 20, 23, 24, 25, 26, 27, 30, 1, 2, Thursday 3 December.
+    expect(release($request, Decider::accountant($this->carla->id))->proof_due_on?->toDateString())->toBe('2026-12-03');
+});
+
 it('takes the term of the company to prove an advance', function (): void {
     ExpenseSetting::factory()->create(['tenant_id' => $this->tenant->id, 'proof_business_days' => 3]);
 

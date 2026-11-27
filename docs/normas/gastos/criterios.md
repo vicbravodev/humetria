@@ -169,7 +169,8 @@ debe devolver. Los jefes deciden sobre la solicitud completa y no vuelven a revi
 ### C-13. Plazo para comprobar un anticipo, con recordatorio · Humetría
 
 **Qué hacemos.** La persona tiene los días hábiles que fija la empresa (10 por omisión) después de la última fecha del
-gasto para comprobar su anticipo. Tres días hábiles antes de que venza, se le recuerda por correo, una sola vez. La fecha
+gasto para comprobar su anticipo; si el dinero se entregó después de esa fecha, se cuentan desde el día en que se entregó
+(en la hora de la Ciudad de México). Tres días hábiles antes de que venza, se le recuerda por correo, una sola vez. La fecha
 de cada comprobante se toma en la hora de la Ciudad de México y no puede ser futura.
 
 **Por qué.** Un anticipo sin comprobar es dinero de la empresa en el aire, y con el tiempo cuesta más reunir los recibos.

@@ -12,6 +12,7 @@ use App\Modules\Expenses\Support\AccountingStep;
 use App\Modules\Expenses\Support\BusinessDays;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Expenses\Support\ExpenseNotifier;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Accounting, or the owner in its place, releases the money of an advance its managers approved (diseño §5.1): all of it,
- * to be proven within the business days of the company after its last day. The platform moves no money: it records that it
+ * to be proven within the business days of the company after its last day (or after the day it is released, when that
+ * comes later). The platform moves no money: it records that it
  * was given.
  */
 final readonly class ReleaseAdvance
@@ -37,11 +39,13 @@ final readonly class ReleaseAdvance
     {
         $request = DB::transaction(function () use ($requestId, $by): ExpenseRequest {
             $request = $this->step->take($requestId, $by);
+            // Counted from its last day, or from today in Mexico City when the money is given after the trip ended.
+            $today = CarbonImmutable::parse(CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString());
             $request->update([
                 'status' => RequestStatus::Released,
                 'released_cents' => $request->amount_cents,
                 'released_at' => now(),
-                'proof_due_on' => BusinessDays::add($request->ends_on, ExpenseSetting::forCurrent()->proof_business_days)->toDateString(),
+                'proof_due_on' => BusinessDays::add($request->ends_on->max($today), ExpenseSetting::forCurrent()->proof_business_days)->toDateString(),
             ]);
             $this->step->record($request, $by, true);
 
