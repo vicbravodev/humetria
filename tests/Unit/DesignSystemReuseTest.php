@@ -130,9 +130,7 @@ it('marks a chosen option with a piece of the design system, not a card of its o
             'recommend-question.tsx',
             // PENDING: migrated in this branch.
             'account-kind-choice.tsx',
-            'assessment-score-field.tsx',
             'choice-card.tsx',
-            'choice-class.ts',
             'close-case-dialog.tsx',
             'correction-type-field.tsx',
             'designate-choice.tsx',

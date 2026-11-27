@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SheetTrigger } from '@/components/ui/sheet';
+import OptionCardGroup from '@/components/humetria/option-card-group';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { CHOICE_CLASS } from '@/lib/seating/choice-class';
 import { store } from '@/routes/tenant/seating/documents';
 import type { SeatOption } from '@/types';
 
@@ -65,23 +65,13 @@ export default function DocumentForm({
                         <DatePicker id="document-date" name="document_on" />
                         <InputError message={errors['document_on']} />
                     </div>
-                    <fieldset className="grid gap-2">
-                        <legend className="mb-1 font-medium">
-                            Incisos de la Quinta que cubre
-                        </legend>
-                        {incisos.map((inciso) => (
-                            <label key={inciso.value} className={CHOICE_CLASS}>
-                                <input
-                                    type="checkbox"
-                                    name="incisos[]"
-                                    value={inciso.value}
-                                    className="size-5 shrink-0 accent-primary"
-                                />
-                                {inciso.label}
-                            </label>
-                        ))}
-                        <InputError message={errors['incisos.0']} />
-                    </fieldset>
+                    <OptionCardGroup
+                        type="checkbox"
+                        name="incisos[]"
+                        legend="Incisos de la Quinta que cubre"
+                        options={incisos}
+                        error={errors['incisos.0']}
+                    />
                     <div className="grid gap-2">
                         <p className="font-medium">Archivo</p>
                         <FileDropZone

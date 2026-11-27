@@ -6,8 +6,9 @@ import SettingRow from '@/components/humetria/setting-row';
 import { Button } from '@/components/ui/button';
 import { SheetTrigger } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
+import OptionCard from '@/components/humetria/option-card';
+import OptionCardGroup from '@/components/humetria/option-card-group';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { CHOICE_CLASS } from '@/lib/seating/choice-class';
 import { update } from '@/routes/tenant/seating/profile';
 import type { SectorOption, SeatingProfile } from '@/types';
 
@@ -48,27 +49,14 @@ export default function SectorForm({
                         title="Sector del centro"
                         description="La ley alcanza a servicios, comercio y análogos; a los industriales, solo donde la naturaleza del trabajo permite el asiento."
                     >
-                        <fieldset className="grid gap-2">
-                            <legend className="sr-only">Sector</legend>
-                            {sectors.map((sector) => (
-                                <label
-                                    key={sector.value}
-                                    className={CHOICE_CLASS}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="sector"
-                                        value={sector.value}
-                                        defaultChecked={
-                                            profile?.sector === sector.value
-                                        }
-                                        className="size-5 shrink-0 accent-primary"
-                                    />
-                                    {sector.label}
-                                </label>
-                            ))}
-                        </fieldset>
-                        <InputError message={errors['sector']} />
+                        <OptionCardGroup
+                            name="sector"
+                            legend="Sector"
+                            legendHidden
+                            options={sectors}
+                            defaultValue={profile?.sector ?? undefined}
+                            error={errors['sector']}
+                        />
                     </SettingRow>
                     <SettingRow
                         icon={Armchair}
@@ -80,18 +68,16 @@ export default function SectorForm({
                             name="no_standing_positions"
                             value="0"
                         />
-                        <label className={CHOICE_CLASS}>
-                            <input
-                                type="checkbox"
-                                name="no_standing_positions"
-                                value="1"
-                                defaultChecked={
-                                    profile?.noStandingPositions ?? false
-                                }
-                                className="size-5 shrink-0 accent-primary"
-                            />
+                        <OptionCard
+                            type="checkbox"
+                            name="no_standing_positions"
+                            value="1"
+                            defaultChecked={
+                                profile?.noStandingPositions ?? false
+                            }
+                        >
                             En este centro nadie trabaja de pie
-                        </label>
+                        </OptionCard>
                         <Textarea
                             name="note"
                             aria-label="Nota de la declaración"

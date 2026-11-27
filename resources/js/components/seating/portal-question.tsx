@@ -1,5 +1,5 @@
 import InputError from '@/components/humetria/input-error';
-import { CHOICE_CLASS } from '@/lib/seating/choice-class';
+import OptionCard from '@/components/humetria/option-card';
 import { cn } from '@/lib/utils';
 import type { PortalCondition } from '@/types';
 
@@ -46,19 +46,15 @@ export default function PortalQuestion({
             </h1>
             <div className="grid gap-2.5">
                 {Object.entries(condition.options).map(([points, text]) => (
-                    <label
+                    <OptionCard
                         key={points}
-                        className={cn(CHOICE_CLASS, 'min-h-[60px]')}
+                        name={name}
+                        value={points}
+                        onChange={onChoose}
+                        className="min-h-[60px]"
                     >
-                        <input
-                            type="radio"
-                            name={name}
-                            value={points}
-                            onChange={onChoose}
-                            className="size-5 shrink-0 accent-primary"
-                        />
                         {text}
-                    </label>
+                    </OptionCard>
                 ))}
             </div>
             <InputError message={error} />
