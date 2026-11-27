@@ -46,6 +46,7 @@ final class PortalExpenseRequest extends FormRequest
         'line_estimate' => ['request', 'Esta solicitud ya no admite cambios.'],
         'too_many_lines' => ['lines', 'Una comprobación lleva a lo más 20 gastos.'],
         'no_lines' => ['lines', 'Agregue al menos un gasto con su comprobante.'],
+        'lines_added' => ['request', 'Ya agregó gastos. Quítelos o envíe la comprobación.'],
         'last_line' => ['request', 'Es el único gasto. Si ya no aplica, cancele la solicitud.'],
         'not_cancellable' => ['request', 'Esta solicitud ya no se puede cancelar.'],
         'amount_not_positive' => ['lines.{n}.amount', 'Escriba un monto mayor a cero, en pesos, como 1500.50.'],

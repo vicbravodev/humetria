@@ -44,10 +44,13 @@ final class ExpenseDecided extends Notification implements MailBag
     {
         $what = mb_strtolower($this->kind->label()).' de '.Pesos::text($this->amountCents);
         $owes = $this->settlement->owedCents !== null;
+        // Owing all of it: nothing was proven, the person said they spent nothing of it.
+        $unspent = $owes && $this->settlement->owedCents >= $this->amountCents;
         $mail = (new MailMessage)->markdown('notifications::email', ['company' => $this->company, 'formal' => true])
             ->subject(match (true) {
                 $this->status === RequestStatus::Released => 'Su anticipo fue liberado',
                 $this->status === RequestStatus::Settled => 'Su anticipo quedó liquidado',
+                $unspent => 'Debe devolver su anticipo',
                 $owes => 'Debe devolver parte de su anticipo',
                 $this->status === RequestStatus::Approved => 'Su reembolso fue aprobado',
                 default => 'Su solicitud fue rechazada',
@@ -56,6 +59,7 @@ final class ExpenseDecided extends Notification implements MailBag
             ->line(match (true) {
                 $this->status === RequestStatus::Released => "Contabilidad liberó su {$what}. Guarde sus comprobantes para comprobarlo.",
                 $this->status === RequestStatus::Settled => 'Su '.$what.' quedó liquidado.',
+                $unspent => "Registramos que no gastó su {$what}. Debe devolver ".Pesos::text($this->settlement->owedCents ?? 0).'.',
                 $owes => "Contabilidad aceptó la comprobación de su {$what}. Debe devolver ".Pesos::text($this->settlement->owedCents ?? 0).'.',
                 $this->status === RequestStatus::Approved => "Contabilidad aceptó los comprobantes de su {$what}. Queda pendiente su pago.",
                 default => "Su solicitud de {$what} fue rechazada.",

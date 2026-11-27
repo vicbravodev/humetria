@@ -74,7 +74,7 @@ function proofForm(array $with = []): array
 
 it('takes a recent proof that it is the person for every change, throttled like the rest of them', function (string $name): void {
     expect(Route::getRoutes()->getByName($name)?->gatherMiddleware())->toContain('throttle:portal-actions')->toContain('worker.proof');
-})->with(['portal.expenses.lines.store', 'portal.expenses.lines.receipt', 'portal.expenses.lines.remove', 'portal.expenses.requests.proof', 'portal.expenses.requests.cancel']);
+})->with(['portal.expenses.lines.store', 'portal.expenses.lines.receipt', 'portal.expenses.lines.remove', 'portal.expenses.requests.proof', 'portal.expenses.requests.nothing', 'portal.expenses.requests.cancel']);
 
 // Final ruling #1: a center with Gastos off blocks only asking for something new; the person still proves, fixes and
 // cancels what they already asked for.
@@ -257,6 +257,25 @@ it('answers 404 to a line of another request, or a request of someone else', fun
     $this->post(route('portal.expenses.requests.proof', [$this->slug, $other->id]))->assertNotFound();
 
     expect($theirs->fresh())->not->toBeNull()->and($other->refresh()->status)->toBe(RequestStatus::InReview);
+});
+
+it('takes «No gasté nada» from the person and says what is left to return', function (): void {
+    $advance = anaAdvance();
+
+    $this->post(route('portal.expenses.requests.nothing', [$this->slug, $advance->id]))
+        ->assertRedirect(route('portal.expenses.requests.show', [$this->slug, $advance->id]))
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.message', 'Registramos que no gastó su anticipo. Contabilidad confirmará cuando lo devuelva.');
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::Approved);
+});
+
+it('says, as usted, why nothing spent cannot be said once something was added', function (): void {
+    $advance = anaAdvance();
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'photo_path' => 'receipts/hotel.jpg']);
+
+    $this->post(route('portal.expenses.requests.nothing', [$this->slug, $advance->id]))
+        ->assertSessionHasErrors(['request' => 'Ya agregó gastos. Quítelos o envíe la comprobación.']);
 });
 
 it('cancels a request with a rejected receipt and says so', function (): void {

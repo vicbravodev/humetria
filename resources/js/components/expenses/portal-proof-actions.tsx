@@ -2,12 +2,12 @@ import { useState } from 'react';
 import PortalProofDialog from '@/components/expenses/portal-proof-dialog';
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import { Button } from '@/components/ui/button';
-import { proof } from '@/routes/portal/expenses/requests';
+import { nothing, proof } from '@/routes/portal/expenses/requests';
 import type { ExpenseOption } from '@/types';
 
 /**
  * Proving an advance whose money was given: add what was spent, one at a time with its receipt, and send it all to
- * accounting once it is there.
+ * accounting once it is there; or, before adding anything, say nothing of it was spent («No gasté nada»).
  */
 export default function PortalProofActions({
     slug,
@@ -45,7 +45,7 @@ export default function PortalProofActions({
                 >
                     Agregar gasto
                 </Button>
-                {canSubmit && (
+                {canSubmit ? (
                     <ConfirmDialog
                         trigger={<Button size="lg">Enviar comprobación</Button>}
                         title="¿Enviar la comprobación a contabilidad?"
@@ -54,6 +54,24 @@ export default function PortalProofActions({
                         dismissLabel="Volver"
                         destructive={false}
                         form={proof.form({ tenant: slug, request: requestId })}
+                        preserveScroll
+                    />
+                ) : (
+                    <ConfirmDialog
+                        trigger={
+                            <Button size="lg" variant="outline">
+                                No gasté nada
+                            </Button>
+                        }
+                        title="¿No gastó nada de su anticipo?"
+                        description="Tendrá que devolverlo completo y ya no podrá agregar gastos. Contabilidad confirmará cuando lo devuelva."
+                        confirmLabel="Sí, no gasté nada"
+                        dismissLabel="Volver"
+                        destructive={false}
+                        form={nothing.form({
+                            tenant: slug,
+                            request: requestId,
+                        })}
                         preserveScroll
                     />
                 )}

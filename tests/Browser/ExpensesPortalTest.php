@@ -260,6 +260,23 @@ it('lets a person prove their advance from the phone and send it to accounting',
     expect($advance->refresh()->status)->toBe(RequestStatus::InReview);
 })->with(['light' => [false], 'dark' => [true]]);
 
+it('lets a person say they spent nothing of their advance, after confirming it', function (): void {
+    $portal = expensesPortal('Hospedaje');
+    $advance = releasedAdvance($portal);
+
+    visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", reach: $portal['enter'])
+        ->press('No gasté nada')
+        ->assertSee('¿No gastó nada de su anticipo?')
+        ->click('[role=alertdialog] button[type=submit], [role=dialog] button[type=submit]')
+        ->assertSee('Registramos que no gastó su anticipo. Contabilidad confirmará cuando lo devuelva.')
+        ->assertSee('Por devolver')
+        ->assertDontSee('No gasté nada')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::Approved);
+});
+
 it('shows a rejected receipt with its reason and lets the person replace it', function (bool $dark, bool $mobile): void {
     Storage::fake(config()->string('filesystems.expense_files'));
     $portal = expensesPortal('Hospedaje');

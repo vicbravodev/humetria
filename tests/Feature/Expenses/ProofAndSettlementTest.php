@@ -6,6 +6,7 @@ use App\Models\AuditEntry;
 use App\Modules\Expenses\Actions\AddProofLine;
 use App\Modules\Expenses\Actions\AttachReceipt;
 use App\Modules\Expenses\Actions\ConfirmReturn;
+use App\Modules\Expenses\Actions\DeclareNothingSpent;
 use App\Modules\Expenses\Actions\MarkPaid;
 use App\Modules\Expenses\Actions\RemoveLine;
 use App\Modules\Expenses\Actions\ReviewLine;
@@ -26,6 +27,7 @@ use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\Decider;
+use App\Modules\Expenses\Support\ProofClosing;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -39,7 +41,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-mutates(ReviewLine::class, RemoveLine::class, AddProofLine::class, SubmitProof::class, MarkPaid::class, ConfirmReturn::class);
+mutates(ReviewLine::class, RemoveLine::class, AddProofLine::class, SubmitProof::class, DeclareNothingSpent::class, MarkPaid::class, ConfirmReturn::class);
 
 // Accounting reviews what was spent receipt by receipt (diseño §5.4, decided by Victor): a rejected one goes back to the
 // person, who replaces it or takes it out, and the request stays alive. Once every receipt is accepted, a reimbursement is
@@ -364,6 +366,41 @@ it('sends no proof without what was spent, even after taking it all out', functi
 
     expect(lineRefusal(fn () => submitProof($advance)))->toBe('no_lines')
         ->and($advance->refresh()->status)->toBe(RequestStatus::Released);
+});
+
+// Final ruling #3: «No gasté nada». The person says so on purpose, from its own button: the whole advance is to be returned.
+it('leaves an advance whose person spent nothing of it to be returned whole, and tells them', function (): void {
+    $advance = released();
+
+    resolve(DeclareNothingSpent::class)->handle($advance->id, $this->ana->id);
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::Approved)
+        ->and($advance->statusLabel())->toBe('Por devolver')
+        ->and(ProofClosing::owed($advance))->toBe(5_000_00);
+    Queue::assertPushed(ExpenseDecided::class, fn (ExpenseDecided $job): bool => $job->requestId === $advance->id && $job->status === RequestStatus::Approved);
+
+    confirmReturn($advance);
+    expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 5_000_00]);
+});
+
+it('says nothing was spent only of the person\'s own released advance without what was spent', function (Closure $request, string $refusal): void {
+    $advance = $request();
+
+    expect(lineRefusal(fn () => resolve(DeclareNothingSpent::class)->handle($advance->id, $this->ana->id)))->toBe($refusal)
+        ->and($advance->refresh()->status)->not->toBe(RequestStatus::Approved);
+})->with([
+    'with something spent' => [function (): ExpenseRequest {
+        $advance = released();
+        addProof($advance, test()->hotel, 1_000_00);
+
+        return $advance;
+    }, 'lines_added'],
+    'its proof sent' => [fn () => ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]), 'line_closed'],
+    'a reimbursement' => [fn () => ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]), 'line_closed'],
+]);
+
+it('says nothing was spent of no advance of someone else', function (): void {
+    expect(fn () => resolve(DeclareNothingSpent::class)->handle(released()->id, Employee::factory()->create(['tenant_id' => $this->tenant->id])->id))->toThrow(ModelNotFoundException::class);
 });
 
 it('sends the proof once, and only of the person\'s own advance', function (): void {

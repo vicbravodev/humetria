@@ -364,6 +364,17 @@ it('tells the person how much of their advance they owe once its proof was accep
         ->toContain('Contabilidad confirmará cuando lo reciba.');
 });
 
+it('tells the person who spent nothing of their advance that they owe all of it', function (): void {
+    test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'amount_cents' => 5_000_00]);
+    $advance->forceFill(['status' => RequestStatus::Approved, 'released_cents' => 5_000_00])->save();
+
+    expect(decidedMail($advance->id, RequestStatus::Approved))->toContain('Debe devolver su anticipo |')
+        ->toContain('Registramos que no gastó su anticipo de $5,000.00. Debe devolver $5,000.00.')
+        ->toContain('Contabilidad confirmará cuando lo reciba.')
+        ->not->toContain('aceptó');
+});
+
 it('tells the person their advance was settled, with what they returned', function (): void {
     $advance = provenAdvance(RequestStatus::Settled, 4_200_00, ['returned_cents' => 800_00]);
 

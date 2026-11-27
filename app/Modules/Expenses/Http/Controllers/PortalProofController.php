@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Expenses\Actions\AddProofLine;
 use App\Modules\Expenses\Actions\AttachReceipt;
 use App\Modules\Expenses\Actions\CancelRequest;
+use App\Modules\Expenses\Actions\DeclareNothingSpent;
 use App\Modules\Expenses\Actions\RemoveLine;
 use App\Modules\Expenses\Actions\SubmitProof;
 use App\Modules\Expenses\Enums\RequestStatus;
@@ -24,7 +25,7 @@ use Inertia\Inertia;
 
 /**
  * What a person does with a request of theirs once it was answered, from their portal: proving the advance whose money was
- * given (adding what was spent and sending it), replacing or taking out a receipt accounting rejected, and cancelling it.
+ * given (adding what was spent and sending it, or saying they spent nothing of it), replacing or taking out a receipt accounting rejected, and cancelling it.
  * The session says who they are: a request of someone else, or a line of another request, is a 404.
  */
 final class PortalProofController extends Controller
@@ -58,6 +59,14 @@ final class PortalProofController extends Controller
         $person = $visitor->current()->employeeId;
 
         return $this->done($tenant, $request, 'Enviamos su comprobación. Contabilidad revisará cada comprobante.', fn () => $submit->handle($request, $person));
+    }
+
+    /** «No gasté nada»: the whole advance is to be returned. */
+    public function nothingSpent(string $tenant, string $request, PortalVisitor $visitor, DeclareNothingSpent $declare): RedirectResponse
+    {
+        $person = $visitor->current()->employeeId;
+
+        return $this->done($tenant, $request, 'Registramos que no gastó su anticipo. Contabilidad confirmará cuando lo devuelva.', fn () => $declare->handle($request, $person));
     }
 
     public function cancel(string $tenant, string $request, PortalVisitor $visitor, CancelRequest $cancel): RedirectResponse

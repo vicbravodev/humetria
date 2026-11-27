@@ -99,6 +99,7 @@ it('asks for a recent proof on exactly the delicate pages and forms of the perso
         'portal.expenses.lines.remove',
         'portal.expenses.lines.store',
         'portal.expenses.requests.cancel',
+        'portal.expenses.requests.nothing',
         'portal.expenses.requests.proof',
         'portal.expenses.requests.store',
         'portal.expenses.team.approve',

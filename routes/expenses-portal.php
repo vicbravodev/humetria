@@ -26,13 +26,14 @@ Route::middleware([ResolveWorkerTenant::class, RequirePortalTool::class.':expens
     // A receipt of one of their requests, to keep (ReceiptsController). Which one goes in the query (`?kind=pdf`): every
     // part of a person's address is a record's uuid (RouteSecurityTest).
     Route::get('requests/{request}/lines/{line}/file', [ReceiptsController::class, 'own'])->whereUuid(['request', 'line'])->middleware('throttle:portal-views')->name('portal.expenses.lines.file');
-    // Proving an advance whose money was given, replacing or taking out a receipt accounting rejected, and cancelling: of
+    // Proving an advance whose money was given (or saying nothing of it was spent), replacing or taking out a receipt accounting rejected, and cancelling: of
     // their own requests only (a 404 otherwise), each after a recent proof.
     Route::middleware(['throttle:portal-actions', 'worker.proof'])->whereUuid(['request', 'line'])->group(function (): void {
         Route::post('requests/{request}/lines', [PortalProofController::class, 'storeLine'])->name('portal.expenses.lines.store');
         Route::post('requests/{request}/lines/{line}/receipt', [PortalProofController::class, 'replaceReceipt'])->name('portal.expenses.lines.receipt');
         Route::post('requests/{request}/lines/{line}/remove', [PortalProofController::class, 'removeLine'])->name('portal.expenses.lines.remove');
         Route::post('requests/{request}/proof', [PortalProofController::class, 'submitProof'])->name('portal.expenses.requests.proof');
+        Route::post('requests/{request}/nothing-spent', [PortalProofController::class, 'nothingSpent'])->name('portal.expenses.requests.nothing');
         Route::post('requests/{request}/cancel', [PortalProofController::class, 'cancel'])->name('portal.expenses.requests.cancel');
     });
 

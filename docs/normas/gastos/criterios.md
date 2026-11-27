@@ -174,6 +174,9 @@ gasto para comprobar su anticipo; si el dinero se entregó después de esa fecha
 (en la hora de la Ciudad de México). Tres días hábiles antes de que venza, se le recuerda por correo, una sola vez. La fecha
 de cada comprobante se toma en la hora de la Ciudad de México y no puede ser futura.
 
+Si la persona no gastó nada del anticipo, lo dice en su portal («No gasté nada», con confirmación) antes de agregar
+gastos: queda **«por devolver»** completo hasta que contabilidad confirma la devolución (C-15), y se le avisa por correo.
+
 **Por qué.** Un anticipo sin comprobar es dinero de la empresa en el aire, y con el tiempo cuesta más reunir los recibos.
 
 ### C-14. Anticipo vencido sin comprobar: se registra qué se hizo · Ley + Humetría

@@ -9,7 +9,8 @@ su fuente: `docs/normas/gastos/criterios.md` (entran solos al buscador de Humi).
 
 - **Anticipo:** se pide antes de gastar, con partidas estimadas → jefes → contabilidad lo **libera** (entregado) → la
   persona comprueba lo real dentro del plazo → contabilidad revisa comprobante por comprobante → si sobró, la persona
-  devuelve y contabilidad lo confirma; si faltó, el faltante sale como un reembolso ligado al anticipo.
+  devuelve y contabilidad lo confirma; si faltó, el faltante sale como un reembolso ligado al anticipo. Si no gastó nada,
+  lo dice en su portal («No gasté nada») y el anticipo queda «Por devolver» completo.
 - **Reembolso:** se pide ya con comprobantes → jefes → revisión de contabilidad → **pagado**.
 - Un comprobante rechazado (con motivo) regresa a la persona, que lo corrige, lo reemplaza o lo quita; contabilidad nunca
   rechaza la solicitud entera en la revisión. Con uno rechazado, la persona puede cancelar; un anticipo entregado que aún
