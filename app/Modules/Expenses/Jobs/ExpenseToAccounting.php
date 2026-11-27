@@ -45,9 +45,9 @@ final class ExpenseToAccounting implements ShouldQueue, ShouldQueueAfterCommit
             return;
         }
 
-        $member = array_find(ExpenseNotifier::accountants($members->holding('approve-expenses-accounting')), fn (MemberSummary $member): bool => $member->userId === $this->userId);
+        $member = array_find(ExpenseNotifier::accountants($members->holding('approve-expenses-accounting'), $requester->email), fn (MemberSummary $member): bool => $member->userId === $this->userId);
 
-        if ($member !== null && mb_strtolower($member->email) !== mb_strtolower($requester->email ?? '')) {
+        if ($member !== null) {
             Notification::route('mail', $member->email)->notify(new ExpenseToRelease(route('tenant.expenses.requests.show', [$company->slug, $request->id]), $company, $member->name, $requester->name, $request->kind->label(), $request->amount_cents, $this->status === RequestStatus::InReview));
         }
     }

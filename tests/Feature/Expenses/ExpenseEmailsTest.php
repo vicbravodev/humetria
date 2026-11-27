@@ -241,3 +241,23 @@ it('tells the owner nothing when, by the time it runs, someone of accounting app
 
     Notification::assertNothingSent();
 });
+
+it('tells the owner when the only one of accounting is who asked, since nobody else can decide it', function (): void {
+    $owner = ownerOf($this->tenant);
+    $owner->forceFill(['email' => 'olga@autopartes.test'])->save();
+    $carla = memberOf($this->tenant, TenantRole::Accounting);
+    $carla->forceFill(['email' => 'ana@autopartes.test'])->save();
+    test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
+    $request = expenseWithAccounting();
+    Queue::fake();
+
+    resolve(ExpenseNotifier::class)->moved($request);
+
+    Queue::assertPushed(ExpenseToAccounting::class, 1);
+    Queue::assertPushed(ExpenseToAccounting::class, fn (ExpenseToAccounting $job): bool => $job->userId === $owner->id);
+
+    // The queue is faked to count the jobs: this one runs by hand, as the worker would.
+    app()->call([new ExpenseToAccounting($this->tenant->id, $request->id, RequestStatus::AwaitingAccounting, $owner->id), 'handle']);
+
+    Notification::assertSentOnDemand(ExpenseToRelease::class, fn (ExpenseToRelease $mail, array $channels, AnonymousNotifiable $notifiable): bool => $notifiable->routes['mail'] === 'olga@autopartes.test');
+});

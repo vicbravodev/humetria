@@ -9,6 +9,7 @@ use App\Modules\Expenses\Jobs\ExpenseDecided;
 use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Data\MemberSummary;
 
@@ -19,7 +20,7 @@ use App\Modules\Tenancy\Data\MemberSummary;
  */
 final readonly class ExpenseNotifier
 {
-    public function __construct(private Members $members) {}
+    public function __construct(private Members $members, private Roster $roster) {}
 
     /**
      * Tells whoever the request now waits for, or the person when it was answered: the manager who has the step; accounting,
@@ -38,20 +39,25 @@ final readonly class ExpenseNotifier
     /** One email to each person who approves as accounting: whoever answers first decides. */
     private function toAccounting(ExpenseRequest $request): void
     {
-        foreach (self::accountants($this->members->holding('approve-expenses-accounting')) as $member) {
+        $requester = $this->roster->find($request->employee_id);
+
+        foreach (self::accountants($this->members->holding('approve-expenses-accounting'), $requester->email ?? null) as $member) {
             ExpenseToAccounting::dispatch($request->tenant_id, $request->id, $request->status, $member->userId);
         }
     }
 
     /**
-     * Who is told that a request reached accounting: whoever approves as accounting, the owner only when nobody else does
-     * (the owner holds the permission, but steps in only when accounting does not, diseño §5.4).
+     * Who is told that a request reached accounting: whoever approves as accounting, never the person who asked (the same
+     * email, whatever its case), and the owner only when nobody else is left to decide (the owner holds the permission, but
+     * steps in only when accounting cannot, diseño §5.4).
      *
      * @param  list<MemberSummary>  $holders
      * @return list<MemberSummary>
      */
-    public static function accountants(array $holders): array
+    public static function accountants(array $holders, ?string $requesterEmail): array
     {
+        $own = mb_strtolower($requesterEmail ?? '');
+        $holders = array_values(array_filter($holders, fn (MemberSummary $member): bool => $own === '' || mb_strtolower($member->email) !== $own));
         $others = array_values(array_filter($holders, fn (MemberSummary $member): bool => $member->role->key !== 'owner'));
 
         return $others === [] ? $holders : $others;
