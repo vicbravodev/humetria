@@ -57,6 +57,13 @@ it('lists what waits to be released, with how many each tab holds', function (bo
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
 
+it('writes the days and the amount of a request short, each on one line, so the row of the list stays low', function (): void {
+    $panel = expenseRequestsPanel();
+
+    resizeTo(visit($panel['url'])->assertSee('Ana Solís'), 1350, 900)
+        ->assertScript('() => { const lines = (cell) => { const range = document.createRange(); range.selectNodeContents(cell); return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size; }; const days = document.querySelector("tbody tr td:nth-child(3)"); const amount = document.querySelector("tbody tr td:nth-child(2) .tabular-nums"); return lines(days) === 1 && !/ de /.test(days.textContent) && lines(amount) === 1; }', true);
+});
+
 it('tells an empty tab that nothing waits', function (): void {
     $panel = expenseRequestsPanel();
 

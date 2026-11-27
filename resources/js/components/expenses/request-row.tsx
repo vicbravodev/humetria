@@ -4,7 +4,7 @@ import { TableCell, TableRow } from '@/components/ui/table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { pesosText } from '@/lib/expenses/pesos';
 import { expenseStatusTone } from '@/lib/expenses/status';
-import { dateSpan, shortDate } from '@/lib/leave/format';
+import { shortDate, shortSpan } from '@/lib/leave/format';
 import { show } from '@/routes/tenant/expenses/requests';
 import type { ExpenseQueueRow } from '@/types';
 
@@ -27,12 +27,12 @@ export default function RequestRow({ request }: { request: ExpenseQueueRow }) {
             </TableCell>
             <TableCell className="whitespace-normal">
                 {request.kindLabel} de{' '}
-                <span className="tabular-nums">
+                <span className="whitespace-nowrap tabular-nums">
                     {pesosText(request.amount)}
                 </span>
             </TableCell>
-            <TableCell className="whitespace-normal text-muted-foreground">
-                {dateSpan(request.startsOn, request.endsOn)}
+            <TableCell className="text-muted-foreground">
+                {shortSpan(request.startsOn, request.endsOn)}
             </TableCell>
             <TableCell className="text-muted-foreground">
                 {request.proofDueOn === null
