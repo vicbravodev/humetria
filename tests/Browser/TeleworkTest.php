@@ -804,6 +804,8 @@ it('records paper acknowledgements of the people ticked, from the page', functio
         ->press('Registrar')
         ->assertSee('Se registraron 2 acuses.')
         ->assertSee('2 de 3 (67 %)')
+        // Once recorded, what was ticked is cleared.
+        ->assertSee('Registrar acuses en papel (0)')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 });
