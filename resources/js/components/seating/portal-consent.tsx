@@ -55,7 +55,7 @@ export default function PortalConsent({
                 <h2 className="text-caption font-medium tracking-wide text-muted-foreground uppercase">
                     Quién ve sus respuestas
                 </h2>
-                <p className="text-[17px] leading-[26px]">{notice}</p>
+                <p className="text-lg">{notice}</p>
             </section>
         </PortalFrame>
     );

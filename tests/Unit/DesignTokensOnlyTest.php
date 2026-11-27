@@ -92,17 +92,21 @@ it('uses no raw colors in the frontend', function () {
     expect($violations)->toBe([]);
 });
 
-// The two small sizes of the type scale go by their token (resources/css/app.css, docs/design-system/tokens-shadcn.md):
-// text-caption is 13/18 and text-meta 15/22. Written by hand they drift (13 px with a 16 px leading, 15 px with none).
+// The type steps outside Tailwind's own scale go by their token (resources/css/app.css, docs/design-system/tokens-shadcn.md):
+// text-caption 13/18, text-meta 15/22 and text-lead 17/24. Written by hand they drift (13 px with a 16 px leading, 15 px
+// with none, 17 px with 24, 26 or 28).
 // components/ui stays out, as above: the shadcn primitives keep their own spelling, pinned by ShadcnAdjustmentsTest.
-it('writes the caption and meta sizes with their tokens', function (): void {
-    $offenders = [];
-    $files = frontendSourceFiles();
+const HAND_WRITTEN_SIZE = '/text-\[(?:13|15|17)px\]/';
 
-    foreach ($files as $file) {
-        if (! str_contains((string) $file, '/components/ui/')
-            && preg_match('/text-\[(?:13|15)px\]/', (string) file_get_contents((string) $file)) === 1) {
-            $offenders[] = $file->getFilename();
+it('writes the type steps outside Tailwind\'s scale with their tokens', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (! str_starts_with($path, 'components/ui/')
+            && preg_match(HAND_WRITTEN_SIZE, (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $path;
         }
     }
 

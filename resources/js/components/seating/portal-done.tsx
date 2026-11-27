@@ -28,7 +28,7 @@ export default function PortalDone({
             <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] text-balance">
                 {title}
             </h1>
-            <p className="max-w-xs text-[17px] leading-[26px] text-muted-foreground">
+            <p className="max-w-xs text-lead text-muted-foreground">
                 {children}
             </p>
         </section>

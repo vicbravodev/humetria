@@ -51,7 +51,7 @@ export default function PolicyWriteReview({
             <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.01em]">
                 Tu política cubre lo que pide la norma
             </h1>
-            <p className="text-[17px] leading-[26px] text-muted-foreground">
+            <p className="text-lead text-muted-foreground">
                 Léela a la derecha y edita lo que quieras. Al publicarla, le
                 llega a las personas de{' '}
                 {center === null ? 'tus centros' : center.label} para que

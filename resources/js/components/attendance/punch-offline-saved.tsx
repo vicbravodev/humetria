@@ -33,7 +33,7 @@ export default function PunchOfflineSaved({
             company={company}
             actions={
                 <Button
-                    className="h-14 w-full text-[17px] font-semibold"
+                    className="h-14 w-full text-lead font-semibold"
                     onClick={onDone}
                 >
                     Listo

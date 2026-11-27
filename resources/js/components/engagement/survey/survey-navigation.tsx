@@ -33,7 +33,7 @@ export default function SurveyNavigation({
             <SurveyActions>
                 <Button
                     size="lg"
-                    className="h-14 w-full rounded-[10px] text-[17px]"
+                    className="h-14 w-full rounded-[10px] text-lead"
                     onClick={onNext}
                 >
                     Comenzar
@@ -48,7 +48,7 @@ export default function SurveyNavigation({
                 <Button
                     variant="ghost"
                     size="lg"
-                    className="min-h-12 px-2 text-[17px]"
+                    className="min-h-12 px-2 text-lead"
                     onClick={onBack}
                     disabled={sending}
                 >
@@ -57,7 +57,7 @@ export default function SurveyNavigation({
                 </Button>
                 <Button
                     size="lg"
-                    className="min-h-[3.25rem] flex-1 rounded-[10px] text-[17px] md:min-w-40 md:flex-none"
+                    className="min-h-[3.25rem] flex-1 rounded-[10px] text-lead md:min-w-40 md:flex-none"
                     onClick={onNext}
                     disabled={!canAdvance || sending}
                 >

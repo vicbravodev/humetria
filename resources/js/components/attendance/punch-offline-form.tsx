@@ -65,7 +65,7 @@ export default function PunchOfflineForm({
             </div>
             <Button
                 type="submit"
-                className="h-14 w-full text-[17px] font-semibold"
+                className="h-14 w-full text-lead font-semibold"
                 disabled={busy || time === ''}
             >
                 Guardar con su huella

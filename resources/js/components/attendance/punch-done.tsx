@@ -39,14 +39,14 @@ export default function PunchDone({
             actions={
                 <>
                     <Button
-                        className="h-14 w-full text-[17px] font-semibold"
+                        className="h-14 w-full text-lead font-semibold"
                         onClick={onDone}
                     >
                         Listo
                     </Button>
                     <Link
                         href={weekUrl}
-                        className="flex min-h-12 items-center justify-center rounded-md text-[17px] font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                        className="flex min-h-12 items-center justify-center rounded-md text-lead font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring"
                     >
                         Ver mi semana
                     </Link>

@@ -40,7 +40,7 @@ export default function ReadyToSend({
             >
                 Listo para enviar
             </h1>
-            <p className="max-w-xs text-[17px] leading-[26px] text-muted-foreground">
+            <p className="max-w-xs text-lead text-muted-foreground">
                 Contestó {answered} de {total} preguntas. Cuando envíe sus
                 respuestas ya no podrá cambiarlas.
             </p>

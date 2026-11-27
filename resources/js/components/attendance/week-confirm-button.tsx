@@ -19,7 +19,7 @@ export default function WeekConfirmButton({
     return (
         <>
             <Button
-                className="h-14 w-full text-[17px] font-semibold"
+                className="h-14 w-full text-lead font-semibold"
                 disabled={busy || block !== null}
                 aria-describedby={
                     block === null ? undefined : 'week-confirm-block'

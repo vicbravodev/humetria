@@ -64,10 +64,7 @@ export default function HomeDayCard({
                 </p>
             )}
             {primary !== null && (
-                <Button
-                    asChild
-                    className="h-14 w-full text-[17px] font-semibold"
-                >
+                <Button asChild className="h-14 w-full text-lead font-semibold">
                     <Link href={punchUrl}>
                         <Fingerprint aria-hidden className="size-5" />
                         {primary.label}

@@ -16,12 +16,7 @@ export default function PolicySections({
     tone?: 'panel' | 'person';
 }) {
     return (
-        <div
-            className={cn(
-                'grid gap-5',
-                tone === 'person' && 'text-[17px] leading-7',
-            )}
-        >
+        <div className={cn('grid gap-5', tone === 'person' && 'text-lg')}>
             {sections
                 .filter(
                     (section) =>

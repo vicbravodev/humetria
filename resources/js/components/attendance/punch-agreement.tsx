@@ -32,14 +32,14 @@ export default function PunchAgreement({
             actions={
                 <>
                     <Button
-                        className="h-14 w-full text-[17px] font-semibold"
+                        className="h-14 w-full text-lead font-semibold"
                         onClick={onAccept}
                     >
                         {accept}
                     </Button>
                     <Button
                         variant="outline"
-                        className="h-14 w-full text-[17px]"
+                        className="h-14 w-full text-lead"
                         onClick={onLater}
                     >
                         Ahora no
