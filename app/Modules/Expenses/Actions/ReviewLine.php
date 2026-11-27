@@ -58,7 +58,7 @@ final readonly class ReviewLine
                 'employee_id' => $request->employee_id,
                 'line_id' => $line->id,
                 'amount_cents' => $line->amount_cents,
-                ...($by->isOwner ? ['accepted' => $accept] : []),
+                ...($by->isOwner ? ['accepted' => $accept, ...$this->step->own($request, $by)] : []),
             ]);
 
             $accept ? $this->closing->closeIfDone($request) : ExpenseReceiptRejected::dispatch($line->tenant_id, $line->id);

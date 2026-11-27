@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 /**
  * Someone of accounting, or the owner in its place, releases or rejects a whole advance, reviews a receipt of what was spent,
  * records how an overdue advance was resolved or marks a reimbursement paid, never of what they asked for themself (refused
- * before reading what was sent; the action refuses it again). Rejecting needs its reason, since the person reads it. A request the company does not have is left to the action: a 404.
+ * before reading what was sent; the action refuses it again), save the owner with nobody else approving as accounting. Rejecting needs its reason, since the person reads it. A request the company does not have is left to the action: a 404.
  */
 final class AccountingDecisionRequest extends FormRequest
 {
@@ -27,7 +27,7 @@ final class AccountingDecisionRequest extends FormRequest
 
         $employeeId = ExpenseRequest::query()->whereKey($this->route('expenseRequest'))->value('employee_id');
 
-        return ! is_string($employeeId) || ! $step->askedBy($user->id, $employeeId);
+        return ! is_string($employeeId) || $step->mayDecide($user->id, $employeeId);
     }
 
     /**

@@ -45,7 +45,7 @@ final readonly class MarkPaid
                 'employee_id' => $request->employee_id,
                 'kind' => $request->kind->value,
                 'amount_cents' => $request->amount_cents,
-                ...($by->isOwner ? ['paid' => true] : []),
+                ...($by->isOwner ? ['paid' => true, ...$this->step->own($request, $by)] : []),
             ]);
 
             return $request;

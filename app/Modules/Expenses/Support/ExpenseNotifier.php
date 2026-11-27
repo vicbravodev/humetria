@@ -72,7 +72,7 @@ final readonly class ExpenseNotifier
     /**
      * Who is told that a request reached accounting: whoever approves as accounting, never the person who asked (the same
      * email, whatever its case), and the owner only when nobody else is left to decide (the owner holds the permission, but
-     * steps in only when accounting cannot, diseño §5.4).
+     * steps in only when accounting cannot, diseño §5.4) — the owner who asked too, when nobody else is (final ruling #6).
      *
      * @param  list<MemberSummary>  $holders
      * @return list<MemberSummary>
@@ -80,9 +80,15 @@ final readonly class ExpenseNotifier
     public static function accountants(array $holders, ?string $requesterEmail): array
     {
         $own = mb_strtolower($requesterEmail ?? '');
-        $holders = array_values(array_filter($holders, fn (MemberSummary $member): bool => $own === '' || mb_strtolower($member->email) !== $own));
-        $others = array_values(array_filter($holders, fn (MemberSummary $member): bool => $member->role->key !== 'owner'));
+        $asked = fn (MemberSummary $member): bool => $own !== '' && mb_strtolower($member->email) === $own;
+        $others = array_values(array_filter($holders, fn (MemberSummary $member): bool => ! $asked($member)));
+        $accounting = array_values(array_filter($others, fn (MemberSummary $member): bool => $member->role->key !== 'owner'));
 
-        return $others === [] ? $holders : $others;
+        return match (true) {
+            $accounting !== [] => $accounting,
+            $others !== [] => $others,
+            // Nobody else: the owner who asked decides it (final ruling #6).
+            default => array_values(array_filter($holders, fn (MemberSummary $member): bool => $member->role->key === 'owner')),
+        };
     }
 }

@@ -77,6 +77,9 @@ final readonly class RequestPages
         $approvals = ExpenseApproval::query()->where('request_id', $request->id)->orderBy('decided_at')->orderBy('id')->get();
         $people = $this->roster->findMany(array_values(array_unique(array_filter([$request->employee_id, $request->approver_employee_id, ...$approvals->pluck('approver_employee_id')->all()], is_string(...)))));
         $own = $this->step->askedBy($userId, $request->employee_id);
+        // Whoever asked never decides it, save the owner with nobody else approving as accounting (final ruling #6).
+        $ownerAlone = $own && $approves && $this->step->mayDecide($userId, $request->employee_id);
+        $decides = $approves && (! $own || $ownerAlone);
         $waits = $request->status === RequestStatus::AwaitingAccounting && $request->kind === RequestKind::Advance;
         // What was missing of a settled advance, asked for as a reimbursement of its own.
         $shortfall = $request->status === RequestStatus::Settled && $request->kind === RequestKind::Advance
@@ -120,12 +123,13 @@ final readonly class RequestPages
                 'reason' => $approval->reason,
             ])->all()),
             'lines' => PortalPages::linesOf([$request->id])[$request->id] ?? [],
-            'canDecide' => $approves && $waits && ! $own,
-            'canReview' => $approves && $request->status === RequestStatus::InReview && ! $own,
-            'canConfirmReturn' => $approves && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Advance && ! $own,
-            'canPay' => $approves && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Reimbursement && ! $own,
-            'canResolveOverdue' => $approves && $request->isOverdue() && ! $own,
-            'ownRequest' => $own,
+            'canDecide' => $decides && $waits,
+            'canReview' => $decides && $request->status === RequestStatus::InReview,
+            'canConfirmReturn' => $decides && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Advance,
+            'canPay' => $decides && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Reimbursement,
+            'canResolveOverdue' => $decides && $request->isOverdue(),
+            // «Someone else decides it» is true but of the owner alone, who decides it themself.
+            'ownRequest' => $own && ! $ownerAlone,
         ];
     }
 

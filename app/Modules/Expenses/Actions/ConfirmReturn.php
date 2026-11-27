@@ -47,7 +47,7 @@ final readonly class ConfirmReturn
             $this->audit->handle($by->isOwner ? 'expenses.decided_by_owner' : 'expenses.return_confirmed', $request, [
                 'employee_id' => $request->employee_id,
                 'returned_cents' => $request->returned_cents,
-                ...($by->isOwner ? ['returned' => true] : []),
+                ...($by->isOwner ? ['returned' => true, ...$this->step->own($request, $by)] : []),
             ]);
 
             return $request;

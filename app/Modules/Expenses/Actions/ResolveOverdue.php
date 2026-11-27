@@ -56,6 +56,7 @@ final readonly class ResolveOverdue
                 'resolution' => $how->value,
                 'released_cents' => $request->released_cents,
                 'returned_cents' => $request->returned_cents,
+                ...$this->step->own($request, $by),
             ]);
 
             return $request;

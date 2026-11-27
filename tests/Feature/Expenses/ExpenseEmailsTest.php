@@ -267,6 +267,19 @@ it('tells the owner when the only one of accounting is who asked, since nobody e
     Notification::assertSentOnDemand(ExpenseToRelease::class, fn (ExpenseToRelease $mail, array $channels, AnonymousNotifiable $notifiable): bool => $notifiable->routes['mail'] === 'olga@autopartes.test');
 });
 
+// Final ruling #6: the owner who asked, with nobody else approving as accounting, is the one who decides it: they are told.
+it('tells the owner who asked when nobody else approves as accounting', function (): void {
+    $owner = ownerOf($this->tenant);
+    $owner->forceFill(['email' => 'ana@autopartes.test'])->save();
+    test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
+    Queue::fake();
+
+    resolve(ExpenseNotifier::class)->moved(expenseWithAccounting());
+
+    Queue::assertPushed(ExpenseToAccounting::class, 1);
+    Queue::assertPushed(ExpenseToAccounting::class, fn (ExpenseToAccounting $job): bool => $job->userId === $owner->id);
+});
+
 it('tells the person every receipt of their reimbursement was accepted', function (): void {
     test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
     $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'amount_cents' => 3_350_00]);

@@ -74,7 +74,10 @@ lunes a viernes, sin los días de descanso obligatorio de la LFT.
 
 **Qué hacemos.** Quien pidió nunca decide su propia solicitud, ni como jefe ni como contabilidad. Si quien pide es el
 último jefe de su cadena, la solicitud pasa a contabilidad; si quien pide es de contabilidad, decide otra persona del
-grupo o el dueño.
+grupo o el dueño. La única excepción es el dueño que pide cuando nadie más aprueba como contabilidad: no hay a quién más
+dejársela, así que la decide él en el paso de contabilidad (liberar, rechazar, revisar comprobantes, marcar pagado,
+confirmar la devolución o resolver un vencido), le llega el aviso de contabilidad y queda en la bitácora como decisión del
+dueño sobre lo suyo.
 
 **Por qué.** Es el control más básico sobre el dinero de la empresa.
 

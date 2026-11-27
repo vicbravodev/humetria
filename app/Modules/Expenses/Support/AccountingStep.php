@@ -13,14 +13,16 @@ use App\Modules\Expenses\Models\ExpenseApproval;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Members;
+use App\Modules\Tenancy\Data\MemberSummary;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\ValidationException;
 
 /**
  * The step of accounting on a whole advance (diseño §5.4): whoever approves as accounting, or the owner in its place, takes
- * it once, never what they asked for themself, and what they decided stays as a row of the request and in the audit trail
- * (the owner's as `expenses.decided_by_owner`). A reimbursement is never decided whole: its receipts are.
+ * it once, never what they asked for themself (save the owner with nobody else approving as accounting, final ruling #6),
+ * and what they decided stays as a row of the request and in the audit trail (the owner's as `expenses.decided_by_owner`,
+ * with `own` when it was theirs). A reimbursement is never decided whole: its receipts are.
  */
 final readonly class AccountingStep
 {
@@ -74,7 +76,7 @@ final readonly class AccountingStep
 
         $metadata = ['employee_id' => $request->employee_id, 'kind' => $request->kind->value, 'amount_cents' => $request->amount_cents];
         $by->isOwner
-            ? $this->audit->handle('expenses.decided_by_owner', $request, [...$metadata, 'released' => $released])
+            ? $this->audit->handle('expenses.decided_by_owner', $request, [...$metadata, 'released' => $released, ...$this->own($request, $by)])
             : $this->audit->handle($released ? 'expenses.advance_released' : 'expenses.advance_rejected', $request, $metadata);
     }
 
@@ -84,6 +86,35 @@ final readonly class AccountingStep
         $email = $this->members->find($userId)->email ?? null;
 
         return $email !== null && in_array($employeeId, $this->roster->idsByEmail($email), true);
+    }
+
+    /**
+     * Whether the user may decide this request at accounting: anyone who did not ask for it, and the owner who did when
+     * nobody else approves as accounting (final ruling #6).
+     */
+    public function mayDecide(int $userId, string $employeeId): bool
+    {
+        return ! $this->askedBy($userId, $employeeId) || $this->ownerAlone($userId);
+    }
+
+    /**
+     * What the audit trail adds when the owner decided what they asked for themself.
+     *
+     * @return array{own?: true}
+     */
+    public function own(ExpenseRequest $request, Decider $by): array
+    {
+        return $by->isOwner && $by->userId !== null && $this->askedBy($by->userId, $request->employee_id) ? ['own' => true] : [];
+    }
+
+    /** The owner, with nobody else who approves as accounting: whoever else holds it has another email. */
+    private function ownerAlone(int $userId): bool
+    {
+        $member = $this->members->find($userId);
+        $email = mb_strtolower($member->email ?? '');
+
+        return $member?->role->key === 'owner'
+            && ! array_any($this->members->holding('approve-expenses-accounting'), fn (MemberSummary $holder): bool => mb_strtolower($holder->email) !== $email);
     }
 
     /** @throws AlreadyDecided when it is no longer in one of `$statuses` once it is ours */
@@ -107,7 +138,7 @@ final readonly class AccountingStep
     {
         $found = ExpenseRequest::query()->findOrFail($requestId, ['id', 'employee_id', 'kind']);
 
-        if ($by->userId === null || $this->askedBy($by->userId, $found->employee_id)) {
+        if ($by->userId === null || ! $this->mayDecide($by->userId, $found->employee_id)) {
             throw new AuthorizationException;
         }
 

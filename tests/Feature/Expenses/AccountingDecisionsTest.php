@@ -3,9 +3,14 @@
 declare(strict_types=1);
 
 use App\Models\AuditEntry;
+use App\Modules\Expenses\Actions\ConfirmReturn;
+use App\Modules\Expenses\Actions\MarkPaid;
 use App\Modules\Expenses\Actions\RejectRequest;
 use App\Modules\Expenses\Actions\ReleaseAdvance;
+use App\Modules\Expenses\Actions\ResolveOverdue;
+use App\Modules\Expenses\Actions\ReviewLine;
 use App\Modules\Expenses\Enums\ApprovalDecision;
+use App\Modules\Expenses\Enums\OverdueResolution;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
@@ -23,6 +28,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 
 mutates(ReleaseAdvance::class, RejectRequest::class);
 
@@ -160,6 +166,69 @@ it('keeps the owner deciding in place of accounting in the audit trail, never wi
         ->and($entry->metadata)->toEqual(['employee_id' => $this->ana->id, 'kind' => 'advance', 'amount_cents' => 4_200_00, 'released' => $releases])
         ->and(json_encode($entry->metadata))->not->toContain('personal');
 })->with(['released' => [true], 'rejected' => [false]]);
+
+// Final ruling #6: the owner who asked, with nobody else approving as accounting, decides their own request at accounting,
+// and the audit trail says it was their own. Anyone else never decides what they asked for.
+it('lets the owner who asked decide their own request at accounting when nobody else approves as accounting', function (Closure $decide, string $status): void {
+    DB::table('model_has_roles')->where('model_id', $this->carla->id)->delete();
+    $this->owner->forceFill(['email' => 'ana@acme.test'])->save();
+    $accountant = Decider::owner($this->owner->id);
+
+    $request = $decide($accountant);
+
+    expect($request->refresh()->status->value)->toBe($status)
+        ->and(AuditEntry::query()->where('event', 'expenses.decided_by_owner')->sole()->metadata)->toMatchArray(['employee_id' => $this->ana->id, 'own' => true]);
+})->with([
+    'releases it' => [fn (Decider $by) => release(toRelease(), $by), 'released'],
+    'rejects it' => [fn (Decider $by) => rejectWhole(toRelease(), $by), 'rejected'],
+    'accepts a receipt' => [function (Decider $by): ExpenseRequest {
+        $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]);
+        $line = ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => $request->id, 'photo_path' => 'receipts/x.jpg']);
+        resolve(ReviewLine::class)->handle($line->id, true, $by, null);
+
+        return $request;
+    }, 'approved'],
+    'marks it paid' => [function (Decider $by): ExpenseRequest {
+        $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]);
+
+        return resolve(MarkPaid::class)->handle($request->id, $by);
+    }, 'settled'],
+    'confirms its return' => [function (Decider $by): ExpenseRequest {
+        $request = ExpenseRequest::factory()->status(RequestStatus::Approved)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]);
+
+        return resolve(ConfirmReturn::class)->handle($request->id, $by);
+    }, 'settled'],
+    'resolves it overdue' => [function (Decider $by): ExpenseRequest {
+        $request = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'overdue_at' => now()]);
+
+        return resolve(ResolveOverdue::class)->handle($request->id, OverdueResolution::Payroll, $by);
+    }, 'settled'],
+]);
+
+it('never lets the owner decide their own request while someone else approves as accounting', function (): void {
+    $this->owner->forceFill(['email' => 'ana@acme.test'])->save();
+    $request = toRelease();
+
+    expect(fn () => release($request, Decider::owner($this->owner->id)))->toThrow(AuthorizationException::class);
+    expect($request->refresh()->status)->toBe(RequestStatus::AwaitingAccounting);
+
+    $this->actingAs($this->owner)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page->where('canDecide', false)->where('ownRequest', true));
+    $this->post(route('tenant.expenses.requests.release', [$this->tenant, $request]))->assertForbidden();
+});
+
+it('lets the owner alone release their own advance from the panel', function (): void {
+    DB::table('model_has_roles')->where('model_id', $this->carla->id)->delete();
+    $this->owner->forceFill(['email' => 'ana@acme.test'])->save();
+    $request = toRelease();
+
+    $this->actingAs($this->owner)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        // Nobody else decides it: the page does not say someone else will.
+        ->assertInertia(fn (Assert $page) => $page->where('canDecide', true)->where('ownRequest', false));
+    $this->post(route('tenant.expenses.requests.release', [$this->tenant, $request]))->assertRedirect();
+
+    expect($request->refresh()->status)->toBe(RequestStatus::Released);
+});
 
 it('keeps what accounting decided in the audit trail', function (bool $releases, string $event): void {
     $request = toRelease();

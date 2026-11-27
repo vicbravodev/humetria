@@ -32,7 +32,8 @@ esperando a la persona: un comprobante rechazado y ninguno por revisar) → `app
 - **Contabilidad** (panel, permiso `approve-expenses-accounting`, rol plantilla «Contabilidad»): un grupo, decide el primero.
   Si nadie del grupo está activo o se pasa de los días, se avisa al dueño, que decide en su lugar (bitácora).
 - **Nadie aprueba su propia solicitud**: quien es de contabilidad, o el último jefe de su cadena, la deja a otro integrante
-  o al dueño.
+  o al dueño. Excepción: el dueño que pide sin nadie más con `approve-expenses-accounting` decide lo suyo en el paso de
+  contabilidad (recibe su aviso); queda en la bitácora como `expenses.decided_by_owner` con `own: true`.
 - `view-expenses` (dueño, RH, lector, contabilidad) lee; `manage-expenses` (dueño, RH) configura y exporta el CSV.
 
 Niveles, umbral, días del plan B, plazo de comprobación y bloqueo de anticipos son **por empresa** (`expense_settings`);
