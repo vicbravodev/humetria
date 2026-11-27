@@ -95,7 +95,8 @@ it('uses no raw colors in the frontend', function () {
 // The type steps outside Tailwind's own scale go by their token (resources/css/app.css, docs/design-system/tokens-shadcn.md):
 // text-caption 13/18, text-meta 15/22, text-lead 17/24, text-title-portal 26/34 and text-report-title 44/52. Written by
 // hand they drift (13 px with a 16 px leading, 15 px with none, 17 px with 24, 26 or 28, 26 px with 32 or 34). 22 px is
-// no step at all: side panel titles, section titles and verdicts go in h2 (text-2xl, 24/32).
+// no step at all: side panel titles go in h2 (text-2xl, 24/32) by the design system; the complaint form's step titles
+// and the verdict sentences were moved there too, as the nearest step.
 // components/ui stays out, as above: the shadcn primitives keep their own spelling, pinned by ShadcnAdjustmentsTest.
 const HAND_WRITTEN_SIZE = '/text-\[(?:13|15|17|22|26|44)px\]/';
 
@@ -108,6 +109,7 @@ const HAND_WRITTEN_SIZE_EXCEPTIONS = [
     'components/telework/center-progress-card.tsx' => 'A progress figure, not a title: it moves to text-kpi with KpiCard.',
     'components/results/report-kpi.tsx' => 'The report\'s KPI figure, not a title: it moves to text-kpi with KpiCard.',
     'components/landing/how-it-works-step.tsx' => 'The public site\'s step title (22 → 24 px, tracking −0.02em): the app scale has no step for it.',
+    'components/seating/portal-question.tsx' => 'A Ley Silla question: the design system asks for `question` (20/30, 500), which is not a token yet.',
     'components/tenancy/work-center-facts.tsx' => 'A row of work center figures, not a title: it moves to text-kpi with KpiCard.',
 ];
 
