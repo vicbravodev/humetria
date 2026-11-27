@@ -131,6 +131,9 @@ Assistant    (cambia)  lectores, herramientas de conteo, sugerencias, criterios
   - La acción nueva cambia puesto, nivel o centro y dispara `EmployeeMoved` (o un evento nuevo de cambio de puesto),
     también cuando el centro no cambia **[mía]**.
   - Es la trampa que documenta Personio: el candidato interno que duplica su perfil.
+  - **Cómo se postula** [Victor]: sección **«Vacantes internas»** en su portal `/me` (NMX req. 8). Ve las vacantes
+    marcadas como internas o mixtas y se postula con un clic: el sistema ya sabe quién es y la postulación queda ligada
+    a su `employee_id`, sin duplicar. RH también puede marcar a mano a un candidato como empleado interno.
 - **`Compensation\Contracts\GradeSalaries`**: `current(category, level): ?GradeSalaryData`.
   - Si la empresa no tiene el módulo Compensación, el rango de la vacante se captura a mano.
   - Humi no lo usa: la regla de Compensation de «nunca un salario» sigue igual.
@@ -251,7 +254,7 @@ Pantallas, partiendo de las más parecidas que ya existen (`CLAUDE.md`, design s
 | Vacante | Kanban por etapa con acciones masivas (mover, rechazar con motivo), perfil y criterios, equipo, anuncio, preguntas |
 | Candidato | Ficha, CV, postulaciones, historial, scorecards, evaluación de la IA, oferta |
 | Requisiciones | Lista y aprobación |
-| Ofertas | Borrador, aprobación, envío y registro de aceptación |
+| Ofertas | Borrador, aprobación, envío y registro de aceptación (respaldo manual con la carta firmada adjunta) |
 | Métricas | Tablero §6.8 |
 | Ajustes | Aviso de privacidad, retención, plantillas de correo, catálogos, plantillas de pipeline, IA, declaración |
 | Privacidad | Solicitudes ARCO, candidatos bloqueados, exportación de datos de un candidato |
@@ -292,12 +295,26 @@ Se suma un rol plantilla «Reclutamiento». Todos se acotan por área con `Permi
 - **Al postularse.** El candidato recibe un correo de confirmación con un **enlace personal de un solo uso** hacia su
   estado, donde puede retirarse o pedir sus datos (ARCO). El enlace se renueva por correo, igual que WorkerAccess. Es el
   portal del candidato al estilo MyGreenhouse, mínimo **[mía]**.
-- **Google Indexing API.** Avisa al publicar y al cerrar.
-  - Requiere una cuenta de servicio de Google: **servicio externo nuevo**, con contrato y fake, y necesita la aprobación
-    de Victor (§12).
+- **Aceptación de la oferta** [Victor]. El candidato la ve en su enlace personal y pulsa «Acepto» o «Declino». Se
+  guarda la versión exacta de la oferta, la fecha y hora en UTC, la dirección IP y el agente del navegador, como
+  evidencia. RH puede registrarla a mano como respaldo, adjuntando la carta firmada si la hay. Una oferta vencida o
+  reemplazada por otra versión ya no se puede aceptar.
+- **Google Indexing API** [Victor: aprobada]. Avisa al publicar y al cerrar.
+  - Cuenta de servicio de Google: servicio externo nuevo, detrás de un contrato con su fake (`Http::fake()` en tests).
+    La llave va en `config/*.php` + `.env.example`, sin secretos.
   - Sin ella, el cierre sigue respondiendo 410 y Google lo nota al volver a rastrear.
 
 ### 6.7 IA de apoyo [Victor, D3]
+
+**Texto del CV** [Victor].
+- PDF con `smalot/pdfparser` (dependencia nueva aprobada; PHP puro, sin binarios). DOCX sin librería: `ZipArchive` +
+  `word/document.xml`. Un PDF escaneado sin texto queda «Sin texto legible» y la evaluación no corre.
+- **Limpieza antes de la IA**, además de `redact()`:
+  - el nombre del candidato, que se conoce, en todas sus variantes;
+  - correos, teléfonos, CURP y RFC (ya los cubre `PersonalDataRedactor`);
+  - fechas de nacimiento y edades explícitas («35 años»);
+  - y una instrucción al modelo de no considerar edad, sexo, estado civil, foto, origen ni religión aunque aparezcan.
+  - Un test exige que el texto que llega al agente no contiene el nombre ni esos patrones.
 
 **Cómo se llama.** Todo por `Assistant\Contracts\AiAccess`:
 - `available()`;
@@ -350,7 +367,7 @@ Cost per hire queda para después: exige capturar costos.
   2. el candidato pasa a **bloqueado**, sin aparecer en listas ni búsquedas;
   3. tras un plazo de bloqueo **[builder: 30 días]**, un job lo **borra** junto con sus archivos.
 
-  Con consentimiento de bolsa de talento corre su propio plazo (2 años por omisión, modificable **[mía]**), y 30 días
+  Con consentimiento de bolsa de talento corre su propio plazo (2 años por omisión, modificable [Victor]), y 30 días
   antes se le pide renovar por correo.
 - **ARCO.** El candidato pide desde su enlace. RH lo ve en «Privacidad» con el plazo de 20 días y exporta los datos del
   candidato, con notas, scorecards y evaluación de la IA, en un archivo.
@@ -415,7 +432,9 @@ importaciones masivas pueden no abrir expediente; se decide con un ajuste **[bui
    librería de PDF. El paquete de evidencia NMX sale como ZIP con `ZipArchive` (extensión de PHP, se declara
    `ext-zip`) **[mía]**.
 
-**Firma electrónica del contrato.** Queda abierta (§12).
+**Firma del contrato** [Victor]. Se imprime y se firma en papel, que es lo que vale ante la autoridad laboral. Además,
+la persona firma un **acuse** en su portal con su passkey (`WorkerSignatures`), que queda como evidencia de que lo
+recibió y leyó; el acuse no sustituye la firma autógrafa y la pantalla lo dice.
 
 **Archivos.** Disco privado `onboarding_files` con `StorageGuard` y `EvidenceStore`, que quita metadatos de imágenes.
 Todo detrás de `RequireRecentProof` en el portal.
@@ -503,18 +522,19 @@ Este PR deja las rutas públicas listas para resolverse por slug o por host, sin
 
 ## 12. Abierto (de Victor) y a criterio de quien construye
 
-**Para Victor**
+**Resuelto por Victor (2026-11-26)**
 
-- Firma electrónica del contrato: ¿basta con un PDF para imprimir, o se firma en el portal con la passkey
-  (`WorkerSignatures`)?
-- Cuenta de servicio de Google para la Indexing API: servicio externo nuevo.
-- Plazo de la bolsa de talento: la propuesta es 2 años.
+- Dependencia `smalot/pdfparser` y nivel de limpieza del CV (§6.7).
+- Candidato interno por «Vacantes internas» en `/me`, más marca manual de RH (§5.1).
+- Aceptación de la oferta por el candidato en su enlace, con respaldo manual de RH (§6.6).
+- Contrato impreso y firmado en papel, más acuse con passkey en el portal (§7).
+- Cuenta de servicio de Google para la Indexing API (§6.6).
+- Bolsa de talento: 2 años por omisión, modificable (§6.9).
 
 **[builder]**
 
 - Semillas de catálogos (motivos de rechazo, fuentes, plantilla de pipeline, documentos).
 - Plazo de bloqueo antes de borrar.
 - Escalamiento de requisiciones sin respuesta.
-- Manejo de DOCX.
 - Si una importación masiva abre expediente.
 - Diseño visual partiendo de las pantallas existentes más parecidas.
