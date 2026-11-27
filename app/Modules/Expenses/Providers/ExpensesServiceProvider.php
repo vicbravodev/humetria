@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Providers;
 
 use App\Modules\Expenses\Contracts\CfdiVerifier;
+use App\Modules\Expenses\Listeners\RerouteOnDeactivation;
+use App\Modules\Expenses\Listeners\RerouteOnManagerChange;
 use App\Modules\Expenses\Support\ExpensesWorkerSection;
 use App\Modules\Expenses\Support\NullCfdiVerifier;
 use App\Modules\Expenses\Support\SatCfdiVerifier;
+use App\Modules\Organization\Events\EmployeeDeactivated;
+use App\Modules\Organization\Events\ManagerChanged;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -21,5 +26,11 @@ final class ExpensesServiceProvider extends ServiceProvider
     {
         $this->app->tag([ExpensesWorkerSection::class], 'worker.sections');
         $this->app->bind(CfdiVerifier::class, config()->boolean('expenses.sat_enabled') ? SatCfdiVerifier::class : NullCfdiVerifier::class);
+    }
+
+    public function boot(): void
+    {
+        Event::listen(ManagerChanged::class, RerouteOnManagerChange::class);
+        Event::listen(EmployeeDeactivated::class, RerouteOnDeactivation::class);
     }
 }

@@ -57,6 +57,16 @@ final class ExpenseRequest extends Model
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids, MatchesManyIds;
 
     /**
+     * Where it goes once nobody of its managers is left to take it: an advance to have its money released, a reimbursement
+     * to the review of its receipts, and the reimbursement of what an advance did not cover approved, its receipts already
+     * accepted by accounting.
+     */
+    public function afterManagers(): RequestStatus
+    {
+        return $this->parent_request_id === null ? RequestStatus::withAccounting($this->kind) : RequestStatus::Approved;
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

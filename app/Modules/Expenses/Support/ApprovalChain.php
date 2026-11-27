@@ -55,9 +55,11 @@ final readonly class ApprovalChain
     }
 
     /**
+     * Who approves for the person, from the first level up, whether they are active or away.
+     *
      * @return list<string>
      */
-    private function approversOf(string $employeeId): array
+    public function approversOf(string $employeeId): array
     {
         $chain = $this->lines->chainOf($employeeId);
         $override = ExpenseApproverOverride::query()->where('employee_id', $employeeId)->value('approver_employee_id');

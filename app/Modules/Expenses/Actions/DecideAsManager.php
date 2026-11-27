@@ -96,8 +96,7 @@ final readonly class DecideAsManager
         $next = $request->current_level < $request->required_levels ? $this->chain->nextFrom($request->employee_id, $managerId, $today) : null;
 
         $request->update($next === null
-            // The reimbursement of what an advance did not cover is approved: accounting already accepted its receipts.
-            ? ['status' => $request->parent_request_id === null ? RequestStatus::withAccounting($request->kind) : RequestStatus::Approved, 'approver_employee_id' => null, 'step_started_on' => $today->toDateString()]
+            ? ['status' => $request->afterManagers(), 'approver_employee_id' => null, 'step_started_on' => $today->toDateString()]
             : ['current_level' => $request->current_level + 1, 'approver_employee_id' => $next, 'step_started_on' => $today->toDateString()]);
     }
 }
