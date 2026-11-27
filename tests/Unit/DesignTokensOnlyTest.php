@@ -214,7 +214,6 @@ const KPI_BY_HAND_EXCEPTIONS = [
     'components/compensation/compare-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/compensation/report-figure.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/compensation/scenario-cost-aside.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
-    'components/disclosure/ack-centers-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/engagement/results/loop-action-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/engagement/results/recommendation-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/leave/import-plan.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
@@ -222,9 +221,6 @@ const KPI_BY_HAND_EXCEPTIONS = [
     'components/leave/record-summary.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/leave/summary-kpis.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/organization/import-stats.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
-    'components/seating/assessment-result.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
-    'components/seating/assessment-score-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
-    'components/seating/requirements-summary.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/worker-access/home-day-card.tsx' => 'The running timer of the day on the portal\'s home: a clock, not a KPI.',
 ];
 
