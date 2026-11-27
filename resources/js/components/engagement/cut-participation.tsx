@@ -36,7 +36,7 @@ export default function CutParticipation({
             <div
                 role="tablist"
                 aria-label="Ver por"
-                className="inline-flex max-w-full gap-0.5 self-start overflow-x-auto rounded-[10px] border bg-muted p-[3px]"
+                className="inline-flex max-w-full gap-0.5 self-start overflow-x-auto rounded-lg border bg-muted p-[3px]"
             >
                 {cuts.map((candidate) => (
                     <button

@@ -100,7 +100,7 @@ export default function EmployeeFormFields({
                     encuesta se envía por correo.
                 </p>
             </EmployeeFormSection>
-            <p className="flex gap-2.5 rounded-[10px] bg-accent px-4 py-3 text-sm leading-5">
+            <p className="flex gap-2.5 rounded-lg bg-accent px-4 py-3 text-sm leading-5">
                 <Lock
                     aria-hidden
                     className="mt-0.5 size-4 shrink-0 text-primary"

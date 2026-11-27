@@ -27,7 +27,7 @@ export default function HumiInvitation({
     const [declined, setDeclined] = useState(false);
 
     return (
-        <div className="humi-invite fixed right-[76px] bottom-[calc(var(--tab-bar-clearance)-4px)] z-40 flex w-80 max-w-[calc(100vw-92px)] flex-col rounded-[10px] border bg-card shadow-float md:bottom-3 print:hidden">
+        <div className="humi-invite fixed right-[76px] bottom-[calc(var(--tab-bar-clearance)-4px)] z-40 flex w-80 max-w-[calc(100vw-92px)] flex-col rounded-lg border bg-card shadow-float md:bottom-3 print:hidden">
             <span
                 aria-hidden
                 className="absolute -right-[7px] bottom-[22px] size-3 rotate-45 border-t border-r bg-card"

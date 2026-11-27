@@ -23,7 +23,7 @@ export default function RecordTabs({
         <div
             role="tablist"
             aria-label="Expediente de vacaciones"
-            className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-[10px] border bg-muted p-[3px]"
+            className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg border bg-muted p-[3px]"
         >
             {TABS.map(({ key, label }) => (
                 <button

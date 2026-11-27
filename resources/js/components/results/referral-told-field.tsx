@@ -45,7 +45,7 @@ export default function ReferralToldField({
                 onChange={onChange}
                 columns={1}
             />
-            <div className="rounded-[10px] bg-muted px-4 py-3.5 text-sm">
+            <div className="rounded-lg bg-muted px-4 py-3.5 text-sm">
                 <p className="text-muted-foreground">
                     {told === 'in_person'
                         ? 'Lo que puedes decirle'
