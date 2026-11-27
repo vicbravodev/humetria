@@ -132,6 +132,11 @@ it('marks a chosen option with a piece of the design system, not a card of its o
     )))->toBe([]);
 });
 
+it('keeps the look of a chosen card inside OptionCard and OptionCardGroup', function (): void {
+    // lib/option-card.ts holds the classes of the two pieces; a module that imports them draws a card of its own again.
+    expect(filesCopying("~from '@/lib/option-card'~"))->toBe([]);
+});
+
 /** @return list<string> the files of a module (its pages and its components) that write a page title of their own, an h1 in text-3xl, instead of PageHeader */
 function pageTitlesOfTheirOwn(string $module): array
 {
