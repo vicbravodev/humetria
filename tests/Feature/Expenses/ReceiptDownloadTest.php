@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 use App\Models\AuditEntry;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Models\ExpenseCenter;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\Tenancy\Support\RoutePermissions;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
@@ -24,8 +27,10 @@ beforeEach(function (): void {
     Queue::fake();
     config(['filesystems.expense_files' => 'fake-expense_files']);
     Storage::fake('fake-expense_files');
-    $this->boss = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Beto Ruiz']);
-    $this->ana = Employee::factory()->reportingTo($this->boss)->create(['name' => 'Ana Solís']);
+    $this->office = WorkCenter::factory()->for($this->tenant)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
+    $this->boss = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Beto Ruiz', 'work_center_id' => $this->office->id]);
+    $this->ana = Employee::factory()->reportingTo($this->boss)->create(['name' => 'Ana Solís', 'work_center_id' => $this->office->id]);
     $this->request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
     $this->line = receiptLine($this->request, ['xml' => 'xml', 'pdf' => 'pdf', 'photo' => 'png']);
 });
@@ -48,6 +53,13 @@ function receiptLine(ExpenseRequest $request, array $kinds): ExpenseLine
 
     return $line->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'amount_cents' => 100_00, ...$paths]);
 }
+
+dataset('receipt kinds', [
+    'the XML, never as XML a browser would show' => ['xml', 'xml', 'application/octet-stream'],
+    'the PDF' => ['pdf', 'pdf', 'application/pdf'],
+    'a JPEG photo' => ['photo', 'jpg', 'image/jpeg'],
+    'a PNG photo' => ['photo', 'png', 'image/png'],
+]);
 
 /** Every receipt leaves as a file to keep, never to open in the page, and is never kept by a browser or a proxy. */
 function assertReceipt(TestResponse $response, ExpenseLine $line, string $extension, string $type): void
@@ -74,12 +86,7 @@ it('serves each kind of receipt from the panel as an attachment of its own type'
 
     assertReceipt($response, $line, $extension, $type);
     expect($response->streamedContent())->toBe("contenido {$kind}");
-})->with([
-    'the XML, never as XML a browser would show' => ['xml', 'xml', 'application/octet-stream'],
-    'the PDF' => ['pdf', 'pdf', 'application/pdf'],
-    'a JPEG photo' => ['photo', 'jpg', 'image/jpeg'],
-    'a PNG photo' => ['photo', 'png', 'image/png'],
-]);
+})->with('receipt kinds');
 
 it('keeps in the audit trail who downloaded which receipt from the panel, with ids and its kind only', function (): void {
     $carla = memberOf($this->tenant, TenantRole::Accounting);
@@ -122,3 +129,78 @@ it('answers 404 to a receipt of another company, through its own panel', functio
         ->get(route('tenant.expenses.lines.file', [$other, $this->request->id, $this->line->id, 'pdf']))
         ->assertNotFound();
 });
+
+it('lets the person and the manager who has the request download its receipts from the portal, without a new proof', function (): void {
+    expect(route('portal.expenses.lines.file', ['acme', 'r1', 'l1', 'kind' => 'pdf'], absolute: false))->toBe('/me/acme/expenses/requests/r1/lines/l1/file?kind=pdf')
+        ->and(route('portal.expenses.team.file', ['acme', 'r1', 'l1', 'kind' => 'pdf'], absolute: false))->toBe('/me/acme/expenses/team/r1/lines/l1/file?kind=pdf');
+
+    foreach (['portal.expenses.lines.file', 'portal.expenses.team.file'] as $name) {
+        expect(Route::getRoutes()->getByName($name)?->gatherMiddleware())->toContain('throttle:portal-views')->not->toContain('worker.proof');
+    }
+});
+
+it('serves the person each kind of receipt of their own request as an attachment of its own type', function (string $kind, string $extension, string $type): void {
+    $line = receiptLine($this->request, [$kind => $extension]);
+    $slug = asPerson($this->ana->id);
+
+    $response = $this->get(route('portal.expenses.lines.file', [$slug, $this->request->id, $line->id, 'kind' => $kind]));
+
+    assertReceipt($response, $line, $extension, $type);
+    expect($response->streamedContent())->toBe("contenido {$kind}")
+        ->and(AuditEntry::query()->exists())->toBeFalse();
+})->with('receipt kinds');
+
+it('serves the manager who has the request each kind of its receipts as an attachment of its own type', function (string $kind, string $extension, string $type): void {
+    $this->request->update(['status' => RequestStatus::AwaitingManager, 'approver_employee_id' => $this->boss->id]);
+    $line = receiptLine($this->request, [$kind => $extension]);
+    $slug = asPerson($this->boss->id);
+
+    $response = $this->get(route('portal.expenses.team.file', [$slug, $this->request->id, $line->id, 'kind' => $kind]));
+
+    assertReceipt($response, $line, $extension, $type);
+    expect($response->streamedContent())->toBe("contenido {$kind}");
+})->with('receipt kinds');
+
+it('answers 404 in the portal to whoever may not see a receipt, never saying it exists', function (Closure $address): void {
+    $this->request->update(['status' => RequestStatus::AwaitingManager, 'approver_employee_id' => $this->boss->id]);
+
+    $this->get($address($this))->assertNotFound();
+})->with([
+    'another person, as their own' => [fn ($test) => route('portal.expenses.lines.file', [asPerson(Employee::factory()->create(['tenant_id' => $test->tenant->id, 'work_center_id' => $test->office->id])->id), $test->request->id, $test->line->id, 'kind' => 'pdf'])],
+    'another manager, as their team' => [fn ($test) => route('portal.expenses.team.file', [asPerson(Employee::factory()->create(['tenant_id' => $test->tenant->id])->id), $test->request->id, $test->line->id, 'kind' => 'pdf'])],
+    'the person, as their team' => [fn ($test) => route('portal.expenses.team.file', [asPerson($test->ana->id), $test->request->id, $test->line->id, 'kind' => 'pdf'])],
+    'the manager, as their own' => [fn ($test) => route('portal.expenses.lines.file', [asPerson($test->boss->id), $test->request->id, $test->line->id, 'kind' => 'pdf'])],
+    'the manager, once it left them' => [function ($test) {
+        $test->request->update(['status' => RequestStatus::AwaitingAccounting, 'approver_employee_id' => null]);
+
+        return route('portal.expenses.team.file', [asPerson($test->boss->id), $test->request->id, $test->line->id, 'kind' => 'pdf']);
+    }],
+    'the person, a line of another request' => [fn ($test) => route('portal.expenses.lines.file', [asPerson($test->ana->id), ExpenseRequest::factory()->create(['tenant_id' => $test->tenant->id, 'employee_id' => $test->ana->id])->id, $test->line->id, 'kind' => 'pdf'])],
+    'the manager, a line of another request' => [fn ($test) => route('portal.expenses.team.file', [asPerson($test->boss->id), expenseRequestFor($test->ana, $test->boss)->id, $test->line->id, 'kind' => 'pdf'])],
+    'the person, a kind that is not one' => [fn ($test) => route('portal.expenses.lines.file', [asPerson($test->ana->id), $test->request->id, $test->line->id, 'kind' => 'exe'])],
+    'the person, without a kind' => [fn ($test) => route('portal.expenses.lines.file', [asPerson($test->ana->id), $test->request->id, $test->line->id])],
+    'the person, a kind the line does not have' => [fn ($test) => route('portal.expenses.lines.file', [asPerson($test->ana->id), $test->request->id, receiptLine($test->request, ['pdf' => 'pdf'])->id, 'kind' => 'photo'])],
+    'the person, whose center has Gastos off' => [function ($test) {
+        ExpenseCenter::query()->delete();
+
+        return route('portal.expenses.lines.file', [asPerson($test->ana->id), $test->request->id, $test->line->id, 'kind' => 'pdf']);
+    }],
+]);
+
+it('answers 404 to a receipt of another company, through the portal of a person of that company', function (): void {
+    $this->request->update(['status' => RequestStatus::AwaitingManager, 'approver_employee_id' => $this->boss->id]);
+    $other = Tenant::factory()->create(['slug' => 'other']);
+    $center = WorkCenter::factory()->for($other)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $other->id, 'work_center_id' => $center->id]);
+    $stranger = Employee::factory()->create(['tenant_id' => $other->id, 'work_center_id' => $center->id]);
+    $slug = asPerson($stranger->id);
+
+    $this->get(route('portal.expenses.lines.file', [$slug, $this->request->id, $this->line->id, 'kind' => 'pdf']))->assertNotFound();
+    $this->get(route('portal.expenses.team.file', [$slug, $this->request->id, $this->line->id, 'kind' => 'pdf']))->assertNotFound();
+});
+
+/** A request of the person waiting for their manager, without lines. */
+function expenseRequestFor(Employee $person, Employee $manager): ExpenseRequest
+{
+    return ExpenseRequest::factory()->create(['tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'approver_employee_id' => $manager->id]);
+}

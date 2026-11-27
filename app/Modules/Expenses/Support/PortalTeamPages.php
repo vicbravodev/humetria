@@ -58,7 +58,7 @@ final readonly class PortalTeamPages
     /**
      * @return Builder<ExpenseRequest>
      */
-    private static function waitingFor(string $approverId): Builder
+    public static function waitingFor(string $approverId): Builder
     {
         return ExpenseRequest::query()->where('approver_employee_id', $approverId)->where('status', RequestStatus::AwaitingManager);
     }

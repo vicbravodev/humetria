@@ -269,6 +269,7 @@ it('shows a rejected receipt with its reason and lets the person replace it', fu
     visitPage('expenses/portal-request', "{$portal['url']}/requests/{$request->id}", $dark, $mobile, $portal['enter'])
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Rechazado')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Motivo: La foto no se lee.')
+        ->assertAttribute('section[aria-labelledby="expense-lines"] a[aria-label="Descargar Foto"]', 'href', "{$portal['url']}/requests/{$request->id}/lines/{$line->id}/file?kind=photo")
         ->assertSee('Cancelar solicitud')
         ->press('Reemplazar comprobante')
         ->attach('#expense-line-0-receipt', __DIR__.'/../Fixtures/policy.pdf')

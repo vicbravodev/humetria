@@ -24,7 +24,7 @@ $looks = [
  * Beto, who leads Ana and Caro in an office with Gastos on, with two requests waiting for him: Ana's advance, above the
  * policy, and Caro's reimbursement of a taxi whose invoice the SAT says was cancelled.
  *
- * @return array{url: string, boss: string, advance: ExpenseRequest, taxi: ExpenseRequest}
+ * @return array{url: string, boss: string, advance: ExpenseRequest, taxi: ExpenseRequest, taxiLine: ExpenseLine}
  */
 function expensesTeamPortal(): array
 {
@@ -42,9 +42,9 @@ function expensesTeamPortal(): array
     $advance = ExpenseRequest::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'approver_employee_id' => $boss->id, 'amount_cents' => 4_200_00, 'created_at' => '2026-11-02 18:00:00']);
     ExpenseLine::factory()->create(['tenant_id' => $tenant->id, 'request_id' => $advance->id, 'category_id' => $hotel->id, 'amount_cents' => 4_200_00, 'exceeds_policy' => true]);
     $taxi = ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => $tenant->id, 'employee_id' => $caro->id, 'approver_employee_id' => $boss->id, 'amount_cents' => 850_00, 'reason' => 'Taxi al aeropuerto', 'starts_on' => '2026-10-28', 'ends_on' => '2026-10-28']);
-    ExpenseLine::factory()->invoiced('6f0c6a40-1b7e-4b47-9a52-3d1e2f9a8c11')->create(['tenant_id' => $tenant->id, 'request_id' => $taxi->id, 'category_id' => $taxis->id, 'amount_cents' => 850_00, 'sat_status' => SatStatus::Cancelled]);
+    $taxiLine = ExpenseLine::factory()->invoiced('6f0c6a40-1b7e-4b47-9a52-3d1e2f9a8c11')->create(['tenant_id' => $tenant->id, 'request_id' => $taxi->id, 'category_id' => $taxis->id, 'amount_cents' => 850_00, 'sat_status' => SatStatus::Cancelled]);
 
-    return ['url' => '/me/acme/expenses/team', 'boss' => $boss->id, 'advance' => $advance, 'taxi' => $taxi];
+    return ['url' => '/me/acme/expenses/team', 'boss' => $boss->id, 'advance' => $advance, 'taxi' => $taxi, 'taxiLine' => $taxiLine];
 }
 
 it('shows a manager what waits for them, with its lines, what the SAT said and the invoice above a line', function (bool $dark, bool $mobile): void {
@@ -58,6 +58,7 @@ it('shows a manager what waits for them, with its lines, what the SAT said and t
         ->assertSeeIn('li:has-text("Caro Luz")', 'Reembolso de $850.00')
         ->assertSeeIn('li:has-text("Caro Luz")', 'Cancelada en el SAT')
         ->assertSeeIn('li:has-text("Caro Luz")', 'De una factura por $10,403.20')
+        ->assertAttribute('li:has-text("Caro Luz") a[aria-label="Descargar Factura (XML)"]', 'href', "/me/acme/expenses/team/{$team['taxi']->id}/lines/{$team['taxiLine']->id}/file?kind=xml")
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);

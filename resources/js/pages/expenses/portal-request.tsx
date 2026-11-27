@@ -7,6 +7,7 @@ import PortalRequestLines from '@/components/expenses/portal-request-lines';
 import PortalRequestSummary from '@/components/expenses/portal-request-summary';
 import WorkerFrame from '@/components/worker-access/worker-frame';
 import { show } from '@/routes/portal/expenses';
+import { file } from '@/routes/portal/expenses/lines';
 import type {
     ExpenseOption,
     PortalExpenseDetail,
@@ -55,6 +56,12 @@ export default function ExpensesPortalRequest({
                 lines={lines.filter((line) => line.phase === 'actual')}
                 title={advance ? 'Comprobación' : 'Conceptos'}
                 id={advance ? 'expense-proof' : 'expense-lines'}
+                receiptHref={(line, kind) =>
+                    file.url(
+                        { tenant: slug, request: request.id, line: line.id },
+                        { query: { kind } },
+                    )
+                }
                 actions={(line) =>
                     fixable(line) ? (
                         <PortalLineFix

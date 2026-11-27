@@ -8,13 +8,17 @@ use App\Actions\RecordAudit;
 use App\Http\Controllers\Controller;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\PortalTeamPages;
+use App\Modules\Expenses\Support\PortalVisitor;
 use App\Modules\Expenses\Support\ReceiptFiles;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * The receipts of a line, downloaded: from the panel by whoever views expenses, audited. A receipt of another request, of
- * another company, or of a kind the line does not have is a 404 that says nothing more.
+ * The receipts of a line, downloaded: from the panel by whoever views expenses, audited; from the portal by the person who
+ * asked for it and by the manager who has it now. A receipt of another request, of another company, of a kind the line
+ * does not have, or that is not the visitor's to see is a 404 that says nothing more.
  */
 final class ReceiptsController extends Controller
 {
@@ -27,6 +31,22 @@ final class ReceiptsController extends Controller
         $audit->handle('expenses.receipt_viewed', $request, ['line_id' => $found->id, 'kind' => $kind]);
 
         return $response;
+    }
+
+    /** The person, of their own request (where their center has Gastos, as the page that shows it). */
+    public function own(Request $http, string $tenant, string $request, string $line, PortalVisitor $visitor, ReceiptFiles $files): StreamedResponse
+    {
+        $found = ExpenseRequest::query()->where('employee_id', $visitor->current()->employeeId)->findOrFail($request, ['id']);
+
+        return self::serve(ExpenseLine::query()->where('request_id', $found->id)->findOrFail($line), $http->string('kind')->toString(), $files);
+    }
+
+    /** The manager, of a request of their team while it waits for them: the same ones their page lists. */
+    public function team(Request $http, string $tenant, string $request, string $line, PortalVisitor $visitor, ReceiptFiles $files): StreamedResponse
+    {
+        $found = PortalTeamPages::waitingFor($visitor->manager()->employeeId)->findOrFail($request, ['id']);
+
+        return self::serve(ExpenseLine::query()->where('request_id', $found->id)->findOrFail($line), $http->string('kind')->toString(), $files);
     }
 
     private static function serve(ExpenseLine $line, string $kind, ReceiptFiles $files): StreamedResponse

@@ -6,7 +6,7 @@ import Initials from '@/components/humetria/initials';
 import { Button } from '@/components/ui/button';
 import { pesosText } from '@/lib/expenses/pesos';
 import { dateSpan } from '@/lib/leave/format';
-import { approve } from '@/routes/portal/expenses/team';
+import { approve, file } from '@/routes/portal/expenses/team';
 import type { TeamExpenseRequest } from '@/types';
 
 /**
@@ -53,7 +53,20 @@ export default function TeamRequestCard({
             </div>
             <ul aria-label="Conceptos" className="divide-y rounded-lg border">
                 {request.lines.map((line) => (
-                    <PortalRequestLine key={line.id} line={line} />
+                    <PortalRequestLine
+                        key={line.id}
+                        line={line}
+                        href={(kind) =>
+                            file.url(
+                                {
+                                    tenant: slug,
+                                    request: request.id,
+                                    line: line.id,
+                                },
+                                { query: { kind } },
+                            )
+                        }
+                    />
                 ))}
             </ul>
             <div className="flex flex-col gap-2 sm:flex-row">

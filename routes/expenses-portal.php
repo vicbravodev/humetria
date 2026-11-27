@@ -9,6 +9,7 @@ use App\Http\Middleware\RequirePortalTool;
 use App\Modules\Expenses\Http\Controllers\PortalExpensesController;
 use App\Modules\Expenses\Http\Controllers\PortalProofController;
 use App\Modules\Expenses\Http\Controllers\PortalTeamController;
+use App\Modules\Expenses\Http\Controllers\ReceiptsController;
 use App\Modules\WorkerAccess\Http\Middleware\RequireWorkerSession;
 use App\Modules\WorkerAccess\Http\Middleware\ResolveWorkerTenant;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,9 @@ Route::middleware([ResolveWorkerTenant::class, RequirePortalTool::class.':expens
     Route::post('requests', [PortalExpensesController::class, 'store'])->middleware(['throttle:portal-actions', 'worker.proof'])->name('portal.expenses.requests.store');
     // One of their requests; one that is not theirs is a 404.
     Route::get('requests/{request}', [PortalExpensesController::class, 'request'])->whereUuid('request')->middleware('throttle:portal-views')->name('portal.expenses.requests.show');
+    // A receipt of one of their requests, to keep (ReceiptsController). Which one goes in the query (`?kind=pdf`): every
+    // part of a person's address is a record's uuid (RouteSecurityTest).
+    Route::get('requests/{request}/lines/{line}/file', [ReceiptsController::class, 'own'])->whereUuid(['request', 'line'])->middleware('throttle:portal-views')->name('portal.expenses.lines.file');
     // Proving an advance whose money was given, replacing or taking out a receipt accounting rejected, and cancelling: of
     // their own requests only (a 404 otherwise), each after a recent proof.
     Route::middleware(['throttle:portal-actions', 'worker.proof'])->whereUuid(['request', 'line'])->group(function (): void {
@@ -31,9 +35,10 @@ Route::middleware([ResolveWorkerTenant::class, RequirePortalTool::class.':expens
         Route::post('requests/{request}/cancel', [PortalProofController::class, 'cancel'])->name('portal.expenses.requests.cancel');
     });
 
-    // A manager answers the requests of their team that wait for them, whatever their own center: one that never was
-    // theirs to answer is a 404. Answering takes a recent proof.
+    // A manager answers the requests of their team that wait for them, whatever their own center, and downloads their
+    // receipts: one that is not theirs to answer is a 404. Answering takes a recent proof.
     Route::get('team', [PortalTeamController::class, 'show'])->middleware('throttle:portal-views')->name('portal.expenses.team.show');
+    Route::get('team/{request}/lines/{line}/file', [ReceiptsController::class, 'team'])->whereUuid(['request', 'line'])->middleware('throttle:portal-views')->name('portal.expenses.team.file');
     Route::post('team/{request}/approve', [PortalTeamController::class, 'approve'])->whereUuid('request')->middleware(['throttle:portal-actions', 'worker.proof'])->name('portal.expenses.team.approve');
     Route::post('team/{request}/reject', [PortalTeamController::class, 'reject'])->whereUuid('request')->middleware(['throttle:portal-actions', 'worker.proof'])->name('portal.expenses.team.reject');
 });
