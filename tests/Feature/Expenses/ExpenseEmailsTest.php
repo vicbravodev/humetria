@@ -14,6 +14,7 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Notifications\ExpenseDecided as ExpenseDecidedMail;
 use App\Modules\Expenses\Notifications\ExpenseToApprove as ExpenseToApproveMail;
 use App\Modules\Expenses\Notifications\ExpenseToRelease;
+use App\Modules\Expenses\Support\ExpenseNotifier;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -22,6 +23,7 @@ use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
 
 mutates(ExpenseToApprove::class, ExpenseToApproveMail::class, ExpenseToAccounting::class, ExpenseToRelease::class, ExpenseDecided::class, ExpenseDecidedMail::class);
@@ -218,3 +220,24 @@ it('tells the person nothing when the request moved on, or they have no email or
         test()->mock(Roster::class, fn (MockInterface $mock) => $mock->shouldReceive('find')->andReturnUsing(fn (string $id) => $id === test()->ana->id ? null : $roster->find($id)));
     }],
 ]);
+
+it('tells accounting, and the owner only when nobody else approves as accounting', function (bool $withAccountant): void {
+    $owner = ownerOf($this->tenant);
+    $carla = $withAccountant ? memberOf($this->tenant, TenantRole::Accounting) : null;
+    Queue::fake();
+
+    resolve(ExpenseNotifier::class)->moved(expenseWithAccounting());
+
+    Queue::assertPushed(ExpenseToAccounting::class, 1);
+    Queue::assertPushed(ExpenseToAccounting::class, fn (ExpenseToAccounting $job): bool => $job->userId === ($carla ?? $owner)->id);
+})->with(['with an accountant' => [true], 'the owner alone' => [false]]);
+
+it('tells the owner nothing when, by the time it runs, someone of accounting approves', function (): void {
+    $owner = ownerOf($this->tenant);
+    memberOf($this->tenant, TenantRole::Accounting);
+    $request = expenseWithAccounting();
+
+    ExpenseToAccounting::dispatchSync($this->tenant->id, $request->id, RequestStatus::AwaitingAccounting, $owner->id);
+
+    Notification::assertNothingSent();
+});
