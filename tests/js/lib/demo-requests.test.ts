@@ -4,6 +4,7 @@ import {
     DEMO_CHOICES,
     DEMO_VIEWS,
     demoEmptyText,
+    demoFiltersQuery,
     demoQuery,
     profileText,
     toolsText,
@@ -52,6 +53,14 @@ describe('demo views', () => {
     it('carries the status in the address except for all of them', () => {
         expect(demoQuery('all')).toEqual({});
         expect(demoQuery('contacted')).toEqual({ status: 'contacted' });
+    });
+
+    it('carries the search and the status in the address, only when there are', () => {
+        expect(demoFiltersQuery({ status: 'all', q: '  ' })).toEqual({});
+        expect(demoFiltersQuery({ status: 'new', q: ' José ' })).toEqual({
+            status: 'new',
+            q: 'José',
+        });
     });
 
     it('says why a tab is empty', () => {

@@ -218,3 +218,26 @@ it('lists a request that left its profile, size and tools empty, without labels 
             ->where('demoRequests.data.0.workforce', null)
             ->where('demoRequests.data.0.tools', []));
 });
+
+// Toda lista se busca en el servidor (design-system.md, «Piezas»: SearchField): by name, company or email, accents aside.
+it('searches the requests by name, company or email, ignoring accents, within the status chosen', function (): void {
+    DemoRequest::factory()->create(['name' => 'José Pérez', 'company' => 'Aceros del Norte', 'email' => 'jose@aceros.mx']);
+    DemoRequest::factory()->create(['name' => 'Ana Ruiz', 'company' => 'Textiles Sur', 'email' => 'ana@textiles.mx', 'status' => 'contacted']);
+
+    $this->actingAs(superadmin())
+        ->get(route('demo-requests.index', ['q' => 'jose']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters', ['status' => 'all', 'q' => 'jose'])
+            ->has('demoRequests.data', 1)
+            ->where('demoRequests.data.0.name', 'José Pérez')
+            // The tabs keep counting every request: the search narrows the list, not the inbox.
+            ->where('counts.all', 2));
+
+    $this->actingAs(superadmin())
+        ->get(route('demo-requests.index', ['q' => 'textiles', 'status' => 'new']))
+        ->assertInertia(fn (Assert $page) => $page->has('demoRequests.data', 0));
+
+    $this->actingAs(superadmin())
+        ->get(route('demo-requests.index', ['q' => 'ana@textiles']))
+        ->assertInertia(fn (Assert $page) => $page->where('demoRequests.data.0.name', 'Ana Ruiz'));
+});

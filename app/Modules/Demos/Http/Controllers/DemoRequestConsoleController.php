@@ -27,12 +27,13 @@ final class DemoRequestConsoleController extends Controller
         Gate::authorize('view-demo-requests');
 
         $status = DemoStatus::tryFrom($request->string('status')->toString());
+        $search = $request->string('q')->trim()->limit(100, '')->toString();
 
         return Inertia::render('demos/index', [
-            'filters' => ['status' => $status->value ?? 'all'],
+            'filters' => ['status' => $status->value ?? 'all', 'q' => $search],
             'counts' => $listDemoRequests->counts(),
             'can_manage' => Gate::allows('manage-demo-requests'),
-            'demoRequests' => $listDemoRequests->handle($status)->through(fn (DemoRequest $demoRequest): array => [
+            'demoRequests' => $listDemoRequests->handle($status, $search)->through(fn (DemoRequest $demoRequest): array => [
                 'id' => $demoRequest->id,
                 'name' => $demoRequest->name,
                 'email' => $demoRequest->email,

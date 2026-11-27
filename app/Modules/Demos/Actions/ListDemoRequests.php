@@ -11,14 +11,16 @@ use Illuminate\Pagination\LengthAwarePaginator;
 final class ListDemoRequests
 {
     /**
-     * The requests, newest first, a page at a time; one status only when it is given.
+     * The requests, newest first, a page at a time; one status only when it is given, and only those whose name, company
+     * or email hold what was searched.
      *
      * @return LengthAwarePaginator<int, DemoRequest>
      */
-    public function handle(?DemoStatus $status = null): LengthAwarePaginator
+    public function handle(?DemoStatus $status = null, string $search = ''): LengthAwarePaginator
     {
         return DemoRequest::query()
             ->when($status !== null, fn ($query) => $query->where('status', $status?->value))
+            ->matching(['name', 'company', 'email'], $search)
             ->latest()
             ->paginate(25)
             ->withQueryString();
