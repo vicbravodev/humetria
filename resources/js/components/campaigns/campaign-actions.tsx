@@ -26,7 +26,7 @@ export default function CampaignActions() {
             </Button>
             <Button
                 className="max-sm:flex-1"
-                data-tour="new-evaluation"
+
                 asChild
             >
                 <Link href={create(tenantSlug)}>

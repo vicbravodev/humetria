@@ -26,7 +26,10 @@ export default function EvaluationCenterStep({
 
     return (
         <>
-            <div className="flex flex-col gap-2 px-6 py-6">
+            <div
+                className="flex flex-col gap-2 px-6 py-6"
+                data-tour="evaluation-work-center"
+            >
                 <Label htmlFor="evaluation-work-center">
                     Centro de trabajo
                 </Label>
