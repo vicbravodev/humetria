@@ -281,7 +281,7 @@ it('says why a request cannot be made in words of its own', function (Closure $s
         expensePortalRequest(test()->ana, ['status' => RequestStatus::Released, 'approver_employee_id' => null, 'released_cents' => 4_200_00, 'released_at' => now(), 'proof_due_on' => '2026-11-20']);
 
         return [];
-    }, 'kind', 'Tiene un anticipo sin comprobar o por devolver. Resuélvalo antes de pedir otro.'],
+    }, 'kind', 'Tiene un anticipo abierto: en aprobación, sin comprobar o por devolver. Resuélvalo antes de pedir otro.'],
     'an archived category' => [fn (): array => ['lines' => [['category_id' => ExpenseCategory::factory()->archived()->create(['tenant_id' => test()->tenant->id])->id, 'amount' => '100']]], 'lines', 'Uno de los conceptos ya no está disponible. Elija otro.'],
     'a project of another company' => [fn (): array => ['project_id' => ExpenseProject::factory()->create()->id], 'project_id', 'Ese proyecto ya no está disponible. Elija otro.'],
 ]);

@@ -202,8 +202,8 @@ jefes (con el umbral del anticipo más el faltante, C-02) y queda aprobado para 
 
 ### C-16. Bloquear un anticipo nuevo con uno abierto · Humetría
 
-**Qué hacemos.** La empresa decide si una persona puede pedir otro anticipo mientras tiene uno abierto: entregado, en
-revisión o por devolver. Apagado por omisión. Con el bloqueo encendido, la solicitud se rechaza con su motivo.
+**Qué hacemos.** La empresa decide si una persona puede pedir otro anticipo mientras tiene uno abierto: pedido y
+sin resolver (con su jefe o con contabilidad), entregado, en revisión o por devolver. Apagado por omisión. Con el bloqueo encendido, la solicitud se rechaza con su motivo.
 
 **Por qué.** Evita que se acumulen anticipos sin comprobar a nombre de una misma persona.
 

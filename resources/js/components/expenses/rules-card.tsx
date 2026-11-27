@@ -93,7 +93,7 @@ export default function RulesCard({
                                 className="leading-snug"
                             >
                                 No dejar pedir otro anticipo mientras haya uno
-                                sin comprobar
+                                abierto
                             </Label>
                         </div>
                         <div className="flex justify-end">

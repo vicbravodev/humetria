@@ -218,7 +218,12 @@ it('refuses a second advance while one is open only when the company blocks it',
     'waiting for its return, not blocked' => ['approved', false, null],
     // Settled once accounting confirmed the return: resolved.
     'settled, blocked' => ['settled', true, null],
-    'waiting for its manager, blocked' => ['awaiting_manager', true, null],
+    // Asked and not answered yet is open too (final ruling #7): «anticipos abiertos que no están resueltos».
+    'waiting for its manager, blocked' => ['awaiting_manager', true, 'open_advance'],
+    'waiting for accounting, blocked' => ['awaiting_accounting', true, 'open_advance'],
+    'waiting for its manager, not blocked' => ['awaiting_manager', false, null],
+    'rejected, blocked' => ['rejected', true, null],
+    'cancelled, blocked' => ['cancelled', true, null],
 ]);
 
 it('lets a reimbursement in review or approved, or another person\'s advance, not block an advance', function (): void {
