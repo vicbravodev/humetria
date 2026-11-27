@@ -84,7 +84,13 @@ export default function Account({
                     <AccountFigures summary={summary} />
                 )}
                 {companies.data.length === 0 ? (
-                    <AccountCompaniesEmpty />
+                    <AccountCompaniesEmpty
+                        link={
+                            auth.isSuperadmin ? (
+                                <LinkCompanyDialog accountId={account.id} />
+                            ) : undefined
+                        }
+                    />
                 ) : (
                     <AccountCompaniesTable
                         companies={companies.data}

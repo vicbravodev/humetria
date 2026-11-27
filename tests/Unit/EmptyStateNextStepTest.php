@@ -26,6 +26,10 @@ dataset('empty lists with a next step', [
     'components/compensation/tabulator-empty.tsx',
     'components/compensation/overrides-empty.tsx',
     'components/leave/holidays-table.tsx',
+    'components/tenancy/work-centers-empty.tsx',
+    'components/billing/accounts-empty.tsx',
+    'components/billing/account-companies-empty.tsx',
+    'pages/tenancy/nom035-dossier.tsx',
 ]);
 
 it('gives every empty state of these lists its next step', function (string $file): void {

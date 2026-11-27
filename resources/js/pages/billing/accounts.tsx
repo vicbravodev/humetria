@@ -53,7 +53,17 @@ export default function Accounts({
                     <AccountsToolbar filters={filters} counts={counts} />
                 )}
                 {accounts.data.length === 0 ? (
-                    <AccountsEmpty filtered={counts.all > 0} />
+                    <AccountsEmpty
+                        filtered={counts.all > 0}
+                        create={
+                            auth.isSuperadmin ? (
+                                <AccountDialog
+                                    taxRegimes={taxRegimes}
+                                    cfdiUses={cfdiUses}
+                                />
+                            ) : undefined
+                        }
+                    />
                 ) : (
                     <AccountsTable accounts={accounts.data} />
                 )}
