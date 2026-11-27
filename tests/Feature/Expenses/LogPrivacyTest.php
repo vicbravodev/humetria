@@ -76,3 +76,30 @@ it('logs no reason, no description and no file along asking for a reimbursement'
         ->not->toContain('receta')
         ->not->toContain('receipts/');
 });
+
+it('logs neither who issued an invoice nor its UUID: the issuer can be a person', function (): void {
+    $this->travelTo('2026-11-02 18:00:00');
+    Storage::fake(config()->string('filesystems.expense_files'));
+    workIn($tenant = Tenant::factory()->create(['rfc' => 'XAXX010101000']));
+    $office = WorkCenter::factory()->for($tenant)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $office->id]);
+    $boss = Employee::factory()->create(['tenant_id' => $tenant->id]);
+    $ana = Employee::factory()->reportingTo($boss)->create(['work_center_id' => $office->id]);
+    $category = ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Hospedaje']);
+    $slug = asPerson($ana->id);
+
+    $this->post(route('portal.expenses.requests.store', $slug), [
+        'kind' => 'reimbursement',
+        'reason' => 'Visita a la planta de Monterrey',
+        'starts_on' => '2026-10-28',
+        'ends_on' => '2026-10-28',
+        'lines' => [['category_id' => $category->id, 'amount' => '3000', 'spent_on' => '2026-10-28']],
+        'invoice_0' => new UploadedFile(expenseInvoice(), 'factura.xml', 'text/xml', null, true),
+    ])->assertSessionHasNoErrors();
+
+    expect(File::get($this->logPath))->toContain('"expenses.receipt_attached"')
+        ->not->toContain('AAA010101AAA')
+        ->not->toContain('XAXX010101000')
+        ->not->toContain('5f8e2a1c')
+        ->not->toContain('5F8E2A1C');
+});

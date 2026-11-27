@@ -157,6 +157,45 @@ it('lets a person ask for a reimbursement from the phone with the receipt of wha
         ->and(Storage::disk(config()->string('filesystems.expense_files'))->exists($line->pdf_path ?? ''))->toBeTrue();
 })->with(['light' => [false], 'dark' => [true]]);
 
+// The XML of the invoice is plain ASCII, so it reaches the browser tests' server whole (unlike a JPEG, above).
+it('lets a person ask for a reimbursement from the phone with the XML of its invoice, in the category the invoice says', function (bool $dark): void {
+    Storage::fake(config()->string('filesystems.expense_files'));
+    $portal = expensesPortal();
+    tenantOf($portal['ana']->tenant_id)->forceFill(['rfc' => 'XAXX010101000'])->save();
+    $portal['hotel']->forceFill(['sat_prefixes' => ['9011']])->save();
+
+    visitPage('expenses/portal', $portal['url'], $dark, true, $portal['enter'])
+        ->press('Nueva solicitud')
+        ->click('label:has-text("Reembolso")')
+        ->type('#expense-reason', 'Hotel en Monterrey')
+        ->click('#expense-starts-on')
+        ->click('[data-state="open"] [data-day="2026-11-02"] button')
+        ->assertScript(calendarClosed(), true)
+        ->click('#expense-ends-on')
+        ->click('[data-state="open"] [data-day="2026-11-02"] button')
+        ->assertScript(calendarClosed(), true)
+        ->type('[id="expense-line-0-lines[0][amount]"]', '3000')
+        ->click('#expense-line-0-spent-on')
+        ->click('[data-state="open"] [data-day="2026-11-02"] button')
+        ->assertScript(calendarClosed(), true)
+        ->click('label:has-text("Con factura")')
+        ->assertSee('Si no la elige, la tomamos de la factura.')
+        ->attach('#expense-line-0-invoice', __DIR__.'/../Fixtures/expenses/cfdi40-income.xml')
+        ->assertSee('cfdi40-income.xml')
+        ->press('Enviar solicitud')
+        ->assertSee('Enviamos su solicitud. Le avisaremos cuando la respondan.')
+        ->click('section[aria-labelledby="expense-requests"] a')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Hospedaje')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Factura (XML)')
+        ->assertDontSeeIn('section[aria-labelledby="expense-lines"]', 'No deducible')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    $line = ExpenseLine::query()->sole();
+    expect([$line->category_id, $line->deductible, $line->cfdi_total_cents])->toBe([$portal['hotel']->id, true, 10_403_20])
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->get($line->xml_path ?? ''))->toBe(file_get_contents(__DIR__.'/../Fixtures/expenses/cfdi40-income.xml'));
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('asks for the receipt of each expense, without closing the form', function (): void {
     $portal = expensesPortal();
 

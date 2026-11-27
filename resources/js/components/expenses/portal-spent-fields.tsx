@@ -1,28 +1,29 @@
-import { Camera } from 'lucide-react';
 import { useState } from 'react';
+import PortalReceiptField from '@/components/expenses/portal-receipt-field';
 import DatePicker from '@/components/humetria/date-picker';
-import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 /**
- * What a line of a reimbursement adds: the day it was spent (never after today), what it was, and its receipt, a photo
- * taken with the phone or a PDF. Without an invoice it is not deductible.
+ * What a line of a reimbursement adds: the day it was spent (never after today), what it was, and its receipt, with its
+ * invoice or without one (PortalReceiptField).
  */
 export default function PortalSpentFields({
     index,
     today,
+    invoiced,
+    onInvoicedChange,
     errors,
 }: {
     index: number;
     today: string;
+    invoiced: boolean;
+    onInvoicedChange: (invoiced: boolean) => void;
     errors: Record<string, string | undefined>;
 }) {
     const [day, setDay] = useState('');
     const id = `expense-line-${index}`;
-    // A flat name, as the server expects it (PortalExpenseRequest): `receipt_0` is the receipt of the first line.
-    const receiptError = errors[`receipt_${index}`];
 
     return (
         <>
@@ -51,20 +52,12 @@ export default function PortalSpentFields({
                 />
                 <InputError message={errors[`lines.${index}.description`]} />
             </div>
-            <div className="grid gap-2">
-                <p className="text-sm font-medium">Comprobante</p>
-                <FileDropZone
-                    id={`${id}-receipt`}
-                    name={`receipt_${index}`}
-                    accept="image/*,application/pdf"
-                    icon={Camera}
-                    title="Tomar foto o elegir archivo"
-                    hint="La foto del ticket o el PDF. Sin factura no es deducible."
-                    invalid={receiptError !== undefined}
-                    describedBy={`${id}-receipt-error`}
-                />
-                <InputError id={`${id}-receipt-error`} message={receiptError} />
-            </div>
+            <PortalReceiptField
+                index={index}
+                invoiced={invoiced}
+                onInvoicedChange={onInvoicedChange}
+                errors={errors}
+            />
         </>
     );
 }

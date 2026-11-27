@@ -10,6 +10,7 @@ use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseCategory;
@@ -294,6 +295,85 @@ it('leaves no file and no storage taken when the request cannot be saved after i
         ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([])
         ->and((int) UsageCounter::query()->where('tenant_id', $this->tenant->id)->where('meter', 'storage_bytes')->sum('used'))->toBe(0);
 });
+
+/** How SubmitRequest refused, with the line it says. */
+function expenseRefusedLine(Closure $submit): ?array
+{
+    try {
+        $submit();
+    } catch (RequestRefused $refused) {
+        return [$refused->reason, $refused->lineIndex, $refused->getPrevious()?->getMessage()];
+    }
+
+    return null;
+}
+
+it('asks for a reimbursement with invoices: deductible, and the category the SAT key says when the person left it empty', function (): void {
+    $this->tenant->forceFill(['rfc' => 'XAXX010101000'])->save();
+    $this->hotel->forceFill(['sat_prefixes' => ['9011']])->save();
+    $this->meals->forceFill(['sat_prefixes' => ['9010']])->save();
+    $lodging = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Hotel de viaje', 'sat_prefixes' => ['901118']]);
+    ExpenseCategory::factory()->archived()->create(['tenant_id' => $this->tenant->id, 'sat_prefixes' => ['90111800']]);
+
+    $request = submitExpense(expenseReimbursementOf($this->ana, [
+        new LineDraft('', 3_000_00, CarbonImmutable::parse('2026-10-28'), xml: expenseInvoice()),
+        new LineDraft($this->meals->id, 350_00, CarbonImmutable::parse('2026-10-29'), xml: expenseInvoice(['5f8e2a1c' => '6f8e2a1c'])),
+    ]));
+
+    $lines = ExpenseLine::query()->where('request_id', $request->id)->orderByDesc('amount_cents')->get();
+    expect($lines->map(fn (ExpenseLine $line): array => [$line->category_id, $line->deductible, $line->sat_status])->all())->toBe([
+        [$lodging->id, true, SatStatus::Pending],
+        [$this->meals->id, true, SatStatus::Pending],
+    ])
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toEqualCanonicalizing($lines->pluck('xml_path')->all());
+});
+
+it('asks for the category of a line whose invoice names none of the company, or that has no invoice', function (Closure $xml): void {
+    $this->tenant->forceFill(['rfc' => 'XAXX010101000'])->save();
+
+    expect(expenseRefusedLine(fn () => submitExpense(expenseReimbursementOf($this->ana, [
+        new LineDraft($this->meals->id, 350_00, CarbonImmutable::parse('2026-10-29'), photo: __DIR__.'/../../Fixtures/photo.jpg'),
+        new LineDraft('', 3_000_00, CarbonImmutable::parse('2026-10-28'), pdf: __DIR__.'/../../Fixtures/policy.pdf', xml: $xml()),
+    ]))))->toBe(['category_missing', 1, null])
+        ->and(ExpenseRequest::query()->count())->toBe(0);
+})->with([
+    'an invoice of other keys' => [fn (): string => expenseInvoice()],
+    'no invoice' => [fn (): ?string => null],
+]);
+
+it('says which line has an XML that is not an invoice, in its own words', function (): void {
+    $this->tenant->forceFill(['rfc' => 'XAXX010101000'])->save();
+
+    expect(expenseRefusedLine(fn () => submitExpense(expenseReimbursementOf($this->ana, [
+        new LineDraft($this->hotel->id, 3_000_00, CarbonImmutable::parse('2026-10-28'), xml: expenseInvoice()),
+        new LineDraft($this->meals->id, 350_00, CarbonImmutable::parse('2026-10-29'), xml: expenseInvoice(['Moneda="MXN"' => 'Moneda="USD"'])),
+    ]))))->toBe(['invoice_unreadable', 1, 'La factura debe estar en pesos (MXN).'])
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([]);
+});
+
+it('refuses the same invoice on two lines of a request, and keeps none of the files', function (): void {
+    $this->tenant->forceFill(['rfc' => 'XAXX010101000'])->save();
+
+    expect(expenseRefusedLine(fn () => submitExpense(expenseReimbursementOf($this->ana, [
+        new LineDraft($this->hotel->id, 3_000_00, CarbonImmutable::parse('2026-10-28'), xml: expenseInvoice()),
+        new LineDraft($this->meals->id, 350_00, CarbonImmutable::parse('2026-10-29'), xml: expenseInvoice()),
+    ]))))->toBe(['invoice_used', 1, null])
+        ->and(ExpenseRequest::query()->count())->toBe(0)
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([]);
+});
+
+it('refuses a day of the expense after today in Mexico City, even when it is already that day in UTC', function (string $spentOn, ?array $refusal): void {
+    // Tuesday 3 November at 05:00 UTC is still Monday 2 November in Mexico City.
+    $this->travelTo('2026-11-03 05:00:00');
+
+    expect(expenseRefusedLine(fn () => submitExpense(expenseReimbursementOf($this->ana, [
+        new LineDraft($this->meals->id, 350_00, CarbonImmutable::parse('2026-10-29'), photo: __DIR__.'/../../Fixtures/photo.jpg'),
+        new LineDraft($this->hotel->id, 3_000_00, CarbonImmutable::parse($spentOn), pdf: __DIR__.'/../../Fixtures/policy.pdf'),
+    ]))))->toBe($refusal);
+})->with([
+    'today' => ['2026-11-02', null],
+    'tomorrow' => ['2026-11-03', ['spent_on_future', 1, null]],
+]);
 
 it('refuses a request with no lines or with a line of zero or less', function (array $amounts, string $refusal): void {
     $lines = array_map(fn (int $amount): LineDraft => new LineDraft($this->hotel->id, $amount), $amounts);

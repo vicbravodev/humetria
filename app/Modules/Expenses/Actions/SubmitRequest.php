@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Actions;
 
+use App\Modules\Expenses\Data\CfdiFacts;
 use App\Modules\Expenses\Data\LineDraft;
 use App\Modules\Expenses\Data\RequestDraft;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Exceptions\UnreadableCfdi;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\ApprovalChain;
+use App\Modules\Expenses\Support\CategorySuggestion;
 use App\Modules\Expenses\Support\CenterAccess;
+use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\ExpenseNotifier;
 use App\Modules\Expenses\Support\PersonLock;
 use App\Modules\Expenses\Support\PolicyResolver;
@@ -50,7 +54,7 @@ final readonly class SubmitRequest
     /**
      * A receipt that cannot be kept is refused as AttachReceipt says it, with the index of its line.
      *
-     * @throws RequestRefused center_disabled, receipt_missing, spent_on_missing, no_lines, amount_not_positive, category_unavailable, project_unavailable or open_advance
+     * @throws RequestRefused center_disabled, receipt_missing, spent_on_missing, spent_on_future, category_missing, invoice_unreadable, no_lines, amount_not_positive, category_unavailable, project_unavailable or open_advance
      */
     public function handle(RequestDraft $draft): ExpenseRequest
     {
@@ -58,21 +62,22 @@ final readonly class SubmitRequest
             throw new RequestRefused('center_disabled');
         }
 
-        $this->checkLines($draft->lines);
+        $today = CarbonImmutable::now(config()->string('app.display_timezone'))->startOfDay();
 
         if ($draft->kind === RequestKind::Reimbursement) {
-            $this->checkSpent($draft->lines);
+            $this->checkSpent($draft->lines, $today);
         }
 
+        $lines = $this->categorized($draft->lines);
+        $this->checkLines($lines);
         $this->checkProject($draft->projectId);
-        $today = CarbonImmutable::now(config()->string('app.display_timezone'))->startOfDay();
-        $amount = array_sum(array_map(fn (LineDraft $line): int => $line->amountCents, $draft->lines));
+        $amount = array_sum(array_map(fn (LineDraft $line): int => $line->amountCents, $lines));
 
         $stored = [];
 
         try {
-            $request = DB::transaction(function () use ($draft, $today, $amount, &$stored): ExpenseRequest {
-                return $this->save($draft, $today, $amount, $stored);
+            $request = DB::transaction(function () use ($draft, $lines, $today, $amount, &$stored): ExpenseRequest {
+                return $this->save($draft, $lines, $today, $amount, $stored);
             });
         } catch (Throwable $failure) {
             // The receipts went in inside the transaction: its rollback gave their storage back, the files go now.
@@ -95,9 +100,10 @@ final readonly class SubmitRequest
     }
 
     /**
+     * @param  list<LineDraft>  $lines  the lines of the draft, each with its category
      * @param  list<string>  $stored  the paths of the receipts kept so far, for the caller to delete on a rollback
      */
-    private function save(RequestDraft $draft, CarbonImmutable $today, int $amount, array &$stored): ExpenseRequest
+    private function save(RequestDraft $draft, array $lines, CarbonImmutable $today, int $amount, array &$stored): ExpenseRequest
     {
         // Held until the end: two advances of the same person never both pass the check of an open one.
         PersonLock::of($draft->employeeId);
@@ -126,7 +132,7 @@ final readonly class SubmitRequest
             'step_started_on' => $today->toDateString(),
         ]);
 
-        foreach ($draft->lines as $index => $line) {
+        foreach ($lines as $index => $line) {
             $cap = $terms->capFor($line->categoryId);
             $description = trim($line->description ?? '');
 
@@ -143,12 +149,12 @@ final readonly class SubmitRequest
 
             if ($spent) {
                 try {
-                    $saved = $this->receipts->handle($saved->id, null, $line->pdf, $line->photo);
+                    $saved = $this->receipts->handle($saved->id, $line->xml, $line->pdf, $line->photo);
                 } catch (RequestRefused $refused) {
-                    throw new RequestRefused($refused->reason, $index);
+                    throw new RequestRefused($refused->reason, $index, $refused->getPrevious());
                 }
 
-                array_push($stored, ...array_filter([$saved->pdf_path, $saved->photo_path]));
+                array_push($stored, ...array_filter([$saved->xml_path, $saved->pdf_path, $saved->photo_path]));
             }
         }
 
@@ -176,11 +182,46 @@ final readonly class SubmitRequest
     }
 
     /**
-     * What was spent says on which day and comes with its receipt, every line of it.
+     * A line left without its category takes the one its invoice says (CategorySuggestion); without an invoice, or with one
+     * of keys the company has no category for, the person has to choose it.
+     *
+     * @param  list<LineDraft>  $lines
+     * @return list<LineDraft>
+     */
+    private function categorized(array $lines): array
+    {
+        foreach ($lines as $index => $line) {
+            if ($line->categoryId !== '') {
+                continue;
+            }
+
+            $suggested = $line->xml === null ? null : CategorySuggestion::for($this->invoiceOf($line->xml, $index)->productKeys);
+
+            if ($suggested === null) {
+                throw new RequestRefused('category_missing', $index);
+            }
+
+            $lines[$index] = $line->withCategory($suggested);
+        }
+
+        return $lines;
+    }
+
+    private function invoiceOf(string $xml, int $index): CfdiFacts
+    {
+        try {
+            return CfdiReader::read((string) file_get_contents($xml));
+        } catch (UnreadableCfdi $unreadable) {
+            throw new RequestRefused('invoice_unreadable', $index, $unreadable);
+        }
+    }
+
+    /**
+     * What was spent says on which day, never after today in Mexico City, and comes with its receipt, every line of it.
      *
      * @param  list<LineDraft>  $lines
      */
-    private function checkSpent(array $lines): void
+    private function checkSpent(array $lines, CarbonImmutable $today): void
     {
         if (array_any($lines, fn (LineDraft $line): bool => ! $line->hasReceipt())) {
             throw new RequestRefused('receipt_missing');
@@ -188,6 +229,12 @@ final readonly class SubmitRequest
 
         if (array_any($lines, fn (LineDraft $line): bool => $line->spentOn === null)) {
             throw new RequestRefused('spent_on_missing');
+        }
+
+        foreach ($lines as $index => $line) {
+            if ($line->spentOn?->toDateString() > $today->toDateString()) {
+                throw new RequestRefused('spent_on_future', $index);
+            }
         }
     }
 

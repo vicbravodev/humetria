@@ -4,6 +4,7 @@ import { shortDate } from '@/lib/leave/format';
 import type { PortalExpenseLine } from '@/types';
 
 const RECEIPT_NAMES: Record<PortalExpenseLine['receipts'][number], string> = {
+    xml: 'Factura (XML)',
     pdf: 'PDF',
     photo: 'Foto',
 };

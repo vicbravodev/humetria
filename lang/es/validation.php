@@ -590,6 +590,7 @@ return [
         'lines.*.amount' => 'monto',
         'lines.*.spent_on' => 'día del gasto',
         'lines.*.description' => 'descripción',
-        'lines.*.receipt' => 'comprobante',
+        'receipt_*' => 'comprobante',
+        'invoice_*' => 'factura (XML)',
     ],
 ];

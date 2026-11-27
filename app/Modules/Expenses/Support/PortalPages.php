@@ -81,7 +81,7 @@ final readonly class PortalPages
                 'exceedsPolicy' => $line->exceeds_policy,
                 'spentOn' => $line->spent_on?->toDateString(),
                 'description' => $line->description,
-                'receipts' => array_values(array_filter([$line->pdf_path === null ? null : 'pdf', $line->photo_path === null ? null : 'photo'])),
+                'receipts' => array_values(array_filter([$line->xml_path === null ? null : 'xml', $line->pdf_path === null ? null : 'pdf', $line->photo_path === null ? null : 'photo'])),
                 'deductible' => $line->deductible,
             ])->all()),
         ];

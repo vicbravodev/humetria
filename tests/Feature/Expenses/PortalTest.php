@@ -344,6 +344,75 @@ it('shows each line of a reimbursement with its day and what proves it, never wh
             ->where('lines.1.receipts', ['photo'])->where('lines.1.description', null));
 });
 
+/**
+ * The reimbursement of the hotel with its invoice (the XML and its PDF) to Acme, XAXX010101000, and its category left for
+ * the invoice to say, beside the taxi with its photo.
+ *
+ * @param  array<string, mixed>  $with
+ * @return array<string, mixed>
+ */
+function expenseInvoicedForm(array $with = []): array
+{
+    test()->tenant->forceFill(['rfc' => 'XAXX010101000'])->save();
+    $form = expenseReimbursementForm();
+    $form['lines'][0]['category_id'] = '';
+
+    return [...$form, 'invoice_0' => expenseInvoiceUpload(expenseInvoice()), ...$with];
+}
+
+function expenseInvoiceUpload(string $path): UploadedFile
+{
+    return new UploadedFile($path, 'factura.xml', 'text/xml', null, true);
+}
+
+it('sends a reimbursement with an invoice, deductible, in the category its SAT key says when it was left empty', function (): void {
+    $this->hotel->forceFill(['sat_prefixes' => ['9011']])->save();
+
+    $this->post(route('portal.expenses.requests.store', $this->slug), expenseInvoicedForm())->assertSessionHasNoErrors();
+
+    $hotel = ExpenseLine::query()->where('amount_cents', 3_000_00)->sole();
+    expect($hotel->category_id)->toBe($this->hotel->id)
+        ->and($hotel->deductible)->toBeTrue()
+        ->and([$hotel->xml_path !== null, $hotel->pdf_path !== null, $hotel->photo_path])->toBe([true, true, null])
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toHaveCount(3);
+
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $hotel->request_id]))
+        ->assertDontSee('receipts/')
+        ->assertInertia(fn (Assert $page) => $page->where('lines.0.receipts', ['xml', 'pdf'])->where('lines.0.deductible', true));
+});
+
+it('says in usted what is wrong with an invoice or a line, on its own line, and keeps nothing', function (Closure $with, string $field, string $message): void {
+    $this->hotel->forceFill(['sat_prefixes' => ['9011']])->save();
+    $form = expenseInvoicedForm($with());
+    $before = ExpenseRequest::query()->count();
+
+    $this->post(route('portal.expenses.requests.store', $this->slug), $form)->assertSessionHasErrors([$field => $message]);
+
+    expect(ExpenseRequest::query()->count())->toBe($before)
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([]);
+})->with([
+    'an invoice to another company' => [fn (): array => ['invoice_0' => expenseInvoiceUpload(expenseInvoice(['XAXX010101000' => 'BBB010101BBB']))], 'invoice_0', 'La factura no está a nombre de la empresa.'],
+    'an invoice in dollars' => [fn (): array => ['invoice_0' => expenseInvoiceUpload(expenseInvoice(['Moneda="MXN"' => 'Moneda="USD"']))], 'invoice_0', 'La factura debe estar en pesos (MXN).'],
+    'an invoice used before' => [function (): array {
+        ExpenseLine::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'request_id' => expensePortalRequest(test()->ana)->id]);
+
+        return [];
+    }, 'invoice_0', 'Esta factura ya se usó.'],
+    'the same invoice on two lines' => [fn (): array => ['invoice_1' => expenseInvoiceUpload(expenseInvoice()), 'receipt_1' => null], 'invoice_1', 'Esta factura ya se usó.'],
+    'a line above the total of its invoice' => [fn (): array => ['lines' => [[...expenseReimbursementForm()['lines'][0], 'category_id' => '', 'amount' => '10403.21'], expenseReimbursementForm()['lines'][1]]], 'invoice_0', 'El monto de este gasto pasa del total de la factura.'],
+    'an XML heavier than an invoice may be' => [fn (): array => ['invoice_0' => UploadedFile::fake()->create('factura.xml', config()->integer('expenses.max_xml_kb') + 1, 'text/xml')], 'invoice_0', 'El archivo pasa de 1 MB.'],
+    'no category and an invoice of keys the company has none for' => [fn (): array => ['invoice_0' => expenseInvoiceUpload(expenseInvoice(['90111800' => '80141600', '90101501' => '80141601']))], 'lines.0.category_id', 'No encontramos la categoría en la factura. Elíjala.'],
+    'no category and no invoice' => [fn (): array => ['invoice_0' => null], 'lines.0.category_id', 'Elija la categoría de este concepto.'],
+    'a day after today' => [fn (): array => ['lines' => [expenseInvoicedForm()['lines'][0], [...expenseReimbursementForm()['lines'][1], 'spent_on' => '2026-11-03']]], 'lines.1.spent_on', 'El día del gasto no puede ser después de hoy.'],
+]);
+
+it('names the receipt and the invoice of a line in its messages', function (): void {
+    $errors = validator(['receipt_0' => 'x', 'invoice_0' => 'x'], ['receipt_0' => 'integer', 'invoice_0' => 'integer'])->errors();
+
+    expect($errors->first('receipt_0'))->toContain('comprobante')
+        ->and($errors->first('invoice_0'))->toContain('factura (XML)');
+});
+
 it('offers Mis gastos in the start of a person whose center has it, after the vacations', function (): void {
     $section = resolve(ExpensesWorkerSection::class);
     $plant = WorkCenter::factory()->for($this->tenant)->create();

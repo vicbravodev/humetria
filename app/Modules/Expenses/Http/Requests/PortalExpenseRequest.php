@@ -8,6 +8,7 @@ use App\Modules\Expenses\Data\LineDraft;
 use App\Modules\Expenses\Data\RequestDraft;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Exceptions\UnreadableCfdi;
 use App\Modules\Expenses\Support\Pesos;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -19,9 +20,10 @@ use Illuminate\Validation\ValidationException;
 /**
  * What a person asks for from their portal: an advance or a reimbursement, its reason, a project when it has one, the days
  * of the expense and its lines, each a category and an amount typed in pesos; in a reimbursement each line also brings the
- * day it was spent, an optional description and its receipt, a photo or a PDF, sent as `receipt_{n}` beside the lines (a
- * flat name, as the portal's photos: an upload under a nested name does not reach the browser tests' server). Whose request
- * it is comes from the session, never from what is sent.
+ * day it was spent, an optional description and its receipt: the XML of its invoice as `invoice_{n}` with its PDF, or a
+ * photo or a PDF without one, as `receipt_{n}`, beside the lines (flat names, as the portal's photos: an upload under a
+ * nested name does not reach the browser tests' server). A line with an invoice may leave its category for the invoice to
+ * say. Whose request it is comes from the session, never from what is sent.
  */
 final class PortalExpenseRequest extends FormRequest
 {
@@ -33,8 +35,13 @@ final class PortalExpenseRequest extends FormRequest
         'open_advance' => ['kind', 'Tiene un anticipo sin comprobar. Compruébelo antes de pedir otro.'],
         'category_unavailable' => ['lines', 'Uno de los conceptos ya no está disponible. Elija otro.'],
         'project_unavailable' => ['project_id', 'Ese proyecto ya no está disponible. Elija otro.'],
-        'receipt_missing' => ['receipt', 'Cada gasto necesita su comprobante.'],
-        'receipt_unreadable' => ['receipt', 'El comprobante debe ser una foto JPG o PNG, o un PDF.'],
+        'receipt_missing' => ['receipt_{n}', 'Cada gasto necesita su comprobante.'],
+        'receipt_unreadable' => ['receipt_{n}', 'El comprobante debe ser una foto JPG o PNG, o un PDF.'],
+        'invoice_other_company' => ['invoice_{n}', 'La factura no está a nombre de la empresa.'],
+        'invoice_used' => ['invoice_{n}', 'Esta factura ya se usó.'],
+        'invoice_short' => ['invoice_{n}', 'El monto de este gasto pasa del total de la factura.'],
+        'spent_on_future' => ['lines.{n}.spent_on', 'El día del gasto no puede ser después de hoy.'],
+        'category_missing' => ['lines.{n}.category_id', 'No encontramos la categoría en la factura. Elíjala.'],
     ];
 
     /** The session of the person is the credential (RequireWorkerSession): the controller asks it who they are. */
@@ -48,12 +55,17 @@ final class PortalExpenseRequest extends FormRequest
      */
     public function rules(): array
     {
-        $receipts = [];
+        $perLine = [];
+        $spent = $this->input('kind') === RequestKind::Reimbursement->value;
 
-        if ($this->input('kind') === RequestKind::Reimbursement->value) {
-            // The content decides what it is (ReceiptFiles); here only that it came and is not heavier than a PDF may be.
-            foreach (array_keys($this->array('lines')) as $index) {
-                $receipts["receipt_{$index}"] = ['required', 'file', 'max:'.config()->integer('expenses.max_document_kb')];
+        foreach (array_keys($this->array('lines')) as $index) {
+            $invoice = $spent && $this->hasFile("invoice_{$index}");
+            $perLine["lines.{$index}.category_id"] = [$invoice ? 'nullable' : 'required', 'uuid'];
+
+            if ($spent) {
+                // The content decides what each is (CfdiReader, ReceiptFiles); here only that they came, and their weight.
+                $perLine["invoice_{$index}"] = ['nullable', 'file', 'max:'.config()->integer('expenses.max_xml_kb')];
+                $perLine["receipt_{$index}"] = ["required_without:invoice_{$index}", 'nullable', 'file', 'max:'.config()->integer('expenses.max_document_kb')];
             }
         }
 
@@ -65,7 +77,6 @@ final class PortalExpenseRequest extends FormRequest
             'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
             'lines' => ['required', 'list', 'min:1', 'max:'.self::MOST_LINES],
             'lines.*' => ['array:category_id,amount,spent_on,description'],
-            'lines.*.category_id' => ['required', 'uuid'],
             'lines.*.amount' => ['required', function (string $attribute, mixed $value, Closure $fail): void {
                 $cents = is_string($value) ? Pesos::toCents($value) : null;
 
@@ -75,7 +86,7 @@ final class PortalExpenseRequest extends FormRequest
             }],
             'lines.*.spent_on' => ['exclude_unless:kind,reimbursement', 'required', 'date_format:Y-m-d'],
             'lines.*.description' => ['exclude_unless:kind,reimbursement', 'nullable', 'string', 'max:500'],
-            ...$receipts,
+            ...$perLine,
         ];
     }
 
@@ -91,7 +102,9 @@ final class PortalExpenseRequest extends FormRequest
             'lines.*.category_id.required' => 'Elija la categoría de este concepto.',
             'lines.*.amount.required' => 'Escriba un monto mayor a cero, en pesos, como 1500.50.',
             'lines.*.spent_on.required' => 'Escriba el día del gasto.',
-            'receipt_*.required' => 'Cada gasto necesita su comprobante.',
+            'receipt_*.required_without' => 'Cada gasto necesita su comprobante.',
+            'invoice_*.file' => (new UnreadableCfdi('not_cfdi'))->getMessage(),
+            'invoice_*.max' => (new UnreadableCfdi('too_large'))->getMessage(),
             'receipt_*.file' => 'Cada gasto necesita su comprobante.',
             'receipt_*.max' => self::tooLarge(),
         ];
@@ -106,6 +119,7 @@ final class PortalExpenseRequest extends FormRequest
             $line = is_array($line) ? $line : [];
             $upload = $kind === RequestKind::Reimbursement ? $this->file("receipt_{$index}") : null;
             $receipt = $upload instanceof UploadedFile ? $upload->getRealPath() ?: null : null;
+            $invoice = $kind === RequestKind::Reimbursement ? $this->file("invoice_{$index}") : null;
             // What the content of the file says it is, never its name: a PDF goes as one, anything else as a photo.
             $pdf = $upload instanceof UploadedFile && $upload->getMimeType() === 'application/pdf';
             $spentOn = $line['spent_on'] ?? null;
@@ -118,6 +132,7 @@ final class PortalExpenseRequest extends FormRequest
                 is_string($description) ? $description : null,
                 $pdf ? $receipt : null,
                 $pdf ? null : $receipt,
+                $invoice instanceof UploadedFile ? $invoice->getRealPath() ?: null : null,
             );
         }
 
@@ -135,15 +150,19 @@ final class PortalExpenseRequest extends FormRequest
     }
 
     /**
-     * A refusal as the error of its field (the receipt of its line, for one of a line); one with no words of its own goes to
-     * the reason.
+     * A refusal as the error of its field (the field of its line, for one of a line); an invoice that is not one says why
+     * in the words of the reader; one with no words of its own goes to the reason.
      */
     public static function refusal(RequestRefused $refused): ValidationException
     {
-        [$field, $message] = $refused->reason === 'receipt_too_large' ? ['receipt', self::tooLarge()] : self::REFUSALS[$refused->reason] ?? ['reason', 'No fue posible registrar su solicitud. Avise a Recursos Humanos.'];
+        [$field, $message] = match ($refused->reason) {
+            'receipt_too_large' => ['receipt_{n}', self::tooLarge()],
+            'invoice_unreadable' => ['invoice_{n}', $refused->getPrevious()?->getMessage() ?? ''],
+            default => self::REFUSALS[$refused->reason] ?? ['reason', 'No fue posible registrar su solicitud. Avise a Recursos Humanos.'],
+        };
 
-        if ($field === 'receipt') {
-            $field = $refused->lineIndex === null ? 'lines' : "receipt_{$refused->lineIndex}";
+        if (str_contains($field, '{n}')) {
+            $field = $refused->lineIndex === null ? 'lines' : str_replace('{n}', (string) $refused->lineIndex, $field);
         }
 
         return ValidationException::withMessages([$field => $message]);

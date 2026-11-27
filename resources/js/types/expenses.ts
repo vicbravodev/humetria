@@ -95,7 +95,7 @@ export type PortalExpenseLine = {
     exceedsPolicy: boolean;
     spentOn: string | null;
     description: string | null;
-    receipts: ('pdf' | 'photo')[];
+    receipts: ('xml' | 'pdf' | 'photo')[];
     deductible: boolean;
 };
 

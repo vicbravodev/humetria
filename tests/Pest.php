@@ -198,6 +198,20 @@ function departure(array $with = []): array
     return ['terminated_on' => Carbon\CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(), 'reason' => 'resignation', ...$with];
 }
 
+/**
+ * The path of a copy of the stamped CFDI of the hotel (to XAXX010101000, $10,403.20, keys 90111800 and 90101501) with
+ * each `search => replace` applied: another receiver, UUID, total, currency or key.
+ *
+ * @param  array<string, string>  $replace
+ */
+function expenseInvoice(array $replace = []): string
+{
+    $path = (string) tempnam(sys_get_temp_dir(), 'cfdi');
+    file_put_contents($path, strtr((string) file_get_contents(__DIR__.'/Fixtures/expenses/cfdi40-income.xml'), $replace));
+
+    return $path;
+}
+
 function workIn(Tenant $tenant): void
 {
     resolve(TenantContext::class)->set($tenant);

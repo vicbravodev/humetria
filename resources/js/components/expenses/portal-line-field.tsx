@@ -33,7 +33,10 @@ export default function PortalLineField({
     onRemove?: () => void;
 }) {
     const [categoryId, setCategoryId] = useState('');
+    const [invoiced, setInvoiced] = useState(false);
     const id = `expense-line-${index}`;
+    // With an invoice the category may stay empty: the server takes the one its SAT key says.
+    const fromInvoice = spentBy !== null && invoiced;
 
     return (
         <div className="grid gap-3 card p-4">
@@ -46,7 +49,13 @@ export default function PortalLineField({
                 />
                 <Select value={categoryId} onValueChange={setCategoryId}>
                     <SelectTrigger id={`${id}-category`} className="w-full">
-                        <SelectValue placeholder="Elija una categoría" />
+                        <SelectValue
+                            placeholder={
+                                fromInvoice
+                                    ? 'La que diga la factura'
+                                    : 'Elija una categoría'
+                            }
+                        />
                     </SelectTrigger>
                     <SelectContent>
                         {categories.map((category) => (
@@ -56,6 +65,11 @@ export default function PortalLineField({
                         ))}
                     </SelectContent>
                 </Select>
+                {fromInvoice && (
+                    <p className="text-sm text-muted-foreground">
+                        Si no la elige, la tomamos de la factura.
+                    </p>
+                )}
                 <InputError message={errors[`lines.${index}.category_id`]} />
             </div>
             <PesosField
@@ -68,6 +82,8 @@ export default function PortalLineField({
                 <PortalSpentFields
                     index={index}
                     today={spentBy}
+                    invoiced={invoiced}
+                    onInvoicedChange={setInvoiced}
                     errors={errors}
                 />
             )}

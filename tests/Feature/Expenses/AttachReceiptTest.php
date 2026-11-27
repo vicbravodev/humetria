@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Billing\Models\UsageCounter;
 use App\Modules\Expenses\Actions\AttachReceipt;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
@@ -132,9 +133,137 @@ it('keeps the mark of a line already above the cap of its category', function ()
     expect(resolve(AttachReceipt::class)->handle($this->line->id, null, null, receiptFixture('photo.jpg'))->exceeds_policy)->toBeTrue();
 });
 
-it('does not read an invoice yet', function (): void {
-    expect(attachRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, receiptFixture('expenses/cfdi40-income.xml'), null, null)))->toBe('invoice_not_ready')
+/** Ana works for XAXX010101000, the receiver of the CFDI of the hotel. */
+function invoicedCompany(): void
+{
+    test()->tenant->forceFill(['rfc' => 'XAXX010101000'])->save();
+}
+
+function invoiceRefusal(Closure $attach): ?string
+{
+    try {
+        $attach();
+    } catch (RequestRefused $refused) {
+        return $refused->reason === 'invoice_unreadable' ? $refused->getPrevious()?->getMessage() : $refused->reason;
+    }
+
+    return null;
+}
+
+it('keeps a stamped CFDI to the company with its PDF as a deductible line, with what the invoice says, for the SAT to confirm', function (): void {
+    invoicedCompany();
+    $xml = expenseInvoice();
+
+    $line = resolve(AttachReceipt::class)->handle($this->line->id, $xml, receiptFixture('policy.pdf'), null);
+
+    expect($line->fresh()?->only(['cfdi_uuid', 'issuer_rfc', 'receiver_rfc', 'cfdi_total_cents', 'deductible']))->toBe([
+        'cfdi_uuid' => '5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b', // a uuid column: Postgres gives it back in lowercase
+        'issuer_rfc' => 'AAA010101AAA',
+        'receiver_rfc' => 'XAXX010101000',
+        'cfdi_total_cents' => 10_403_20,
+        'deductible' => true,
+    ])
+        ->and($line->sat_status)->toBe(SatStatus::Pending)
+        ->and($line->status)->toBe(LineStatus::Pending)
+        ->and($line->xml_path)->toMatch("#^receipts/{$this->tenant->id}/[0-9a-f-]{36}\\.xml$#")
+        ->and(receiptDisk()->get($line->xml_path ?? ''))->toBe(file_get_contents($xml))
+        ->and($line->pdf_path)->toEndWith('.pdf')
+        ->and(($this->used)())->toBe(receiptDisk()->size($line->xml_path ?? '') + receiptDisk()->size($line->pdf_path ?? ''));
+});
+
+it('takes the CFDI alone, without its PDF', function (): void {
+    invoicedCompany();
+
+    $line = resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null);
+
+    expect($line->deductible)->toBeTrue()->and($line->pdf_path)->toBeNull()->and(receiptDisk()->allFiles())->toHaveCount(1);
+});
+
+it('does not mark an invoiced line for the no-invoice cap, and keeps the mark of its category', function (bool $categoryMark): void {
+    invoicedCompany();
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 100_00]);
+    $this->line->forceFill(['exceeds_policy' => $categoryMark])->save();
+
+    expect(resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)->exceeds_policy)->toBe($categoryMark);
+})->with(['under the cap of its category' => false, 'above it' => true]);
+
+it('refuses an invoice to another company, and keeps nothing', function (): void {
+    invoicedCompany();
+
+    expect(invoiceRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(['XAXX010101000' => 'BBB010101BBB']), receiptFixture('policy.pdf'), null)))->toBe('invoice_other_company')
+        ->and(receiptDisk()->allFiles())->toBe([])
+        ->and($this->line->fresh()?->cfdi_uuid)->toBeNull();
+});
+
+it('takes the RFC of the person\'s work center as the company\'s', function (): void {
+    // The tenant's RFC is a random one of the factory: never the receiver of the fixture.
+    expect(invoiceRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)))->toBe('invoice_other_company');
+});
+
+it('refuses an invoice another line of the company already used, and keeps nothing', function (): void {
+    invoicedCompany();
+    ExpenseLine::factory()->invoiced('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')->create(['tenant_id' => $this->tenant->id, 'request_id' => $this->line->request_id, 'category_id' => $this->taxi->id]);
+
+    expect(invoiceRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), receiptFixture('policy.pdf'), null)))->toBe('invoice_used')
         ->and(receiptDisk()->allFiles())->toBe([]);
+});
+
+it('takes an invoice another company used: the UUID is unique within each company', function (): void {
+    invoicedCompany();
+    ExpenseLine::factory()->invoiced('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')->create();
+
+    expect(resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)->deductible)->toBeTrue();
+});
+
+it('refuses an invoice used by another line between its check and its save, and the database still answers', function (): void {
+    invoicedCompany();
+    $raced = false;
+    ExpenseLine::saving(function (ExpenseLine $line) use (&$raced): void {
+        if ($raced || $line->cfdi_uuid === null) {
+            return;
+        }
+
+        $raced = true;
+        ExpenseLine::withoutEvents(fn () => ExpenseLine::factory()->invoiced((string) $line->cfdi_uuid)->create(['tenant_id' => $line->tenant_id, 'request_id' => $line->request_id, 'category_id' => $line->category_id]));
+    });
+
+    expect(invoiceRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), receiptFixture('policy.pdf'), null)))->toBe('invoice_used')
+        ->and($raced)->toBeTrue()
+        ->and($this->line->fresh()?->cfdi_uuid)->toBeNull()
+        ->and(receiptDisk()->allFiles())->toBe([])
+        ->and(($this->used)())->toBe(0);
+});
+
+it('takes a line up to the total of its invoice, never above it', function (int $amount, ?string $refusal): void {
+    invoicedCompany();
+    $this->line->forceFill(['amount_cents' => $amount])->save();
+
+    expect(invoiceRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)))->toBe($refusal)
+        ->and(receiptDisk()->allFiles())->toHaveCount($refusal === null ? 1 : 0);
+})->with([
+    'the total' => [10_403_20, null],
+    'a cent above' => [10_403_21, 'invoice_short'],
+]);
+
+it('says why an XML is not an invoice it can take, and keeps nothing', function (Closure $xml, string $message): void {
+    invoicedCompany();
+
+    expect(invoiceRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, $xml(), receiptFixture('policy.pdf'), null)))->toBe($message)
+        ->and(receiptDisk()->allFiles())->toBe([]);
+})->with([
+    'in dollars' => [fn (): string => expenseInvoice(['Moneda="MXN"' => 'Moneda="USD"']), 'La factura debe estar en pesos (MXN).'],
+    'of egreso' => [fn (): string => receiptFixture('expenses/cfdi40-egreso.xml'), 'La factura debe ser de ingreso.'],
+    'without its stamp' => [fn (): string => receiptFixture('expenses/cfdi40-unstamped.xml'), 'La factura no está timbrada.'],
+    'with a DOCTYPE' => [fn (): string => receiptFixture('expenses/cfdi40-doctype.xml'), 'El archivo no es un CFDI válido.'],
+    'a PDF as the XML' => [fn (): string => receiptFixture('policy.pdf'), 'El archivo no es un CFDI válido.'],
+]);
+
+it('refuses a PDF beside the invoice that is not one, and keeps neither', function (): void {
+    invoicedCompany();
+
+    expect(invoiceRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), receiptWith('texto plano'), null)))->toBe('receipt_unreadable')
+        ->and(receiptDisk()->allFiles())->toBe([])
+        ->and($this->line->fresh()?->cfdi_uuid)->toBeNull();
 });
 
 it('never reaches a line of another company', function (): void {

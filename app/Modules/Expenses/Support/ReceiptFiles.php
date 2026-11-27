@@ -36,6 +36,17 @@ final readonly class ReceiptFiles
         return $this->keep((string) file_get_contents($file), $tenantId, 'pdf', config()->integer('expenses.max_document_kb'));
     }
 
+    /**
+     * The XML of a CFDI, as it came. Its content check is CfdiReader, which the caller already read it with (finfo calls an
+     * XML without its declaration text/plain, so its type would refuse a good invoice).
+     *
+     * @throws RequestRefused receipt_too_large
+     */
+    public function keepXml(string $file, string $tenantId): string
+    {
+        return $this->keep((string) file_get_contents($file), $tenantId, 'xml', config()->integer('expenses.max_xml_kb'));
+    }
+
     /** @throws RequestRefused receipt_unreadable or receipt_too_large */
     public function keepPhoto(string $file, string $tenantId): string
     {
