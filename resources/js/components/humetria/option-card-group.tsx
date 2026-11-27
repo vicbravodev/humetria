@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { isChosen, optionCardClass, optionInputClass } from '@/lib/option-card';
 import { cn } from '@/lib/utils';
@@ -43,8 +44,14 @@ export default function OptionCardGroup<V extends string>({
     /** Places the group (a maximum height that scrolls, say). */
     className?: string;
 }) {
+    const errorId = useId();
+
     return (
-        <fieldset className={cn('grid gap-2', className)}>
+        <fieldset
+            className={cn('grid gap-2', className)}
+            aria-invalid={error === undefined ? undefined : true}
+            aria-describedby={error === undefined ? undefined : errorId}
+        >
             <legend
                 className={
                     legendHidden ? 'sr-only' : 'mb-1 text-sm font-medium'
@@ -99,7 +106,11 @@ export default function OptionCardGroup<V extends string>({
                 ))}
             </div>
             {error !== undefined && (
-                <p role="alert" className="text-sm text-destructive">
+                <p
+                    id={errorId}
+                    role="alert"
+                    className="text-sm text-destructive"
+                >
                     {error}
                 </p>
             )}
