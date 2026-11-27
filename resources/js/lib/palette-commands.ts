@@ -17,7 +17,7 @@ import { hasModule } from '@/lib/modules';
 import { navSections } from '@/lib/nav-sections';
 import type { Command } from '@/lib/commands';
 import { toUrl } from '@/lib/utils';
-import { index as campaigns } from '@/routes/tenant/campaigns';
+import { create as newCampaign } from '@/routes/tenant/campaigns';
 import { index as employees } from '@/routes/tenant/employees';
 import { create as importCsv } from '@/routes/tenant/employees/import';
 import type { TenantCan } from '@/types';
@@ -61,12 +61,12 @@ function companyActions(
     }
 
     const newEvaluation: PaletteCommand = {
-        id: 'new-evaluation',
+        id: toUrl(newCampaign(tenant.slug)),
         label: 'Nueva evaluación',
         keywords: ['nom-035', 'campaña', 'lanzar'],
         group: 'Acciones',
         icon: Plus,
-        run: () => visit(campaigns(tenant.slug)),
+        run: () => visit(newCampaign(tenant.slug)),
     };
     const importEmployees: PaletteCommand = {
         id: toUrl(importCsv(tenant.slug)),
