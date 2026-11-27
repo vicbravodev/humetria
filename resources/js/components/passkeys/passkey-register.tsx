@@ -100,7 +100,7 @@ export default function PasskeyRegistration({ onSuccess, onCancel }: Props) {
 
             <div className="flex gap-2">
                 <Button type="submit" disabled={isLoading || !name.trim()}>
-                    {isLoading ? 'Registrando...' : 'Registrar llave de acceso'}
+                    {isLoading ? 'Registrando…' : 'Registrar llave de acceso'}
                 </Button>
                 <Button type="button" variant="ghost" onClick={handleCancel}>
                     Cancelar

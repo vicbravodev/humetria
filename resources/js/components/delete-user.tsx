@@ -22,7 +22,7 @@ export default function DeleteUser() {
         <section
             data-slot="danger-zone"
             aria-labelledby="delete-account"
-            className="flex flex-wrap items-center gap-4 rounded-xl border border-risk-alto-bg bg-card px-5 py-[18px]"
+            className="flex flex-wrap items-center gap-4 rounded-xl border border-risk-alto-bg bg-card p-5"
         >
             <div className="flex flex-[1_1_260px] flex-col">
                 <h2 id="delete-account" className="font-medium">

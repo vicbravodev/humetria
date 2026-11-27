@@ -45,7 +45,9 @@ export default function RecoveryCodesList({ recoveryCodesList, ref }: Props) {
                     Cada código de recuperación se puede usar una sola vez para
                     entrar a tu cuenta y se elimina después de usarlo. Si
                     necesitas más, elige{' '}
-                    <span className="font-bold">Generar códigos nuevos</span>{' '}
+                    <span className="font-semibold">
+                        Generar códigos nuevos
+                    </span>{' '}
                     arriba.
                 </p>
             </div>

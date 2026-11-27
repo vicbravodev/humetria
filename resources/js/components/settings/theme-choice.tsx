@@ -14,15 +14,9 @@ export default function ThemeChoice() {
     const { appearance, updateAppearance } = useAppearance();
 
     return (
-        <section
-            aria-labelledby="theme-title"
-            className="flex flex-col gap-[18px]"
-        >
+        <section aria-labelledby="theme-title" className="flex flex-col gap-4">
             <div className="flex flex-col">
-                <h2
-                    id="theme-title"
-                    className="text-lg leading-[26px] font-semibold"
-                >
+                <h2 id="theme-title" className="text-xl font-semibold">
                     Tema
                 </h2>
                 <p className="text-sm text-muted-foreground">
