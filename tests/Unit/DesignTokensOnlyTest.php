@@ -108,3 +108,16 @@ it('writes the caption and meta sizes with their tokens', function (): void {
 
     expect($offenders)->toBe([]);
 });
+
+// The type steps that live as Tailwind tokens in app.css @theme carry the size and leading tokens.json gives them, so
+// `text-lead` or `text-title-portal` can't drift from the design system's single source.
+it('puts the type steps of tokens.json in app.css with their size and leading', function (string $step): void {
+    $tokens = json_decode((string) file_get_contents(__DIR__.'/../../docs/design-system/tokens.json'), true, flags: JSON_THROW_ON_ERROR);
+    $css = (string) file_get_contents(__DIR__.'/../../resources/css/app.css');
+    $styles = collect(data_get($tokens, 'type.groups.*.styles'))->flatten(1)->keyBy('name');
+    $rem = fn (string $pixels): string => rtrim(rtrim(sprintf('%.4f', (float) $pixels / 16), '0'), '.').'rem';
+
+    expect($css)
+        ->toContain("--text-{$step}: ".$rem((string) data_get($styles->get($step), 'fontSize')).';')
+        ->toContain("--text-{$step}--line-height: ".$rem((string) data_get($styles->get($step), 'lineHeight')).';');
+})->with(['caption', 'lead', 'title-portal', 'report-title', 'kpi']);

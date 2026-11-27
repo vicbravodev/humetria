@@ -93,7 +93,7 @@ Fuera del set de shadcn, pero necesarias para el sistema. Se agregan al mismo `:
 | `caption` | 13 / 18 | 500, +0.02em, MAYÚSCULAS | Encabezados de tabla y etiquetas de KPI. |
 | `kpi` | 32 / 40 | 600, cifras tabulares | Valor de KPI. |
 
-`caption` y `meta` son tokens de Tailwind (`text-caption`, `text-meta`, en `@theme` de `resources/css/app.css`): fijan tamaño e interlínea; el peso y las mayúsculas van aparte donde se usan. Escribirlos a mano (`text-[13px]`) lo rechaza `tests/Unit/DesignTokensOnlyTest.php`.
+`caption`, `meta`, `lead`, `title-portal`, `report-title` y `kpi` son tokens de Tailwind (`text-caption`, `text-meta`, `text-lead`, `text-title-portal`, `text-report-title`, `text-kpi`, en `@theme` de `resources/css/app.css`): fijan tamaño e interlínea; `title-portal`, `report-title` y `kpi` traen además su peso 600 y su tracking −0.01em. En `caption` y `meta` el peso y las mayúsculas van aparte donde se usan. Escribirlos a mano (`text-[13px]`) lo rechaza `tests/Unit/DesignTokensOnlyTest.php`, que también compara su tamaño e interlínea con `tokens.json`.
 
 Figtree se carga desde Google Fonts (`wght@400;500;600`) o con `next/font/google`. No se usan otros pesos.
 
