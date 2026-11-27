@@ -68,7 +68,8 @@ final class MemberController extends Controller
         $extras = $this->roles->directPermissionCounts($tenant, array_values(array_map(fn (TenantMembership $member): int => $member->user_id, $members->items())));
 
         return Inertia::render('tenancy/members', [
-            'filters' => ['q' => $search],
+            // Both lists always come, searched, so each tab says how many it holds; the view only picks the one drawn.
+            'filters' => ['q' => $search, 'view' => $request->string('view')->toString() === 'invitations' ? 'invitations' : 'members'],
             'members' => $members->through(fn (TenantMembership $member): array => $this->memberRow($member, $roles[$member->user_id] ?? null, $user, $extras[$member->user_id] ?? 0)),
             'invitations' => $tenant->invitations()->open()->forOwner(false)->matching(['name', 'email'], $search)->with('role')->latest()->orderByDesc('id')
                 ->paginate(self::PER_PAGE, pageName: 'invitations')
@@ -103,7 +104,7 @@ final class MemberController extends Controller
         $this->authorizeOwner();
         $inviteMember->handle($tenant, $request->toData(), $user);
 
-        return $this->done($tenant, 'Invitación enviada.');
+        return $this->done($tenant, 'Invitación enviada.', invitations: true);
     }
 
     public function resend(Tenant $tenant, string $invitation, ResendInvitation $resendInvitation, #[CurrentUser] User $user): RedirectResponse
@@ -116,7 +117,7 @@ final class MemberController extends Controller
             return $this->noLongerOpen($tenant);
         }
 
-        return $this->done($tenant, 'Invitación reenviada.');
+        return $this->done($tenant, 'Invitación reenviada.', invitations: true);
     }
 
     public function cancel(Tenant $tenant, string $invitation, CancelInvitation $cancelInvitation, #[CurrentUser] User $user): RedirectResponse
@@ -129,7 +130,7 @@ final class MemberController extends Controller
             return $this->noLongerOpen($tenant);
         }
 
-        return $this->done($tenant, 'Invitación cancelada.');
+        return $this->done($tenant, 'Invitación cancelada.', invitations: true);
     }
 
     public function update(ChangeMemberRoleRequest $request, Tenant $tenant, string $member, ChangeMemberRole $changeMemberRole, #[CurrentUser] User $user): RedirectResponse
@@ -262,17 +263,18 @@ final class MemberController extends Controller
         return $tenant->invitations()->forOwner(false)->findOrFail($id);
     }
 
-    private function done(Tenant $tenant, string $message): RedirectResponse
+    /** Back to «Usuarios»; what touched an invitation comes back to the invitations' tab. */
+    private function done(Tenant $tenant, string $message, bool $invitations = false): RedirectResponse
     {
         Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
-        return redirect()->route('tenant.members.index', $tenant);
+        return redirect()->route('tenant.members.index', $invitations ? [$tenant, 'view' => 'invitations'] : $tenant);
     }
 
     private function noLongerOpen(Tenant $tenant): RedirectResponse
     {
         Inertia::flash('toast', ['type' => 'error', 'message' => 'Esta invitación ya no está abierta.']);
 
-        return redirect()->route('tenant.members.index', $tenant);
+        return redirect()->route('tenant.members.index', [$tenant, 'view' => 'invitations']);
     }
 }

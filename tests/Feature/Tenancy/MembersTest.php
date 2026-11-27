@@ -129,6 +129,23 @@ it('finds people and open invitations by name or email, without accents and in a
         ->assertInertia(fn (Assert $page) => $page->where('filters.q', '')->where('members.total', 3)->where('invitations.total', 2));
 });
 
+it('shows the people or the open invitations, with how many of each the search found', function (?string $view, string $shown): void {
+    TenantMembership::factory()->for($this->tenant)->for(User::factory()->create(['name' => 'Beto RH']))->hr()->create();
+    TenantInvitation::factory()->for($this->tenant)->role(TenantRole::Viewer)->create(['name' => 'Carla']);
+
+    $this->actingAs($this->owner)
+        ->get(route('tenant.members.index', [$this->tenant, 'view' => $view]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters', ['q' => '', 'view' => $shown])
+            ->where('members.total', 2)
+            ->where('invitations.total', 1));
+})->with([
+    'by default' => [null, 'members'],
+    'the people' => ['members', 'members'],
+    'the invitations' => ['invitations', 'invitations'],
+    'a view that does not exist' => ['archived', 'members'],
+]);
+
 it('keeps the search in the links of each page', function (): void {
     foreach (range(1, 26) as $index) {
         TenantMembership::factory()->for($this->tenant)->for(User::factory()->create(['name' => sprintf('Aaa %02d', $index)]))->viewer()->create();
@@ -160,7 +177,7 @@ it('invites a person with a role and emails them the link', function (TenantRole
 
     $this->actingAs($this->owner)
         ->post(route('tenant.members.invitations.store', $this->tenant), ['name' => 'Ana Pérez', 'email' => ' Ana@Acme.MX ', 'role' => $role->value])
-        ->assertRedirect(route('tenant.members.index', $this->tenant))
+        ->assertRedirect(route('tenant.members.index', [$this->tenant, 'view' => 'invitations']))
         ->assertSessionHasNoErrors()
         ->assertSessionHas(SessionKey::FLASH_DATA, ['toast' => ['type' => 'success', 'message' => 'Invitación enviada.']]);
 
@@ -229,7 +246,7 @@ it('resends and cancels a member invitation of the company', function (): void {
 
     $this->actingAs($this->owner)
         ->post(route('tenant.members.invitations.resend', [$this->tenant, $invitation->id]))
-        ->assertRedirect(route('tenant.members.index', $this->tenant))
+        ->assertRedirect(route('tenant.members.index', [$this->tenant, 'view' => 'invitations']))
         ->assertSessionHas(SessionKey::FLASH_DATA, ['toast' => ['type' => 'success', 'message' => 'Invitación reenviada.']]);
 
     expect($invitation->refresh()->token_hash)->not->toBe($oldHash)
@@ -238,6 +255,7 @@ it('resends and cancels a member invitation of the company', function (): void {
 
     $this->actingAs($this->owner)
         ->delete(route('tenant.members.invitations.cancel', [$this->tenant, $invitation->id]))
+        ->assertRedirect(route('tenant.members.index', [$this->tenant, 'view' => 'invitations']))
         ->assertSessionHas(SessionKey::FLASH_DATA, ['toast' => ['type' => 'success', 'message' => 'Invitación cancelada.']]);
 
     expect($invitation->refresh()->cancelled_at)->not->toBeNull();
@@ -263,7 +281,7 @@ it('says an invitation is no longer open once it closed and its role was deleted
     ($action === 'resend'
         ? $this->actingAs($this->owner)->post(route('tenant.members.invitations.resend', [$this->tenant, $closed->id]))
         : $this->actingAs($this->owner)->delete(route('tenant.members.invitations.cancel', [$this->tenant, $closed->id])))
-        ->assertRedirect(route('tenant.members.index', $this->tenant))
+        ->assertRedirect(route('tenant.members.index', [$this->tenant, 'view' => 'invitations']))
         ->assertSessionHas(SessionKey::FLASH_DATA, ['toast' => ['type' => 'error', 'message' => 'Esta invitación ya no está abierta.']]);
 })->with(['resend', 'cancel']);
 

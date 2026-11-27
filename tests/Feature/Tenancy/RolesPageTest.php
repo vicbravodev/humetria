@@ -479,7 +479,7 @@ it('lets the staff working as the owner invite and change roles as before, but n
         ->and(resolve(CompanyRoles::class)->roleOf($viewer->user()->sole(), $this->tenant)?->name)->toBe('viewer');
 
     // A template and nothing besides it, as always.
-    $invite([])->assertSessionHasNoErrors()->assertRedirect(route('tenant.members.index', $this->tenant));
+    $invite([])->assertSessionHasNoErrors()->assertRedirect(route('tenant.members.index', [$this->tenant, 'view' => 'invitations']));
     $this->put(route('tenant.members.update', [$this->tenant, $viewer->id]), ['role' => 'hr'])->assertSessionHasNoErrors()->assertRedirect(route('tenant.members.index', $this->tenant));
     expect(TenantInvitation::query()->where('tenant_id', $this->tenant->id)->sole()->role?->name)->toBe('viewer')
         ->and(resolve(CompanyRoles::class)->roleOf($viewer->user()->sole(), $this->tenant)?->name)->toBe('hr');
