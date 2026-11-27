@@ -249,5 +249,34 @@
         },
         "extras": [],
         "extraLabels": {}
+    },
+    {
+        "key": "recruitment",
+        "section": "operations",
+        "label": "Reclutamiento",
+        "levels": {
+            "none": [],
+            "view": ["view-recruitment"],
+            "manage": ["view-recruitment", "manage-vacancies"]
+        },
+        "levelLabels": {
+            "none": "Sin acceso",
+            "view": "Ver",
+            "manage": "Administrar"
+        },
+        "extras": [
+            "review-candidates",
+            "approve-requisitions",
+            "approve-offers",
+            "manage-recruitment-settings",
+            "manage-candidate-privacy"
+        ],
+        "extraLabels": {
+            "review-candidates": "Revisar candidatos (su CV y su ficha)",
+            "approve-requisitions": "Aprobar requisiciones de personal",
+            "approve-offers": "Aprobar ofertas antes de enviarlas",
+            "manage-recruitment-settings": "Configurar reclutamiento (aviso de privacidad, retención y plantillas)",
+            "manage-candidate-privacy": "Atender la privacidad de candidatos (solicitudes ARCO)"
+        }
     }
 ]

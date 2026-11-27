@@ -15,7 +15,6 @@ use Database\Factories\Recruitment\OfferFactory;
 use Database\Factories\Recruitment\PipelineStageFactory;
 use Database\Factories\Recruitment\RequisitionFactory;
 use Database\Factories\Recruitment\VacancyFactory;
-use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -24,9 +23,6 @@ mutates(RecruitmentReader::class);
 beforeEach(function (): void {
     $this->travelTo('2026-11-26 18:00:00');
     $this->a = Tenant::factory()->create();
-    // The permission arrives with the recruitment screens: here RH of the platform's roles is given it by hand.
-    Role::query()->whereNull('tenant_id')->where('name', 'hr')->sole()->givePermissionTo(Permission::query()->create(['name' => 'view-recruitment', 'guard_name' => 'web']));
-    resolve(PermissionRegistrar::class)->forgetCachedPermissions();
     $this->scope = assistantScopeIn($this->a);
 });
 

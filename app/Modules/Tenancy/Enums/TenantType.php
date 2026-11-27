@@ -40,14 +40,14 @@ enum TenantType: string
     }
 
     /**
-     * The roles its owner can hand out. A union has no viewer, committee or complaints handler: only the owner and HR.
+     * The roles its owner can hand out. A union has no viewer, committee, complaints handler or recruiter: only the owner and HR.
      *
      * @return list<TenantRole>
      */
     public function assignableRoles(): array
     {
         return match ($this) {
-            self::Company => [TenantRole::Hr, TenantRole::Viewer, TenantRole::Committee, TenantRole::Complaints],
+            self::Company => [TenantRole::Hr, TenantRole::Viewer, TenantRole::Committee, TenantRole::Complaints, TenantRole::Recruiter],
             self::Union => [TenantRole::Hr],
         };
     }

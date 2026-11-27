@@ -29,7 +29,7 @@ acceso aunque estén guardados; vuelven a valer si la herramienta vuelve al plan
 
 ### C-03. Las plantillas de Humetría son fijas y se copian · Humetría
 
-Humetría trae roles plantilla (por ejemplo RH, Solo consulta, Comisión de seguridad e higiene y Atención de quejas). No se
+Humetría trae roles plantilla (por ejemplo RH, Solo consulta, Comisión de seguridad e higiene, Atención de quejas y Reclutamiento). No se
 editan: para ajustar uno, se copia como rol propio y se cambia la copia. Lo que Humetría agregue después a una plantilla no
 llega a las copias ya hechas.
 
@@ -42,10 +42,12 @@ aceptar (aunque hayan vencido) no se puede borrar: primero se pasan esas persona
 ### C-05. Un nivel de acceso por área · Humetría
 
 Un rol se arma eligiendo, para cada área del panel (Panel; Centros de trabajo y empleados; Acceso de trabajadores; Humi, el
-asistente; NOM-035; NOM-037, teletrabajo; Ley Silla; Canal de quejas; Clima laboral; Pulso; Asistencia; Vacaciones; Organigrama; Compensación), **un
+asistente; NOM-035; NOM-037, teletrabajo; Ley Silla; Canal de quejas; Clima laboral; Pulso; Asistencia; Vacaciones; Organigrama; Compensación; Reclutamiento), **un
 solo nivel**: «Sin acceso», «Ver» o «Administrar» (en el canal de quejas, «Atender» o «Administrar»; en Humi, «Usar»).
 Cada nivel incluye lo del anterior. Algunas áreas tienen además permisos aparte, que se marcan uno por uno: ver los
-tamizajes de la Guía I (NOM-035), revisar espacios de teletrabajo (NOM-037) y evaluar el riesgo de los puestos (Ley Silla).
+tamizajes de la Guía I (NOM-035), revisar espacios de teletrabajo (NOM-037), evaluar el riesgo de los puestos (Ley Silla) y,
+en Reclutamiento, revisar candidatos, aprobar requisiciones, aprobar ofertas, configurar reclutamiento y atender la privacidad
+de candidatos.
 
 ### C-06. Una persona tiene un solo rol · Humetría
 

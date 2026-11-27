@@ -154,6 +154,20 @@ final class RoutePermissions
         'tenant.vacations.settings.show' => 'view-vacations',
         'tenant.vacations.*' => 'manage-vacations',
 
+        // Reclutamiento. Seeing vacancies and metrics is view-recruitment; a candidate and their applications are
+        // review-candidates; deciding a requisition or approving an offer has its own permission; everything else is
+        // managing vacancies.
+        'tenant.recruitment.vacancies.index' => 'view-recruitment',
+        'tenant.recruitment.vacancies.show' => 'view-recruitment',
+        'tenant.recruitment.metrics' => 'view-recruitment',
+        'tenant.recruitment.candidates.*' => 'review-candidates',
+        'tenant.recruitment.applications.*' => 'review-candidates',
+        'tenant.recruitment.requisitions.decide' => 'approve-requisitions',
+        'tenant.recruitment.offers.approve' => 'approve-offers',
+        'tenant.recruitment.settings.*' => 'manage-recruitment-settings',
+        'tenant.recruitment.privacy.*' => 'manage-candidate-privacy',
+        'tenant.recruitment.*' => 'manage-vacancies',
+
         // The managers' search: whoever may edit people or the reporting lines.
         'tenant.org-chart.people.options' => ['manage-organization', 'manage-org-chart'],
         'tenant.org-chart.index' => 'view-org-chart',

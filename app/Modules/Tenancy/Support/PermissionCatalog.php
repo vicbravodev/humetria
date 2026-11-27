@@ -65,6 +65,14 @@ final class PermissionCatalog
 
             new PermissionDefinition('view-compensation', 'Ver compensación', 'compensation', 'Consultar prestaciones, salarios y escenarios.', sensitive: true, requiresModule: Module::Compensation, unionAllowed: true),
             new PermissionDefinition('manage-compensation', 'Administrar compensación', 'compensation', 'Editar prestaciones, salarios y escenarios.', sensitive: true, requiresModule: Module::Compensation, unionAllowed: true),
+
+            new PermissionDefinition('view-recruitment', 'Ver reclutamiento', 'recruitment', 'Consultar vacantes y las métricas de reclutamiento.', requiresModule: Module::Recruitment),
+            new PermissionDefinition('manage-vacancies', 'Administrar vacantes', 'recruitment', 'Crear y publicar vacantes, requisiciones y ofertas.', requiresModule: Module::Recruitment),
+            new PermissionDefinition('review-candidates', 'Revisar candidatos', 'recruitment', 'Ver el CV y la ficha de cada candidato y moverlo en el proceso.', sensitive: true, requiresModule: Module::Recruitment),
+            new PermissionDefinition('approve-requisitions', 'Aprobar requisiciones', 'recruitment', 'Aprobar o rechazar las requisiciones de personal.', requiresModule: Module::Recruitment),
+            new PermissionDefinition('approve-offers', 'Aprobar ofertas', 'recruitment', 'Aprobar las ofertas antes de enviarlas al candidato.', requiresModule: Module::Recruitment),
+            new PermissionDefinition('manage-recruitment-settings', 'Configurar reclutamiento', 'recruitment', 'Editar el aviso de privacidad, la retención, las plantillas y los catálogos.', requiresModule: Module::Recruitment),
+            new PermissionDefinition('manage-candidate-privacy', 'Atender la privacidad de candidatos', 'recruitment', 'Responder solicitudes ARCO, bloquear candidatos y exportar sus datos.', sensitive: true, requiresModule: Module::Recruitment),
         ];
     }
 

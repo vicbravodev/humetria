@@ -118,13 +118,16 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.complaints.cases.share', 'tenant.complaints.cases.show', 'tenant.complaints.centers.options',
         'tenant.complaints.index', 'tenant.complaints.procedure', 'tenant.dashboard',
     ]],
+    // Reclutamiento: only its own tool. It has no page yet, so nothing.
+    'recruiter' => ['recruiter', []],
 ]);
 
-it('keeps the Comisión and the handlers of complaints inside the tools they were limited to', function (string $template, array $allowed): void {
+it('keeps the Comisión, the handlers of complaints and the recruiter inside the tools they were limited to', function (string $template, array $allowed): void {
     expect(array_values(array_filter(routesOpenedBy($template), fn (string $name): bool => ! Str::is($allowed, $name))))->toBe([]);
 })->with([
     'committee' => ['committee', ['tenant.telework.*', 'tenant.seating.*', 'tenant.complaints.*', 'tenant.dashboard']],
     'complaints' => ['complaints', ['tenant.complaints.*', 'tenant.dashboard']],
+    'recruiter' => ['recruiter', ['tenant.recruitment.*']],
 ]);
 
 it('lets the owner open every company route and hr all but the owner\'s', function (): void {
