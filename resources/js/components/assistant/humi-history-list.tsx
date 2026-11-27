@@ -1,7 +1,8 @@
 import { Trash2 } from 'lucide-react';
+import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import type { DayGroup } from '@/lib/assistant/history';
 
-/** The conversations under their day (Hoy, Esta semana, Antes): open one, or delete it. */
+/** The conversations under their day (Hoy, Esta semana, Antes): open one, or delete it after asking. */
 export default function HumiHistoryList({
     groups,
     openId,
@@ -36,14 +37,24 @@ export default function HumiHistoryList({
                                 >
                                     {row.title}
                                 </button>
-                                <button
-                                    type="button"
-                                    onClick={() => onRemove(row.id)}
-                                    aria-label={`Borrar la conversación ${row.title}`}
-                                    className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
-                                >
-                                    <Trash2 aria-hidden className="size-4" />
-                                </button>
+                                <ConfirmDialog
+                                    trigger={
+                                        <button
+                                            type="button"
+                                            aria-label={`Borrar la conversación ${row.title}`}
+                                            className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
+                                        >
+                                            <Trash2
+                                                aria-hidden
+                                                className="size-4"
+                                            />
+                                        </button>
+                                    }
+                                    title="¿Borrar la conversación?"
+                                    description={`«${row.title}» sale de tu historial y no se puede recuperar.`}
+                                    confirmLabel="Borrar conversación"
+                                    onConfirm={() => onRemove(row.id)}
+                                />
                             </li>
                         ))}
                     </ul>

@@ -54,9 +54,8 @@ export default function TenantLogoDialog({
                                 label="Logo para modo claro"
                                 hint="PNG, JPG o WebP de hasta 2 MB y al menos 40 px de alto. Se recortan los márgenes vacíos; mejor con fondo transparente."
                                 current={tenant.logo_url}
-                                remove={destroy(tenant.id)}
+                                remove={destroy.form(tenant.id)}
                                 error={errors['logo']}
-                                onRemoved={close}
                             />
                             <TenantLogoSlot
                                 id="tenant-logo-dark"
@@ -64,10 +63,9 @@ export default function TenantLogoDialog({
                                 label="Logo para modo oscuro (opcional)"
                                 hint="Con las letras claras, para que se lea sobre fondo oscuro. Sin él se usa el de modo claro."
                                 current={tenant.logo_dark_url}
-                                remove={destroyDark(tenant.id)}
+                                remove={destroyDark.form(tenant.id)}
                                 onDark
                                 error={errors['logo_dark']}
-                                onRemoved={close}
                             />
                             <TenantBrandColorField
                                 current={tenant.brand_color}

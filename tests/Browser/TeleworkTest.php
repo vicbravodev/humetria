@@ -117,6 +117,7 @@ it('registers the Comisión from the page and then lets the last member go', fun
         ->assertSee('Comisión registrada')
         ->assertSee($cora->name)
         ->press('Quitar')
+        ->press('Quitar de la Comisión')
         ->assertSee('La Comisión no tiene integrantes')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
