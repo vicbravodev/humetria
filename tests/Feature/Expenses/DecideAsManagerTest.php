@@ -18,6 +18,7 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 
@@ -160,4 +161,12 @@ it('lets no manager of another company decide it', function (): void {
     workIn(Tenant::factory()->create());
 
     expect(fn () => managerDecides($request, $this->state, true))->toThrow(ModelNotFoundException::class);
+});
+
+it('logs the level that was decided, not the one it moved on to', function (): void {
+    Log::spy();
+
+    managerDecides(stateHasIt(), $this->state, true);
+
+    Log::shouldHaveReceived('info')->with('expenses.request_approved', Mockery::on(fn (array $context): bool => $context['level'] === 1 && $context['status'] === 'awaiting_manager'));
 });

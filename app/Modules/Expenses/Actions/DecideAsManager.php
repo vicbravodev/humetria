@@ -44,7 +44,8 @@ final readonly class DecideAsManager
 
         $managerId = $by->employeeId ?? throw (new ModelNotFoundException)->setModel(ExpenseRequest::class, [$requestId]);
 
-        $request = DB::transaction(function () use ($requestId, $approve, $managerId, $reason): ExpenseRequest {
+        $level = 0;
+        $request = DB::transaction(function () use ($requestId, $approve, $managerId, $reason, &$level): ExpenseRequest {
             // Theirs now, or theirs before it moved on: of those, whoever comes late is told it was answered, never a 404.
             ExpenseRequest::query()->where(fn (Builder $query) => $query
                 ->where('approver_employee_id', $managerId)
@@ -57,6 +58,7 @@ final readonly class DecideAsManager
                 throw new AlreadyDecided;
             }
 
+            $level = $request->current_level;
             ExpenseApproval::query()->create([
                 'tenant_id' => $request->tenant_id,
                 'request_id' => $request->id,
@@ -77,7 +79,7 @@ final readonly class DecideAsManager
             'request_id' => $request->id,
             'employee_id' => $request->employee_id,
             'by_employee_id' => $managerId,
-            'level' => $request->current_level,
+            'level' => $level,
             'status' => $request->status->value,
         ]);
         $this->notifier->moved($request);
