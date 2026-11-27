@@ -1,9 +1,9 @@
 import { Head } from '@inertiajs/react';
-import CompensationHeader from '@/components/compensation/compensation-header';
 import ReportPrintHeader from '@/components/compensation/report-print-header';
 import ReportBody from '@/components/compensation/report-body';
 import SharedUnavailable from '@/components/compensation/shared-unavailable';
 import CompanyMark from '@/components/company-mark';
+import PageHeader from '@/components/humetria/page-header';
 import PrintButton from '@/components/humetria/print-button';
 import ReportLinkBar from '@/components/humetria/report-link-bar';
 import ReportLinkNotice from '@/components/humetria/report-link-notice';
@@ -61,10 +61,10 @@ export default function SharedReport({
                 <ReportLinkNotice>
                     {sharedNotice(report, company, { expiresAt, minimum })}
                 </ReportLinkNotice>
-                <CompensationHeader
-                    eyebrow="Reporte de impacto · Compensación"
+                <PageHeader
+                    caption="Reporte de impacto · Compensación"
                     title={report.scenario.name}
-                    lead={reportSubtitle(report, company)}
+                    description={reportSubtitle(report, company)}
                 />
                 <ReportBody
                     report={report}

@@ -2,8 +2,8 @@ import { Head, setLayoutProps } from '@inertiajs/react';
 import { Printer } from 'lucide-react';
 import CompareCard from '@/components/compensation/compare-card';
 import CompareDistance from '@/components/compensation/compare-distance';
-import CompensationHeader from '@/components/compensation/compensation-header';
 import ScenarioCompareTable from '@/components/compensation/scenario-compare-table';
+import PageHeader from '@/components/humetria/page-header';
 import { Button } from '@/components/ui/button';
 import { useScenarioCrumbs } from '@/hooks/use-scenario-routes';
 import type {
@@ -31,10 +31,10 @@ export default function ScenarioCompare(props: {
         <>
             <Head title="Comparar escenarios · Compensación" />
             <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
-                <CompensationHeader
-                    eyebrow="Compensación"
+                <PageHeader
+                    caption="Compensación"
                     title="Comparar escenarios"
-                    lead="Ordenados del más barato al más caro. Abajo, lo que separa a los dos más caros: la distancia a negociar."
+                    description="Ordenados del más barato al más caro. Abajo, lo que separa a los dos más caros: la distancia a negociar."
                 >
                     <Button
                         type="button"
@@ -45,7 +45,7 @@ export default function ScenarioCompare(props: {
                         <Printer aria-hidden />
                         Imprimir comparación
                     </Button>
-                </CompensationHeader>
+                </PageHeader>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]">
                     {props.scenarios.map((scenario) => (
                         <CompareCard key={scenario.id} scenario={scenario} />

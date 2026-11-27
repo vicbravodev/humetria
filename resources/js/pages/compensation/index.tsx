@@ -1,10 +1,10 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
-import CompensationHeader from '@/components/compensation/compensation-header';
 import ContractStatusCard from '@/components/compensation/contract-status-card';
 import FirstTimeSteps from '@/components/compensation/first-time-steps';
 import NegotiationTip from '@/components/compensation/negotiation-tip';
 import NewScenarioButton from '@/components/compensation/new-scenario-button';
 import ScenarioStartList from '@/components/compensation/scenario-start-list';
+import PageHeader from '@/components/humetria/page-header';
 import { useIsUnion } from '@/hooks/use-is-union';
 import type { ContractStatus } from '@/lib/compensation/start';
 import type { Paginated, ScenarioCounts, ScenarioRow } from '@/types';
@@ -28,13 +28,13 @@ export default function CompensationIndex(props: {
         <>
             <Head title="Compensación" />
             <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
-                <CompensationHeader
-                    eyebrow="Herramientas"
+                <PageHeader
+                    caption="Herramientas"
                     title="Compensación"
-                    lead="Costea una propuesta de revisión del contrato: cuánto cuesta el primer año, cuánto suma al año al arrancar y con qué supuestos."
+                    description="Costea una propuesta de revisión del contrato: cuánto cuesta el primer año, cuánto suma al año al arrancar y con qué supuestos."
                 >
                     {!props.first_time && <NewScenarioButton />}
-                </CompensationHeader>
+                </PageHeader>
                 {props.first_time ? (
                     <FirstTimeSteps />
                 ) : (

@@ -1,6 +1,6 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import BenefitCreateForm from '@/components/compensation/benefit-create-form';
-import CompensationHeader from '@/components/compensation/compensation-header';
+import PageHeader from '@/components/humetria/page-header';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { index } from '@/routes/tenant/compensation';
 import { index as benefits } from '@/routes/tenant/compensation/benefits';
@@ -27,10 +27,10 @@ export default function BenefitCreate(props: {
         <>
             <Head title="Nueva prestación · Compensación" />
             <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
-                <CompensationHeader
-                    eyebrow="Compensación · datos del contrato"
+                <PageHeader
+                    caption="Compensación · datos del contrato"
                     title="Nueva prestación"
-                    lead="Contesta como viene en tu contrato. A la derecha ves cuánto cuesta hoy."
+                    description="Contesta como viene en tu contrato. A la derecha ves cuánto cuesta hoy."
                 />
                 <BenefitCreateForm
                     kinds={props.kinds}

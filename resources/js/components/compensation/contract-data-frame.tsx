@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import CompensationHeader from '@/components/compensation/compensation-header';
 import ContractDataNav from '@/components/compensation/contract-data-nav';
+import PageHeader from '@/components/humetria/page-header';
 import type { ContractStatus, StatusKey } from '@/lib/compensation/start';
 
 /**
@@ -24,10 +24,10 @@ export default function ContractDataFrame({
 }) {
     return (
         <>
-            <CompensationHeader
-                eyebrow="Compensación"
+            <PageHeader
+                caption="Compensación"
                 title="Los datos de tu contrato"
-                lead="El punto de partida de cada escenario. Captúralos una vez; los escenarios se recalculan solos."
+                description="El punto de partida de cada escenario. Captúralos una vez; los escenarios se recalculan solos."
             />
             <div className="grid items-start gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
                 <ContractDataNav status={status} current={current} />
