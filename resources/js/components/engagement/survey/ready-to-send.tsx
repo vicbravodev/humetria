@@ -26,17 +26,17 @@ export default function ReadyToSend({
                 max={total}
                 label={`${answered} de ${total} preguntas contestadas`}
             >
-                <span className="text-[2rem] leading-none font-semibold tracking-[-0.03em] tabular-nums">
+                <span className="text-kpi leading-none tabular-nums">
                     {percentLabel(answered, total)}
                 </span>
-                <span className="text-sm font-medium text-muted-foreground">
+                <span className="text-base font-medium text-muted-foreground">
                     {answered} de {total}
                 </span>
             </SurveyArc>
             <h1
                 ref={focusOnMount}
                 tabIndex={-1}
-                className="text-[1.625rem] leading-[2.125rem] font-semibold tracking-[-0.01em] focus:outline-none"
+                className="text-title-portal focus:outline-none"
             >
                 Listo para enviar
             </h1>

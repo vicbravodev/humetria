@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * The listening screens (climate and pulse survey, complaints, Humi) speak the scale of the design system
+ * (docs/design-system/design-system.md, «Tipografía» and «Espacio, forma y profundidad»): the survey titles in
+ * title-portal, reads at 16 px or more (small and caption are not used in the survey), its figure in kpi and its
+ * buttons and options with the radius of their token. Each case names the file and what it wrote by hand.
+ */
+
+function listeningSource(string $path): string
+{
+    return (string) file_get_contents(__DIR__.'/../../resources/js/'.$path);
+}
+
+it('writes the listening screens with the scale of the design system', function (string $path, string $byHand): void {
+    expect(listeningSource($path))->not->toContain($byHand);
+})->with([
+    'survey intro chip in 14 px' => ['components/engagement/survey/intro-chip.tsx', 'text-sm'],
+    'open question counter in 14 px' => ['components/engagement/survey/open-question.tsx', 'text-sm'],
+    'ready to send count in 14 px' => ['components/engagement/survey/ready-to-send.tsx', 'text-sm'],
+    'ready to send figure in 2rem by hand' => ['components/engagement/survey/ready-to-send.tsx', 'text-[2rem]'],
+    'recommend option in 19 px' => ['components/engagement/survey/recommend-question.tsx', 'text-[19px]'],
+    'recommend option radius of 10 by hand' => ['components/engagement/survey/recommend-question.tsx', 'rounded-[10px]'],
+    'survey buttons radius of 10 by hand' => ['components/engagement/survey/survey-navigation.tsx', 'rounded-[10px]'],
+    'confidential banner radius of 10 by hand' => ['components/complaints/confidential-banner.tsx', 'rounded-[10px]'],
+]);
+
+it('titles the climate survey screens in title-portal', function (string $path): void {
+    expect(listeningSource($path))->toContain('text-title-portal');
+})->with([
+    'components/engagement/survey/survey-intro.tsx',
+    'components/engagement/survey/survey-done.tsx',
+    'components/engagement/survey/ready-to-send.tsx',
+]);
+
+it('writes the ready-to-send figure in kpi', function (): void {
+    expect(listeningSource('components/engagement/survey/ready-to-send.tsx'))->toContain('text-kpi');
+});
+
+it('writes no type step of the climate survey in rem or px by hand', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles('components/engagement/survey') as $file) {
+        if (preg_match('/text-\[[\d.]+(?:rem|px)\]/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $file->getFilename();
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});

@@ -13,7 +13,7 @@ export default function ConfidentialBanner({
     note?: string;
 }) {
     return (
-        <div className="flex flex-wrap items-center gap-3 rounded-[10px] border bg-muted px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted px-4 py-3">
             <Lock aria-hidden className="size-[18px] shrink-0" />
             <p className="min-w-0 flex-[1_1_300px] text-sm">{children}</p>
             {note !== undefined && (

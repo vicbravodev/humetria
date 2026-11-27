@@ -45,7 +45,7 @@ export default function OpenQuestion({
                     onChange={(event) => onChange(event.target.value)}
                     className="min-h-40 text-lg"
                 />
-                <p className="text-right text-sm text-muted-foreground">
+                <p className="text-right text-base text-muted-foreground">
                     {value.length} de {COMMENT_LIMIT} caracteres
                 </p>
             </div>
