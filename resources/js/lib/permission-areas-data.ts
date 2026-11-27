@@ -1,26 +1,10 @@
-/** One step of an area's ladder: what it is called, what it lets do, the permissions it gives (each includes the one before). */
-export type AreaLevel = {
-    key: string;
-    label: string;
-    phrase: string;
-    permissions: string[];
-    /** How the summary says it when it is not plain «ve» or «administra»: «atiende quejas asignadas». */
-    summary: string | null;
-};
+import type { AreaLevel, PermissionArea } from '@/types/permission-areas';
 
-/** A sensitive or special permission of an area, ticked apart under its row. */
-export type AreaExtra = { permission: string; label: string; summary: string };
-
-/** One area of the roles screen: a tool or part of the panel, with one access level and maybe some extras. */
-export type PermissionArea = {
-    key: string;
-    section: string;
-    label: string;
-    /** How the summary names it: «Vacaciones», «NOM-037». */
-    short: string;
-    levels: AreaLevel[];
-    extras: AreaExtra[];
-};
+export type {
+    AreaExtra,
+    AreaLevel,
+    PermissionArea,
+} from '@/types/permission-areas';
 
 const none: AreaLevel = {
     key: 'none',
@@ -261,6 +245,23 @@ export const AREAS: PermissionArea[] = [
         extras: [],
     },
     {
+        key: 'expenses',
+        section: 'operations',
+        label: 'Gastos',
+        short: 'Gastos',
+        levels: ladder('expenses', {
+            view: 'Consulta anticipos, reembolsos y comprobaciones.',
+            manage: 'Configura niveles, topes y plazos, y exporta.',
+        }),
+        extras: [
+            {
+                permission: 'approve-expenses-accounting',
+                label: 'Aprobar como contabilidad',
+                summary: 'aprueba gastos como contabilidad',
+            },
+        ],
+    },
+    {
         key: 'org-chart',
         section: 'operations',
         label: 'Organigrama',
@@ -290,4 +291,5 @@ export const TEMPLATE_HINTS: Partial<Record<string, string>> = {
     viewer: 'Ve todo, no cambia nada',
     committee: 'Teletrabajo, Ley Silla y quejas',
     complaints: 'Solo atiende quejas',
+    accounting: 'Ve gastos y los aprueba como contabilidad',
 };

@@ -110,7 +110,7 @@ it('turns off every writing permission of a read-only company, keeps the ones th
             $props = $page->toArray()['props']['tenant'];
 
             foreach ($props['can'] as $key => $allowed) {
-                $writes = str_starts_with($key, 'manage_') || in_array($key, ['assess_seating', 'review_workplaces', 'handle_complaints'], true);
+                $writes = str_starts_with($key, 'manage_') || in_array($key, ['assess_seating', 'review_workplaces', 'handle_complaints', 'approve_expenses'], true);
 
                 expect($allowed)->toBe($writes ? false : $props['permissions'][$key], $key);
             }

@@ -16,6 +16,9 @@ describe('roleSummary', () => {
         expect(roleSummary('complaints')).toBe(
             'atiende, de forma confidencial, las quejas que se le asignan',
         );
+        expect(roleSummary('accounting')).toBe(
+            've los gastos y los aprueba como contabilidad',
+        );
     });
 
     it('speaks of the padrón, not of evaluations or centers, for a union', () => {

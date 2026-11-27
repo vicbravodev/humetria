@@ -66,6 +66,7 @@ it('writes what each role will do', function (TenantRole $role, string $line): v
     'owner' => [TenantRole::Owner, 'Administra todo</strong>: administrarás la cuenta, sus usuarios y las herramientas que tenga contratadas.'],
     'hr' => [TenantRole::Hr, 'Ayuda con las rutas</strong>: podrás dar de alta centros de trabajo y empleados, lanzar evaluaciones y ver sus resultados.'],
     'viewer' => [TenantRole::Viewer, 'Solo consulta</strong>: podrás ver sus centros de trabajo y, cuando haya evaluaciones, sus resultados.'],
+    'accounting' => [TenantRole::Accounting, 'Contabilidad</strong>: podrás consultar los anticipos y reembolsos de la gente, liberar anticipos, revisar comprobantes y marcar lo pagado.'],
 ]);
 
 it('shows the company with its initials, its active work centers and its people', function (): void {

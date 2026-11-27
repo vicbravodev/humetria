@@ -32,7 +32,7 @@ const menu = (tenant: ReturnType<typeof acme>) => ({
 });
 
 describe('the menu of each template', () => {
-    it('stays what it was for the five templates', () => {
+    it('stays what it was for the six templates', () => {
         expect(menu(acme('owner', 'owner'))).toEqual({
             main: [
                 'Panel',
@@ -46,21 +46,21 @@ describe('the menu of each template', () => {
             ],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
             listening: ['Quejas', 'Clima', 'Pulso'],
-            operations: ['Vacaciones', 'Organigrama', 'Compensación'],
+            operations: ['Vacaciones', 'Gastos', 'Organigrama', 'Compensación'],
             tabs: ['Panel', 'Normas', 'Operación', 'Quejas', 'Más'],
         });
         expect(menu(acme('hr', 'hr'))).toEqual({
             main: ['Panel', 'Centros de trabajo', 'Empleados', 'Accesos'],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
             listening: ['Quejas', 'Clima', 'Pulso'],
-            operations: ['Vacaciones', 'Organigrama', 'Compensación'],
+            operations: ['Vacaciones', 'Gastos', 'Organigrama', 'Compensación'],
             tabs: ['Panel', 'Normas', 'Operación', 'Quejas', 'Más'],
         });
         expect(menu(acme('viewer', 'viewer'))).toEqual({
             main: ['Panel', 'Centros de trabajo', 'Accesos'],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
             listening: ['Clima', 'Pulso'],
-            operations: ['Vacaciones', 'Organigrama'],
+            operations: ['Vacaciones', 'Gastos', 'Organigrama'],
             tabs: ['Panel', 'Normas', 'Operación', 'Más'],
         });
         expect(menu(acme('committee', 'committee'))).toEqual({
@@ -76,6 +76,13 @@ describe('the menu of each template', () => {
             listening: [],
             operations: [],
             tabs: ['Quejas', 'Más'],
+        });
+        expect(menu(acme('accounting', 'accounting'))).toEqual({
+            main: [],
+            compliance: [],
+            listening: [],
+            operations: ['Gastos'],
+            tabs: ['Operación', 'Más'],
         });
     });
 });

@@ -69,6 +69,7 @@ final class InvitationEmail extends Notification implements MailBag, ShouldBeEnc
                     TenantRole::Committee => 'podrás revisar y validar los lugares de trabajo de la NOM-037 (teletrabajo) de sus centros.',
                     TenantRole::Complaints => 'podrás atender, de forma confidencial, las quejas y denuncias que se te asignen en el canal de la empresa.',
                     TenantRole::Viewer => 'podrás ver sus centros de trabajo y, cuando haya evaluaciones, sus resultados.',
+                    TenantRole::Accounting => 'podrás consultar los anticipos y reembolsos de la gente, liberar anticipos, revisar comprobantes y marcar lo pagado.',
                     // A role of the company's own: what it allows is whatever the owner switched on.
                     null => "podrás entrar a {$this->tradeName} con los permisos que te asignaron.",
                 },

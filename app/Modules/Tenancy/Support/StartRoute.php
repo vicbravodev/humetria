@@ -50,6 +50,7 @@ final readonly class StartRoute
         'tenant.climate.index',
         'tenant.pulse.index',
         'tenant.vacations.index',
+        'tenant.expenses.index',
         'tenant.org-chart.index',
         'tenant.compensation.index',
     ];

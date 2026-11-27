@@ -75,6 +75,7 @@ describe('the menu of a company with only some modules', () => {
         ]);
         expect(operationsNavItems(owner).map((item) => item.title)).toEqual([
             'Vacaciones',
+            'Gastos',
             'Organigrama',
             'Compensación',
         ]);

@@ -57,7 +57,7 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.climate.comments', 'tenant.climate.commitments.index', 'tenant.climate.export', 'tenant.climate.index',
         'tenant.climate.managers', 'tenant.climate.managers.show', 'tenant.climate.results',
         'tenant.climate.results.items', 'tenant.climate.show', 'tenant.dashboard', 'tenant.disclosure.index',
-        'tenant.disclosure.policy', 'tenant.disclosure.policy.version', 'tenant.interventions.index',
+        'tenant.disclosure.policy', 'tenant.disclosure.policy.version', 'tenant.expenses.index', 'tenant.interventions.index',
         'tenant.nom035.dossier', 'tenant.nom035.inspection', 'tenant.nom035.route', 'tenant.org-chart.index',
         'tenant.org-chart.people.search', 'tenant.org-chart.quality', 'tenant.org-chart.quality.export',
         'tenant.org-chart.reports', 'tenant.pulse.commitments.index', 'tenant.pulse.export', 'tenant.pulse.index',

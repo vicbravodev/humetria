@@ -64,9 +64,10 @@ describe('listeningNavItems', () => {
 });
 
 describe('operationsNavItems', () => {
-    it('offers Vacaciones, the org chart and Compensación to whoever may view them in a company', () => {
+    it('offers Vacaciones, Gastos, the org chart and Compensación to whoever may view them in a company', () => {
         expect(links(operationsNavItems(acme()))).toEqual([
             ['Vacaciones', '/admin/acme/vacations'],
+            ['Gastos', '/admin/acme/expenses'],
             ['Organigrama', '/admin/acme/org-chart'],
             ['Compensación', '/admin/acme/compensation'],
         ]);
