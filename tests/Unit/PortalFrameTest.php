@@ -26,10 +26,13 @@ it('renders the page of the portal in WorkerFrame once, in every state', functio
     'telework/portal-checklist',
     'telework/portal-notices',
     'telework/portal-document',
+    'engagement/portal-climate',
+    'engagement/portal-feedback',
 ]);
 
 it('keeps no frame of its own for the portal', function (string $frame): void {
     expect(dirname(__DIR__, 2).'/resources/js/components/'.$frame)->not->toBeFile();
 })->with([
     'telework/portal/portal-shell.tsx',
+    'engagement/portal/portal-shell.tsx',
 ]);
