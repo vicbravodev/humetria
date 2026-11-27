@@ -13,8 +13,10 @@ use App\Modules\Expenses\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 /** @var string $notReserved */
-// RH's overview of advances and reimbursements.
+// RH's dashboard of advances and reimbursements.
 Route::get('admin/{tenant:slug}/expenses', [ExpensesController::class, 'index'])->where('tenant', $notReserved)->name('tenant.expenses.index');
+// Whom the dashboard can be narrowed to: anyone who views expenses searches the people.
+Route::get('admin/{tenant:slug}/expenses/people/search', [ExpensesController::class, 'people'])->where('tenant', $notReserved)->name('tenant.expenses.people.search');
 
 // The requests: whoever views expenses reads them; accounting, or the owner in its place, releases or rejects a whole advance.
 Route::get('admin/{tenant:slug}/expenses/requests', [RequestsController::class, 'index'])->where('tenant', $notReserved)->name('tenant.expenses.requests.index');

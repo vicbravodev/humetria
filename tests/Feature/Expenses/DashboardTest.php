@@ -1,0 +1,222 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Expenses\Enums\LinePhase;
+use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SatStatus;
+use App\Modules\Expenses\Models\ExpenseCategory;
+use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpenseProject;
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\DashboardPages;
+use App\Modules\Organization\Models\Area;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\Tenancy\Support\RoutePermissions;
+use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia as Assert;
+
+mutates(DashboardPages::class);
+
+// The session and the company (platform roles, company, membership, roles and permissions); who asked for anything (the
+// people and their areas), the centers, the categories and projects; the lines' totals, the page of lines, its count and
+// its requests; the amounts approved, the advances and the groups; and the layout (Humi, the company switcher, the alerts).
+const EXPENSES_DASHBOARD_QUERIES = 24;
+
+beforeEach(function (): void {
+    $this->tenant = Tenant::factory()->create(['slug' => 'acme']);
+    workIn($this->tenant);
+    // Friday 20 November 2026, noon in Mexico City: the period opens on November.
+    $this->travelTo('2026-11-20 18:00:00');
+    Queue::fake();
+    $this->north = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Planta Norte']);
+    $this->south = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Planta Sur']);
+    $this->sales = Area::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Ventas']);
+    $this->ops = Area::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Operaciones']);
+    $this->ana = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Ana Solís', 'work_center_id' => $this->north->id, 'area_id' => $this->sales->id]);
+    $this->beto = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Beto Ruiz', 'work_center_id' => $this->south->id, 'area_id' => $this->ops->id]);
+    $this->caro = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Caro Luz', 'work_center_id' => $this->north->id, 'area_id' => $this->ops->id]);
+    $this->hotel = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Hospedaje']);
+    $this->food = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Comidas']);
+    $this->client = ExpenseProject::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Cliente Acme']);
+});
+
+/**
+ * @param  array<string, mixed>  $attributes
+ */
+function spendRequest(Employee $person, RequestStatus $status, string $askedAt, array $attributes = [], bool $reimbursement = false): ExpenseRequest
+{
+    $factory = $reimbursement ? ExpenseRequest::factory()->reimbursement() : ExpenseRequest::factory();
+
+    return $factory->status($status)->create(['tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'created_at' => $askedAt, ...$attributes]);
+}
+
+/**
+ * @param  array<string, mixed>  $attributes
+ */
+function spentLine(ExpenseRequest $request, ExpenseCategory $category, int $cents, string $on, LineStatus $status, array $attributes = []): ExpenseLine
+{
+    // A line the SAT answered for has its invoice.
+    $factory = isset($attributes['sat_status']) ? ExpenseLine::factory()->invoiced(fake()->uuid()) : ExpenseLine::factory()->actual();
+
+    return $factory->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $category->id, 'amount_cents' => $cents, 'spent_on' => $on, 'status' => $status, ...$attributes]);
+}
+
+/** November of acme: two centers, three people, approved and rejected requests, advances open, overdue and to return. */
+function novemberSpend(): void
+{
+    $t = test();
+    // Ana's reimbursement for the client, approved: a hotel with an invoice the SAT says was cancelled, and a meal without one above its cap.
+    $reimbursed = spendRequest($t->ana, RequestStatus::Approved, '2026-11-03 18:00:00', ['amount_cents' => 1_500_50, 'project_id' => $t->client->id], reimbursement: true);
+    spentLine($reimbursed, $t->hotel, 1_000_25, '2026-11-02', LineStatus::Accepted, ['deductible' => true, 'sat_status' => SatStatus::Cancelled]);
+    spentLine($reimbursed, $t->food, 500_25, '2026-11-03', LineStatus::Accepted, ['exceeds_policy' => true]);
+    // Beto's advance, given and overdue, with a receipt not reviewed yet whose invoice the SAT does not know.
+    $overdue = spendRequest($t->beto, RequestStatus::Released, '2026-11-04 18:00:00', ['amount_cents' => 3_000_00, 'released_cents' => 3_000_00, 'overdue_at' => '2026-11-19 18:00:00']);
+    ExpenseLine::factory()->create(['tenant_id' => $t->tenant->id, 'request_id' => $overdue->id, 'phase' => LinePhase::Estimate, 'category_id' => $t->hotel->id, 'amount_cents' => 3_000_00]);
+    spentLine($overdue, $t->hotel, 800_00, '2026-11-05', LineStatus::Pending, ['deductible' => true, 'sat_status' => SatStatus::NotFound]);
+    // Beto's settled reimbursement: a meal with its invoice.
+    $settled = spendRequest($t->beto, RequestStatus::Settled, '2026-11-06 18:00:00', ['amount_cents' => 250_75], reimbursement: true);
+    spentLine($settled, $t->food, 250_75, '2026-11-06', LineStatus::Accepted, ['deductible' => true, 'sat_status' => SatStatus::Valid]);
+    // Ana's advance in review: its receipt is not accepted yet.
+    $inReview = spendRequest($t->ana, RequestStatus::InReview, '2026-11-10 18:00:00', ['amount_cents' => 1_000_00, 'released_cents' => 1_000_00]);
+    spentLine($inReview, $t->hotel, 400_00, '2026-11-11', LineStatus::Pending);
+    // Caro's advance of October, proven for less than it was given: $800 to return.
+    $toReturn = spendRequest($t->caro, RequestStatus::Approved, '2026-10-20 18:00:00', ['amount_cents' => 2_000_00, 'released_cents' => 2_000_00]);
+    spentLine($toReturn, $t->food, 1_200_00, '2026-10-25', LineStatus::Accepted);
+    // Rejected: never approved, whatever it asked.
+    spendRequest($t->beto, RequestStatus::Rejected, '2026-11-05 18:00:00', ['amount_cents' => 9_999_00]);
+    // Spent in December: outside the period.
+    spentLine($reimbursed, $t->hotel, 70_00, '2026-12-01', LineStatus::Accepted);
+    // Another company's: never here.
+    $other = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['created_at' => '2026-11-03 18:00:00']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $other->tenant_id, 'request_id' => $other->id, 'status' => LineStatus::Accepted, 'amount_cents' => 5_000_00]);
+}
+
+it('lets whoever views expenses see the dashboard', function (): void {
+    expect(RoutePermissions::for('tenant.expenses.index'))->toBe('view-expenses')
+        ->and(RoutePermissions::for('tenant.expenses.people.search'))->toBe('view-expenses')
+        ->and(RoutePermissions::anyOf('tenant.work-centers.options'))->toContain('view-expenses')
+        ->and(RoutePermissions::anyOf('tenant.areas.options'))->toContain('view-expenses');
+
+    // Only whoever manages Gastos is sent on to set it up (and exports).
+    $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.index', $this->tenant))->assertInertia(fn (Assert $page) => $page->where('canManage', true));
+    $this->actingAs(memberOf($this->tenant, TenantRole::Viewer))->get(route('tenant.expenses.index', $this->tenant))->assertOk()->assertInertia(fn (Assert $page) => $page->where('canManage', false));
+    $this->actingAs(memberOf($this->tenant, TenantRole::Accounting))->get(route('tenant.expenses.index', $this->tenant))->assertOk()->assertInertia(fn (Assert $page) => $page->where('canManage', false));
+    // Accounting narrows by center and area like anyone who views expenses.
+    $this->get(route('tenant.work-centers.options', $this->tenant))->assertOk();
+    $this->get(route('tenant.areas.options', $this->tenant))->assertOk();
+});
+
+it('adds up the month to the cent: approved, proven, not deductible, above the policy, advances and invoices', function (): void {
+    novemberSpend();
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Accounting))->get(route('tenant.expenses.index', $this->tenant))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('expenses/index')
+            ->where('hasRequests', true)
+            ->where('filters', ['from' => '2026-11-01', 'to' => '2026-11-30', 'center' => null, 'area' => null, 'person' => null, 'category' => null, 'project' => null])
+            ->where('summary', [
+                'approved' => ['count' => 4, 'amount' => '5751.25'],
+                'proven' => ['count' => 3, 'amount' => '1751.25'],
+                'nonDeductible' => '500.25',
+                'nonDeductiblePercent' => 29,
+                'exceeding' => 1,
+                'open' => ['count' => 2, 'amount' => '4000.00'],
+                'toReturn' => ['count' => 1, 'amount' => '800.00'],
+                'overdue' => ['count' => 1, 'amount' => '3000.00'],
+                'cfdiCancelled' => 1,
+                'cfdiNotFound' => 1,
+            ])
+            ->where('groups', [
+                ['key' => 'centers', 'title' => 'Centros de trabajo', 'rows' => [['name' => 'Planta Norte', 'amount' => '1500.50', 'count' => 2], ['name' => 'Planta Sur', 'amount' => '250.75', 'count' => 1]]],
+                ['key' => 'areas', 'title' => 'Áreas', 'rows' => [['name' => 'Ventas', 'amount' => '1500.50', 'count' => 2], ['name' => 'Operaciones', 'amount' => '250.75', 'count' => 1]]],
+                ['key' => 'people', 'title' => 'Personas', 'rows' => [['name' => 'Ana Solís', 'amount' => '1500.50', 'count' => 2], ['name' => 'Beto Ruiz', 'amount' => '250.75', 'count' => 1]]],
+                ['key' => 'categories', 'title' => 'Categorías', 'rows' => [['name' => 'Hospedaje', 'amount' => '1000.25', 'count' => 1], ['name' => 'Comidas', 'amount' => '751.00', 'count' => 2]]],
+                ['key' => 'projects', 'title' => 'Proyectos', 'rows' => [['name' => 'Cliente Acme', 'amount' => '1500.50', 'count' => 2], ['name' => 'Sin proyecto', 'amount' => '250.75', 'count' => 1]]],
+            ])
+            ->where('categories', [['id' => $this->food->id, 'name' => 'Comidas'], ['id' => $this->hotel->id, 'name' => 'Hospedaje']])
+            ->where('projects', [['id' => $this->client->id, 'name' => 'Cliente Acme']])
+            ->where('lines.total', 5)
+            ->where('lines.data.0', fn ($line) => $line['spentOn'] === '2026-11-11' && $line['name'] === 'Ana Solís' && $line['category'] === 'Hospedaje' && $line['project'] === null
+                && $line['amount'] === '400.00' && $line['status'] === 'pending' && $line['deductible'] === false && $line['exceedsPolicy'] === false && $line['sat'] === null)
+            ->where('lines.data.4.project', 'Cliente Acme'));
+});
+
+it('narrows every number by center, area, person, category and project together', function (array $query, array $approved, array $proven, int $toReturn, int $lines): void {
+    novemberSpend();
+    $ids = ['north' => $this->north->id, 'south' => $this->south->id, 'ops' => $this->ops->id, 'ana' => $this->ana->id, 'food' => $this->food->id, 'client' => $this->client->id];
+
+    $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.index', [$this->tenant, ...array_map(fn (string $key): string => $ids[$key] ?? $key, $query)]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.approved', ['count' => $approved[0], 'amount' => $approved[1]])
+            ->where('summary.proven', ['count' => $proven[0], 'amount' => $proven[1]])
+            ->where('summary.toReturn.count', $toReturn)
+            ->where('lines.total', $lines));
+})->with([
+    'a center and a category' => [['center' => 'south', 'category' => 'food'], [1, '250.75'], [1, '250.75'], 0, 1],
+    'a person and a project' => [['person' => 'ana', 'project' => 'client'], [1, '1500.50'], [2, '1500.50'], 0, 2],
+    'an area' => [['area' => 'ops'], [2, '3250.75'], [1, '250.75'], 1, 2],
+    'a center' => [['center' => 'north'], [2, '2500.50'], [2, '1500.50'], 1, 3],
+    'October' => [['from' => '2026-10-01', 'to' => '2026-10-31'], [1, '2000.00'], [1, '1200.00'], 1, 1],
+]);
+
+it('names what narrows it, and takes a filter it cannot read as no filter', function (): void {
+    novemberSpend();
+
+    $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.index', [$this->tenant, 'center' => $this->north->id, 'area' => $this->ops->id, 'person' => $this->caro->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.center', ['value' => $this->north->id, 'label' => 'Planta Norte'])
+            ->where('filters.area', ['value' => $this->ops->id, 'label' => 'Operaciones'])
+            ->where('filters.person', ['value' => $this->caro->id, 'label' => 'Caro Luz']));
+
+    $this->get(route('tenant.expenses.index', [$this->tenant, 'from' => 'ayer', 'to' => '2026-02-30', 'center' => 'nope', 'category' => 'x', 'project' => '']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters', ['from' => '2026-11-01', 'to' => '2026-11-30', 'center' => null, 'area' => null, 'person' => null, 'category' => null, 'project' => null])
+            ->where('summary.proven.amount', '1751.25'));
+
+    // A period backwards is the month.
+    $this->get(route('tenant.expenses.index', [$this->tenant, 'from' => '2026-11-30', 'to' => '2026-11-01']))
+        ->assertInertia(fn (Assert $page) => $page->where('filters.from', '2026-11-01')->where('filters.to', '2026-11-30'));
+});
+
+it('never counts another company, not even narrowed by its ids', function (): void {
+    novemberSpend();
+    $other = ExpenseRequest::query()->withoutGlobalScopes()->where('tenant_id', '!=', $this->tenant->id)->sole();
+
+    $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.index', [$this->tenant, 'person' => $other->employee_id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.person', null)
+            ->where('summary.proven.amount', '1751.25'));
+});
+
+it('says when nothing matches, a company without requests has none, and no accepted spend has no percent', function (): void {
+    $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('hasRequests', false)
+            ->where('summary.proven', ['count' => 0, 'amount' => '0.00'])
+            ->where('summary.nonDeductiblePercent', null)
+            ->where('groups.0.rows', [])
+            ->where('lines.total', 0));
+});
+
+it('keeps the same queries with one line and with two hundred of many people, categories and projects', function (int $lines): void {
+    $people = Employee::factory()->count(min($lines, 40))->create(['tenant_id' => $this->tenant->id]);
+    $categories = ExpenseCategory::factory()->count(min($lines, 10))->create(['tenant_id' => $this->tenant->id]);
+    $projects = ExpenseProject::factory()->count(min($lines, 10))->create(['tenant_id' => $this->tenant->id]);
+
+    foreach (range(0, $lines - 1) as $i) {
+        $request = spendRequest($people[$i % $people->count()], RequestStatus::Settled, '2026-11-03 18:00:00', ['project_id' => $projects[$i % $projects->count()]->id], reimbursement: true);
+        spentLine($request, $categories[$i % $categories->count()], 100_00, '2026-11-04', LineStatus::Accepted);
+    }
+
+    $this->actingAs(ownerOf($this->tenant));
+    $this->expectsDatabaseQueryCount(EXPENSES_DASHBOARD_QUERIES);
+
+    $this->get(route('tenant.expenses.index', $this->tenant))->assertOk()->assertInertia(fn (Assert $page) => $page->where('lines.total', $lines));
+})->with([1, 200]);

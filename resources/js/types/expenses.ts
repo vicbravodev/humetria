@@ -201,3 +201,55 @@ export type ExpenseApprovalStep = {
     decidedOn: string;
     reason: string | null;
 };
+
+/** A count and what it adds up to, as the form shows it («1500.50»). */
+export type ExpenseTally = { count: number; amount: string };
+
+/** What narrows the dashboard: a period of days, Y-m-d, and a center, an area, a person, a category and a project. */
+export type ExpenseDashboardFilters = {
+    from: string;
+    to: string;
+    center: { value: string; label: string } | null;
+    area: { value: string; label: string } | null;
+    person: { value: string; label: string } | null;
+    category: string | null;
+    project: string | null;
+};
+
+/** The numbers of the dashboard: approved and proven in the period, and the advances as they stand today. */
+export type ExpenseDashboardSummary = {
+    approved: ExpenseTally;
+    proven: ExpenseTally;
+    nonDeductible: string;
+    /** The part of what was proven that is not deductible, in whole percent; null when nothing was proven. */
+    nonDeductiblePercent: number | null;
+    exceeding: number;
+    open: ExpenseTally;
+    toReturn: ExpenseTally;
+    overdue: ExpenseTally;
+    cfdiCancelled: number;
+    cfdiNotFound: number;
+};
+
+/** What was proven by a center, an area, a person, a category or a project: the five largest. */
+export type ExpenseDashboardGroup = {
+    key: 'centers' | 'areas' | 'people' | 'categories' | 'projects';
+    title: string;
+    rows: { name: string; amount: string; count: number }[];
+};
+
+/** An actual line of the period, in the dashboard's list. */
+export type ExpenseDashboardLine = {
+    id: string;
+    requestId: string;
+    name: string;
+    category: string;
+    project: string | null;
+    /** The day it was spent, Y-m-d. */
+    spentOn: string;
+    amount: string;
+    status: 'pending' | 'accepted' | 'rejected';
+    deductible: boolean;
+    exceedsPolicy: boolean;
+    sat: ExpenseSatStatus | null;
+};

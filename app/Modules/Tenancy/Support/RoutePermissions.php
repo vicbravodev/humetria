@@ -25,7 +25,8 @@ final class RoutePermissions
     private const array PERMISSIONS = [
         // What a company has whatever its modules (the panel itself is in EXEMPT).
         'tenant.work-centers.index' => 'view-work-centers',
-        'tenant.work-centers.options' => 'view-work-centers',
+        // Gastos narrows its dashboard by center and area: Contabilidad, who views expenses only, searches them too.
+        'tenant.work-centers.options' => ['view-work-centers', 'view-expenses'],
         // The route of one standard in one center sends to its page; the NOM-035 one is the route permission's.
         'tenant.work-centers.route' => 'view-nom035-route',
         // «¿Te aplica?» and the first questions decide NOM-037 and Ley Silla: their controllers ask for both managers.
@@ -37,7 +38,7 @@ final class RoutePermissions
         'tenant.nom035.*' => 'view-nom035-route',
         'tenant.employees.*' => 'manage-organization',
         // The option lists of areas and job grades: every member could search them, like the list of centers.
-        'tenant.areas.*' => 'view-work-centers',
+        'tenant.areas.*' => ['view-work-centers', 'view-expenses'],
         'tenant.job-grades.*' => 'view-work-centers',
         // The owner's: people and roles, the plan, the privacy minimum, single sign-on and the guided tour.
         'tenant.members.*' => 'manage-members',
@@ -202,6 +203,7 @@ final class RoutePermissions
         // Gastos: the requests are read by whoever views expenses and decided by accounting (or the owner, who holds it), who
         // does not manage the settings; the rest is the manager's.
         'tenant.expenses.index' => 'view-expenses',
+        'tenant.expenses.people.search' => 'view-expenses',
         'tenant.expenses.requests.index' => 'view-expenses',
         'tenant.expenses.requests.show' => 'view-expenses',
         'tenant.expenses.requests.release' => 'approve-expenses-accounting',
