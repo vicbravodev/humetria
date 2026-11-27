@@ -63,11 +63,12 @@ final readonly class RequestPages
     /**
      * One request of the company, with each step it went through, its lines, and whether whoever looks may decide it now:
      * someone of accounting or the owner, while it waits to be released, its receipts while they are in review, or its
-     * payment (a reimbursement) or the return of what was left over (an advance) once approved; never who asked for it. An
+     * payment (a reimbursement) or the return of what was left over (an advance) once approved, or how an advance overdue
+     * was resolved; never who asked for it. An
      * advance given says what was proven of it, what is owed, and once settled what was returned or the reimbursement of
      * what was missing.
      *
-     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, shortfall: array{id: string, amount: string}|null, parentId: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<array{id: string, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, ownRequest: bool}
+     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, shortfall: array{id: string, amount: string}|null, parentId: string|null, overdueResolution: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<array{id: string, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, canResolveOverdue: bool, ownRequest: bool}
      */
     public function show(string $requestId, int $userId, bool $approves): array
     {
@@ -106,6 +107,7 @@ final readonly class RequestPages
                 'returned' => $request->status !== RequestStatus::Settled || $request->returned_cents === null ? null : Pesos::fromCents($request->returned_cents),
                 'shortfall' => $shortfall === null ? null : ['id' => $shortfall->id, 'amount' => Pesos::fromCents($shortfall->amount_cents)],
                 'parentId' => $request->parent_request_id,
+                'overdueResolution' => $request->overdue_resolution?->label(),
             ],
             'approvals' => array_values($approvals->map(fn (ExpenseApproval $approval): array => [
                 'id' => $approval->id,
@@ -122,6 +124,7 @@ final readonly class RequestPages
             'canReview' => $approves && $request->status === RequestStatus::InReview && ! $own,
             'canConfirmReturn' => $approves && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Advance && ! $own,
             'canPay' => $approves && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Reimbursement && ! $own,
+            'canResolveOverdue' => $approves && $request->status === RequestStatus::Released && $request->overdue_at !== null && ! $own,
             'ownRequest' => $own,
         ];
     }

@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Models;
 
 use App\Concerns\BelongsToCurrentTenant;
 use App\Concerns\MatchesManyIds;
+use App\Modules\Expenses\Enums\OverdueResolution;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use Carbon\CarbonImmutable;
@@ -44,7 +45,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $parent_request_id
  * @property CarbonImmutable|null $proof_reminded_at
  * @property CarbonImmutable|null $overdue_at
- * @property string|null $overdue_resolution
+ * @property OverdueResolution|null $overdue_resolution
  * @property CarbonImmutable|null $settled_at
  * @property CarbonImmutable|null $cancelled_at
  * @property CarbonImmutable $created_at
@@ -88,6 +89,7 @@ final class ExpenseRequest extends Model
             'returned_cents' => 'integer',
             'proof_reminded_at' => 'immutable_datetime',
             'overdue_at' => 'immutable_datetime',
+            'overdue_resolution' => OverdueResolution::class,
             'settled_at' => 'immutable_datetime',
             'cancelled_at' => 'immutable_datetime',
         ];

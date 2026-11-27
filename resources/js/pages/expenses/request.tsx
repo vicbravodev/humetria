@@ -6,6 +6,7 @@ import RequestApprovals from '@/components/expenses/request-approvals';
 import RequestConfirmReturn from '@/components/expenses/request-confirm-return';
 import RequestFacts from '@/components/expenses/request-facts';
 import RequestPay from '@/components/expenses/request-pay';
+import RequestResolveOverdue from '@/components/expenses/request-resolve-overdue';
 import RequestSettlement from '@/components/expenses/request-settlement';
 import Notice from '@/components/humetria/notice';
 import PageHeader from '@/components/humetria/page-header';
@@ -24,7 +25,8 @@ import type {
 /**
  * One request of Gastos in the panel: what it says, each step it went through, its lines (above the policy, what the SAT
  * said of each invoice) and, for accounting or the owner: releasing or rejecting an advance that waits, reviewing what was
- * spent receipt by receipt, confirming the return of what was left over of an advance, and marking a reimbursement paid.
+ * spent receipt by receipt, confirming the return of what was left over of an advance, recording how an overdue advance
+ * was resolved, and marking a reimbursement paid.
  */
 export default function ExpenseRequestPage({
     request,
@@ -34,6 +36,7 @@ export default function ExpenseRequestPage({
     canReview,
     canConfirmReturn,
     canPay,
+    canResolveOverdue,
     ownRequest,
 }: {
     request: ExpenseRequestDetail;
@@ -43,6 +46,8 @@ export default function ExpenseRequestPage({
     canReview: boolean;
     canConfirmReturn: boolean;
     canPay: boolean;
+    /** An advance not proven by its day: accounting records how it was resolved. */
+    canResolveOverdue: boolean;
     /** Whether whoever looks asked for it: they never decide it. */
     ownRequest: boolean;
 }) {
@@ -75,6 +80,9 @@ export default function ExpenseRequestPage({
                     {canPay && <RequestPay request={request} />}
                     {canConfirmReturn && (
                         <RequestConfirmReturn request={request} />
+                    )}
+                    {canResolveOverdue && (
+                        <RequestResolveOverdue request={request} />
                     )}
                 </PageHeader>
                 {ownRequest && (

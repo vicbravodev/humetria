@@ -26,6 +26,8 @@ Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/reject', [Re
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/lines/{line}/accept', [RequestsController::class, 'accept'])->where('tenant', $notReserved)->whereUuid(['expenseRequest', 'line'])->name('tenant.expenses.lines.accept');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/lines/{line}/reject', [RequestsController::class, 'rejectLine'])->where('tenant', $notReserved)->whereUuid(['expenseRequest', 'line'])->name('tenant.expenses.lines.reject');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/returned', [RequestsController::class, 'confirmReturn'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.returned');
+// An advance not proven by its day: how it was resolved (returned, deducted from the payroll, or income of the person).
+Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/overdue', [RequestsController::class, 'resolveOverdue'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.overdue');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/paid', [RequestsController::class, 'paid'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.paid');
 
 // What whoever manages Gastos sets: the rules, the centers where it is on and who approves for a person.

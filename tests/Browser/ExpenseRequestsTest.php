@@ -188,3 +188,24 @@ it('confirms the return of what was left over of an advance', function (bool $da
 
     expect($advance->refresh()->returned_cents)->toBe(800_00);
 })->with($looks);
+
+it('resolves an overdue advance with the payroll', function (bool $dark, bool $mobile): void {
+    $panel = expenseRequestsPanel();
+    $advance = $panel['request'];
+    $advance->forceFill(['status' => RequestStatus::Released, 'released_cents' => 4_200_00, 'released_at' => '2026-10-20 18:00:00', 'proof_due_on' => '2026-11-03', 'overdue_at' => '2026-11-04 06:50:00'])->save();
+
+    visitPage('expenses/request', "{$panel['url']}/{$advance->id}", $dark, $mobile)
+        ->assertSee('Entregado')
+        ->click('Resolver vencido')
+        ->assertSee('Ana Solís no comprobó a tiempo su anticipo de $4,200.00.')
+        ->click('[role=dialog] label:has-text("Descuento por nómina")')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Anticipo vencido resuelto.')
+        ->assertSee('Liquidada')
+        ->assertSee('Descuento por nómina')
+        ->assertDontSee('Resolver vencido')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect($advance->refresh()->overdue_resolution?->value)->toBe('payroll');
+})->with($looks);

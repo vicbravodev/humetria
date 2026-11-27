@@ -186,6 +186,8 @@ export type ExpenseRequestDetail = {
     shortfall: { id: string; amount: string } | null;
     /** The advance whose shortfall this reimbursement asks for. */
     parentId: string | null;
+    /** How an advance not proven by its day was resolved, as the panel says it; null for the rest. */
+    overdueResolution: string | null;
 };
 
 /** A step a request went through: a level of its managers, or accounting. */

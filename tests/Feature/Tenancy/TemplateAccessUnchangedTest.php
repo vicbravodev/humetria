@@ -145,10 +145,11 @@ it('lets the owner open every company route and hr all but the owner\'s', functi
     ];
 
     // Deciding a request is accounting's (approve-expenses-accounting): releasing or rejecting an advance, reviewing its
-    // receipts, confirming a return and marking a reimbursement paid. The owner holds it, hr does not.
+    // receipts, confirming a return, marking a reimbursement paid and resolving an overdue advance. The owner holds it, hr
+    // does not.
     $accountingOnly = [
         'tenant.expenses.requests.release', 'tenant.expenses.requests.reject', 'tenant.expenses.lines.accept', 'tenant.expenses.lines.reject',
-        'tenant.expenses.requests.returned', 'tenant.expenses.requests.paid',
+        'tenant.expenses.requests.returned', 'tenant.expenses.requests.paid', 'tenant.expenses.requests.overdue',
     ];
 
     expect(routesOpenedBy('owner'))->toEqualCanonicalizing($all)

@@ -317,6 +317,7 @@ final class AuditPages
         'paid' => 'Pagado',
         'returned' => 'Devuelto',
         'returned_cents' => 'Monto devuelto',
+        'released_cents' => 'Monto entregado',
         'working_days' => 'Días hábiles',
         'authorized_by_employee_id' => 'Autorizó (persona)',
         'authorized_by_user_id' => 'Autorizó (usuario)',

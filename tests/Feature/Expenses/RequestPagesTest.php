@@ -134,7 +134,7 @@ it('opens a request with who had it, what each one decided, its lines and what t
                 'id' => $request->id, 'name' => 'Ana Solís', 'kind' => 'advance', 'kindLabel' => 'Anticipo', 'status' => 'awaiting_accounting', 'statusLabel' => 'Con contabilidad',
                 'reason' => 'Visita a la planta de Monterrey', 'project' => 'Cliente Norte', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'askedOn' => '2026-11-02',
                 'amount' => '4200.00', 'released' => null, 'proofDueOn' => null, 'approver' => null, 'level' => 1, 'levels' => 1,
-                'proven' => null, 'owed' => null, 'returned' => null, 'shortfall' => null, 'parentId' => null,
+                'proven' => null, 'owed' => null, 'returned' => null, 'shortfall' => null, 'parentId' => null, 'overdueResolution' => null,
             ])
             ->where('approvals', [['id' => $approval->id, 'step' => 'Nivel 1', 'who' => 'Beto Ruiz', 'decision' => 'approved', 'decisionLabel' => 'Aprobó', 'decidedOn' => '2026-11-03', 'reason' => null]])
             ->where('lines.0.id', $line->id)

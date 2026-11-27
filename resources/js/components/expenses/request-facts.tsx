@@ -5,7 +5,8 @@ import type { ExpenseRequestDetail } from '@/types';
 
 /**
  * What a request says: who and why, for which days and project, how much, and where it stands (who has it, what was
- * released and until when it is to be proven, what accounting accepted of it and what is to be returned).
+ * released and until when it is to be proven, what accounting accepted of it, what is to be returned, and how it was
+ * resolved once overdue).
  */
 export default function RequestFacts({
     request,
@@ -42,6 +43,7 @@ export default function RequestFacts({
             'Devuelto',
             request.returned === null ? null : pesosText(request.returned),
         ],
+        ['Vencido, se resolvió con', request.overdueResolution],
     ];
 
     return (
