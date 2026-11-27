@@ -79,5 +79,7 @@ ingreso de la persona). Correr dos veces no cambia nada ni manda dos correos.
 ## Privacidad y registro
 
 Logs `expenses.<acción>` con ids y conteos, nunca el motivo, la descripción ni el motivo de rechazo. Van a la bitácora las
-decisiones de contabilidad y del dueño, marcar pagado, resolver un vencido y exportar el CSV. Las pantallas de Gastos no
+decisiones de contabilidad y del dueño, marcar pagado, resolver un vencido, exportar el CSV y cada comprobante que se
+descarga desde el panel (`expenses.receipt_viewed`, con la partida y su tipo); los que descargan la persona y su jefe desde
+el portal, no. Las pantallas de Gastos no
 se graban (`UNRECORDED`). Solo correo: sin avisos push ni WhatsApp en esta versión.

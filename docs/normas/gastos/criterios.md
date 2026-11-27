@@ -269,7 +269,7 @@ gente que le toca decidir. En el panel, ver gastos es de dueño, RH, consulta y 
 categorías, proyectos, centros y exportar a CSV) es de dueño y RH; aprobar como contabilidad, del dueño y de Contabilidad.
 Los registros del sistema guardan ids y
 conteos, **nunca** el motivo, la descripción ni el motivo de rechazo; las decisiones de contabilidad, del dueño en su lugar,
-marcar pagado, resolver un vencido y exportar quedan en la bitácora. **Humi** solo sabe conteos y montos totales (qué espera,
+marcar pagado, resolver un vencido, exportar y descargar un comprobante desde el panel quedan en la bitácora. **Humi** solo sabe conteos y montos totales (qué espera,
 qué está vencido, lo comprobado del mes por categoría, facturas canceladas o no encontradas), y solo se lo dice a quien
 puede ver gastos: nunca nombres, motivos, RFC ni folios.
 
