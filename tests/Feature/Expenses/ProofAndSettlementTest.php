@@ -585,3 +585,11 @@ it('never lets an accountant confirm the return of what they asked for themself'
     expect(fn () => confirmReturn($advance))->toThrow(AuthorizationException::class);
     expect($advance->refresh()->status)->toBe(RequestStatus::Approved);
 });
+
+it('marks no advance paid: one waiting for its return is confirmed, never paid', function (): void {
+    $advance = owing();
+
+    expect(fn () => markPaid($advance))->toThrow(ValidationException::class, 'Un anticipo no se paga: confirma su devolución.');
+    expect($advance->refresh()->status)->toBe(RequestStatus::Approved)
+        ->and(AuditEntry::query()->where('event', 'expenses.marked_paid')->exists())->toBeFalse();
+});

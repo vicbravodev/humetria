@@ -355,3 +355,13 @@ it('shows a settled advance with what was proven, what is returned, and the reim
     $this->get(route('tenant.expenses.requests.show', [$this->tenant, $child]))
         ->assertInertia(fn (Assert $page) => $page->where('request.parentId', $short->id)->where('request.proven', null));
 });
+
+it('offers paying only a reimbursement, and confirming the return only of an advance', function (): void {
+    $advance = panelRequest($this->ana, RequestStatus::Approved, ['released_cents' => 4_200_00, 'released_at' => now(), 'proof_due_on' => '2026-11-25']);
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertia(fn (Assert $page) => $page->where('canPay', false));
+    $this->post(route('tenant.expenses.requests.paid', [$this->tenant, $advance]))->assertSessionHasErrors('request');
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::Approved);
+});

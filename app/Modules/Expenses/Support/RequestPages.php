@@ -118,7 +118,7 @@ final readonly class RequestPages
             'lines' => PortalPages::linesOf([$request->id])[$request->id] ?? [],
             'canDecide' => $approves && $waits && ! $own,
             'canReview' => $approves && $request->status === RequestStatus::InReview && ! $own,
-            'canPay' => $approves && $request->status === RequestStatus::Approved && ! $own,
+            'canPay' => $approves && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Reimbursement && ! $own,
             'ownRequest' => $own,
         ];
     }
