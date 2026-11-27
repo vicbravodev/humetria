@@ -56,7 +56,7 @@ export default function ImportChanges({
                                 </span>
                             </summary>
                             <Table className="mt-2 text-sm [&_td]:whitespace-normal">
-                                <TableHeader className="bg-muted/60">
+                                <TableHeader className="bg-muted">
                                     <TableRow>
                                         <TableHead>Campo</TableHead>
                                         <TableHead>Antes</TableHead>

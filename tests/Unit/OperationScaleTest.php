@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * The screens of attendance, leave, organization and compensation speak the scale of the design system
+ * (docs/design-system/design-system.md, «Tipografía» and «Espacio, forma y profundidad»): captions in caption (500, 0.02em),
+ * Figtree up to 600, the h1 at 30/38 and −0.01em, radii of 8, 10 and 14 px, cards in p-6 on the 4 px scale and without
+ * shadow or stripe, a chosen option in 500, tokens without opacity, Lucide at its stroke and nothing that moves on its own.
+ * Each case names the file and what it wrote by hand.
+ */
+
+function operationSource(string $path): string
+{
+    return (string) file_get_contents(__DIR__.'/../../resources/js/components/'.$path);
+}
+
+it('writes the operation screens with the scale of the design system', function (string $path, string $byHand): void {
+    expect(operationSource($path))->not->toContain($byHand);
+})->with([
+    'report summary caption tracked 0.06em' => ['compensation/report-verdict.tsx', 'tracking-[0.06em]'],
+    'report figure caption tracked 0.06em' => ['compensation/report-figure.tsx', 'tracking-[0.06em]'],
+    'report years caption tracked 0.06em' => ['compensation/report-years.tsx', 'tracking-[0.06em]'],
+    'report fixed tip caption tracked 0.06em' => ['compensation/report-fixed-tip.tsx', 'tracking-[0.06em]'],
+    'compare distance caption tracked 0.06em' => ['compensation/compare-distance.tsx', 'tracking-[0.06em]'],
+    'scenario name caption tracked 0.06em' => ['compensation/scenario-name-field.tsx', 'tracking-[0.06em]'],
+    'scenario table proposal in 700' => ['compensation/report-scenario-table.tsx', 'font-bold'],
+    'scenario table proposal on the accent at 40 %' => ['compensation/report-scenario-table.tsx', 'bg-accent/40'],
+    // On screen the accent marks the proposal; on paper, without color, a bar at its side does (CompensationTest).
+    'scenario table proposal with a stripe on screen' => ['compensation/report-scenario-table.tsx', "'border-l-4"],
+    'scenario cost card with a shadow' => ['compensation/scenario-cost-aside.tsx', 'shadow-raised'],
+    'compare distance card with a shadow' => ['compensation/compare-distance.tsx', 'shadow-raised'],
+    'compare distance card with a stripe' => ['compensation/compare-distance.tsx', 'border-l-4'],
+    'org chart person with a shadow' => ['organization/org-mobile-person.tsx', 'shadow-raised'],
+    'org chart person with a border of 2' => ['organization/org-mobile-person.tsx', 'border-2'],
+    'import changes header on muted at 60 %' => ['organization/import-changes.tsx', 'bg-muted/60'],
+    'leave statement h1 at 30/40' => ['leave/statement-sheet.tsx', 'leading-10'],
+    'leave statement h1 tracked −0.015em' => ['leave/statement-sheet.tsx', 'tracking-[-0.015em]'],
+    'leave import plan padding of 18' => ['leave/import-plan.tsx', 'py-[18px]'],
+    'leave assignments padding of 22' => ['leave/assignment-table.tsx', 'p-[22px]'],
+    'QR viewfinder radius of 24' => ['attendance/qr-viewfinder.tsx', 'rounded-3xl'],
+    'QR check with a large shadow' => ['attendance/qr-viewfinder.tsx', 'shadow-lg'],
+    'QR check with a stroke of 3' => ['attendance/qr-viewfinder.tsx', 'strokeWidth'],
+    'QR status radius of 16' => ['attendance/qr-status-line.tsx', 'rounded-2xl'],
+    'QR status with a large shadow' => ['attendance/qr-status-line.tsx', 'shadow-lg'],
+    'QR denied on muted at 50 %' => ['attendance/qr-denied.tsx', 'bg-muted/50'],
+    'kiosk code radius of 24' => ['attendance/kiosk-code-panel.tsx', 'rounded-3xl'],
+    'kiosk code card with a shadow' => ['attendance/kiosk-code-panel.tsx', 'shadow-raised'],
+    'kiosk status pulsing on its own' => ['attendance/kiosk-status.tsx', 'animate-pulse'],
+    'week gate radius of 16' => ['attendance/week-gate.tsx', 'rounded-2xl'],
+    'week panel padding of 22' => ['attendance/week-panel.tsx', 'p-[22px]'],
+    'week heading note on muted at 50 %' => ['attendance/week-heading.tsx', 'bg-muted/50'],
+    'punch done radius of 14 by hand' => ['attendance/punch-done.tsx', 'rounded-[14px]'],
+    'punch offline radius of 14 by hand' => ['attendance/punch-offline-saved.tsx', 'rounded-[14px]'],
+    'report confirmed padding of 18' => ['attendance/report-confirmed.tsx', 'py-[18px]'],
+    'correction resolved padding of 18' => ['attendance/correction-resolved.tsx', 'py-[18px]'],
+    'correction list item padding of 18' => ['attendance/correction-list-item.tsx', 'px-[18px]'],
+    'correction type chosen in 600' => ['attendance/correction-type-field.tsx', 'peer-checked:font-semibold'],
+    'report mark chosen in 600' => ['attendance/report-mark-field.tsx', 'peer-checked:font-semibold'],
+]);

@@ -20,7 +20,7 @@ export default function StatementSheet({
                 <p className="text-sm font-semibold text-primary">
                     {sheet.company}
                 </p>
-                <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em]">
+                <h1 className="text-3xl leading-[38px] font-semibold tracking-[-0.01em]">
                     Constancia de vacaciones
                 </h1>
             </header>

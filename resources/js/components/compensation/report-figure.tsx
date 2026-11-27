@@ -22,7 +22,7 @@ export default function ReportFigure({
                 growDelay(index),
             )}
         >
-            <dt className="text-caption font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+            <dt className="text-caption font-medium tracking-[0.02em] text-muted-foreground uppercase">
                 {figure.caption}
             </dt>
             <dd className={cn('text-kpi tabular-nums', lead && 'text-primary')}>

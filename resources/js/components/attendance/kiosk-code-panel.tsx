@@ -49,7 +49,7 @@ export default function KioskCodePanel({
             </div>
             <div
                 data-kiosk-qr
-                className="mx-auto aspect-square w-[min(100%,40rem,calc(100dvh-15rem))] overflow-hidden rounded-3xl shadow-raised"
+                className="mx-auto aspect-square w-[min(100%,40rem,calc(100dvh-15rem))] overflow-hidden rounded-xl"
             >
                 {code === null ? (
                     <p className="flex size-full items-center justify-center card text-lg text-muted-foreground">

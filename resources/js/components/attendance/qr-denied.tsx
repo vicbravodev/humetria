@@ -27,7 +27,7 @@ export default function QrDenied({
                     los ajustes de su teléfono, para Humetría o para su
                     navegador. Después regrese y toque «Intentar de nuevo».
                 </p>
-                <p className="rounded-xl bg-muted/50 p-3 text-base text-pretty">
+                <p className="rounded-xl bg-muted p-3 text-base text-pretty">
                     <span className="font-medium">
                         Sin cámara también puede marcar
                     </span>{' '}

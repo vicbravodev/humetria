@@ -13,7 +13,7 @@ export default function WeekPanel({
     return (
         <aside
             aria-labelledby="semanas"
-            className="flex min-w-0 flex-col gap-5 card p-[22px]"
+            className="flex min-w-0 flex-col gap-5 card p-6"
         >
             <h2 id="semanas" className="text-lg leading-[26px] font-semibold">
                 {all === 1

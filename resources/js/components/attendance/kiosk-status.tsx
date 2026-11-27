@@ -16,7 +16,7 @@ export default function KioskStatus({ online }: { online: boolean }) {
                 aria-hidden
                 className={cn(
                     'size-2.5 rounded-full',
-                    online ? 'bg-primary' : 'animate-pulse bg-current',
+                    online ? 'bg-primary' : 'bg-current',
                 )}
             />
             {online ? 'Conectada' : 'Sin conexión'}

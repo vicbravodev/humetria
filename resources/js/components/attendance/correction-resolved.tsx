@@ -25,7 +25,7 @@ export default function CorrectionResolved({
     return (
         <div
             role="status"
-            className="flex flex-wrap items-center gap-4 rounded-xl bg-accent px-5 py-[18px]"
+            className="flex flex-wrap items-center gap-4 rounded-xl bg-accent px-5 py-5"
         >
             <ShieldCheck aria-hidden className="size-6 shrink-0 text-primary" />
             <p className="min-w-56 flex-1 text-pretty">

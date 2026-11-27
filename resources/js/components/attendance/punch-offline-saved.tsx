@@ -47,7 +47,7 @@ export default function PunchOfflineSaved({
                 <div className="flex animate-in flex-col items-center gap-1.5 duration-200 ease-out fade-in slide-in-from-bottom-1">
                     <span
                         aria-hidden
-                        className="flex size-14 items-center justify-center rounded-[14px] bg-accent text-primary"
+                        className="flex size-14 items-center justify-center rounded-xl bg-accent text-primary"
                     >
                         <CloudOff className="size-7" />
                     </span>

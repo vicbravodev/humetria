@@ -39,10 +39,10 @@ export default function CompareDistance({
     return (
         <section
             aria-labelledby="compare-distance"
-            className="grid gap-6 card border-l-4 border-l-primary p-6 shadow-raised lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center"
+            className="grid gap-6 card p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center"
         >
             <div className="grid gap-2">
-                <p className="text-caption font-semibold tracking-[0.06em] text-primary uppercase">
+                <p className="text-caption font-medium tracking-[0.02em] text-primary uppercase">
                     La distancia a negociar
                 </p>
                 <h2

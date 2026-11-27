@@ -48,7 +48,7 @@ export default function WeekHeading({ week }: { week: WeekView }) {
                 </blockquote>
             )}
             {week.resolution !== null && (
-                <p className="mt-1 rounded-lg bg-muted/50 p-3 text-base text-pretty">
+                <p className="mt-1 rounded-lg bg-muted p-3 text-base text-pretty">
                     <span className="font-medium">Respuesta de RH: </span>
                     {week.resolution}
                 </p>

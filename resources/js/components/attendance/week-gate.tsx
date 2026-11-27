@@ -9,7 +9,7 @@ export default function WeekGate() {
         <section className="flex max-w-xs flex-col items-center gap-4 text-center">
             <span
                 aria-hidden
-                className="flex size-20 shrink-0 animate-in items-center justify-center rounded-2xl bg-accent text-primary duration-200 ease-out fade-in zoom-in-96"
+                className="flex size-20 shrink-0 animate-in items-center justify-center rounded-xl bg-accent text-primary duration-200 ease-out fade-in zoom-in-96"
             >
                 <CalendarDays className="size-10" />
             </span>
