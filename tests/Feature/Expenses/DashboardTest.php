@@ -311,3 +311,12 @@ it('shows the five largest of each group and fifteen lines a page', function ():
             ->where('lines.per_page', 15)
             ->has('lines.data', 15));
 });
+
+it('finds for the filter by person only who asked for expenses, deactivated ones included', function (): void {
+    spendRequest($this->ana, RequestStatus::Settled, '2026-11-03 18:00:00', reimbursement: true);
+    $this->ana->forceFill(['deactivated_at' => now()])->save();
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Viewer))->get(route('tenant.expenses.people.search', [$this->tenant, 'q' => '']))
+        ->assertOk()
+        ->assertExactJson([['value' => $this->ana->id, 'label' => 'Ana Solís']]);
+});

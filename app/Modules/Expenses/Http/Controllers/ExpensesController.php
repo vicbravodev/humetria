@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Http\Controllers;
 
 use App\Actions\RecordAudit;
 use App\Http\Controllers\Controller;
+use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\DashboardCsv;
 use App\Modules\Expenses\Support\DashboardFilters;
 use App\Modules\Expenses\Support\DashboardPages;
@@ -63,15 +64,16 @@ final class ExpensesController extends Controller
     }
 
     /**
-     * The people of the company whose name or number has what was typed, deactivated ones included (their expenses stay):
-     * for the filter by person of whoever views expenses.
+     * The people who asked for expenses whose name or number has what was typed, deactivated ones included (their expenses
+     * stay): for the filter by person of whoever views expenses, who never lists the rest of the roster.
      *
      * @return list<array{value: string, label: string}>
      */
     public function people(Request $request, Roster $roster): array
     {
         $search = $request->string('q')->trim()->limit(100, '')->toString();
+        $askers = array_values(array_filter(ExpenseRequest::query()->distinct()->pluck('employee_id')->all(), is_string(...)));
 
-        return array_values(array_map(fn (RosterEntry $person): array => ['value' => $person->id, 'label' => $person->name], $roster->page(new RosterQuery(search: $search), self::PEOPLE_LIMIT)->items()));
+        return array_values(array_map(fn (RosterEntry $person): array => ['value' => $person->id, 'label' => $person->name], $roster->page(new RosterQuery(employeeIds: $askers, search: $search), self::PEOPLE_LIMIT)->items()));
     }
 }
