@@ -15,6 +15,7 @@ dataset('short forms', [
     'campaigns/replacements-dialog.tsx',
     'telework/review-ask-dialog.tsx',
     'telework/notice-review-dialog.tsx',
+    'tenancy/humi-settings-dialog.tsx',
 ]);
 
 it('keeps a short form in FormDialog', function (string $file): void {
