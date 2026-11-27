@@ -30,6 +30,10 @@ it('draws an icon in its tile with IconTile', function (): void {
     expect(filesCopying('/size-10 (?:shrink-0 )?items-center justify-center rounded-lg bg-accent text-primary/'))->toBe([]);
 });
 
+it('draws the icon before the title of a card with IconTile, not a smaller tile of its own', function (): void {
+    expect(filesCopying('/size-9 (?:shrink-0 )?items-center justify-center rounded-\[10px\]/'))->toBe([]);
+});
+
 it('draws a card with the card utility of app.css, as pantallas does with .card', function (): void {
     expect(filesCopying('/rounded-xl border bg-card/'))->toBe([]);
 });

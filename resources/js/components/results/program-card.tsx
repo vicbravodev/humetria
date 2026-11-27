@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { ClipboardList } from 'lucide-react';
+import IconTile from '@/components/humetria/icon-tile';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { programCardText } from '@/lib/interventions';
@@ -36,9 +37,7 @@ export default function ProgramCard({
                     wide && 'lg:shrink-0',
                 )}
             >
-                <span className="inline-flex size-9 items-center justify-center rounded-[10px] bg-accent text-primary">
-                    <ClipboardList aria-hidden="true" className="size-[18px]" />
-                </span>
+                <IconTile icon={ClipboardList} />
                 <h2
                     id="program-title"
                     className="text-lg leading-7 font-semibold"

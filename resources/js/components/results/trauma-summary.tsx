@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { HandHeart, Lock } from 'lucide-react';
+import IconTile from '@/components/humetria/icon-tile';
 import { Button } from '@/components/ui/button';
 import { screenings } from '@/routes/tenant/campaigns';
 import { cn } from '@/lib/utils';
@@ -30,9 +31,7 @@ export default function TraumaSummary({
             <div
                 className={cn('flex items-center gap-3', wide && 'lg:shrink-0')}
             >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-risk-alto-bg text-risk-alto-fg">
-                    <HandHeart aria-hidden className="size-5" />
-                </span>
+                <IconTile icon={HandHeart} urgent />
                 <h2 id="trauma-heading" className="text-lg font-semibold">
                     Guía I · acontecimientos traumáticos
                 </h2>
