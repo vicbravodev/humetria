@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\Log;
  */
 final readonly class CancelRequest
 {
+    public function __construct(private ProofClosing $closing) {}
+
     /**
      * @throws ModelNotFoundException<ExpenseRequest> when it is not a request of whoever cancels
      * @throws RequestRefused not_cancellable
@@ -44,12 +46,19 @@ final readonly class CancelRequest
             }
 
             if ($request->released_cents !== null) {
-                // Money was given: what was accepted still proves it, what the person gave up on frees its invoice. Still
-                // owing, it waits for its return as any advance with something left over (final ruling #8); proven to the
-                // cent, it is settled as accounting would close it, with nothing returned.
-                $owed = ProofClosing::owed($request);
-                $request->update($owed > 0 ? ['status' => RequestStatus::Approved] : ['status' => RequestStatus::Settled, 'settled_at' => now(), 'returned_cents' => 0]);
+                // Money was given: what the person gave up on frees its invoice, what was accepted still proves it. Still
+                // owing, it waits for its return as any advance with something left over (final ruling #8); otherwise it
+                // closes as accounting would (ProofClosing): settled, with the reimbursement of what was proven beyond it.
                 ExpenseLine::query()->where('request_id', $requestId)->where('status', '<>', LineStatus::Accepted)->whereNull('voided_at')->update(['voided_at' => now()]);
+
+                if (ProofClosing::owed($request) > 0) {
+                    $request->update(['status' => RequestStatus::Approved]);
+
+                    return $request;
+                }
+
+                $this->closing->settle($request);
+                $request->update(['returned_cents' => 0]);
 
                 return $request;
             }

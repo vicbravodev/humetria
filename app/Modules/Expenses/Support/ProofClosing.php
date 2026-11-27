@@ -51,7 +51,11 @@ final readonly class ProofClosing
             ->map(fn (ExpenseLine $line): int => $line->amount_cents)->all());
     }
 
-    private function settle(ExpenseRequest $advance): void
+    /**
+     * Sets what was accepted against what was given: settled, with the reimbursement of what is missing, or approved to wait
+     * for the return of what was left over. Also how a given advance closes when the person cancels it (CancelRequest).
+     */
+    public function settle(ExpenseRequest $advance): void
     {
         $proven = self::proven($advance->id);
         $given = $advance->released_cents ?? 0;

@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Modules\Expenses\Actions\CancelRequest;
 use App\Modules\Expenses\Actions\ConfirmReturn;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Jobs\ExpenseDecided;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CompanyExpenseOverview;
@@ -125,6 +127,22 @@ it('settles a given advance with a rejected receipt when nothing is owed, keepin
         ->and(resolve(CompanyExpenseOverview::class)->snapshot()->monthProvenCents)->toBe(5_000_00);
 
     Log::shouldHaveReceived('info')->with('expenses.request_cancelled', ['request_id' => $advance->id, 'employee_id' => $this->ana->id, 'status' => 'settled', 'returned_cents' => 0])->once();
+});
+
+// Cancelling never loses what the person proved: proven beyond what was given, it closes as accounting would, settled with
+// the reimbursement of the difference, and the person is told as with any settled advance.
+it('settles a given advance proven beyond what was given and opens the reimbursement of the difference', function (): void {
+    $advance = anaAsked(RequestStatus::InReview, attributes: ['amount_cents' => 5_000_00, 'released_cents' => 5_000_00]);
+    spentOn($advance, 6_000_00, LineStatus::Accepted);
+    $rejected = spentOn($advance, 800_00, LineStatus::Rejected);
+
+    $advance = cancel($advance)->refresh();
+    $shortfall = ExpenseRequest::query()->where('parent_request_id', $advance->id)->sole();
+
+    expect($advance->only(['status', 'cancelled_at']))->toBe(['status' => RequestStatus::Settled, 'cancelled_at' => null])
+        ->and($rejected->fresh()?->voided_at)->not->toBeNull()
+        ->and($shortfall->only(['kind', 'amount_cents', 'employee_id']))->toBe(['kind' => RequestKind::Reimbursement, 'amount_cents' => 1_000_00, 'employee_id' => $this->ana->id]);
+    Queue::assertPushed(ExpenseDecided::class, fn (ExpenseDecided $job): bool => $job->requestId === $advance->id && $job->status === RequestStatus::Settled);
 });
 
 it('cancels nothing without a rejected receipt once it left the managers and accounting', function (RequestStatus $status, bool $reimbursement): void {
