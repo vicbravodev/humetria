@@ -50,7 +50,7 @@ function pageTitlesOfTheirOwn(string $module): array
 
         foreach (frontendSourceFiles($directory) as $file) {
             // Not a panel page, so not PageHeader: the setup flow (SetupFrame) and its verdicts, the dossier that is
-            // printed for an inspection with its several lines of data, and «Todo al día», a state with its own seal.
+            // printed for an inspection with its several lines of data, the statement of a person's leave printed whole, and «Todo al día», a state with its own seal.
             $notAPanelPage = [
                 'components/telework/applies-intro.tsx',
                 'components/telework/applies-no.tsx',
@@ -60,6 +60,7 @@ function pageTitlesOfTheirOwn(string $module): array
                 'components/tenancy/route-done.tsx',
                 'pages/tenancy/applies.tsx',
                 'pages/tenancy/nom035-dossier.tsx',
+                'components/leave/statement-sheet.tsx',
                 'pages/tenancy/onboarding.tsx',
             ];
 
@@ -77,4 +78,7 @@ function pageTitlesOfTheirOwn(string $module): array
 
 it('titles every panel page of a module with PageHeader, not a header of its own', function (string $module): void {
     expect(pageTitlesOfTheirOwn($module))->toBe([]);
-})->with(['disclosure', 'complaints', 'compensation', 'telework', 'seating', 'tenancy', 'results']);
+})->with(fn (): array => array_map(
+    basename(...),
+    glob(dirname(__DIR__, 2).'/resources/js/pages/*', GLOB_ONLYDIR) ?: [],
+));
