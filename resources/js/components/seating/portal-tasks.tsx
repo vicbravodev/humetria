@@ -33,7 +33,7 @@ export default function PortalTasks({
 }) {
     return (
         <PersonFrame company={page.company} area={AREA} back={page.homeUrl}>
-            <div className="flex w-full max-w-2xl flex-col gap-6">
+            <div className="flex w-full max-w-md flex-col gap-6">
                 <PortalHeading eyebrow="Ley Silla" title="Su trabajo de pie">
                     Nos ayuda a decidir qué asiento y qué descansos le
                     corresponden.

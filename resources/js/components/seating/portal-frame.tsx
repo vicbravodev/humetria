@@ -33,7 +33,7 @@ export default function PortalFrame({
             centered={centered}
             actions={actions}
         >
-            <div className="flex w-full max-w-2xl flex-col gap-5">
+            <div className="flex w-full max-w-md flex-col gap-5">
                 {back !== undefined && (
                     <p
                         data-test="portal-privacy"

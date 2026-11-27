@@ -48,6 +48,9 @@ it('writes the NOM-037 and Ley Silla screens with the scale of the design system
     'review answer number in mono' => ['telework/review-answer.tsx', 'font-mono'],
     'written sheet with a radius of 8 and a floating shadow' => ['telework/written-sheet.tsx', 'shadow-float'],
     'agreements action as a link painted like a button' => ['seating/agreements-table.tsx', 'inline-flex h-10'],
+    // The portal is a one-hand column (design-system.md, «Portal de la persona»: max-w-md).
+    'seating portal column of 672 px' => ['seating/portal-frame.tsx', 'max-w-2xl'],
+    'seating portal tasks column of 672 px' => ['seating/portal-tasks.tsx', 'max-w-2xl'],
 ]);
 
 it('moves the NOM-037 rows in 100 ms ease-out', function (string $path): void {
