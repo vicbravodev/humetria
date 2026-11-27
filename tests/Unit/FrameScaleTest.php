@@ -69,3 +69,8 @@ it('speaks to the person in the panel as tú when the company is paused', functi
         ->not->toContain('Su acceso')
         ->toContain('Tu acceso se pausó.');
 });
+
+// The rows under the overview's KPIs fill a card that clips its corners, so their focus outline goes inward (2 px in ring).
+it('focuses a row of the overview inside its card', function (): void {
+    expect(frameSource('components/tenancy/overview-more.tsx'))->toContain('focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring');
+});

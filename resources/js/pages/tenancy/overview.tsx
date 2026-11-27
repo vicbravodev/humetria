@@ -36,7 +36,7 @@ export default function Overview({
                     title="Resumen"
                     description="Cómo va la plataforma hoy: empresas, ingreso, demos y quién no ha vuelto."
                 />
-                <div className="grid items-start gap-4 lg:grid-cols-3">
+                <div className="grid items-start gap-4 xl:grid-cols-3">
                     <OverviewCard
                         title="Empresas"
                         figure={String(counts.all)}

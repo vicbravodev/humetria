@@ -23,9 +23,9 @@ export default function OverviewMore({
                 <li key={row.title}>
                     <Link
                         href={row.href}
-                        className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 px-6 py-4 hover:bg-muted"
+                        className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 px-6 py-4 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                     >
-                        <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="flex min-w-0 flex-[1_1_16rem] flex-col">
                             <span className="font-medium">{row.title}</span>
                             <span className="text-sm text-muted-foreground">
                                 {row.caption}
