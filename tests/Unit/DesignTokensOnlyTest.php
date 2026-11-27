@@ -166,3 +166,14 @@ it('puts the type steps of tokens.json in app.css with their size and leading', 
         ->toContain("--text-{$step}: ".$rem((string) data_get($styles->get($step), 'fontSize')).';')
         ->toContain("--text-{$step}--line-height: ".$rem((string) data_get($styles->get($step), 'lineHeight')).';');
 })->with(['caption', 'lead', 'title-portal', 'report-title', 'kpi']);
+
+// Titles and figures take their weight and tracking from the token alone (no font-semibold next to text-title-portal), so
+// those two lines of app.css are what keeps every portal title at 600 and −0.01em.
+it('gives the title and figure steps the weight and tracking of tokens.json', function (string $step): void {
+    $tokens = json_decode((string) file_get_contents(__DIR__.'/../../docs/design-system/tokens.json'), true, flags: JSON_THROW_ON_ERROR);
+    $style = collect(data_get($tokens, 'type.groups.*.styles'))->flatten(1)->firstWhere('name', $step);
+
+    expect((string) file_get_contents(__DIR__.'/../../resources/css/app.css'))
+        ->toContain("--text-{$step}--font-weight: ".data_get($style, 'fontWeight').';')
+        ->toContain("--text-{$step}--letter-spacing: ".data_get($style, 'letterSpacing').';');
+})->with(['title-portal', 'report-title', 'kpi']);
