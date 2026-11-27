@@ -24,6 +24,9 @@ final readonly class ReceiptFiles
     /** Pixels GD may be asked to decode: a small file can unpack to gigabytes. */
     private const int MAX_PIXELS = 25_000_000;
 
+    /** The type each kept file leaves with: an XML as bytes to save, never as XML a browser would show. */
+    private const array TYPES = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'png' => 'image/png', 'xml' => 'application/octet-stream'];
+
     public function __construct(private StorageGuard $storage) {}
 
     /** @throws RequestRefused receipt_unreadable or receipt_too_large */
@@ -93,9 +96,22 @@ final readonly class ReceiptFiles
         return $this->disk()->get($path) ?? throw new RuntimeException('The file is missing.');
     }
 
-    public function stream(string $path): StreamedResponse
+    /**
+     * A receipt as a file to keep, `{name}.{extension}`: never shown in the page (a browser would render an XML), never
+     * sniffed into another type and never kept by a browser or a proxy. Its type is the one of the extension the server
+     * gave it when it kept it; a file gone from the disk is a 404.
+     */
+    public function stream(string $path, string $name): StreamedResponse
     {
-        return $this->disk()->response($path);
+        $extension = pathinfo($path, PATHINFO_EXTENSION);
+        abort_unless(isset(self::TYPES[$extension]) && $this->disk()->exists($path), 404);
+
+        return $this->disk()->response($path, null, [
+            'Content-Type' => self::TYPES[$extension],
+            'Content-Disposition' => "attachment; filename=\"{$name}.{$extension}\"",
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     /** Missing paths are fine: deleting twice, or after a rollback (which already gave the quota back), must not fail. */

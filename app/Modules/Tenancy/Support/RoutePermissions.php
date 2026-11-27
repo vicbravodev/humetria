@@ -208,6 +208,8 @@ final class RoutePermissions
         'tenant.expenses.export' => 'manage-expenses',
         'tenant.expenses.requests.index' => 'view-expenses',
         'tenant.expenses.requests.show' => 'view-expenses',
+        // Its receipts too: whoever reads a request downloads what proves it (audited).
+        'tenant.expenses.lines.file' => 'view-expenses',
         'tenant.expenses.requests.release' => 'approve-expenses-accounting',
         'tenant.expenses.requests.reject' => 'approve-expenses-accounting',
         'tenant.expenses.lines.accept' => 'approve-expenses-accounting',

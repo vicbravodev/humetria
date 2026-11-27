@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import LineReceipts from '@/components/expenses/line-receipts';
+import type { ReceiptKind } from '@/components/expenses/line-receipts';
 import LineVerdict from '@/components/expenses/line-verdict';
 import { Badge } from '@/components/ui/badge';
 import { pesosText } from '@/lib/expenses/pesos';
@@ -10,13 +11,15 @@ import type { PortalExpenseLine } from '@/types';
  * A line of a request: category and amount, marked above the cap of the person's policy; what was spent also says its
  * day, what it was and what proves it, that without an invoice it is not deductible, and what accounting said of it (why
  * it rejected it). Whoever decides also reads what the SAT said of its invoice, and its total when the line claims only
- * part of it. What can be done with it goes under it.
+ * part of it. Its receipts are files to download where `href` says. What can be done with it goes under it.
  */
 export default function PortalRequestLine({
     line,
+    href,
     children,
 }: {
     line: PortalExpenseLine;
+    href?: ((kind: ReceiptKind) => string) | undefined;
     children?: ReactNode;
 }) {
     const rejected = line.phase === 'actual' && line.status === 'rejected';
@@ -46,7 +49,7 @@ export default function PortalRequestLine({
                     De una factura por {pesosText(line.invoiceTotal)}
                 </span>
             )}
-            <LineReceipts line={line} />
+            <LineReceipts line={line} href={href} />
             {rejected && line.rejectionReason !== null && (
                 <p className="text-sm break-words">
                     <span className="font-medium">Motivo:</span>{' '}

@@ -8,6 +8,7 @@ declare(strict_types=1);
 use App\Modules\Expenses\Http\Controllers\CatalogsController;
 use App\Modules\Expenses\Http\Controllers\ExpensesController;
 use App\Modules\Expenses\Http\Controllers\PoliciesController;
+use App\Modules\Expenses\Http\Controllers\ReceiptsController;
 use App\Modules\Expenses\Http\Controllers\RequestsController;
 use App\Modules\Expenses\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,8 @@ Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/reject', [Re
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/lines/{line}/accept', [RequestsController::class, 'accept'])->where('tenant', $notReserved)->whereUuid(['expenseRequest', 'line'])->name('tenant.expenses.lines.accept');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/lines/{line}/reject', [RequestsController::class, 'rejectLine'])->where('tenant', $notReserved)->whereUuid(['expenseRequest', 'line'])->name('tenant.expenses.lines.reject');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/returned', [RequestsController::class, 'confirmReturn'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.returned');
+// A receipt of a line, downloaded by whoever views expenses (audited).
+Route::get('admin/{tenant:slug}/expenses/requests/{expenseRequest}/lines/{line}/{kind}', [ReceiptsController::class, 'panel'])->where('tenant', $notReserved)->whereUuid(['expenseRequest', 'line'])->whereIn('kind', ['xml', 'pdf', 'photo'])->name('tenant.expenses.lines.file');
 // An advance not proven by its day: how it was resolved (returned, deducted from the payroll, or income of the person).
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/overdue', [RequestsController::class, 'resolveOverdue'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.overdue');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/paid', [RequestsController::class, 'paid'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.paid');

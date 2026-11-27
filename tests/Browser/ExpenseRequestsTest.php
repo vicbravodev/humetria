@@ -24,7 +24,7 @@ $looks = [
  * The owner of Acme in the panel, on Thursday 5 November 2026, with Ana's advance approved by Beto and waiting to be released,
  * its hotel above the policy and an invoice the SAT does not know.
  *
- * @return array{url: string, request: ExpenseRequest}
+ * @return array{url: string, request: ExpenseRequest, line: ExpenseLine}
  */
 function expenseRequestsPanel(): array
 {
@@ -38,9 +38,9 @@ function expenseRequestsPanel(): array
     $hotel = ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Hospedaje']);
     $request = ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'amount_cents' => 4_200_00, 'created_at' => '2026-11-02 18:00:00']);
     ExpenseApproval::factory()->create(['tenant_id' => $tenant->id, 'request_id' => $request->id, 'approver_employee_id' => $boss->id]);
-    ExpenseLine::factory()->invoiced('6f0c6a40-1b7e-4b47-9a52-3d1e2f9a8c11')->create(['tenant_id' => $tenant->id, 'request_id' => $request->id, 'category_id' => $hotel->id, 'amount_cents' => 4_200_00, 'exceeds_policy' => true, 'sat_status' => SatStatus::NotFound]);
+    $line = ExpenseLine::factory()->invoiced('6f0c6a40-1b7e-4b47-9a52-3d1e2f9a8c11')->create(['tenant_id' => $tenant->id, 'request_id' => $request->id, 'category_id' => $hotel->id, 'amount_cents' => 4_200_00, 'exceeds_policy' => true, 'sat_status' => SatStatus::NotFound]);
 
-    return ['url' => "{$url}/expenses/requests", 'request' => $request];
+    return ['url' => "{$url}/expenses/requests", 'request' => $request, 'line' => $line];
 }
 
 it('lists what waits to be released, with how many each tab holds', function (bool $dark, bool $mobile): void {
@@ -75,6 +75,7 @@ it('opens a request with its approvals, its lines and what the SAT said', functi
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Excede la política')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'No está en el SAT')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'De una factura por $10,403.20')
+        ->assertAttribute('section[aria-labelledby="expense-lines"] a[aria-label="Descargar Factura (XML)"]', 'href', "/admin/acme/expenses/requests/{$panel['request']->id}/lines/{$panel['line']->id}/xml")
         ->assertSee('Liberar anticipo')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
@@ -114,7 +115,7 @@ it('lets the owner reject an advance with its reason', function (): void {
 /**
  * Ana's reimbursement in review in the panel: a hotel of $3,000 and a taxi of $350, each with its photo.
  *
- * @return array{url: string, request: ExpenseRequest}
+ * @return array{url: string, request: ExpenseRequest, line: ExpenseLine}
  */
 function expenseReviewPanel(): array
 {

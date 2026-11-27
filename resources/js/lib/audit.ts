@@ -236,6 +236,7 @@ const LABELS: Record<string, string> = {
     'expenses.return_confirmed': 'Devolución de anticipo confirmada',
     'expenses.overdue_resolved': 'Anticipo vencido resuelto',
     'expenses.exported': 'Gastos exportados a CSV',
+    'expenses.receipt_viewed': 'Comprobante de gasto descargado',
     'expenses.decided_by_owner':
         'Gasto resuelto por el dueño en lugar de contabilidad',
     'leave.opening_balances_imported':

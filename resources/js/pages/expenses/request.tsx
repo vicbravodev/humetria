@@ -15,6 +15,7 @@ import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { pesosText } from '@/lib/expenses/pesos';
 import { expenseStatusTone } from '@/lib/expenses/status';
 import { index as expensesIndex } from '@/routes/tenant/expenses';
+import { file } from '@/routes/tenant/expenses/lines';
 import { index } from '@/routes/tenant/expenses/requests';
 import type {
     ExpenseApprovalStep,
@@ -105,6 +106,14 @@ export default function ExpenseRequestPage({
                         request.kind === 'advance'
                             ? 'Comprobación'
                             : 'Conceptos'
+                    }
+                    receiptHref={(line, kind) =>
+                        file.url({
+                            tenant: tenantSlug,
+                            expenseRequest: request.id,
+                            line: line.id,
+                            kind,
+                        })
                     }
                     actions={(line) =>
                         canReview && line.status === 'pending' ? (

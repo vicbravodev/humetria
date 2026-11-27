@@ -269,6 +269,7 @@ return [
             'tenant.sso.show' => 'single sign-on is an Integral module: the demo has no plan, so the page is a 404',
             'tenant.telework.notices.show' => 'the demo has no notice of a teleworker',
             'tenant.expenses.requests.show' => 'the demo has Gastos on without a story of expenses yet: no request to open',
+            'tenant.expenses.lines.file' => 'the demo has Gastos on without a story of expenses yet: no receipt to open',
             // ponytail: the «Por jefe» list of such a pulse still links each manager to this 404 (Engagement, not the demo).
             'tenant.pulse.managers.show' => 'the demo\'s pulses ask nothing about the manager: no manager of theirs has results to open',
             'tenant.telework.committee.act' => $noFile,
