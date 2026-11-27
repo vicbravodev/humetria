@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SatStatus;
+use App\Modules\Expenses\Models\ExpenseApproval;
+use App\Modules\Expenses\Models\ExpenseCategory;
+use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Models\Tenant;
+use Illuminate\Support\Facades\Queue;
+
+// Light and dark, on a desktop and on a phone.
+$looks = [
+    'light' => [false, false],
+    'dark' => [true, false],
+    'light, phone' => [false, true],
+    'dark, phone' => [true, true],
+];
+
+/**
+ * The owner of Acme in the panel, on Thursday 5 November 2026, with Ana's advance approved by Beto and waiting to be released,
+ * its hotel above the policy and an invoice the SAT does not know.
+ *
+ * @return array{url: string, request: ExpenseRequest}
+ */
+function expenseRequestsPanel(): array
+{
+    test()->travelTo('2026-11-05 18:00:00');
+    Queue::fake();
+    $url = signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->sole();
+    workIn($tenant);
+    $boss = Employee::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Beto Ruiz']);
+    $ana = Employee::factory()->reportingTo($boss)->create(['name' => 'Ana Solís']);
+    $hotel = ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Hospedaje']);
+    $request = ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'amount_cents' => 4_200_00, 'created_at' => '2026-11-02 18:00:00']);
+    ExpenseApproval::factory()->create(['tenant_id' => $tenant->id, 'request_id' => $request->id, 'approver_employee_id' => $boss->id]);
+    ExpenseLine::factory()->invoiced('6f0c6a40-1b7e-4b47-9a52-3d1e2f9a8c11')->create(['tenant_id' => $tenant->id, 'request_id' => $request->id, 'category_id' => $hotel->id, 'amount_cents' => 4_200_00, 'exceeds_policy' => true, 'sat_status' => SatStatus::NotFound]);
+
+    return ['url' => "{$url}/expenses/requests", 'request' => $request];
+}
+
+it('lists what waits to be released, with how many each tab holds', function (bool $dark, bool $mobile): void {
+    $panel = expenseRequestsPanel();
+
+    visitPage('expenses/requests', $panel['url'], $dark, $mobile)
+        ->assertSee('Solicitudes')
+        ->assertSee('1 por liberar')
+        ->assertSeeIn('nav[aria-label="Estado de las solicitudes"]', 'Por liberar')
+        ->assertSeeIn('nav[aria-label="Estado de las solicitudes"]', 'Vencidos')
+        ->assertSee('Ana Solís')
+        ->assertSee('Anticipo de $4,200.00')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('tells an empty tab that nothing waits', function (): void {
+    $panel = expenseRequestsPanel();
+
+    visitPage('expenses/requests', "{$panel['url']}?tab=overdue")
+        ->assertSee('No hay anticipos vencidos.')
+        ->assertNoJavaScriptErrors();
+});
+
+it('opens a request with its approvals, its lines and what the SAT said', function (bool $dark, bool $mobile): void {
+    $panel = expenseRequestsPanel();
+
+    visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}", $dark, $mobile)
+        ->assertSee('Anticipo de $4,200.00')
+        ->assertSee('Con contabilidad')
+        ->assertSeeIn('section[aria-labelledby="expense-approvals"]', 'Nivel 1 · Beto Ruiz')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Excede la política')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'No está en el SAT')
+        ->assertSee('Liberar anticipo')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('lets the owner release an advance in place of accounting', function (): void {
+    $panel = expenseRequestsPanel();
+
+    visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}")
+        ->click('Liberar anticipo')
+        ->assertSee('¿Liberar $4,200.00 a Ana Solís?')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Anticipo liberado.')
+        ->assertSee('Entregado')
+        ->assertSee('Comprobar a más tardar')
+        ->assertDontSee('Liberar anticipo')
+        ->assertNoJavaScriptErrors();
+
+    expect($panel['request']->refresh()->status)->toBe(RequestStatus::Released);
+});
+
+it('lets the owner reject an advance with its reason', function (): void {
+    $panel = expenseRequestsPanel();
+
+    visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}")
+        ->click('main button:has-text("Rechazar")')
+        ->assertSee('Ana Solís leerá el motivo que escribas.')
+        ->type('[role=dialog] textarea', 'Sin presupuesto este mes.')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Solicitud rechazada.')
+        ->assertSee('Motivo: Sin presupuesto este mes.')
+        ->assertNoJavaScriptErrors();
+
+    expect($panel['request']->refresh()->status)->toBe(RequestStatus::Rejected);
+});

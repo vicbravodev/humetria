@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import {
+    EXPENSE_QUEUE_TABS,
+    emptyQueueText,
+    expenseQueueQuery,
+} from '@/lib/expenses/queue';
+
+describe("the panel's requests of Gastos", () => {
+    it('lists its tabs in order', () => {
+        expect(EXPENSE_QUEUE_TABS.map(({ label }) => label)).toEqual([
+            'Por liberar',
+            'Por revisar',
+            'Por pagar',
+            'Vencidos',
+            'Todas',
+        ]);
+    });
+
+    it('keeps in the address only what differs from the first tab without a search', () => {
+        expect(expenseQueueQuery({ tab: 'release', q: '' })).toEqual({});
+        expect(expenseQueueQuery({ tab: 'overdue', q: 'ana' })).toEqual({
+            tab: 'overdue',
+            q: 'ana',
+        });
+    });
+
+    it('says why a tab is empty', () => {
+        expect(emptyQueueText('release', '')).toBe(
+            'No hay anticipos por liberar.',
+        );
+        expect(emptyQueueText('all', '')).toBe('Aún no hay solicitudes.');
+        expect(emptyQueueText('review', 'ana')).toBe(
+            'No hay solicitudes de «ana» aquí.',
+        );
+    });
+});

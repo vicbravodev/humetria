@@ -120,13 +120,13 @@ it('tells someone of accounting, tuteando, that an advance is theirs to release,
 
     ExpenseToAccounting::dispatchSync($this->tenant->id, $request->id, RequestStatus::AwaitingAccounting, $carla->id);
 
-    Notification::assertSentOnDemand(ExpenseToRelease::class, function (ExpenseToRelease $mail, array $channels, AnonymousNotifiable $notifiable): bool {
+    Notification::assertSentOnDemand(ExpenseToRelease::class, function (ExpenseToRelease $mail, array $channels, AnonymousNotifiable $notifiable) use ($request): bool {
         $message = $mail->toMail($notifiable);
         $html = (string) $message->render();
 
         expect($notifiable->routes['mail'])->toBe('carla@autopartes.test')
             ->and($message->subject)->toBe('Libera el anticipo de $4,200.50 de Ana Solís')
-            ->and($message->actionUrl)->toBe(route('tenant.expenses.index', 'autopartes'))
+            ->and($message->actionUrl)->toBe(route('tenant.expenses.requests.show', ['autopartes', $request->id]))
             ->and($html)->toContain('Hola, Carla Paz')->toContain('Te toca liberar el dinero o rechazarlo.')->not->toContain('Saltillo');
 
         return true;

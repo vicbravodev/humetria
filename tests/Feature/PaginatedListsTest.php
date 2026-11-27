@@ -256,6 +256,7 @@ it('sends each list of records as a paginator', function (string $component, Clo
     }, ['entries', 'requests']],
     'the vacations policies' => ['leave/policies', fn () => route('tenant.vacations.policies.index', listsCompany()[0]), ['policies']],
     'the vacations settings' => ['leave/settings', fn () => route('tenant.vacations.settings.show', listsCompany()[0]), ['types', 'holidays']],
+    'the expenses requests' => ['expenses/requests', fn () => route('tenant.expenses.requests.index', listsCompany()[0]), ['requests']],
     'the expenses settings' => ['expenses/settings', fn () => route('tenant.expenses.settings.show', listsCompany()[0]), ['centers', 'approvers']],
     'the expenses catalogs' => ['expenses/catalogs', fn () => route('tenant.expenses.catalogs.show', listsCompany()[0]), ['categories', 'projects']],
     'the expenses policies' => ['expenses/policies', fn () => route('tenant.expenses.policies.index', listsCompany()[0]), ['policies']],

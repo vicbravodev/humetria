@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Models;
 
 use App\Concerns\BelongsToCurrentTenant;
+use App\Concerns\MatchesManyIds;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use Carbon\CarbonImmutable;
@@ -53,7 +54,7 @@ use Illuminate\Database\Eloquent\Model;
 final class ExpenseRequest extends Model
 {
     /** @use HasFactory<ExpenseRequestFactory> */
-    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids, MatchesManyIds;
 
     /**
      * @return array<string, string>

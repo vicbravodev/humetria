@@ -1,0 +1,50 @@
+import { Head, setLayoutProps } from '@inertiajs/react';
+import RequestsTable from '@/components/expenses/requests-table';
+import RequestsToolbar from '@/components/expenses/requests-toolbar';
+import PageHeader from '@/components/humetria/page-header';
+import { Badge } from '@/components/ui/badge';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { expensesTrail } from '@/lib/expenses/trail';
+import type { ExpenseQueueRow, ExpenseQueueTab, Paginated } from '@/types';
+
+/**
+ * The requests of Gastos: what waits for accounting first (to release, to review, to pay), the advances overdue and every
+ * request, each tab with how many it holds; the server finds and pages them.
+ */
+export default function ExpenseRequests({
+    tab,
+    q,
+    counts,
+    requests,
+}: {
+    tab: ExpenseQueueTab;
+    q: string;
+    counts: Record<ExpenseQueueTab, number>;
+    requests: Paginated<ExpenseQueueRow>;
+}) {
+    const tenantSlug = useTenantSlug();
+
+    setLayoutProps({ breadcrumbs: expensesTrail(tenantSlug, 'Solicitudes') });
+
+    return (
+        <>
+            <Head title="Solicitudes de gastos" />
+            <div className="flex w-full flex-col gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+                <PageHeader
+                    caption="Gastos"
+                    title="Solicitudes"
+                    status={
+                        counts.release > 0 ? (
+                            <Badge variant="warning">
+                                {counts.release} por liberar
+                            </Badge>
+                        ) : undefined
+                    }
+                    description="Lo que tu línea de mando ya aprobó y espera a contabilidad, los anticipos vencidos y todo lo que se ha pedido."
+                />
+                <RequestsToolbar filters={{ tab, q }} counts={counts} />
+                <RequestsTable tab={tab} q={q} requests={requests} />
+            </div>
+        </>
+    );
+}

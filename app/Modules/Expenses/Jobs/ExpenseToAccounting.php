@@ -47,8 +47,7 @@ final class ExpenseToAccounting implements ShouldQueue, ShouldQueueAfterCommit
         $member = array_find($members->holding('approve-expenses-accounting'), fn (MemberSummary $member): bool => $member->userId === $this->userId);
 
         if ($member !== null && mb_strtolower($member->email) !== mb_strtolower($requester->email ?? '')) {
-            // The page of the requests comes with the panel's queue; until then the link opens Gastos.
-            Notification::route('mail', $member->email)->notify(new ExpenseToRelease(route('tenant.expenses.index', $company->slug), $company, $member->name, $requester->name, $request->kind->label(), $request->amount_cents, $this->status === RequestStatus::InReview));
+            Notification::route('mail', $member->email)->notify(new ExpenseToRelease(route('tenant.expenses.requests.show', [$company->slug, $request->id]), $company, $member->name, $requester->name, $request->kind->label(), $request->amount_cents, $this->status === RequestStatus::InReview));
         }
     }
 }

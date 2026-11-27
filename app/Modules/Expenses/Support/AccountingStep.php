@@ -38,7 +38,7 @@ final readonly class AccountingStep
     {
         $found = ExpenseRequest::query()->findOrFail($requestId, ['id', 'employee_id', 'kind']);
 
-        if ($by->userId === null || $this->asked($by->userId, $found->employee_id)) {
+        if ($by->userId === null || $this->askedBy($by->userId, $found->employee_id)) {
             throw new AuthorizationException;
         }
 
@@ -75,7 +75,7 @@ final readonly class AccountingStep
     }
 
     /** Whether the user is the person who asked: the same email, whatever its case. */
-    private function asked(int $userId, string $employeeId): bool
+    public function askedBy(int $userId, string $employeeId): bool
     {
         $email = $this->members->find($userId)->email ?? null;
 

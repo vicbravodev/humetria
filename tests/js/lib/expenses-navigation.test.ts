@@ -31,20 +31,27 @@ describe('Gastos in the sidebar', () => {
         ).toBeUndefined();
     });
 
-    it('adds Ajustes, Políticas and Catálogos only for whoever manages it', () => {
-        expect(
-            gastos(acme('owner'))?.children?.map((child) => [
+    it('offers the requests to whoever views it, and Ajustes, Políticas and Catálogos only to whoever manages it', () => {
+        const children = (role: 'owner' | 'viewer' | 'accounting') =>
+            gastos(acme(role))?.children?.map((child) => [
                 child.title,
                 toUrl(child.href),
-            ]),
-        ).toEqual([
+            ]);
+
+        expect(children('owner')).toEqual([
             ['Resumen', '/admin/acme/expenses'],
+            ['Solicitudes', '/admin/acme/expenses/requests'],
             ['Ajustes', '/admin/acme/expenses/settings'],
             ['Políticas', '/admin/acme/expenses/policies'],
             ['Catálogos', '/admin/acme/expenses/catalogs'],
         ]);
-        expect(gastos(acme('viewer'))?.children).toBeUndefined();
-        expect(gastos(acme('accounting'))?.children).toBeUndefined();
+
+        for (const role of ['viewer', 'accounting'] as const) {
+            expect(children(role)).toEqual([
+                ['Resumen', '/admin/acme/expenses'],
+                ['Solicitudes', '/admin/acme/expenses/requests'],
+            ]);
+        }
     });
 
     it('is all Contabilidad has in Ordena tu operación', () => {

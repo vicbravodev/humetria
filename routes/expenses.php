@@ -8,12 +8,19 @@ declare(strict_types=1);
 use App\Modules\Expenses\Http\Controllers\CatalogsController;
 use App\Modules\Expenses\Http\Controllers\ExpensesController;
 use App\Modules\Expenses\Http\Controllers\PoliciesController;
+use App\Modules\Expenses\Http\Controllers\RequestsController;
 use App\Modules\Expenses\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 /** @var string $notReserved */
 // RH's overview of advances and reimbursements.
 Route::get('admin/{tenant:slug}/expenses', [ExpensesController::class, 'index'])->where('tenant', $notReserved)->name('tenant.expenses.index');
+
+// The requests: whoever views expenses reads them; accounting, or the owner in its place, releases or rejects a whole advance.
+Route::get('admin/{tenant:slug}/expenses/requests', [RequestsController::class, 'index'])->where('tenant', $notReserved)->name('tenant.expenses.requests.index');
+Route::get('admin/{tenant:slug}/expenses/requests/{expenseRequest}', [RequestsController::class, 'show'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.show');
+Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/release', [RequestsController::class, 'release'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.release');
+Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/reject', [RequestsController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.reject');
 
 // What whoever manages Gastos sets: the rules, the centers where it is on and who approves for a person.
 Route::get('admin/{tenant:slug}/expenses/settings', [SettingsController::class, 'show'])->where('tenant', $notReserved)->name('tenant.expenses.settings.show');

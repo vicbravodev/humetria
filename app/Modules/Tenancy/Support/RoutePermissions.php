@@ -199,7 +199,13 @@ final class RoutePermissions
         'tenant.compensation.scenarios.report' => 'view-compensation',
         'tenant.compensation.*' => 'manage-compensation',
 
+        // Gastos: the requests are read by whoever views expenses and decided by accounting (or the owner, who holds it), who
+        // does not manage the settings; the rest is the manager's.
         'tenant.expenses.index' => 'view-expenses',
+        'tenant.expenses.requests.index' => 'view-expenses',
+        'tenant.expenses.requests.show' => 'view-expenses',
+        'tenant.expenses.requests.release' => 'approve-expenses-accounting',
+        'tenant.expenses.requests.reject' => 'approve-expenses-accounting',
         'tenant.expenses.*' => 'manage-expenses',
     ];
 

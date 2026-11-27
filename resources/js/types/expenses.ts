@@ -127,3 +127,57 @@ export type TeamExpenseRequest = {
 
 /** A category or a project in use, to pick one. */
 export type ExpenseOption = { id: string; name: string };
+
+/** The tabs of the panel's requests: to release, to review, to pay, overdue and all. */
+export type ExpenseQueueTab = 'release' | 'review' | 'pay' | 'overdue' | 'all';
+
+/** A request in the panel's list. */
+export type ExpenseQueueRow = {
+    id: string;
+    name: string;
+    kindLabel: string;
+    amount: string;
+    status: ExpenseRequestStatus;
+    statusLabel: string;
+    startsOn: string;
+    endsOn: string;
+    /** The day it was asked, Y-m-d. */
+    askedOn: string;
+    /** The last day to prove a released advance; null for the rest. */
+    proofDueOn: string | null;
+};
+
+/** One request opened in the panel. */
+export type ExpenseRequestDetail = {
+    id: string;
+    name: string;
+    kind: 'advance' | 'reimbursement';
+    kindLabel: string;
+    status: ExpenseRequestStatus;
+    statusLabel: string;
+    reason: string;
+    project: string | null;
+    startsOn: string;
+    endsOn: string;
+    askedOn: string;
+    amount: string;
+    /** What was released of an advance; null before. */
+    released: string | null;
+    proofDueOn: string | null;
+    /** The manager who has it now; null once it left the managers. */
+    approver: string | null;
+    level: number;
+    levels: number;
+};
+
+/** A step a request went through: a level of its managers, or accounting. */
+export type ExpenseApprovalStep = {
+    id: string;
+    step: string;
+    who: string;
+    decision: 'approved' | 'rejected' | 'skipped' | 'escalated';
+    decisionLabel: string;
+    /** The day it was decided in Mexico City, Y-m-d. */
+    decidedOn: string;
+    reason: string | null;
+};

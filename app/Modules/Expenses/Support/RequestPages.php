@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Expenses\Support;
+
+use App\Modules\Expenses\Enums\RequestKind;
+use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Models\ExpenseApproval;
+use App\Modules\Expenses\Models\ExpenseProject;
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Organization\Data\RosterQuery;
+use App\Modules\Tenancy\Contracts\Members;
+use App\Modules\Tenancy\Data\MemberSummary;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
+
+/**
+ * The panel's requests of Gastos: what waits for accounting first (to release, to review, to pay), the advances overdue and
+ * every request, each tab with how many it holds, found by the name of who asked; and one request opened, with what each
+ * step decided, its lines and what the SAT said of each invoice.
+ *
+ * @phpstan-type Row array{id: string, name: string, kindLabel: string, amount: string, status: string, statusLabel: string, startsOn: string, endsOn: string, askedOn: string, proofDueOn: string|null}
+ */
+final readonly class RequestPages
+{
+    public const int PER_PAGE = 15;
+
+    /** The tabs, the one accounting opens on first. */
+    public const array TABS = ['release', 'review', 'pay', 'overdue', 'all'];
+
+    public function __construct(private Roster $roster, private Members $members, private AccountingStep $step) {}
+
+    /**
+     * @return array{tab: string, q: string, counts: array{release: int, review: int, pay: int, overdue: int, all: int}, requests: LengthAwarePaginator<int, Row>}
+     */
+    public function index(string $tab, string $search): array
+    {
+        $tab = in_array($tab, self::TABS, true) ? $tab : self::TABS[0];
+        $people = $search === '' ? null : $this->roster->matchingIds(new RosterQuery(search: $search));
+        $page = self::inTab(self::among($people), $tab)->orderBy('id')->paginate(self::PER_PAGE)->withQueryString();
+        $names = $this->roster->findMany(array_values(array_unique(array_map(fn (ExpenseRequest $request): string => $request->employee_id, $page->items()))));
+
+        return [
+            'tab' => $tab,
+            'q' => $search,
+            'counts' => self::counts($people),
+            'requests' => $page->through(fn (ExpenseRequest $request): array => [
+                'id' => $request->id,
+                'name' => ($names[$request->employee_id] ?? null)->name ?? '',
+                'kindLabel' => $request->kind->label(),
+                'amount' => Pesos::fromCents($request->amount_cents),
+                'status' => $request->status->value,
+                'statusLabel' => $request->status->label(),
+                'startsOn' => $request->starts_on->toDateString(),
+                'endsOn' => $request->ends_on->toDateString(),
+                'askedOn' => $request->created_at->setTimezone(config()->string('app.display_timezone'))->toDateString(),
+                'proofDueOn' => $request->proof_due_on?->toDateString(),
+            ]),
+        ];
+    }
+
+    /**
+     * One request of the company, with each step it went through, its lines, and whether whoever looks may decide it now:
+     * someone of accounting or the owner, while it waits to be released, and never who asked for it.
+     *
+     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<array{id: string, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>, canDecide: bool, ownRequest: bool}
+     */
+    public function show(string $requestId, int $userId, bool $approves): array
+    {
+        $request = ExpenseRequest::query()->findOrFail($requestId);
+        $project = $request->project_id === null ? null : ExpenseProject::query()->whereKey($request->project_id)->value('name');
+        $approvals = ExpenseApproval::query()->where('request_id', $request->id)->orderBy('decided_at')->orderBy('id')->get();
+        $people = $this->roster->findMany(array_values(array_unique(array_filter([$request->employee_id, $request->approver_employee_id, ...$approvals->pluck('approver_employee_id')->all()], is_string(...)))));
+        $users = $approvals->whereNotNull('decided_by_user_id')->isEmpty() ? [] : array_column(array_map(fn (MemberSummary $member): array => ['id' => $member->userId, 'name' => $member->name], $this->members->all()), 'name', 'id');
+        $own = $this->step->askedBy($userId, $request->employee_id);
+        $waits = $request->status === RequestStatus::AwaitingAccounting && $request->kind === RequestKind::Advance;
+
+        return [
+            'request' => [
+                'id' => $request->id,
+                'name' => ($people[$request->employee_id] ?? null)->name ?? '',
+                'kind' => $request->kind->value,
+                'kindLabel' => $request->kind->label(),
+                'status' => $request->status->value,
+                'statusLabel' => $request->status->label(),
+                'reason' => $request->reason,
+                'project' => is_string($project) ? $project : null,
+                'startsOn' => $request->starts_on->toDateString(),
+                'endsOn' => $request->ends_on->toDateString(),
+                'askedOn' => $request->created_at->setTimezone(config()->string('app.display_timezone'))->toDateString(),
+                'amount' => Pesos::fromCents($request->amount_cents),
+                'released' => $request->released_cents === null ? null : Pesos::fromCents($request->released_cents),
+                'proofDueOn' => $request->proof_due_on?->toDateString(),
+                'approver' => $request->approver_employee_id === null ? null : ($people[$request->approver_employee_id] ?? null)?->name,
+                'level' => $request->current_level,
+                'levels' => $request->required_levels,
+            ],
+            'approvals' => array_values($approvals->map(fn (ExpenseApproval $approval): array => [
+                'id' => $approval->id,
+                'step' => $approval->level === null ? 'Contabilidad' : "Nivel {$approval->level}",
+                'who' => $approval->approver_employee_id === null ? $users[$approval->decided_by_user_id ?? 0] ?? '' : ($people[$approval->approver_employee_id] ?? null)->name ?? '',
+                'decision' => $approval->decision->value,
+                'decisionLabel' => $approval->decision->label(),
+                'decidedOn' => $approval->decided_at->setTimezone(config()->string('app.display_timezone'))->toDateString(),
+                'reason' => $approval->reason,
+            ])->all()),
+            'lines' => PortalPages::linesOf([$request->id])[$request->id] ?? [],
+            'canDecide' => $approves && $waits && ! $own,
+            'ownRequest' => $own,
+        ];
+    }
+
+    /**
+     * @param  list<string>|null  $people  null for everybody
+     * @return Builder<ExpenseRequest>
+     */
+    private static function among(?array $people): Builder
+    {
+        return ExpenseRequest::query()->when($people !== null, fn (Builder $requests) => $requests->among('employee_id', $people ?? []));
+    }
+
+    /**
+     * @param  Builder<ExpenseRequest>  $requests
+     * @return Builder<ExpenseRequest>
+     */
+    private static function inTab(Builder $requests, string $tab): Builder
+    {
+        return match ($tab) {
+            'release' => $requests->where('status', RequestStatus::AwaitingAccounting)->orderBy('created_at'),
+            'review' => $requests->where('status', RequestStatus::InReview)->orderBy('created_at'),
+            'pay' => $requests->where('status', RequestStatus::Approved)->orderBy('created_at'),
+            'overdue' => self::overdue($requests)->orderBy('proof_due_on'),
+            default => $requests->orderByDesc('created_at'),
+        };
+    }
+
+    /**
+     * An advance whose term ran out without its proof, and what was done about it not recorded yet (diseño §5.6).
+     *
+     * @param  Builder<ExpenseRequest>  $requests
+     * @return Builder<ExpenseRequest>
+     */
+    private static function overdue(Builder $requests): Builder
+    {
+        return $requests->whereNotNull('overdue_at')->whereNull('overdue_resolution');
+    }
+
+    /**
+     * @param  list<string>|null  $people
+     * @return array{release: int, review: int, pay: int, overdue: int, all: int}
+     */
+    private static function counts(?array $people): array
+    {
+        $byStatus = self::among($people)->toBase()->select('status')->selectRaw('count(*) as total')->groupBy('status')->orderBy('status')->pluck('total', 'status');
+        $of = fn (RequestStatus $status): int => is_int($total = $byStatus->get($status->value)) ? $total : 0;
+
+        return [
+            'release' => $of(RequestStatus::AwaitingAccounting),
+            'review' => $of(RequestStatus::InReview),
+            'pay' => $of(RequestStatus::Approved),
+            'overdue' => self::overdue(self::among($people))->count(),
+            'all' => array_sum(array_map(fn (mixed $total): int => is_int($total) ? $total : 0, $byStatus->all())),
+        ];
+    }
+}
