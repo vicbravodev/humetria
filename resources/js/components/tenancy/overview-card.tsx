@@ -2,8 +2,9 @@ import { Link } from '@inertiajs/react';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import type { ReactNode } from 'react';
+import KpiCard from '@/components/humetria/kpi-card';
 
-/** A figure of the overview: its title, the number, a sentence and the way into the list behind it. */
+/** A figure of the overview (design system: KpiCard): its title, the number, a sentence and the way into the list behind it. */
 export default function OverviewCard({
     title,
     figure,
@@ -20,12 +21,7 @@ export default function OverviewCard({
     children?: ReactNode;
 }) {
     return (
-        <section className="grid content-start gap-3 card p-5">
-            <h2 className="text-base font-semibold">{title}</h2>
-            <p className="text-3xl font-semibold tracking-[-0.01em] tabular-nums">
-                {figure}
-            </p>
-            <p className="text-sm text-muted-foreground">{caption}</p>
+        <KpiCard label={title} value={figure} note={caption}>
             {children}
             <Link
                 href={href}
@@ -34,6 +30,6 @@ export default function OverviewCard({
                 {action}
                 <ArrowRight aria-hidden className="size-4" />
             </Link>
-        </section>
+        </KpiCard>
     );
 }

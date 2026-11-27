@@ -107,7 +107,6 @@ const HAND_WRITTEN_SIZE_EXCEPTIONS = [
     'components/compensation/report-years.tsx' => 'A report figure, not a title: it moves to text-kpi with KpiCard.',
     'components/landing/landing-layout.ts' => 'The public site\'s hero title (44 → 56 px): the app scale has no step for it.',
     'components/telework/center-progress-card.tsx' => 'A progress figure, not a title: it moves to text-kpi with KpiCard.',
-    'components/results/report-kpi.tsx' => 'The report\'s KPI figure, not a title: it moves to text-kpi with KpiCard.',
     'components/landing/how-it-works-step.tsx' => 'The public site\'s step title (22 → 24 px, tracking −0.02em): the app scale has no step for it.',
     'components/seating/portal-question.tsx' => 'A Ley Silla question: the design system asks for `question` (20/30, 500), which is not a token yet.',
     'components/tenancy/work-center-facts.tsx' => 'A row of work center figures, not a title: it moves to text-kpi with KpiCard.',

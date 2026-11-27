@@ -1321,6 +1321,28 @@ function climateManagerSurvey(Tenant $tenant, array $groups): App\Modules\Engage
 }
 
 /**
+ * A script that answers whether every figure the selector finds is set in the design system's `kpi` step (32/40, 600,
+ * tabular figures), as `KpiCard` and `text-kpi` write it. Use it as `->assertScript(inKpiStep('main p.tabular-nums'), true)`.
+ */
+function inKpiStep(string $selector): string
+{
+    $source = json_encode($selector, JSON_THROW_ON_ERROR);
+
+    return <<<JS
+        () => {
+            const figures = [...document.querySelectorAll({$source})];
+
+            return figures.length > 0 && figures.every((figure) => {
+                const style = getComputedStyle(figure);
+
+                return style.fontSize === '32px' && style.lineHeight === '40px' && style.fontWeight === '600'
+                    && style.fontVariantNumeric.includes('tabular-nums');
+            });
+        }
+        JS;
+}
+
+/**
  * Switches the page to the print media, as the browser does for paper or a PDF, without firing `beforeprint`.
  * Pest's browser plugin has no emulateMedia, so this sends Playwright's own message to the page.
  */

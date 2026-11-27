@@ -912,6 +912,18 @@ it('prints the final figures of the report, not a frame of their count', functio
         ->assertScript("(async () => { window.dispatchEvent(new Event('beforeprint')); await new Promise((resolve) => setTimeout(resolve, 300)); return [...document.querySelectorAll('p.tabular-nums')].map((figure) => figure.innerText).join(); })()", "0\u{00a0}%,100\u{00a0}%,100\u{00a0}%");
 });
 
+it('writes the summary figures of the report in the kpi step of KpiCard, still counting up', function (): void {
+    $tenant = campaignsCompany();
+    $campaign = Campaign::factory()->closed()->create(['tenant_id' => $tenant->id, 'work_center_id' => WorkCenter::factory()->for($tenant)->create()->id]);
+    App\Modules\Responses\Models\AnonymousResponse::factory()->count(5)->create(['campaign_id' => $campaign->id, 'answers' => nom035Answers('nom035.guide-ii', 'always')]);
+
+    visit("/admin/acme/campaigns/{$campaign->id}/results")
+        ->click('Informe 7.7')
+        ->assertSee('Diagnóstico de factores de riesgo psicosocial')
+        ->assertScript(inKpiStep('p.tabular-nums'), true)
+        ->assertScript(eventually("() => [...document.querySelectorAll('p.tabular-nums')].map((figure) => figure.innerText).join() === '0\u{00a0}%,100\u{00a0}%,100\u{00a0}%'"), true);
+});
+
 // H-10: with the print media on (no `beforeprint`), the final figures are in the page from the start.
 it('has the final figures of the report in print without waiting for the count', function (): void {
     $tenant = campaignsCompany();
