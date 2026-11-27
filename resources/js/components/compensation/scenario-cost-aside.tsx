@@ -47,9 +47,7 @@ export default function ScenarioCostAside({
         >
             <div className="grid gap-1.5" aria-live="polite">
                 <p className="text-muted-foreground">Costo del primer año</p>
-                <p className="text-[40px] leading-[48px] font-semibold tracking-[-0.02em] tabular-nums">
-                    {texts.first}
-                </p>
+                <p className="text-kpi tabular-nums">{texts.first}</p>
                 {preview !== null && (
                     <p className="text-sm text-muted-foreground">
                         Incluye {preview.retroactive_text} de retroactivo · +

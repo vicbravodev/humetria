@@ -18,7 +18,7 @@ export default function CompareCard({
             </div>
             <div className="grid gap-1 border-t pt-4">
                 <p className="text-sm text-muted-foreground">Primer año</p>
-                <p className="text-3xl leading-10 font-semibold tracking-[-0.015em] tabular-nums">
+                <p className="text-kpi tabular-nums">
                     {scenario.first_year_text}
                 </p>
                 {scenario.above_lowest_text !== null && (

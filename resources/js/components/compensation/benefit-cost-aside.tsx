@@ -22,7 +22,7 @@ export default function BenefitCostAside({
         >
             <div className="grid gap-1" aria-live="polite">
                 <p className="text-muted-foreground">Hoy cuesta</p>
-                <p className="text-[40px] leading-[48px] font-semibold tracking-[-0.02em] tabular-nums">
+                <p className="text-kpi tabular-nums">
                     {preview?.yearly_text ?? '—'}
                 </p>
                 {preview !== null && (

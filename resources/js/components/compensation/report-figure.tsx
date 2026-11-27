@@ -25,12 +25,7 @@ export default function ReportFigure({
             <dt className="text-caption font-semibold tracking-[0.06em] text-muted-foreground uppercase">
                 {figure.caption}
             </dt>
-            <dd
-                className={cn(
-                    'text-[28px] leading-9 font-semibold tracking-[-0.015em] tabular-nums',
-                    lead && 'text-primary',
-                )}
-            >
+            <dd className={cn('text-kpi tabular-nums', lead && 'text-primary')}>
                 {/* On paper the final figure shows from the start: the count is for the screen only. */}
                 <span className="print:hidden">
                     {figureText(figure.unit, shown)}

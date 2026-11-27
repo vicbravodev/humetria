@@ -210,10 +210,6 @@ const KPI_BY_HAND_EXCEPTIONS = [
     'components/attendance/setup-step-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/attendance/week-panel.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/attendance/week-total.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
-    'components/compensation/benefit-cost-aside.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
-    'components/compensation/compare-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
-    'components/compensation/report-figure.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
-    'components/compensation/scenario-cost-aside.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/worker-access/home-day-card.tsx' => 'The running timer of the day on the portal\'s home: a clock, not a KPI.',
 ];
 
