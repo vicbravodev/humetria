@@ -43,7 +43,7 @@ it('tells the whole story on one prepared demo company', function (): void {
 it('keeps every file a module writes for the demo on a fake disk', function (): void {
     $disks = config()->array('billing.storage_disks');
 
-    expect($disks)->toEqualCanonicalizing(['telework_files', 'seating_files', 'intervention_files', 'disclosure_files']);
+    expect($disks)->toEqualCanonicalizing(['telework_files', 'seating_files', 'intervention_files', 'disclosure_files', 'recruitment_files']);
 
     foreach ($disks as $key) {
         expect(Storage::disk(config()->string("filesystems.{$key}"))->path(''))->toContain('framework/testing/disks');

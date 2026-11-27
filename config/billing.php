@@ -49,7 +49,7 @@ return [
     'overdue_after_days' => 15,
 
     /* Los discos privados de los módulos que guardan archivos (claves de config/filesystems.php); su ruta es {tipo}/{empresa}/…. */
-    'storage_disks' => ['telework_files', 'seating_files', 'intervention_files', 'disclosure_files'],
+    'storage_disks' => ['telework_files', 'seating_files', 'intervention_files', 'disclosure_files', 'recruitment_files'],
 
     /* Minutos que una reserva sin liquidar ni liberar se da por muerta (una respuesta de Humi dura menos de 6 minutos). */
     'reservation_ttl_minutes' => 30,

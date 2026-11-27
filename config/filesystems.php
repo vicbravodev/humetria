@@ -64,6 +64,13 @@ return [
 
     'disclosure_files' => env('DISCLOSURE_FILES_DISK', 'local'),
 
+    /*
+    | The disk of the candidates' files in Reclutamiento (CVs, attachments, signed offer letters).
+    | Private: never a public URL; files are served only through the app, after checking who may see them.
+    */
+
+    'recruitment_files' => env('RECRUITMENT_FILES_DISK', 'local'),
+
     'disks' => [
 
         'local' => [
