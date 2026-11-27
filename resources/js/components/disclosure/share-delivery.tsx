@@ -33,7 +33,7 @@ export default function ShareDelivery({
                     Cómo llega
                 </h2>
                 <ul className="overflow-hidden card">
-                    <li className="px-[18px] py-3.5">
+                    <li className="px-5 py-3.5">
                         <p className="font-medium">
                             En la página de tus personas
                         </p>
@@ -42,7 +42,7 @@ export default function ShareDelivery({
                             sin iniciar sesión.
                         </p>
                     </li>
-                    <li className="flex flex-wrap items-center justify-between gap-3 border-t px-[18px] py-3.5">
+                    <li className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3.5">
                         <span>
                             <span className="block font-medium">
                                 Versión para imprimir

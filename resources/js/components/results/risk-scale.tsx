@@ -8,7 +8,7 @@ export default function RiskScale({ levels }: { levels: RiskLevelInfo[] }) {
             {levels.map((level) => (
                 <div
                     key={level.value}
-                    className="grid break-inside-avoid gap-x-6 gap-y-2 border-b px-6 py-[18px] last:border-b-0 @lg:grid-cols-[170px_minmax(0,1fr)] @lg:items-start"
+                    className="grid break-inside-avoid gap-x-6 gap-y-2 border-b px-6 py-5 last:border-b-0 @lg:grid-cols-[170px_minmax(0,1fr)] @lg:items-start"
                 >
                     <dt>
                         <RiskLevel level={level.value} label={level.label} />

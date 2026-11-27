@@ -20,7 +20,7 @@ export default function UnionImportInstructions({
     maxRows: number;
 }) {
     return (
-        <aside className="grid gap-4 card px-5 py-[18px]">
+        <aside className="grid gap-4 card px-5 py-5">
             <h2 className="text-sm leading-5 font-semibold">Cómo llenarlo</h2>
             <ul className="-mt-2 divide-y">
                 {COLUMNS.map(({ label, column, required }) => (

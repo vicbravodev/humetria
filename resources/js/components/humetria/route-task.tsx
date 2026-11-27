@@ -22,7 +22,7 @@ export default function RouteTask({
     primary: boolean;
 }) {
     return (
-        <li className="grid grid-cols-[24px_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2.5 border-t px-[18px] py-4 first:border-t-0 @[520px]:grid-cols-[24px_minmax(0,1fr)_auto]">
+        <li className="grid grid-cols-[24px_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2.5 border-t px-5 py-4 first:border-t-0 @[520px]:grid-cols-[24px_minmax(0,1fr)_auto]">
             <span
                 aria-hidden
                 className={cn(

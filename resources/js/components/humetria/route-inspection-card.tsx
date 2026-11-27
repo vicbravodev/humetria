@@ -23,7 +23,7 @@ export default function RouteInspectionCard({
     return (
         <section
             aria-labelledby="inspection"
-            className="flex flex-col gap-3 card p-[22px]"
+            className="flex flex-col gap-3 card p-6"
         >
             <h2 id="inspection" className="text-sm font-semibold">
                 Si hoy llegara una inspección
