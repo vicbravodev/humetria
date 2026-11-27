@@ -9,12 +9,14 @@ use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\CompanyExpenseOverview;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Expenses\Support\ProofClosing;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
 mutates(CancelRequest::class);
@@ -100,12 +102,29 @@ it('leaves a given advance with a rejected receipt to be returned: what was not 
     expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 2_000_00]);
 });
 
-it('cancels a given advance with a rejected receipt when nothing is owed', function (): void {
+// A given advance proven to the cent is settled, not cancelled: what accounting accepted still proves it, keeps its invoice
+// used and counts in «Comprobado»; only what the person gave up on frees its invoice.
+it('settles a given advance with a rejected receipt when nothing is owed, keeping what was accepted', function (): void {
+    Log::spy();
     $advance = anaAsked(RequestStatus::InReview, attributes: ['amount_cents' => 5_000_00, 'released_cents' => 5_000_00]);
-    spentOn($advance, 5_000_00, LineStatus::Accepted);
-    spentOn($advance, 800_00, LineStatus::Rejected);
+    $accepted = ExpenseLine::factory()->invoiced('11111111-1111-4111-8111-111111111111')
+        ->create(['tenant_id' => $advance->tenant_id, 'request_id' => $advance->id, 'amount_cents' => 5_000_00, 'status' => LineStatus::Accepted]);
+    $rejected = ExpenseLine::factory()->invoiced('22222222-2222-4222-8222-222222222222')
+        ->create(['tenant_id' => $advance->tenant_id, 'request_id' => $advance->id, 'amount_cents' => 800_00, 'status' => LineStatus::Rejected, 'rejection_reason' => 'No es de este viaje.']);
 
-    expect(cancel($advance)->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Cancelled, 'returned_cents' => 0]);
+    $advance = cancel($advance)->refresh();
+
+    expect($advance->only(['status', 'returned_cents', 'cancelled_at']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 0, 'cancelled_at' => null])
+        ->and($advance->settled_at?->toIso8601String())->toBe(now()->toIso8601String())
+        ->and($advance->statusLabel())->toBe('Liquidada')
+        // The accepted invoice stays used, so no other request can prove with it; the rejected one is free again.
+        ->and($accepted->fresh()?->voided_at)->toBeNull()
+        ->and($rejected->fresh()?->voided_at)->not->toBeNull()
+        ->and(ExpenseLine::query()->where('cfdi_uuid', $accepted->cfdi_uuid)->whereNull('voided_at')->exists())->toBeTrue()
+        ->and(ExpenseLine::query()->where('cfdi_uuid', $rejected->cfdi_uuid)->whereNull('voided_at')->exists())->toBeFalse()
+        ->and(resolve(CompanyExpenseOverview::class)->snapshot()->monthProvenCents)->toBe(5_000_00);
+
+    Log::shouldHaveReceived('info')->with('expenses.request_cancelled', ['request_id' => $advance->id, 'employee_id' => $this->ana->id, 'status' => 'settled', 'returned_cents' => 0])->once();
 });
 
 it('cancels nothing without a rejected receipt once it left the managers and accounting', function (RequestStatus $status, bool $reimbursement): void {

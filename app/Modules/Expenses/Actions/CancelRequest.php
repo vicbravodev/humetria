@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Log;
  * The person cancels what they asked for (diseño §5.4): while it waits for a manager or for accounting, or once accounting
  * rejected one of its receipts, an advance or a reimbursement alike. An advance whose money was given and not all proven is
  * left «Por devolver» (approved) instead, for accounting to confirm the return of what it did not accept; proven to the
- * cent, it is cancelled with nothing to return.
+ * cent, it is settled with nothing to return, what was accepted still proving it.
  */
 final readonly class CancelRequest
 {
@@ -43,18 +43,18 @@ final readonly class CancelRequest
                 throw new RequestRefused('not_cancellable');
             }
 
-            $owed = $request->released_cents === null ? null : ProofClosing::owed($request);
-
-            if ($owed > 0) {
-                // Money still owed: it waits for its return as any advance with something left over (final ruling #8); what
-                // was accepted still proves it, what the person gave up on frees its invoice.
-                $request->update(['status' => RequestStatus::Approved]);
+            if ($request->released_cents !== null) {
+                // Money was given: what was accepted still proves it, what the person gave up on frees its invoice. Still
+                // owing, it waits for its return as any advance with something left over (final ruling #8); proven to the
+                // cent, it is settled as accounting would close it, with nothing returned.
+                $owed = ProofClosing::owed($request);
+                $request->update($owed > 0 ? ['status' => RequestStatus::Approved] : ['status' => RequestStatus::Settled, 'settled_at' => now(), 'returned_cents' => 0]);
                 ExpenseLine::query()->where('request_id', $requestId)->where('status', '<>', LineStatus::Accepted)->whereNull('voided_at')->update(['voided_at' => now()]);
 
                 return $request;
             }
 
-            $request->update(['status' => RequestStatus::Cancelled, 'cancelled_at' => now(), 'returned_cents' => $owed]);
+            $request->update(['status' => RequestStatus::Cancelled, 'cancelled_at' => now()]);
             ExpenseLine::voidOf($requestId);
 
             return $request;

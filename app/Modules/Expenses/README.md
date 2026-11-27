@@ -15,7 +15,8 @@ su fuente: `docs/normas/gastos/criterios.md` (entran solos al buscador de Humi).
 - Un comprobante rechazado (con motivo) regresa a la persona, que lo corrige, lo reemplaza (y contabilidad recibe el aviso
   de que vuelve a revisión) o lo quita; contabilidad nunca
   rechaza la solicitud entera en la revisión. Con uno rechazado, la persona puede cancelar; un anticipo entregado que aún
-  debe dinero no se cancela: queda «Por devolver» hasta que contabilidad confirma la devolución.
+  debe dinero no se cancela: queda «Por devolver» hasta que contabilidad confirma la devolución; comprobado al centavo, se
+  liquida sin devolución y lo aceptado sigue contando.
 
 ## Estados (`RequestStatus`)
 

@@ -165,7 +165,8 @@ entera: la solicitud sigue viva. Un comprobante rechazado regresa a la persona, 
 cuando lo reemplaza, se le avisa a contabilidad que tiene algo que revisar de nuevo. Con
 un comprobante rechazado, la solicitud se puede cancelar. Cancelar un anticipo ya entregado que no quedó comprobado completo no
 lo cancela: queda **«por devolver»** con lo que no se aceptó, hasta que contabilidad confirma la devolución (C-15), y las
-facturas que la persona dejó sin aceptar quedan libres; si quedó comprobado completo, se cancela. Lo aceptado de una
+facturas que la persona dejó sin aceptar quedan libres; si quedó comprobado completo, se **liquida** sin nada que devolver:
+lo aceptado sigue comprobándolo, con sus facturas usadas, y solo se liberan las que no se aceptaron. Lo aceptado de una
 solicitud cancelada no cuenta como comprobado en el tablero ni para Humi. Los jefes deciden sobre la solicitud completa y no vuelven a revisar la comprobación.
 
 **Por qué.** Si se pidió es porque ya se gastó o se necesita: rechazar todo por un recibo mal tomado castiga a la persona.
