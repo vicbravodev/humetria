@@ -65,7 +65,7 @@ export default function DemoRequestDetail({
                     </Button>
                 </div>
             </div>
-            <dl className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-x-6 gap-y-4 border-y py-[18px]">
+            <dl className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-x-6 gap-y-4 border-y py-5">
                 <div className="flex flex-col gap-0.5">
                     <dt className="text-caption text-muted-foreground">
                         Correo

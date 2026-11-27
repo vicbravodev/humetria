@@ -12,7 +12,7 @@ export default function EvaluationHistory({
         <section aria-labelledby="history-title" className="card p-6">
             <h2
                 id="history-title"
-                className="mb-[18px] text-lg leading-7 font-semibold"
+                className="mb-4 text-lg leading-7 font-semibold"
             >
                 Historial
             </h2>
@@ -20,7 +20,7 @@ export default function EvaluationHistory({
                 {historyItems(campaign).map((item) => (
                     <li
                         key={item.title}
-                        className="relative flex gap-3.5 pb-[18px] before:absolute before:top-5 before:-bottom-1.5 before:left-[5px] before:w-0.5 before:bg-border last:before:hidden"
+                        className="relative flex gap-3.5 pb-4 before:absolute before:top-5 before:-bottom-1.5 before:left-[5px] before:w-0.5 before:bg-border last:before:hidden"
                     >
                         <span
                             aria-hidden

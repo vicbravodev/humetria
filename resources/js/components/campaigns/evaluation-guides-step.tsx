@@ -30,7 +30,7 @@ export default function EvaluationGuidesStep({
         <Form {...store.form(tenantSlug)} noValidate>
             {({ processing, errors }) => (
                 <>
-                    <div className="flex flex-col gap-[18px] px-6 py-[22px]">
+                    <div className="flex flex-col gap-4 px-6 py-6">
                         <div className="flex items-center gap-3 rounded-lg bg-accent px-4 py-3.5">
                             <Building2
                                 aria-hidden

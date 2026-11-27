@@ -17,7 +17,7 @@ export default function GuideSizes({
 }) {
     return (
         <section aria-labelledby="guide-sizes" className="overflow-hidden card">
-            <div className="flex items-center gap-3 border-b px-5 py-[18px]">
+            <div className="flex items-center gap-3 border-b px-5 py-5">
                 <Info
                     aria-hidden
                     className="size-5 shrink-0 text-muted-foreground"
@@ -39,7 +39,7 @@ export default function GuideSizes({
                     return (
                         <div
                             key={size.key}
-                            className="flex flex-col gap-2 px-5 py-[18px]"
+                            className="flex flex-col gap-2 px-5 py-5"
                         >
                             <span className="text-sm text-muted-foreground">
                                 {size.people}
