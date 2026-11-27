@@ -44,7 +44,7 @@ export default function Dashboard(props: Props) {
                 />
                 {props.hasWorkCenters ? (
                     <div className="grid items-start gap-8 min-[1240px]:grid-cols-[minmax(0,1fr)_340px]">
-                        <div className="flex min-w-0 flex-col gap-9">
+                        <div className="flex min-w-0 flex-col gap-8">
                             <DashboardUrgencies items={props.urgencies} />
                             <DashboardRoutes
                                 centers={props.centers}

@@ -30,6 +30,7 @@ it('writes the frame with the scale of the design system', function (string $pat
     'access promise in 32 px' => ['layouts/auth/auth-promises.tsx', 'text-[32px]'],
     'access panel radius of 18' => ['layouts/auth/auth-promises.tsx', 'rounded-[18px]'],
     'access promises gap of 18' => ['layouts/auth/auth-promises.tsx', 'gap-[18px]'],
+    'panel blocks 36 px apart' => ['pages/dashboard.tsx', 'gap-9'],
 ]);
 
 it('titles an access screen in h1 with its icon in IconTile', function (): void {
