@@ -32,7 +32,7 @@ export default function PhotoPicker({
                         <button
                             type="button"
                             aria-label={`Quitar ${photo.name}`}
-                            className="flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                            className="flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                             onClick={() =>
                                 onPhotos(photos.filter((_, at) => at !== index))
                             }

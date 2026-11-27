@@ -401,6 +401,19 @@ it('sends a visitor of a checklist to enter first, naming nobody', function (boo
         ->assertDontSee('Ana Ruiz');
 })->with($looks);
 
+// The design system's 44 px rule holds in the portal: the button that takes a photo off the list is a finger's size.
+it('lets the person take a photo off the list with a button of 44 px', function (): void {
+    [$address, , $light, , $enter] = checklistAddress();
+    $page = visit($address)->on()->mobile();
+    $enter($page);
+
+    $page->click('Acepto')
+        ->click("input[name=\"answer-{$light->id}\"][value=\"no\"]")
+        ->attach("[data-testid=\"photo-{$light->id}\"]", __DIR__.'/../Fixtures/photo-with-gps.jpg')
+        ->assertSee('photo-with-gps.jpg')
+        ->assertScript('() => { const box = document.querySelector(\'[aria-label="Quitar photo-with-gps.jpg"]\').getBoundingClientRect(); return Math.round(Math.min(box.width, box.height)); }', 44);
+});
+
 it('lets the person answer on their phone with a flagged answer, pick a photo and send it once', function (): void {
     [$address, $tenant, $light, $health, $enter] = checklistAddress();
     $page = visit($address)->on()->mobile();
