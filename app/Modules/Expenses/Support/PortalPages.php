@@ -53,7 +53,7 @@ final readonly class PortalPages
      * One request of the person, with its lines and who has it; one that is not theirs does not exist. A line says what
      * proves it (a PDF, a photo), never where its files are.
      *
-     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null}, lines: list<array{id: string, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>}
+     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>}
      */
     public function request(string $employeeId, string $requestId): array
     {
@@ -79,11 +79,12 @@ final readonly class PortalPages
     }
 
     /**
-     * The lines of these requests, in two queries whatever their number, by request. A line says what proves it (a PDF, a
-     * photo), never where its files are, and, for whoever decides, what the SAT said of its invoice.
+     * The lines of these requests, in two queries whatever their number, by request: estimated or spent, what accounting
+     * said of it (and why it rejected it). A line says what proves it (a PDF, a photo), never where its files are, and, for
+     * whoever decides, what the SAT said of its invoice.
      *
      * @param  list<string>  $requestIds
-     * @return array<string, list<array{id: string, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>>
+     * @return array<string, list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>>
      */
     public static function linesOf(array $requestIds, bool $withSat = true): array
     {
@@ -94,6 +95,9 @@ final readonly class PortalPages
         foreach ($lines as $line) {
             $rows[$line->request_id][] = [
                 'id' => $line->id,
+                'phase' => $line->phase->value,
+                'status' => $line->status->value,
+                'rejectionReason' => $line->rejection_reason,
                 'category' => $categories->get($line->category_id, ''),
                 'amount' => Pesos::fromCents($line->amount_cents),
                 'exceedsPolicy' => $line->exceeds_policy,

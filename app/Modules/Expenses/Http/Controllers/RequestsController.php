@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Expenses\Actions\MarkPaid;
 use App\Modules\Expenses\Actions\RejectRequest;
 use App\Modules\Expenses\Actions\ReleaseAdvance;
+use App\Modules\Expenses\Actions\ReviewLine;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Http\Requests\AccountingDecisionRequest;
+use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Expenses\Support\RequestPages;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
@@ -21,7 +24,8 @@ use Inertia\Response;
 
 /**
  * The panel's requests of Gastos: whoever views expenses reads them; accounting, or the owner in its place, releases or
- * rejects a whole advance. A request of another company is a 404.
+ * rejects a whole advance, reviews its receipts one by one and marks a reimbursement paid. A request of another company, or
+ * a receipt of another request, is a 404.
  */
 final class RequestsController extends Controller
 {
@@ -43,6 +47,31 @@ final class RequestsController extends Controller
     public function reject(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, RejectRequest $reject, CurrentTenant $company, MemberLookup $members): RedirectResponse
     {
         return $this->answer($expenseRequest, 'Solicitud rechazada.', fn (Decider $by) => $reject->handle($expenseRequest, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
+    }
+
+    public function accept(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, string $line, ReviewLine $review, CurrentTenant $company, MemberLookup $members): RedirectResponse
+    {
+        self::lineOf($expenseRequest, $line);
+
+        return $this->answer($expenseRequest, 'Comprobante aceptado.', fn (Decider $by) => $review->handle($line, true, $by, null), $request, $tenant, $company, $members);
+    }
+
+    public function rejectLine(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, string $line, ReviewLine $review, CurrentTenant $company, MemberLookup $members): RedirectResponse
+    {
+        self::lineOf($expenseRequest, $line);
+
+        return $this->answer($expenseRequest, 'Comprobante rechazado.', fn (Decider $by) => $review->handle($line, false, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
+    }
+
+    public function paid(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, MarkPaid $pay, CurrentTenant $company, MemberLookup $members): RedirectResponse
+    {
+        return $this->answer($expenseRequest, 'Reembolso marcado como pagado.', fn (Decider $by) => $pay->handle($expenseRequest, $by), $request, $tenant, $company, $members);
+    }
+
+    /** A receipt of another request than the one of the address is a 404: whoever decides was cleared for that one only. */
+    private static function lineOf(string $requestId, string $lineId): void
+    {
+        ExpenseLine::query()->where('request_id', $requestId)->findOrFail($lineId, ['id']);
     }
 
     /**

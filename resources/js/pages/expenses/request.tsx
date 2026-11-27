@@ -1,8 +1,11 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
+import LineReview from '@/components/expenses/line-review';
 import PortalRequestLines from '@/components/expenses/portal-request-lines';
 import RequestActions from '@/components/expenses/request-actions';
 import RequestApprovals from '@/components/expenses/request-approvals';
 import RequestFacts from '@/components/expenses/request-facts';
+import RequestPay from '@/components/expenses/request-pay';
+import RequestSettlement from '@/components/expenses/request-settlement';
 import Notice from '@/components/humetria/notice';
 import PageHeader from '@/components/humetria/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -19,19 +22,24 @@ import type {
 
 /**
  * One request of Gastos in the panel: what it says, each step it went through, its lines (above the policy, what the SAT
- * said of each invoice) and, for accounting or the owner while an advance waits, releasing or rejecting it.
+ * said of each invoice) and, for accounting or the owner: releasing or rejecting an advance that waits, reviewing what was
+ * spent receipt by receipt, and marking a reimbursement paid.
  */
 export default function ExpenseRequestPage({
     request,
     approvals,
     lines,
     canDecide,
+    canReview,
+    canPay,
     ownRequest,
 }: {
     request: ExpenseRequestDetail;
     approvals: ExpenseApprovalStep[];
     lines: PortalExpenseLine[];
     canDecide: boolean;
+    canReview: boolean;
+    canPay: boolean;
     /** Whether whoever looks asked for it: they never decide it. */
     ownRequest: boolean;
 }) {
@@ -61,6 +69,7 @@ export default function ExpenseRequestPage({
                     }
                 >
                     {canDecide && <RequestActions request={request} />}
+                    {canPay && <RequestPay request={request} />}
                 </PageHeader>
                 {ownRequest && (
                     <Notice>
@@ -68,9 +77,27 @@ export default function ExpenseRequestPage({
                         contabilidad o el dueño de la empresa.
                     </Notice>
                 )}
+                <RequestSettlement request={request} />
                 <RequestFacts request={request} />
                 <RequestApprovals approvals={approvals} />
-                <PortalRequestLines lines={lines} />
+                <PortalRequestLines
+                    lines={lines.filter((line) => line.phase === 'estimate')}
+                    title="Estimado"
+                    id="expense-estimates"
+                />
+                <PortalRequestLines
+                    lines={lines.filter((line) => line.phase === 'actual')}
+                    title={
+                        request.kind === 'advance'
+                            ? 'Comprobación'
+                            : 'Conceptos'
+                    }
+                    actions={(line) =>
+                        canReview && line.status === 'pending' ? (
+                            <LineReview requestId={request.id} line={line} />
+                        ) : null
+                    }
+                />
             </div>
         </>
     );

@@ -90,10 +90,10 @@ it('shows a manager only what waits for them, the oldest first, with its reason,
             ->where('requests.per_page', PortalTeamPages::PER_PAGE)
             ->where('requests.data', [
                 ['id' => $first->id, 'name' => 'Ana Solís', 'kindLabel' => 'Anticipo', 'amount' => '4200.00', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'reason' => 'Visita a la planta de Monterrey', 'project' => 'Cliente Norte', 'level' => 1, 'levels' => 1, 'lines' => [
-                    ['id' => $line->id, 'category' => 'Hospedaje', 'amount' => '4200.00', 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'receipts' => [], 'deductible' => false, 'sat' => null],
+                    ['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '4200.00', 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'receipts' => [], 'deductible' => false, 'sat' => null],
                 ]],
                 ['id' => $later->id, 'name' => 'Caro Luz', 'kindLabel' => 'Reembolso', 'amount' => '850.00', 'startsOn' => '2026-10-28', 'endsOn' => '2026-10-28', 'reason' => 'Taxi al aeropuerto', 'project' => null, 'level' => 1, 'levels' => 2, 'lines' => [
-                    ['id' => $invoiced->id, 'category' => 'Hospedaje', 'amount' => '850.00', 'exceedsPolicy' => false, 'spentOn' => $invoiced->spent_on?->toDateString(), 'description' => $invoiced->description, 'receipts' => ['xml'], 'deductible' => $invoiced->deductible, 'sat' => 'cancelled'],
+                    ['id' => $invoiced->id, 'phase' => 'actual', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '850.00', 'exceedsPolicy' => false, 'spentOn' => $invoiced->spent_on?->toDateString(), 'description' => $invoiced->description, 'receipts' => ['xml'], 'deductible' => $invoiced->deductible, 'sat' => 'cancelled'],
                 ]],
             ]));
 });

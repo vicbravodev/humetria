@@ -90,6 +90,12 @@ export type PortalExpenseDetail = PortalExpenseRequest & {
  */
 export type PortalExpenseLine = {
     id: string;
+    /** Estimated when an advance was asked, or what was really spent, with its receipt. */
+    phase: 'estimate' | 'actual';
+    /** What accounting said of what was spent: not reviewed yet, accepted or rejected. */
+    status: 'pending' | 'accepted' | 'rejected';
+    /** Why accounting rejected it; the person reads it. */
+    rejectionReason: string | null;
     category: string;
     amount: string;
     exceedsPolicy: boolean;
@@ -168,6 +174,14 @@ export type ExpenseRequestDetail = {
     approver: string | null;
     level: number;
     levels: number;
+    /** What accounting accepted of what was spent on a given advance; null before it was given. */
+    proven: string | null;
+    /** What the person returns of a settled or cancelled advance; null with nothing to return. */
+    returned: string | null;
+    /** The reimbursement of what a settled advance did not cover. */
+    shortfall: { id: string; amount: string } | null;
+    /** The advance whose shortfall this reimbursement asks for. */
+    parentId: string | null;
 };
 
 /** A step a request went through: a level of its managers, or accounting. */

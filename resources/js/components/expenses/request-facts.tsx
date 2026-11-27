@@ -5,7 +5,7 @@ import type { ExpenseRequestDetail } from '@/types';
 
 /**
  * What a request says: who and why, for which days and project, how much, and where it stands (who has it, what was
- * released and until when it is to be proven).
+ * released and until when it is to be proven, what accounting accepted of it and what is to be returned).
  */
 export default function RequestFacts({
     request,
@@ -29,6 +29,14 @@ export default function RequestFacts({
         [
             'Comprobar a más tardar',
             request.proofDueOn === null ? null : shortDate(request.proofDueOn),
+        ],
+        [
+            'Comprobado',
+            request.proven === null ? null : pesosText(request.proven),
+        ],
+        [
+            'Por devolver',
+            request.returned === null ? null : pesosText(request.returned),
         ],
     ];
 

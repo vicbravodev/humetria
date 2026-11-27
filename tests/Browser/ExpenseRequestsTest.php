@@ -109,3 +109,60 @@ it('lets the owner reject an advance with its reason', function (): void {
 
     expect($panel['request']->refresh()->status)->toBe(RequestStatus::Rejected);
 });
+
+/**
+ * Ana's reimbursement in review in the panel: a hotel of $3,000 and a taxi of $350, each with its photo.
+ *
+ * @return array{url: string, request: ExpenseRequest}
+ */
+function expenseReviewPanel(): array
+{
+    $panel = expenseRequestsPanel();
+    $request = $panel['request'];
+    $request->forceFill(['kind' => 'reimbursement', 'status' => RequestStatus::InReview, 'amount_cents' => 3_350_00])->save();
+    ExpenseLine::query()->where('request_id', $request->id)->delete();
+    $hotel = ExpenseCategory::query()->where('name', 'Hospedaje')->sole();
+    $taxi = ExpenseCategory::factory()->create(['tenant_id' => $request->tenant_id, 'name' => 'Transporte']);
+
+    foreach ([[$hotel, 3_000_00], [$taxi, 350_00]] as [$category, $cents]) {
+        ExpenseLine::factory()->actual()->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $category->id, 'amount_cents' => $cents, 'photo_path' => 'receipts/foto.jpg']);
+    }
+
+    return $panel;
+}
+
+it('reviews each receipt: rejects the hotel with its reason and accepts the taxi', function (bool $dark, bool $mobile): void {
+    $panel = expenseReviewPanel();
+
+    visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}", $dark, $mobile)
+        ->assertSee('En revisión')
+        ->click('section[aria-labelledby="expense-lines"] li:has-text("Hospedaje") button:has-text("Rechazar")')
+        ->assertSee('Rechazar comprobante de Hospedaje')
+        ->type('[role=dialog] textarea', 'La foto no se lee.')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Comprobante rechazado.')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Motivo: La foto no se lee.')
+        ->click('section[aria-labelledby="expense-lines"] li:has-text("Transporte") button:has-text("Aceptar")')
+        ->assertSee('Comprobante aceptado.')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"] li:has-text("Transporte")', 'Aceptado')
+        ->assertSee('En revisión')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('marks an approved reimbursement paid', function (): void {
+    $panel = expenseReviewPanel();
+    $panel['request']->forceFill(['status' => RequestStatus::Approved])->save();
+    ExpenseLine::query()->where('request_id', $panel['request']->id)->update(['status' => 'accepted']);
+
+    visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}")
+        ->click('Marcar como pagado')
+        ->assertSee('¿Marcar como pagados $3,350.00 a Ana Solís?')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Reembolso marcado como pagado.')
+        ->assertSee('Liquidada')
+        ->assertDontSee('Marcar como pagado')
+        ->assertNoJavaScriptErrors();
+
+    expect($panel['request']->refresh()->status)->toBe(RequestStatus::Settled);
+});

@@ -165,7 +165,7 @@ it('shows a request of the person with its lines and who has it', function (): v
                 'amount' => '4200.00',
                 'approver' => 'Beto Ruiz',
             ])
-            ->where('lines', [['id' => $line->id, 'category' => 'Hospedaje', 'amount' => '3000.00', 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'receipts' => [], 'deductible' => false]]));
+            ->where('lines', [['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '3000.00', 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'receipts' => [], 'deductible' => false]]));
 });
 
 it('says no manager has a request that went on to accounting', function (): void {

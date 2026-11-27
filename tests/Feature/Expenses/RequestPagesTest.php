@@ -127,6 +127,7 @@ it('opens a request with who had it, what each one decided, its lines and what t
                 'id' => $request->id, 'name' => 'Ana Solís', 'kind' => 'advance', 'kindLabel' => 'Anticipo', 'status' => 'awaiting_accounting', 'statusLabel' => 'Con contabilidad',
                 'reason' => 'Visita a la planta de Monterrey', 'project' => 'Cliente Norte', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'askedOn' => '2026-11-02',
                 'amount' => '4200.00', 'released' => null, 'proofDueOn' => null, 'approver' => null, 'level' => 1, 'levels' => 1,
+                'proven' => null, 'returned' => null, 'shortfall' => null, 'parentId' => null,
             ])
             ->where('approvals', [['id' => $approval->id, 'step' => 'Nivel 1', 'who' => 'Beto Ruiz', 'decision' => 'approved', 'decisionLabel' => 'Aprobó', 'decidedOn' => '2026-11-03', 'reason' => null]])
             ->where('lines.0.id', $line->id)
@@ -239,4 +240,118 @@ it('refuses an accountant their own request before reading what they sent', func
     $this->actingAs($this->carla)->post(route('tenant.expenses.requests.reject', [$this->tenant, $request]), ['reason' => ''])->assertForbidden();
 
     expect($request->refresh()->status)->toBe(RequestStatus::AwaitingAccounting);
+});
+
+// The review of what was spent, receipt by receipt, and paying an approved reimbursement.
+
+/** A reimbursement of Ana in review, with a hotel of $3,000 still to review. */
+function inPanelReview(): array
+{
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'amount_cents' => 3_000_00]);
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => $request->id, 'category_id' => test()->hotel->id, 'amount_cents' => 3_000_00, 'photo_path' => 'receipts/hotel.jpg']);
+
+    return [$request, $line];
+}
+
+it('lets only accounting or the owner review the receipts and mark paid', function (): void {
+    expect(RoutePermissions::for('tenant.expenses.lines.accept'))->toBe('approve-expenses-accounting')
+        ->and(RoutePermissions::for('tenant.expenses.lines.reject'))->toBe('approve-expenses-accounting')
+        ->and(RoutePermissions::for('tenant.expenses.requests.paid'))->toBe('approve-expenses-accounting');
+});
+
+it('shows each receipt with what accounting said of it, and lets accounting review them while it is in review', function (): void {
+    [$request, $line] = inPanelReview();
+    $line->forceFill(['status' => App\Modules\Expenses\Enums\LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.'])->save();
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('lines.0.phase', 'actual')
+            ->where('lines.0.status', 'rejected')
+            ->where('lines.0.rejectionReason', 'La foto no se lee.')
+            ->where('canReview', true)
+            ->where('canPay', false)
+            ->where('canDecide', false));
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Viewer))->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page->where('canReview', false));
+});
+
+it('accepts and rejects a receipt from the panel and says so', function (): void {
+    [$request, $line] = inPanelReview();
+
+    $this->actingAs($this->carla)->post(route('tenant.expenses.lines.reject', [$this->tenant, $request, $line]), ['reason' => 'La foto no se lee.'])
+        ->assertRedirect(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Comprobante rechazado.']);
+    expect($line->refresh()->rejection_reason)->toBe('La foto no se lee.');
+
+    $line->forceFill(['status' => App\Modules\Expenses\Enums\LineStatus::Pending, 'rejection_reason' => null])->save();
+    $this->post(route('tenant.expenses.lines.accept', [$this->tenant, $request, $line]))
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Comprobante aceptado.']);
+    expect($request->refresh()->status)->toBe(RequestStatus::Approved);
+
+    $this->post(route('tenant.expenses.lines.accept', [$this->tenant, $request, $line]))
+        ->assertInertiaFlash('toast', ['type' => 'error', 'message' => 'Ya se resolvió.']);
+});
+
+it('rejects a receipt only with a reason', function (): void {
+    [$request, $line] = inPanelReview();
+
+    $this->actingAs($this->carla)->post(route('tenant.expenses.lines.reject', [$this->tenant, $request, $line]), ['reason' => 'Nop.'])->assertSessionHasErrors('reason');
+
+    expect($line->refresh()->status)->toBe(App\Modules\Expenses\Enums\LineStatus::Pending);
+});
+
+it('answers 404 to a receipt of another request, or of another company', function (): void {
+    [$request] = inPanelReview();
+    [, $other] = inPanelReview();
+    $foreign = ExpenseLine::factory()->actual()->create();
+
+    $this->actingAs($this->carla)->post(route('tenant.expenses.lines.accept', [$this->tenant, $request, $other]))->assertNotFound();
+    $this->post(route('tenant.expenses.lines.accept', [$this->tenant, $request, $foreign->id]))->assertNotFound();
+
+    expect($other->refresh()->status)->toBe(App\Modules\Expenses\Enums\LineStatus::Pending);
+});
+
+it('refuses an accountant the receipts of their own request before reading what they sent', function (): void {
+    $this->carla->forceFill(['email' => 'ana@acme.test'])->save();
+    [$request, $line] = inPanelReview();
+
+    $this->actingAs($this->carla)->post(route('tenant.expenses.lines.reject', [$this->tenant, $request, $line]), ['reason' => ''])->assertForbidden();
+    $this->post(route('tenant.expenses.lines.accept', [$this->tenant, $request, $line]))->assertForbidden();
+
+    expect($line->refresh()->status)->toBe(App\Modules\Expenses\Enums\LineStatus::Pending);
+});
+
+it('keeps whoever only views or manages Gastos from reviewing or paying', function (TenantRole $role): void {
+    [$request, $line] = inPanelReview();
+
+    $this->actingAs(memberOf($this->tenant, $role))->post(route('tenant.expenses.lines.accept', [$this->tenant, $request, $line]))->assertForbidden();
+    $this->post(route('tenant.expenses.requests.paid', [$this->tenant, $request]))->assertForbidden();
+})->with([TenantRole::Viewer, TenantRole::Hr]);
+
+it('marks an approved reimbursement paid from the panel and says so', function (): void {
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page->where('canPay', true)->where('canReview', false));
+    $this->post(route('tenant.expenses.requests.paid', [$this->tenant, $request]))
+        ->assertRedirect(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Reembolso marcado como pagado.']);
+
+    expect($request->refresh()->status)->toBe(RequestStatus::Settled)
+        ->and(AuditEntry::query()->sole()->event)->toBe('expenses.marked_paid');
+});
+
+it('shows a settled advance with what was proven, what is returned, and the reimbursement of what was missing', function (): void {
+    $advance = panelRequest($this->ana, RequestStatus::Settled, ['amount_cents' => 5_000_00, 'released_cents' => 5_000_00, 'returned_cents' => 800_00]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => 4_200_00, 'status' => App\Modules\Expenses\Enums\LineStatus::Accepted]);
+    $short = panelRequest($this->caro, RequestStatus::Settled, ['released_cents' => 5_000_00]);
+    $child = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->caro->id, 'parent_request_id' => $short->id, 'amount_cents' => 600_00]);
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.proven', '4200.00')->where('request.returned', '800.00')->where('request.shortfall', null)->where('request.parentId', null));
+    $this->get(route('tenant.expenses.requests.show', [$this->tenant, $short]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.returned', null)->where('request.shortfall', ['id' => $child->id, 'amount' => '600.00']));
+    $this->get(route('tenant.expenses.requests.show', [$this->tenant, $child]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.parentId', $short->id)->where('request.proven', null));
 });

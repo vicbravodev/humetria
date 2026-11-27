@@ -62,9 +62,11 @@ final readonly class RequestPages
 
     /**
      * One request of the company, with each step it went through, its lines, and whether whoever looks may decide it now:
-     * someone of accounting or the owner, while it waits to be released, and never who asked for it.
+     * someone of accounting or the owner, while it waits to be released, its receipts while they are in review, or its
+     * payment once approved; never who asked for it. An advance given says what was proven of it, and once settled what is
+     * returned or the reimbursement of what was missing.
      *
-     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<array{id: string, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>, canDecide: bool, ownRequest: bool}
+     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, returned: string|null, shortfall: array{id: string, amount: string}|null, parentId: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<array{id: string, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>, canDecide: bool, canReview: bool, canPay: bool, ownRequest: bool}
      */
     public function show(string $requestId, int $userId, bool $approves): array
     {
@@ -74,6 +76,10 @@ final readonly class RequestPages
         $people = $this->roster->findMany(array_values(array_unique(array_filter([$request->employee_id, $request->approver_employee_id, ...$approvals->pluck('approver_employee_id')->all()], is_string(...)))));
         $own = $this->step->askedBy($userId, $request->employee_id);
         $waits = $request->status === RequestStatus::AwaitingAccounting && $request->kind === RequestKind::Advance;
+        // What was missing of a settled advance, asked for as a reimbursement of its own.
+        $shortfall = $request->status === RequestStatus::Settled && $request->kind === RequestKind::Advance
+            ? ExpenseRequest::query()->where('parent_request_id', $request->id)->first(['id', 'amount_cents'])
+            : null;
 
         return [
             'request' => [
@@ -94,6 +100,10 @@ final readonly class RequestPages
                 'approver' => $request->approver_employee_id === null ? null : ($people[$request->approver_employee_id] ?? null)?->name,
                 'level' => $request->current_level,
                 'levels' => $request->required_levels,
+                'proven' => $request->released_cents === null ? null : Pesos::fromCents(ProofClosing::proven($request->id)),
+                'returned' => $request->returned_cents === null ? null : Pesos::fromCents($request->returned_cents),
+                'shortfall' => $shortfall === null ? null : ['id' => $shortfall->id, 'amount' => Pesos::fromCents($shortfall->amount_cents)],
+                'parentId' => $request->parent_request_id,
             ],
             'approvals' => array_values($approvals->map(fn (ExpenseApproval $approval): array => [
                 'id' => $approval->id,
@@ -107,6 +117,8 @@ final readonly class RequestPages
             ])->all()),
             'lines' => PortalPages::linesOf([$request->id])[$request->id] ?? [],
             'canDecide' => $approves && $waits && ! $own,
+            'canReview' => $approves && $request->status === RequestStatus::InReview && ! $own,
+            'canPay' => $approves && $request->status === RequestStatus::Approved && ! $own,
             'ownRequest' => $own,
         ];
     }
