@@ -24,7 +24,12 @@ export default function PortalRequestSummary({
                         {pesosText(request.amount)}
                     </span>
                 </h1>
-                <Badge variant={expenseStatusTone(request.status)}>
+                <Badge
+                    variant={expenseStatusTone(
+                        request.status,
+                        request.statusLabel,
+                    )}
+                >
                     {request.statusLabel}
                 </Badge>
             </div>

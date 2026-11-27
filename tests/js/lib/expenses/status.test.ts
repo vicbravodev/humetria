@@ -11,6 +11,13 @@ describe('the status of a request of Gastos', () => {
         expect(expenseStatusTone('cancelled')).toBe('secondary');
     });
 
+    it('takes the tone of «Vencido» from its label, whatever its status', () => {
+        expect(expenseStatusTone('released', 'Vencido')).toBe('destructive');
+        expect(expenseStatusTone('in_review', 'Vencido')).toBe('destructive');
+        expect(expenseStatusTone('released', 'Entregado')).toBe('success');
+        expect(expenseStatusTone('in_review', 'En revisión')).toBe('default');
+    });
+
     it('says who has it: the manager by name, or accounting', () => {
         expect(withWhom('awaiting_manager', 'Beto Ruiz')).toBe(
             'La tiene Beto Ruiz.',

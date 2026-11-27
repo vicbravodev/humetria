@@ -29,7 +29,12 @@ export default function PortalRequestRow({
                                 {pesosText(request.amount)}
                             </span>
                         </span>
-                        <Badge variant={expenseStatusTone(request.status)}>
+                        <Badge
+                            variant={expenseStatusTone(
+                                request.status,
+                                request.statusLabel,
+                            )}
+                        >
                             {request.statusLabel}
                         </Badge>
                     </span>

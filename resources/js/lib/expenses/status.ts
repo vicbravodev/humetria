@@ -13,9 +13,18 @@ const TONES: Record<ExpenseRequestStatus, Tone> = {
     cancelled: 'secondary',
 };
 
-/** The tone of the badge of a request: what waits for someone is in the accent. */
-export function expenseStatusTone(status: ExpenseRequestStatus): Tone {
-    return TONES[status];
+/** What the server calls an advance overdue and unresolved, released or in review alike. */
+const OVERDUE = 'Vencido';
+
+/**
+ * The tone of the badge of a request: what waits for someone is in the accent; an advance overdue, as its label says it, is
+ * a problem whatever its status.
+ */
+export function expenseStatusTone(
+    status: ExpenseRequestStatus,
+    label?: string,
+): Tone {
+    return label === OVERDUE ? 'destructive' : TONES[status];
 }
 
 /** Who has a request now, in usted: its manager by name, or accounting once it left the managers (to release or to review). */

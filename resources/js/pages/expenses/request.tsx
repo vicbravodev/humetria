@@ -72,7 +72,12 @@ export default function ExpenseRequestPage({
                     caption={request.name}
                     title={title}
                     status={
-                        <Badge variant={expenseStatusTone(request.status)}>
+                        <Badge
+                            variant={expenseStatusTone(
+                                request.status,
+                                request.statusLabel,
+                            )}
+                        >
                             {request.statusLabel}
                         </Badge>
                     }

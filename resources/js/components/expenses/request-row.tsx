@@ -40,7 +40,12 @@ export default function RequestRow({ request }: { request: ExpenseQueueRow }) {
                     : `Comprobar al ${shortDate(request.proofDueOn)}`}
             </TableCell>
             <TableCell>
-                <Badge variant={expenseStatusTone(request.status)}>
+                <Badge
+                    variant={expenseStatusTone(
+                        request.status,
+                        request.statusLabel,
+                    )}
+                >
                     {request.statusLabel}
                 </Badge>
             </TableCell>
