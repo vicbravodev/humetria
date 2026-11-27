@@ -43,7 +43,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
  *
  * @phpstan-type Amount array{count: int, amount: string}
  * @phpstan-type Option array{value: string, label: string}
- * @phpstan-type Group array{key: string, title: string, rows: list<array{name: string, amount: string, count: int}>}
+ * @phpstan-type Group array{key: string, title: string, rows: list<array{id: string, name: string, amount: string, count: int}>}
  * @phpstan-type Line array{id: string, requestId: string, name: string, category: string, project: string|null, spentOn: string, amount: string, status: string, deductible: bool, exceedsPolicy: bool, sat: string|null}
  */
 final readonly class DashboardPages
@@ -52,6 +52,9 @@ final readonly class DashboardPages
 
     /** The largest of each group shown. */
     public const int TOP = 5;
+
+    /** The key of a group without its center, area or project. */
+    private const string NONE = 'none';
 
     /** What was let through by the managers and by accounting. */
     private const array APPROVED = [RequestStatus::Released, RequestStatus::InReview, RequestStatus::Approved, RequestStatus::Settled];
@@ -262,19 +265,23 @@ final readonly class DashboardPages
         $by = ['centers' => [], 'areas' => [], 'people' => [], 'categories' => [], 'projects' => []];
 
         foreach ($rows as $row) {
-            $person = $scope['askers'][is_string($row->employee_id) ? $row->employee_id : ''] ?? null;
-            $names = [
-                'centers' => $scope['centers'][$person->workCenterId ?? ''] ?? '',
-                'areas' => $person->areaName ?? '',
-                'people' => $person->name ?? '',
-                'categories' => $scope['categories'][is_string($row->category_id) ? $row->category_id : ''] ?? '',
-                'projects' => is_string($row->project_id) ? $scope['projects'][$row->project_id] ?? '' : 'Sin proyecto',
+            $employeeId = is_string($row->employee_id) ? $row->employee_id : '';
+            $person = $scope['askers'][$employeeId] ?? null;
+            $categoryId = is_string($row->category_id) ? $row->category_id : '';
+            $projectId = is_string($row->project_id) ? $row->project_id : self::NONE;
+            // By id, never by name: two people (or areas) of the same name are two rows.
+            $keys = [
+                'centers' => [$person->workCenterId ?? self::NONE, $scope['centers'][$person->workCenterId ?? ''] ?? ''],
+                'areas' => [$person->areaId ?? self::NONE, $person->areaName ?? ''],
+                'people' => [$employeeId, $person->name ?? ''],
+                'categories' => [$categoryId, $scope['categories'][$categoryId] ?? ''],
+                'projects' => [$projectId, $projectId === self::NONE ? 'Sin proyecto' : $scope['projects'][$projectId] ?? ''],
             ];
 
-            foreach ($names as $group => $name) {
-                $by[$group][$name] ??= ['name' => $name, 'cents' => 0, 'count' => 0];
-                $by[$group][$name]['cents'] += self::int($row->cents);
-                $by[$group][$name]['count'] += self::int($row->total);
+            foreach ($keys as $group => [$id, $name]) {
+                $by[$group][$id] ??= ['id' => $id, 'name' => $name, 'cents' => 0, 'count' => 0];
+                $by[$group][$id]['cents'] += self::int($row->cents);
+                $by[$group][$id]['count'] += self::int($row->total);
             }
         }
 
@@ -284,14 +291,14 @@ final readonly class DashboardPages
     }
 
     /**
-     * @param  array<string, array{name: string, cents: int, count: int}>  $sums
-     * @return list<array{name: string, amount: string, count: int}>
+     * @param  array<string, array{id: string, name: string, cents: int, count: int}>  $sums
+     * @return list<array{id: string, name: string, amount: string, count: int}>
      */
     private static function top(array $sums): array
     {
-        usort($sums, fn (array $a, array $b): int => [$b['cents'], $a['name']] <=> [$a['cents'], $b['name']]);
+        usort($sums, fn (array $a, array $b): int => [$b['cents'], $a['name'], $a['id']] <=> [$a['cents'], $b['name'], $b['id']]);
 
-        return array_map(fn (array $sum): array => ['name' => $sum['name'], 'amount' => Pesos::fromCents($sum['cents']), 'count' => $sum['count']], array_slice($sums, 0, self::TOP));
+        return array_map(fn (array $sum): array => ['id' => $sum['id'], 'name' => $sum['name'], 'amount' => Pesos::fromCents($sum['cents']), 'count' => $sum['count']], array_slice($sums, 0, self::TOP));
     }
 
     /** The part, in whole percent rounded half up; none of nothing. */

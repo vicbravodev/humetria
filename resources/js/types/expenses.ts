@@ -235,7 +235,7 @@ export type ExpenseDashboardSummary = {
 export type ExpenseDashboardGroup = {
     key: 'centers' | 'areas' | 'people' | 'categories' | 'projects';
     title: string;
-    rows: { name: string; amount: string; count: number }[];
+    rows: { id: string; name: string; amount: string; count: number }[];
 };
 
 /** An actual line of the period, in the dashboard's list. */

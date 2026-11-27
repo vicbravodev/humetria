@@ -36,7 +36,7 @@ export default function DashboardGroups({
                             <ol className="flex flex-col divide-y">
                                 {group.rows.map((row) => (
                                     <li
-                                        key={row.name}
+                                        key={row.id}
                                         className="flex items-baseline justify-between gap-3 py-2"
                                     >
                                         <span className="min-w-0 truncate">

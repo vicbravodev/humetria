@@ -134,11 +134,11 @@ it('adds up the month to the cent: approved, proven, not deductible, above the p
                 'cfdiNotFound' => 1,
             ])
             ->where('groups', [
-                ['key' => 'centers', 'title' => 'Centros de trabajo', 'rows' => [['name' => 'Planta Norte', 'amount' => '1500.50', 'count' => 2], ['name' => 'Planta Sur', 'amount' => '250.75', 'count' => 1]]],
-                ['key' => 'areas', 'title' => 'Áreas', 'rows' => [['name' => 'Ventas', 'amount' => '1500.50', 'count' => 2], ['name' => 'Operaciones', 'amount' => '250.75', 'count' => 1]]],
-                ['key' => 'people', 'title' => 'Personas', 'rows' => [['name' => 'Ana Solís', 'amount' => '1500.50', 'count' => 2], ['name' => 'Beto Ruiz', 'amount' => '250.75', 'count' => 1]]],
-                ['key' => 'categories', 'title' => 'Categorías', 'rows' => [['name' => 'Hospedaje', 'amount' => '1000.25', 'count' => 1], ['name' => 'Comidas', 'amount' => '751.00', 'count' => 2]]],
-                ['key' => 'projects', 'title' => 'Proyectos', 'rows' => [['name' => 'Cliente Acme', 'amount' => '1500.50', 'count' => 2], ['name' => 'Sin proyecto', 'amount' => '250.75', 'count' => 1]]],
+                ['key' => 'centers', 'title' => 'Centros de trabajo', 'rows' => [['id' => $this->north->id, 'name' => 'Planta Norte', 'amount' => '1500.50', 'count' => 2], ['id' => $this->south->id, 'name' => 'Planta Sur', 'amount' => '250.75', 'count' => 1]]],
+                ['key' => 'areas', 'title' => 'Áreas', 'rows' => [['id' => $this->sales->id, 'name' => 'Ventas', 'amount' => '1500.50', 'count' => 2], ['id' => $this->ops->id, 'name' => 'Operaciones', 'amount' => '250.75', 'count' => 1]]],
+                ['key' => 'people', 'title' => 'Personas', 'rows' => [['id' => $this->ana->id, 'name' => 'Ana Solís', 'amount' => '1500.50', 'count' => 2], ['id' => $this->beto->id, 'name' => 'Beto Ruiz', 'amount' => '250.75', 'count' => 1]]],
+                ['key' => 'categories', 'title' => 'Categorías', 'rows' => [['id' => $this->hotel->id, 'name' => 'Hospedaje', 'amount' => '1000.25', 'count' => 1], ['id' => $this->food->id, 'name' => 'Comidas', 'amount' => '751.00', 'count' => 2]]],
+                ['key' => 'projects', 'title' => 'Proyectos', 'rows' => [['id' => $this->client->id, 'name' => 'Cliente Acme', 'amount' => '1500.50', 'count' => 2], ['id' => 'none', 'name' => 'Sin proyecto', 'amount' => '250.75', 'count' => 1]]],
             ])
             ->where('categories', [['id' => $this->food->id, 'name' => 'Comidas'], ['id' => $this->hotel->id, 'name' => 'Hospedaje']])
             ->where('projects', [['id' => $this->client->id, 'name' => 'Cliente Acme']])
@@ -259,3 +259,19 @@ it('lets only whoever manages Gastos export: who only views or decides gets a 40
 
     expect(AuditEntry::query()->count())->toBe(0);
 })->with([TenantRole::Viewer, TenantRole::Accounting]);
+
+it('keeps apart two people of the same name in the groups', function (): void {
+    $juans = [];
+
+    foreach ([200_00, 300_00] as $cents) {
+        $juans[] = $juan = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Juan Pérez', 'work_center_id' => $this->north->id, 'area_id' => $this->sales->id]);
+        spentLine(spendRequest($juan, RequestStatus::Settled, '2026-11-03 18:00:00', reimbursement: true), $this->food, $cents, '2026-11-04', LineStatus::Accepted);
+    }
+
+    $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('groups.2.rows', [
+                ['id' => $juans[1]->id, 'name' => 'Juan Pérez', 'amount' => '300.00', 'count' => 1],
+                ['id' => $juans[0]->id, 'name' => 'Juan Pérez', 'amount' => '200.00', 'count' => 1],
+            ]));
+});
