@@ -89,7 +89,8 @@ final readonly class DashboardPages
     {
         $scope = $this->scope($asked);
         $filters = $scope['filters'];
-        $totals = $this->lines($filters, $scope['people'])->toBase()->selectRaw(self::LINE_TOTALS, [LineStatus::Accepted->value, LineStatus::Accepted->value, LineStatus::Accepted->value, SatStatus::Cancelled->value, SatStatus::NotFound->value])->first();
+        $totals = $this->lineTotals($filters, $scope['people']);
+        $advances = $this->advanceTotals($filters, $scope['people']);
         $page = $this->lines($filters, $scope['people'])->orderByDesc('spent_on')->orderBy('id')->paginate(self::PER_PAGE)->withQueryString();
         $requests = ExpenseRequest::query()->whereKey(array_values(array_unique(array_map(fn (ExpenseLine $line): string => $line->request_id, $page->items()))))->get(['id', 'employee_id', 'project_id'])->keyBy('id');
 
@@ -108,13 +109,15 @@ final readonly class DashboardPages
             'projects' => self::options($scope['projects']),
             'summary' => [
                 'approved' => $this->approved($filters, $scope['people']),
-                'proven' => ['count' => self::int($totals?->proven_count), 'amount' => Pesos::fromCents(self::int($totals?->proven_cents))],
-                'nonDeductible' => Pesos::fromCents(self::int($totals?->non_deductible_cents)),
-                'nonDeductiblePercent' => self::percent(self::int($totals?->non_deductible_cents), self::int($totals?->proven_cents)),
-                'exceeding' => self::int($totals?->exceeding),
-                'cfdiCancelled' => self::int($totals?->cfdi_cancelled),
-                'cfdiNotFound' => self::int($totals?->cfdi_not_found),
-                ...$this->advances($filters, $scope['people']),
+                'proven' => ['count' => $totals['provenCount'], 'amount' => Pesos::fromCents($totals['provenCents'])],
+                'nonDeductible' => Pesos::fromCents($totals['nonDeductibleCents']),
+                'nonDeductiblePercent' => self::percent($totals['nonDeductibleCents'], $totals['provenCents']),
+                'exceeding' => $totals['exceeding'],
+                'cfdiCancelled' => $totals['cfdiCancelled'],
+                'cfdiNotFound' => $totals['cfdiNotFound'],
+                'open' => ['count' => $advances['openCount'], 'amount' => Pesos::fromCents($advances['openCents'])],
+                'toReturn' => ['count' => $advances['returnCount'], 'amount' => Pesos::fromCents($advances['returnCents'])],
+                'overdue' => ['count' => $advances['overdueCount'], 'amount' => Pesos::fromCents($advances['overdueCents'])],
             ],
             'groups' => $this->groups($filters, $scope),
             'lines' => $page->through(function (ExpenseLine $line) use ($requests, $scope): array {
@@ -225,12 +228,35 @@ final readonly class DashboardPages
     }
 
     /**
-     * The advances as they stand today: open, to return (what was given less what was accepted of it) and overdue.
+     * The actual lines' totals, in whole cents: what was accepted, what of it is not deductible, and above the policy or of
+     * an invoice the SAT refused.
      *
      * @param  list<string>|null  $people
-     * @return array{open: Amount, toReturn: Amount, overdue: Amount}
+     * @return array{provenCount: int, provenCents: int, nonDeductibleCents: int, exceeding: int, cfdiCancelled: int, cfdiNotFound: int}
      */
-    private function advances(DashboardFilters $filters, ?array $people): array
+    public function lineTotals(DashboardFilters $filters, ?array $people): array
+    {
+        $accepted = LineStatus::Accepted->value;
+        $row = $this->lines($filters, $people)->toBase()->selectRaw(self::LINE_TOTALS, [$accepted, $accepted, $accepted, SatStatus::Cancelled->value, SatStatus::NotFound->value])->first();
+
+        return [
+            'provenCount' => self::int($row?->proven_count),
+            'provenCents' => self::int($row?->proven_cents),
+            'nonDeductibleCents' => self::int($row?->non_deductible_cents),
+            'exceeding' => self::int($row?->exceeding),
+            'cfdiCancelled' => self::int($row?->cfdi_cancelled),
+            'cfdiNotFound' => self::int($row?->cfdi_not_found),
+        ];
+    }
+
+    /**
+     * The advances as they stand today, in whole cents: open, to return (what was given less what was accepted of it) and
+     * overdue.
+     *
+     * @param  list<string>|null  $people
+     * @return array{openCount: int, openCents: int, returnCount: int, returnCents: int, overdueCount: int, overdueCents: int}
+     */
+    public function advanceTotals(DashboardFilters $filters, ?array $people): array
     {
         $released = RequestStatus::Released->value;
         $approved = RequestStatus::Approved->value;
@@ -240,9 +266,12 @@ final readonly class DashboardPages
             ->first();
 
         return [
-            'open' => ['count' => self::int($row?->open_total), 'amount' => Pesos::fromCents(self::int($row?->open_cents))],
-            'toReturn' => ['count' => self::int($row?->return_total), 'amount' => Pesos::fromCents(self::int($row?->return_cents))],
-            'overdue' => ['count' => self::int($row?->overdue_total), 'amount' => Pesos::fromCents(self::int($row?->overdue_cents))],
+            'openCount' => self::int($row?->open_total),
+            'openCents' => self::int($row?->open_cents),
+            'returnCount' => self::int($row?->return_total),
+            'returnCents' => self::int($row?->return_cents),
+            'overdueCount' => self::int($row?->overdue_total),
+            'overdueCents' => self::int($row?->overdue_cents),
         ];
     }
 

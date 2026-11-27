@@ -79,6 +79,7 @@ it('tells each area only to whoever may see it in the panel', function (string $
     'climate' => ['climate', ['view-climate']],
     'attendance' => ['attendance', ['view-attendance']],
     'org chart' => ['org_chart', ['view-org-chart']],
+    'expenses' => ['expenses', ['view-expenses']],
 ]);
 
 it('tells a role that sees attendance only attendance, never NOM-035 nor the other areas', function (): void {
@@ -92,9 +93,9 @@ it('keeps telling the templates what they always told', function (TenantRole $ro
 
     expect(overviewKeys($scope))->toBe($keys);
 })->with([
-    'owner' => [TenantRole::Owner, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'access']],
-    'hr' => [TenantRole::Hr, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'access']],
-    'viewer' => [TenantRole::Viewer, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'access']],
+    'owner' => [TenantRole::Owner, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'access']],
+    'hr' => [TenantRole::Hr, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'access']],
+    'viewer' => [TenantRole::Viewer, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'access']],
 ]);
 
 it('never tells NOM-035 to the Comisión nor to the handler of complaints given Humi besides their template', function (TenantRole $role): void {

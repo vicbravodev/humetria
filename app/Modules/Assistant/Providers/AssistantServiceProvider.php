@@ -18,6 +18,7 @@ use App\Modules\Assistant\Support\Readers\ClimateReader;
 use App\Modules\Assistant\Support\Readers\CompensationReader;
 use App\Modules\Assistant\Support\Readers\ComplaintsReader;
 use App\Modules\Assistant\Support\Readers\DisclosureReader;
+use App\Modules\Assistant\Support\Readers\ExpensesReader;
 use App\Modules\Assistant\Support\Readers\Nom035Reader;
 use App\Modules\Assistant\Support\Readers\Nom037Reader;
 use App\Modules\Assistant\Support\Readers\OrgChartReader;
@@ -71,12 +72,14 @@ final class AssistantServiceProvider extends ServiceProvider
             $app->make(OrgChartReader::class),
             // Compensación is a module of Integral (or hired alone): told only to a company that has it.
             $app->make(CompensationReader::class),
+            // Gastos too: what waits for accounting, counted.
+            $app->make(ExpensesReader::class),
             // Roles y permisos are not a module: every company has them.
             $app->make(AccessReader::class),
-        ], [Nom035Reader::class => 'nom035', DisclosureReader::class => 'nom035', Nom037Reader::class => 'nom037', SeatingReader::class => 'seating', VacationsReader::class => 'vacations', ComplaintsReader::class => 'complaints', PulseReader::class => 'pulse', ClimateReader::class => 'climate', AttendanceReader::class => 'attendance', OrgChartReader::class => 'org_chart', CompensationReader::class => 'compensation'], [
+        ], [Nom035Reader::class => 'nom035', DisclosureReader::class => 'nom035', Nom037Reader::class => 'nom037', SeatingReader::class => 'seating', VacationsReader::class => 'vacations', ComplaintsReader::class => 'complaints', PulseReader::class => 'pulse', ClimateReader::class => 'climate', AttendanceReader::class => 'attendance', OrgChartReader::class => 'org_chart', CompensationReader::class => 'compensation', ExpensesReader::class => 'expenses'], [
             // What each area asks to be seen in the panel (RoutePermissions). Quejas and Compensación keep their figures
             // from whoever may not see them themselves; Roles y permisos tells each person their own.
-            Nom035Reader::class => 'view-nom035-route', DisclosureReader::class => 'view-disclosure', Nom037Reader::class => 'view-telework', SeatingReader::class => 'view-seating', VacationsReader::class => 'view-vacations', PulseReader::class => 'view-pulse', ClimateReader::class => 'view-climate', AttendanceReader::class => 'view-attendance', OrgChartReader::class => 'view-org-chart',
+            Nom035Reader::class => 'view-nom035-route', DisclosureReader::class => 'view-disclosure', Nom037Reader::class => 'view-telework', SeatingReader::class => 'view-seating', VacationsReader::class => 'view-vacations', PulseReader::class => 'view-pulse', ClimateReader::class => 'view-climate', AttendanceReader::class => 'view-attendance', OrgChartReader::class => 'view-org-chart', ExpensesReader::class => 'view-expenses',
         ]));
 
         // The tools of Humi: a new module adds its own here.
@@ -90,7 +93,7 @@ final class AssistantServiceProvider extends ServiceProvider
             OfferChoices::class,
         ], [
             // Regulations are not a module of the company: Humi always has them. A tool that reads two norms stays with either.
-            GetComplianceOverview::class => ['nom035', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation'],
+            GetComplianceOverview::class => ['nom035', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses'],
             GetCampaignProgress::class => ['nom035'],
             GetRiskResults::class => ['nom035'],
             ListPendingActions::class => ['nom035', 'nom037'],

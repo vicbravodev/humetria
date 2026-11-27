@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Assistant\Support\Readers;
+
+use App\Modules\Assistant\Contracts\ComplianceReader;
+use App\Modules\Assistant\Data\AssistantScope;
+use App\Modules\Assistant\Data\ComplianceStatus;
+use App\Modules\Assistant\Support\PanelLinks;
+use App\Modules\Expenses\Contracts\ExpenseOverview;
+
+/**
+ * Gastos by what waits for the company (accounting, or whoever pays): the advances overdue, to release and to return, the
+ * requests in review and the reimbursements to pay, linked to the first tab that holds one. The requests still with their
+ * managers are told but do not make it pending; this month's cancelled or unknown invoices and its largest category too.
+ * Counts and a category of the catalog only: never who asked, why, nor an amount.
+ */
+final readonly class ExpensesReader implements ComplianceReader
+{
+    public function __construct(private ExpenseOverview $expenses, private PanelLinks $links) {}
+
+    public function status(AssistantScope $scope): ComplianceStatus
+    {
+        $now = $this->expenses->snapshot();
+        $waiting = array_values(array_filter([
+            $now->overdue === 0 ? null : trans_choice('{1} :count anticipo vencido sin comprobar|[2,*] :count anticipos vencidos sin comprobar', $now->overdue),
+            $now->awaitingRelease === 0 ? null : trans_choice('{1} :count anticipo por liberar|[2,*] :count anticipos por liberar', $now->awaitingRelease),
+            $now->inReview === 0 ? null : trans_choice('{1} :count solicitud por revisar|[2,*] :count solicitudes por revisar', $now->inReview),
+            $now->toPay === 0 ? null : trans_choice('{1} :count reembolso por pagar|[2,*] :count reembolsos por pagar', $now->toPay),
+            $now->toReturn === 0 ? null : trans_choice('{1} :count anticipo por devolver|[2,*] :count anticipos por devolver', $now->toReturn),
+        ]));
+        $tab = match (true) {
+            $now->overdue > 0 => 'overdue',
+            $now->awaitingRelease > 0 => 'release',
+            $now->inReview > 0 => 'review',
+            $now->toPay + $now->toReturn > 0 => 'pay',
+            default => null,
+        };
+        $refused = $now->monthCfdiCancelled + $now->monthCfdiNotFound;
+        $summary = implode(' ', array_filter([
+            $waiting === [] ? 'No hay gastos por atender.' : 'Hay '.self::listed($waiting).'.',
+            $now->awaitingManagers === 0 ? null : trans_choice('{1} :count solicitud sigue con su jefe.|[2,*] :count solicitudes siguen con sus jefes.', $now->awaitingManagers),
+            $refused === 0 ? null : 'Este mes, '.trans_choice('{1} :count factura está cancelada o el SAT no la encuentra.|[2,*] :count facturas están canceladas o el SAT no las encuentra.', $refused),
+            $now->monthByCategory === [] ? null : "Lo más comprobado del mes: {$now->monthByCategory[0]['category']}.",
+        ]));
+
+        return $waiting === []
+            ? new ComplianceStatus('expenses', 'Gastos', 'up_to_date', 'Al día', $summary, $this->links->expenseRequests($tab))
+            : new ComplianceStatus('expenses', 'Gastos', 'pending', 'Pendiente', $summary, $this->links->expenseRequests($tab));
+    }
+
+    /** @param  non-empty-list<string>  $parts */
+    private static function listed(array $parts): string
+    {
+        $last = array_pop($parts);
+
+        return $parts === [] ? $last : implode(', ', $parts)." y {$last}";
+    }
+}

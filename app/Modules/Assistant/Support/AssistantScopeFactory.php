@@ -30,6 +30,7 @@ final readonly class AssistantScopeFactory
         'view-telework',
         'view-seating',
         'view-vacations',
+        'view-expenses',
         'view-pulse',
         'view-climate',
         'view-attendance',
