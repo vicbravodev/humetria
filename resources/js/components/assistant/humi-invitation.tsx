@@ -37,7 +37,7 @@ export default function HumiInvitation({
                     type="button"
                     onClick={onClose}
                     aria-label="Cerrar sugerencia"
-                    className="absolute top-0 right-0 flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:top-2 md:right-2 md:size-8"
+                    className="absolute top-0 right-0 flex size-11 items-center justify-center rounded-lg text-muted-foreground after:absolute after:inset-0 after:content-[''] hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:top-2 md:right-2 md:size-8 md:after:-inset-y-1.5"
                 >
                     <X aria-hidden className="size-4" />
                 </button>
@@ -78,7 +78,7 @@ export default function HumiInvitation({
                                 onNeverAgain();
                                 setDeclined(true);
                             }}
-                            className="min-h-11 self-start text-caption text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-6"
+                            className="touch-hit min-h-11 self-start text-caption text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-6"
                         >
                             No volver a sugerir
                         </button>

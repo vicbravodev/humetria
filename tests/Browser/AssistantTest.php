@@ -520,6 +520,22 @@ it('reads as a page of its own: the history by day with a search on the server, 
         ->assertNoJavaScriptErrors();
 });
 
+it('keeps a touch of 44 px on every button of Humi on a desktop, where they look smaller', function (): void {
+    $page = visitPage('dashboard', humiPanelCompany())
+        ->assertScript(humiServes(humiStream()), 'ready')
+        ->click('[aria-label="Abrir a Humi"]')
+        ->click('¿Cómo va la participación?')
+        ->assertSee('El riesgo más alto está en')
+        ->assertSee('Ver en el panel')
+        ->assertScript(humiSettled(), true)
+        ->assertScript(smallTouchTargets('aside[aria-label="Humi"]'), '');
+
+    // Read from the top of a long conversation on a short screen, «Ir al final» shows: touched 44 px tall too.
+    resizeTo($page, 1280, 420)
+        ->assertScript('() => { const log = document.querySelector(\'[role="log"]\'); log.scrollTop = 0; log.dispatchEvent(new Event("scroll")); return true; }', true)
+        ->assertScript(eventually("() => document.querySelector('aside[aria-label=\"Humi\"] button:has(.lucide-arrow-down)') !== null && (".smallTouchTargets('aside[aria-label="Humi"]').")() === ''"), true);
+});
+
 it('takes the whole screen of a phone, with buttons of 44 px and the questions to follow in one row', function (): void {
     visitPage('dashboard', humiPanelCompany(), mobile: true)
         ->assertScript(humiServes(humiStream()), 'ready')

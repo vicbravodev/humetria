@@ -89,6 +89,16 @@ it('invites after a minute on the page of campaigns with what is real there, wit
     'a phone' => [false, true],
 ]);
 
+it('keeps a touch of 44 px on every button of the invitation on a desktop, where they look smaller', function (): void {
+    invitingCompany();
+
+    visit('/admin/acme/campaigns')
+        ->assertScript(bubbleArrived(), true)
+        ->assertScript(aheadBy(61), 'ahead')
+        // Measured in the same pass that finds it: the bubble does not wait.
+        ->assertScript(eventually("() => document.querySelector('.humi-invite') !== null && (".smallTouchTargets('.humi-invite').")() === ''"), true);
+});
+
 it('does not invite on the page of campaigns with nothing real to say', function (): void {
     invitingCompany(closing: false);
 

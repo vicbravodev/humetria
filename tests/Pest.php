@@ -612,10 +612,11 @@ function pageIsHealthy(AwaitableWebpage $page, bool $mobile): AwaitableWebpage
  * A script that names the controls a finger can hardly hit: less than 44 px tall, counting the invisible area a
  * pseudo-element (`touch-hit`, the small buttons) or its input group adds around them. Left out, as WCAG 2.5.8 leaves
  * them: a link or button inside a sentence, and a checkbox or radio whose label also toggles it. Empty when every control is big enough.
+ * `$within`, a selector, looks only inside that part of the page.
  */
-function smallTouchTargets(): string
+function smallTouchTargets(string $within = 'body'): string
 {
-    return <<<'JS'
+    return str_replace('__WITHIN__', json_encode($within, JSON_THROW_ON_ERROR), <<<'JS'
         () => {
             const reach = (element) => {
                 const box = element.getBoundingClientRect();
@@ -631,7 +632,7 @@ function smallTouchTargets(): string
             };
             const labelled = (element) => element.closest('label') !== null || (element.id !== '' && document.querySelector(`label[for="${element.id}"]`) !== null);
 
-            return Array.from(document.querySelectorAll('a[href], button, summary, [role="tab"], [role="combobox"], input:not([type="hidden"]), select, textarea')).filter((element) => {
+            return Array.from(document.querySelector(__WITHIN__).querySelectorAll('a[href], button, summary, [role="tab"], [role="combobox"], input:not([type="hidden"]), select, textarea')).filter((element) => {
                 const box = element.getBoundingClientRect();
                 if (box.width <= 1 || box.height <= 1 || getComputedStyle(element).visibility === 'hidden' || element.closest('[aria-hidden="true"], [inert]')) return false;
                 if (element.matches('a, button') && Array.from(element.parentElement.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '')) return false;
@@ -639,7 +640,7 @@ function smallTouchTargets(): string
                 return reach(element) < 43.5;
             }).map((element) => `${element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 40)} (${Math.round(reach(element))} px)`).join(' | ');
         }
-        JS;
+        JS);
 }
 
 /**
