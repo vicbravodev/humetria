@@ -17,8 +17,10 @@ use App\Modules\Expenses\Support\NullCfdiVerifier;
 use App\Modules\Expenses\Support\SatCfdiVerifier;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
+use Illuminate\Queue\Jobs\FakeJob;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 mutates(VerifyCfdi::class);
 
@@ -83,7 +85,7 @@ it('marks a CFDI the SAT does not know', function (): void {
     expect($this->line->fresh()?->sat_status)->toBe(SatStatus::NotFound);
 });
 
-it('tries again later while the SAT does not answer, the line unavailable meanwhile, and stays so when it gives up', function (): void {
+it('tries again later while the SAT does not answer, the line unavailable meanwhile', function (): void {
     $this->sat->script(new CfdiVerdict('unavailable'));
 
     $job = verifyLine($this->tenant->id, $this->line->id);
@@ -161,4 +163,68 @@ it('asks the SAT only when it is switched on', function (bool $enabled, string $
 
 it('says unavailable without calling the SAT when it is switched off', function (): void {
     expect((new NullCfdiVerifier)->verify(CfdiReader::read((string) file_get_contents(expenseInvoice())))->state)->toBe('unavailable');
+});
+
+/** A job of the queue whose deadline (the retryUntil of its payload) is `$seconds` from now. */
+function jobDueIn(int $seconds): FakeJob
+{
+    return new class($seconds) extends FakeJob
+    {
+        public function __construct(private readonly int $seconds) {}
+
+        public function retryUntil(): int
+        {
+            return now()->addSeconds($this->seconds)->getTimestamp();
+        }
+    };
+}
+
+it('gives up quietly, the line unavailable, when the next try would come after its two days', function (int $left, bool $released): void {
+    $this->sat->script(new CfdiVerdict('unavailable'));
+    $job = (new VerifyCfdi($this->tenant->id, $this->line->id))->withFakeQueueInteractions();
+    $job->job = jobDueIn($left);
+
+    app()->call([$job, 'handle']);
+
+    expect($job->job->isReleased())->toBe($released);
+    workIn($this->tenant);
+    expect($this->line->fresh()?->sat_status)->toBe(SatStatus::Unavailable);
+})->with([
+    'a minute after the deadline' => [59, false],
+    'just in time' => [61, true],
+]);
+
+it('marks the line unavailable, without trying again, when its XML is gone or no longer reads', function (string $reason): void {
+    Log::spy();
+    $reason === 'missing'
+        ? Storage::disk('fake-expense_files')->delete('receipts/invoice.xml')
+        : Storage::disk('fake-expense_files')->put('receipts/invoice.xml', 'no soy un CFDI');
+
+    $job = verifyLine($this->tenant->id, $this->line->id);
+
+    $job->assertNotReleased();
+    workIn($this->tenant);
+    expect($this->line->fresh()?->sat_status)->toBe(SatStatus::Unavailable)
+        ->and($this->line->fresh()?->sat_checked_at?->toDateTimeString())->toBe('2026-11-20 18:00:00')
+        ->and($this->sat->asked())->toBe([]);
+    Log::shouldHaveReceived('warning')->with('expenses.cfdi_check_failed', ['line_id' => $this->line->id, 'reason' => $reason])->once();
+})->with([
+    'gone' => 'missing',
+    'broken' => 'unreadable',
+]);
+
+it('ends quietly when the company is gone', function (): void {
+    verifyLine((string) Str::uuid(), $this->line->id);
+
+    expect($this->sat->asked())->toBe([]);
+});
+
+it('logs the state only when it changes', function (): void {
+    $this->line->forceFill(['sat_status' => SatStatus::Unavailable])->save();
+    $this->sat->script(new CfdiVerdict('unavailable'));
+    Log::spy();
+
+    verifyLine($this->tenant->id, $this->line->id);
+
+    Log::shouldNotHaveReceived('info', ['expenses.cfdi_checked', ['line_id' => $this->line->id, 'state' => 'unavailable']]);
 });

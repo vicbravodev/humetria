@@ -26,7 +26,7 @@ use Throwable;
 /**
  * The receipt of what was spent (diseño §5.3). With an invoice, its CFDI (and its PDF when it comes) is read and must be to
  * the company (the RFC of the person's work center), never used by another line of the company, and at least the amount of
- * the line: then the line is deductible and waits for the SAT. Without one, a photo or a PDF is required and the line is not
+ * the line: then the line is deductible and, where the SAT is switched on, waits for it. Without one, a photo or a PDF is required and the line is not
  * deductible; above the no-invoice cap of the person's policy it is marked, never refused. The files arrive as the paths of
  * the uploads the request already received (Actions never touch HTTP), and nothing stays on the disk when the line is not
  * saved.
@@ -57,10 +57,12 @@ final readonly class AttachReceipt
         $xml = $xml === null ? null : (string) file_get_contents($xml);
         $invoice = $xml === null ? null : $this->checkedInvoice($line, $employeeId, $xml);
         $stored = [];
+        // Where the SAT is switched off it is never asked: the invoice stays «no consultado» (null), never pending forever.
+        $asksSat = config()->boolean('expenses.sat_enabled');
 
         try {
             // Stored inside the transaction: a rollback gives the quota back, and the files are deleted after it.
-            $saved = DB::transaction(function () use ($line, $employeeId, $invoice, $xml, $pdf, $photo, &$stored): ExpenseLine {
+            $saved = DB::transaction(function () use ($line, $employeeId, $invoice, $asksSat, $xml, $pdf, $photo, &$stored): ExpenseLine {
                 $xmlPath = $xml === null ? null : $stored[] = $this->files->keepXml($xml, $line->tenant_id);
                 $pdfPath = $pdf === null ? null : $stored[] = $this->files->keepPdf($pdf, $line->tenant_id);
                 $photoPath = $photo === null ? null : $stored[] = $this->files->keepPhoto($photo, $line->tenant_id);
@@ -78,7 +80,7 @@ final readonly class AttachReceipt
                         'issuer_rfc' => $invoice->issuerRfc,
                         'receiver_rfc' => $invoice->receiverRfc,
                         'cfdi_total_cents' => $invoice->totalCents,
-                        'sat_status' => SatStatus::Pending,
+                        'sat_status' => $asksSat ? SatStatus::Pending : null,
                     ]),
                 ])->save();
 
@@ -99,7 +101,7 @@ final readonly class AttachReceipt
         }
 
         // Nothing waits for the SAT: it is asked once the request is committed, and only where it is switched on.
-        if ($invoice !== null && config()->boolean('expenses.sat_enabled')) {
+        if ($invoice !== null && $asksSat) {
             VerifyCfdi::dispatch($saved->tenant_id, $saved->id);
         }
 

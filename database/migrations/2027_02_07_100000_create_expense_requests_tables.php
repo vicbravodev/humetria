@@ -139,7 +139,7 @@ return new class extends Migration
                 ADD CONSTRAINT expense_lines_cfdi_whole CHECK (
                     (cfdi_uuid IS NULL) = (issuer_rfc IS NULL) AND (cfdi_uuid IS NULL) = (receiver_rfc IS NULL)
                     AND (cfdi_uuid IS NULL) = (cfdi_total_cents IS NULL) AND (cfdi_uuid IS NULL) = (xml_path IS NULL)
-                    AND (cfdi_uuid IS NULL) = (sat_status IS NULL)
+                    AND (cfdi_uuid IS NOT NULL OR sat_status IS NULL)
                 ),
                 ADD CONSTRAINT expense_lines_within_the_invoice CHECK (cfdi_total_cents IS NULL OR amount_cents <= cfdi_total_cents),
                 ADD CONSTRAINT expense_lines_deductible_needs_invoice CHECK (NOT deductible OR cfdi_uuid IS NOT NULL),

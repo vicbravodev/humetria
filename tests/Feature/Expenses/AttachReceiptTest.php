@@ -167,7 +167,7 @@ it('keeps a stamped CFDI to the company with its PDF as a deductible line, with 
         'cfdi_total_cents' => 10_403_20,
         'deductible' => true,
     ])
-        ->and($line->sat_status)->toBe(SatStatus::Pending)
+        ->and($line->sat_status)->toBeNull() // the SAT is switched off here: «no consultado»
         ->and($line->status)->toBe(LineStatus::Pending)
         ->and($line->xml_path)->toMatch("#^receipts/{$this->tenant->id}/[0-9a-f-]{36}\\.xml$#")
         ->and(receiptDisk()->get($line->xml_path ?? ''))->toBe(file_get_contents($xml))
@@ -304,16 +304,17 @@ it('keeps the very bytes of the XML it was given, the same the reader read', fun
     expect(receiptDisk()->get($path))->toBe('<cfdi:Comprobante/>')->and($path)->toEndWith('.xml');
 });
 
-it('queues the check of the SAT for an invoice, once everything is saved, only when the SAT is switched on', function (bool $enabled): void {
+it('queues the check of the SAT for an invoice, once everything is saved, only when the SAT is switched on; off, it is never asked', function (bool $enabled, ?SatStatus $status): void {
     invoicedCompany();
     config(['expenses.sat_enabled' => $enabled]);
     Queue::fake();
 
     $line = resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null);
 
+    expect($line->fresh()?->sat_status)->toBe($status);
     expect(Queue::pushed(VerifyCfdi::class)->map(fn (VerifyCfdi $job): array => [$job->tenantId, $job->lineId])->all())
         ->toBe($enabled ? [[$this->tenant->id, $line->id]] : []);
-})->with(['on' => true, 'off' => false]);
+})->with(['on' => [true, SatStatus::Pending], 'off' => [false, null]]);
 
 it('queues no check of the SAT for a receipt without invoice, nor for an invoice it refused', function (): void {
     invoicedCompany();

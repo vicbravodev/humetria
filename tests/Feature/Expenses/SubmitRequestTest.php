@@ -10,7 +10,6 @@ use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
-use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseCategory;
@@ -322,8 +321,8 @@ it('asks for a reimbursement with invoices: deductible, and the category the SAT
 
     $lines = ExpenseLine::query()->where('request_id', $request->id)->orderByDesc('amount_cents')->get();
     expect($lines->map(fn (ExpenseLine $line): array => [$line->category_id, $line->deductible, $line->sat_status])->all())->toBe([
-        [$lodging->id, true, SatStatus::Pending],
-        [$this->meals->id, true, SatStatus::Pending],
+        [$lodging->id, true, null], // the SAT is switched off in the tests: never asked
+        [$this->meals->id, true, null],
     ])
         ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toEqualCanonicalizing($lines->pluck('xml_path')->all());
 });
