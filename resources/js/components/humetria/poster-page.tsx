@@ -28,7 +28,7 @@ export default function PosterPage({
     );
 
     return (
-        <div className="grid w-full items-start gap-6 px-4 py-6 md:px-10 md:py-8 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-10 print:block print:p-0">
+        <div className="grid w-full items-start gap-8 px-4 py-6 md:px-10 md:py-8 lg:grid-cols-[360px_minmax(0,1fr)] print:block print:p-0">
             <div
                 data-slot="poster-controls"
                 className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-24 print:hidden"

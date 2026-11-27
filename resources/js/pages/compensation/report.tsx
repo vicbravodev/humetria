@@ -31,7 +31,7 @@ export default function Report(report: ScenarioReport) {
             <Head title={`Reporte · ${scenario.name}`} />
             <div
                 data-report-sheet
-                className="flex w-full flex-col gap-8 px-4 py-6 [page:report] md:px-10 md:pt-8 md:pb-16 print:gap-6 print:p-0"
+                className="flex w-full flex-col gap-8 px-4 py-6 [page:report] md:px-10 md:py-8 print:gap-6 print:p-0"
             >
                 <ReportPrintHeader company={company} scenario={scenario.name} />
                 <CompensationHeader

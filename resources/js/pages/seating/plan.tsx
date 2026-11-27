@@ -51,7 +51,7 @@ export default function SeatingPlan({
     return (
         <>
             <Head title={`Plan de medidas y pausas · ${workCenter.name}`} />
-            <div className="flex w-full flex-col gap-10 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Plan de medidas y pausas"
                     description="Lo que haces por quien trabaja de pie. Nada se borra: una medida se cancela y queda en el historial."

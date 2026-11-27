@@ -18,7 +18,7 @@ export default function PlatformUsers({
     return (
         <>
             <Head title="Usuarios de la plataforma" />
-            <div className="flex flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Usuarios"
                     description={`${countOf(users.total, 'persona', 'personas')} con cuenta. Ayuda a quien no entra y da o quita el rol de soporte; crear un superadmin sigue siendo por terminal.`}

@@ -24,7 +24,7 @@ export default function InviteMember({
     return (
         <>
             <Head title="Invitar a alguien" />
-            <div className="flex flex-col gap-6 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader title="Invitar a alguien" />
                 <InviteMemberForm roles={roles} groups={groups} />
             </div>

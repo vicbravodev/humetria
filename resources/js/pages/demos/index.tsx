@@ -21,7 +21,7 @@ export default function DemoRequests({
     return (
         <>
             <Head title="Solicitudes de demo" />
-            <div className="flex flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Solicitudes de demo"
                     description={

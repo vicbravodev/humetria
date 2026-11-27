@@ -21,7 +21,7 @@ export default function Privacy({
     return (
         <>
             <Head title="Privacidad de los resultados" />
-            <div className="flex w-full max-w-[880px] flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full max-w-[880px] flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Privacidad de los resultados"
                     description="Cuántas personas necesita un grupo para que veas su resultado en NOM-035, Ley Silla, clima y pulso y el canal de denuncias."

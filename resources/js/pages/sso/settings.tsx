@@ -20,7 +20,7 @@ export default function Settings({
     return (
         <>
             <Head title="Inicio de sesión único" />
-            <div className="flex flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Inicio de sesión único"
                     description="Tu gente de RH entra con la cuenta de tu empresa (Microsoft Entra, Google u Okta) en lugar de una contraseña de Humetría."

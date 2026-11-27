@@ -35,7 +35,7 @@ export default function Tenants({
     return (
         <>
             <Head title="Empresas" />
-            <div className="flex flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Empresas"
                     description={companiesSummary(counts.all, trialsEndingSoon)}

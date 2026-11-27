@@ -28,7 +28,7 @@ export default function ProgramsIndex({
     return (
         <>
             <Head title="Programas de intervención" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Programas de intervención"
                     description="Lo que haces con el resultado de cada evaluación: acciones con fecha y responsable, el control de sus avances y la evaluación posterior (numerales 8.3 a 8.5)."
