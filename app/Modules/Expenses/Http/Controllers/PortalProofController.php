@@ -10,11 +10,13 @@ use App\Modules\Expenses\Actions\AttachReceipt;
 use App\Modules\Expenses\Actions\CancelRequest;
 use App\Modules\Expenses\Actions\RemoveLine;
 use App\Modules\Expenses\Actions\SubmitProof;
+use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Http\Requests\PortalExpenseRequest;
 use App\Modules\Expenses\Http\Requests\PortalProofLineRequest;
 use App\Modules\Expenses\Http\Requests\PortalReceiptRequest;
 use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Expenses\Support\PortalVisitor;
 use Illuminate\Http\RedirectResponse;
@@ -62,7 +64,9 @@ final class PortalProofController extends Controller
     {
         $person = $visitor->current()->employeeId;
 
-        return $this->done($tenant, $request, 'Cancelamos su solicitud.', fn () => $cancel->handle($request, Decider::requester($person)));
+        return $this->done($tenant, $request, fn (ExpenseRequest $left): string => $left->status === RequestStatus::Approved
+            ? 'Su anticipo queda por devolver. Contabilidad confirmará cuando lo devuelva.'
+            : 'Cancelamos su solicitud.', fn () => $cancel->handle($request, Decider::requester($person)));
     }
 
     /** A line of another request than the one of the address is a 404, whoever's it is. */
@@ -72,19 +76,23 @@ final class PortalProofController extends Controller
     }
 
     /**
-     * Does it, and says so; what cannot be done is said, as "usted", on its field (a line's, as the first one).
+     * Does it, and says so (what it says may hang on what it left); what cannot be done is said, as "usted", on its field (a
+     * line's, as the first one).
      *
-     * @param  callable(): mixed  $act
+     * @template T
+     *
+     * @param  string|callable(T): string  $message
+     * @param  callable(): T  $act
      */
-    private function done(string $tenant, string $request, string $message, callable $act): RedirectResponse
+    private function done(string $tenant, string $request, string|callable $message, callable $act): RedirectResponse
     {
         try {
-            $act();
+            $left = $act();
         } catch (RequestRefused $refused) {
             throw PortalExpenseRequest::refusal(new RequestRefused($refused->reason, $refused->lineIndex ?? 0, $refused->getPrevious()));
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => is_string($message) ? $message : $message($left)]);
 
         return to_route('portal.expenses.requests.show', [$tenant, $request]);
     }

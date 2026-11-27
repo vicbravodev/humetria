@@ -159,8 +159,9 @@ decide la deducción de la empresa.
 
 **Qué hacemos.** En la comprobación, contabilidad acepta o rechaza **cada comprobante** (con motivo), nunca la solicitud
 entera: la solicitud sigue viva. Un comprobante rechazado regresa a la persona, que lo corrige, lo reemplaza o lo quita. Con
-un comprobante rechazado, la solicitud se puede cancelar; cancelar un anticipo ya entregado deja registrado que el dinero se
-debe devolver. Los jefes deciden sobre la solicitud completa y no vuelven a revisar la comprobación.
+un comprobante rechazado, la solicitud se puede cancelar. Cancelar un anticipo ya entregado que no quedó comprobado completo no
+lo cancela: queda **«por devolver»** con lo que no se aceptó, hasta que contabilidad confirma la devolución (C-15), y las
+facturas que la persona dejó sin aceptar quedan libres; si quedó comprobado completo, se cancela. Los jefes deciden sobre la solicitud completa y no vuelven a revisar la comprobación.
 
 **Por qué.** Si se pidió es porque ya se gastó o se necesita: rechazar todo por un recibo mal tomado castiga a la persona.
 

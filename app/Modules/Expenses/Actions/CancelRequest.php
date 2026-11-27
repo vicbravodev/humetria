@@ -18,8 +18,9 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * The person cancels what they asked for (diseño §5.4): while it waits for a manager or for accounting, or once accounting
- * rejected one of its receipts, an advance or a reimbursement alike. An advance whose money was given keeps what is to be
- * returned: what accounting did not accept.
+ * rejected one of its receipts, an advance or a reimbursement alike. An advance whose money was given and not all proven is
+ * left «Por devolver» (approved) instead, for accounting to confirm the return of what it did not accept; proven to the
+ * cent, it is cancelled with nothing to return.
  */
 final readonly class CancelRequest
 {
@@ -42,17 +43,24 @@ final readonly class CancelRequest
                 throw new RequestRefused('not_cancellable');
             }
 
-            $request->update([
-                'status' => RequestStatus::Cancelled,
-                'cancelled_at' => now(),
-                'returned_cents' => $request->released_cents === null ? null : max(0, $request->released_cents - ProofClosing::proven($requestId)),
-            ]);
+            $owed = $request->released_cents === null ? null : ProofClosing::owed($request);
+
+            if ($owed > 0) {
+                // Money still owed: it waits for its return as any advance with something left over (final ruling #8); what
+                // was accepted still proves it, what the person gave up on frees its invoice.
+                $request->update(['status' => RequestStatus::Approved]);
+                ExpenseLine::query()->where('request_id', $requestId)->where('status', '<>', LineStatus::Accepted)->whereNull('voided_at')->update(['voided_at' => now()]);
+
+                return $request;
+            }
+
+            $request->update(['status' => RequestStatus::Cancelled, 'cancelled_at' => now(), 'returned_cents' => $owed]);
             ExpenseLine::voidOf($requestId);
 
             return $request;
         });
 
-        Log::info('expenses.request_cancelled', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'returned_cents' => $request->returned_cents]);
+        Log::info('expenses.request_cancelled', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'status' => $request->status->value, 'returned_cents' => $request->returned_cents]);
 
         return $request;
     }

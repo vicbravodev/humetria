@@ -269,6 +269,17 @@ it('cancels a request with a rejected receipt and says so', function (): void {
     expect($request->refresh()->status)->toBe(RequestStatus::Cancelled);
 });
 
+it('says what is left to return when cancelling a given advance that owes money', function (): void {
+    $advance = anaAdvance(RequestStatus::InReview);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => 800_00, 'status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.', 'photo_path' => 'receipts/old.jpg']);
+
+    $this->post(route('portal.expenses.requests.cancel', [$this->slug, $advance->id]))
+        ->assertRedirect(route('portal.expenses.requests.show', [$this->slug, $advance->id]))
+        ->assertInertiaFlash('toast.message', 'Su anticipo queda por devolver. Contabilidad confirmará cuando lo devuelva.');
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::Approved);
+});
+
 it('cancels no approved request', function (): void {
     $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
 

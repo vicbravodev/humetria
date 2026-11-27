@@ -3,13 +3,16 @@
 declare(strict_types=1);
 
 use App\Modules\Expenses\Actions\CancelRequest;
+use App\Modules\Expenses\Actions\ConfirmReturn;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\Decider;
+use App\Modules\Expenses\Support\ProofClosing;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Queue;
@@ -75,13 +78,34 @@ it('cancels a reimbursement with a rejected receipt', function (): void {
     expect(cancel($request)->refresh()->status)->toBe(RequestStatus::Cancelled);
 });
 
-it('cancels a given advance with a rejected receipt: what was not proven is to be returned, never what was rejected', function (): void {
+// Final ruling #8: a given advance that still owes money is not cancelled but left «Por devolver», so accounting confirms its
+// return (ConfirmReturn) and it shows wherever what is to be returned shows.
+it('leaves a given advance with a rejected receipt to be returned: what was not proven, never what was rejected', function (): void {
     $advance = anaAsked(RequestStatus::InReview, attributes: ['amount_cents' => 5_000_00, 'released_cents' => 5_000_00]);
-    spentOn($advance, 3_000_00, LineStatus::Accepted);
-    spentOn($advance, 1_000_00, LineStatus::Pending);
+    $accepted = spentOn($advance, 3_000_00, LineStatus::Accepted);
+    $pending = spentOn($advance, 1_000_00, LineStatus::Pending);
+    $rejected = spentOn($advance, 800_00, LineStatus::Rejected);
+
+    $advance = cancel($advance)->refresh();
+
+    expect($advance->only(['status', 'returned_cents', 'cancelled_at']))->toBe(['status' => RequestStatus::Approved, 'returned_cents' => null, 'cancelled_at' => null])
+        ->and($advance->statusLabel())->toBe('Por devolver')
+        ->and(ProofClosing::owed($advance))->toBe(2_000_00)
+        // What was accepted still proves the advance; what the person gave up on frees its invoice.
+        ->and($accepted->fresh()?->voided_at)->toBeNull()
+        ->and($pending->fresh()?->voided_at)->not->toBeNull()
+        ->and($rejected->fresh()?->voided_at)->not->toBeNull();
+
+    resolve(ConfirmReturn::class)->handle($advance->id, Decider::accountant(memberOf($this->tenant, TenantRole::Accounting)->id));
+    expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 2_000_00]);
+});
+
+it('cancels a given advance with a rejected receipt when nothing is owed', function (): void {
+    $advance = anaAsked(RequestStatus::InReview, attributes: ['amount_cents' => 5_000_00, 'released_cents' => 5_000_00]);
+    spentOn($advance, 5_000_00, LineStatus::Accepted);
     spentOn($advance, 800_00, LineStatus::Rejected);
 
-    expect(cancel($advance)->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Cancelled, 'returned_cents' => 2_000_00]);
+    expect(cancel($advance)->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Cancelled, 'returned_cents' => 0]);
 });
 
 it('cancels nothing without a rejected receipt once it left the managers and accounting', function (RequestStatus $status, bool $reimbursement): void {

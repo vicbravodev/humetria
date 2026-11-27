@@ -12,7 +12,8 @@ su fuente: `docs/normas/gastos/criterios.md` (entran solos al buscador de Humi).
   devuelve y contabilidad lo confirma; si faltó, el faltante sale como un reembolso ligado al anticipo.
 - **Reembolso:** se pide ya con comprobantes → jefes → revisión de contabilidad → **pagado**.
 - Un comprobante rechazado (con motivo) regresa a la persona, que lo corrige, lo reemplaza o lo quita; contabilidad nunca
-  rechaza la solicitud entera en la revisión. Con uno rechazado, la persona puede cancelar.
+  rechaza la solicitud entera en la revisión. Con uno rechazado, la persona puede cancelar; un anticipo entregado que aún
+  debe dinero no se cancela: queda «Por devolver» hasta que contabilidad confirma la devolución.
 
 ## Estados (`RequestStatus`)
 
