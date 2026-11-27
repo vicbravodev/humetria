@@ -124,8 +124,8 @@ personas la suben al mismo tiempo. Una factura es una partida.
 ### C-09. La partida no supera el total de la factura · Humetría
 
 **Qué hacemos.** El monto de la partida puede ser **menor o igual** al total del CFDI (por ejemplo, si la factura trae
-consumos personales y solo se reclama una parte); la diferencia se le muestra a quien aprueba. Mayor que el total no se
-acepta. Toda partida es mayor que cero.
+consumos personales y solo se reclama una parte); a quien aprueba se le muestra el total de la factura. Mayor que el total
+no se acepta. Toda partida es mayor que cero.
 
 **Por qué.** No se puede reclamar más de lo que ampara la factura.
 
