@@ -58,3 +58,14 @@ it('writes the operation screens with the scale of the design system', function 
     'correction type chosen in 600' => ['attendance/correction-type-field.tsx', 'peer-checked:font-semibold'],
     'report mark chosen in 600' => ['attendance/report-mark-field.tsx', 'peer-checked:font-semibold'],
 ]);
+
+// Where something stands is a Badge (design-system.md, «Piezas»: «Estado»), not a pill of its own: the week of the person and
+// a kiosk without connection.
+it('says where a week or a kiosk stands with Badge', function (string $path): void {
+    expect(operationSource($path))->toContain('<Badge')->not->toContain('rounded-full px-3');
+})->with(['attendance/week-heading.tsx', 'attendance/kiosk-status.tsx']);
+
+// A hint of a part of the report is meta text, visible on the phone too, not a pill hidden below sm.
+it('shows the hint of a part of the compensation report as meta text on every width', function (): void {
+    expect(operationSource('compensation/report-part.tsx'))->not->toContain('rounded-full')->not->toContain('sm:inline-flex');
+});

@@ -1,12 +1,11 @@
+import { Badge } from '@/components/ui/badge';
 import type { WeekView } from '@/lib/attendance/week';
 import { statusText } from '@/lib/attendance/week-text';
-import { cn } from '@/lib/utils';
 
-const CHIPS: Record<string, string> = {
-    pending: 'bg-warning text-warning-foreground',
-    confirmed: 'bg-risk-bajo-bg text-risk-bajo-fg',
-    disputed: 'bg-risk-alto-bg text-risk-alto-fg',
-    open: 'bg-muted text-foreground',
+const TONES: Record<string, 'warning' | 'success' | 'destructive'> = {
+    pending: 'warning',
+    confirmed: 'success',
+    disputed: 'destructive',
 };
 
 /**
@@ -23,14 +22,9 @@ export default function WeekHeading({ week }: { week: WeekView }) {
             </p>
             <div className="flex items-center justify-between gap-3">
                 <h1 className="text-title-portal">Su semana</h1>
-                <span
-                    className={cn(
-                        'inline-flex min-h-8 shrink-0 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap',
-                        CHIPS[week.status] ?? CHIPS['open'],
-                    )}
-                >
+                <Badge variant={TONES[week.status] ?? 'secondary'}>
                     {label}
-                </span>
+                </Badge>
             </div>
             <p role="status" className="text-muted-foreground">
                 {detail}
