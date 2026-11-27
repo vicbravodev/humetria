@@ -124,9 +124,16 @@ return new class extends Migration
                 ADD CONSTRAINT stage_transitions_to_type_known CHECK (to_type IN ('applied', 'screening', 'interview', 'assessment', 'offer', 'hired')),
                 ADD CONSTRAINT stage_transitions_actor_key_shape CHECK (actor_key ~ '^(user:[0-9]+|employee:[0-9a-f-]{36}|candidate)$');
 
-            -- Only inserts, with one exception: the foreign key emptying application_id when its application is deleted.
+            -- Only inserts, with two exceptions: the foreign key emptying application_id when its application is deleted, and
+            -- deleting a row of the demo company, so its reset can wipe it (2027_01_19_100000_let_the_demo_company_be_wiped).
             CREATE OR REPLACE FUNCTION stage_transitions_append_only() RETURNS trigger AS $$
             BEGIN
+                IF TG_OP = 'DELETE' THEN
+                    IF EXISTS (SELECT 1 FROM tenants WHERE id = OLD.tenant_id AND is_demo) THEN
+                        RETURN OLD;
+                    END IF;
+                END IF;
+
                 IF TG_OP = 'UPDATE' THEN
                     IF OLD.application_id IS NOT NULL AND NEW.application_id IS NULL
                         AND (to_jsonb(NEW) - 'application_id') = (to_jsonb(OLD) - 'application_id') THEN
