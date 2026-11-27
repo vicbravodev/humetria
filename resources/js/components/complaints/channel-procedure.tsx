@@ -1,14 +1,12 @@
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
-import ChannelSettingsForm from '@/components/complaints/channel-settings-form';
+import ChannelSettingsFields from '@/components/complaints/channel-settings-fields';
 import ProcedureFacts from '@/components/complaints/procedure-facts';
+import FormSheet from '@/components/humetria/form-sheet';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { SheetTrigger } from '@/components/ui/sheet';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { update } from '@/routes/tenant/complaints/channel';
 import type { ChannelBounds, ChannelSettings } from '@/types';
 
 /**
@@ -22,6 +20,7 @@ export default function ChannelProcedure({
     settings: ChannelSettings;
     bounds: ChannelBounds;
 }) {
+    const tenantSlug = useTenantSlug();
     const [editing, setEditing] = useState(false);
 
     return (
@@ -42,10 +41,30 @@ export default function ChannelProcedure({
                         lenguaje sencillo, en primera persona de la empresa.
                     </p>
                 </div>
-                <Button variant="outline" onClick={() => setEditing(true)}>
-                    <Pencil aria-hidden />
-                    Editar
-                </Button>
+                <FormSheet
+                    open={editing}
+                    onOpenChange={setEditing}
+                    title="Cómo se atiende"
+                    description="El procedimiento y los plazos que leen las personas antes de presentar una queja."
+                    form={update.form(tenantSlug)}
+                    submit="Guardar ajustes"
+                    trigger={
+                        <SheetTrigger asChild>
+                            <Button variant="outline">
+                                <Pencil aria-hidden />
+                                Editar
+                            </Button>
+                        </SheetTrigger>
+                    }
+                >
+                    {(errors) => (
+                        <ChannelSettingsFields
+                            settings={settings}
+                            bounds={bounds}
+                            errors={errors}
+                        />
+                    )}
+                </FormSheet>
             </div>
             <p className="whitespace-pre-line">{settings.procedure}</p>
             <ProcedureFacts
@@ -58,21 +77,6 @@ export default function ChannelProcedure({
                 conservación, se borra el contenido y queda solo un registro sin
                 datos personales.
             </p>
-            <Dialog open={editing} onOpenChange={setEditing}>
-                <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[760px]">
-                    <DialogTitle>Cómo se atiende</DialogTitle>
-                    <DialogDescription>
-                        El procedimiento y los plazos que leen las personas
-                        antes de presentar una queja.
-                    </DialogDescription>
-                    <ChannelSettingsForm
-                        settings={settings}
-                        bounds={bounds}
-                        activating={false}
-                        onSaved={() => setEditing(false)}
-                    />
-                </DialogContent>
-            </Dialog>
         </section>
     );
 }

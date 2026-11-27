@@ -128,10 +128,10 @@ Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomad
     política). En el portal, los datos de una tarea suben en una hoja desde abajo (ver «Reglas de la app instalable»).
   - Las altas de la Ola 4 de la auditoría (`auditoria-2026-11-26.md`) ya están en `FormSheet` o `FormDialog`; lo fijan
     `tests/Unit/FormSheetArchitectureTest.php` y `tests/Unit/FormDialogArchitectureTest.php`. La evaluación nueva de
-    NOM-035 ya es página propia (`pages/campaigns/create`). Quedan fuera de la regla `telework/end-telework-dialog` y
-    `telework/ack-paper-dialog`,
-    los cuatro diálogos de revisión de NOM-037, `complaints/channel-procedure` y las altas incrustadas de Ley Silla:
-    se mueven a la forma que les toca. Lo nuevo nace con la regla.
+    NOM-035 ya es página propia (`pages/campaigns/create`). También están en `FormSheet` las altas que vivían
+    incrustadas como tarjeta (Ley Silla: asientos, documentos, declaración, medidas, acuerdos y encuesta; los
+    documentos de NOM-037), el fin del teletrabajo, los acuses en papel, la visita y la comprobación a distancia y
+    `complaints/channel-procedure`. Lo nuevo nace con la regla.
 - **Celular primero en el portal, escritorio primero en el panel:** el panel se revisa a 1024 y 1350 px antes que a
   375; el portal, al revés. Ninguno se rompe en el otro.
 

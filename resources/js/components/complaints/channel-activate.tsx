@@ -24,11 +24,7 @@ export default function ChannelActivate({
                     puedes sumar a otras personas.
                 </p>
             </div>
-            <ChannelSettingsForm
-                settings={settings}
-                bounds={bounds}
-                activating
-            />
+            <ChannelSettingsForm settings={settings} bounds={bounds} />
         </section>
     );
 }

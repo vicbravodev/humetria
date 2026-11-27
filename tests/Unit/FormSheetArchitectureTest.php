@@ -46,6 +46,7 @@ dataset('record forms', [
     'telework/document-upload-form.tsx',
     'telework/end-telework-dialog.tsx',
     'telework/ack-paper-dialog.tsx',
+    'complaints/channel-procedure.tsx',
     'telework/review-visit-dialog.tsx',
     'telework/review-remote-check-dialog.tsx',
 ]);
