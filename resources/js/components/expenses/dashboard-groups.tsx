@@ -19,45 +19,47 @@ export default function DashboardGroups({
             >
                 Dónde se comprobó más
             </h2>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {groups.map((group) => (
-                    <div
-                        key={group.key}
-                        className="flex flex-col gap-3 card p-5"
-                    >
-                        <h3 className="text-sm font-medium text-muted-foreground">
-                            {group.title}
-                        </h3>
-                        {group.rows.length === 0 ? (
-                            <p className="text-meta text-muted-foreground">
-                                Nada comprobado en el periodo.
-                            </p>
-                        ) : (
-                            <ol className="flex flex-col divide-y">
-                                {group.rows.map((row) => (
-                                    <li
-                                        key={row.id}
-                                        className="flex items-baseline justify-between gap-3 py-2"
-                                    >
-                                        <span className="min-w-0 truncate">
-                                            {row.name}
-                                            <span className="block text-meta text-muted-foreground">
-                                                {countOf(
-                                                    row.count,
-                                                    'gasto',
-                                                    'gastos',
-                                                )}
+            <div className="@container">
+                <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
+                    {groups.map((group) => (
+                        <div
+                            key={group.key}
+                            className="flex flex-col gap-3 card p-5"
+                        >
+                            <h3 className="text-sm font-medium text-muted-foreground">
+                                {group.title}
+                            </h3>
+                            {group.rows.length === 0 ? (
+                                <p className="text-meta text-muted-foreground">
+                                    Nada comprobado en el periodo.
+                                </p>
+                            ) : (
+                                <ol className="flex flex-col divide-y">
+                                    {group.rows.map((row) => (
+                                        <li
+                                            key={row.id}
+                                            className="flex items-baseline justify-between gap-3 py-2"
+                                        >
+                                            <span className="min-w-0 break-words">
+                                                {row.name}
+                                                <span className="block text-meta text-muted-foreground">
+                                                    {countOf(
+                                                        row.count,
+                                                        'gasto',
+                                                        'gastos',
+                                                    )}
+                                                </span>
                                             </span>
-                                        </span>
-                                        <span className="font-medium tabular-nums">
-                                            {pesosText(row.amount)}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ol>
-                        )}
-                    </div>
-                ))}
+                                            <span className="shrink-0 font-medium whitespace-nowrap tabular-nums">
+                                                {pesosText(row.amount)}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
+                        </div>
+                    ))}
+                </div>
             </div>
         </section>
     );

@@ -30,14 +30,14 @@ it('opens the Gastos panel on its empty state', function (bool $dark, bool $mobi
 })->with($looks);
 
 it('shows what was approved and proven in the month, where, and line by line', function (bool $dark, bool $mobile): void {
-    // Friday 20 November 2026: Ana's hotel of the 10th, reimbursed and accepted.
+    // Friday 20 November 2026: Ana's hotel of the 10th, reimbursed and accepted, in a category with a long name.
     $this->travelTo('2026-11-20 18:00:00');
     Queue::fake();
     $url = signInToPanel();
     $tenant = Tenant::query()->where('slug', 'acme')->sole();
     workIn($tenant);
     $ana = Employee::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Ana Solís']);
-    $hotel = ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Hospedaje']);
+    $hotel = ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Hospedaje en hoteles y posadas de carretera']);
     $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'amount_cents' => 4_200_50, 'created_at' => '2026-11-10 18:00:00']);
     ExpenseLine::factory()->actual()->create(['tenant_id' => $tenant->id, 'request_id' => $request->id, 'category_id' => $hotel->id, 'amount_cents' => 4_200_50, 'status' => LineStatus::Accepted]);
 
@@ -50,6 +50,8 @@ it('shows what was approved and proven in the month, where, and line by line', f
         ->assertSee('Ana Solís')
         ->assertSee('Hospedaje')
         ->assertSee('Exportar CSV')
+        // Every card of «Dónde se comprobó más» fits in the screen: a long name wraps, it never pushes the amount out.
+        ->assertScript('() => [...document.querySelectorAll("section[aria-labelledby=expenses-groups] li")].every((row) => row.getBoundingClientRect().right <= document.querySelector("main").getBoundingClientRect().right)')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
