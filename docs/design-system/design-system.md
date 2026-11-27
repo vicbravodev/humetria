@@ -194,7 +194,7 @@ Sin sidebar ni migas: una columna para el celular. Lo pinta `PersonFrame` (`comp
 - **Barra inferior:** `PortalTabBar` (`components/worker-access/portal-tab-bar.tsx`) con Inicio, Marcar, Pendientes y Cuenta. Marcar es un enlace a la página de marcar y desaparece si la empresa no tiene asistencia (quedan tres). La pestaña actual es la cápsula `primary` que se desliza (`GlideChips`); Pendientes lleva su conteo. La barra solo aparece en el inicio (`HomeScreen`): nunca en Marcar, en una tarea ni en una pantalla anónima. No confundir con `MobileTabBar`, que es la del panel de RH.
 - **Inicio** (`components/worker-access/home-start.tsx`): saludo según la hora, con fecha y centro; con asistencia, la tarjeta del día y las marcas de hoy; luego «Esperan su respuesta» y «Sus herramientas» en listas de tarjetas; al final, la oferta de avisos y `InstallGuide`.
 - **Títulos:** `title-portal` (26/34) para el título de cada pantalla del portal y de la encuesta.
-- **Tareas** (vacaciones, Ley Silla, políticas…): «Atrás» arriba y una acción fija abajo, sin barra; lo que pide datos sube como hoja desde abajo (`components/leave/request-sheet.tsx`, `components/attendance/correction-sheet.tsx`). Las pantallas de estado usan `StateMessage` centrado.
+- **Tareas** (vacaciones, Ley Silla, políticas…): «Atrás» arriba y una acción fija abajo, sin barra; lo que pide datos sube como hoja desde abajo (`BottomSheet`, ver `componentes/Sheet.md`). Las pantallas de estado usan `StateMessage` centrado.
 - **Pantallas anónimas** (encuestas, canal de denuncias) no llevan barra, nombre ni enlace al portal: un solo marco, `PublicFrame` (`components/public-frame.tsx`), también para el enlace que no abre.
 - El portal trata de «usted», como la encuesta.
 

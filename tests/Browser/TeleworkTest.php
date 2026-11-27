@@ -1023,6 +1023,40 @@ it('lets the person write a work risk notice, and shows it received', function (
     expect(App\Modules\Telework\Models\WorkerNotice::query()->withoutGlobalScopes()->sole()->kind->value)->toBe('work_risk');
 });
 
+// The portal is phone first: a notice rises as a sheet from the bottom (BottomSheet, componentes/Sheet.md), not a
+// centered dialog, with the portal's 16 px text and its send button a finger can hit.
+it('opens a notice as a sheet from the bottom on a 375 px phone and sends it', function (): void {
+    [$address, $enter] = portalAddress('/notices', 'Sus avisos por escrito');
+    $page = visit($address)->on()->mobile();
+    $enter($page);
+
+    $sheet = '[data-slot="sheet-content"]';
+
+    $page->click('ul > li:nth-child(3) button')
+        ->assertPresent($sheet)
+        ->assertScript('() => document.querySelector(\'[data-slot="dialog-content"]\') === null', true)
+        ->assertScript(<<<JS
+            () => new Promise((resolve) => {
+                const sheet = document.querySelector('{$sheet}');
+                const done = () => Promise.all(sheet.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+                done().then(() => {
+                    const box = sheet.getBoundingClientRect();
+                    const label = getComputedStyle(sheet.querySelector('label[for="work_risk-description"]')).fontSize;
+                    const send = sheet.querySelector('button[type="submit"]').getBoundingClientRect();
+                    resolve(Math.round(box.width) === 375 && Math.round(box.bottom) === window.innerHeight && label === '16px' && send.height >= 44);
+                });
+            })
+            JS, true)
+        ->fill('#work_risk-description', 'Me caí al levantarme de la silla.')
+        ->press($sheet.' button[type="submit"]')
+        ->assertSee('Avisos enviados')
+        ->assertMissing($sheet)
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect(App\Modules\Telework\Models\WorkerNotice::query()->withoutGlobalScopes()->sole()->kind->value)->toBe('work_risk');
+});
+
 function noticesCenter(): array
 {
     [$url, $center, $tenant] = teleworkerCenter();

@@ -30,3 +30,20 @@ documento, limpiar la selección de la lista) y los campos como `children(errors
   un saldo…), salvo el fin del teletrabajo, que tiene varios campos.
 - La consola y los cobros siguen la misma regla (desde el 2026-11-25): la empresa, su marca, la cuenta y el cargo ya
   abren en este panel. Ver «Formularios» en `design-system.md`.
+
+## Hoja desde abajo del portal (`BottomSheet`)
+
+En el portal (celular primero) los datos que pide una tarea suben en una hoja desde abajo, nunca en un diálogo
+centrado: `BottomSheet` (`components/humetria/bottom-sheet.tsx`), sobre `Sheet` de shadcn con `side="bottom"`.
+
+**Recibe:** `title`, `description`, `open` y `onOpenChange`, `trigger` opcional (un `SheetTrigger`) y los campos como
+`children`.
+
+- A todo lo ancho, pegada abajo, con radio `rounded-t-2xl`, fondo `popover` y alto máximo de 92 dvh; lo que no cabe se
+  desplaza dentro de la hoja.
+- Título en 24 px y descripción en 16 px; las etiquetas de los campos también en 16 px, el tamaño del portal. La acción
+  ocupa el ancho y mide 48 px (`h-12`), por arriba de los 44 px del área táctil.
+- Se cierra cuando el servidor acepta el formulario; con errores se queda abierta. `Escape` y la ✕ la cierran.
+- La usan los avisos por escrito de NOM-037 (`telework/portal/portal-notice-dialog.tsx`). Las hojas de asistencia y
+  vacaciones (`correction-sheet`, `week-dispute-sheet`, `punch-offline-sheet`, `request-sheet`) son anteriores y aún
+  repiten sus clases; al tocarlas, pasan a `BottomSheet`.
