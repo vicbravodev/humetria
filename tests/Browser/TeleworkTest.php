@@ -119,6 +119,8 @@ it('registers the Comisión from the page and then lets the last member go', fun
         ->press('Quitar')
         ->press('Quitar de la Comisión')
         ->assertSee('La Comisión no tiene integrantes')
+        // Its next step is in the empty state itself: the way to add someone.
+        ->assertPresent('[data-slot="empty-state"] #assign-user')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 });
@@ -700,6 +702,7 @@ it('shows the NOM-037 documents with what each version covers and leaves out', f
 
     visitPage('telework/documents', "{$url}/telework/documents", $dark, $mobile)
         ->assertSee('Documentos de NOM-037')
+        ->press('Subir documento')
         ->assertSee('Paso 1 · Tipo de documento')
         ->assertSee('Política de Teletrabajo · versión 2')
         ->assertSee('Planta Querétaro')
@@ -712,6 +715,8 @@ it('publishes a document from the page, in steps, to the chosen center', functio
     [$url, $center] = committeeCenter();
 
     visit("{$url}/telework/documents")
+        // The empty list's button opens the same side panel as the header's.
+        ->click('[data-slot="empty-state"] button')
         ->click('input[name="kind"][value="policy"]')
         ->attach('document', __DIR__.'/../Fixtures/policy.pdf')
         ->click('Todos los centros de trabajo')
@@ -732,6 +737,7 @@ it('asks for the missing steps when publishing', function (): void {
     [$url] = committeeCenter();
 
     visit("{$url}/telework/documents")
+        ->press('Subir documento')
         ->press('Publicar documento')
         ->assertSee('El campo tipo de documento es obligatorio.')
         ->assertSee('El campo documento es obligatorio.')

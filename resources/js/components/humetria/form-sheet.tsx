@@ -28,6 +28,7 @@ export default function FormSheet({
     form,
     submit,
     trigger,
+    onSuccess,
     children,
 }: {
     open: boolean;
@@ -38,6 +39,8 @@ export default function FormSheet({
     submit: string;
     /** The button that opens it, wrapped in a `SheetTrigger`; without one the page opens it through `open`. */
     trigger?: ReactNode;
+    /** What else happens once the server accepts the form, after the panel closes (clearing a selection behind it). */
+    onSuccess?: () => void;
     /** The fields, with the errors of the last try and a way to clear one while it is being corrected. */
     children: (
         errors: Errors,
@@ -81,7 +84,10 @@ export default function FormSheet({
                     {...form}
                     noValidate
                     options={{ preserveScroll: true }}
-                    onSuccess={() => onOpenChange(false)}
+                    onSuccess={() => {
+                        onOpenChange(false);
+                        onSuccess?.();
+                    }}
                     className="flex min-h-0 flex-1 flex-col"
                 >
                     {({ processing, errors, clearErrors }) => (

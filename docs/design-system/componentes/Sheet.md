@@ -7,7 +7,8 @@ botón en el `EmptyState`.
 Confirmar, destruir o una acción de uno o dos campos → modal centrado (`Dialog.md`).
 
 **Recibe:** `title`, `description`, `form` (el `.form()` de Wayfinder), `submit` (el verbo de la acción),
-`trigger` opcional (un `SheetTrigger`) y los campos como `children(errors)`. Un registro que se edita desde un enlace
+`trigger` opcional (un `SheetTrigger`), `onSuccess` opcional (lo que además pasa cuando el servidor acepta, después de
+cerrar: dejar sin elegir el tipo de documento, limpiar la selección de la lista) y los campos como `children(errors)`. Un registro que se edita desde un enlace
 (`?edit=`) abre su propio panel sin `trigger`, ya abierto; el botón del encabezado siempre da de alta uno nuevo.
 
 - Un solo panel: fondo `popover`, a todo lo ancho en el celular (`w-full`) y de 520 px desde la tableta, separado

@@ -49,6 +49,16 @@ export default function CommitteePanel({
                 <EmptyState
                     icon={Users}
                     title="La Comisión no tiene integrantes"
+                    {...(canManage
+                        ? {
+                              action: (
+                                  <AssignMemberForm
+                                      workCenterId={workCenterId}
+                                      candidates={candidates}
+                                  />
+                              ),
+                          }
+                        : {})}
                 >
                     {canManage
                         ? 'Agrega al menos a una persona para que el centro vuelva a tener una Comisión activa.'
@@ -61,7 +71,7 @@ export default function CommitteePanel({
                     canManage={canManage}
                 />
             )}
-            {canManage && (
+            {canManage && committee.members.length > 0 && (
                 <div className="card p-5">
                     <AssignMemberForm
                         workCenterId={workCenterId}
