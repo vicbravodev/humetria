@@ -59,6 +59,7 @@ function pageTitlesOfTheirOwn(string $module): array
                 'components/seating/dossier-header.tsx',
                 'components/tenancy/route-done.tsx',
                 'pages/tenancy/applies.tsx',
+                'pages/tenancy/nom035-dossier.tsx',
                 'pages/tenancy/onboarding.tsx',
             ];
 
@@ -76,4 +77,4 @@ function pageTitlesOfTheirOwn(string $module): array
 
 it('titles every panel page of a module with PageHeader, not a header of its own', function (string $module): void {
     expect(pageTitlesOfTheirOwn($module))->toBe([]);
-})->with(['disclosure', 'complaints', 'compensation', 'telework', 'seating']);
+})->with(['disclosure', 'complaints', 'compensation', 'telework', 'seating', 'tenancy', 'results']);
