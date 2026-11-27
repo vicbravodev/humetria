@@ -1,9 +1,9 @@
 import { Link } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
-import DesignateChoice from '@/components/complaints/designate-choice';
 import DesignateFields from '@/components/complaints/designate-fields';
 import FormSheet from '@/components/humetria/form-sheet';
+import OptionCardGroup from '@/components/humetria/option-card-group';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { designateWords, eligibleFor } from '@/lib/complaints/channel';
 import { store } from '@/routes/tenant/complaints/handlers';
@@ -45,25 +45,27 @@ export default function DesignateDialog({
         >
             {(errors) => (
                 <>
-                    <fieldset className="grid gap-2">
-                        <legend className="sr-only">De dónde viene</legend>
-                        <DesignateChoice
-                            value="team"
-                            label="Alguien de tu equipo"
-                            hint={words.teamHint}
-                            checked={from === 'team'}
-                            disabled={people.team.length === 0}
-                            onChange={setFrom}
-                        />
-                        <DesignateChoice
-                            value="committee"
-                            label="La Comisión de seguridad e higiene"
-                            hint={words.committeeHint}
-                            checked={from === 'committee'}
-                            disabled={people.committee.length === 0}
-                            onChange={setFrom}
-                        />
-                    </fieldset>
+                    <OptionCardGroup
+                        name="designate-from"
+                        legend="De dónde viene"
+                        legendHidden
+                        options={[
+                            {
+                                value: 'team',
+                                label: 'Alguien de tu equipo',
+                                hint: words.teamHint,
+                                disabled: people.team.length === 0,
+                            },
+                            {
+                                value: 'committee',
+                                label: 'La Comisión de seguridad e higiene',
+                                hint: words.committeeHint,
+                                disabled: people.committee.length === 0,
+                            },
+                        ]}
+                        value={from}
+                        onChange={setFrom}
+                    />
                     <DesignateFields
                         people={
                             from === 'team' ? people.team : people.committee

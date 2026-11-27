@@ -2,6 +2,7 @@ import { CircleCheck } from 'lucide-react';
 import { useState } from 'react';
 import FormDialog from '@/components/humetria/form-dialog';
 import InputError from '@/components/humetria/input-error';
+import OptionCardGroup from '@/components/humetria/option-card-group';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -36,26 +37,12 @@ export default function CloseCaseDialog({
             >
                 {(errors) => (
                     <>
-                        <fieldset className="flex flex-col gap-2">
-                            <legend className="mb-1 font-medium">
-                                Resolución
-                            </legend>
-                            {resolutions.map((resolution) => (
-                                <label
-                                    key={resolution.value}
-                                    className="flex min-h-11 items-center gap-3 rounded-lg border border-input px-4 py-2.5 has-checked:border-primary has-checked:bg-accent"
-                                >
-                                    <input
-                                        type="radio"
-                                        name="resolution"
-                                        value={resolution.value}
-                                        className="size-5 accent-primary"
-                                    />
-                                    {resolution.label}
-                                </label>
-                            ))}
-                            <InputError message={errors['resolution']} />
-                        </fieldset>
+                        <OptionCardGroup
+                            name="resolution"
+                            legend="Resolución"
+                            options={resolutions}
+                            error={errors['resolution']}
+                        />
                         <div className="flex flex-col gap-2">
                             <Label htmlFor="case-answer">
                                 Lo que le decimos a la persona

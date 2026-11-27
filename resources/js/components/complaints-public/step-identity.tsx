@@ -1,4 +1,4 @@
-import ChoiceCard from '@/components/complaints-public/choice-card';
+import OptionCard from '@/components/humetria/option-card';
 import NotifyEmailField from '@/components/complaints-public/notify-email-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -34,31 +34,37 @@ export default function IdentityStep({
                     lo ven las personas que atienden el caso.
                 </p>
             ) : (
-                <ChoiceCard
+                <OptionCard
                     name="identity_mode"
                     value="anonymous"
                     checked={draft.identityMode === 'anonymous'}
-                    onSelect={() => onChange({ identityMode: 'anonymous' })}
+                    onChange={() => onChange({ identityMode: 'anonymous' })}
+                    hint={
+                        <span className="text-base">
+                            No da su nombre. Le responderemos con su referencia
+                            y su clave.
+                        </span>
+                    }
+                    className="min-h-14"
                 >
-                    <span className="font-medium">Anónima</span>
-                    <span className="text-base text-muted-foreground">
-                        No da su nombre. Le responderemos con su referencia y su
-                        clave.
-                    </span>
-                </ChoiceCard>
+                    Anónima
+                </OptionCard>
             )}
-            <ChoiceCard
+            <OptionCard
                 name="identity_mode"
                 value="confidential"
                 checked={draft.identityMode === 'confidential'}
-                onSelect={() => onChange({ identityMode: 'confidential' })}
+                onChange={() => onChange({ identityMode: 'confidential' })}
+                hint={
+                    <span className="text-base">
+                        Da su nombre. Solo lo ven quienes atienden su queja,
+                        nunca la persona de la que se trata.
+                    </span>
+                }
+                className="min-h-14"
             >
-                <span className="font-medium">Confidencial</span>
-                <span className="text-base text-muted-foreground">
-                    Da su nombre. Solo lo ven quienes atienden su queja, nunca
-                    la persona de la que se trata.
-                </span>
-            </ChoiceCard>
+                Confidencial
+            </OptionCard>
             {draft.identityMode === 'confidential' && (
                 <div className="grid gap-4 rounded-lg border bg-card p-4">
                     <div className="grid gap-2">
