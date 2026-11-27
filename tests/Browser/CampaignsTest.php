@@ -951,10 +951,15 @@ it('tells an empty view of the people of an evaluation apart from a search that 
     visit("/admin/acme/campaigns/{$campaign->id}?status=answered")
         ->assertSee('Nadie ha contestado todavía')
         ->assertDontSee('Nadie coincide')
+        ->assertDontSee('Quitar filtros')
         ->assertNoJavaScriptErrors();
 
+    // The search that found nobody offers to take it away, and keeps the view.
     visit("/admin/acme/campaigns/{$campaign->id}?q=Zeta")
         ->assertSee('Nadie coincide')
+        ->click('Quitar filtros')
+        ->assertSee('Planta Norte')
+        ->assertDontSee('Nadie coincide')
         ->assertNoJavaScriptErrors();
 });
 

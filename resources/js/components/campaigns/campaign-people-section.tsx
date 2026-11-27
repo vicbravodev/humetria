@@ -105,6 +105,9 @@ export default function CampaignPeopleSection({
                 <PeopleTable
                     people={people.people.data}
                     filters={filters}
+                    clearFilters={show.url(route, {
+                        query: peopleQuery({ ...filters, q: '', area: null }),
+                    })}
                     {...(active ? { action } : {})}
                 />
             </div>

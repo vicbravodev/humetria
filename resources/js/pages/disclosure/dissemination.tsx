@@ -1,4 +1,4 @@
-import { Head, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
 import AckCentersCard from '@/components/disclosure/ack-centers-card';
 import AckList from '@/components/disclosure/ack-list';
@@ -7,7 +7,9 @@ import MediaCard from '@/components/disclosure/media-card';
 import PeopleResultsCard from '@/components/disclosure/people-results-card';
 import EmptyState from '@/components/humetria/empty-state';
 import PageHeader from '@/components/humetria/page-header';
+import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { policy } from '@/routes/tenant/disclosure';
 import { disclosureCrumbs } from '@/lib/nom035/crumbs';
 import type { DisseminationProps } from '@/types';
 
@@ -46,6 +48,13 @@ export default function Dissemination(props: DisseminationProps) {
                         <EmptyState
                             icon={FileText}
                             title="Aún no hay una política publicada"
+                            action={
+                                <Button asChild>
+                                    <Link href={policy.url(tenantSlug)}>
+                                        Ir a la política
+                                    </Link>
+                                </Button>
+                            }
                         >
                             Cuando publiques la política, a las personas de tus
                             centros les llegará por correo y aquí verás quién la
