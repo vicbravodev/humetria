@@ -35,11 +35,7 @@ export default function DeleteUser() {
             </div>
             <Dialog>
                 <DialogTrigger asChild>
-                    <Button
-                        variant="outline"
-                        data-test="delete-user-button"
-                        className="border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    >
+                    <Button variant="outline" data-test="delete-user-button">
                         Eliminar cuenta
                     </Button>
                 </DialogTrigger>

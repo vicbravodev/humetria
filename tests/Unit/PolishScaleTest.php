@@ -83,6 +83,7 @@ it('writes every screen with the radii, paddings and depth of the design system'
     'seat form footer padding of 18' => ['seating/seat-form.tsx', 'pt-[18px]'],
     'sector form footer padding of 18' => ['seating/sector-form.tsx', 'pt-[18px]'],
     'employee import page gap of 18' => ['../pages/organization/employee-import.tsx', 'gap-[18px]'],
+    'delete account trigger painting an outline destructive by hand' => ['delete-user.tsx', 'hover:bg-destructive/10'],
 ]);
 
 // Focus is a solid 2 px outline in ring, 2 px apart (design-system.md, «Espacio, forma y profundidad»), never a ring.
