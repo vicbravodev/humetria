@@ -5,7 +5,22 @@ import { extendTailwindMerge } from 'tailwind-merge';
 
 // The type scale's own sizes (app.css @theme), so `text-caption` and a text color don't cancel each other.
 const twMerge = extendTailwindMerge({
-    extend: { classGroups: { 'font-size': [{ text: ['caption', 'meta'] }] } },
+    extend: {
+        classGroups: {
+            'font-size': [
+                {
+                    text: [
+                        'caption',
+                        'meta',
+                        'lead',
+                        'title-portal',
+                        'report-title',
+                        'kpi',
+                    ],
+                },
+            ],
+        },
+    },
 });
 
 export function cn(...inputs: ClassValue[]) {
