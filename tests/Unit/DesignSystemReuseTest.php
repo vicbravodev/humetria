@@ -84,6 +84,14 @@ it('says the state of something with Badge, not a pill of its own', function ():
     expect(filesCopying('/rounded-(?:full|md) (?:bg-\S+ )?px-2\.5 py-(?:0\.5|\[3px\]) text-caption|h-\[26px\] items-center rounded-full/'))->toBe([]);
 });
 
+it('switches the views of a list with CountTabs, not a track of its own', function (): void {
+    // These two switch a view inside the page without an address; CountTabs are links, so they wait for a piece of their own.
+    expect(array_values(array_diff(
+        filesCopying('/rounded-\[10px\] border bg-muted p-\[3px\]/'),
+        ['cut-participation.tsx', 'record-tabs.tsx'],
+    )))->toBe([]);
+});
+
 /** @return list<string> the files of a module (its pages and its components) that write a page title of their own, an h1 in text-3xl, instead of PageHeader */
 function pageTitlesOfTheirOwn(string $module): array
 {
