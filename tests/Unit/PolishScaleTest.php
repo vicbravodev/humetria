@@ -62,3 +62,18 @@ it('writes every screen with the radii, paddings and depth of the design system'
     'new version banner radius of 16' => ['humetria/new-version-banner.tsx', 'rounded-2xl'],
     'new version banner shadow out of the two levels' => ['humetria/new-version-banner.tsx', 'shadow-lg'],
 ]);
+
+// Focus is a solid 2 px outline in ring, 2 px apart (design-system.md, «Espacio, forma y profundidad»), never a ring.
+it('marks the focus of charts and history rows with the outline of the design system', function (string $path): void {
+    expect(polishSource($path))
+        ->not->toContain('ring-2')
+        ->toContain('outline-2')
+        ->toContain('outline-offset-2')
+        ->toContain('outline-ring');
+})->with([
+    'humetria/bar-meter.tsx',
+    'humetria/column-chart.tsx',
+    'humetria/waterfall-chart.tsx',
+    'engagement/pulse/signed-columns.tsx',
+    'engagement/survey-history-row.tsx',
+]);
