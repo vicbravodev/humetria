@@ -42,7 +42,7 @@ export default function ReportYears({
                     </p>
                     <p
                         id="report-years-total"
-                        className="text-[26px] leading-8 font-semibold tabular-nums"
+                        className="text-kpi tabular-nums"
                     >
                         {totalText}
                     </p>

@@ -103,13 +103,9 @@ const HAND_WRITTEN_SIZE = '/text-\[(?:13|15|17|22|26|44)px\]/';
 /** A file that keeps a hand-written size, with the reason no step of the scale fits it. */
 const HAND_WRITTEN_SIZE_EXCEPTIONS = [
     'components/landing/tool-page-features.tsx' => 'The public site\'s responsive display title (26 → 32 px, tracking −0.025em): the app scale has no step for it.',
-    'components/engagement/portal/portal-participation.tsx' => 'A participation figure, not a title: it moves to text-kpi with KpiCard.',
-    'components/compensation/report-years.tsx' => 'A report figure, not a title: it moves to text-kpi with KpiCard.',
     'components/landing/landing-layout.ts' => 'The public site\'s hero title (44 → 56 px): the app scale has no step for it.',
-    'components/telework/center-progress-card.tsx' => 'A progress figure, not a title: it moves to text-kpi with KpiCard.',
     'components/landing/how-it-works-step.tsx' => 'The public site\'s step title (22 → 24 px, tracking −0.02em): the app scale has no step for it.',
     'components/seating/portal-question.tsx' => 'A Ley Silla question: the design system asks for `question` (20/30, 500), which is not a token yet.',
-    'components/tenancy/work-center-facts.tsx' => 'A row of work center figures, not a title: it moves to text-kpi with KpiCard.',
 ];
 
 it('writes the type steps outside Tailwind\'s scale with their tokens', function (): void {
@@ -236,7 +232,6 @@ const KPI_BY_HAND_EXCEPTIONS = [
     'components/seating/assessment-result.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/seating/assessment-score-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/seating/requirements-summary.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
-    'components/telework/center-progress-card.tsx' => 'A KPI figure that waits for KpiCard and text-kpi.',
     'components/worker-access/home-day-card.tsx' => 'The running timer of the day on the portal\'s home: a clock, not a KPI.',
 ];
 
