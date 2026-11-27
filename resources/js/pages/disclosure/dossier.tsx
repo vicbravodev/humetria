@@ -24,7 +24,7 @@ export default function Dossier(data: DossierProps) {
     return (
         <>
             <Head title={`Expediente de difusión · ${header.workCenter}`} />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8 print:p-0">
+            <div className="flex w-full max-w-[960px] flex-col gap-8 px-4 py-6 md:px-10 md:py-8 print:max-w-none print:p-0">
                 <PageHeader
                     caption={`${header.company} · ${header.legalName}`}
                     title={`Expediente de difusión · ${header.workCenter}`}

@@ -36,7 +36,7 @@ export default function Documents({
     return (
         <>
             <Head title="Documentos de NOM-037" />
-            <div className="flex w-full max-w-[880px] flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Documentos de NOM-037"
                     description="La política y los demás documentos que pide la norma, en PDF y por centro de trabajo. Cada archivo nuevo es una versión nueva: nada se borra."

@@ -28,7 +28,7 @@ export default function PolicyVersionPage({
             <Head
                 title={`Política de prevención · versión ${version.version}`}
             />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full max-w-[880px] flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     caption="Política de prevención"
                     title={`Versión ${version.version}`}

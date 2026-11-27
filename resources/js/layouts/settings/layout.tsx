@@ -52,7 +52,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     })}
                 </nav>
 
-                <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-10 card p-5 md:p-7">
+                <div className="flex w-full max-w-[880px] min-w-0 flex-[999_1_480px] flex-col gap-10 card p-5 md:p-7">
                     {children}
                 </div>
             </div>

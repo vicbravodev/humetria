@@ -126,3 +126,42 @@ it('lists only pages that still exist', function (): void {
 
     expect(array_filter(array_keys(PAGES_WITH_THEIR_OWN_WIDTH), fn (string $page): bool => ! is_file($root.$page)))->toBe([]);
 });
+
+/** The classes of the first container a page or layout opens (`flex w-full … flex-col`), or of the element named by `$marker`. */
+function firstClassNameWith(string $file, string $marker): string
+{
+    preg_match_all('/className="([^"]*)"/', (string) file_get_contents(dirname(__DIR__, 2).'/resources/js/'.$file), $matches);
+
+    foreach ($matches[1] as $className) {
+        if (str_contains($className, $marker)) {
+            return $className;
+        }
+    }
+
+    return '';
+}
+
+it('narrows a form or a reading page to its reading width', function (string $file, string $marker, string $width): void {
+    $className = firstClassNameWith($file, $marker);
+
+    expect(isReadingWidth($className))->toBeTrue()
+        ->and($className)->toContain($width);
+})->with([
+    // The personal account: its card holds forms (design-system.md: «formularios y lectura van a 880 px»).
+    'settings' => ['layouts/settings/layout.tsx', 'card', 'max-w-[880px]'],
+    // A dossier reads at 960 px; a version of the policy is a text to read.
+    'dossier' => ['pages/disclosure/dossier.tsx', 'flex w-full', 'max-w-[960px]'],
+    'policy version' => ['pages/disclosure/policy-version.tsx', 'flex w-full', 'max-w-[880px]'],
+]);
+
+it('lets a list fill the frame instead of the reading width', function (string $page): void {
+    expect(firstClassNameWith('pages/'.$page, 'flex w-full'))->not->toContain('max-w-');
+})->with([
+    'telework/documents.tsx',
+    'telework/reviews.tsx',
+    'telework/notices.tsx',
+    'telework/acknowledgements.tsx',
+    'telework/trainings.tsx',
+    // The company chooser is a list of companies, a page of them at a time.
+    'tenancy/companies.tsx',
+]);
