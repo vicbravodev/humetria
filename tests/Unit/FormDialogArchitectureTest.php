@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * A short action of one or two fields on something that exists opens in FormDialog (docs/design-system/design-system.md,
+ * «Composición y espacio › Formularios»), not in a dialog assembled by hand with its own footer, Cancelar and Spinner.
+ */
+
+dataset('short forms', [
+    'tenancy/activate-tenant-dialog.tsx',
+    'tenancy/invite-owner-dialog.tsx',
+]);
+
+it('keeps a short form in FormDialog', function (string $file): void {
+    expect(file_get_contents(__DIR__.'/../../resources/js/components/'.$file))
+        ->toBeString()
+        ->toContain("from '@/components/humetria/form-dialog'")
+        ->not->toContain("from '@/components/ui/dialog'");
+})->with('short forms');
