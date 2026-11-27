@@ -23,15 +23,15 @@ final readonly class CandidateTextCleaner
 
     /**
      * A label that says something about who the person is, at the start of a line or after a separator (tab, |, ·, comma,
-     * semicolon or two spaces: a two-column CV comes out of the PDF as one line split by tabs or spaces), with its value
-     * up to the next one.
+     * semicolon or two spaces: a two-column CV comes out of the PDF as one line split by tabs or spaces), with its value:
+     * the blanks, tab or colon after the label first («Estado civil:   casado», «Sexo:\tF»), then up to the next separator.
      * The value may hold commas («Puebla, Pue., 3 de mayo»), so a comma does not end it: better too much than too little.
      * It starts only at the edge of a run of blanks, never inside one, and takes its value word by word without giving it
      * back, so a long run is read once.
      */
     private const string PERSONAL_ATTRIBUTE = '/(?:^\h*+|(?<=[|·,;])\h*+|(?<=\t|\h\h)(?!\h))(?:[-•*·]\h*+)?'
         .'(?:estado\h+civil|sexo|nacionalidad|religi[oó]n|(?:lugar\h+y\h+)?(?:fecha|a[ñn]o|lugar)\h+de\h+nac(?:imiento|\.)|nacimiento)'
-        .'(?!\p{L})[^|·;\s]*+(?:[^\S\t\v][^|·;\s]++)*+(?:[^\S\t\v](?!\h))?+/imu';
+        .'(?!\p{L})\h*+(?::\h*+)?[^|·;\s]*+(?:[^\S\t\v][^|·;\s]++)*+(?:[^\S\t\v](?!\h))?+/imu';
 
     /** Each letter of a name as written without accents, and the letters it can appear as in the text. */
     private const array VARIANTS = [
@@ -54,11 +54,13 @@ final readonly class CandidateTextCleaner
             // Links and handles go whole, before the name: «linkedin.com/in/joseperez» has the name without a word boundary.
             // Each starts only where a run of its characters starts, so a long run is scanned once.
             '/\b(?:https?:\/\/|www\.)[^\s,;()<>\[\]]+/iu' => '[enlace]',
-            // A domain: any lowercase TLD when a path follows («about.me/joseperez»), else a known one. Case-sensitive and a
-            // first label of two letters or more, so «ASP.NET», «S.A. de C.V.», «U.N.A.M.» and «Node.js» are not links. The
-            // labels are taken whole and never given back; the lookbehind then reads the last one as the TLD.
-            '/(?<![\w.-])[\w-]{2,}+(?:\.[\w-]++)*+(?:(?<=\.[a-z]{2,24})(?=\/)[^\s,;()<>\[\]]*'
-                .'|(?<=\.(?:com|mx|net|org|io|dev|me|co|app|page|site|tech|xyz|info|ai|es|ar|cl|pe|us))(?:\/[^\s,;()<>\[\]]*)?)/u' => '[enlace]',
+            // A domain with a path is a link whatever its first label and case: «x.com/joseperez», «X.COM/JosePerez».
+            // Without a path, only a known TLD in lowercase after a first label of two letters or more, so «ASP.NET»,
+            // «S.A. de C.V.», «U.N.A.M.», «Node.js» and «a.io» are not links. Known limit: a bare domain in capitals without
+            // a path («JOSEPEREZ.COM») stays as written. A stack with a slash («Node.js/Express») is taken as a link.
+            // The labels are taken whole and never given back; a lookbehind then reads the last one as the TLD.
+            '/(?<![\w.-])[\w-]++(?:\.[\w-]++)++(?<=\.[a-z]{2,24})\/[^\s,;()<>\[\]]*/iu' => '[enlace]',
+            '/(?<![\w.-])[\w-]{2,}+(?:\.[\w-]++)*+(?<=\.(?:com|mx|net|org|io|dev|me|co|app|page|site|tech|xyz|info|ai|es|ar|cl|pe|us))/u' => '[enlace]',
             '/(?<![\w.+-])[\w.+-]*@[\w.-]+/u' => '[enlace]',
             // Possessive spaces (`\s*+`): a long run of blanks after a month is read once, never given back piece by piece.
             '/'.self::DAY.'\s*+(?:(?:de|[\/.-])\s*+)?'.self::MONTH.'\s*+(?:(?:,|del?|[\/.-])\s*+)?\d{4}\b/iu' => '[fecha]',

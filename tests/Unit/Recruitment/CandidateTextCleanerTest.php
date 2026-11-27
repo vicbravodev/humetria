@@ -136,3 +136,17 @@ test('a long line or a long run of dotted words is still cleaned, not emptied', 
         ->and(cleaner()->clean("Sexo: {$long}\nJosé", 'José Pérez'))->toBe("[dato personal]\n[nombre]")
         ->and(cleaner()->clean('3 mayo'.str_repeat(' ', 200_000).'José', 'José Pérez'))->toBe('3 mayo'.str_repeat(' ', 200_000).'[nombre]');
 });
+
+test('a value aligned with spaces or a tab after its label goes with it', function (string $line, string $cleaned) {
+    expect(cleaner()->clean($line, 'José Pérez'))->toBe($cleaned);
+})->with([
+    ['Estado civil:   casado', '[dato personal]'],
+    ['Estado civil  Casado', '[dato personal]'],
+    ["Sexo:\tMasculino", '[dato personal]'],
+    ['Nacionalidad:  Mexicana  Religión:  Católica', '[dato personal]  [dato personal]'],
+]);
+
+test('a link with a path goes whole whatever its first label and case', function () {
+    expect(cleaner()->clean('Sígueme en x.com/joseperez, t.me/joseperez y X.COM/JosePerez.', 'José Pérez'))
+        ->toBe('Sígueme en [enlace], [enlace] y [enlace]');
+});
