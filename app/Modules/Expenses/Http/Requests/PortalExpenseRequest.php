@@ -157,6 +157,7 @@ final class PortalExpenseRequest extends FormRequest
     {
         [$field, $message] = match ($refused->reason) {
             'receipt_too_large' => ['receipt_{n}', self::tooLarge()],
+            'invoice_too_large' => ['invoice_{n}', (new UnreadableCfdi('too_large'))->getMessage()],
             'invoice_unreadable' => ['invoice_{n}', $refused->getPrevious()?->getMessage() ?? ''],
             default => self::REFUSALS[$refused->reason] ?? ['reason', 'No fue posible registrar su solicitud. Avise a Recursos Humanos.'],
         };

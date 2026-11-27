@@ -335,3 +335,102 @@ it('queues no check of the SAT for a receipt without invoice, nor for an invoice
 
     Queue::assertNotPushed(VerifyCfdi::class);
 });
+
+// Replacing a receipt from the portal (diseño §5.4): only the person's own line, of a released advance or rejected by
+// accounting, and only an actual one. The new receipt takes the place of the old, whose files go and give their room back.
+
+/** The line of Ana, rejected by accounting in the review of her reimbursement, with the photo she sent. */
+function rejectedLine(): ExpenseLine
+{
+    ExpenseRequest::query()->whereKey(test()->line->request_id)->update(['status' => 'in_review', 'approver_employee_id' => null]);
+    $line = resolve(AttachReceipt::class)->handle(test()->line->id, null, null, receiptFixture('photo.jpg'));
+    $line->forceFill(['status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.'])->save();
+
+    return $line;
+}
+
+it('replaces a rejected receipt: the line waits for accounting again, and the old files go with their room', function (): void {
+    $old = rejectedLine()->photo_path;
+
+    $line = resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, receiptFixture('policy.pdf'), null);
+
+    expect($line->fresh()?->only(['status', 'rejection_reason', 'photo_path']))->toBe(['status' => LineStatus::Pending, 'rejection_reason' => null, 'photo_path' => null])
+        ->and($line->pdf_path)->toEndWith('.pdf')
+        ->and(receiptDisk()->exists($old ?? ''))->toBeFalse()
+        ->and(receiptDisk()->allFiles())->toBe([$line->pdf_path])
+        ->and(($this->used)())->toBe(receiptDisk()->size($line->pdf_path ?? ''));
+});
+
+it('replaces an invoice with a photo, and the line keeps nothing of the invoice', function (): void {
+    invoicedCompany();
+    ExpenseRequest::query()->whereKey($this->line->request_id)->update(['status' => 'in_review', 'approver_employee_id' => null]);
+    resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)
+        ->forceFill(['status' => LineStatus::Rejected, 'rejection_reason' => 'No es de este viaje.', 'sat_status' => SatStatus::Valid, 'sat_checked_at' => now()])->save();
+
+    $line = resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, null, receiptFixture('photo.jpg'))->fresh();
+
+    expect($line?->only(['cfdi_uuid', 'issuer_rfc', 'receiver_rfc', 'cfdi_total_cents', 'xml_path', 'sat_status', 'sat_checked_at', 'deductible']))->toBe([
+        'cfdi_uuid' => null, 'issuer_rfc' => null, 'receiver_rfc' => null, 'cfdi_total_cents' => null, 'xml_path' => null, 'sat_status' => null, 'sat_checked_at' => null, 'deductible' => false,
+    ])->and(receiptDisk()->allFiles())->toBe([$line?->photo_path]);
+});
+
+it('takes the same invoice again on its own line, with the PDF that was missing', function (): void {
+    invoicedCompany();
+    ExpenseRequest::query()->whereKey($this->line->request_id)->update(['status' => 'in_review', 'approver_employee_id' => null]);
+    resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)->forceFill(['status' => LineStatus::Rejected, 'rejection_reason' => 'Falta el PDF.'])->save();
+
+    $line = resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, expenseInvoice(), receiptFixture('policy.pdf'), null);
+
+    expect($line->cfdi_uuid)->not->toBeNull()->and($line->pdf_path)->toEndWith('.pdf')->and(receiptDisk()->allFiles())->toHaveCount(2);
+});
+
+it('takes a receipt for an actual line of the person\'s released advance', function (): void {
+    ExpenseRequest::query()->whereKey($this->line->request_id)->update(['kind' => 'advance', 'status' => 'released', 'approver_employee_id' => null, 'released_cents' => 1_000_00, 'released_at' => now(), 'proof_due_on' => '2026-11-30']);
+
+    expect(resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, null, receiptFixture('photo.jpg'))->photo_path)->not->toBeNull();
+});
+
+it('never reaches the line of someone else, nor of another company', function (Closure $line): void {
+    rejectedLine();
+
+    expect(fn () => resolve(AttachReceipt::class)->replace($line()->id, $this->ana->id, null, null, receiptFixture('photo.jpg')))->toThrow(ModelNotFoundException::class);
+})->with([
+    'of a colleague' => [fn () => ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => ExpenseRequest::factory()->reimbursement()->status(App\Modules\Expenses\Enums\RequestStatus::InReview)->create(['tenant_id' => test()->tenant->id])->id, 'status' => LineStatus::Rejected, 'rejection_reason' => 'No.'])],
+    'of another company' => [fn () => ExpenseLine::factory()->actual()->create()],
+]);
+
+it('takes no receipt for a line accounting has not rejected, nor of a request that is over', function (string $status, LineStatus $lineStatus): void {
+    rejectedLine();
+    ExpenseRequest::query()->whereKey($this->line->request_id)->update(['status' => $status, 'cancelled_at' => now(), 'approver_employee_id' => $this->ana->id]);
+    ExpenseLine::query()->whereKey($this->line->id)->update(['status' => $lineStatus]);
+
+    expect(attachRefusal(fn () => resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, null, receiptFixture('photo.png'))))->toBe('line_closed')
+        ->and(receiptDisk()->allFiles())->toHaveCount(1);
+})->with([
+    'pending in the review' => ['in_review', LineStatus::Pending],
+    'accepted in the review' => ['in_review', LineStatus::Accepted],
+    'rejected, of a cancelled request' => ['cancelled', LineStatus::Rejected],
+    'with the managers' => ['awaiting_manager', LineStatus::Pending],
+]);
+
+it('takes no receipt for an estimated line', function (): void {
+    $estimate = ExpenseLine::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $this->line->request_id, 'category_id' => $this->taxi->id]);
+
+    expect(attachRefusal(fn () => resolve(AttachReceipt::class)->handle($estimate->id, null, null, receiptFixture('photo.jpg'))))->toBe('line_estimate')
+        ->and(receiptDisk()->allFiles())->toBe([]);
+});
+
+it('keeps the old receipt when the new one is refused', function (): void {
+    $old = rejectedLine()->photo_path;
+
+    expect(attachRefusal(fn () => resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, receiptWith('texto plano'), null)))->toBe('receipt_unreadable')
+        ->and(receiptDisk()->allFiles())->toBe([$old])
+        ->and($this->line->fresh()?->only(['status', 'photo_path']))->toBe(['status' => LineStatus::Rejected, 'photo_path' => $old]);
+});
+
+it('refuses an XML heavier than its limit as an invoice, never as a photo or a PDF', function (): void {
+    config(['expenses.max_xml_kb' => 0]);
+
+    expect(attachRefusal(fn () => resolve(ReceiptFiles::class)->keepXml('<cfdi:Comprobante/>', $this->tenant->id)))->toBe('invoice_too_large')
+        ->and(App\Modules\Expenses\Http\Requests\PortalExpenseRequest::refusal(new RequestRefused('invoice_too_large', 2))->errors())->toBe(['invoice_2' => ['El archivo pasa de 0 MB.']]);
+});

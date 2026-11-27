@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Actions;
 
 use App\Modules\Expenses\Data\CfdiFacts;
+use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\RequestKind;
+use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Exceptions\UnreadableCfdi;
@@ -16,8 +19,10 @@ use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
 use App\Modules\Expenses\Support\ReceiptFiles;
+use App\Modules\Expenses\Support\RequestLock;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -29,7 +34,8 @@ use Throwable;
  * the line: then the line is deductible and, where the SAT is switched on, waits for it. Without one, a photo or a PDF is required and the line is not
  * deductible; above the no-invoice cap of the person's policy it is marked, never refused. The files arrive as the paths of
  * the uploads the request already received (Actions never touch HTTP), and nothing stays on the disk when the line is not
- * saved.
+ * saved. Only what was spent takes a receipt, never an estimate. From the portal (`replace()`) the person gives the receipt
+ * of a line of their own advance still being proven, or of one accounting rejected; the old files go once the new are kept.
  */
 final readonly class AttachReceipt
 {
@@ -41,8 +47,43 @@ final readonly class AttachReceipt
     ) {}
 
     /**
-     * @throws RequestRefused receipt_missing, receipt_unreadable, receipt_too_large, invoice_unreadable (the UnreadableCfdi
-     *                        as its previous), invoice_other_company, invoice_used or invoice_short
+     * The receipt the person gives from their portal for a line of theirs: one of their released advance, or one accounting
+     * rejected while it reviews. The line waits for accounting again; the files of the receipt it had go, with their room.
+     *
+     * @throws ModelNotFoundException<ExpenseLine|ExpenseRequest> when the line is not of a request of this person
+     * @throws RequestRefused line_closed, or what `handle()` refuses
+     */
+    public function replace(string $lineId, string $employeeId, ?string $xml, ?string $pdf, ?string $photo): ExpenseLine
+    {
+        $requestId = ExpenseLine::query()->findOrFail($lineId, ['request_id'])->request_id;
+        ExpenseRequest::query()->where('employee_id', $employeeId)->findOrFail($requestId, ['id']);
+        $old = [];
+
+        $saved = DB::transaction(function () use ($lineId, $requestId, $xml, $pdf, $photo, &$old): ExpenseLine {
+            // Held until the end: accounting never reviews a receipt while it is being replaced.
+            RequestLock::of($requestId);
+            $request = ExpenseRequest::query()->lockForUpdate()->findOrFail($requestId);
+            $line = ExpenseLine::query()->findOrFail($lineId);
+            $proving = $request->kind === RequestKind::Advance && $request->status === RequestStatus::Released;
+
+            if (! $proving && ! ($request->status === RequestStatus::InReview && $line->status === LineStatus::Rejected)) {
+                throw new RequestRefused('line_closed');
+            }
+
+            $old = array_values(array_filter([$line->xml_path, $line->pdf_path, $line->photo_path]));
+
+            return $this->handle($lineId, $xml, $pdf, $photo);
+        });
+
+        // Kept for good: the old receipt goes, and its room is given back.
+        $this->files->discard(...$old);
+
+        return $saved;
+    }
+
+    /**
+     * @throws RequestRefused receipt_missing, line_estimate, receipt_unreadable, receipt_too_large, invoice_unreadable (the
+     *                        UnreadableCfdi as its previous), invoice_other_company, invoice_used or invoice_short
      */
     public function handle(string $lineId, ?string $xml, ?string $pdf, ?string $photo): ExpenseLine
     {
@@ -50,6 +91,10 @@ final readonly class AttachReceipt
 
         if ($xml === null && $pdf === null && $photo === null) {
             throw new RequestRefused('receipt_missing');
+        }
+
+        if ($line->phase !== LinePhase::Actual) {
+            throw new RequestRefused('line_estimate');
         }
 
         $employeeId = ExpenseRequest::query()->findOrFail($line->request_id)->employee_id;
@@ -73,15 +118,16 @@ final readonly class AttachReceipt
                     'photo_path' => $photoPath,
                     'deductible' => $invoice !== null,
                     'status' => LineStatus::Pending,
+                    'rejection_reason' => null,
                     // An invoice keeps only the mark of the category's cap; the no-invoice cap is for what has none.
                     'exceeds_policy' => $line->exceeds_policy || ($invoice === null && $this->aboveNoInvoiceCap($line, $employeeId)),
-                    ...($invoice === null ? [] : [
-                        'cfdi_uuid' => $invoice->uuid,
-                        'issuer_rfc' => $invoice->issuerRfc,
-                        'receiver_rfc' => $invoice->receiverRfc,
-                        'cfdi_total_cents' => $invoice->totalCents,
-                        'sat_status' => $asksSat ? SatStatus::Pending : null,
-                    ]),
+                    // A receipt that replaces an invoice keeps nothing of it.
+                    'cfdi_uuid' => $invoice?->uuid,
+                    'issuer_rfc' => $invoice?->issuerRfc,
+                    'receiver_rfc' => $invoice?->receiverRfc,
+                    'cfdi_total_cents' => $invoice?->totalCents,
+                    'sat_status' => $invoice !== null && $asksSat ? SatStatus::Pending : null,
+                    'sat_checked_at' => null,
                 ])->save();
 
                 Log::info('expenses.receipt_attached', ['line_id' => $line->id, 'request_id' => $line->request_id, 'files' => count($stored), 'deductible' => $line->deductible, 'exceeds_policy' => $line->exceeds_policy]);
@@ -125,7 +171,8 @@ final readonly class AttachReceipt
             throw new RequestRefused('invoice_other_company');
         }
 
-        if (ExpenseLine::query()->where('cfdi_uuid', $invoice->uuid)->exists()) {
+        // The line's own invoice, sent again (with the PDF it lacked), is still its own.
+        if (ExpenseLine::query()->where('cfdi_uuid', $invoice->uuid)->whereKeyNot($line->id)->exists()) {
             throw new RequestRefused('invoice_used');
         }
 

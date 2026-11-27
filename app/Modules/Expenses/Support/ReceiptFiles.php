@@ -40,11 +40,15 @@ final readonly class ReceiptFiles
      * The bytes of the XML of a CFDI, as it came: the same the caller already checked with CfdiReader (finfo calls an XML
      * without its declaration text/plain, so its type would refuse a good invoice).
      *
-     * @throws RequestRefused receipt_too_large
+     * @throws RequestRefused invoice_too_large, said of the invoice and never of a photo or a PDF
      */
     public function keepXml(string $bytes, string $tenantId): string
     {
-        return $this->keep($bytes, $tenantId, 'xml', config()->integer('expenses.max_xml_kb'));
+        try {
+            return $this->keep($bytes, $tenantId, 'xml', config()->integer('expenses.max_xml_kb'));
+        } catch (RequestRefused $refused) {
+            throw $refused->reason === 'receipt_too_large' ? new RequestRefused('invoice_too_large') : $refused;
+        }
     }
 
     /** @throws RequestRefused receipt_unreadable or receipt_too_large */
