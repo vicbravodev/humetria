@@ -74,6 +74,7 @@ it('opens a request with its approvals, its lines and what the SAT said', functi
         ->assertSeeIn('section[aria-labelledby="expense-approvals"]', 'Nivel 1 · Beto Ruiz')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Excede la política')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'No está en el SAT')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'De una factura por $10,403.20')
         ->assertSee('Liberar anticipo')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');

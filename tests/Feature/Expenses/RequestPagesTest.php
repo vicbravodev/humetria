@@ -144,6 +144,24 @@ it('opens a request with who had it, what each one decided, its lines and what t
             ->where('ownRequest', false));
 });
 
+it('shows whoever decides the total of an invoice above its line, never when the line claims all of it or has no invoice', function (): void {
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $part = ExpenseLine::factory()->invoiced('6f0c6a40-1b7e-4b47-9a52-3d1e2f9a8c11')->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->hotel->id, 'amount_cents' => 4_200_00, 'created_at' => '2026-11-10 18:00:00']);
+    $whole = ExpenseLine::factory()->invoiced('7a1d7b51-2c8f-4c58-8b63-4e2f3a0b9d22')->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->hotel->id, 'amount_cents' => 10_403_20, 'created_at' => '2026-11-10 18:01:00']);
+    $photo = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->hotel->id, 'amount_cents' => 100_00, 'photo_path' => 'receipts/taxi.jpg', 'created_at' => '2026-11-10 18:02:00']);
+
+    $this->actingAs($this->carla)
+        ->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('lines.0.id', $part->id)
+            ->where('lines.0.invoiceTotal', '10403.20')
+            ->where('lines.1.id', $whole->id)
+            ->where('lines.1.invoiceTotal', null)
+            ->where('lines.2.id', $photo->id)
+            ->where('lines.2.invoiceTotal', null));
+});
+
 it('names accounting and the owner in the approvals by who decided', function (): void {
     $owner = ownerOf($this->tenant);
     $owner->forceFill(['name' => 'Olga Dueña'])->save();

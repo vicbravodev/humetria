@@ -47,7 +47,7 @@ function expensesTeamPortal(): array
     return ['url' => '/me/acme/expenses/team', 'boss' => $boss->id, 'advance' => $advance, 'taxi' => $taxi];
 }
 
-it('shows a manager what waits for them, with its lines and what the SAT said', function (bool $dark, bool $mobile): void {
+it('shows a manager what waits for them, with its lines, what the SAT said and the invoice above a line', function (bool $dark, bool $mobile): void {
     $team = expensesTeamPortal();
 
     visitPage('expenses/portal-team', $team['url'], $dark, $mobile, enteringTo($team['boss'], 'Gastos de mi equipo'))
@@ -57,6 +57,7 @@ it('shows a manager what waits for them, with its lines and what the SAT said', 
         ->assertSeeIn('li:has-text("Ana Solís")', 'Excede la política')
         ->assertSeeIn('li:has-text("Caro Luz")', 'Reembolso de $850.00')
         ->assertSeeIn('li:has-text("Caro Luz")', 'Cancelada en el SAT')
+        ->assertSeeIn('li:has-text("Caro Luz")', 'De una factura por $10,403.20')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);

@@ -106,10 +106,11 @@ final readonly class PortalPages
     /**
      * The lines of these requests, in two queries whatever their number, by request: estimated or spent, what accounting
      * said of it (and why it rejected it). A line says what proves it (a PDF, a photo), never where its files are, and, for
-     * whoever decides, what the SAT said of its invoice.
+     * whoever decides, what the SAT said of its invoice and the invoice's total when the line claims only part of it
+     * (criterio C-09).
      *
      * @param  list<string>  $requestIds
-     * @return array<string, list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>>
+     * @return array<string, list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null, invoiceTotal?: string|null}>>
      */
     public static function linesOf(array $requestIds, bool $withSat = true): array
     {
@@ -130,7 +131,10 @@ final readonly class PortalPages
                 'description' => $line->description,
                 'receipts' => array_values(array_filter([$line->xml_path === null ? null : 'xml', $line->pdf_path === null ? null : 'pdf', $line->photo_path === null ? null : 'photo'])),
                 'deductible' => $line->deductible,
-                ...($withSat ? ['sat' => $line->sat_status?->value] : []),
+                ...($withSat ? [
+                    'sat' => $line->sat_status?->value,
+                    'invoiceTotal' => $line->cfdi_total_cents !== null && $line->amount_cents < $line->cfdi_total_cents ? Pesos::fromCents($line->cfdi_total_cents) : null,
+                ] : []),
             ];
         }
 

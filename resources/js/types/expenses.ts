@@ -107,6 +107,8 @@ export type PortalExpenseLine = {
     deductible: boolean;
     /** What the SAT said of its invoice: only whoever decides reads it; null without an invoice or before asking. */
     sat?: ExpenseSatStatus | null;
+    /** The total of its invoice when the line claims only part of it: only whoever decides reads it. */
+    invoiceTotal?: string | null;
 };
 
 /** What the SAT said of the CFDI of a line. */
