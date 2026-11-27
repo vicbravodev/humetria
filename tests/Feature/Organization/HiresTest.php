@@ -17,7 +17,10 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\TenantLimit;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 mutates(ActionHires::class);
@@ -126,6 +129,24 @@ it('returns email_taken with the existing id when that employee is active, case-
         ->and(Employee::query()->count())->toBe(1);
 });
 
+it('returns email_taken when someone with the same email is added while the hire is under way', function (): void {
+    $rival = null;
+    // Right after the hire looks the email up, another request adds a person with it.
+    DB::listen(function (QueryExecuted $query) use (&$rival): void {
+        if ($rival === null && str_starts_with($query->sql, 'select') && str_contains($query->sql, '"employees"') && in_array('ana@acme.mx', $query->bindings, true)) {
+            $rival = false;
+            $rival = Employee::factory()->create(['tenant_id' => test()->tenant->id, 'email' => 'ana@acme.mx']);
+        }
+    });
+
+    $outcome = $this->hires->hire(newHire());
+
+    expect($rival)->toBeInstanceOf(Employee::class)
+        ->and($outcome->status)->toBe('email_taken')
+        ->and($outcome->employeeId)->toBe($rival->id)
+        ->and(Employee::query()->count())->toBe(1);
+});
+
 it('does not count a person of another company with the same email', function (): void {
     Employee::factory()->create(['email' => 'ana@acme.mx']);
 
@@ -164,6 +185,34 @@ it('rehires someone who had no work center and asks them to acknowledge the poli
     expect($this->hires->hire(newHire())->status)->toBe('rehired');
 
     Event::assertDispatched(EmployeeReactivated::class, fn (EmployeeReactivated $event): bool => $event->employeeId === $ana->id && $event->workCenterId === $this->plant->id);
+});
+
+it('logs the rehire with the ids and the new hire date, without name or email', function (): void {
+    $ana = Employee::factory()->deactivated()->create(['tenant_id' => $this->tenant->id, 'email' => 'ana@acme.mx']);
+    Log::spy();
+
+    $this->hires->hire(newHire());
+
+    Log::shouldHaveReceived('info', ['employee.rehired', ['employee_id' => $ana->id, 'hired_on' => '2026-12-01']])->once();
+});
+
+it('logs no rehire when the plan is full', function (): void {
+    Employee::factory()->deactivated()->create(['tenant_id' => $this->tenant->id, 'email' => 'ana@acme.mx']);
+    hireSeats(0);
+    Log::spy();
+
+    $this->hires->hire(newHire());
+
+    Log::shouldNotHaveReceived('info', ['employee.rehired', Mockery::any()]);
+});
+
+it('a rehire without a manager leaves the person under nobody', function (): void {
+    $old = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
+    $ana = Employee::factory()->deactivated()->reportingTo($old)->create(['email' => 'ana@acme.mx']);
+
+    $this->hires->hire(newHire());
+
+    expect($ana->refresh()->manager_id)->toBeNull();
 });
 
 it('puts the rehired person under the manager given', function (): void {

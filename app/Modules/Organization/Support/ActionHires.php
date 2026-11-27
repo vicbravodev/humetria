@@ -16,7 +16,9 @@ use App\Modules\Organization\Data\PositionChangeData;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use Closure;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -52,8 +54,24 @@ final readonly class ActionHires implements Hires
         }
 
         return $existing === null
-            ? self::withSeat('hired', fn (): string => $this->createEmployee->handle(self::employeeData($data, $email))->id)
+            ? $this->hireNew($data, $email)
             : self::withSeat('rehired', fn (): string => $this->rehire($existing, $data));
+    }
+
+    private function hireNew(NewHireData $data, string $email): HireOutcome
+    {
+        try {
+            return self::withSeat('hired', fn (): string => $this->createEmployee->handle(self::employeeData($data, $email))->id);
+        } catch (UniqueConstraintViolationException $duplicate) {
+            // Someone added a person with this email after the lookup: theirs is the one that stays.
+            $taken = str_contains($duplicate->getMessage(), 'employees_tenant_email_unique') ? Employee::query()->where('email', $email)->value('id') : null;
+
+            if (! is_string($taken)) {
+                throw $duplicate;
+            }
+
+            return new HireOutcome('email_taken', $taken);
+        }
     }
 
     private function rehire(Employee $employee, NewHireData $data): string
@@ -64,6 +82,7 @@ final readonly class ActionHires implements Hires
             $this->reactivateEmployee->handle($employee);
             $employee->update(['hired_on' => $data->hiredOn]);
             $this->setManager->handle($employee, $data->managerId);
+            DB::afterCommit(fn () => Log::info('employee.rehired', ['employee_id' => $employee->id, 'hired_on' => $data->hiredOn->toDateString()]));
 
             return $employee->id;
         });
