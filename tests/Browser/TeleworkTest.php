@@ -145,6 +145,16 @@ it('shows the checklist of a center, in draft', function (bool $dark, bool $mobi
         ->assertSee('Apéndice 3');
 })->with($looks);
 
+// The focus of the design system on a group of questions: a solid outline in ring, inside the card that clips its edge.
+it('focuses a group of questions with a solid outline, not a ring at 50 %', function (): void {
+    [$url, $center] = checklistCenter();
+
+    visit("{$url}/telework/centers/{$center->id}/checklist")
+        ->assertSee('Apéndice 3')
+        ->assertScript('() => { document.querySelector(\'h3 [data-slot="collapsible-trigger"]\').focus(); return document.activeElement.matches(":focus-visible"); }', true)
+        ->assertScript('() => { const style = getComputedStyle(document.activeElement); return [document.activeElement.dataset.slot, style.outlineStyle, style.outlineWidth, style.outlineOffset].join(" "); }', 'collapsible-trigger solid 2px -2px');
+});
+
 it('edits a question, sees it become modified, and publishes', function (): void {
     [$url, $center] = checklistCenter();
 
