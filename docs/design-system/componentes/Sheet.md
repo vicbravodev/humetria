@@ -19,5 +19,5 @@ Confirmar, destruir o una acción de uno o dos campos → modal centrado (`Dialo
 - **Se quedan como modal:** la zona de asistencia (su mapa necesita el ancho del modal), todo `ConfirmDialog` y las
   acciones cortas sobre algo que ya existe (rechazar, cerrar, compartir, publicar, extender, registrar un pago, ajustar
   un saldo…).
-- La consola y los cobros siguen la misma regla (desde el 2026-11-25): sus altas de varios campos que hoy son
-  diálogo (empresa, cuenta, cargo…) se mueven a este panel en la auditoría. Ver «Formularios» en `design-system.md`.
+- La consola y los cobros siguen la misma regla (desde el 2026-11-25): la empresa, su marca, la cuenta y el cargo ya
+  abren en este panel. Ver «Formularios» en `design-system.md`.

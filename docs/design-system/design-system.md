@@ -126,10 +126,11 @@ Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomad
     página detrás a la vista.
   - **Página propia:** un flujo largo o de varios pasos (importar empleados, una evaluación nueva, escribir una
     política). En el portal, los datos de una tarea suben en una hoja desde abajo (ver «Reglas de la app instalable»).
-  - Hoy hay altas de varios campos en diálogo que no siguen la regla (`disclosure/record-dialog`,
-    `leave/record-leave-form`, `interventions/follow-up-dialog`, `billing/account-dialog`, `billing/add-charge-dialog`,
-    `tenancy/create-tenant-dialog`, `campaigns/new-evaluation-dialog`, entre otros): se revisan en la auditoría y se
-    mueven a la forma que les toca. Lo nuevo nace con la regla.
+  - Las altas de la Ola 4 de la auditoría (`auditoria-2026-11-26.md`) ya están en `FormSheet` o `FormDialog`; lo fijan
+    `tests/Unit/FormSheetArchitectureTest.php` y `tests/Unit/FormDialogArchitectureTest.php`. Quedan fuera de la regla
+    `campaigns/new-evaluation-dialog` (va a página propia), `telework/end-telework-dialog` y `telework/ack-paper-dialog`,
+    los cuatro diálogos de revisión de NOM-037, `complaints/channel-procedure` y las altas incrustadas de Ley Silla:
+    se mueven a la forma que les toca. Lo nuevo nace con la regla.
 - **Celular primero en el portal, escritorio primero en el panel:** el panel se revisa a 1024 y 1350 px antes que a
   375; el portal, al revés. Ninguno se rompe en el otro.
 
@@ -222,7 +223,7 @@ web.dev, MDN, Apple (barras de pestañas) y Material (hojas y diálogos); se apl
 
 ### Consola de superadmin
 
-Es el mismo marco del panel, sin empresa: `CompanyMark` muestra el logo de Humetría con la pastilla «Consola» y los grupos son Consola (Resumen, Empresas, Cuentas), Ventas (Solicitudes de demo, Sala de demo) y Plataforma (`lib/staff-navigation.ts`). Sus pantallas usan las mismas piezas que el panel: `PageHeader`, `CountTabs` y `SearchField` sobre tablas paginadas (`components/tenancy/tenants-toolbar.tsx`, `tenants-table.tsx`), `OverviewCard` en el resumen. Sus formularios siguen la misma regla que el panel («Formularios», en «Composición y espacio»); hoy varias altas de la consola y los cobros son diálogos y quedan para la auditoría.
+Es el mismo marco del panel, sin empresa: `CompanyMark` muestra el logo de Humetría con la pastilla «Consola» y los grupos son Consola (Resumen, Empresas, Cuentas), Ventas (Solicitudes de demo, Sala de demo) y Plataforma (`lib/staff-navigation.ts`). Sus pantallas usan las mismas piezas que el panel: `PageHeader`, `CountTabs` y `SearchField` sobre tablas paginadas (`components/tenancy/tenants-toolbar.tsx`, `tenants-table.tsx`), `OverviewCard` en el resumen. Sus formularios siguen la misma regla que el panel («Formularios», en «Composición y espacio»): la empresa, su marca, la cuenta y el cargo abren en `FormSheet`; activar e invitar al responsable, en `FormDialog`.
 
 ### Fuera del marco
 
