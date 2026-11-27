@@ -85,7 +85,7 @@ export default function GuideIntro({
                     </Button>
                     <Button
                         size="lg"
-                        className="h-[3.25rem] max-w-full min-w-40 flex-1 rounded-[10px] text-[1.0625rem] md:h-10 md:flex-none"
+                        className="h-[3.25rem] max-w-full min-w-40 flex-1 rounded-[10px] text-[1.0625rem] md:flex-none"
                         onClick={onStart}
                     >
                         Empezar
