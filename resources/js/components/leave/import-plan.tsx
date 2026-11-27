@@ -16,9 +16,7 @@ export default function ImportPlan({
                     <p className="text-sm text-muted-foreground">
                         Periodos que se cargan
                     </p>
-                    <p className="text-3xl leading-[38px] font-semibold tabular-nums">
-                        {summary.ready}
-                    </p>
+                    <p className="text-kpi tabular-nums">{summary.ready}</p>
                 </div>
                 <div
                     className={cn(
@@ -36,9 +34,7 @@ export default function ImportPlan({
                     >
                         Filas que se quedan fuera
                     </p>
-                    <p className="text-3xl leading-[38px] font-semibold tabular-nums">
-                        {summary.rejected}
-                    </p>
+                    <p className="text-kpi tabular-nums">{summary.rejected}</p>
                 </div>
             </section>
             {summary.rejectedRows.length > 0 && (

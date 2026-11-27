@@ -30,7 +30,7 @@ export default function ImportStats({
                     >
                         {stat.label}
                     </p>
-                    <p className="text-3xl leading-[38px] font-semibold tabular-nums">
+                    <p className="text-kpi tabular-nums">
                         {stat.value.toLocaleString('es-MX')}
                     </p>
                     {stat.hint !== undefined && (

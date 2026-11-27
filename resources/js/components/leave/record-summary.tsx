@@ -43,9 +43,7 @@ export default function RecordSummary({
                         <Icon aria-hidden className="size-4" />
                         {label}
                     </p>
-                    <p className="text-3xl font-semibold tabular-nums">
-                        {value}
-                    </p>
+                    <p className="text-kpi tabular-nums">{value}</p>
                     <p className="text-meta text-muted-foreground">{hint}</p>
                 </li>
             ))}
