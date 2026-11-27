@@ -73,3 +73,18 @@ it('keeps a total in the millions inside its card, at every width', function (in
         ->assertScript('() => [...document.querySelectorAll("section[aria-labelledby=expenses-spend] .card")].every((card) => card.scrollWidth <= card.clientWidth)')
         ->assertNoJavaScriptErrors();
 })->with([375, 768, 1024, 1350, 2000]);
+
+it('keeps every filter inside its card, at every width', function (int $width): void {
+    $this->travelTo('2026-11-20 18:00:00');
+    Queue::fake();
+    $url = signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->sole();
+    workIn($tenant);
+    ExpenseRequest::factory()->create(['tenant_id' => $tenant->id, 'created_at' => '2026-11-10 18:00:00']);
+
+    visitPage('expenses/index', "{$url}/expenses")
+        ->resize($width, 900)
+        // Each field stays in its own cell of the grid: none runs over the card or into the field beside it.
+        ->assertScript('() => [...document.querySelector("[role=search] > div").children].every((cell) => [...cell.querySelectorAll("button, input")].every((field) => field.getBoundingClientRect().right <= cell.getBoundingClientRect().right + 0.5))')
+        ->assertNoJavaScriptErrors();
+})->with([375, 768, 1024, 1350, 2000]);

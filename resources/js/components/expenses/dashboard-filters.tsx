@@ -30,36 +30,39 @@ export default function DashboardFilters({
         <div
             role="search"
             aria-label="Filtros de gastos"
-            className="grid gap-4 card p-5 sm:grid-cols-2 xl:grid-cols-3"
+            className="@container card p-5"
         >
-            <DateRangePicker
-                id="expenses-period"
-                label="Periodo"
-                value={{ from: filters.from, to: filters.to }}
-                onChange={(period) => narrow(period)}
-                shortcuts={periodShortcuts()}
-            />
-            <DashboardPlaceFilters filters={filters} onChange={narrow} />
-            <DashboardCatalogSelect
-                field={{
-                    id: 'expenses-category',
-                    label: 'Categoría',
-                    all: 'Todas las categorías',
-                    options: categories,
-                }}
-                value={filters.category}
-                onChange={(category) => narrow({ category })}
-            />
-            <DashboardCatalogSelect
-                field={{
-                    id: 'expenses-project',
-                    label: 'Proyecto',
-                    all: 'Todos los proyectos',
-                    options: projects,
-                }}
-                value={filters.project}
-                onChange={(project) => narrow({ project })}
-            />
+            <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
+                <DateRangePicker
+                    id="expenses-period"
+                    label="Periodo"
+                    value={{ from: filters.from, to: filters.to }}
+                    onChange={(period) => narrow(period)}
+                    shortcuts={periodShortcuts()}
+                    className="sm:w-full"
+                />
+                <DashboardPlaceFilters filters={filters} onChange={narrow} />
+                <DashboardCatalogSelect
+                    field={{
+                        id: 'expenses-category',
+                        label: 'Categoría',
+                        all: 'Todas las categorías',
+                        options: categories,
+                    }}
+                    value={filters.category}
+                    onChange={(category) => narrow({ category })}
+                />
+                <DashboardCatalogSelect
+                    field={{
+                        id: 'expenses-project',
+                        label: 'Proyecto',
+                        all: 'Todos los proyectos',
+                        options: projects,
+                    }}
+                    value={filters.project}
+                    onChange={(project) => narrow({ project })}
+                />
+            </div>
         </div>
     );
 }
