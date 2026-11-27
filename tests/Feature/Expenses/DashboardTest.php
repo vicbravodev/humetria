@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\AuditEntry;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestStatus;
@@ -220,3 +221,41 @@ it('keeps the same queries with one line and with two hundred of many people, ca
 
     $this->get(route('tenant.expenses.index', $this->tenant))->assertOk()->assertInertia(fn (Assert $page) => $page->where('lines.total', $lines));
 })->with([1, 200]);
+
+it('exports the lines of the period as a CSV for Excel, with the same filters, and keeps it in the audit trail', function (): void {
+    novemberSpend();
+    $this->actingAs(ownerOf($this->tenant));
+
+    $response = $this->get(route('tenant.expenses.export', [$this->tenant, 'center' => $this->north->id, 'project' => $this->client->id, 'category' => 'x']))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'text/csv; charset=UTF-8')
+        ->assertDownload('gastos-2026-11-01-2026-11-30.csv');
+    $lines = explode("\n", rtrim($response->streamedContent(), "\n"));
+
+    expect($lines[0])->toBe("\u{FEFF}Fecha,Persona,Centro de trabajo,Área,Categoría,Proyecto,Monto,Estado,Deducible,Excede la política,SAT,Solicitud")
+        ->and($lines)->toHaveCount(3)
+        ->and($lines[1])->toStartWith('2026-11-03,Ana Solís,Planta Norte,Ventas,Comidas,Cliente Acme,500.25,Aceptado,No,Sí,,')
+        ->and($lines[2])->toStartWith('2026-11-02,Ana Solís,Planta Norte,Ventas,Hospedaje,Cliente Acme,1000.25,Aceptado,Sí,No,Cancelada en el SAT,');
+
+    $entry = AuditEntry::query()->sole();
+    expect($entry->event)->toBe('expenses.exported')
+        ->and($entry->metadata)->toEqual(['from' => '2026-11-01', 'to' => '2026-11-30', 'work_center_id' => $this->north->id, 'area_id' => null, 'employee_id' => null, 'category_id' => null, 'project_id' => $this->client->id]);
+});
+
+it('never lets a name run as a formula in the spreadsheet', function (): void {
+    $this->ana->forceFill(['name' => '=HYPERLINK("http://x","clic")'])->save();
+    $request = spendRequest($this->ana, RequestStatus::Approved, '2026-11-03 18:00:00', reimbursement: true);
+    spentLine($request, $this->food, 10_00, '2026-11-03', LineStatus::Accepted);
+
+    $content = $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.export', $this->tenant))->streamedContent();
+
+    expect($content)->toContain(',"\'=HYPERLINK(""http://x"",""clic"")",');
+});
+
+it('lets only whoever manages Gastos export: who only views or decides gets a 403', function (TenantRole $role): void {
+    expect(RoutePermissions::for('tenant.expenses.export'))->toBe('manage-expenses');
+
+    $this->actingAs(memberOf($this->tenant, $role))->get(route('tenant.expenses.export', $this->tenant))->assertForbidden();
+
+    expect(AuditEntry::query()->count())->toBe(0);
+})->with([TenantRole::Viewer, TenantRole::Accounting]);

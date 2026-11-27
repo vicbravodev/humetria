@@ -1,5 +1,5 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
-import { Receipt } from 'lucide-react';
+import { Download, Receipt } from 'lucide-react';
 import DashboardAdvances from '@/components/expenses/dashboard-advances';
 import DashboardFilters from '@/components/expenses/dashboard-filters';
 import DashboardGroups from '@/components/expenses/dashboard-groups';
@@ -9,6 +9,8 @@ import EmptyState from '@/components/humetria/empty-state';
 import PageHeader from '@/components/humetria/page-header';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { dashboardQuery } from '@/lib/expenses/dashboard';
+import { exportMethod } from '@/routes/tenant/expenses';
 import { show as settings } from '@/routes/tenant/expenses/settings';
 import type {
     ExpenseDashboardFilters,
@@ -56,7 +58,25 @@ export default function ExpensesIndex({
                 <PageHeader
                     title="Gastos"
                     description="Anticipos y reembolsos de tu gente: lo aprobado y lo comprobado en el periodo, y los anticipos como están hoy."
-                />
+                >
+                    {canManage && hasRequests && (
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="max-sm:h-11 max-sm:w-full"
+                        >
+                            <a
+                                href={exportMethod.url(tenantSlug, {
+                                    query: dashboardQuery(filters),
+                                })}
+                                download
+                            >
+                                <Download aria-hidden />
+                                Exportar CSV
+                            </a>
+                        </Button>
+                    )}
+                </PageHeader>
                 {hasRequests ? (
                     <>
                         <DashboardFilters

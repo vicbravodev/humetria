@@ -204,6 +204,8 @@ final class RoutePermissions
         // does not manage the settings; the rest is the manager's.
         'tenant.expenses.index' => 'view-expenses',
         'tenant.expenses.people.search' => 'view-expenses',
+        // Exporting the dashboard is the manager's (decision of the plan), never only whoever views it.
+        'tenant.expenses.export' => 'manage-expenses',
         'tenant.expenses.requests.index' => 'view-expenses',
         'tenant.expenses.requests.show' => 'view-expenses',
         'tenant.expenses.requests.release' => 'approve-expenses-accounting',

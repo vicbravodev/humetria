@@ -194,6 +194,8 @@ final class AuditPages
         'show_measures' => 'Mostrar medidas',
         'area' => 'Área',
         'area_id' => 'Área',
+        'category_id' => 'Categoría',
+        'project_id' => 'Proyecto',
         'monthly_token_budget' => 'Presupuesto mensual de uso',
         'resolution' => 'Resolución',
         'from' => 'Desde',

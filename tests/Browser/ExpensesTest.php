@@ -49,6 +49,7 @@ it('shows what was approved and proven in the month, where, and line by line', f
         ->assertSee('Dónde se comprobó más')
         ->assertSee('Ana Solís')
         ->assertSee('Hospedaje')
+        ->assertSee('Exportar CSV')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);

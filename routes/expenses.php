@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\Route;
 /** @var string $notReserved */
 // RH's dashboard of advances and reimbursements.
 Route::get('admin/{tenant:slug}/expenses', [ExpensesController::class, 'index'])->where('tenant', $notReserved)->name('tenant.expenses.index');
+// The lines of the dashboard as a CSV, with its filters: only whoever manages Gastos.
+Route::get('admin/{tenant:slug}/expenses/export', [ExpensesController::class, 'export'])->where('tenant', $notReserved)->name('tenant.expenses.export');
 // Whom the dashboard can be narrowed to: anyone who views expenses searches the people.
 Route::get('admin/{tenant:slug}/expenses/people/search', [ExpensesController::class, 'people'])->where('tenant', $notReserved)->name('tenant.expenses.people.search');
 

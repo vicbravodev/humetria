@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Expenses\Support;
+
+use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\SatStatus;
+use Illuminate\Database\Query\JoinClause;
+
+/**
+ * The lines of the dashboard as a spreadsheet opens them: UTF-8 with a BOM (Excel reads the accents), commas, LF, a header
+ * in Spanish and one row per actual line spent in the period, the latest first, with the same filters as the page. Amounts
+ * as the form shows them («1234.50»). Free text (names, categories, projects) cannot run as a formula: a cell that starts
+ * with =, +, -, @, a tab or a carriage return gets a single quote first (OWASP, CSV injection). The description of a line
+ * is never in it.
+ */
+final readonly class DashboardCsv
+{
+    public const array HEADER = ['Fecha', 'Persona', 'Centro de trabajo', 'Área', 'Categoría', 'Proyecto', 'Monto', 'Estado', 'Deducible', 'Excede la política', 'SAT', 'Solicitud'];
+
+    private const array STATUS = ['pending' => 'Por revisar', 'accepted' => 'Aceptado', 'rejected' => 'Rechazado'];
+
+    private const array SAT = ['pending' => 'Consultando al SAT', 'valid' => 'Vigente en el SAT', 'cancelled' => 'Cancelada en el SAT', 'not_found' => 'No está en el SAT', 'unavailable' => 'El SAT no respondió'];
+
+    public function __construct(private DashboardPages $pages) {}
+
+    /**
+     * Writes the whole file to `$out`, row by row as they are read.
+     *
+     * @param  array{filters: DashboardFilters, askers: array<string, \App\Modules\Organization\Data\RosterEntry>, people: list<string>|null, centers: array<string, string>, categories: array<string, string>, projects: array<string, string>}  $scope
+     * @param  resource  $out
+     * @return int the rows written, the header aside
+     */
+    public function write(array $scope, $out): int
+    {
+        fwrite($out, "\u{FEFF}".self::line(self::HEADER));
+        $count = 0;
+        $rows = $this->pages->lines($scope['filters'], $scope['people'])
+            ->join('expense_requests', fn (JoinClause $join) => $join->on('expense_requests.id', '=', 'expense_lines.request_id')->on('expense_requests.tenant_id', '=', 'expense_lines.tenant_id'))
+            ->orderByDesc('expense_lines.spent_on')->orderBy('expense_lines.id')
+            ->toBase()
+            ->select('expense_lines.spent_on', 'expense_lines.category_id', 'expense_lines.amount_cents', 'expense_lines.status', 'expense_lines.deductible', 'expense_lines.exceeds_policy', 'expense_lines.sat_status', 'expense_lines.request_id', 'expense_requests.employee_id', 'expense_requests.project_id')
+            ->cursor();
+
+        foreach ($rows as $row) {
+            $person = $scope['askers'][self::text($row->employee_id)] ?? null;
+            fwrite($out, self::line([
+                self::text($row->spent_on),
+                $person->name ?? '',
+                $scope['centers'][$person->workCenterId ?? ''] ?? '',
+                $person->areaName ?? '',
+                $scope['categories'][self::text($row->category_id)] ?? '',
+                $scope['projects'][self::text($row->project_id)] ?? '',
+                Pesos::fromCents(is_int($row->amount_cents) ? $row->amount_cents : 0),
+                self::STATUS[LineStatus::from(self::text($row->status))->value],
+                $row->deductible === true ? 'Sí' : 'No',
+                $row->exceeds_policy === true ? 'Sí' : 'No',
+                $row->sat_status === null ? '' : self::SAT[SatStatus::from(self::text($row->sat_status))->value],
+                self::text($row->request_id),
+            ]));
+            $count++;
+        }
+
+        return $count;
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
+    }
+
+    /**
+     * @param  list<string>  $cells
+     */
+    private static function line(array $cells): string
+    {
+        return implode(',', array_map(self::cell(...), $cells))."\n";
+    }
+
+    private static function cell(string $value): string
+    {
+        $value = in_array(substr($value, 0, 1), ['=', '+', '-', '@', "\t", "\r"], true) ? "'".$value : $value;
+
+        return strpbrk($value, ",\"\t\r\n") === false ? $value : '"'.str_replace('"', '""', $value).'"';
+    }
+}
