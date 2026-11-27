@@ -18,7 +18,7 @@ export function expenseStatusTone(status: ExpenseRequestStatus): Tone {
     return TONES[status];
 }
 
-/** Who has a request now, in usted: its manager by name, or accounting once it left the managers. */
+/** Who has a request now, in usted: its manager by name, or accounting once it left the managers (to release or to review). */
 export function withWhom(
     status: ExpenseRequestStatus,
     approver: string | null,
@@ -27,5 +27,7 @@ export function withWhom(
         return `La tiene ${approver}.`;
     }
 
-    return status === 'awaiting_accounting' ? 'La tiene contabilidad.' : null;
+    return status === 'awaiting_accounting' || status === 'in_review'
+        ? 'La tiene contabilidad.'
+        : null;
 }

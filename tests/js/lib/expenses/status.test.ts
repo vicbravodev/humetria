@@ -18,6 +18,7 @@ describe('the status of a request of Gastos', () => {
         expect(withWhom('awaiting_accounting', null)).toBe(
             'La tiene contabilidad.',
         );
+        expect(withWhom('in_review', null)).toBe('La tiene contabilidad.');
         expect(withWhom('awaiting_manager', null)).toBeNull();
         expect(withWhom('released', null)).toBeNull();
     });
