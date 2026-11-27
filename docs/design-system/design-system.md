@@ -56,7 +56,7 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
 - Una familia: **Figtree** 400, 500 y 600 (`--font-sans`). Nada de cursivas ni pesos 700+.
 - Cuerpo en `body` (16/24). Inputs en 16 px también en móvil, para que iOS no haga zoom.
 - La encuesta usa `question` (20/30, 500) para el enunciado y `body-lg` (18/28) para opciones e instrucción. `small` y `caption` no se usan en la encuesta.
-- Cifras en `kpi` (32/40) con `font-variant-numeric: tabular-nums`, siempre dentro de `KpiCard`; en tablas también con cifras tabulares, alineadas a la derecha.
+- Cifras en `kpi` (32/40) con `font-variant-numeric: tabular-nums`: dentro de `KpiCard` cuando la tarjeta es etiqueta, cifra y nota; con `text-kpi tabular-nums` cuando la cifra vive en otra pieza (dentro de un `ArcMeter`, en una fila «N de M», en un panel de costo). En tablas también con cifras tabulares, alineadas a la derecha.
 - Títulos con tracking −0.01em; nunca más de una línea de `display` por pantalla.
 - Tres pasos con un solo lugar (`tokens.json`), fuera de los cuales no se escribe un tamaño a mano:
   - `lead` (17/24, 400): la frase bajo el título de `PageHeader`.
@@ -66,7 +66,9 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
 - Decidido el 2026-11-26 (`auditoria-2026-11-26.md`, Ola 1) y ya en el código: `text-lead`, `text-title-portal`,
   `text-report-title` y `text-kpi` (`@theme` de `resources/css/app.css`). Escribir a mano `text-[17px]`, `text-[22px]`,
   `text-[26px]` o `text-[44px]` lo rechaza `tests/Unit/DesignTokensOnlyTest.php`, salvo su lista de excepciones con
-  razón: las cifras que esperan `KpiCard` y los títulos del sitio público, que no usan la escala de la app.
+  razón: los títulos del sitio público, que no usan la escala de la app. La misma prueba rechaza una cifra con
+  `tabular-nums` y un tamaño mayor que `text-2xl` escrito a mano: va en `text-kpi`. Solo los relojes del checador y del
+  portal (la hora de una marca, el cronómetro del día) quedan fuera, porque no son KPI.
 
 ## Espacio, forma y profundidad
 
