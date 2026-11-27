@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Providers;
 
+use App\Modules\Expenses\Contracts\CfdiVerifier;
 use App\Modules\Expenses\Support\ExpensesWorkerSection;
+use App\Modules\Expenses\Support\NullCfdiVerifier;
+use App\Modules\Expenses\Support\SatCfdiVerifier;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -17,5 +20,6 @@ final class ExpensesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([ExpensesWorkerSection::class], 'worker.sections');
+        $this->app->bind(CfdiVerifier::class, config()->boolean('expenses.sat_enabled') ? SatCfdiVerifier::class : NullCfdiVerifier::class);
     }
 }

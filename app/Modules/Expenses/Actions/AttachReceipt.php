@@ -9,6 +9,7 @@ use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Exceptions\UnreadableCfdi;
+use App\Modules\Expenses\Jobs\VerifyCfdi;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CfdiReader;
@@ -59,7 +60,7 @@ final readonly class AttachReceipt
 
         try {
             // Stored inside the transaction: a rollback gives the quota back, and the files are deleted after it.
-            return DB::transaction(function () use ($line, $employeeId, $invoice, $xml, $pdf, $photo, &$stored): ExpenseLine {
+            $saved = DB::transaction(function () use ($line, $employeeId, $invoice, $xml, $pdf, $photo, &$stored): ExpenseLine {
                 $xmlPath = $xml === null ? null : $stored[] = $this->files->keepXml($xml, $line->tenant_id);
                 $pdfPath = $pdf === null ? null : $stored[] = $this->files->keepPdf($pdf, $line->tenant_id);
                 $photoPath = $photo === null ? null : $stored[] = $this->files->keepPhoto($photo, $line->tenant_id);
@@ -96,6 +97,13 @@ final readonly class AttachReceipt
 
             throw $failure;
         }
+
+        // Nothing waits for the SAT: it is asked once the request is committed, and only where it is switched on.
+        if ($invoice !== null && config()->boolean('expenses.sat_enabled')) {
+            VerifyCfdi::dispatch($saved->tenant_id, $saved->id);
+        }
+
+        return $saved;
     }
 
     /** What the invoice (its bytes) says, once it is to the company, unused and enough for the line; nothing is stored before. */

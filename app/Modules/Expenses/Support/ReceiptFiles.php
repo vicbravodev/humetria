@@ -83,6 +83,12 @@ final readonly class ReceiptFiles
         }
     }
 
+    /** @throws RuntimeException when the file is not on the disk. */
+    public function read(string $path): string
+    {
+        return $this->disk()->get($path) ?? throw new RuntimeException('The file is missing.');
+    }
+
     public function stream(string $path): StreamedResponse
     {
         return $this->disk()->response($path);

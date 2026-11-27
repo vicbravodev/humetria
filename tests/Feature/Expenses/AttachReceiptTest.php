@@ -7,6 +7,7 @@ use App\Modules\Expenses\Actions\AttachReceipt;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Jobs\VerifyCfdi;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpensePolicy;
@@ -16,6 +17,7 @@ use App\Modules\Organization\Models\Employee;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
 mutates(AttachReceipt::class, ReceiptFiles::class);
@@ -300,4 +302,35 @@ it('keeps the very bytes of the XML it was given, the same the reader read', fun
     $path = resolve(ReceiptFiles::class)->keepXml('<cfdi:Comprobante/>', $this->tenant->id);
 
     expect(receiptDisk()->get($path))->toBe('<cfdi:Comprobante/>')->and($path)->toEndWith('.xml');
+});
+
+it('queues the check of the SAT for an invoice, once everything is saved, only when the SAT is switched on', function (bool $enabled): void {
+    invoicedCompany();
+    config(['expenses.sat_enabled' => $enabled]);
+    Queue::fake();
+
+    $line = resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null);
+
+    expect(Queue::pushed(VerifyCfdi::class)->map(fn (VerifyCfdi $job): array => [$job->tenantId, $job->lineId])->all())
+        ->toBe($enabled ? [[$this->tenant->id, $line->id]] : []);
+})->with(['on' => true, 'off' => false]);
+
+it('queues no check of the SAT for a receipt without invoice, nor for an invoice it refused', function (): void {
+    invoicedCompany();
+    config(['expenses.sat_enabled' => true]);
+    Queue::fake();
+    $raced = false;
+    ExpenseLine::saving(function (ExpenseLine $line) use (&$raced): void {
+        if ($raced || $line->cfdi_uuid === null) {
+            return;
+        }
+
+        $raced = true;
+        ExpenseLine::withoutEvents(fn () => ExpenseLine::factory()->invoiced((string) $line->cfdi_uuid)->create(['tenant_id' => $line->tenant_id, 'request_id' => $line->request_id, 'category_id' => $line->category_id]));
+    });
+
+    resolve(AttachReceipt::class)->handle($this->line->id, null, null, receiptFixture('photo.jpg'));
+    expect(invoiceRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)))->toBe('invoice_used');
+
+    Queue::assertNotPushed(VerifyCfdi::class);
 });
