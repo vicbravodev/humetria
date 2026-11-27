@@ -94,9 +94,10 @@ it('uses no raw colors in the frontend', function () {
 
 // The type steps outside Tailwind's own scale go by their token (resources/css/app.css, docs/design-system/tokens-shadcn.md):
 // text-caption 13/18, text-meta 15/22, text-lead 17/24, text-title-portal 26/34 and text-report-title 44/52. Written by
-// hand they drift (13 px with a 16 px leading, 15 px with none, 17 px with 24, 26 or 28, 26 px with 32 or 34).
+// hand they drift (13 px with a 16 px leading, 15 px with none, 17 px with 24, 26 or 28, 26 px with 32 or 34). 22 px is
+// no step at all: side panel titles, section titles and verdicts go in h2 (text-2xl, 24/32).
 // components/ui stays out, as above: the shadcn primitives keep their own spelling, pinned by ShadcnAdjustmentsTest.
-const HAND_WRITTEN_SIZE = '/text-\[(?:13|15|17|26|44)px\]/';
+const HAND_WRITTEN_SIZE = '/text-\[(?:13|15|17|22|26|44)px\]/';
 
 /** A file that keeps a hand-written size, with the reason no step of the scale fits it. */
 const HAND_WRITTEN_SIZE_EXCEPTIONS = [
@@ -106,6 +107,8 @@ const HAND_WRITTEN_SIZE_EXCEPTIONS = [
     'components/landing/landing-layout.ts' => 'The public site\'s hero title (44 → 56 px): the app scale has no step for it.',
     'components/telework/center-progress-card.tsx' => 'A progress figure, not a title: it moves to text-kpi with KpiCard.',
     'components/results/report-kpi.tsx' => 'The report\'s KPI figure, not a title: it moves to text-kpi with KpiCard.',
+    'components/landing/how-it-works-step.tsx' => 'The public site\'s step title (22 → 24 px, tracking −0.02em): the app scale has no step for it.',
+    'components/tenancy/work-center-facts.tsx' => 'A row of work center figures, not a title: it moves to text-kpi with KpiCard.',
 ];
 
 it('writes the type steps outside Tailwind\'s scale with their tokens', function (): void {
@@ -127,6 +130,29 @@ it('writes the type steps outside Tailwind\'s scale with their tokens', function
 it('keeps only exceptions that still write a size by hand', function (string $path): void {
     expect((string) file_get_contents(__DIR__.'/../../resources/js/'.$path))->toMatch(HAND_WRITTEN_SIZE);
 })->with(array_keys(HAND_WRITTEN_SIZE_EXCEPTIONS));
+
+// A side panel's title (SheetTitle, FormSheet) goes in h2, 24/32 (design-system.md, «Tipografía»), or is only for
+// screen readers. components/ui stays out, as above.
+it('titles every side panel in h2', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles('components') as $file) {
+        if (str_contains((string) $file, '/components/ui/')) {
+            continue;
+        }
+
+        $source = (string) preg_replace('/<SheetHeader className="sr-only">\s*<SheetTitle/', '', (string) file_get_contents((string) $file));
+        preg_match_all('/<SheetTitle(?:\s+className="([^"]*)")?/', $source, $titles);
+
+        foreach ($titles[1] as $classes) {
+            if (! in_array('text-2xl', explode(' ', $classes), true) && ! in_array('sr-only', explode(' ', $classes), true)) {
+                $offenders[] = $file->getFilename().": {$classes}";
+            }
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
 
 // The type steps that live as Tailwind tokens in app.css @theme carry the size and leading tokens.json gives them, so
 // `text-lead` or `text-title-portal` can't drift from the design system's single source.

@@ -33,7 +33,7 @@ export default function WeekDisputeSheet({
                 className="max-h-[92dvh] gap-4 overflow-y-auto rounded-t-2xl bg-popover px-4 pt-5 pb-7"
             >
                 <SheetHeader className="gap-1 p-0 pr-12">
-                    <SheetTitle className="text-[22px] leading-[30px]">
+                    <SheetTitle className="text-2xl">
                         No estoy de acuerdo
                     </SheetTitle>
                     <SheetDescription className="text-base">

@@ -63,8 +63,10 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
   - `title-portal` (26/34, 600, −0.01em): el título de una pantalla del portal y de la encuesta.
   - `report-title` (44/52, 600, −0.01em): solo el título de `ReportHeader`, la portada del informe.
 - El título de un panel lateral (`SheetTitle`, `FormSheet`) va en `h2` (24/32).
-- Decidido el 2026-11-26 (`auditoria-2026-11-26.md`, Ola 1): el código que todavía escribe estos tamaños a mano
-  (`text-[17px]`, `text-[26px]`, `text-[44px]`, `text-[22px]`) se alinea en las olas siguientes de la auditoría.
+- Decidido el 2026-11-26 (`auditoria-2026-11-26.md`, Ola 1) y ya en el código: `text-lead`, `text-title-portal`,
+  `text-report-title` y `text-kpi` (`@theme` de `resources/css/app.css`). Escribir a mano `text-[17px]`, `text-[22px]`,
+  `text-[26px]` o `text-[44px]` lo rechaza `tests/Unit/DesignTokensOnlyTest.php`, salvo su lista de excepciones con
+  razón: las cifras que esperan `KpiCard` y los títulos del sitio público, que no usan la escala de la app.
 
 ## Espacio, forma y profundidad
 

@@ -13,7 +13,7 @@ export default function StepType({
 }) {
     return (
         <fieldset className="flex flex-col gap-3">
-            <legend className="mb-1 text-[22px] leading-7 font-semibold">
+            <legend className="mb-1 text-2xl font-semibold">
                 ¿Qué quiere reportar?
             </legend>
             {types.map((type) => (

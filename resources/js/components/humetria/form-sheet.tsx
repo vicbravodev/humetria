@@ -70,9 +70,7 @@ export default function FormSheet({
                 className="w-full gap-0 bg-popover sm:inset-y-2 sm:right-2 sm:h-auto sm:max-w-[520px] sm:rounded-xl sm:border-0 sm:shadow-float"
             >
                 <SheetHeader className="gap-0.5 border-b px-6 pt-5 pb-4">
-                    <SheetTitle className="text-lg leading-[26px]">
-                        {title}
-                    </SheetTitle>
+                    <SheetTitle className="text-2xl">{title}</SheetTitle>
                     <SheetDescription>{description}</SheetDescription>
                 </SheetHeader>
                 <Form

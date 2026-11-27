@@ -33,9 +33,7 @@ export default function RequestSheet({
                 className="max-h-[92dvh] gap-2 overflow-y-auto rounded-t-2xl bg-popover"
             >
                 <SheetHeader className="pr-14">
-                    <SheetTitle className="text-xl leading-7">
-                        Pedir días
-                    </SheetTitle>
+                    <SheetTitle className="text-2xl">Pedir días</SheetTitle>
                     <SheetDescription className="text-base">
                         {available > 0
                             ? `Le quedan ${countOf(available, 'día disponible', 'días disponibles')}.`

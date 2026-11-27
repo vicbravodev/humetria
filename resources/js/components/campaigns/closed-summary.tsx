@@ -26,7 +26,7 @@ export default function ClosedSummary({
                 <span className="text-sm text-muted-foreground">
                     Participación final · {guide}
                 </span>
-                <p className="max-w-[520px] text-[22px] leading-8 font-medium tracking-[-0.01em] text-pretty">
+                <p className="max-w-[520px] text-2xl font-medium tracking-[-0.01em] text-pretty">
                     <strong className="font-semibold">
                         {counted}{' '}
                         {progress.againstSample

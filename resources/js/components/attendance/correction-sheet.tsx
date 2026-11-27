@@ -41,9 +41,7 @@ export default function CorrectionSheet({
                 className="max-h-[92dvh] gap-4 overflow-y-auto rounded-t-2xl bg-popover px-4 pt-5 pb-7"
             >
                 <SheetHeader className="gap-1 p-0 pr-12">
-                    <SheetTitle className="text-[22px] leading-[30px]">
-                        {ask?.title}
-                    </SheetTitle>
+                    <SheetTitle className="text-2xl">{ask?.title}</SheetTitle>
                     <SheetDescription className="text-base">
                         {ask === null ? '' : correctionDay(ask.date)}
                     </SheetDescription>
