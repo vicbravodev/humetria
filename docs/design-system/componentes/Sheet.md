@@ -3,11 +3,12 @@ Panel lateral derecho para dar de alta o editar un registro sin perder de vista 
 
 **Cuándo:** alta o edición de un registro con varios campos, y hay una lista detrás → panel lateral derecho. Un alta
 nunca va incrustada como tarjeta bajo la lista: la abre su botón en el encabezado y, si la lista está vacía, el mismo
-botón en el `EmptyState`.
-Confirmar, destruir o una acción de uno o dos campos → modal centrado (`Dialog.md`).
+botón en el `EmptyState`. Un formulario largo que termina algo (el fin del teletrabajo) también va aquí, con
+`tone="destructive"`. Confirmar o destruir sin campos, o una acción de uno o dos campos → modal centrado (`Dialog.md`).
 
 **Recibe:** `title`, `description`, `form` (el `.form()` de Wayfinder), `submit` (el verbo de la acción),
-`trigger` opcional (un `SheetTrigger`), `onSuccess` opcional (lo que además pasa cuando el servidor acepta, después de
+`trigger` opcional (un `SheetTrigger`), `tone` opcional (`destructive` pinta la acción en rojo, como en `FormDialog`),
+`onSuccess` opcional (lo que además pasa cuando el servidor acepta, después de
 cerrar: dejar sin elegir el tipo de documento, limpiar la selección de la lista) y los campos como `children(errors)`. Un registro que se edita desde un enlace
 (`?edit=`) abre su propio panel sin `trigger`, ya abierto; el botón del encabezado siempre da de alta uno nuevo.
 
@@ -23,6 +24,6 @@ cerrar: dejar sin elegir el tipo de documento, limpiar la selección de la lista
   (`tests/Unit/FormSheetArchitectureTest.php`) impide que esos formularios regresen a un diálogo.
 - **Se quedan como modal:** la zona de asistencia (su mapa necesita el ancho del modal), todo `ConfirmDialog` y las
   acciones cortas sobre algo que ya existe (rechazar, cerrar, compartir, publicar, extender, registrar un pago, ajustar
-  un saldo…).
+  un saldo…), salvo el fin del teletrabajo, que tiene varios campos.
 - La consola y los cobros siguen la misma regla (desde el 2026-11-25): la empresa, su marca, la cuenta y el cargo ya
   abren en este panel. Ver «Formularios» en `design-system.md`.

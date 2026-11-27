@@ -27,6 +27,7 @@ export default function FormSheet({
     description,
     form,
     submit,
+    tone = 'default',
     trigger,
     onSuccess,
     children,
@@ -37,6 +38,8 @@ export default function FormSheet({
     description: ReactNode;
     form: { action: string; method: 'post' | 'put' };
     submit: string;
+    /** `destructive` when sending it ends something (a period of telework): the main action in red. */
+    tone?: 'default' | 'destructive';
     /** The button that opens it, wrapped in a `SheetTrigger`; without one the page opens it through `open`. */
     trigger?: ReactNode;
     /** What else happens once the server accepts the form, after the panel closes (clearing a selection behind it). */
@@ -99,7 +102,15 @@ export default function FormSheet({
                                 <SheetClose asChild>
                                     <Button variant="outline">Cancelar</Button>
                                 </SheetClose>
-                                <Button type="submit" disabled={processing}>
+                                <Button
+                                    type="submit"
+                                    variant={
+                                        tone === 'destructive'
+                                            ? 'destructive'
+                                            : 'default'
+                                    }
+                                    disabled={processing}
+                                >
                                     {processing && <Spinner />}
                                     {submit}
                                 </Button>

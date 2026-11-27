@@ -653,6 +653,8 @@ it('moves an aspirant into the roster and then ends their telework', function ()
         ->assertSee('En el padrón de teletrabajo')
         ->press('Terminar teletrabajo')
         ->assertSee('¿Terminar el teletrabajo de Ana Ruiz?')
+        // It ends the period: the side panel sends it with the destructive button.
+        ->assertPresent('[role="dialog"] button[type="submit"].bg-destructive')
         ->click('Otro motivo')
         ->fill('#end-note', 'Prueba.')
         ->press('Confirmar y terminar')
