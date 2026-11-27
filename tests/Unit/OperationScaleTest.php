@@ -77,3 +77,9 @@ it('gives RH an example answer to a correction that treats the person as usted',
         ->toContain('avise a su supervisor')
         ->not->toContain('avisa a tu supervisor');
 });
+
+// The chosen row of a list beside its detail is marked by the accent and aria-current, without a stripe of its own
+// (design-system.md, «Espacio, forma y profundidad»: tarjetas y filas sin franja de acento).
+it('marks the chosen correction or offline mark with the accent, without a stripe', function (string $path): void {
+    expect(operationSource($path))->toContain('bg-accent')->not->toContain('border-l-[3px]');
+})->with(['attendance/correction-list-item.tsx', 'attendance/offline-mark-list-item.tsx']);
