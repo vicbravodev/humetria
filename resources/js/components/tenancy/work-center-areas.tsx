@@ -1,7 +1,7 @@
 import type { WorkCenterRow } from '@/types';
 
 const CHIP =
-    'inline-flex h-[26px] items-center gap-1.5 rounded-full bg-secondary px-2.5 text-caption font-medium whitespace-nowrap';
+    'inline-flex h-[26px] items-center gap-1.5 rounded-full bg-secondary px-2.5 text-caption whitespace-nowrap';
 
 /** The largest areas of a work center with their people, and how many more it has. Nothing while nobody works there. */
 export default function WorkCenterAreas({

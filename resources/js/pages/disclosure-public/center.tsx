@@ -46,7 +46,7 @@ export default function PublicCenter({
             <Head title={`${center.name} · ${company}`} />
             <div className="flex w-full max-w-xl flex-col gap-4">
                 <div className="flex flex-col gap-1.5 pb-1">
-                    <p className="text-caption font-semibold tracking-[0.06em] text-primary uppercase">
+                    <p className="text-caption text-primary uppercase">
                         Para las personas trabajadoras
                     </p>
                     <h1 className="text-title-portal">{center.name}</h1>

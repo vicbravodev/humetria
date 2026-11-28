@@ -13,7 +13,7 @@ export default function CutTable({
 }) {
     return (
         <div className="grid gap-2">
-            <h3 className="text-caption font-medium text-muted-foreground">
+            <h3 className="text-caption text-muted-foreground">
                 {caption}
             </h3>
             <ReportTable

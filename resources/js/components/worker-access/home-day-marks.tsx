@@ -10,7 +10,7 @@ export default function HomeDayMarks({ marks }: { marks: WorkerDay['marks'] }) {
         >
             <h2
                 id="home-day-marks"
-                className="text-caption font-medium tracking-wide text-muted-foreground uppercase"
+                className="text-caption text-muted-foreground uppercase"
             >
                 Hoy
             </h2>

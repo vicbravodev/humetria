@@ -26,7 +26,7 @@ export default function RiskLevel({
                 'inline-flex items-center whitespace-nowrap normal-case',
                 large
                     ? 'gap-3.5'
-                    : 'gap-1.5 rounded-md px-2 py-[3px] text-caption font-medium tracking-normal',
+                    : 'gap-1.5 rounded-md px-2 py-[3px] text-caption',
                 !large && riskLabel(level),
             )}
         >

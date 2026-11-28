@@ -52,7 +52,7 @@ export default function PortalConsent({
                 Contestar es voluntario.
             </PortalHeading>
             <section className="flex flex-col gap-2 card p-4">
-                <h2 className="text-caption font-medium tracking-wide text-muted-foreground uppercase">
+                <h2 className="text-caption text-muted-foreground uppercase">
                     Quién ve sus respuestas
                 </h2>
                 <p className="text-lg">{notice}</p>

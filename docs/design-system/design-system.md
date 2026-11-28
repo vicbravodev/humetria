@@ -58,6 +58,9 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
 - La encuesta usa `question` (20/30, 500, `text-question`) para el enunciado, también en el portal (la pregunta de Ley Silla) y en `QuestionHeading`, y `body-lg` (18/28) para opciones e instrucción. `small` y `caption` no se usan en la encuesta.
 - Cifras en `kpi` (32/40) con `font-variant-numeric: tabular-nums`: dentro de `KpiCard` cuando la tarjeta es etiqueta, cifra y nota; con `text-kpi tabular-nums` cuando la cifra vive en otra pieza (dentro de un `ArcMeter`, en una fila «N de M», en un panel de costo). En tablas también con cifras tabulares, alineadas a la derecha.
 - Títulos con tracking −0.01em; nunca más de una línea de `display` por pantalla.
+- `caption` (13/18, 500, 0.02em) trae su peso y su tracking en el token, como los títulos: junto a `text-caption` no va
+  ningún `font-*` ni `tracking-*` (`DesignTokensOnlyTest`). Una ayuda en 400 bajo una etiqueta es `small` (`text-sm`), no
+  una caption más ligera.
 - El título de una página va en `h1` (30/38, 600, −0.01em) con `text-h1`, que trae su peso y su tracking: `PageHeader`,
   `StatusMessage`, `CertificateSheet`, el acceso y las hojas que se imprimen. Un `text-3xl` escrito a mano lo rechaza
   `DesignTokensOnlyTest`; solo el reloj de una corrección queda fuera, porque no es un título.

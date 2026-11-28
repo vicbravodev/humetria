@@ -16,7 +16,7 @@ export default function BelowMinimumNote({ reason }: { reason: string }) {
                 <span
                     tabIndex={0}
                     data-slot="below-minimum"
-                    className="mt-1 flex w-fit items-center gap-1 rounded-md bg-warning px-2 py-0.5 text-caption font-medium whitespace-nowrap text-warning-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="mt-1 flex w-fit items-center gap-1 rounded-md bg-warning px-2 py-0.5 text-caption whitespace-nowrap text-warning-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     <TriangleAlert
                         aria-hidden="true"

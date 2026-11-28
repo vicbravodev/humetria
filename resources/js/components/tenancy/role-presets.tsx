@@ -58,7 +58,7 @@ export default function RolePresets({
                         <span className="text-sm leading-5 font-semibold">
                             {option.label}
                         </span>
-                        <span className="text-caption font-normal text-muted-foreground">
+                        <span className="text-sm font-normal text-muted-foreground">
                             {option.hint}
                         </span>
                     </OptionCard>

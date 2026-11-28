@@ -35,7 +35,7 @@ export default function HumiStatusCard({
                             )}
                             <span
                                 className={cn(
-                                    'rounded-md px-2 py-[3px] text-caption font-medium whitespace-nowrap',
+                                    'rounded-md px-2 py-[3px] text-caption whitespace-nowrap',
                                     TONE[row.state],
                                 )}
                             >

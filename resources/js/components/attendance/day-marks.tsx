@@ -20,7 +20,7 @@ export default function DayMarks({
         >
             <h2
                 id="day-marks-title"
-                className="text-caption font-medium tracking-wide text-muted-foreground uppercase"
+                className="text-caption text-muted-foreground uppercase"
             >
                 Su día
             </h2>

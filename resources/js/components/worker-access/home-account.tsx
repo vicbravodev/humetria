@@ -7,7 +7,7 @@ import PersonHeading from '@/components/humetria/person-heading';
 import type { ProofStep } from '@/types';
 
 const CAPTION =
-    'text-caption font-medium tracking-wide text-muted-foreground uppercase';
+    'text-caption text-muted-foreground uppercase';
 
 /**
  * «Cuenta»: who entered, a key for this device when they may add one, the phone's own key to mark without a connection

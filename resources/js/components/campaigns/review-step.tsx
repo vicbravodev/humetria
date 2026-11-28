@@ -23,7 +23,7 @@ export default function ReviewStep({
                     <Check aria-hidden="true" className="size-4" />
                 </span>
             ) : (
-                <span className="inline-flex size-7 items-center justify-center rounded-full border-[1.5px] border-primary text-caption font-semibold text-primary">
+                <span className="inline-flex size-7 items-center justify-center rounded-full border-[1.5px] border-primary text-caption text-primary">
                     <span className="sr-only">Paso </span>
                     {number}
                 </span>

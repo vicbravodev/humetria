@@ -19,7 +19,7 @@ export default function DocumentPreview({
             className="flex flex-col gap-4 card px-6 py-8 text-meta leading-6 md:px-11 md:py-10"
         >
             <div className="flex flex-col gap-1 border-b pb-3.5">
-                <p className="text-caption font-medium text-muted-foreground">
+                <p className="text-caption text-muted-foreground">
                     {owner}
                 </p>
                 <h2 className="text-2xl font-semibold">{title}</h2>

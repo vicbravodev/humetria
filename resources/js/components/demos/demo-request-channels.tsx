@@ -18,7 +18,7 @@ export default function DemoRequestChannels({
                             <span className="text-muted-foreground">
                                 Sin dato
                             </span>
-                            <span className="block text-caption font-normal text-muted-foreground">
+                            <span className="block text-sm font-normal text-muted-foreground">
                                 No significa tráfico directo.
                             </span>
                         </>

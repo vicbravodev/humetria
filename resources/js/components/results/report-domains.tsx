@@ -41,7 +41,7 @@ export default function ReportDomains({
                     <span className="pr-2.5 text-right text-caption text-muted-foreground">
                         ← Nulo, bajo o medio
                     </span>
-                    <span className="pl-2.5 text-caption font-semibold text-risk-muy-alto-fg">
+                    <span className="pl-2.5 text-caption text-risk-muy-alto-fg">
                         Alto o muy alto →
                     </span>
                     <span className="text-right">

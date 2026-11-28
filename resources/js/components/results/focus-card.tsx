@@ -30,7 +30,7 @@ export default function FocusCard({
             style={{ animationDelay: `${(rank - 1) * 100}ms` }}
         >
             <div className="flex items-start justify-between gap-3">
-                <span className="text-caption font-semibold text-muted-foreground">
+                <span className="text-caption text-muted-foreground">
                     #{rank}
                 </span>
                 <RiskLevel

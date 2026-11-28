@@ -173,7 +173,7 @@ it('gives the title and figure steps the weight and tracking of tokens.json', fu
     expect((string) file_get_contents(__DIR__.'/../../resources/css/app.css'))
         ->toContain("--text-{$step}--font-weight: ".data_get($style, 'fontWeight').';')
         ->toContain("--text-{$step}--letter-spacing: ".data_get($style, 'letterSpacing').';');
-})->with(['h1', 'title-portal', 'report-title', 'kpi']);
+})->with(['caption', 'h1', 'title-portal', 'report-title', 'kpi']);
 
 // The question of a survey (20/30, 500) has no tracking of its own in tokens.json: only its weight comes with the token.
 it('gives the question step the weight of tokens.json', function (): void {
@@ -257,6 +257,46 @@ it('writes every 30 px title with text-h1', function (): void {
             && ! str_starts_with($path, 'components/blog/')
             && ! array_key_exists($path, H1_BY_HAND_EXCEPTIONS)
             && preg_match('/(?<![\w-])text-(?:3xl|\[30px\])(?![\w-])/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    sort($offenders);
+
+    expect($offenders)->toBe([]);
+});
+
+// caption (13/18, 500, 0.02em) brings its weight and tracking from the token, like the titles: a weight or a tracking
+// beside it is how it drifted (0.025em with tracking-wide, 0.06em, 600). A hint at 400 under a label is small (text-sm),
+// not a lighter caption. components/ui stays out, as above; the public site keeps its own scale.
+/** @return list<string> the class strings of the source that put a weight or a tracking next to text-caption */
+function captionsWithTheirOwnLook(string $source): array
+{
+    preg_match_all('/"[^"\n]*"|\'[^\'\n]*\'|`[^`]*`/', $source, $strings);
+
+    return array_values(array_filter($strings[0], fn (string $classes): bool => preg_match('/(?<![\w-])text-caption(?![\w-])/', $classes) === 1
+        && preg_match('/(?<![\w-])(?:tracking-\S+|font-(?:normal|medium|semibold|bold))(?![\w-])/', $classes) === 1));
+}
+
+it('recognises a caption with a look of its own', function (string $source, bool $own): void {
+    expect(captionsWithTheirOwnLook($source) !== [])->toBe($own);
+})->with([
+    'wide tracking' => ['<p className="text-caption tracking-wide uppercase">', true],
+    'semibold' => ["'text-caption font-semibold'", true],
+    'the token alone' => ['<p className="text-caption text-muted-foreground uppercase">', false],
+    'another step' => ['<p className="text-sm font-semibold tracking-wide">', false],
+]);
+
+it('lets caption bring its own weight and tracking', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (! str_starts_with($path, 'components/ui/')
+            && ! str_starts_with($path, 'components/landing/')
+            && ! str_starts_with($path, 'components/blog/')
+            && captionsWithTheirOwnLook((string) file_get_contents((string) $file)) !== []) {
             $offenders[] = $path;
         }
     }

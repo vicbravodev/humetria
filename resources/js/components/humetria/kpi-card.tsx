@@ -31,7 +31,7 @@ export default function KpiCard({
             className={cn('flex flex-col gap-2 card p-6', className)}
             style={style}
         >
-            <p className="text-caption font-medium tracking-[0.02em] text-muted-foreground uppercase">
+            <p className="text-caption text-muted-foreground uppercase">
                 {label}
             </p>
             <p className="text-kpi tabular-nums">{value}</p>

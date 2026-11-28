@@ -45,7 +45,7 @@ export default function WeekPanel({
             />
             <hr />
             <div className="flex flex-col gap-2.5">
-                <span className="text-caption font-medium text-muted-foreground">
+                <span className="text-caption text-muted-foreground">
                     Horas de la semana
                 </span>
                 <p className="flex items-baseline gap-2.5">

@@ -53,7 +53,7 @@ export default function DocumentsTable({
                         <TableRow key={document.id}>
                             <TableCell className="font-medium whitespace-normal">
                                 {document.title}
-                                <span className="block text-caption font-normal text-muted-foreground">
+                                <span className="block text-sm font-normal text-muted-foreground">
                                     {document.kindLabel}
                                 </span>
                             </TableCell>

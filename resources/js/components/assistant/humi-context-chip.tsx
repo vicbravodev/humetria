@@ -9,7 +9,7 @@ export default function HumiContextChip({
     onRemove: () => void;
 }) {
     return (
-        <span className="inline-flex h-8 max-w-full items-center gap-2 self-start rounded-full bg-muted pr-1.5 pl-2.5 text-caption font-medium text-muted-foreground">
+        <span className="inline-flex h-8 max-w-full items-center gap-2 self-start rounded-full bg-muted pr-1.5 pl-2.5 text-caption text-muted-foreground">
             <Eye aria-hidden className="size-4 shrink-0" />
             <span className="truncate">Viendo: {label}</span>
             <button
