@@ -2,14 +2,19 @@ import { Head, setLayoutProps, usePage } from '@inertiajs/react';
 import CountTabs from '@/components/humetria/count-tabs';
 import PageHeader from '@/components/humetria/page-header';
 import ReadOnlyNotice from '@/components/humetria/read-only-notice';
+import SettingsCareers from '@/components/recruitment/settings-careers';
 import SettingsCatalogs from '@/components/recruitment/settings-catalogs';
 import SettingsEmails from '@/components/recruitment/settings-emails';
 import SettingsGeneral from '@/components/recruitment/settings-general';
 import SettingsProcess from '@/components/recruitment/settings-process';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { settingsTabs } from '@/lib/recruitment/settings-labels';
 import { recruitmentTrail } from '@/lib/recruitment/trail';
 import { show } from '@/routes/tenant/recruitment/settings';
 import type {
+    CareersContent,
+    CareersLocationRow,
+    CareersPhoto,
     Paginated,
     RecruitmentCatalogEntry,
     RecruitmentEmailTemplate,
@@ -21,7 +26,7 @@ import type {
 
 /**
  * What the company adjusts of Reclutamiento, by tab: the general settings, the catalogs, the emails to the candidates and
- * the default pipeline. Whoever sees recruitment reads it all.
+ * the default pipeline and the content of the careers page. Whoever sees recruitment reads it all.
  */
 export default function RecruitmentSettings({
     tab,
@@ -32,6 +37,9 @@ export default function RecruitmentSettings({
     emails,
     pipeline,
     stageTypes,
+    careers,
+    careersPhotos,
+    careersLocations,
     canManage,
     aiAvailable,
 }: {
@@ -43,6 +51,9 @@ export default function RecruitmentSettings({
     emails: RecruitmentEmailTemplate[];
     pipeline: RecruitmentPipeline;
     stageTypes: { value: RecruitmentStageType; label: string }[];
+    careers: CareersContent;
+    careersPhotos: CareersPhoto[];
+    careersLocations: Paginated<CareersLocationRow>;
     canManage: boolean;
     aiAvailable: boolean;
 }) {
@@ -50,20 +61,7 @@ export default function RecruitmentSettings({
     const company = usePage().props.tenant?.trade_name ?? 'tu empresa';
     const link = (next: RecruitmentSettingsTab) =>
         show.url(tenantSlug, { query: { tab: next } });
-    const tabs: {
-        key: RecruitmentSettingsTab;
-        label: string;
-        count?: number;
-    }[] = [
-        { key: 'general', label: 'General' },
-        {
-            key: 'catalogs',
-            label: 'Catálogos',
-            count: counts.reasons + counts.sources,
-        },
-        { key: 'emails', label: 'Correos', count: emails.length },
-        { key: 'process', label: 'Proceso' },
-    ];
+    const tabs = settingsTabs(counts.reasons + counts.sources, emails.length);
 
     setLayoutProps({ breadcrumbs: recruitmentTrail('Ajustes') });
 
@@ -109,6 +107,14 @@ export default function RecruitmentSettings({
                     <SettingsProcess
                         pipeline={pipeline}
                         stageTypes={stageTypes}
+                        canManage={canManage}
+                    />
+                )}
+                {tab === 'careers' && (
+                    <SettingsCareers
+                        content={careers}
+                        photos={careersPhotos}
+                        locations={careersLocations}
                         canManage={canManage}
                     />
                 )}

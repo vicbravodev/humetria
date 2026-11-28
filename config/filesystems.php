@@ -71,6 +71,14 @@ return [
 
     'recruitment_files' => env('RECRUITMENT_FILES_DISK', 'local'),
 
+    /*
+    | The disk of the images of each company's careers page in Reclutamiento (cover, team photos, photos of its centers).
+    | Public: the page is read without a session. Paths are `{kind}/{company}/{uuid v4}.webp`, so none is guessable, and its
+    | own root keeps them apart from the logos of the `public` disk, which the storage quota does not count.
+    */
+
+    'careers_images' => env('CAREERS_IMAGES_DISK', 'careers'),
+
     'disks' => [
 
         'local' => [
@@ -85,6 +93,15 @@ return [
             'driver' => 'local',
             'root' => storage_path('app/public'),
             'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'careers' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/careers'),
+            'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage/careers',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

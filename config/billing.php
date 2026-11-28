@@ -48,8 +48,8 @@ return [
     'notice_days_before_cut' => 5,
     'overdue_after_days' => 15,
 
-    /* Los discos privados de los módulos que guardan archivos (claves de config/filesystems.php); su ruta es {tipo}/{empresa}/…. */
-    'storage_disks' => ['telework_files', 'seating_files', 'intervention_files', 'disclosure_files', 'recruitment_files'],
+    /* Los discos de los módulos que guardan archivos (claves de config/filesystems.php); su ruta es {tipo}/{empresa}/…. Todos privados salvo las imágenes de la página de empleos. */
+    'storage_disks' => ['telework_files', 'seating_files', 'intervention_files', 'disclosure_files', 'recruitment_files', 'careers_images'],
 
     /* Minutos que una reserva sin liquidar ni liberar se da por muerta (una respuesta de Humi dura menos de 6 minutos). */
     'reservation_ttl_minutes' => 30,

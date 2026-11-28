@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { delayLabel, monthsLabel } from '@/lib/recruitment/settings-labels';
+import {
+    delayLabel,
+    monthsLabel,
+    settingsTabs,
+} from '@/lib/recruitment/settings-labels';
 
 describe('the periods of Reclutamiento as RH reads them', () => {
     it('says whole years in years and the rest in months', () => {
@@ -15,5 +19,17 @@ describe('the periods of Reclutamiento as RH reads them', () => {
         expect(delayLabel(0)).toBe('Al momento');
         expect(delayLabel(1)).toBe('1 hora después');
         expect(delayLabel(24)).toBe('24 horas después');
+    });
+});
+
+describe('the tabs of the settings', () => {
+    it('counts the catalogs and the emails, and ends with the careers page', () => {
+        expect(settingsTabs(19, 7)).toEqual([
+            { key: 'general', label: 'General' },
+            { key: 'catalogs', label: 'Catálogos', count: 19 },
+            { key: 'emails', label: 'Correos', count: 7 },
+            { key: 'process', label: 'Proceso' },
+            { key: 'careers', label: 'Página de empleos' },
+        ]);
     });
 });

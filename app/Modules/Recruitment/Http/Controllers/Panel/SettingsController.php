@@ -16,6 +16,7 @@ use App\Modules\Recruitment\Http\Requests\CatalogEntryRequest;
 use App\Modules\Recruitment\Http\Requests\EmailTemplateRequest;
 use App\Modules\Recruitment\Http\Requests\PipelineTemplateRequest;
 use App\Modules\Recruitment\Http\Requests\UpdateSettingsRequest;
+use App\Modules\Recruitment\Support\CareersSettingsPage;
 use App\Modules\Recruitment\Support\SettingsPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,12 +30,13 @@ use Inertia\Response;
  */
 final readonly class SettingsController
 {
-    public function show(Request $request, EnsureRecruitmentDefaults $defaults, SettingsPage $page, AiAccess $ai): Response
+    public function show(Request $request, EnsureRecruitmentDefaults $defaults, SettingsPage $page, CareersSettingsPage $careers, AiAccess $ai): Response
     {
         Gate::authorize('view-recruitment');
 
         return Inertia::render('recruitment/settings', [
             ...$page->show($request->string('tab')->toString(), $defaults->handle()),
+            ...$careers->show(),
             'canManage' => Gate::allows('manage-recruitment-settings'),
             // The company's switch only counts while Humi is on for it and has budget left this month.
             'aiAvailable' => $ai->available(),

@@ -3,7 +3,8 @@ export type RecruitmentSettingsTab =
     | 'general'
     | 'catalogs'
     | 'emails'
-    | 'process';
+    | 'process'
+    | 'careers';
 
 /** How the company recruits, as the settings page shows it. */
 export type RecruitmentSettingsData = {
@@ -17,6 +18,51 @@ export type RecruitmentSettingsData = {
     privacyNotice: string | null;
     privacyNoticeVersion: number;
     nonDiscriminationStatement: string | null;
+};
+
+/** The icons a value of the careers page may carry (CareersValueIcon). */
+export type CareersValueIcon =
+    | 'shield'
+    | 'growth'
+    | 'time'
+    | 'care'
+    | 'team'
+    | 'learning'
+    | 'fairness'
+    | 'ideas';
+
+/** What the careers page tells candidates, as HR wrote it, and how many of its seven sections have content. */
+export type CareersContent = {
+    headline: string | null;
+    pitch: string | null;
+    facts: { value: string; label: string }[];
+    values: { icon: CareersValueIcon; title: string; text: string }[];
+    benefits: string[];
+    steps: { title: string; text: string | null; time: string }[];
+    /** Every one HR wrote; only those with `consentAt` are published. */
+    testimonials: {
+        id: string;
+        text: string;
+        name: string;
+        role: string;
+        tenure: string | null;
+        consentAt: string | null;
+    }[];
+    coverUrl: string | null;
+    sections: number;
+    totalSections: number;
+};
+
+/** A team photo of the careers page. */
+export type CareersPhoto = { id: string; caption: string; url: string };
+
+/** A work center the careers page shows, with what candidates read of it. */
+export type CareersLocationRow = {
+    id: string;
+    center: { value: string; label: string };
+    publicAddress: string;
+    howToGetThere: string | null;
+    photoUrl: string | null;
 };
 
 /** The catalogs, as their addresses name them. */

@@ -69,6 +69,19 @@ final class RecruitmentDefaults
         ['Contratado', StageType::Hired],
     ];
 
+    /**
+     * What the careers page tells a candidate happens after applying, until the company writes its own (approved design,
+     * Task D). The candidate is addressed as «usted».
+     *
+     * @var list<array{title: string, text: string, time: string}>
+     */
+    public const array CAREERS_STEPS = [
+        ['title' => 'Se postula', 'text' => 'Desde su celular: su CV y unas preguntas del puesto.', 'time' => 'Unos 5 minutos'],
+        ['title' => 'Revisamos su postulación', 'text' => 'Una persona de RH la lee y le responde, sea sí o no.', 'time' => 'En 5 días hábiles o menos'],
+        ['title' => 'Entrevista', 'text' => 'Con RH y con el jefe del área, en el centro de trabajo o por videollamada.', 'time' => 'Unos 45 minutos'],
+        ['title' => 'Oferta e ingreso', 'text' => 'Le enviamos la oferta por escrito. Si acepta, sube sus documentos en línea.', 'time' => 'En la semana siguiente'],
+    ];
+
     /** Every vacancy ad carries it (R6: LFT art. 3, 133 fr. I and XIV; NMX-R-025). It is fixed: no company removes it. */
     public const string NON_DISCRIMINATION = 'No discriminamos por origen étnico o nacional, género, edad, discapacidad, condición social, '
         .'condiciones de salud, religión, opiniones, preferencias sexuales, estado civil ni por cualquier otro motivo que atente '

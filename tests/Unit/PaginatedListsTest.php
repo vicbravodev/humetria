@@ -159,6 +159,7 @@ const ARRAY_PROPS = [
     'billing/statement:payments' => 'resumen corto: los pagos aplicados a un estado de cuenta, pocos',
     'billing/statement:adjustments' => 'resumen corto: los ajustes de un estado de cuenta, pocos',
     'recruitment/settings:emails' => 'catálogo fijo: los siete correos a candidatos (EmailTemplate)',
+    'recruitment/settings:careersPhotos' => 'resumen corto: las fotos del equipo de la página de empleos, seis a lo más (AddCareersPhoto las topa)',
 ];
 
 /** Pages whose props are declared as an exported type in resources/js/types, not in the page: page => the type. */

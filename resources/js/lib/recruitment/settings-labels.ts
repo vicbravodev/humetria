@@ -1,3 +1,5 @@
+import type { RecruitmentSettingsTab } from '@/types';
+
 /** A period in months as RH reads it: «6 meses», «1 año», «2 años», «18 meses». */
 export function monthsLabel(months: number): string {
     if (months % 12 === 0) {
@@ -16,4 +18,18 @@ export function delayLabel(hours: number): string {
     }
 
     return hours === 1 ? '1 hora después' : `${hours} horas después`;
+}
+
+/** The tabs of the settings, in order, with what each counts: the catalogs their entries in use, the emails how many. */
+export function settingsTabs(
+    catalogEntries: number,
+    emails: number,
+): { key: RecruitmentSettingsTab; label: string; count?: number }[] {
+    return [
+        { key: 'general', label: 'General' },
+        { key: 'catalogs', label: 'Catálogos', count: catalogEntries },
+        { key: 'emails', label: 'Correos', count: emails },
+        { key: 'process', label: 'Proceso' },
+        { key: 'careers', label: 'Página de empleos' },
+    ];
 }

@@ -81,3 +81,45 @@ it('says why the sources of the platform cannot be renamed nor archived', functi
         ->assertPresent('[aria-label="Acciones de OCC Mundial"]')
         ->assertNoJavaScriptErrors();
 });
+
+it('shows how much of the careers page has content, light and dark, desktop and phone', function (bool $dark, bool $mobile): void {
+    visitPage('recruitment/settings', recruitmentSettingsBrowserSetup().'?tab=careers', $dark, $mobile)
+        ->assertSee('0 de 7 secciones con contenido')
+        ->assertSee('Se postula · Unos 5 minutos')
+        ->assertSee('Aún no muestras ningún centro')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('adds a benefit to the careers page from its side panel', function (): void {
+    visitPage('recruitment/settings', recruitmentSettingsBrowserSetup().'?tab=careers')
+        ->press('Agregar prestación')
+        ->fill('#benefits-0-', 'Vales de despensa')
+        ->press('Guardar')
+        ->assertSee('Vales de despensa')
+        ->assertSee('1 de 7 secciones con contenido')
+        ->assertNoJavaScriptErrors();
+});
+
+it('publishes a testimonial only with the consent its box sends', function (): void {
+    $url = recruitmentSettingsBrowserSetup().'?tab=careers';
+
+    visitPage('recruitment/settings', $url)
+        ->press('Agregar testimonio')
+        ->fill('#testimonials-0-text-', 'Aquí saqué mis constancias.')
+        ->fill('#testimonials-0-name-', 'Martha')
+        ->fill('#testimonials-0-role-', 'Coordinadora')
+        ->press('Guardar')
+        ->assertSee('Sin permiso: no se publica')
+        ->assertSee('0 de 7 secciones con contenido');
+
+    // A fresh page: the closing panel of the first save keeps the clicks of the page until it is gone.
+    visitPage('recruitment/settings', $url)
+        ->click('[aria-label="Acciones de Martha, Coordinadora"]')
+        ->click('Editar testimonio')
+        ->click('#testimonials-0-consent-')
+        ->press('Guardar')
+        ->assertDontSee('Sin permiso: no se publica')
+        ->assertSee('1 de 7 secciones con contenido')
+        ->assertNoJavaScriptErrors();
+});

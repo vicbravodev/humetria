@@ -16,7 +16,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * What the company adjusts of Reclutamiento, by tab: the settings, the two catalogs (in use first, archived last), the texts
- * of its emails and the stages of its default pipeline. The tabs count what is in use, whichever is open.
+ * of its emails, the stages of its default pipeline and the content of its careers page (CareersSettingsPage). The tabs count what is in use, whichever is open.
  *
  * @phpstan-type EntryRow array{id: string, name: string, archived: bool, system: bool}
  */
@@ -25,7 +25,7 @@ final readonly class SettingsPage
     public const int PER_PAGE = 15;
 
     /** The tabs, the first is the default. */
-    public const array TABS = ['general', 'catalogs', 'emails', 'process'];
+    public const array TABS = ['general', 'catalogs', 'emails', 'process', 'careers'];
 
     /**
      * @return array<string, mixed>

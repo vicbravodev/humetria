@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Modules\Recruitment\Enums\Catalog;
 use App\Modules\Recruitment\Enums\EmailTemplate;
+use App\Modules\Recruitment\Http\Controllers\Panel\CareersPageController;
 use App\Modules\Recruitment\Http\Controllers\Panel\OptionsController;
 use App\Modules\Recruitment\Http\Controllers\Panel\RequisitionController;
 use App\Modules\Recruitment\Http\Controllers\Panel\SettingsController;
@@ -23,6 +24,16 @@ Route::post('admin/{tenant:slug}/recruitment/settings/catalogs/{catalog}', [Sett
 Route::put('admin/{tenant:slug}/recruitment/settings/catalogs/{catalog}/{entry}', [SettingsController::class, 'updateEntry'])->where('tenant', $notReserved)->whereIn('catalog', array_column(Catalog::cases(), 'value'))->whereUuid('entry')->name('tenant.recruitment.settings.catalogs.update');
 Route::post('admin/{tenant:slug}/recruitment/settings/catalogs/{catalog}/{entry}/archive', [SettingsController::class, 'archiveEntry'])->where('tenant', $notReserved)->whereIn('catalog', array_column(Catalog::cases(), 'value'))->whereUuid('entry')->name('tenant.recruitment.settings.catalogs.archive');
 Route::put('admin/{tenant:slug}/recruitment/settings/pipelines/{template}', [SettingsController::class, 'updatePipeline'])->where('tenant', $notReserved)->whereUuid('template')->name('tenant.recruitment.settings.pipelines.update');
+
+// The content of the public careers page, a tab of the settings: its sections, its cover, its team photos and its centers.
+// A file goes by POST: PHP does not read the body of a multipart PUT.
+Route::put('admin/{tenant:slug}/recruitment/settings/careers', [CareersPageController::class, 'update'])->where('tenant', $notReserved)->name('tenant.recruitment.settings.careers.update');
+Route::post('admin/{tenant:slug}/recruitment/settings/careers/cover', [CareersPageController::class, 'storeCover'])->where('tenant', $notReserved)->name('tenant.recruitment.settings.careers.cover.store');
+Route::delete('admin/{tenant:slug}/recruitment/settings/careers/cover', [CareersPageController::class, 'destroyCover'])->where('tenant', $notReserved)->name('tenant.recruitment.settings.careers.cover.destroy');
+Route::post('admin/{tenant:slug}/recruitment/settings/careers/photos', [CareersPageController::class, 'storePhoto'])->where('tenant', $notReserved)->name('tenant.recruitment.settings.careers.photos.store');
+Route::delete('admin/{tenant:slug}/recruitment/settings/careers/photos/{photo}', [CareersPageController::class, 'destroyPhoto'])->where('tenant', $notReserved)->whereUuid('photo')->name('tenant.recruitment.settings.careers.photos.destroy');
+Route::post('admin/{tenant:slug}/recruitment/settings/careers/locations', [CareersPageController::class, 'storeLocation'])->where('tenant', $notReserved)->name('tenant.recruitment.settings.careers.locations.store');
+Route::delete('admin/{tenant:slug}/recruitment/settings/careers/locations/{location}', [CareersPageController::class, 'destroyLocation'])->where('tenant', $notReserved)->whereUuid('location')->name('tenant.recruitment.settings.careers.locations.destroy');
 
 // The vacancies: the list for whoever sees recruitment; writing, publishing, pausing and closing for whoever manages them.
 Route::get('admin/{tenant:slug}/recruitment/vacancies', [VacancyController::class, 'index'])->where('tenant', $notReserved)->name('tenant.recruitment.vacancies.index');
