@@ -303,3 +303,13 @@ it('never says a field is optional in its placeholder', function (): void {
 
     expect($offenders)->toBe([]);
 });
+
+// A field's error does not rest on color alone (WCAG 1.4.1): a 16 px alert icon goes before the message, hidden from a
+// screen reader (the message says it all) and centred on the first line of its 20 px leading.
+it('puts an alert icon before the message of a field error', function (): void {
+    expect(humetriaComponent('input-error'))
+        ->toContain('<CircleAlert')
+        ->toContain('aria-hidden')
+        ->toContain('mt-0.5 size-4 shrink-0')
+        ->toContain('flex items-start gap-1.5');
+});
