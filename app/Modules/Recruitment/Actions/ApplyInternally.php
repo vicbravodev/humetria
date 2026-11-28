@@ -118,6 +118,11 @@ final readonly class ApplyInternally
         $candidate ??= Candidate::query()->create([
             'tenant_id' => $vacancy->tenant_id, 'name' => $person->name, 'email' => $person->email, 'mobile' => $person->mobile, 'employee_id' => $person->id,
         ]);
+        if ($candidate->employee_id === null) {
+            // Linked by their email: their earlier applications are theirs too, as MarkCandidateInternal leaves them.
+            Application::query()->where('candidate_id', $candidate->id)->update(['employee_id' => $person->id]);
+        }
+
         $candidate->employee_id = $person->id;
 
         // A person whose data was blocked comes back as Apply brings them back: unblocked, the retention clock started again.

@@ -21,12 +21,17 @@ final readonly class MarkCandidateInternal
     public function __construct(private Roster $roster) {}
 
     /**
-     * @throws ValidationException on `employee_id` when that person is not an active employee of this company.
+     * @throws ValidationException on `employee_id` when that person is not an active employee of this company, or already is
+     *                             another candidate.
      */
     public function handle(Candidate $candidate, string $employeeId, int $by): void
     {
         if ($this->roster->find($employeeId)?->active !== true) {
             throw ValidationException::withMessages(['employee_id' => 'Esa persona no trabaja en la empresa.']);
+        }
+
+        if (Candidate::query()->where('employee_id', $employeeId)->whereKeyNot($candidate->id)->exists()) {
+            throw ValidationException::withMessages(['employee_id' => 'Esa persona ya es otro candidato de la empresa.']);
         }
 
         DB::transaction(function () use ($candidate, $employeeId): void {

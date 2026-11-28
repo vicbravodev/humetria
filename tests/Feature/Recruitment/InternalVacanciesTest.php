@@ -410,3 +410,45 @@ section('who sees the internal application', function (): void {
         $this->get(route('portal.hiring.applications.show', [$slug, $second->id]))->assertOk();
     });
 });
+
+section('one candidate per person of the company', function (): void {
+    it('the database keeps one candidate per employee', function (): void {
+        Candidate::factory()->create(['tenant_id' => $this->a->id, 'email' => null, 'employee_id' => $this->pedro->id]);
+
+        expect(fn () => Candidate::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $this->pedro->id]))->toThrow(QueryException::class);
+    });
+
+    it('linking a candidate by email links their earlier applications to the employee, as marking them internal does', function (): void {
+        $known = Candidate::factory()->create(['tenant_id' => $this->a->id, 'email' => 'pedro.salinas@acme.mx']);
+        $earlier = internalVacancy($this->a, 'Analista de nómina', ['audience' => 'both']);
+        $public = Application::factory()->create([
+            'tenant_id' => $this->a->id, 'candidate_id' => $known->id, 'vacancy_id' => $earlier->id,
+            'pipeline_stage_id' => PipelineStage::query()->where('vacancy_id', $earlier->id)->where('type', StageType::Applied)->value('id'),
+        ]);
+
+        resolve(ApplyInternally::class)->handle(internalVacancy($this->a, 'Supervisor de turno nocturno'), $this->pedro->id);
+
+        expect($public->refresh()->employee_id)->toBe($this->pedro->id)
+            ->and(Application::query()->where('candidate_id', $known->id)->pluck('employee_id')->unique()->all())->toBe([$this->pedro->id]);
+    });
+
+    it('RH adding by hand an employee who already applied from the portal reuses their candidate', function (): void {
+        $this->pedro->update(['email' => null]);
+        resolve(ApplyInternally::class)->handle(internalVacancy($this->a, 'Supervisor de turno nocturno'), $this->pedro->id);
+        $other = internalVacancy($this->a, 'Electricista');
+
+        resolve(App\Modules\Recruitment\Actions\AddCandidateManually::class)->handle($other, new App\Modules\Recruitment\Support\ManualApplicantData('Pedro Salinas', 'pedro.personal@example.com', null, null, $this->pedro->id, null), $this->owner->id);
+
+        expect(Candidate::query()->count())->toBe(1)
+            ->and(Application::query()->where('vacancy_id', $other->id)->sole()->candidate_id)->toBe(Candidate::query()->sole()->id);
+    });
+
+    it('RH cannot mark a candidate as an employee who already is another candidate', function (): void {
+        Candidate::factory()->create(['tenant_id' => $this->a->id, 'email' => null, 'employee_id' => $this->pedro->id]);
+        $stranger = Candidate::factory()->create(['tenant_id' => $this->a->id]);
+
+        expect(fn () => resolve(App\Modules\Recruitment\Actions\MarkCandidateInternal::class)->handle($stranger, $this->pedro->id, $this->owner->id))
+            ->toThrow(fn (ValidationException $e) => expect(array_keys($e->errors()))->toBe(['employee_id']))
+            ->and($stranger->refresh()->employee_id)->toBeNull();
+    });
+});

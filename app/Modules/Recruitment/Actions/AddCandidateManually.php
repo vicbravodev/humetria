@@ -109,9 +109,11 @@ final readonly class AddCandidateManually
     private function record(Vacancy $vacancy, ManualApplicantData $data, string $sourceId, ?StoredFile $cv, int $by): array
     {
         $now = now();
-        $candidate = Candidate::query()->createOrFirst(['email' => mb_strtolower(trim($data->email))], [
-            'tenant_id' => $vacancy->tenant_id, 'name' => $data->name, 'mobile' => $data->mobile, 'employee_id' => $data->employeeId,
-        ]);
+        // An employee is one candidate however they came (here or from their portal, maybe without an email).
+        $candidate = ($data->employeeId === null ? null : Candidate::query()->where('employee_id', $data->employeeId)->first())
+            ?? Candidate::query()->createOrFirst(['email' => mb_strtolower(trim($data->email))], [
+                'tenant_id' => $vacancy->tenant_id, 'name' => $data->name, 'mobile' => $data->mobile, 'employee_id' => $data->employeeId,
+            ]);
 
         // A person whose data was blocked comes back as Apply brings them back: unblocked, the retention clock started again.
         if ($candidate->blocked_at !== null) {
