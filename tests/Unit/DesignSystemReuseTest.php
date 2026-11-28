@@ -252,3 +252,9 @@ it('draws the stages of a complaint with StageBar, not segments of its own', fun
         ->toContain("from '@/components/humetria/stage-bar'")
         ->not->toContain("'bg-primary' : 'bg-track'");
 });
+
+it('heads every table on muted, save the heat map of a climate survey', function (): void {
+    // Table.md: the header of the map of groups reads over the colored cells, on the card, so a muted band would be a third
+    // tone next to the scale of the cells. No other table leaves its header transparent.
+    expect(filesCopying('/<TableHead\b[^>]*\bbg-transparent\b/'))->toBe(['group-map-table.tsx']);
+});
