@@ -15,11 +15,13 @@ use App\Modules\Recruitment\Enums\RequisitionStatus;
 use App\Modules\Recruitment\Enums\VacancyOrigin;
 use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Jobs\RemindRequisition;
+use App\Modules\Recruitment\Models\HiringManager;
 use App\Modules\Recruitment\Models\Requisition;
 use App\Modules\Recruitment\Models\RequisitionApproval;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Models\VacancyOpening;
 use App\Modules\Recruitment\Notifications\RequisitionDecided;
+use App\Modules\Recruitment\Notifications\RequisitionRequested;
 use App\Modules\Recruitment\Notifications\RequisitionWaiting;
 use App\Modules\Recruitment\Support\RequisitionData;
 use App\Modules\Tenancy\Contracts\Companies;
@@ -48,6 +50,8 @@ beforeEach(function (): void {
     workIn($this->a);
     $this->center = WorkCenter::factory()->create(['tenant_id' => $this->a->id, 'name' => 'CEDIS Escobedo']);
     $this->martha = Employee::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Martha Ríos Cantú', 'email' => 'martha@aceros.test', 'work_center_id' => $this->center->id]);
+    // Only a person RH marked as hiring manager asks for requisitions (Task 18).
+    HiringManager::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $this->martha->id]);
 });
 
 /** Collects what is logged from now on, as [message, context]. */
@@ -93,6 +97,38 @@ it('a manager asks for a requisition: it waits for RH', function (): void {
         'salary_min_cents' => 1_050_000, 'salary_max_cents' => 1_200_000, 'salary_unit' => 'MONTH', 'status' => RequisitionStatus::Pending, 'decided_at' => null,
     ])->and(array_values(array_filter($logs->getArrayCopy(), fn (array $line): bool => $line[0] === 'recruitment.requisition_requested')))
         ->toBe([['recruitment.requisition_requested', ['requisition_id' => $requisition->id]]]);
+});
+
+it('only a person RH marked as hiring manager asks for a requisition', function (): void {
+    $arturo = Employee::factory()->create(['tenant_id' => $this->a->id]);
+    $data = new RequisitionData('Analista de calidad', null, null, $this->center->id, null, 1, 'new', null, null, null, null, 'Crece la planta.');
+
+    expect(fn () => resolve(RequestRequisition::class)->handle($data, $arturo->id))->toThrow(ValidationException::class)
+        ->and(Requisition::query()->count())->toBe(0);
+});
+
+it('asking for a requisition tells by email everyone who may approve requisitions', function (): void {
+    $recruiter = memberOf($this->a, TenantRole::Recruiter);
+    memberOf($this->a, TenantRole::Viewer);
+    Notification::fake();
+
+    askRequisition($this);
+
+    $to = [];
+    Notification::assertSentOnDemand(RequisitionRequested::class, function (RequisitionRequested $notification, array $channels, AnonymousNotifiable $notifiable) use (&$to): bool {
+        $to[] = $notifiable->routes['mail'];
+        $mail = $notification->toMail($notifiable);
+        expect($channels)->toBe(['mail'])
+            ->and($mail->subject)->toBe('Un jefe pide una plaza')
+            ->and($mail->introLines)->toBe(['Martha Ríos Cantú pide 2 plazas de Auxiliar de almacén. Espera tu respuesta.'])
+            ->and($mail->actionUrl)->toBe(route('tenant.recruitment.requisitions.index', 'acme'));
+
+        return true;
+    });
+    $expected = [$this->owner->email, $recruiter->email];
+    sort($to);
+    sort($expected);
+    expect($to)->toBe($expected);
 });
 
 it('approving creates a draft vacancy with the requisition locks', function (): void {
@@ -241,9 +277,10 @@ it('the requesting manager gets an email with the decision', function (): void {
 });
 
 it('a manager without an email is told nothing, and it is logged', function (): void {
-    Notification::fake();
     $this->martha->update(['email' => null]);
     $requisition = askRequisition($this);
+    // Asking already told RH (Task 18); what is checked here is the decision.
+    Notification::fake();
     $logs = requisitionLogs();
 
     $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'approve'])->assertSessionHasNoErrors();
@@ -340,6 +377,7 @@ it('a manager withdraws a requisition only while it waits', function (): void {
 
 it('lists the requisitions by tab, the waiting ones oldest first, searched by job or by who asked', function (): void {
     $arturo = Employee::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Arturo Leal Cantú']);
+    HiringManager::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $arturo->id]);
     $old = askRequisition($this);
     CarbonImmutable::setTestNow('2026-11-24 10:00:00');
     $recent = resolve(RequestRequisition::class)->handle(new RequisitionData('Analista de calidad', null, null, $this->center->id, null, 1, 'replacement', $this->martha->id, 1_600_000, 1_900_000, 'MONTH', 'Baja del 15 nov.'), $arturo->id);
