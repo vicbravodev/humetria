@@ -3,7 +3,8 @@ import PageHeader from '@/components/humetria/page-header';
 import OverviewBreakdown from '@/components/tenancy/overview-breakdown';
 import OverviewCard from '@/components/tenancy/overview-card';
 import { DEMO_VIEWS, demoQuery } from '@/lib/demo-requests';
-import { demosLine, pesos, quietLine, whatsAppLine } from '@/lib/overview';
+import { mxnWithCode } from '@/lib/mxn';
+import { demosLine, quietLine, whatsAppLine } from '@/lib/overview';
 import { companiesQuery } from '@/lib/tenant-status';
 import { index as accounts } from '@/routes/billing/accounts';
 import { index as companies } from '@/routes/companies';
@@ -59,7 +60,7 @@ export default function Overview({
                     </OverviewCard>
                     <OverviewCard
                         title="Ingreso mensual contratado"
-                        figure={pesos(revenueCents)}
+                        figure={mxnWithCode(revenueCents)}
                         caption="Antes de IVA, de las suscripciones que pagan hoy."
                         href={accounts()}
                         action="Ver cuentas"
