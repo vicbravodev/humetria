@@ -77,6 +77,7 @@ it('refuses a viewer before validating what they sent', function (string $method
     'change the kit of an interview stage' => ['put', 'tenant.recruitment.vacancies.kits.update', ['vacancy' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c', 'stage' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'schedule an interview' => ['post', 'tenant.recruitment.applications.interviews.store', ['application' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'move an interview' => ['put', 'tenant.recruitment.applications.interviews.update', ['interview' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'send a scorecard' => ['post', 'tenant.recruitment.applications.scorecards.store', ['interview' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'mark a candidate as an employee' => ['post', 'tenant.recruitment.candidates.internal', ['candidate' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
 ]);
 

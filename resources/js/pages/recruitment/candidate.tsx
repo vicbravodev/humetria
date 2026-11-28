@@ -18,6 +18,7 @@ import type {
     ProfileApplication,
     ProfileCandidate,
     ProfileCv,
+    ProfileEvaluation,
     ProfileFocus,
     ProfileInterview,
     ProfileMoment,
@@ -43,6 +44,7 @@ export default function RecruitmentCandidate({
     scorecards,
     interviews,
     scheduling,
+    evaluation,
     offer,
     privacy,
     reasons,
@@ -57,6 +59,7 @@ export default function RecruitmentCandidate({
     scorecards: ProfileScorecard[];
     interviews: ProfileInterview[];
     scheduling: ProfileScheduling | null;
+    evaluation: ProfileEvaluation | null;
     offer: ProfileOffer | null;
     privacy: ProfilePrivacy;
     reasons: Option[];
@@ -94,7 +97,11 @@ export default function RecruitmentCandidate({
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
                     <div className="flex min-w-0 flex-col gap-6">
                         <CandidateProfileAi ai={ai} privacy={privacy.ai} />
-                        <CandidateProfileScorecards scorecards={scorecards} />
+                        <CandidateProfileScorecards
+                            scorecards={scorecards}
+                            interviews={interviews}
+                            evaluation={evaluation}
+                        />
                         <CandidateProfileOffer offer={offer} />
                         <CandidateProfileHistory history={history} />
                     </div>

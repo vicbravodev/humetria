@@ -60,9 +60,11 @@ Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/applications/mo
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/applications/reject', [PipelineController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.applications.reject');
 
 // The interviews of an application, for whoever reviews candidates: scheduling one and moving it, each time with its
-// invitation (.ics) to the candidate and to each interviewer.
+// invitation (.ics) to the candidate and to each interviewer; and the scorecard of whoever interviewed.
 Route::post('admin/{tenant:slug}/recruitment/applications/{application}/interviews', [InterviewController::class, 'store'])->where('tenant', $notReserved)->whereUuid('application')->name('tenant.recruitment.applications.interviews.store');
 Route::put('admin/{tenant:slug}/recruitment/interviews/{interview}', [InterviewController::class, 'update'])->where('tenant', $notReserved)->whereUuid('interview')->name('tenant.recruitment.applications.interviews.update');
+// The scorecard of a member of the panel who interviewed: sent once, fixed after.
+Route::post('admin/{tenant:slug}/recruitment/interviews/{interview}/scorecard', [InterviewController::class, 'scorecard'])->where('tenant', $notReserved)->whereUuid('interview')->name('tenant.recruitment.applications.scorecards.store');
 
 // The page of a candidate, for whoever reviews candidates: who they are, their files, each application with its history,
 // and the mark of an employee of the company who applies. A blocked candidate is a 404.

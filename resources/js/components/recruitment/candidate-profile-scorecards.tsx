@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import Initials from '@/components/humetria/initials';
 import CandidateProfileSection from '@/components/recruitment/candidate-profile-section';
+import CandidateScorecardSheet from '@/components/recruitment/candidate-scorecard-sheet';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
     Table,
     TableBody,
@@ -9,16 +12,30 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { averageText, recommendationTag } from '@/lib/recruitment/candidate';
-import type { ProfileScorecard } from '@/types';
+import { scorecardRows } from '@/lib/recruitment/scorecard';
+import type {
+    ProfileEvaluation,
+    ProfileInterview,
+    ProfileScorecard,
+} from '@/types';
 
-/** The scorecards the interviewers sent: who, at which stage, their call and their average. Task 17 adds «Dar mi evaluación». */
+/**
+ * The scorecards of the interviews: who, at which stage, their call and their average; those still to send, and those
+ * sent that stay hidden until the viewer sends theirs. «Dar mi evaluación» when the viewer has one to give.
+ */
 export default function CandidateProfileScorecards({
     scorecards,
+    interviews,
+    evaluation,
 }: {
     scorecards: ProfileScorecard[];
+    interviews: ProfileInterview[];
+    evaluation: ProfileEvaluation | null;
 }) {
-    if (scorecards.length === 0) {
+    const [giving, setGiving] = useState(false);
+    const rows = scorecardRows(scorecards, interviews);
+
+    if (rows.length === 0) {
         return null;
     }
 
@@ -41,36 +58,48 @@ export default function CandidateProfileScorecards({
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {scorecards.map((card) => {
-                            const tag = recommendationTag(card.recommendation);
-
-                            return (
-                                <TableRow key={`${card.who}-${card.stage}`}>
-                                    <TableCell>
-                                        <span className="flex items-center gap-2.5">
-                                            <Initials name={card.who} />
-                                            <span className="font-medium">
-                                                {card.who}
-                                            </span>
+                        {rows.map((row) => (
+                            <TableRow key={row.key}>
+                                <TableCell>
+                                    <span className="flex items-center gap-2.5">
+                                        <Initials name={row.who} />
+                                        <span className="font-medium">
+                                            {row.who}
                                         </span>
-                                    </TableCell>
-                                    <TableCell className="text-muted-foreground">
-                                        {card.stage}
-                                    </TableCell>
-                                    <TableCell>
-                                        <Badge variant={tag.variant}>
-                                            {tag.label}
-                                        </Badge>
-                                    </TableCell>
-                                    <TableCell className="text-right tabular-nums">
-                                        {averageText(card.average)}
-                                    </TableCell>
-                                </TableRow>
-                            );
-                        })}
+                                    </span>
+                                </TableCell>
+                                <TableCell className="text-muted-foreground">
+                                    {row.stage}
+                                </TableCell>
+                                <TableCell>
+                                    <Badge variant={row.tag.variant}>
+                                        {row.tag.label}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell className="text-right tabular-nums">
+                                    {row.score}
+                                </TableCell>
+                            </TableRow>
+                        ))}
                     </TableBody>
                 </Table>
             </div>
+            {evaluation !== null && (
+                <>
+                    <Button
+                        variant="outline"
+                        className="self-start"
+                        onClick={() => setGiving(true)}
+                    >
+                        Dar mi evaluación
+                    </Button>
+                    <CandidateScorecardSheet
+                        evaluation={evaluation}
+                        open={giving}
+                        onOpenChange={setGiving}
+                    />
+                </>
+            )}
         </CandidateProfileSection>
     );
 }

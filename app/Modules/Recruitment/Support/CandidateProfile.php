@@ -19,7 +19,10 @@ use App\Modules\Recruitment\Models\CandidateConsent;
 use App\Modules\Recruitment\Models\CandidateFile;
 use App\Modules\Recruitment\Models\DataRequest;
 use App\Modules\Recruitment\Models\Interview;
+use App\Modules\Recruitment\Models\InterviewInterviewer;
+use App\Modules\Recruitment\Models\InterviewKit;
 use App\Modules\Recruitment\Models\JobCriterion;
+use App\Modules\Recruitment\Models\KitQuestion;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\RejectionReason;
@@ -30,6 +33,7 @@ use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Models\VacancyInterviewer;
 use App\Modules\Recruitment\Models\VacancyQuestion;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -37,7 +41,8 @@ use Illuminate\Support\Str;
  * The page of one candidate as RH reads it: who they are and how to reach them, every CV they sent (the latest is the
  * current one), each application, and for the one in focus its history, answers, scorecards sent, the latest reading of the
  * AI and the latest offer; then what they consented to and their open ARCO requests. Never the text read from a CV, the
- * path of a file nor the notes of a scorecard; of an employee, only the name.
+ * path of a file nor the notes of a scorecard; of an employee, only the name. Whoever looks is `$viewer` (`user:{id}`):
+ * on an interview they have not scored yet they see who sent theirs, never what it says.
  *
  * @phpstan-type Moment array{at: CarbonImmutable, what: string, who: string}
  */
@@ -67,7 +72,7 @@ final readonly class CandidateProfile
     /**
      * @return array<string, mixed>
      */
-    public function show(Candidate $candidate, ?Application $focus): array
+    public function show(Candidate $candidate, ?Application $focus, string $viewer): array
     {
         $applications = Application::query()->where('candidate_id', $candidate->id)->orderByDesc('applied_at')->orderByDesc('id')
             ->get(['id', 'vacancy_id', 'pipeline_stage_id', 'source_id', 'disposition', 'applied_at']);
@@ -98,8 +103,9 @@ final readonly class CandidateProfile
                 ->map(fn (CandidateFile $file): array => ['id' => $file->id, 'name' => $file->original_name, 'bytes' => $file->bytes, 'uploadedOn' => self::day($file->created_at), 'readable' => $file->text_status === 'ok'])
                 ->values()->all(),
             'ai' => $focus === null ? null : $this->ai($focus),
-            'scorecards' => $focus === null ? [] : $this->scorecards($focus),
-            'interviews' => $focus === null ? [] : $this->interviews($focus),
+            'scorecards' => $focus === null ? [] : $this->scorecards($focus, $viewer),
+            'interviews' => $focus === null ? [] : $this->interviews($focus, $viewer),
+            'evaluation' => $focus === null ? null : $this->evaluation($focus, $viewer),
             'scheduling' => $focus === null || $focus->disposition !== Disposition::Active ? null : $this->scheduling($focus, $focusStages),
             'offer' => $focus === null ? null : $this->offer($focus),
             'privacy' => $this->privacy($candidate),
@@ -240,15 +246,16 @@ final readonly class CandidateProfile
     }
 
     /**
-     * The scorecards sent of its interviews: who, at which stage, their overall call and their average. RH with
-     * review-candidates sees them all (Task 17 keeps them hidden among interviewers until each sends theirs). Never the notes.
+     * The scorecards sent of its interviews that the viewer may read: who, at which stage, their overall call and their
+     * average. RH reads them all, except on an interview where they interview and have not sent theirs (Scorecard::visibleTo).
+     * Never the notes.
      *
      * @return list<array{who: string, stage: string, recommendation: string, average: float|null}>
      */
-    private function scorecards(Application $focus): array
+    private function scorecards(Application $focus, string $viewer): array
     {
         $interviews = Interview::query()->where('application_id', $focus->id)->pluck('pipeline_stage_id', 'id');
-        $cards = Scorecard::query()->whereIn('interview_id', $interviews->keys()->all())->whereNotNull('submitted_at')->orderBy('submitted_at')
+        $cards = $this->readable(array_values(array_map(self::text(...), $interviews->keys()->all())), $viewer)->orderBy('submitted_at')
             ->get(['id', 'interview_id', 'interviewer_key', 'scores', 'recommendation', 'submitted_at']);
         $stages = PipelineStage::query()->whereIn('id', $interviews->values()->all())->pluck('name', 'id');
         $names = $this->names($cards->pluck('interviewer_key')->all());
@@ -262,29 +269,97 @@ final readonly class CandidateProfile
     }
 
     /**
-     * The interviews of the application, the earliest first: when, in the company's clock (also as the fields of «Cambiar
-     * fecha»), where, and whether it is still to come.
+     * The scorecards sent of these interviews the viewer may read: all of an interview they are not on, and of one they
+     * are on, only once they sent theirs.
      *
-     * @return list<array{id: string, stage: string, when: string, date: string, starts: string, ends: string, location: string|null, meetingUrl: string|null, upcoming: bool}>
+     * @param  list<string>  $interviewIds
+     * @return Builder<Scorecard>
      */
-    private function interviews(Application $focus): array
+    private function readable(array $interviewIds, string $viewer): Builder
+    {
+        return Scorecard::query()->whereIn('interview_id', $interviewIds)->whereNotNull('submitted_at')->where(fn (Builder $query) => $query
+            ->whereNotIn('interview_id', InterviewInterviewer::query()->select('interview_id')->where('interviewer_key', $viewer))
+            ->orWhere(fn (Builder $mine) => $mine->visibleTo($viewer)));
+    }
+
+    /**
+     * The interviews of the application, the earliest first: when, in the company's clock (also as the fields of «Cambiar
+     * fecha»), where, whether it is still to come, and each interviewer by name with where their scorecard stands for the
+     * viewer: still to send, sent and readable, or sent and hidden until the viewer sends theirs.
+     *
+     * @return list<array{id: string, stage: string, when: string, date: string, starts: string, ends: string, location: string|null, meetingUrl: string|null, upcoming: bool, interviewers: list<array{name: string, status: string}>}>
+     */
+    private function interviews(Application $focus, string $viewer): array
     {
         $interviews = Interview::query()->where('application_id', $focus->id)->orderBy('starts_at')->get();
+        $ids = array_values($interviews->map(fn (Interview $interview): string => $interview->id)->all());
         $stages = PipelineStage::query()->whereIn('id', $interviews->pluck('pipeline_stage_id')->all())->pluck('name', 'id');
+        $people = InterviewInterviewer::query()->whereIn('interview_id', $ids)->get(['interview_id', 'interviewer_key']);
+        $sent = Scorecard::query()->whereIn('interview_id', $ids)->whereNotNull('submitted_at')->get(['id', 'interview_id', 'interviewer_key']);
+        $readable = $this->readable($ids, $viewer)->pluck('id')->all();
+        $names = $this->names($people->pluck('interviewer_key')->all());
         $zone = config()->string('app.display_timezone');
 
-        return array_values($interviews->map(function (Interview $interview) use ($stages, $zone): array {
+        return array_values($interviews->map(function (Interview $interview) use ($stages, $zone, $people, $sent, $readable, $names): array {
             $starts = $interview->starts_at->setTimezone($zone);
+            $team = $people->where('interview_id', $interview->id)->map(function (InterviewInterviewer $person) use ($interview, $sent, $readable, $names): array {
+                $card = $sent->first(fn (Scorecard $card): bool => $card->interview_id === $interview->id && $card->interviewer_key === $person->interviewer_key);
+
+                return ['name' => $names[$person->interviewer_key] ?? '', 'status' => match (true) {
+                    $card === null => 'pending',
+                    in_array($card->id, $readable, true) => 'shown',
+                    default => 'hidden',
+                }];
+            })->sortBy('name', SORT_LOCALE_STRING)->values()->all();
 
             return [
                 'id' => $interview->id,
                 'stage' => self::text($stages->get($interview->pipeline_stage_id)),
-                'when' => self::WEEKDAYS[$starts->dayOfWeek].' '.self::date($interview->starts_at).', '.$starts->format('G:i'),
+                'when' => $this->when($interview->starts_at),
                 'date' => $starts->toDateString(), 'starts' => $starts->format('H:i'), 'ends' => $interview->ends_at->setTimezone($zone)->format('H:i'),
                 'location' => $interview->location, 'meetingUrl' => $interview->meeting_url,
                 'upcoming' => $interview->starts_at->isFuture(),
+                'interviewers' => array_values($team),
             ];
         })->all());
+    }
+
+    /**
+     * «Dar mi evaluación»: the earliest interview of the application the viewer is on and has not scored yet, with the
+     * questions of the kit of its stage in their order; null when there is none.
+     *
+     * @return array{interviewId: string, title: string, questions: list<array{id: string, criterion: string, text: string, anchors: list<string>}>}|null
+     */
+    private function evaluation(Application $focus, string $viewer): ?array
+    {
+        $interview = Interview::query()->where('application_id', $focus->id)
+            ->whereIn('id', InterviewInterviewer::query()->select('interview_id')->where('interviewer_key', $viewer))
+            ->whereNotIn('id', Scorecard::query()->select('interview_id')->where('interviewer_key', $viewer))
+            ->orderBy('starts_at')->first();
+
+        if ($interview === null) {
+            return null;
+        }
+
+        $questions = KitQuestion::query()->whereIn('interview_kit_id', InterviewKit::query()->select('id')->where('pipeline_stage_id', $interview->pipeline_stage_id))
+            ->orderBy('position')->get(['id', 'job_criterion_id', 'text', 'anchors']);
+        $criteria = JobCriterion::query()->whereIn('id', $questions->pluck('job_criterion_id')->all())->pluck('text', 'id');
+
+        return [
+            'interviewId' => $interview->id,
+            'title' => self::text(PipelineStage::query()->whereKey($interview->pipeline_stage_id)->value('name')).' · '.$this->when($interview->starts_at),
+            'questions' => array_values($questions->map(fn (KitQuestion $question): array => [
+                'id' => $question->id, 'criterion' => self::text($criteria->get($question->job_criterion_id)), 'text' => $question->text, 'anchors' => $question->anchors,
+            ])->all()),
+        ];
+    }
+
+    /** «mar 1 dic, 12:00», in the company's clock. */
+    private function when(CarbonImmutable $at): string
+    {
+        $local = $at->setTimezone(config()->string('app.display_timezone'));
+
+        return self::WEEKDAYS[$local->dayOfWeek].' '.self::date($at).', '.$local->format('G:i');
     }
 
     /**

@@ -114,6 +114,23 @@ export type ProfileInterview = {
     location: string | null;
     meetingUrl: string | null;
     upcoming: boolean;
+    /** Each interviewer and where their scorecard stands for whoever looks: hidden until they send theirs. */
+    interviewers: { name: string; status: 'pending' | 'shown' | 'hidden' }[];
+};
+
+/** A question of a kit as whoever interviews scores it: the criterion, what is asked and the anchor of each level. */
+export type ScorecardQuestion = {
+    id: string;
+    criterion: string;
+    text: string;
+    anchors: string[];
+};
+
+/** «Dar mi evaluación»: the interview the viewer has yet to score and the questions of its kit. */
+export type ProfileEvaluation = {
+    interviewId: string;
+    title: string;
+    questions: ScorecardQuestion[];
 };
 
 /** What «Agendar entrevista» offers: the interview stages of the vacancy and who of its team may interview. */

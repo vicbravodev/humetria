@@ -37,7 +37,7 @@ final readonly class CandidateController
 
         $audit->handle('recruitment.candidate_viewed', $model, ['application_id' => $focus?->id]);
 
-        return Inertia::render('recruitment/candidate', $profile->show($model, $focus));
+        return Inertia::render('recruitment/candidate', $profile->show($model, $focus, 'user:'.($request->user()->id ?? abort(403))));
     }
 
     /** A CV or an attachment of this candidate, always as a download; an offer letter goes out with its offer (Task 20). */

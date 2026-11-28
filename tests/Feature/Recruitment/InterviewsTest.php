@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
 use App\Modules\Recruitment\Actions\RescheduleInterview;
 use App\Modules\Recruitment\Actions\SaveInterviewKit;
 use App\Modules\Recruitment\Actions\ScheduleInterview;
+use App\Modules\Recruitment\Actions\SubmitScorecard;
 use App\Modules\Recruitment\Enums\CriterionKind;
 use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Enums\Recommendation;
 use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
@@ -19,18 +22,21 @@ use App\Modules\Recruitment\Models\InterviewKit;
 use App\Modules\Recruitment\Models\JobCriterion;
 use App\Modules\Recruitment\Models\KitQuestion;
 use App\Modules\Recruitment\Models\PipelineStage;
+use App\Modules\Recruitment\Models\Scorecard;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Models\VacancyInterviewer;
 use App\Modules\Recruitment\Notifications\InterviewScheduled;
+use App\Modules\Recruitment\Support\ScorecardData;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(SaveInterviewKit::class, ScheduleInterview::class, RescheduleInterview::class);
+mutates(SaveInterviewKit::class, ScheduleInterview::class, RescheduleInterview::class, SubmitScorecard::class, Scorecard::class);
 
 // Structured interviews: the kit of each interview stage (questions tied to a criterion of the profile, scored 1 to 4 with
 // an anchor per level, in a fixed order), the interview with its calendar invitation, and each interviewer's scorecard,
@@ -375,4 +381,165 @@ it('the candidate page offers the interview stages and the team of the vacancy, 
 
     $this->application->update(['disposition' => Disposition::Withdrawn, 'disposed_at' => now()]);
     $this->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->assertInertia(fn (Assert $page) => $page->where('scheduling', null));
+});
+
+/** An interview scheduled with Laura and Jesús, its stage with a kit of two questions. @return array{Interview, KitQuestion, KitQuestion} */
+function interviewWithKit(object $test): array
+{
+    saveKit($test, [['job_criterion_id' => $test->dc3->id, 'text' => 'Primera'], ['job_criterion_id' => $test->plc->id, 'text' => 'Segunda']]);
+    scheduleFor($test, interviewForm($test))->assertSessionHasNoErrors();
+    [$first, $second] = KitQuestion::query()->orderBy('position')->get()->all();
+
+    return [Interview::query()->sole(), $first, $second];
+}
+
+function scoreAs(object $test, User $who, Interview $interview, array $form): TestResponse
+{
+    return $test->actingAs($who)->from(route('tenant.recruitment.candidates.show', [$test->a, $test->candidate->id]))
+        ->post(route('tenant.recruitment.applications.scorecards.store', [$test->a, $interview->id]), $form);
+}
+
+it('takes the scorecard of an interviewer: every question scored 1 to 4, a recommendation, and the notes encrypted', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+    Log::spy();
+
+    scoreAs($this, $this->laura, $interview, ['scores' => [$first->id => 3, $second->id => 2], 'recommendation' => 'yes', 'notes' => 'Explica con orden.'])
+        ->assertSessionHasNoErrors()->assertRedirect();
+
+    $card = Scorecard::query()->sole();
+    expect($card->interviewer_key)->toBe("user:{$this->laura->id}")
+        ->and($card->scores)->toBe([$first->id => 3, $second->id => 2])
+        ->and($card->recommendation)->toBe(Recommendation::Yes)
+        ->and($card->notes)->toBe('Explica con orden.')
+        ->and($card->submitted_at?->toIso8601String())->toBe(now()->toIso8601String())
+        ->and(DB::table('scorecards')->value('notes'))->not->toContain('Explica');
+    Log::shouldHaveReceived('info')->with('recruitment.scorecard_submitted', ['scorecard_id' => $card->id, 'interview_id' => $interview->id])->once();
+});
+
+it('a scorecard needs every question scored and a recommendation', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+
+    scoreAs($this, $this->laura, $interview, ['scores' => [$first->id => 3]])->assertSessionHasErrors(["scores.{$second->id}", 'recommendation']);
+    scoreAs($this, $this->laura, $interview, ['scores' => [$first->id => 5, $second->id => 0], 'recommendation' => 'maybe'])->assertSessionHasErrors(["scores.{$first->id}", "scores.{$second->id}", 'recommendation']);
+    scoreAs($this, $this->laura, $interview, ['scores' => [$first->id => 3, $second->id => 3, '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c' => 4], 'recommendation' => 'yes'])->assertSessionHasErrors(['scores']);
+
+    expect(Scorecard::query()->count())->toBe(0);
+});
+
+it('takes only the recommendation when the stage has no kit', function (): void {
+    scheduleFor($this, interviewForm($this))->assertSessionHasNoErrors();
+
+    scoreAs($this, $this->laura, Interview::query()->sole(), ['recommendation' => 'strong_no'])->assertSessionHasNoErrors();
+
+    expect(Scorecard::query()->sole()->scores)->toBe([]);
+});
+
+it('cannot submit twice', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+    $form = ['scores' => [$first->id => 3, $second->id => 2], 'recommendation' => 'yes'];
+
+    scoreAs($this, $this->laura, $interview, $form)->assertSessionHasNoErrors();
+    scoreAs($this, $this->laura, $interview, $form)->assertSessionHasErrors(['recommendation']);
+
+    expect(Scorecard::query()->count())->toBe(1);
+});
+
+it('cannot edit after submit', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+    scoreAs($this, $this->laura, $interview, ['scores' => [$first->id => 3, $second->id => 2], 'recommendation' => 'yes', 'notes' => 'Primera impresión.']);
+
+    scoreAs($this, $this->laura, $interview, ['scores' => [$first->id => 1, $second->id => 1], 'recommendation' => 'strong_no', 'notes' => 'Cambié de opinión.'])->assertSessionHasErrors();
+    $this->actingAs($this->laura)->put(route('tenant.recruitment.applications.scorecards.store', [$this->a, $interview->id]), ['recommendation' => 'no'])->assertMethodNotAllowed();
+
+    $card = Scorecard::query()->sole();
+    expect($card->scores)->toBe([$first->id => 3, $second->id => 2])
+        ->and($card->recommendation)->toBe(Recommendation::Yes)
+        ->and($card->notes)->toBe('Primera impresión.');
+});
+
+it('an interviewer not on the interview gets 404', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+    $form = ['scores' => [$first->id => 3, $second->id => 2], 'recommendation' => 'yes'];
+
+    // The owner reviews candidates but is not on this interview: a 404, before anything sent is read.
+    scoreAs($this, $this->owner, $interview, [])->assertNotFound()->assertSessionHasNoErrors();
+    scoreAs($this, memberOf($this->a, TenantRole::Recruiter), $interview, $form)->assertNotFound();
+    scoreAs($this, $this->laura, $interview, $form)->assertSessionHasNoErrors();
+
+    $b = Tenant::factory()->create();
+    workIn($b);
+    $theirs = Interview::factory()->create(['tenant_id' => $b->id]);
+    workIn($this->a);
+    scoreAs($this, $this->laura, $theirs, $form)->assertNotFound();
+
+    expect(Scorecard::query()->withoutGlobalScopes()->count())->toBe(1);
+});
+
+it('submits for an employee of the portal by their key, the way Task 18 will', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+
+    $card = resolve(SubmitScorecard::class)->handle($interview, "employee:{$this->boss->id}", new ScorecardData([$first->id => 4, $second->id => 3], Recommendation::StrongYes, null));
+
+    expect($card->interviewer_key)->toBe("employee:{$this->boss->id}")
+        ->and(fn () => resolve(SubmitScorecard::class)->handle($interview, 'user:'.$this->owner->id, new ScorecardData([$first->id => 4, $second->id => 3], Recommendation::Yes, null)))
+        ->toThrow(Illuminate\Validation\ValidationException::class);
+});
+
+it('an interviewer cannot see others before submitting', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+    $boss = "employee:{$this->boss->id}";
+    $laura = "user:{$this->laura->id}";
+    resolve(SubmitScorecard::class)->handle($interview, $boss, new ScorecardData([$first->id => 4, $second->id => 3], Recommendation::StrongYes, 'Muy bien.'));
+
+    expect(Scorecard::query()->visibleTo($laura)->count())->toBe(0)
+        ->and(Scorecard::query()->visibleTo($boss)->pluck('interviewer_key')->all())->toBe([$boss])
+        ->and(Scorecard::query()->visibleTo('user:'.$this->owner->id)->count())->toBe(0);
+
+    // On the page of the candidate Laura, who reviews candidates, sees that Jesús sent his, not what it says.
+    $this->actingAs($this->laura)->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->assertInertia(fn (Assert $page) => $page
+        ->where('scorecards', [])
+        ->where('interviews.0.interviewers', [['name' => 'Jesús Treviño', 'status' => 'hidden'], ['name' => 'Laura Garza', 'status' => 'pending']])
+        ->where('evaluation', [
+            'interviewId' => $interview->id, 'title' => 'Entrevista · mar 1 dic, 12:00',
+            'questions' => [
+                ['id' => $first->id, 'criterion' => 'Constancia DC-3 vigente', 'text' => 'Primera', 'anchors' => SaveInterviewKit::DEFAULT_ANCHORS],
+                ['id' => $second->id, 'criterion' => 'Manejo de PLC', 'text' => 'Segunda', 'anchors' => SaveInterviewKit::DEFAULT_ANCHORS],
+            ],
+        ]));
+
+    // The owner, not on the interview, reads every scorecard sent.
+    $this->actingAs($this->owner)->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->assertInertia(fn (Assert $page) => $page
+        ->where('scorecards', [['who' => 'Jesús Treviño', 'stage' => 'Entrevista', 'recommendation' => 'strong_yes', 'average' => 3.5]])
+        ->where('interviews.0.interviewers', [['name' => 'Jesús Treviño', 'status' => 'shown'], ['name' => 'Laura Garza', 'status' => 'pending']])
+        ->where('evaluation', null));
+
+    // Once Laura sends hers, she reads both, and has nothing left to send.
+    scoreAs($this, $this->laura, $interview, ['scores' => [$first->id => 2, $second->id => 2], 'recommendation' => 'no'])->assertSessionHasNoErrors();
+    expect(Scorecard::query()->visibleTo($laura)->count())->toBe(2);
+    $this->actingAs($this->laura)->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->assertInertia(fn (Assert $page) => $page
+        ->has('scorecards', 2)
+        ->where('interviews.0.interviewers', [['name' => 'Jesús Treviño', 'status' => 'shown'], ['name' => 'Laura Garza', 'status' => 'shown']])
+        ->where('evaluation', null));
+});
+
+it('never sends the notes of a scorecard to the page', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+    resolve(SubmitScorecard::class)->handle($interview, "employee:{$this->boss->id}", new ScorecardData([$first->id => 4, $second->id => 3], Recommendation::Yes, 'Nota confidencial de Jesús'));
+
+    $props = $this->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->inertiaProps();
+
+    expect(json_encode($props))->not->toContain('Nota confidencial');
+});
+
+it('the board reads the evaluations in and the next interview from what was scheduled and sent', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+    resolve(SubmitScorecard::class)->handle($interview, "employee:{$this->boss->id}", new ScorecardData([$first->id => 4, $second->id => 3], Recommendation::Yes, null));
+
+    $this->get(route('tenant.recruitment.vacancies.show', [$this->a, $this->vacancy->id, 'stage' => 'interview']))->assertInertia(fn (Assert $page) => $page
+        ->where('lanes', fn ($lanes): bool => collect($lanes)->flatMap(fn ($lane) => $lane['cards'])->firstWhere('id', $this->application->id) === null
+            ? false
+            : collect(collect($lanes)->flatMap(fn ($lane) => $lane['cards'])->firstWhere('id', $this->application->id))->only(['next', 'score'])->all() === [
+                'next' => ['text' => 'Entrevista el 1 dic, 12:00', 'icon' => 'calendar'],
+                'score' => ['label' => 'Evaluaciones', 'met' => 1, 'of' => 2],
+            ]));
 });

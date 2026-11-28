@@ -147,3 +147,39 @@ it('opens «Agendar entrevista» on a phone in the dark', function (): void {
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 });
+
+it('gives my scorecard: each question with its anchors, the recommendation with no middle point, and then the others show', function (bool $dark, bool $mobile): void {
+    $candidate = candidateForBrowser();
+    $vacancy = Vacancy::query()->where('title', 'Técnico de mantenimiento eléctrico')->sole();
+    $me = App\Models\User::query()->findOrFail(auth()->id());
+    $me->update(['name' => 'Laura Garza']);
+    $stage = PipelineStage::query()->where('vacancy_id', $vacancy->id)->where('type', StageType::Interview)->sole();
+    $kit = App\Modules\Recruitment\Models\InterviewKit::factory()->create(['tenant_id' => $vacancy->tenant_id, 'pipeline_stage_id' => $stage->id]);
+    $criterion = JobCriterion::query()->where('vacancy_id', $vacancy->id)->sole();
+    $question = App\Modules\Recruitment\Models\KitQuestion::factory()->create(['tenant_id' => $vacancy->tenant_id, 'interview_kit_id' => $kit->id, 'job_criterion_id' => $criterion->id, 'text' => '¿Qué pasos sigue antes de abrir un tablero energizado?', 'anchors' => ['No lo demuestra', 'Lo hace con ayuda', 'Lo hace solo', 'Lo enseña a otros']]);
+    $interview = App\Modules\Recruitment\Models\Interview::factory()->create(['tenant_id' => $vacancy->tenant_id, 'application_id' => Application::query()->where('candidate_id', $candidate->id)->where('vacancy_id', $vacancy->id)->valueOrFail('id'), 'pipeline_stage_id' => $stage->id]);
+    $boss = App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $vacancy->tenant_id, 'name' => 'Jesús Treviño']);
+    App\Modules\Recruitment\Models\InterviewInterviewer::factory()->create(['tenant_id' => $vacancy->tenant_id, 'interview_id' => $interview->id, 'interviewer_key' => "user:{$me->id}"]);
+    App\Modules\Recruitment\Models\InterviewInterviewer::factory()->create(['tenant_id' => $vacancy->tenant_id, 'interview_id' => $interview->id, 'interviewer_key' => "employee:{$boss->id}"]);
+    App\Modules\Recruitment\Models\Scorecard::factory()->create(['tenant_id' => $vacancy->tenant_id, 'interview_id' => $interview->id, 'interviewer_key' => "employee:{$boss->id}", 'scores' => [$question->id => 4], 'recommendation' => App\Modules\Recruitment\Enums\Recommendation::StrongYes]);
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}", $dark, $mobile)
+        ->assertSee('Evaluaciones de quienes entrevistan')
+        ->assertSee('Por enviar')
+        ->assertSee('Enviada')
+        ->assertDontSee('Definitivamente sí')
+        ->press('Dar mi evaluación')
+        ->assertSee('Constancia DC-3 vigente')
+        ->assertSee('3 · Lo hace solo')
+        ->click('label:has-text("3 · Lo hace solo")')
+        ->click('label:text-is("Sí")')
+        ->fill('#scorecard-notes', 'Conoce el bloqueo y etiquetado.')
+        ->press('Enviar mi evaluación')
+        ->assertSee('Evaluación enviada.')
+        ->assertSee('Definitivamente sí')
+        ->assertDontSee('Dar mi evaluación')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect(App\Modules\Recruitment\Models\Scorecard::query()->where('interviewer_key', "user:{$me->id}")->sole()->scores)->toBe([$question->id => 3]);
+})->with(['light' => [false, false], 'dark, phone' => [true, true]]);

@@ -16,6 +16,7 @@ const HELD: ProfileInterview = {
     location: null,
     meetingUrl: 'https://meet.example.com/abc',
     upcoming: false,
+    interviewers: [],
 };
 const COMING: ProfileInterview = {
     ...HELD,

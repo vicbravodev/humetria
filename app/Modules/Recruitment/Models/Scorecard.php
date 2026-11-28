@@ -10,13 +10,14 @@ use Carbon\CarbonImmutable;
 use Database\Factories\Recruitment\ScorecardFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * What one interviewer scored in one interview, question by question, and their overall call; independent of the others.
- * The notes are encrypted.
+ * The notes are encrypted. It is fixed once sent.
  *
  * @property string $id
  * @property string $tenant_id
@@ -35,6 +36,18 @@ final class Scorecard extends Model
 {
     /** @use HasFactory<ScorecardFactory> */
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+
+    /**
+     * What an interviewer may read: the scorecards sent of the interviews where they already sent theirs (their own among
+     * them); none of an interview they have not scored yet. Whoever reviews candidates without being on the interview reads
+     * them all (CandidateProfile).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeVisibleTo(Builder $query, string $interviewerKey): void
+    {
+        $query->whereNotNull('submitted_at')->whereIn('interview_id', self::query()->select('interview_id')->where('interviewer_key', $interviewerKey)->whereNotNull('submitted_at'));
+    }
 
     /**
      * @return array<string, string>
