@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Database\Factories\Recruitment\DataRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -41,6 +42,16 @@ final class DataRequest extends Model
 {
     /** @use HasFactory<DataRequestFactory> */
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+
+    /**
+     * The requests still owed (R28): open, or answered without the answer reaching the person yet. Their legal clock runs.
+     *
+     * @return Builder<self>
+     */
+    public static function owed(): Builder
+    {
+        return self::query()->whereNull('delivered_at');
+    }
 
     /**
      * @return array<string, string>

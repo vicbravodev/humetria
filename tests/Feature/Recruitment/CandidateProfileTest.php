@@ -336,7 +336,9 @@ it('says what the person consented to, whether the AI may read their CV, and the
 
     CandidateConsent::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->candidate->id, 'purpose' => ConsentPurpose::AiAssessmentNotice, 'notice_version' => 3, 'given_at' => '2026-11-18 18:00:00']);
     $request = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->candidate->id, 'type' => DataRequestType::Rectification, 'due_on' => '2026-12-15']);
-    DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->candidate->id, 'status' => 'answered', 'answered_at' => now(), 'answered_by_user_id' => $this->owner->id]);
+    // Fulfilled: its answer reached the person (R28). One answered whose answer has not reached them is still owed.
+    DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->candidate->id, 'status' => 'answered', 'answered_at' => now(), 'answered_by_user_id' => $this->owner->id, 'delivered_at' => now()]);
+    $owed = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->candidate->id, 'type' => DataRequestType::Opposition, 'status' => 'answered', 'answered_at' => now(), 'due_on' => '2026-12-20']);
 
     profilePage($this)->assertInertia(fn (Assert $page) => $page->where('privacy', [
         'ai' => 'allowed',
@@ -344,7 +346,7 @@ it('says what the person consented to, whether the AI may read their CV, and the
             ['purpose' => 'process', 'version' => 3, 'givenOn' => '2026-11-18', 'revoked' => false],
             ['purpose' => 'ai_assessment_notice', 'version' => 3, 'givenOn' => '2026-11-18', 'revoked' => false],
         ],
-        'requests' => [['id' => $request->id, 'type' => 'rectification', 'dueOn' => '2026-12-15']],
+        'requests' => [['id' => $request->id, 'type' => 'rectification', 'dueOn' => '2026-12-15'], ['id' => $owed->id, 'type' => 'opposition', 'dueOn' => '2026-12-20']],
     ]));
 
     CandidateConsent::query()->where('purpose', ConsentPurpose::AiAssessmentNotice)->update(['revoked_at' => now()]);

@@ -38,7 +38,7 @@ final readonly class PrivacyPage
         return [
             'tab' => $tab,
             'counts' => [
-                'open' => DataRequest::query()->whereNull('delivered_at')->count(),
+                'open' => DataRequest::owed()->count(),
                 'answered' => DataRequest::query()->whereNotNull('delivered_at')->count(),
                 'blocked' => Candidate::query()->whereNotNull('blocked_at')->count(),
             ],
@@ -56,7 +56,7 @@ final readonly class PrivacyPage
     private function requests(string $tab, string $search): LengthAwarePaginator
     {
         $query = DataRequest::query()->when($tab === 'blocked', fn (Builder $none) => $none->whereRaw('false'))
-            ->when($tab === 'answered', fn (Builder $fulfilled) => $fulfilled->whereNotNull('delivered_at'), fn (Builder $owed) => $owed->whereNull('delivered_at'));
+            ->when($tab === 'answered', fn (Builder $fulfilled) => $fulfilled->whereNotNull('delivered_at'), fn (Builder $owed) => $owed->whereIn('id', DataRequest::owed()->select('id')));
 
         if (trim($search) !== '') {
             $query->whereIn('candidate_id', Candidate::query()->select('id')->whereNull('blocked_at')->matching(['name', 'email'], $search));

@@ -407,7 +407,7 @@ final readonly class CandidateProfile
 
                 return $latest === null ? null : ['purpose' => $purpose->value, 'version' => $latest->notice_version, 'givenOn' => self::day($latest->given_at), 'revoked' => $latest->revoked_at !== null];
             }, ConsentPurpose::cases()))),
-            'requests' => DataRequest::query()->where('candidate_id', $candidate->id)->where('status', 'open')->orderBy('due_on')->get(['id', 'type', 'due_on'])
+            'requests' => DataRequest::owed()->where('candidate_id', $candidate->id)->orderBy('due_on')->get(['id', 'type', 'due_on'])
                 ->map(fn (DataRequest $request): array => ['id' => $request->id, 'type' => $request->type->value, 'dueOn' => $request->due_on->toDateString()])->values()->all(),
         ];
     }

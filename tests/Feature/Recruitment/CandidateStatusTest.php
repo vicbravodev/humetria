@@ -371,6 +371,17 @@ it('data request starts the legal clock', function (): void {
     Notification::assertSentOnDemandTimes(DataRequestReceived::class, 1);
 });
 
+it('the candidate still sees their request while its answer has not reached them', function (): void {
+    $request = resolve(FileDataRequest::class)->handle($this->candidate);
+    $request->update(['status' => 'answered', 'answered_at' => now()]);
+    $cookie = signedIn($this->candidate);
+
+    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('dataRequest.dueOn', '17 de diciembre de 2026'));
+
+    $request->update(['delivered_at' => now()]);
+    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('dataRequest', null));
+});
+
 it('the database keeps one open request of a kind per candidate', function (): void {
     DataRequest::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'type' => DataRequestType::Access, 'status' => 'open']);
 

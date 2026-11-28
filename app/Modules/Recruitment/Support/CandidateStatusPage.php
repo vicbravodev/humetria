@@ -49,7 +49,7 @@ final class CandidateStatusPage
         // The offer the person has seen: the latest sent, whether they answered it or not (a withdrawn one is gone).
         $offers = Offer::query()->whereIn('application_id', $applications->pluck('id'))->whereIn('status', [OfferStatus::Sent, OfferStatus::Accepted, OfferStatus::Declined])
             ->orderBy('version')->get()->keyBy('application_id');
-        $request = DataRequest::query()->where('candidate_id', $candidate->id)->where('type', DataRequestType::Access)->where('status', 'open')->latest('received_at')->first();
+        $request = DataRequest::owed()->where('candidate_id', $candidate->id)->where('type', DataRequestType::Access)->latest('received_at')->first();
 
         return [
             'company' => $company->tradeName,
