@@ -6,6 +6,8 @@ export const MALFORMED = 'Formato no válido.';
 export const EMPTY_TEXT = 'Escribe el texto.';
 export const REPEATED_KEY = 'La llave está repetida.';
 export const INVALID_KEY = 'La llave no es válida.';
+/** The value an «Otra» answer stores (AnswerSheet::OTHER): no option or row may be called that. */
+export const RESERVED_TEXT = '__other__';
 
 /** Errors by field path; setting a path again replaces its message, like the PHP array. */
 export type Issues = Map<string, string>;
@@ -100,6 +102,12 @@ export function distinctTexts(
             texts.push(each);
         }
     });
+    if (texts.includes(RESERVED_TEXT)) {
+        issues.set(
+            path,
+            `El texto «${RESERVED_TEXT}» está reservado: usa otro.`,
+        );
+    }
     if (
         new Set(texts.map((each) => each.toLowerCase())).size !== texts.length
     ) {

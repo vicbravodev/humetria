@@ -18,6 +18,9 @@ final class Raw
 
     public const string INVALID_KEY = 'La llave no es válida.';
 
+    /** The value an «Otra» answer stores (AnswerSheet::OTHER): no option or row may be called that. */
+    public const string RESERVED_TEXT = '__other__';
+
     /** @return array<array-key, mixed>|null */
     public static function record(mixed $value): ?array
     {
@@ -77,6 +80,9 @@ final class Raw
             }
         }
 
+        if (in_array(self::RESERVED_TEXT, $texts, true)) {
+            $errors[$path] = 'El texto «'.self::RESERVED_TEXT.'» está reservado: usa otro.';
+        }
         if (count(array_unique(array_map(mb_strtolower(...), $texts))) !== count($texts)) {
             $errors[$path] = $repeatedMessage;
         }

@@ -6,6 +6,7 @@ namespace App\Modules\Surveys\Support;
 
 use App\Modules\Surveys\Enums\QuestionType;
 use App\Modules\Surveys\Support\Definition\Question;
+use App\Modules\Surveys\Support\Definition\Raw;
 use App\Modules\Surveys\Support\Definition\SurveyDefinition;
 use Illuminate\Validation\ValidationException;
 
@@ -17,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 final class AnswerSheet
 {
     /** The value of an «Otra» answer; what the person wrote goes to the texts. */
-    public const string OTHER = '__other__';
+    public const string OTHER = Raw::RESERVED_TEXT;
 
     private const string REQUIRED = 'Esta pregunta es obligatoria.';
 
