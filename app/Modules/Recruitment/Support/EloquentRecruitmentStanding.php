@@ -20,6 +20,7 @@ use App\Modules\Recruitment\Models\RecruitmentSetting;
 use App\Modules\Recruitment\Models\Requisition;
 use App\Modules\Recruitment\Models\Vacancy;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 
 /** The counts of the current company's recruitment, each one query, and the median time to fill of the last 12 months. */
@@ -29,6 +30,9 @@ final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
 
     /** An ARCO request is due soon with this many days or less left. */
     private const int DUE_SOON_DAYS = 5;
+
+    /** An application nobody has moved is waiting for its review after this many days. */
+    private const int REVIEW_DAYS = 5;
 
     public function current(): RecruitmentStandingData
     {
@@ -45,6 +49,8 @@ final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
         }
 
         $dueBy = CarbonImmutable::now(config()->string('app.display_timezone'))->addDays(self::DUE_SOON_DAYS)->toDateString();
+        $withoutRange = fn (): EloquentBuilder => Vacancy::query()->where('status', '<>', VacancyStatus::Closed->value)
+            ->where(fn (EloquentBuilder $missing) => $missing->whereNull('salary_min_cents')->orWhereNull('salary_max_cents')->orWhereNull('salary_unit'));
         $interviews = Interview::query()->join('applications', 'applications.id', '=', 'interviews.application_id')->where('applications.disposition', Disposition::Active->value);
 
         return new RecruitmentStandingData(
@@ -64,6 +70,9 @@ final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
                 ->where('disposed_at', '>=', CarbonImmutable::now(config()->string('app.display_timezone'))->startOfMonth()->utc())->count(),
             $this->metrics->timeToFill(new MetricsFilter(null, null, CarbonImmutable::now()->subYear(), CarbonImmutable::now())),
             $this->erasedThisMonth(),
+            $withoutRange()->count(),
+            $withoutRange()->orderBy('created_at')->orderBy('id')->first(['id'])?->id,
+            (clone $active)->where('pipeline_stages.type', StageType::Applied->value)->where('applications.applied_at', '<', CarbonImmutable::now()->subDays(self::REVIEW_DAYS))->count(),
         );
     }
 

@@ -14,7 +14,11 @@ namespace App\Modules\Recruitment\Data;
  * already started, one per interviewer; `offersPendingApproval` the offers that wait for someone with «Aprobar ofertas»;
  * `hiresThisMonth` the applications hired since the first of the month in the company's zone; `timeToFillDays` the median
  * days to fill of the offers accepted in the last 12 months (Métricas), null without any; `candidatesErasedThisMonth` the
- * blocked candidates the retention erases before the month ends in the company's zone (the overdue ones included).
+ * blocked candidates the retention erases before the month ends in the company's zone (the overdue ones included);
+ * `vacanciesWithoutRange` the vacancies not closed (draft, open or paused) without their whole salary range (minimum, maximum
+ * and unit: R4 does not publish them), and `vacancyWithoutRangeId` the one of them created first, null without any;
+ * `applicationsAwaitingReview` the active applications of open vacancies still in a stage of type `applied` (nobody has
+ * moved them: «por revisar» in the list of vacancies) more than 5 days after they came in.
  */
 final readonly class RecruitmentStandingData
 {
@@ -33,5 +37,8 @@ final readonly class RecruitmentStandingData
         public int $hiresThisMonth = 0,
         public ?float $timeToFillDays = null,
         public int $candidatesErasedThisMonth = 0,
+        public int $vacanciesWithoutRange = 0,
+        public ?string $vacancyWithoutRangeId = null,
+        public int $applicationsAwaitingReview = 0,
     ) {}
 }

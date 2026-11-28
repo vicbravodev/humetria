@@ -81,7 +81,10 @@ it('counts the open vacancies, the active applications by stage, the pending req
 
     workIn($this->a);
 
-    expect($this->standing->current())->toEqual(new RecruitmentStandingData(2, stagesWith(['applied' => 3, 'interview' => 2]), 2, 1, 2, 0, 0));
+    // Every count this test is about; the vacancies without their range (all of these) are counted in their own test.
+    $expected = get_object_vars(new RecruitmentStandingData(2, stagesWith(['applied' => 3, 'interview' => 2]), 2, 1, 2, 0, 0));
+
+    expect($this->standing->current())->toMatchObject(array_diff_key($expected, ['vacanciesWithoutRange' => true, 'vacancyWithoutRangeId' => true]));
 });
 
 it('counts the interviews still to come and the scorecards still owed of the ones held, of applications in the process, only of the current company', function (): void {
@@ -139,4 +142,46 @@ it('counts the blocked candidates the retention erases before the month ends in 
 
     workIn(Tenant::factory()->create());
     expect($this->standing->current()->candidatesErasedThisMonth)->toBe(0);
+});
+
+it('counts the vacancies not closed without their whole salary range, the oldest first, only of the current company', function (): void {
+    foreach ([$this->b, $this->a] as $tenant) {
+        $range = ['salary_min_cents' => 1_200_000, 'salary_max_cents' => 1_500_000, 'salary_unit' => 'MONTH'];
+        // Complete: out, whatever its status.
+        VacancyFactory::new()->open()->createOne(['tenant_id' => $tenant->id, ...$range]);
+        VacancyFactory::new()->createOne(['tenant_id' => $tenant->id, ...$range]);
+        // A draft without any range, a paused one without its maximum, an open one without its unit: in.
+        VacancyFactory::new()->createOne(['tenant_id' => $tenant->id, 'created_at' => now()->subDays(3)]);
+        VacancyFactory::new()->createOne(['tenant_id' => $tenant->id, 'status' => VacancyStatus::Paused, ...$range, 'salary_max_cents' => null, 'created_at' => now()->subDays(2)]);
+        VacancyFactory::new()->open()->createOne(['tenant_id' => $tenant->id, ...$range, 'salary_unit' => null, 'created_at' => now()->subDay()]);
+        // A closed one owes nothing.
+        VacancyFactory::new()->createOne(['tenant_id' => $tenant->id, 'status' => VacancyStatus::Closed]);
+    }
+
+    workIn($this->a);
+    $oldest = App\Modules\Recruitment\Models\Vacancy::query()->whereNull('salary_min_cents')->where('status', VacancyStatus::Draft)->sole();
+
+    expect($this->standing->current())->toMatchObject(['vacanciesWithoutRange' => 3, 'vacancyWithoutRangeId' => $oldest->id]);
+
+    workIn(Tenant::factory()->create());
+    expect($this->standing->current())->toMatchObject(['vacanciesWithoutRange' => 0, 'vacancyWithoutRangeId' => null]);
+});
+
+it('counts the active applications of open vacancies still in their first stage after more than 5 days, only of the current company', function (): void {
+    foreach ([$this->a, $this->b] as $tenant) {
+        $open = VacancyFactory::new()->open()->createOne(['tenant_id' => $tenant->id]);
+        // 5 days exactly is not yet; a second more is.
+        applicationsIn($tenant, $open->id, StageType::Applied, 2, fn ($factory) => $factory->state(['applied_at' => now()->subDays(5)->subSecond()]));
+        ApplicationFactory::new()->createOne(['tenant_id' => $tenant->id, 'vacancy_id' => $open->id, 'pipeline_stage_id' => App\Modules\Recruitment\Models\PipelineStage::query()->withoutGlobalScopes()->where('vacancy_id', $open->id)->sole()->id, 'applied_at' => now()->subDays(5)]);
+        // Reviewed (moved on), decided, or of a vacancy that is not open: out.
+        applicationsIn($tenant, $open->id, StageType::Screening, 1, fn ($factory) => $factory->state(['applied_at' => now()->subDays(9)]));
+        ApplicationFactory::new()->rejected()->createOne(['tenant_id' => $tenant->id, 'vacancy_id' => $open->id, 'pipeline_stage_id' => App\Modules\Recruitment\Models\PipelineStage::query()->withoutGlobalScopes()->where('vacancy_id', $open->id)->where('type', StageType::Applied->value)->sole()->id, 'applied_at' => now()->subDays(9)]);
+        applicationsIn($tenant, VacancyFactory::new()->createOne(['tenant_id' => $tenant->id, 'status' => VacancyStatus::Paused])->id, StageType::Applied, 1, fn ($factory) => $factory->state(['applied_at' => now()->subDays(9)]));
+    }
+
+    workIn($this->a);
+    expect($this->standing->current()->applicationsAwaitingReview)->toBe(2);
+
+    workIn(Tenant::factory()->create());
+    expect($this->standing->current()->applicationsAwaitingReview)->toBe(0);
 });
