@@ -178,3 +178,9 @@ it('pads every card of the operation tools with 24 px, on the phone too', functi
 it('keeps only card padding exceptions that still pad otherwise', function (string $path): void {
     expect((string) file_get_contents(__DIR__.'/../../resources/js/'.$path))->toMatch('/card[^"\n]*(?:md:p-12|p-2|px-3)/');
 })->with(array_keys(CARD_PADDING_EXCEPTIONS));
+
+// The kiosk is read from a few steps away, like what is printed: its title is report-title (44/52, 600), not 36 or 48 px
+// by hand (design-system.md, «Tipografía»).
+it('titles the kiosk in report-title', function (string $path): void {
+    expect(operationSource($path))->toContain('<h1 className="text-report-title')->not->toMatch('/text-(?:4xl|5xl)/');
+})->with(['attendance/kiosk-code-panel.tsx', 'attendance/kiosk-offline.tsx']);

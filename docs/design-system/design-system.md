@@ -92,7 +92,8 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
     (`punch-progress`). Un título en `lead` lo rechaza `DesignTokensOnlyTest`: va en `card-title`.
   - `title-portal` (26/34, 600, −0.01em): el título de una pantalla del portal y de la encuesta.
   - `report-title` (44/52, 600, −0.01em): el título de lo que se imprime y se lee a unos pasos: `ReportHeader`, la
-    portada del informe, y el cartel impreso (`PosterPage`) de difusión y del canal de quejas.
+    portada del informe, el cartel impreso (`PosterPage`) de difusión y del canal de quejas, y el kiosco de asistencia
+    («Escanee para marcar», sin conexión), que se lee a distancia (`OperationScaleTest`).
 - El título de un panel lateral (`SheetTitle`, `FormSheet`) va en `h2` (24/32).
 - Decidido el 2026-11-26 (`auditoria-2026-11-26.md`, Ola 1) y ya en el código: `text-lead`, `text-question`,
   `text-title-portal`, `text-report-title` y `text-kpi` (`@theme` de `resources/css/app.css`). Escribir a mano

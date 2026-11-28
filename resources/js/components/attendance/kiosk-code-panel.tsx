@@ -25,7 +25,7 @@ export default function KioskCodePanel({
     return (
         <div className="grid w-full flex-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_auto]">
             <div className="flex max-w-xl flex-col gap-8">
-                <h1 className="text-4xl font-semibold text-balance sm:text-5xl">
+                <h1 className="text-report-title text-balance">
                     Escanee para marcar
                 </h1>
                 <ol className="flex flex-col gap-4">

@@ -19,7 +19,7 @@ export default function KioskOffline({
     return (
         <div className="flex max-w-2xl flex-col items-start gap-5">
             <ToneTile icon={WifiOff} tone="warning" size="lg" />
-            <h1 className="text-4xl font-semibold text-balance">
+            <h1 className="text-report-title text-balance">
                 Esta pantalla perdió la conexión
             </h1>
             <p className="text-xl text-muted-foreground">
