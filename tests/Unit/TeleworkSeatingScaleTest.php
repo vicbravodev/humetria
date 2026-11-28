@@ -14,6 +14,22 @@ function teleworkSeatingSource(string $path): string
     return (string) file_get_contents(__DIR__.'/../../resources/js/components/'.$path);
 }
 
+/** @return array<string, string> the source of every NOM-037 and Ley Silla screen, by its path under resources/js */
+function teleworkSeatingScreens(): array
+{
+    $sources = [];
+
+    foreach (['components/telework', 'components/seating', 'pages/telework', 'pages/seating'] as $folder) {
+        foreach (frontendSourceFiles($folder) as $file) {
+            if ($file->getExtension() === 'tsx') {
+                $sources[$folder.substr($file->getPathname(), strlen(dirname(__DIR__, 2).'/resources/js/'.$folder))] = (string) file_get_contents($file->getPathname());
+            }
+        }
+    }
+
+    return $sources;
+}
+
 it('writes the NOM-037 and Ley Silla screens with the scale of the design system', function (string $path, string $byHand): void {
     expect(teleworkSeatingSource($path))->not->toContain($byHand);
 })->with([
@@ -100,21 +116,14 @@ it('writes the fields of a checklist question with the pieces of the design syst
 // The focus of a link or a button drawn by hand is the outline of the design system (design-system.md, «Espacio, forma y
 // profundidad»: 2 px solid in ring, 2 px apart; inward only inside a box that clips). Without it the browser drew its own.
 it('focuses every link and button of NOM-037 and Ley Silla drawn by hand with the outline of the design system', function (): void {
-    $root = (string) realpath(__DIR__.'/../../resources/js');
     $offenders = [];
 
-    foreach (['components/telework', 'components/seating', 'pages/telework', 'pages/seating'] as $folder) {
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$folder}")) as $file) {
-            if (! str_ends_with((string) $file, '.tsx')) {
-                continue;
-            }
+    foreach (teleworkSeatingScreens() as $path => $source) {
+        preg_match_all('/<(?:a|Link|button)\b[^>]*?className="([^"]*)"/s', $source, $classes);
 
-            preg_match_all('/<(?:a|Link|button)\b[^>]*?className="([^"]*)"/s', (string) file_get_contents((string) $file), $classes);
-
-            foreach ($classes[1] as $class) {
-                if (! str_contains($class, 'focus-visible:outline-2') || ! str_contains($class, 'outline-offset-2')) {
-                    $offenders[] = substr((string) $file, strlen($root) + 1).': '.$class;
-                }
+        foreach ($classes[1] as $class) {
+            if (! str_contains($class, 'focus-visible:outline-2') || ! str_contains($class, 'outline-offset-2')) {
+                $offenders[] = $path.': '.$class;
             }
         }
     }
@@ -126,15 +135,11 @@ it('focuses every link and button of NOM-037 and Ley Silla drawn by hand with th
 // lead has its places (design-system.md, «Tipografía»): the text of a big button of the portal (48 to 56 px) and the
 // sentence under the title of a verdict. 18 px with a leading of 28 is no step for either.
 it('writes the big buttons of the portal and the sentence under a verdict of NOM-037 and Ley Silla in lead', function (): void {
-    $root = (string) realpath(__DIR__.'/../../resources/js');
     $offenders = [];
 
-    foreach (['components/telework', 'components/seating', 'pages/telework', 'pages/seating'] as $folder) {
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$folder}")) as $file) {
-            if (str_ends_with((string) $file, '.tsx')
-                && preg_match('/className="[^"]*(?<![\w-])(?:min-h|h)-1[24](?![\w-])[^"]*(?<![\w-])text-lg(?![\w-])|text-lg leading-7 text-muted-foreground/', (string) file_get_contents((string) $file)) === 1) {
-                $offenders[] = substr((string) $file, strlen($root) + 1);
-            }
+    foreach (teleworkSeatingScreens() as $path => $source) {
+        if (preg_match('/className="[^"]*(?<![\w-])(?:min-h|h)-1[24](?![\w-])[^"]*(?<![\w-])text-lg(?![\w-])|text-lg leading-7 text-muted-foreground/', $source) === 1) {
+            $offenders[] = $path;
         }
     }
 
@@ -147,15 +152,11 @@ it('writes the big buttons of the portal and the sentence under a verdict of NOM
 // a letter of a result too; what is done or missing in a list, CircleCheck and CircleDashed as in PasswordChecklist; a
 // button of 44 px, Button. Circles and squares of 24 to 44 px drawn by hand drifted in size, border and tone.
 it('draws no mark of NOM-037 and Ley Silla by hand', function (): void {
-    $root = (string) realpath(__DIR__.'/../../resources/js');
     $offenders = [];
 
-    foreach (['components/telework', 'components/seating', 'pages/telework', 'pages/seating'] as $folder) {
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$folder}")) as $file) {
-            if (str_ends_with((string) $file, '.tsx')
-                && preg_match('/(?:inline-)?flex size-(?:6|7|9|10|11) (?:shrink-0 )?items-center justify-center rounded-/', (string) file_get_contents((string) $file)) === 1) {
-                $offenders[] = substr((string) $file, strlen($root) + 1);
-            }
+    foreach (teleworkSeatingScreens() as $path => $source) {
+        if (preg_match('/(?:inline-)?flex size-(?:6|7|9|10|11) (?:shrink-0 )?items-center justify-center rounded-/', $source) === 1) {
+            $offenders[] = $path;
         }
     }
 
@@ -167,17 +168,11 @@ it('draws no mark of NOM-037 and Ley Silla by hand', function (): void {
 // The title of a card or of a block inside it is card-title (design-system.md, «Tipografía»), not 14 or 16 px in 600.
 // The written document keeps the hierarchy of the paper it shows: its sections read as the document's own.
 it('titles the cards and blocks of NOM-037 and Ley Silla in card-title', function (): void {
-    $root = (string) realpath(__DIR__.'/../../resources/js');
     $offenders = [];
 
-    foreach (['components/telework', 'components/seating', 'pages/telework', 'pages/seating'] as $folder) {
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$folder}")) as $file) {
-            $path = substr((string) $file, strlen($root) + 1);
-
-            if (str_ends_with($path, '.tsx') && $path !== 'components/telework/written-sheet.tsx'
-                && preg_match('/<h[2-6]\b[^>]*className="(?:flex-1 )?(?:text-(?:sm|base) )?font-semibold"/', (string) file_get_contents((string) $file)) === 1) {
-                $offenders[] = $path;
-            }
+    foreach (teleworkSeatingScreens() as $path => $source) {
+        if (preg_match('/<h[2-6]\b[^>]*className="(?:flex-1 )?(?:text-(?:sm|base) )?font-semibold"/', $source) === 1 && $path !== 'components/telework/written-sheet.tsx') {
+            $offenders[] = $path;
         }
     }
 
