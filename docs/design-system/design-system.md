@@ -70,8 +70,11 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
 - El título de una página va en `h1` (30/38, 600, −0.01em) con `text-h1`, que trae su peso y su tracking: `PageHeader`,
   `StatusMessage`, `CertificateSheet`, el acceso y las hojas que se imprimen. Un `text-3xl` escrito a mano lo rechaza
   `DesignTokensOnlyTest`; solo el reloj de una corrección queda fuera, porque no es un título.
-- Tres pasos con un solo lugar (`tokens.json`), fuera de los cuales no se escribe un tamaño a mano:
-  - `lead` (17/24, 400): la frase bajo el título de `PageHeader`.
+- Tres pasos con lugares fijos (`tokens.json`), fuera de los cuales no se escribe un tamaño a mano:
+  - `lead` (17/24, 400), en tres lugares y nunca como título: la frase bajo el título de una pantalla (`PageHeader`,
+    `StatusMessage` y las pantallas de estado o de veredicto del portal y del arranque); el texto de un botón o enlace
+    grande del portal y la encuesta (48 a 56 px, como «Siguiente» o «Marcar entrada»); y los pasos de una marca en curso
+    (`punch-progress`). Un título en `lead` lo rechaza `DesignTokensOnlyTest`: va en `card-title`.
   - `title-portal` (26/34, 600, −0.01em): el título de una pantalla del portal y de la encuesta.
   - `report-title` (44/52, 600, −0.01em): solo el título de `ReportHeader`, la portada del informe.
 - El título de un panel lateral (`SheetTitle`, `FormSheet`) va en `h2` (24/32).

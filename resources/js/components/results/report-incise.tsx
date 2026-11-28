@@ -21,7 +21,7 @@ export default function ReportIncise({
             </span>
             <div className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                    <h3 className="text-lead font-semibold">{title}</h3>
+                    <h3 className="text-card-title">{title}</h3>
                     {pending && (
                         <Badge variant="warning">Pendiente de capturar</Badge>
                     )}

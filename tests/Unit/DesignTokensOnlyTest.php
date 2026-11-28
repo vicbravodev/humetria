@@ -378,3 +378,25 @@ it('titles every card and section with text-card-title', function (): void {
 
     expect($offenders)->toBe([]);
 });
+
+// lead (17/24, 400) is a phrase or the text of a large button, never a title (design-system.md, «Tipografía»): a heading,
+// or a line of text in lead and 600, is a title written in the wrong step, and goes in card-title. A button keeps its 600.
+it('never titles anything in lead', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+        $source = (string) file_get_contents((string) $file);
+
+        if (! str_starts_with($path, 'components/landing/')
+            && ! str_starts_with($path, 'components/blog/')
+            && (preg_match('/<h[1-6]\b[^>]*className="[^"]*(?<![\w-])text-lead(?![\w-])/', $source) === 1
+                || preg_match('/<(?:p|span|b|strong)\b[^>]*className=(?:"|\{cn\(\s*\')[^"\']*(?<![\w-])text-lead(?![\w-])[^"\']*(?<![\w-])font-semibold(?![\w-])/', $source) === 1)) {
+            $offenders[] = $path;
+        }
+    }
+
+    sort($offenders);
+
+    expect($offenders)->toBe([]);
+});

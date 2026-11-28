@@ -45,7 +45,7 @@ export default function SupportingRow({
             <div className="flex min-w-0 flex-col gap-1">
                 <p
                     className={cn(
-                        'text-lead font-semibold',
+                        'text-card-title',
                         row.view !== null && 'text-muted-foreground',
                     )}
                 >
