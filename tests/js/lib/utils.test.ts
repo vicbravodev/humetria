@@ -29,7 +29,16 @@ describe('cn', () => {
             'text-caption text-muted-foreground',
         );
         expect(cn('text-meta', 'text-caption')).toBe('text-caption');
-        for (const size of ['lead', 'title-portal', 'report-title', 'kpi']) {
+        for (const size of [
+            'lead',
+            'question',
+            'h1',
+            'h3',
+            'card-title',
+            'title-portal',
+            'report-title',
+            'kpi',
+        ]) {
             expect(cn(`text-${size}`, 'text-muted-foreground')).toBe(
                 `text-${size} text-muted-foreground`,
             );
