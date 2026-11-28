@@ -1,4 +1,5 @@
 import { GitBranch } from 'lucide-react';
+import IconTile from '@/components/humetria/icon-tile';
 import type { PlacementResult as Result } from '@/types';
 
 /** The result of Figura 1 (A, B or C) in the DOF's words; a position the nature of the work exempts says so. */
@@ -8,11 +9,7 @@ export default function PlacementResult({ result }: { result: Result }) {
             aria-label="Resultado de la Figura 1"
             className="flex items-start gap-4 card p-5"
         >
-            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-lg font-semibold text-primary">
-                {result.placementLetter ?? (
-                    <GitBranch aria-hidden className="size-5" />
-                )}
-            </span>
+            <IconTile icon={GitBranch} />
             <div className="flex flex-col gap-0.5">
                 <h2 className="text-card-title">
                     {result.placementLetter === null

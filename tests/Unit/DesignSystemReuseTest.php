@@ -27,7 +27,8 @@ function filesCopying(string $pattern): array
 }
 
 it('draws an icon in its tile with IconTile', function (): void {
-    expect(filesCopying('/size-10 (?:shrink-0 )?items-center justify-center rounded-lg bg-accent text-primary/'))->toBe([]);
+    // Whatever sits between the fill and the text: the result of Figura 1 drew its tile with a size of text in between.
+    expect(filesCopying('/size-10 (?:shrink-0 )?items-center justify-center rounded-lg bg-accent (?:[^"\'\n]* )?text-primary/'))->toBe([]);
 });
 
 it('draws the icon before the title of a card with IconTile, not a smaller tile of its own', function (): void {
@@ -106,10 +107,10 @@ it('rounds the top of every sheet from the bottom with radius-xl, the largest of
 });
 
 it('numbers a step with StepNumber, not a circle of its own', function (): void {
-    // A number in its circle or square, the place of a step in a list (`{index + 1}`); a source cited by Humi is a plain
-    // number inside its chip, not a step.
+    // A number in its circle or square, the place of a step in a list (`{index + 1}`, or a `number` passed down, as the
+    // tasks of the Comisión did); a source cited by Humi is a plain number inside its chip, not a step.
     expect(array_values(array_filter(
-        filesCopying('/<span\b[^>]*(?:justify-center|place-items-center)[^>]*>\s*\{\w+ \+ 1\}\s*<\/span>/'),
+        filesCopying('/<span\b[^>]*(?:justify-center|place-items-center)[^>]*>\s*\{(?:\w+ \+ 1|number)\}\s*<\/span>/'),
         fn (string $file): bool => ! in_array($file, ['demo-next-steps.tsx', 'film-chapters.tsx', 'how-it-works-step.tsx', 'privacy-notice-article.tsx', 'tool-page-step.tsx', 'steps-diagram.tsx'], true),
     )))->toBe([]);
 });

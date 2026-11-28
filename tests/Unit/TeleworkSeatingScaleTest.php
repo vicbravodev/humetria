@@ -47,6 +47,7 @@ it('writes the NOM-037 and Ley Silla screens with the scale of the design system
     'question number in mono' => ['telework/question-row.tsx', 'font-mono'],
     'review answer number in mono' => ['telework/review-answer.tsx', 'font-mono'],
     'written sheet with a radius of 8 and a floating shadow' => ['telework/written-sheet.tsx', 'shadow-float'],
+    'committee task norm as a pill of its own' => ['telework/committee-task.tsx', 'rounded-md border bg-muted px-2'],
     'agreements action as a link painted like a button' => ['seating/agreements-table.tsx', 'inline-flex h-10'],
     // The portal is a one-hand column (design-system.md, «Portal de la persona»: max-w-md).
     'seating portal column of 672 px' => ['seating/portal-frame.tsx', 'max-w-2xl'],
