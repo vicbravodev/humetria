@@ -2,11 +2,18 @@ import { CalendarDays, Mail, Phone, UserCheck } from 'lucide-react';
 import PageHeader from '@/components/humetria/page-header';
 import CandidateProfileActions from '@/components/recruitment/candidate-profile-actions';
 import CandidateProfileMove from '@/components/recruitment/candidate-profile-move';
+import CandidateProfileSchedule from '@/components/recruitment/candidate-profile-schedule';
 import { Badge } from '@/components/ui/badge';
 import { describeDate } from '@/lib/calendar-date';
 import type { Option } from '@/lib/option-search';
 import { dispositionTag } from '@/lib/recruitment/candidate';
-import type { PageFact, ProfileCandidate, ProfileFocus } from '@/types';
+import type {
+    PageFact,
+    ProfileCandidate,
+    ProfileFocus,
+    ProfileInterview,
+    ProfileScheduling,
+} from '@/types';
 
 function facts(
     candidate: ProfileCandidate,
@@ -33,16 +40,22 @@ function facts(
 
 /**
  * Who the candidate is and where the application in focus stands: its stage, how to reach them, when and from where they
- * applied. «Mover a…» takes it to the next stage; the menu marks an employee of the company or rejects with a reason.
+ * applied. «Agendar entrevista» sets one with its invitation, «Mover a…» takes it to the next stage; the menu marks an
+ * employee of the company, changes the date of the next interview or rejects with a reason.
  */
 export default function CandidateProfileHeader({
     candidate,
     focus,
     reasons,
+    interviews,
 }: {
     candidate: ProfileCandidate;
     focus: ProfileFocus | null;
     reasons: Option[];
+    interviews: {
+        list: ProfileInterview[];
+        scheduling: ProfileScheduling | null;
+    };
 }) {
     const tag = focus === null ? null : dispositionTag(focus.disposition);
 
@@ -68,6 +81,11 @@ export default function CandidateProfileHeader({
                 candidate={candidate}
                 focus={focus}
                 reasons={reasons}
+                interviews={interviews}
+            />
+            <CandidateProfileSchedule
+                focus={focus}
+                scheduling={interviews.scheduling}
             />
             <CandidateProfileMove focus={focus} />
         </PageHeader>

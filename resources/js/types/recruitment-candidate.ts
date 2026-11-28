@@ -102,3 +102,23 @@ export type ProfilePrivacy = {
         dueOn: string;
     }[];
 };
+
+/** An interview of the application in focus, in the company's clock: also the fields «Cambiar fecha» starts from. */
+export type ProfileInterview = {
+    id: string;
+    stage: string;
+    when: string;
+    date: string;
+    starts: string;
+    ends: string;
+    location: string | null;
+    meetingUrl: string | null;
+    upcoming: boolean;
+};
+
+/** What «Agendar entrevista» offers: the interview stages of the vacancy and who of its team may interview. */
+export type ProfileScheduling = {
+    stageId: string | null;
+    stages: { value: string; label: string }[];
+    team: { value: string; label: string; hint: string }[];
+};

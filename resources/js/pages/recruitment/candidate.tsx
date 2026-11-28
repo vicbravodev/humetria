@@ -19,9 +19,11 @@ import type {
     ProfileCandidate,
     ProfileCv,
     ProfileFocus,
+    ProfileInterview,
     ProfileMoment,
     ProfileOffer,
     ProfilePrivacy,
+    ProfileScheduling,
     ProfileScorecard,
 } from '@/types';
 
@@ -39,6 +41,8 @@ export default function RecruitmentCandidate({
     cvs,
     ai,
     scorecards,
+    interviews,
+    scheduling,
     offer,
     privacy,
     reasons,
@@ -51,6 +55,8 @@ export default function RecruitmentCandidate({
     cvs: ProfileCv[];
     ai: ProfileAi | null;
     scorecards: ProfileScorecard[];
+    interviews: ProfileInterview[];
+    scheduling: ProfileScheduling | null;
     offer: ProfileOffer | null;
     privacy: ProfilePrivacy;
     reasons: Option[];
@@ -83,6 +89,7 @@ export default function RecruitmentCandidate({
                     candidate={candidate}
                     focus={focus}
                     reasons={reasons}
+                    interviews={{ list: interviews, scheduling }}
                 />
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
                     <div className="flex min-w-0 flex-col gap-6">

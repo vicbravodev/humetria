@@ -9,6 +9,7 @@ use App\Modules\Recruitment\Enums\Catalog;
 use App\Modules\Recruitment\Enums\EmailTemplate;
 use App\Modules\Recruitment\Http\Controllers\Panel\CandidateController;
 use App\Modules\Recruitment\Http\Controllers\Panel\CareersPageController;
+use App\Modules\Recruitment\Http\Controllers\Panel\InterviewController;
 use App\Modules\Recruitment\Http\Controllers\Panel\OptionsController;
 use App\Modules\Recruitment\Http\Controllers\Panel\PipelineController;
 use App\Modules\Recruitment\Http\Controllers\Panel\RequisitionController;
@@ -57,6 +58,11 @@ Route::get('admin/{tenant:slug}/recruitment/vacancies/{vacancy}', [PipelineContr
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/applications', [PipelineController::class, 'store'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.applications.store');
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/applications/move', [PipelineController::class, 'move'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.applications.move');
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/applications/reject', [PipelineController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.applications.reject');
+
+// The interviews of an application, for whoever reviews candidates: scheduling one and moving it, each time with its
+// invitation (.ics) to the candidate and to each interviewer.
+Route::post('admin/{tenant:slug}/recruitment/applications/{application}/interviews', [InterviewController::class, 'store'])->where('tenant', $notReserved)->whereUuid('application')->name('tenant.recruitment.applications.interviews.store');
+Route::put('admin/{tenant:slug}/recruitment/interviews/{interview}', [InterviewController::class, 'update'])->where('tenant', $notReserved)->whereUuid('interview')->name('tenant.recruitment.applications.interviews.update');
 
 // The page of a candidate, for whoever reviews candidates: who they are, their files, each application with its history,
 // and the mark of an employee of the company who applies. A blocked candidate is a 404.

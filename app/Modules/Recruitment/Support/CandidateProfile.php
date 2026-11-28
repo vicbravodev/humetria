@@ -27,6 +27,7 @@ use App\Modules\Recruitment\Models\Scorecard;
 use App\Modules\Recruitment\Models\Source;
 use App\Modules\Recruitment\Models\StageTransition;
 use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Recruitment\Models\VacancyInterviewer;
 use App\Modules\Recruitment\Models\VacancyQuestion;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -42,6 +43,8 @@ use Illuminate\Support\Str;
  */
 final readonly class CandidateProfile
 {
+    private const array WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+
     private const array MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
     private const array STAGE_LABELS = [
@@ -49,7 +52,7 @@ final readonly class CandidateProfile
         'assessment' => 'Evaluación', 'offer' => 'Oferta', 'hired' => 'Contratados',
     ];
 
-    public function __construct(private Roster $roster) {}
+    public function __construct(private Roster $roster, private VacancyTeam $team) {}
 
     /** The application asked for when it is of this person, else their latest. */
     public function focus(Candidate $candidate, string $asked): ?Application
@@ -96,6 +99,8 @@ final readonly class CandidateProfile
                 ->values()->all(),
             'ai' => $focus === null ? null : $this->ai($focus),
             'scorecards' => $focus === null ? [] : $this->scorecards($focus),
+            'interviews' => $focus === null ? [] : $this->interviews($focus),
+            'scheduling' => $focus === null || $focus->disposition !== Disposition::Active ? null : $this->scheduling($focus, $focusStages),
             'offer' => $focus === null ? null : $this->offer($focus),
             'privacy' => $this->privacy($candidate),
             // The active reasons of the catalog, for «Rechazar con motivo».
@@ -254,6 +259,51 @@ final readonly class CandidateProfile
             'recommendation' => $card->recommendation->value,
             'average' => $card->scores === [] ? null : round(array_sum($card->scores) / count($card->scores), 2),
         ])->all());
+    }
+
+    /**
+     * The interviews of the application, the earliest first: when, in the company's clock (also as the fields of «Cambiar
+     * fecha»), where, and whether it is still to come.
+     *
+     * @return list<array{id: string, stage: string, when: string, date: string, starts: string, ends: string, location: string|null, meetingUrl: string|null, upcoming: bool}>
+     */
+    private function interviews(Application $focus): array
+    {
+        $interviews = Interview::query()->where('application_id', $focus->id)->orderBy('starts_at')->get();
+        $stages = PipelineStage::query()->whereIn('id', $interviews->pluck('pipeline_stage_id')->all())->pluck('name', 'id');
+        $zone = config()->string('app.display_timezone');
+
+        return array_values($interviews->map(function (Interview $interview) use ($stages, $zone): array {
+            $starts = $interview->starts_at->setTimezone($zone);
+
+            return [
+                'id' => $interview->id,
+                'stage' => self::text($stages->get($interview->pipeline_stage_id)),
+                'when' => self::WEEKDAYS[$starts->dayOfWeek].' '.self::date($interview->starts_at).', '.$starts->format('G:i'),
+                'date' => $starts->toDateString(), 'starts' => $starts->format('H:i'), 'ends' => $interview->ends_at->setTimezone($zone)->format('H:i'),
+                'location' => $interview->location, 'meetingUrl' => $interview->meeting_url,
+                'upcoming' => $interview->starts_at->isFuture(),
+            ];
+        })->all());
+    }
+
+    /**
+     * What «Agendar entrevista» offers for an application still in the process: the interview stages of its vacancy (the
+     * one it is in first), and who of its team may interview today.
+     *
+     * @param  Collection<int, PipelineStage>  $stages  of its vacancy, in order
+     * @return array{stageId: string|null, stages: list<array{value: string, label: string}>, team: list<array{value: string, label: string, hint: string}>}
+     */
+    private function scheduling(Application $focus, Collection $stages): array
+    {
+        $interviewStages = $stages->where('type', StageType::Interview)->values();
+        $team = VacancyInterviewer::query()->where('vacancy_id', $focus->vacancy_id)->get()->map(fn (VacancyInterviewer $member): string => $member->interviewer_key)->all();
+
+        return [
+            'stageId' => ($interviewStages->firstWhere('id', $focus->pipeline_stage_id) ?? $interviewStages->first())?->id,
+            'stages' => array_values($interviewStages->map(fn (PipelineStage $stage): array => ['value' => $stage->id, 'label' => $stage->name])->all()),
+            'team' => array_values(array_filter($this->team->interviewers(), fn (array $person): bool => in_array($person['value'], $team, true))),
+        ];
     }
 
     /**

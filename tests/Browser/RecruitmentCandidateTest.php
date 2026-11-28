@@ -111,3 +111,39 @@ it('rejects the application in focus with a reason from its menu', function (): 
         ->assertSee('Rechazada en Filtro')
         ->assertNoJavaScriptErrors();
 });
+
+it('schedules an interview from the page of a candidate, with whoever of the team interviews', function (): void {
+    $candidate = candidateForBrowser();
+    $vacancy = Vacancy::query()->where('title', 'Técnico de mantenimiento eléctrico')->sole();
+    $me = App\Models\User::query()->findOrFail(auth()->id());
+    $me->update(['name' => 'Laura Garza']);
+    App\Modules\Recruitment\Models\VacancyInterviewer::factory()->create(['tenant_id' => $vacancy->tenant_id, 'vacancy_id' => $vacancy->id, 'interviewer_key' => "user:{$me->id}"]);
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->press('Agendar entrevista')
+        ->assertSee('La persona candidata y quienes entrevistan reciben la invitación para su calendario.')
+        ->fill('#interview-date', '02/03/2027')
+        ->fill('#interview-starts', '12:00')
+        ->fill('#interview-ends', '13:00')
+        ->fill('#interview-location', 'Planta Escobedo, sala 2')
+        ->click('label:has-text("Laura Garza · Panel")')
+        ->press('Agendar y enviar')
+        ->assertSee('Entrevista agendada.')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    $interview = App\Modules\Recruitment\Models\Interview::query()->sole();
+    expect($interview->starts_at->toIso8601String())->toBe('2027-03-02T18:00:00+00:00')
+        ->and($interview->location)->toBe('Planta Escobedo, sala 2');
+});
+
+it('opens «Agendar entrevista» on a phone in the dark', function (): void {
+    $candidate = candidateForBrowser();
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}", true, true)
+        ->press('Agendar entrevista')
+        ->assertSee('Enlace de la videollamada')
+        ->assertSee('La vacante aún no tiene entrevistadores.')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});

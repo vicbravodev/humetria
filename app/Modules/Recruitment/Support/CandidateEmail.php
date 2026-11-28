@@ -12,7 +12,8 @@ use Illuminate\Notifications\Messages\MailMessage;
 /**
  * An email to a candidate in the company's words (RecruitmentSettings, or the default when it has none), as «usted» and
  * in its brand: the variables {{candidato}}, {{vacante}} and {{empresa}} filled, the first paragraph as the greeting and
- * the others as its lines, and the button to their personal link when there is one.
+ * the others as its lines, then the fixed lines of what it is about (when and where an interview is), and the button to
+ * their personal link when there is one.
  */
 final readonly class CandidateEmail
 {
@@ -25,8 +26,9 @@ final readonly class CandidateEmail
     /**
      * @param  array{subject: string, body: string}  $template
      * @param  array<string, string>  $variables  by name, without braces: candidato, vacante, empresa
+     * @param  list<string>  $details  lines the company does not write, after its text
      */
-    public static function message(CompanySummary $company, array $template, array $variables, ?string $statusUrl): MailMessage
+    public static function message(CompanySummary $company, array $template, array $variables, ?string $statusUrl, array $details = []): MailMessage
     {
         $pairs = [];
 
@@ -39,7 +41,7 @@ final readonly class CandidateEmail
             ->subject(strtr($template['subject'], $pairs))
             ->greeting(rtrim($paragraphs[0] ?? '', ':'));
 
-        foreach (array_slice($paragraphs, 1) as $paragraph) {
+        foreach ([...array_slice($paragraphs, 1), ...$details] as $paragraph) {
             $mail->line($paragraph);
         }
 
