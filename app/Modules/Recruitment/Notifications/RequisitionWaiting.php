@@ -36,6 +36,6 @@ final class RequisitionWaiting extends Notification implements MailBag
 
     public function mailBag(): string
     {
-        return MailBag::ESSENTIAL;
+        return MailBag::CAMPAIGN;
     }
 }
