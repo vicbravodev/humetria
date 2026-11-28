@@ -26,3 +26,9 @@ it('keeps a short form in FormDialog', function (string $file): void {
         ->toContain("from '@/components/humetria/form-dialog'")
         ->not->toContain("from '@/components/ui/dialog'");
 })->with('short forms');
+
+// A dialog opened by its own button passes it as `trigger`: Radix gives the focus back to it on close, and a button that
+// only sets `open` leaves a keyboard user at the top of the page.
+it('opens a short form from its own button through the trigger of FormDialog', function (string $file): void {
+    expect(file_get_contents(__DIR__.'/../../resources/js/components/'.$file))->toContain('trigger={');
+})->with(['campaigns/extend-dialog.tsx', 'results/share-dialog.tsx']);

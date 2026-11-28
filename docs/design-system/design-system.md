@@ -246,7 +246,7 @@ Sin sidebar ni migas: una columna para el celular. Lo pinta `PersonFrame` (`comp
   `PageHeader`; una lista se pagina con `Pagination` `portal` y una pieza del panel que el portal muestra (lo que dijo el
   equipo de una jefa) recibe su `portal`. Lo fija `ListeningScaleTest` en NOM-035, clima y difusión.
 - **Tareas** (vacaciones, Ley Silla, políticas…): «Atrás» arriba y una acción fija abajo, sin barra; lo que pide datos sube como hoja desde abajo (`BottomSheet`, ver `componentes/Sheet.md`). Las pantallas de estado usan `StateMessage` centrado.
-- **Pantallas anónimas** (encuestas, canal de denuncias) no llevan barra, nombre ni enlace al portal: un solo marco, `PublicFrame` (`components/public-frame.tsx`), también para el enlace que no abre.
+- **Pantallas anónimas** (encuestas, canal de denuncias, la página de las personas de cada centro) no llevan barra, nombre ni enlace al portal: un solo marco, `PublicFrame` (`components/public-frame.tsx`), también para el enlace que no abre.
 - El portal trata de «usted», como la encuesta.
 
 #### Reglas de la app instalable (PWA)

@@ -33,52 +33,52 @@ export default function ShareDialog({
     const link = usePage().flash.reportLink;
 
     return (
-        <>
-            <Button variant="outline" onClick={() => setOpen(true)}>
-                <Share2 aria-hidden="true" />
-                Compartir
-            </Button>
-            <FormDialog
-                open={open}
-                onOpenChange={setOpen}
-                title="Compartir el informe"
-                description="Un enlace temporal para que alguien sin cuenta lea el informe. Nunca incluye la Guía I. Puedes revocarlo antes de que venza."
-                form={store.form([tenantSlug, campaignId])}
-                submit="Crear enlace"
-                keepOpen
-                cancel="Cerrar"
-            >
-                {(errors) => (
-                    <>
-                        <div className="grid gap-2">
-                            <Label htmlFor="share-duration">Dura</Label>
-                            <Select name="duration" defaultValue="24h">
-                                <SelectTrigger
-                                    id="share-duration"
-                                    aria-describedby="share-duration-error"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {durations.map((duration) => (
-                                        <SelectItem
-                                            key={duration.value}
-                                            value={duration.value}
-                                        >
-                                            {duration.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <InputError
-                                id="share-duration-error"
-                                message={errors['duration']}
-                            />
-                        </div>
-                        {link !== undefined && <ReportLink link={link} />}
-                    </>
-                )}
-            </FormDialog>
-        </>
+        <FormDialog
+            open={open}
+            onOpenChange={setOpen}
+            trigger={
+                <Button variant="outline">
+                    <Share2 aria-hidden="true" />
+                    Compartir
+                </Button>
+            }
+            title="Compartir el informe"
+            description="Un enlace temporal para que alguien sin cuenta lea el informe. Nunca incluye la Guía I. Puedes revocarlo antes de que venza."
+            form={store.form([tenantSlug, campaignId])}
+            submit="Crear enlace"
+            keepOpen
+            cancel="Cerrar"
+        >
+            {(errors) => (
+                <>
+                    <div className="grid gap-2">
+                        <Label htmlFor="share-duration">Dura</Label>
+                        <Select name="duration" defaultValue="24h">
+                            <SelectTrigger
+                                id="share-duration"
+                                aria-describedby="share-duration-error"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {durations.map((duration) => (
+                                    <SelectItem
+                                        key={duration.value}
+                                        value={duration.value}
+                                    >
+                                        {duration.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <InputError
+                            id="share-duration-error"
+                            message={errors['duration']}
+                        />
+                    </div>
+                    {link !== undefined && <ReportLink link={link} />}
+                </>
+            )}
+        </FormDialog>
     );
 }

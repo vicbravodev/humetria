@@ -8,6 +8,7 @@ import {
     DialogDescription,
     DialogFooter,
     DialogTitle,
+    DialogTrigger,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
@@ -31,6 +32,7 @@ export default function FormDialog({
     blocked = false,
     keepOpen = false,
     cancel = 'Cancelar',
+    trigger,
     children,
 }: {
     open: boolean;
@@ -48,10 +50,15 @@ export default function FormDialog({
     keepOpen?: boolean;
     /** The safe action: «Cerrar» when the dialog stays open with what the form gave back. */
     cancel?: string;
+    /** The button that opens it, when it has one: focus goes back to it when the dialog closes. */
+    trigger?: ReactNode;
     children: (errors: Errors) => ReactNode;
 }) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
+            {trigger !== undefined && (
+                <DialogTrigger asChild>{trigger}</DialogTrigger>
+            )}
             <DialogContent
                 className={cn(
                     'max-h-[90svh] overflow-y-auto',
