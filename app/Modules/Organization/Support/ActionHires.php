@@ -36,11 +36,25 @@ final readonly class ActionHires implements Hires
     public function hire(NewHireData $data): HireOutcome
     {
         $email = mb_strtolower(trim($data->email));
-        // The email is unique in the company: at most one person, who works here or left.
-        $existing = Employee::query()->where('email', $email)->first();
 
-        if ($existing !== null && $existing->deactivated_at === null) {
-            return new HireOutcome('email_taken', $existing->id);
+        if ($data->rehireEmployeeId !== null) {
+            // The person it names, of this company only (the scope of the current one).
+            $existing = Str::isUuid($data->rehireEmployeeId) ? Employee::query()->find($data->rehireEmployeeId) : null;
+
+            if ($existing === null) {
+                return new HireOutcome('unknown_employee', null);
+            }
+
+            if ($existing->deactivated_at === null) {
+                return new HireOutcome('already_employed', $existing->id);
+            }
+        } else {
+            // The email is unique in the company: at most one person, who works here or left.
+            $existing = Employee::query()->where('email', $email)->first();
+
+            if ($existing !== null && $existing->deactivated_at === null) {
+                return new HireOutcome('email_taken', $existing->id);
+            }
         }
 
         if (! Str::isUuid($data->workCenterId) || $this->workCenters->findActive($data->workCenterId) === null) {

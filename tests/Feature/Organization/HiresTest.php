@@ -262,3 +262,37 @@ it('rejects a work center id that is not a uuid', function (): void {
     expect(fn () => $this->hires->hire(newHire(['workCenterId' => 'planta'])))
         ->toThrow(fn (ValidationException $error) => expect($error->errors())->toHaveKey('workCenterId'));
 });
+
+it('rehires the very person it names, whatever email the hire brings: someone who left with only a mobile', function (): void {
+    $manager = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
+    $ana = Employee::factory()->deactivated()->create(['tenant_id' => $this->tenant->id, 'email' => null, 'mobile' => '+525511112222', 'job_title' => 'Analista']);
+    hireSeats(5);
+    Log::spy();
+
+    $outcome = $this->hires->hire(newHire(['email' => 'ana.personal@example.com', 'rehireEmployeeId' => $ana->id, 'managerId' => $manager->id]));
+
+    $ana->refresh();
+    expect($outcome->status)->toBe('rehired')
+        ->and($outcome->employeeId)->toBe($ana->id)
+        ->and($ana->deactivated_at)->toBeNull()
+        ->and($ana->job_title)->toBe('Operadora')
+        ->and($ana->hired_on?->toDateString())->toBe('2026-12-01')
+        ->and($ana->manager_id)->toBe($manager->id)
+        ->and(Employee::query()->count())->toBe(2)
+        ->and(hireSeatsUsed())->toBe(2);
+    Log::shouldHaveReceived('info', ['employee.rehired', ['employee_id' => $ana->id, 'hired_on' => '2026-12-01']])->once();
+});
+
+it('does not rehire by id someone who still works here, nor someone of another company, and changes nothing', function (): void {
+    $active = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'job_title' => 'Analista']);
+    $other = Employee::factory()->deactivated()->create(['tenant_id' => Tenant::factory()->create()->id, 'job_title' => 'Analista']);
+
+    $working = $this->hires->hire(newHire(['rehireEmployeeId' => $active->id]));
+    $foreign = $this->hires->hire(newHire(['rehireEmployeeId' => $other->id]));
+
+    expect([$working->status, $working->employeeId])->toBe(['already_employed', $active->id])
+        ->and([$foreign->status, $foreign->employeeId])->toBe(['unknown_employee', null])
+        ->and($active->refresh()->job_title)->toBe('Analista')
+        ->and(Employee::query()->withoutGlobalScopes()->whereKey($other->id)->value('job_title'))->toBe('Analista')
+        ->and(Employee::query()->where('email', 'ana@acme.mx')->exists())->toBeFalse();
+});

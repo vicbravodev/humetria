@@ -16,6 +16,8 @@ final readonly class NewHireData
      * @param  string|null  $area  The area's name: an area the company does not have yet is created.
      * @param  string|null  $jobCategory  With the level, a job grade of the pay scale: one the company does not have yet is created.
      * @param  string|null  $managerId  Their direct manager, an active person of the company.
+     * @param  string|null  $rehireEmployeeId  Someone of the company who left and comes back as this hire, found by who they
+     *                                         are and not by email (their record may have another email, or none).
      */
     public function __construct(
         public string $name,
@@ -28,5 +30,6 @@ final readonly class NewHireData
         public ?string $jobLevel,
         public CarbonImmutable $hiredOn,
         public ?string $managerId,
+        public ?string $rehireEmployeeId = null,
     ) {}
 }

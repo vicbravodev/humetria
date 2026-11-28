@@ -474,6 +474,29 @@ it('a candidate tied to someone who left with another email is rehired by the li
         ->and($this->application->refresh()->employee_id)->toBe($former->id);
 });
 
+it('a candidate tied to someone who left with only a mobile is rehired by the link, not duplicated (R25)', function (): void {
+    $former = Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id, 'email' => null, 'mobile' => '+528199998888']);
+    $this->candidate->update(['employee_id' => $former->id]);
+
+    applicantHire($this)->assertSessionHasNoErrors()
+        ->assertSessionHas('inertia.flash_data.toast.message', 'Gerardo Treviño Flores volvió a la empresa; le enviamos su invitación al portal.');
+
+    expect(Employee::query()->count())->toBe(2)
+        ->and($former->refresh()->deactivated_at)->toBeNull()
+        ->and($former->job_title)->toBe('Técnico de mantenimiento eléctrico')
+        ->and($this->application->refresh()->employee_id)->toBe($former->id)
+        ->and(AuditEntry::query()->where('event', 'recruitment.candidate_hired')->sole()->metadata)->toEqual(['status' => 'rehired', 'employee_id' => $former->id]);
+});
+
+it('a linked person who changed in Personas meanwhile is told to RH, and nothing is hired', function (string $status): void {
+    Event::fake([CandidateHired::class]);
+    $this->mock(App\Modules\Organization\Contracts\Hires::class)->shouldReceive('hire')->once()->andReturn(new App\Modules\Organization\Data\HireOutcome($status, null));
+
+    applicantHire($this)->assertSessionHasErrors(['hire' => 'La persona ligada a esta candidatura cambió en Personas; vuelve a abrir su ficha e inténtalo de nuevo.']);
+
+    expectNothingHired($this, 1);
+})->with(['already_employed', 'unknown_employee']);
+
 it('a blocked hire logs recruitment.hire_blocked, never recruitment.candidate_hired', function (): void {
     Employee::factory()->create(['tenant_id' => $this->a->id, 'email' => 'gerardo@example.com']);
     Log::spy();

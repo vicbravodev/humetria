@@ -29,6 +29,8 @@ final readonly class HireController
             'moved' => "{$name} cambió de puesto a {$title}.",
             'no_seats' => throw ValidationException::withMessages(['hire' => 'Tu plan no tiene lugares; amplíalo para contratar.']),
             'email_taken' => throw ValidationException::withMessages(['hire' => 'Esta persona ya es empleada; regístrala como movimiento interno.']),
+            // The person tied to the candidate came back or left Personas between the page and the click.
+            'already_employed', 'unknown_employee' => throw ValidationException::withMessages(['hire' => 'La persona ligada a esta candidatura cambió en Personas; vuelve a abrir su ficha e inténtalo de nuevo.']),
             default => throw new LogicException("Unknown hire status {$result->status}."),
         };
 

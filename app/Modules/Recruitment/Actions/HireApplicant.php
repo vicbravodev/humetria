@@ -111,8 +111,8 @@ final readonly class HireApplicant
 
     /**
      * Into the company with the vacancy's position, or, for someone who works here today, moved to it. A candidate still
-     * tied to someone who left comes back as that person, by the email the company has for them (Hires rehires them): their
-     * work address often is not the one they applied with.
+     * tied to someone who left comes back as that very person (R25: Hires rehires them by their id), whatever email or none
+     * the company has for them.
      */
     private function bring(Application $application, Candidate $candidate, Vacancy $vacancy, string $workCenterId, CarbonImmutable $startOn): HireResult
     {
@@ -143,6 +143,7 @@ final readonly class HireApplicant
             jobLevel: $vacancy->job_level,
             hiredOn: $startOn,
             managerId: $vacancy->hiring_manager_employee_id,
+            rehireEmployeeId: $linked?->id,
         ));
 
         return new HireResult($outcome->status, $outcome->employeeId);
