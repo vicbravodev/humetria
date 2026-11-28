@@ -48,6 +48,8 @@ it('shows each metric with how it is calculated', function (bool $dark, bool $mo
         ->assertSee('20 días')
         ->assertSee('De la requisición aprobada, o de la vacante abierta por RH, a la oferta aceptada (ISO/TS 30430).')
         ->assertSee('Conversión por etapa')
+        ->assertSee('De las postulaciones del periodo, cuántas llegaron a cada etapa o la pasaron')
+        ->assertSee('De las ofertas respondidas en el periodo, las aceptadas: 1 de 1.')
         ->assertSee('De dónde llegó quien se contrató')
         ->assertSee('Página de empleos')
         ->assertSee('Tiempo para cubrir, por mes')

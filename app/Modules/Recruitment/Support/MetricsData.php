@@ -11,7 +11,7 @@ namespace App\Modules\Recruitment\Support;
 final readonly class MetricsData
 {
     /**
-     * @param  array<string, int>  $stageConversion  how many applications reached each stage type, or went past it
+     * @param  array<string, int>  $stageConversion  of the applications of the period, how many reached each stage type, or went past it
      * @param  list<array{name: string, hires: int}>  $hiresBySource
      * @param  array<string, float>  $timeToFillByMonth  the median of the offers accepted each month (Y-m, in Mexico City)
      */
@@ -20,7 +20,7 @@ final readonly class MetricsData
         public ?float $timeToHireDays,
         public array $stageConversion,
         public array $hiresBySource,
-        public int $offersSent,
+        public int $offersAnswered,
         public int $offersAccepted,
         public ?float $offerAcceptanceRate,
         public int $hires,
@@ -29,9 +29,9 @@ final readonly class MetricsData
         public array $timeToFillByMonth,
     ) {}
 
-    /** Nothing happened in the period: not one application, move, offer nor hire. */
+    /** Nothing happened in the period: not one application, offer answered nor hire. */
     public function empty(): bool
     {
-        return array_sum($this->stageConversion) === 0 && $this->offersSent === 0 && $this->offersAccepted === 0;
+        return array_sum($this->stageConversion) === 0 && $this->offersAnswered === 0 && $this->hires === 0;
     }
 }

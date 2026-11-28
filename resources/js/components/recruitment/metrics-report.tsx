@@ -21,7 +21,7 @@ export default function MetricsReport({
                 <MetricsBars
                     id="metrics-funnel"
                     title="Conversión por etapa"
-                    description="Cuántas postulaciones llegan a cada etapa, o la pasan, y qué parte de la anterior pasa."
+                    description="De las postulaciones del periodo, cuántas llegaron a cada etapa o la pasaron, y qué parte de la anterior pasó."
                     bars={funnel}
                     className="flex-[999_1_35rem]"
                 />

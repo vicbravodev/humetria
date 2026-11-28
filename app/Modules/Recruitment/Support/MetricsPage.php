@@ -77,7 +77,7 @@ final readonly class MetricsPage
             [
                 'label' => 'Ofertas aceptadas',
                 'value' => $metrics->offerAcceptanceRate === null ? 'Sin datos' : round($metrics->offerAcceptanceRate).' %',
-                'definition' => $metrics->offersSent === 0 ? 'Ninguna oferta enviada en el periodo.' : "{$metrics->offersAccepted} de ".self::count($metrics->offersSent, 'oferta enviada', 'ofertas enviadas').".{$inside}",
+                'definition' => $metrics->offersAnswered === 0 ? 'Ninguna oferta respondida en el periodo.' : "De las ofertas respondidas en el periodo, las aceptadas: {$metrics->offersAccepted} de {$metrics->offersAnswered}.{$inside}",
             ],
         ];
     }
@@ -128,13 +128,13 @@ final readonly class MetricsPage
         $columns = [];
 
         foreach ($metrics->timeToFillByMonth as $key => $days) {
-            $month = CarbonImmutable::createFromFormat('!Y-m', $key) ?: CarbonImmutable::now();
-            $name = self::MONTHS[$month->month];
+            [$year, $number] = array_map(intval(...), explode('-', $key));
+            $name = self::MONTHS[$number] ?? '';
             $columns[] = [
                 'key' => $key,
                 'label' => Str::substr($name, 0, 3),
                 'valueText' => (string) round($days),
-                'tooltip' => Str::ucfirst($name)." de {$month->year}: ".self::days($days),
+                'tooltip' => Str::ucfirst($name)." de {$year}: ".self::days($days),
                 'percent' => $top > 0 ? self::share($days, $top) : 0,
             ];
         }
