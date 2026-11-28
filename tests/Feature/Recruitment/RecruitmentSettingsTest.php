@@ -346,7 +346,7 @@ it('sends the settings, the catalogs as pages and whether the AI can help', func
         ->where('aiAvailable', false)
         ->where('settings.aiEnabled', true)
         ->where('settings.retentionMonths', 6)
-        ->where('counts', ['reasons' => 8, 'sources' => 11])
+        ->where('counts', ['reasons' => 8, 'sources' => 11, 'hiringManagers' => 0])
         ->has('reasons.data', 8)
         ->has('sources.data', 11)
         ->where('sources.data.0.name', 'Página de empleos')

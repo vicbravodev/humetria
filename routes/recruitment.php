@@ -9,6 +9,7 @@ use App\Modules\Recruitment\Enums\Catalog;
 use App\Modules\Recruitment\Enums\EmailTemplate;
 use App\Modules\Recruitment\Http\Controllers\Panel\CandidateController;
 use App\Modules\Recruitment\Http\Controllers\Panel\CareersPageController;
+use App\Modules\Recruitment\Http\Controllers\Panel\HiringManagerController;
 use App\Modules\Recruitment\Http\Controllers\Panel\InterviewController;
 use App\Modules\Recruitment\Http\Controllers\Panel\OptionsController;
 use App\Modules\Recruitment\Http\Controllers\Panel\PipelineController;
@@ -27,6 +28,11 @@ Route::post('admin/{tenant:slug}/recruitment/settings/catalogs/{catalog}', [Sett
 Route::put('admin/{tenant:slug}/recruitment/settings/catalogs/{catalog}/{entry}', [SettingsController::class, 'updateEntry'])->where('tenant', $notReserved)->whereIn('catalog', array_column(Catalog::cases(), 'value'))->whereUuid('entry')->name('tenant.recruitment.settings.catalogs.update');
 Route::post('admin/{tenant:slug}/recruitment/settings/catalogs/{catalog}/{entry}/archive', [SettingsController::class, 'archiveEntry'])->where('tenant', $notReserved)->whereIn('catalog', array_column(Catalog::cases(), 'value'))->whereUuid('entry')->name('tenant.recruitment.settings.catalogs.archive');
 Route::put('admin/{tenant:slug}/recruitment/settings/pipelines/{template}', [SettingsController::class, 'updatePipeline'])->where('tenant', $notReserved)->whereUuid('template')->name('tenant.recruitment.settings.pipelines.update');
+
+// «Jefes que contratan», a tab of the settings: who answers for hiring from their portal (design §6.4).
+Route::get('admin/{tenant:slug}/recruitment/settings/hiring-managers/employees', [HiringManagerController::class, 'employees'])->where('tenant', $notReserved)->name('tenant.recruitment.settings.hiring-managers.employees');
+Route::post('admin/{tenant:slug}/recruitment/settings/hiring-managers', [HiringManagerController::class, 'store'])->where('tenant', $notReserved)->name('tenant.recruitment.settings.hiring-managers.store');
+Route::delete('admin/{tenant:slug}/recruitment/settings/hiring-managers/{employee}', [HiringManagerController::class, 'destroy'])->where('tenant', $notReserved)->whereUuid('employee')->name('tenant.recruitment.settings.hiring-managers.destroy');
 
 // The content of the public careers page, a tab of the settings: its sections, its cover, its team photos and its centers.
 // A file goes by POST: PHP does not read the body of a multipart PUT.

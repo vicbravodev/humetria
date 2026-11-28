@@ -1,20 +1,19 @@
 import { Head, setLayoutProps, usePage } from '@inertiajs/react';
-import CountTabs from '@/components/humetria/count-tabs';
 import PageHeader from '@/components/humetria/page-header';
 import ReadOnlyNotice from '@/components/humetria/read-only-notice';
 import SettingsCareers from '@/components/recruitment/settings-careers';
 import SettingsCatalogs from '@/components/recruitment/settings-catalogs';
 import SettingsEmails from '@/components/recruitment/settings-emails';
 import SettingsGeneral from '@/components/recruitment/settings-general';
+import SettingsHiring from '@/components/recruitment/settings-hiring';
 import SettingsProcess from '@/components/recruitment/settings-process';
-import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { settingsTabs } from '@/lib/recruitment/settings-labels';
+import SettingsTabs from '@/components/recruitment/settings-tabs';
 import { recruitmentTrail } from '@/lib/recruitment/trail';
-import { show } from '@/routes/tenant/recruitment/settings';
 import type {
     CareersContent,
     CareersLocationRow,
     CareersPhoto,
+    HiringManagerRow,
     Paginated,
     RecruitmentCatalogEntry,
     RecruitmentEmailTemplate,
@@ -26,7 +25,7 @@ import type {
 
 /**
  * What the company adjusts of Reclutamiento, by tab: the general settings, the catalogs, the emails to the candidates and
- * the default pipeline and the content of the careers page. Whoever sees recruitment reads it all.
+ * the default pipeline, the people marked as hiring managers and the content of the careers page. Whoever sees recruitment reads it all.
  */
 export default function RecruitmentSettings({
     tab,
@@ -40,11 +39,12 @@ export default function RecruitmentSettings({
     careers,
     careersPhotos,
     careersLocations,
+    hiringManagers,
     canManage,
     aiAvailable,
 }: {
     tab: RecruitmentSettingsTab;
-    counts: { reasons: number; sources: number };
+    counts: { reasons: number; sources: number; hiringManagers: number };
     settings: RecruitmentSettingsData;
     reasons: Paginated<RecruitmentCatalogEntry>;
     sources: Paginated<RecruitmentCatalogEntry>;
@@ -54,14 +54,11 @@ export default function RecruitmentSettings({
     careers: CareersContent;
     careersPhotos: CareersPhoto[];
     careersLocations: Paginated<CareersLocationRow>;
+    hiringManagers: Paginated<HiringManagerRow>;
     canManage: boolean;
     aiAvailable: boolean;
 }) {
-    const tenantSlug = useTenantSlug();
     const company = usePage().props.tenant?.trade_name ?? 'tu empresa';
-    const link = (next: RecruitmentSettingsTab) =>
-        show.url(tenantSlug, { query: { tab: next } });
-    const tabs = settingsTabs(counts.reasons + counts.sources, emails.length);
 
     setLayoutProps({ breadcrumbs: recruitmentTrail('Ajustes') });
 
@@ -75,17 +72,12 @@ export default function RecruitmentSettings({
                     description={`Lo que vale para todas las vacantes de ${company}.`}
                 />
                 {!canManage && <ReadOnlyNotice />}
-                <div>
-                    <CountTabs
-                        label="Secciones de los ajustes"
-                        tabs={tabs.map((item) => ({
-                            label: item.label,
-                            count: item.count,
-                            href: link(item.key),
-                            active: tab === item.key,
-                        }))}
-                    />
-                </div>
+                <SettingsTabs
+                    tab={tab}
+                    catalogEntries={counts.reasons + counts.sources}
+                    emails={emails.length}
+                    hiringManagers={counts.hiringManagers}
+                />
                 {tab === 'general' && (
                     <SettingsGeneral
                         settings={settings}
@@ -107,6 +99,12 @@ export default function RecruitmentSettings({
                     <SettingsProcess
                         pipeline={pipeline}
                         stageTypes={stageTypes}
+                        canManage={canManage}
+                    />
+                )}
+                {tab === 'hiring' && (
+                    <SettingsHiring
+                        managers={hiringManagers}
                         canManage={canManage}
                     />
                 )}

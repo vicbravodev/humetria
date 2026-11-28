@@ -247,6 +247,7 @@ it('sends each list of records as a paginator', function (string $component, Clo
     'the requisitions' => ['recruitment/requisitions', fn () => route('tenant.recruitment.requisitions.index', [listsCompany()[0], 'tab' => 'all']), ['requisitions']],
     'the recruitment catalogs' => ['recruitment/settings', fn () => route('tenant.recruitment.settings.show', [listsCompany()[0], 'tab' => 'catalogs']), ['reasons', 'sources']],
     'the public careers page' => ['recruitment/public/careers', fn () => route('careers.index', listsCompany()[0]->slug), ['vacancies']],
+    'the hiring managers' => ['recruitment/settings', fn () => route('tenant.recruitment.settings.show', [listsCompany()[0], 'tab' => 'hiring']), ['hiringManagers']],
     'the centers of the careers page' => ['recruitment/settings', fn () => route('tenant.recruitment.settings.show', [listsCompany()[0], 'tab' => 'careers']), ['careersLocations']],
     'the vacations calendar' => ['leave/calendar', fn () => route('tenant.vacations.calendar', listsCompany()[0]), ['people']],
     'the vacations calendar with everybody' => ['leave/calendar', fn () => route('tenant.vacations.calendar', [listsCompany()[0], 'with_absence' => '0']), ['people']],

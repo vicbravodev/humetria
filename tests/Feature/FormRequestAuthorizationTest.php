@@ -71,6 +71,7 @@ it('refuses a viewer before validating what they sent', function (string $method
     'change a vacancy' => ['put', 'tenant.recruitment.vacancies.update', ['vacancy' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'close a vacancy' => ['post', 'tenant.recruitment.vacancies.close', ['vacancy' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'decide a requisition' => ['post', 'tenant.recruitment.requisitions.decide', ['requisition' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'mark a hiring manager' => ['post', 'tenant.recruitment.settings.hiring-managers.store', []],
     'ask a manager to change a requisition' => ['post', 'tenant.recruitment.requisitions.changes', ['requisition' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'move applications on the board' => ['post', 'tenant.recruitment.applications.move', ['vacancy' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'reject applications with a reason' => ['post', 'tenant.recruitment.applications.reject', ['vacancy' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],

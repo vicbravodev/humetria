@@ -23,12 +23,13 @@ describe('the periods of Reclutamiento as RH reads them', () => {
 });
 
 describe('the tabs of the settings', () => {
-    it('counts the catalogs and the emails, and ends with the careers page', () => {
-        expect(settingsTabs(19, 7)).toEqual([
+    it('counts the catalogs, the emails and the hiring managers, and ends with the careers page', () => {
+        expect(settingsTabs(19, 7, 3)).toEqual([
             { key: 'general', label: 'General' },
             { key: 'catalogs', label: 'Catálogos', count: 19 },
             { key: 'emails', label: 'Correos', count: 7 },
             { key: 'process', label: 'Proceso' },
+            { key: 'hiring', label: 'Jefes que contratan', count: 3 },
             { key: 'careers', label: 'Página de empleos' },
         ]);
     });

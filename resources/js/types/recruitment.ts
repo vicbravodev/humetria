@@ -4,7 +4,20 @@ export type RecruitmentSettingsTab =
     | 'catalogs'
     | 'emails'
     | 'process'
+    | 'hiring'
     | 'careers';
+
+/** A person marked as hiring manager: where they work, their vacancies still open, the requisitions they asked for and since when. */
+export type HiringManagerRow = {
+    employeeId: string;
+    name: string;
+    where: string;
+    vacancies: number;
+    requisitions: number;
+    since: string;
+    /** False once they left the company: the mark stays, the portal is gone with their access. */
+    active: boolean;
+};
 
 /** How the company recruits, as the settings page shows it. */
 export type RecruitmentSettingsData = {
