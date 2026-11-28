@@ -34,7 +34,7 @@ export default function TenancyOnboarding({ company, centers }: Props) {
                     <h1 className="text-h1 text-balance">
                         Dos preguntas por centro y armamos todo
                     </h1>
-                    <p className="text-lg leading-7 text-muted-foreground">
+                    <p className="text-lead text-muted-foreground">
                         Con esto sabemos qué normas te tocan en cada centro y
                         creamos tus rutas. Puedes cambiarlo después.
                     </p>

@@ -29,7 +29,7 @@ export default function RouteDone({
             <header className="flex flex-col gap-4">
                 <ToneTile icon={Check} tone="strong" size="lg" />
                 <h1 className="text-h1">Todo al día en la {norm.title}</h1>
-                <p className="max-w-[720px] text-lg leading-7 text-muted-foreground">
+                <p className="max-w-[720px] text-lead text-muted-foreground">
                     Terminaste las 6 etapas. Tu expediente está completo.
                     {until !== null &&
                         ` La siguiente evaluación toca antes del ${until}.`}

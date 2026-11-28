@@ -34,7 +34,13 @@ it('writes the administration, console and portal screens with the scale of the 
     // A clock, not a KPI, but a figure still: no tracking of its own beyond the −0.01em of its weight.
     'portal day clock tracked −0.025em' => ['worker-access/home-day-card.tsx', 'tracking-tight'],
     'portal proof code spaced 0.3em by hand' => ['worker-access/proof-code-form.tsx', 'tracking-['],
+    // The phrase under the title of a screen of the setup is lead (17/24), as under PageHeader.
+    'route done phrase in 18/28' => ['tenancy/route-done.tsx', 'text-lg leading-7'],
 ]);
+
+it('writes the phrase under the title of the setup in lead', function (): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/pages/tenancy/onboarding.tsx'))->not->toContain('text-lg leading-7');
+});
 
 // The code the person types from the message is read and typed digit by digit (design-system.md, «Tipografía»): mono.
 it('writes the proof code of the portal in font-mono, which needs no tracking of its own', function (): void {
