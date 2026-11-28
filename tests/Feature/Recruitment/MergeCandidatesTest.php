@@ -167,3 +167,11 @@ it('only whoever manages the privacy of candidates joins them; another company g
     workIn($this->a);
     expect(Candidate::query()->count())->toBe(2);
 });
+
+it('the page of a candidate says whether the viewer may join two candidates', function (): void {
+    $page = fn () => $this->get(route('tenant.recruitment.candidates.show', [$this->a, $this->source->id]));
+
+    $page()->assertInertia(fn ($page) => $page->where('canMerge', true));
+    $this->actingAs(memberOf($this->a, TenantRole::Recruiter));
+    $page()->assertInertia(fn ($page) => $page->where('canMerge', false));
+});

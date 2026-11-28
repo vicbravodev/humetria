@@ -22,7 +22,7 @@ final readonly class MarkCandidateInternal
 
     /**
      * @throws ValidationException on `employee_id` when that person is not an active employee of this company, or already is
-     *                             another candidate.
+     *                             another candidate (then `existing_candidate` and `existing_candidate_name` say which).
      */
     public function handle(Candidate $candidate, string $employeeId, int $by): void
     {
@@ -30,8 +30,13 @@ final readonly class MarkCandidateInternal
             throw ValidationException::withMessages(['employee_id' => 'Esa persona no trabaja en la empresa.']);
         }
 
-        if (Candidate::query()->where('employee_id', $employeeId)->whereKeyNot($candidate->id)->exists()) {
-            throw ValidationException::withMessages(['employee_id' => 'Esa persona ya es otro candidato de la empresa.']);
+        // Already a candidate of their own (say, from their portal): RH sees that one or joins the two (MergeCandidates).
+        $theirs = Candidate::query()->where('employee_id', $employeeId)->whereKeyNot($candidate->id)->first(['id', 'name']);
+
+        if ($theirs !== null) {
+            throw ValidationException::withMessages([
+                'employee_id' => 'Esa persona ya tiene su candidatura.', 'existing_candidate' => $theirs->id, 'existing_candidate_name' => $theirs->name,
+            ]);
         }
 
         DB::transaction(function () use ($candidate, $employeeId): void {

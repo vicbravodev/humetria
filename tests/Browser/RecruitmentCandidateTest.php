@@ -184,3 +184,23 @@ it('gives my scorecard: each question with its anchors, the recommendation with 
 
     expect(App\Modules\Recruitment\Models\Scorecard::query()->where('interviewer_key', "user:{$me->id}")->sole()->scores)->toBe([$question->id => 3]);
 })->with(['light' => [false, false], 'dark, phone' => [true, true]]);
+
+it('marking as internal an employee who already has their candidate offers to see it or join the two (R23)', function (): void {
+    $candidate = candidateForBrowser();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    $pedro = App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Óscar Medina Ruiz']);
+    $theirs = Candidate::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Óscar Medina Ruiz', 'email' => null, 'employee_id' => $pedro->id]);
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->click('[aria-label="Más acciones de Óscar Medina Ruiz"]')
+        ->click('Marcar como empleado interno')
+        ->click('#internal-employee')
+        ->click('#internal-employee-options-0')
+        ->click('[role="dialog"] button[type="submit"]')
+        ->assertSee('Esa persona ya tiene su candidatura:')
+        ->assertSee('Ver a Óscar Medina Ruiz')
+        ->click('Unir las dos candidaturas')
+        ->assertSee('Se unieron las dos candidaturas.')
+        ->assertScript('() => window.location.pathname', "/admin/acme/recruitment/candidates/{$theirs->id}")
+        ->assertNoJavaScriptErrors();
+});

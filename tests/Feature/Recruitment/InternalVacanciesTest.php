@@ -473,12 +473,16 @@ section('one candidate per person of the company', function (): void {
             ->and(Application::query()->where('vacancy_id', $other->id)->sole()->candidate_id)->toBe(Candidate::query()->sole()->id);
     });
 
-    it('RH cannot mark a candidate as an employee who already is another candidate', function (): void {
-        Candidate::factory()->create(['tenant_id' => $this->a->id, 'email' => null, 'employee_id' => $this->pedro->id]);
+    it('RH cannot mark a candidate as an employee who already is another candidate: it names that one, to see or join them (R23)', function (): void {
+        $theirs = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Pedro Salinas Ortiz', 'email' => null, 'employee_id' => $this->pedro->id]);
         $stranger = Candidate::factory()->create(['tenant_id' => $this->a->id]);
 
-        expect(fn () => resolve(App\Modules\Recruitment\Actions\MarkCandidateInternal::class)->handle($stranger, $this->pedro->id, $this->owner->id))
-            ->toThrow(fn (ValidationException $e) => expect(array_keys($e->errors()))->toBe(['employee_id']))
-            ->and($stranger->refresh()->employee_id)->toBeNull();
+        $this->post(route('tenant.recruitment.candidates.internal', [$this->a, $stranger->id]), ['employee_id' => $this->pedro->id])->assertSessionHasErrors([
+            'employee_id' => 'Esa persona ya tiene su candidatura.',
+            'existing_candidate' => $theirs->id,
+            'existing_candidate_name' => 'Pedro Salinas Ortiz',
+        ]);
+        workIn($this->a);
+        expect($stranger->refresh()->employee_id)->toBeNull();
     });
 });

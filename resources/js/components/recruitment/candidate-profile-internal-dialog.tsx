@@ -1,4 +1,5 @@
 import Combobox from '@/components/humetria/combobox';
+import CandidateProfileExisting from '@/components/recruitment/candidate-profile-existing';
 import FormDialog from '@/components/humetria/form-dialog';
 import InputError from '@/components/humetria/input-error';
 import { Label } from '@/components/ui/label';
@@ -40,7 +41,17 @@ export default function CandidateProfileInternalDialog({
                         placeholder="Busca por nombre o número"
                         invalid={errors['employee_id'] !== undefined}
                     />
-                    <InputError message={errors['employee_id']} />
+                    {errors['existing_candidate'] === undefined ? (
+                        <InputError message={errors['employee_id']} />
+                    ) : (
+                        <CandidateProfileExisting
+                            candidateId={candidateId}
+                            existingId={errors['existing_candidate']}
+                            existingName={
+                                errors['existing_candidate_name'] ?? ''
+                            }
+                        />
+                    )}
                 </div>
             )}
         </FormDialog>

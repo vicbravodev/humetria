@@ -39,7 +39,11 @@ final readonly class CandidateController
 
         $audit->handle('recruitment.candidate_viewed', $model, ['application_id' => $focus?->id]);
 
-        return Inertia::render('recruitment/candidate', $profile->show($model, $focus, 'user:'.($request->user()->id ?? abort(403))));
+        return Inertia::render('recruitment/candidate', [
+            ...$profile->show($model, $focus, 'user:'.($request->user()->id ?? abort(403))),
+            // «Unir las dos candidaturas», offered when marking as internal an employee who already has one.
+            'canMerge' => Gate::allows('manage-candidate-privacy'),
+        ]);
     }
 
     /** A CV or an attachment of this candidate, always as a download; an offer letter goes out with its offer (Task 20). */
