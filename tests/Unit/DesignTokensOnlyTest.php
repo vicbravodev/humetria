@@ -502,3 +502,23 @@ it('writes font-mono without a tracking of its own', function (): void {
 it('draws every preview of a phone with the one radius of the device', function (string $path): void {
     expect((string) file_get_contents(__DIR__.'/../../resources/js/'.$path))->toContain('rounded-device border-[6px] border-foreground');
 })->with(['components/disclosure/content-phone.tsx', 'components/disclosure/share-preview.tsx', 'components/campaigns/invitation-preview.tsx']);
+
+// Depth has two levels (design-system.md, «Espacio, forma y profundidad»): shadow-raised for what rises over the frame and
+// shadow-float for what floats over the page, the handles of a zone on the map too. Tailwind's own shadows are neither.
+// components/ui stays out, as above; the public site and the blog keep their own design.
+it('lifts everything with the two shadows of the design system', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (! str_starts_with($path, 'components/ui/')
+            && ! str_starts_with($path, 'components/landing/')
+            && ! str_starts_with($path, 'components/blog/')
+            && preg_match('/(?<![\w-])(?:[a-z-]+:)*shadow(?:-(?:xs|sm|md|lg|xl|2xl))?(?![\w-])/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
