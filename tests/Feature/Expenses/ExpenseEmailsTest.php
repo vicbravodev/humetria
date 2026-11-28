@@ -67,7 +67,7 @@ it('tells the manager whose it is, as usted, with the kind and the amount and ne
         $html = (string) $message->render();
 
         expect($notifiable->routes['mail'])->toBe('beto@autopartes.test')
-            ->and($message->subject)->toBe('Ana Solís pidió un anticipo de $4,200.50')
+            ->and($message->subject)->toBe("Ana Solís pidió un anticipo de \$4,200.50\u{A0}MXN")
             ->and($message->actionUrl)->toBe(route('portal.expenses.team.show', 'autopartes'))
             ->and($html)->toContain('Hola, Beto Ruiz')->toContain('Le toca a usted revisarlo.')->not->toContain('Saltillo');
 
@@ -132,7 +132,7 @@ it('tells someone of accounting, tuteando, that an advance is theirs to release,
         $html = (string) $message->render();
 
         expect($notifiable->routes['mail'])->toBe('carla@autopartes.test')
-            ->and($message->subject)->toBe('Libera el anticipo de $4,200.50 de Ana Solís')
+            ->and($message->subject)->toBe("Libera el anticipo de \$4,200.50\u{A0}MXN de Ana Solís")
             ->and($message->actionUrl)->toBe(route('tenant.expenses.requests.show', ['autopartes', $request->id]))
             ->and($html)->toContain('Hola, Carla Paz')->toContain('Te toca liberar el dinero o rechazarlo.')->not->toContain('Saltillo');
 
@@ -149,7 +149,7 @@ it('tells accounting that a reimbursement is theirs to review', function (): voi
     Notification::assertSentOnDemand(ExpenseToRelease::class, function (ExpenseToRelease $mail, array $channels, AnonymousNotifiable $notifiable): bool {
         $message = $mail->toMail($notifiable);
 
-        expect($message->subject)->toBe('Revisa el reembolso de $4,200.50 de Ana Solís')
+        expect($message->subject)->toBe("Revisa el reembolso de \$4,200.50\u{A0}MXN de Ana Solís")
             ->and((string) $message->render())->toContain('Te toca revisar sus comprobantes.');
 
         return true;
@@ -166,9 +166,9 @@ it('tells accounting, tuteando, that the person cancelled their advance and owes
     Notification::assertSentOnDemand(ExpenseToRelease::class, function (ExpenseToRelease $mail, array $channels, AnonymousNotifiable $notifiable) use ($request): bool {
         $message = $mail->toMail($notifiable);
 
-        expect($message->subject)->toBe('Ana Solís canceló su anticipo y debe devolver $3,000.50')
+        expect($message->subject)->toBe("Ana Solís canceló su anticipo y debe devolver \$3,000.50\u{A0}MXN")
             ->and($message->actionUrl)->toBe(route('tenant.expenses.requests.show', ['autopartes', $request->id]))
-            ->and((string) $message->render())->toContain('Ana Solís canceló su anticipo de $4,200.50 y debe devolver $3,000.50, lo que no se comprobó.')
+            ->and((string) $message->render())->toContain("Ana Solís canceló su anticipo de \$4,200.50\u{A0}MXN y debe devolver \$3,000.50\u{A0}MXN, lo que no se comprobó.")
             ->toContain('Confirma la devolución cuando la recibas.')->not->toContain('Saltillo');
 
         return true;
@@ -205,7 +205,7 @@ it('tells the person their request was rejected, with the reason they are owed',
         expect($notifiable->routes['mail'])->toBe('ana@autopartes.test')
             ->and($message->subject)->toBe('Su solicitud fue rechazada')
             ->and($message->actionUrl)->toBe(route('portal.expenses.requests.show', ['tenant' => 'autopartes', 'request' => $request->id]))
-            ->and((string) $message->render())->toContain('Hola, Ana Solís')->toContain('Su solicitud de anticipo de $4,200.50 fue rechazada.')->toContain('Motivo: Sin presupuesto este mes.');
+            ->and((string) $message->render())->toContain('Hola, Ana Solís')->toContain("Su solicitud de anticipo de \$4,200.50\u{A0}MXN fue rechazada.")->toContain('Motivo: Sin presupuesto este mes.');
 
         return true;
     });
@@ -221,7 +221,7 @@ it('tells the person the money of their advance was released', function (): void
         $message = $mail->toMail($notifiable);
 
         expect($message->subject)->toBe('Su anticipo fue liberado')
-            ->and((string) $message->render())->toContain('Contabilidad liberó su anticipo de $4,200.50.')->not->toContain('Motivo');
+            ->and((string) $message->render())->toContain("Contabilidad liberó su anticipo de \$4,200.50\u{A0}MXN.")->not->toContain('Motivo');
 
         return true;
     });
@@ -233,7 +233,7 @@ it('tells the person what was given of their advance when accounting released le
 
     ExpenseDecided::dispatchSync($this->tenant->id, $request->id, RequestStatus::Released);
 
-    Notification::assertSentOnDemand(ExpenseDecidedMail::class, fn (ExpenseDecidedMail $mail, array $channels, AnonymousNotifiable $notifiable): bool => str_contains((string) $mail->toMail($notifiable)->render(), 'Contabilidad liberó su anticipo de $3,000.00.'));
+    Notification::assertSentOnDemand(ExpenseDecidedMail::class, fn (ExpenseDecidedMail $mail, array $channels, AnonymousNotifiable $notifiable): bool => str_contains((string) $mail->toMail($notifiable)->render(), "Contabilidad liberó su anticipo de \$3,000.00\u{A0}MXN."));
 });
 
 it('tells the person nothing when the request moved on, or they have no email or left', function (Closure $arrange): void {
@@ -318,7 +318,7 @@ it('tells the person every receipt of their reimbursement was accepted', functio
         $message = $mail->toMail($notifiable);
 
         expect($message->subject)->toBe('Su reembolso fue aprobado')
-            ->and((string) $message->render())->toContain('Contabilidad aceptó los comprobantes de su reembolso de $3,350.00. Queda pendiente su pago.')->not->toContain('Motivo');
+            ->and((string) $message->render())->toContain("Contabilidad aceptó los comprobantes de su reembolso de \$3,350.00\u{A0}MXN. Queda pendiente su pago.")->not->toContain('Motivo');
 
         return true;
     });
@@ -347,7 +347,7 @@ it('tells the person, as usted, which receipt accounting rejected and why, to re
         expect($notifiable->routes['mail'])->toBe('ana@autopartes.test')
             ->and($message->subject)->toBe('Contabilidad rechazó un comprobante')
             ->and($message->actionUrl)->toBe(route('portal.expenses.requests.show', ['tenant' => 'autopartes', 'request' => $line->request_id]))
-            ->and((string) $message->render())->toContain('Hola, Ana Solís')->toContain('Contabilidad rechazó el comprobante de Hospedaje por $3,000.00.')
+            ->and((string) $message->render())->toContain('Hola, Ana Solís')->toContain("Contabilidad rechazó el comprobante de Hospedaje por \$3,000.00\u{A0}MXN.")
             ->toContain('Motivo: La factura es de otra fecha.')->toContain('Puede reemplazarlo o quitar ese gasto.');
 
         return true;
@@ -401,7 +401,7 @@ it('tells the person how much of their advance they owe once its proof was accep
     $advance = provenAdvance(RequestStatus::Approved, 4_200_00);
 
     expect(decidedMail($advance->id, RequestStatus::Approved))->toContain('Debe devolver parte de su anticipo |')
-        ->toContain('Contabilidad aceptó la comprobación de su anticipo de $5,000.00. Debe devolver $800.00.')
+        ->toContain("Contabilidad aceptó la comprobación de su anticipo de \$5,000.00\u{A0}MXN. Debe devolver \$800.00\u{A0}MXN.")
         ->toContain('Contabilidad confirmará cuando lo reciba.');
 });
 
@@ -411,7 +411,7 @@ it('tells the person who spent nothing of their advance that they owe all of it'
     $advance->forceFill(['status' => RequestStatus::Approved, 'released_cents' => 5_000_00])->save();
 
     expect(decidedMail($advance->id, RequestStatus::Approved))->toContain('Debe devolver su anticipo |')
-        ->toContain('Registramos que no gastó su anticipo de $5,000.00. Debe devolver $5,000.00.')
+        ->toContain("Registramos que no gastó su anticipo de \$5,000.00\u{A0}MXN. Debe devolver \$5,000.00\u{A0}MXN.")
         ->toContain('Contabilidad confirmará cuando lo reciba.')
         ->not->toContain('aceptó');
 });
@@ -420,8 +420,8 @@ it('tells the person their advance was settled, with what they returned', functi
     $advance = provenAdvance(RequestStatus::Settled, 4_200_00, ['returned_cents' => 800_00]);
 
     expect(decidedMail($advance->id, RequestStatus::Settled))->toContain('Su anticipo quedó liquidado |')
-        ->toContain('Su anticipo de $5,000.00 quedó liquidado.')
-        ->toContain('Contabilidad confirmó que devolvió $800.00.')
+        ->toContain("Su anticipo de \$5,000.00\u{A0}MXN quedó liquidado.")
+        ->toContain("Contabilidad confirmó que devolvió \$800.00\u{A0}MXN.")
         ->not->toContain('Faltaron');
 });
 
@@ -429,6 +429,6 @@ it('tells the person their advance was settled and the missing part is reimburse
     $advance = provenAdvance(RequestStatus::Settled, 5_600_00);
     ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'approver_employee_id' => $this->boss->id, 'parent_request_id' => $advance->id, 'amount_cents' => 600_00]);
 
-    expect(decidedMail($advance->id, RequestStatus::Settled))->toContain('Faltaron $600.00: se los reembolsaremos en una solicitud aparte. Le avisaremos cuando esté aprobada.')
+    expect(decidedMail($advance->id, RequestStatus::Settled))->toContain("Faltaron \$600.00\u{A0}MXN: se los reembolsaremos en una solicitud aparte. Le avisaremos cuando esté aprobada.")
         ->not->toContain('devolvió');
 });

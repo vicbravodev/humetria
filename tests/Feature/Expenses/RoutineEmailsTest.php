@@ -63,7 +63,7 @@ it('reminds the person, as usted, of the day their proof is due', function (): v
         expect($notifiable->routes['mail'])->toBe('ana@autopartes.test')
             ->and($message->subject)->toBe('Compruebe su anticipo antes del miércoles 25 de noviembre')
             ->and($message->actionUrl)->toBe(route('portal.expenses.requests.show', ['tenant' => 'autopartes', 'request' => $request->id]))
-            ->and((string) $message->render())->toContain('Hola, Ana Solís')->toContain('Su anticipo de $4,200.50 debe comprobarse a más tardar el miércoles 25 de noviembre.')->not->toContain('Saltillo');
+            ->and((string) $message->render())->toContain('Hola, Ana Solís')->toContain("Su anticipo de \$4,200.50\u{A0}MXN debe comprobarse a más tardar el miércoles 25 de noviembre.")->not->toContain('Saltillo');
 
         return true;
     });
@@ -78,7 +78,7 @@ it('tells the person, as usted, that their advance went past its day', function 
         $message = $mail->toMail($notifiable);
 
         expect($message->subject)->toBe('Su anticipo venció sin comprobar')
-            ->and((string) $message->render())->toContain('El plazo para comprobar su anticipo de $4,200.50 venció el miércoles 25 de noviembre.');
+            ->and((string) $message->render())->toContain("El plazo para comprobar su anticipo de \$4,200.50\u{A0}MXN venció el miércoles 25 de noviembre.");
 
         return true;
     });
@@ -130,7 +130,7 @@ it('tells the person and accounting, in words of its own, that an advance past i
         $message = $mail->toMail($notifiable);
 
         expect($message->subject)->toBe('Su anticipo venció con un comprobante por reemplazar')
-            ->and((string) $message->render())->toContain('El plazo para comprobar su anticipo de $4,200.50 venció el miércoles 25 de noviembre y tiene un comprobante rechazado sin reemplazar.')
+            ->and((string) $message->render())->toContain("El plazo para comprobar su anticipo de \$4,200.50\u{A0}MXN venció el miércoles 25 de noviembre y tiene un comprobante rechazado sin reemplazar.")
             ->toContain('Reemplácelo o quítelo desde su portal')->not->toContain('súbalos cuanto antes')->not->toContain('La foto no se lee.');
 
         return true;
@@ -138,7 +138,7 @@ it('tells the person and accounting, in words of its own, that an advance past i
     Notification::assertSentOnDemand(ExpenseOverdueAlertMail::class, function (ExpenseOverdueAlertMail $mail, array $channels, AnonymousNotifiable $notifiable): bool {
         $html = (string) $mail->toMail($notifiable)->render();
 
-        expect($html)->toContain('El anticipo de $4,200.50 de Ana Solís venció el miércoles 25 de noviembre con un comprobante rechazado que no ha reemplazado.')
+        expect($html)->toContain("El anticipo de \$4,200.50\u{A0}MXN de Ana Solís venció el miércoles 25 de noviembre con un comprobante rechazado que no ha reemplazado.")
             ->not->toContain('venció sin comprobar');
 
         return true;
@@ -156,7 +156,7 @@ it('tells someone of accounting, tuteando, that an advance went past its day, ne
         $message = $mail->toMail($notifiable);
 
         expect($notifiable->routes['mail'])->toBe('carla@autopartes.test')
-            ->and($message->subject)->toBe('Venció el anticipo de $4,200.50 de Ana Solís')
+            ->and($message->subject)->toBe("Venció el anticipo de \$4,200.50\u{A0}MXN de Ana Solís")
             ->and($message->actionUrl)->toBe(route('tenant.expenses.requests.show', ['autopartes', $request->id]))
             ->and((string) $message->render())->toContain('Hola, Carla Paz')->toContain('Registra cómo se resolvió')->not->toContain('Saltillo');
 
@@ -189,7 +189,7 @@ it('tells the owner, tuteando, what accounting has not resolved, never with the 
         $message = $mail->toMail($notifiable);
 
         expect($notifiable->routes['mail'])->toBe('olga@autopartes.test')
-            ->and($message->subject)->toBe('Contabilidad no ha resuelto el reembolso de $4,200.50 de Ana Solís')
+            ->and($message->subject)->toBe("Contabilidad no ha resuelto el reembolso de \$4,200.50\u{A0}MXN de Ana Solís")
             ->and($message->actionUrl)->toBe(route('tenant.expenses.requests.show', ['autopartes', $request->id]))
             ->and((string) $message->render())->toContain('Hola, Olga Ríos')->toContain('Como dueño puedes decidir en su lugar')->not->toContain('Saltillo');
 

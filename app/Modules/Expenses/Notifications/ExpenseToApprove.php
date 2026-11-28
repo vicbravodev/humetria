@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Notifications;
 
 use App\Modules\Billing\Contracts\MailBag;
-use App\Modules\Expenses\Support\Pesos;
 use App\Modules\Tenancy\Data\CompanySummary;
+use App\Support\Mxn;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -35,7 +35,7 @@ final class ExpenseToApprove extends Notification implements MailBag
 
     public function toMail(object $notifiable): MailMessage
     {
-        $what = mb_strtolower($this->kind).' de '.Pesos::text($this->amountCents);
+        $what = mb_strtolower($this->kind).' de '.Mxn::withCode($this->amountCents);
 
         return (new MailMessage)->markdown('notifications::email', ['company' => $this->company, 'formal' => true])
             ->subject("{$this->requester} pidió un {$what}")

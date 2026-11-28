@@ -7,9 +7,9 @@ namespace App\Modules\Expenses\Notifications;
 use App\Modules\Billing\Contracts\MailBag;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
-use App\Modules\Expenses\Support\Pesos;
 use App\Modules\Expenses\Support\Settlement;
 use App\Modules\Tenancy\Data\CompanySummary;
+use App\Support\Mxn;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -42,7 +42,7 @@ final class ExpenseDecided extends Notification implements MailBag
 
     public function toMail(object $notifiable): MailMessage
     {
-        $what = mb_strtolower($this->kind->label()).' de '.Pesos::text($this->amountCents);
+        $what = mb_strtolower($this->kind->label()).' de '.Mxn::withCode($this->amountCents);
         $owes = $this->settlement->owedCents !== null;
         // Owing all of it: nothing was proven, the person said they spent nothing of it.
         $unspent = $owes && $this->settlement->owedCents >= $this->amountCents;
@@ -59,8 +59,8 @@ final class ExpenseDecided extends Notification implements MailBag
             ->line(match (true) {
                 $this->status === RequestStatus::Released => "Contabilidad liberó su {$what}. Guarde sus comprobantes para comprobarlo.",
                 $this->status === RequestStatus::Settled => 'Su '.$what.' quedó liquidado.',
-                $unspent => "Registramos que no gastó su {$what}. Debe devolver ".Pesos::text($this->settlement->owedCents ?? 0).'.',
-                $owes => "Contabilidad aceptó la comprobación de su {$what}. Debe devolver ".Pesos::text($this->settlement->owedCents ?? 0).'.',
+                $unspent => "Registramos que no gastó su {$what}. Debe devolver ".Mxn::withCode($this->settlement->owedCents ?? 0).'.',
+                $owes => "Contabilidad aceptó la comprobación de su {$what}. Debe devolver ".Mxn::withCode($this->settlement->owedCents ?? 0).'.',
                 $this->status === RequestStatus::Approved => "Contabilidad aceptó los comprobantes de su {$what}. Queda pendiente su pago.",
                 default => "Su solicitud de {$what} fue rechazada.",
             });
@@ -82,8 +82,8 @@ final class ExpenseDecided extends Notification implements MailBag
         return array_values(array_filter([
             $this->reason === null ? null : "Motivo: {$this->reason}",
             $this->settlement->owedCents === null ? null : 'Contabilidad confirmará cuando lo reciba.',
-            $this->settlement->returnedCents === null ? null : 'Contabilidad confirmó que devolvió '.Pesos::text($this->settlement->returnedCents).'.',
-            $this->settlement->missingCents === null ? null : 'Faltaron '.Pesos::text($this->settlement->missingCents).': se los reembolsaremos en una solicitud aparte. Le avisaremos cuando esté aprobada.',
+            $this->settlement->returnedCents === null ? null : 'Contabilidad confirmó que devolvió '.Mxn::withCode($this->settlement->returnedCents).'.',
+            $this->settlement->missingCents === null ? null : 'Faltaron '.Mxn::withCode($this->settlement->missingCents).': se los reembolsaremos en una solicitud aparte. Le avisaremos cuando esté aprobada.',
         ]));
     }
 

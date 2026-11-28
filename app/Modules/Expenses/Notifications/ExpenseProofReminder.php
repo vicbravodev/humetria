@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Notifications;
 
 use App\Modules\Billing\Contracts\MailBag;
-use App\Modules\Expenses\Support\Pesos;
 use App\Modules\Tenancy\Data\CompanySummary;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -38,7 +38,7 @@ final class ExpenseProofReminder extends Notification implements MailBag
 
     public function toMail(object $notifiable): MailMessage
     {
-        $what = 'anticipo de '.Pesos::text($this->amountCents);
+        $what = 'anticipo de '.Mxn::withCode($this->amountCents);
         $day = $this->dueOn->isoFormat('dddd D [de] MMMM');
 
         [$subject, $first, $second] = match (true) {

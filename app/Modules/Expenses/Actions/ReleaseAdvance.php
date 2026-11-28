@@ -12,7 +12,7 @@ use App\Modules\Expenses\Support\AccountingStep;
 use App\Modules\Expenses\Support\BusinessDays;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Expenses\Support\ExpenseNotifier;
-use App\Modules\Expenses\Support\Pesos;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -43,7 +43,7 @@ final readonly class ReleaseAdvance
             $cents ??= $request->amount_cents;
 
             if ($cents <= 0 || $cents > $request->amount_cents) {
-                throw ValidationException::withMessages(['amount' => 'Entrega más de $0 y no más de lo aprobado ('.Pesos::text($request->amount_cents).').']);
+                throw ValidationException::withMessages(['amount' => 'Entrega más de '.Mxn::withCode(0).' y no más de lo aprobado ('.Mxn::withCode($request->amount_cents).').']);
             }
 
             // Counted from its last day, or from today in Mexico City when the money is given after the trip ended.

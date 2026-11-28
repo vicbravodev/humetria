@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Notifications;
 
 use App\Modules\Billing\Contracts\MailBag;
-use App\Modules\Expenses\Support\Pesos;
 use App\Modules\Tenancy\Data\CompanySummary;
+use App\Support\Mxn;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -38,7 +38,7 @@ final class ExpenseReceiptRejected extends Notification implements MailBag
         return (new MailMessage)->markdown('notifications::email', ['company' => $this->company, 'formal' => true])
             ->subject('Contabilidad rechazó un comprobante')
             ->greeting("Hola, {$this->name}")
-            ->line("Contabilidad rechazó el comprobante de {$this->category} por ".Pesos::text($this->amountCents).'.')
+            ->line("Contabilidad rechazó el comprobante de {$this->category} por ".Mxn::withCode($this->amountCents).'.')
             ->line("Motivo: {$this->reason}")
             ->line('Puede reemplazarlo o quitar ese gasto. Su solicitud sigue abierta.')
             ->action('Ver mi solicitud', $this->url);

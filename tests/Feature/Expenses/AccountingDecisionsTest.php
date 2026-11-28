@@ -85,7 +85,7 @@ it('releases between one cent and all that was approved, never zero nor more', f
     $request = toRelease();
     $attempt = fn () => release($request, Decider::accountant($this->carla->id), $cents);
 
-    $released ? $attempt() : expect($attempt)->toThrow(ValidationException::class, 'Entrega más de $0 y no más de lo aprobado ($4,200.00).');
+    $released ? $attempt() : expect($attempt)->toThrow(ValidationException::class, "Entrega más de \$0.00\u{A0}MXN y no más de lo aprobado (\$4,200.00\u{A0}MXN).");
     expect($request->refresh()->released_cents)->toBe($released ? $cents : null)
         ->and(ExpenseApproval::query()->count())->toBe($released ? 1 : 0);
 })->with([
