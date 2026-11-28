@@ -54,7 +54,7 @@ export default function PersonFrame({
                 {back !== undefined && (
                     <Link
                         href={back}
-                        className="-ml-2 flex min-h-11 shrink-0 items-center gap-1 rounded-md pr-3 pl-1 text-base font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                        className="-ml-2 flex min-h-11 shrink-0 items-center gap-1 rounded-md pr-3 pl-1 text-base font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         <ChevronLeft aria-hidden className="size-5" />
                         Atrás

@@ -120,3 +120,28 @@ it('draws the focus inward only inside a box that clips', function (): void {
 
     expect($found)->toBe($listed);
 });
+
+// Every focus outline stands 2 px off what it marks (design-system.md, «Espacio, forma y profundidad»), or inward inside a
+// box that clips: an outline with no offset sat on the edge of «Atrás» of the portal and of «Ver mi semana». The shadcn
+// primitives and the public site keep their own.
+it('separates every focus outline from what it marks', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (str_starts_with($path, 'components/ui/') || str_starts_with($path, 'components/landing/') || str_starts_with($path, 'components/blog/')) {
+            continue;
+        }
+
+        preg_match_all('/["\'`]([^"\'`\n]*focus-visible:outline-2[^"\'`\n]*)["\'`]/', (string) file_get_contents((string) $file), $classes);
+
+        foreach ($classes[1] as $class) {
+            if (! str_contains($class, 'outline-offset')) {
+                $offenders[] = $path;
+            }
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
