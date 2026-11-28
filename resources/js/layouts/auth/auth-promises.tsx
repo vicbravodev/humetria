@@ -53,11 +53,7 @@ export default function AuthPromises() {
                     {PROMISES.map((promise) => (
                         <li key={promise.title} className="flex gap-3.5">
                             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-card text-primary">
-                                <Check
-                                    aria-hidden
-                                    className="size-4"
-                                    strokeWidth={2.25}
-                                />
+                                <Check aria-hidden className="size-4" />
                             </span>
                             <span className="flex flex-col">
                                 <span className="font-medium">

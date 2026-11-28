@@ -307,6 +307,10 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 - **Celular, panel:** barra inferior flotante (Panel, Normas, Operación cuando aplica, Quejas y Más; cada una según el rol); «Más» abre el sidebar como `Sheet`.
 - **Portal:** encabezado de 60 px con la marca de la empresa y «Mi portal» o «Atrás»; barra inferior (Inicio, Marcar, Pendientes, Cuenta) solo en el inicio y solo para navegar. Una tarea lleva «Atrás» arriba y su acción fija abajo, sobre la zona segura.
 
+### Icons
+
+- **Trazo:** Lucide con 1.75 px a cualquier tamaño (`app.css`: `.lucide *` con `vector-effect: non-scaling-stroke`); un `strokeWidth` explícito es en píxeles reales y solo lo lleva una palomita que debe pesar más que el texto (la de 40 px del escáner, 5 px).
+
 ### Badges
 
 - Píldora de 26 px con relleno suave y un punto del color del texto; el texto siempre dice el estado. Variantes: default (`primary` sobre `accent`), secondary, success, warning, destructive, outline.

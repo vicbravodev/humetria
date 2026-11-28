@@ -106,3 +106,32 @@ it('rounds the stepper buttons 10 − 1 − 1 = 8 px inside its 10 px field', fu
         ->toContain('grid size-11 shrink-0 place-items-center rounded-md')
         ->not->toContain('place-items-center rounded-lg');
 });
+
+// Lucide draws 2 units on a 24 viewBox, so its stroke grew with the icon (1 px at 12, 3.33 at 40). The stroke stops scaling
+// and the default is 1.75 px at any size (componentes/Icon.md); an explicit strokeWidth is then real pixels.
+it('draws every Lucide icon with a 1.75 px stroke at any size', function (): void {
+    $css = (string) file_get_contents(__DIR__.'/../../resources/css/app.css');
+
+    expect($css)
+        ->toMatch('/\.lucide \*\s*\{\s*vector-effect: non-scaling-stroke;\s*\}/')
+        ->toMatch("/\\.lucide\\[stroke-width='2'\\]\\s*\\{\\s*stroke-width: 1\\.75px;\\s*\\}/");
+});
+
+it('keeps each heavier check at the pixels it drew before its stroke stopped scaling', function (string $file, string $icon): void {
+    expect((string) file_get_contents(__DIR__."/../../resources/js/components/{$file}.tsx"))->toContain($icon);
+})->with([
+    // Width × size / 24: what each one rendered while the stroke scaled.
+    '40 px, 3 → 5 px' => ['attendance/qr-viewfinder', '<Check className="size-10" strokeWidth={5} />'],
+    '26 px, 2.5 → 2.75 px (disclosure)' => ['disclosure/policy-write-review', '<Check className="size-[26px]" strokeWidth={2.75} />'],
+    '26 px, 2.5 → 2.75 px (telework)' => ['telework/write-review', '<Check className="size-[26px]" strokeWidth={2.75} />'],
+    '18 px, 3 → 2.25 px' => ['telework/supporting-row', "className=\"size-[18px]\"\n                        strokeWidth={2.25}"],
+    '24 px, 2.5 → 2.5 px' => ['complaints-public/receipt-card', '<Check className="size-6" strokeWidth={2.5} />'],
+]);
+
+it('lets a check that drew 1.75 px or less take the default stroke', function (string $file): void {
+    expect((string) file_get_contents(__DIR__."/../../resources/js/{$file}.tsx"))->not->toMatch('/<Check(Icon)?\\b[^>]*strokeWidth/');
+})->with([
+    'layouts/auth/auth-promises', 'components/ui/checkbox', 'components/disclosure/poster-sheet', 'components/disclosure/matrix-cell',
+    'components/complaints/poster-sheet', 'components/campaigns/contact-channel-row',
+    'components/engagement/review-step', 'components/campaigns/review-step',
+]);

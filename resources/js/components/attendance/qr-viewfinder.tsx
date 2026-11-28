@@ -36,7 +36,7 @@ export default function QrViewfinder({ state }: { state: ViewfinderState }) {
             {state === 'found' && (
                 <span className="scanner-found absolute inset-0 flex items-center justify-center">
                     <span className="flex size-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
-                        <Check className="size-10" strokeWidth={3} />
+                        <Check className="size-10" strokeWidth={5} />
                     </span>
                 </span>
             )}

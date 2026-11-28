@@ -15,11 +15,7 @@ export default function ContactChannelRow({
     return (
         <div className="flex min-h-13 items-center gap-3 rounded-[10px] border-2 border-primary bg-accent px-3.5 py-2.5">
             <span className="inline-flex size-5 items-center justify-center rounded-[5px] bg-primary text-primary-foreground">
-                <Check
-                    aria-hidden="true"
-                    className="size-3.5"
-                    strokeWidth={3}
-                />
+                <Check aria-hidden="true" className="size-3.5" />
             </span>
             <Icon
                 aria-hidden="true"

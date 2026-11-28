@@ -39,7 +39,7 @@ export default function SupportingRow({
                     <Check
                         aria-hidden
                         className="size-[18px]"
-                        strokeWidth={3}
+                        strokeWidth={2.25}
                     />
                 )}
                 <span className="sr-only">

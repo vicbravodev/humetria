@@ -20,11 +20,7 @@ export default function ReviewStep({
             {number === undefined ? (
                 <span className="inline-flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground">
                     <span className="sr-only">Listo: </span>
-                    <Check
-                        aria-hidden="true"
-                        className="size-4"
-                        strokeWidth={2.5}
-                    />
+                    <Check aria-hidden="true" className="size-4" />
                 </span>
             ) : (
                 <span className="inline-flex size-7 items-center justify-center rounded-full border-[1.5px] border-primary text-caption font-semibold text-primary">

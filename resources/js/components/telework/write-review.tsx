@@ -44,7 +44,7 @@ export default function WriteReview({
                 aria-hidden
                 className="inline-flex size-[52px] items-center justify-center rounded-full bg-primary text-primary-foreground"
             >
-                <Check className="size-[26px]" strokeWidth={2.5} />
+                <Check className="size-[26px]" strokeWidth={2.75} />
             </span>
             <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.01em]">
                 {policy
