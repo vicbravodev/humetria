@@ -9,10 +9,10 @@ use App\Modules\Billing\Enums\StatementState;
 use App\Modules\Billing\Enums\StatementStatus;
 use App\Modules\Billing\Models\BillingAccount;
 use App\Modules\Billing\Models\Statement;
-use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\ShortDate;
 use App\Modules\Billing\Support\StatementBalances;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
+use App\Support\Mxn;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 final readonly class ListAccountStatements
@@ -51,9 +51,9 @@ final readonly class ListAccountStatements
                 $briefs[$statement->tenant_id]->tradeName,
                 ShortDate::month($statement->period_start),
                 $statement->adjusts_statement_id !== null,
-                Money::format($statement->total_cents),
-                $draft ? null : Money::format($settled),
-                $draft ? null : Money::format($statement->total_cents - $settled),
+                Mxn::text($statement->total_cents),
+                $draft ? null : Mxn::text($settled),
+                $draft ? null : Mxn::text($statement->total_cents - $settled),
                 $state->value,
                 $state->label(),
             );

@@ -34,7 +34,7 @@ it('charges a union the same flat fee however many members it has, with VAT on t
         ->and($quote->totalCents)->toBe(230_840)
         ->and($quote->lines)->toHaveCount(1)
         ->and($quote->lines[0]->label)->toBe('Sindicato')
-        ->and($quote->lines[0]->explanation)->toBe('Cuota fija mensual: $1,990');
+        ->and($quote->lines[0]->explanation)->toBe('Cuota fija mensual: $1,990.00');
 })->with([0, 1, 100, 5_000]);
 
 it('prorates the flat fee in the first, partial month', function (): void {

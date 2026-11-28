@@ -10,9 +10,9 @@ use App\Modules\Billing\Models\AccountCompany;
 use App\Modules\Billing\Models\BillingAccount;
 use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\Support\Eligibility;
-use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\ShortDate;
 use App\Modules\Billing\Support\SubscriptionQuoter;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 
 final readonly class SummarizeAccount
@@ -52,9 +52,9 @@ final readonly class SummarizeAccount
         return new AccountSummary(
             companies: $companies,
             withPlan: $subscriptions->count(),
-            subtotal: $priced === 0 ? null : Money::format($subtotal),
-            vat: $priced === 0 ? null : Money::format($vat),
-            total: $priced === 0 ? null : Money::format($total),
+            subtotal: $priced === 0 ? null : Mxn::text($subtotal),
+            vat: $priced === 0 ? null : Mxn::text($vat),
+            total: $priced === 0 ? null : Mxn::text($total),
             requiringQuotation: $requiringQuotation,
             nextRenewal: $renews === null ? null : ShortDate::format($renews),
             discount: $subscriptions->contains(fn (Subscription $subscription): bool => $subscription->profile === Profile::ChannelIntegral) ? $this->eligibility->explain($eligible) : null,

@@ -44,7 +44,7 @@ it('shows the owner the channels with their defaults, the words to accept and th
         ->where('hasPlan', true)
         ->where('consent.version', config('whatsapp.consent.version'))
         ->where('consent.text', str_replace('{empresa}', 'Autopartes del Bajío', config('whatsapp.consent.text')))
-        ->where('costNotice', 'WhatsApp tiene costo adicional: cada mensaje aceptado se cobra en tu estado de cuenta a $0.13 MXN más IVA.')
+        ->where('costNotice', "WhatsApp tiene costo adicional: cada mensaje aceptado se cobra en tu estado de cuenta a \$0.13\u{A0}MXN más IVA.")
         ->where('whatsAppQuota', ['used' => 0, 'quota' => 1000]));
 });
 

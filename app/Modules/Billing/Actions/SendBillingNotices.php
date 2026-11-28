@@ -17,10 +17,10 @@ use App\Modules\Billing\Notifications\EligibilityLostNotice;
 use App\Modules\Billing\Notifications\NextAmountNotice;
 use App\Modules\Billing\Notifications\OverdueBalanceNotice;
 use App\Modules\Billing\Support\Catalog;
-use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\ShortDate;
 use App\Modules\Billing\Support\StatementBalances;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Notification as BaseNotification;
 use Illuminate\Support\Collection;
@@ -81,7 +81,7 @@ final readonly class SendBillingNotices
             }
 
             try {
-                $lines[] = ['company' => $names[$subscription->tenant_id] ?? '', 'amount' => Money::format($this->build->handle($subscription->tenant_id, $next)->totalCents)];
+                $lines[] = ['company' => $names[$subscription->tenant_id] ?? '', 'amount' => Mxn::withCode($this->build->handle($subscription->tenant_id, $next)->totalCents)];
             } catch (InvalidStatement) {
                 continue;
             }
@@ -125,7 +125,7 @@ final readonly class SendBillingNotices
             $lines = array_values($statements->map(fn (Statement $statement): array => [
                 'company' => $names[$statement->tenant_id] ?? '',
                 'period' => ShortDate::month($statement->period_start),
-                'balance' => Money::format($statement->total_cents - ($paid[$statement->id] ?? 0)),
+                'balance' => Mxn::withCode($statement->total_cents - ($paid[$statement->id] ?? 0)),
             ])->all());
 
             $sent += (int) $this->tellStatements($account, $statements, new OverdueBalanceNotice($account->legal_name, $lines));

@@ -34,7 +34,7 @@ it('takes a month typed in digits, writes it as mm/aaaa, previews it and generat
         ->type('#period', '122026')
         ->assertValue('#period', '12/2026')
         ->assertScript(sentMonth(), '2026-12')
-        ->assertSee('100 personas × $49 = $4,900')
+        ->assertSee('100 personas × $49.00 = $4,900.00')
         ->press('Generar borrador')
         ->assertSee('Cliente Nuevo · dic 2026')
         ->assertNoJavaScriptErrors();

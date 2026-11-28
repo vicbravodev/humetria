@@ -11,10 +11,10 @@ use App\Modules\Billing\Models\BillingAccount;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Models\Statement;
-use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\ShortDate;
 use App\Modules\Billing\Support\StatementBalances;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
+use App\Support\Mxn;
 
 final readonly class DescribeStatement
 {
@@ -57,18 +57,18 @@ final readonly class DescribeStatement
                 'currency' => $statement->currency,
                 'catalog_version' => $statement->catalog_version,
                 'vat_percent' => $statement->vat_percent,
-                'subtotal' => Money::format($statement->subtotal_cents),
-                'vat' => Money::format($statement->vat_cents),
-                'total' => Money::format($statement->total_cents),
-                'paid' => $draft ? null : Money::format($paid),
-                'balance' => $draft ? null : Money::format($statement->total_cents - $paid),
+                'subtotal' => Mxn::text($statement->subtotal_cents),
+                'vat' => Mxn::text($statement->vat_cents),
+                'total' => Mxn::text($statement->total_cents),
+                'paid' => $draft ? null : Mxn::text($paid),
+                'balance' => $draft ? null : Mxn::text($statement->total_cents - $paid),
                 'created_by' => $statement->created_by === null ? 'Renovación mensual' : $names[$statement->created_by] ?? '',
                 'issued_by' => $statement->issued_by === null ? null : $names[$statement->issued_by] ?? '',
                 'issued_at' => $statement->issued_at === null ? null : ShortDate::format($statement->issued_at->setTimezone(config()->string('app.display_timezone'))),
             ],
             'lines' => array_values($lines->map(fn ($line): array => [
                 'label' => $line->label,
-                'amount' => Money::format($line->amount_cents),
+                'amount' => Mxn::text($line->amount_cents),
                 'explanation' => $line->explanation,
                 'code' => $line->code,
             ])->all()),
@@ -92,7 +92,7 @@ final readonly class DescribeStatement
                     'payment_id' => $payment->id,
                     'reference' => $payment->reference,
                     'paid_on' => ShortDate::format($payment->paid_on),
-                    'amount' => Money::format($allocation->amount_cents),
+                    'amount' => Mxn::text($allocation->amount_cents),
                     'reversed' => $payment->isReversed(),
                 ];
             }
@@ -106,7 +106,7 @@ final readonly class DescribeStatement
     {
         return array_values(Statement::query()->where('adjusts_statement_id', $statement->id)->orderBy('created_at')->orderBy('id')->get()->map(fn (Statement $adjustment): array => [
             'id' => $adjustment->id,
-            'total' => Money::format($adjustment->total_cents),
+            'total' => Mxn::text($adjustment->total_cents),
             'reason' => $adjustment->reason ?? '',
         ])->all());
     }

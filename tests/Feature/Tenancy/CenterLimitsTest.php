@@ -48,7 +48,7 @@ it('tells what one more center costs the plan', function (): void {
     centersFor($tenant, 3, 3);
 
     $this->actingAs(ownerOf($tenant))->post(route('tenant.work-centers.store', $tenant), workCenterForm())
-        ->assertSessionHasErrors(['centers' => 'Tu plan cubre 3 centros de trabajo y ya los tienes todos. Pide una ampliación a Humetría para agregar otro. Con 4 centros de trabajo el importe pasa de $9,900 a $10,049 al mes, sin IVA.']);
+        ->assertSessionHasErrors(['centers' => "Tu plan cubre 3 centros de trabajo y ya los tienes todos. Pide una ampliación a Humetría para agregar otro. Con 4 centros de trabajo el importe pasa de \$9,900.00\u{A0}MXN a \$10,049.00\u{A0}MXN al mes, sin IVA."]);
 });
 
 it('does not limit a company without a plan', function (): void {

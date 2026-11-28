@@ -10,6 +10,7 @@ use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\ShortDate;
 use App\Modules\Billing\Support\StatementBalances;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
+use App\Support\Mxn;
 
 final readonly class ListOpenStatements
 {
@@ -43,7 +44,7 @@ final readonly class ListOpenStatements
             return [
                 'id' => $statement->id,
                 'label' => $briefs[$statement->tenant_id]->tradeName.' · '.ShortDate::month($statement->period_start),
-                'balance' => Money::format($balance),
+                'balance' => Mxn::text($balance),
                 'balance_input' => Money::input($balance),
             ];
         })->all());

@@ -7,8 +7,8 @@ namespace App\Modules\Billing\Actions;
 use App\Modules\Billing\Enums\AccountKind;
 use App\Modules\Billing\Models\BillingAccount;
 use App\Modules\Billing\Models\Statement;
-use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\StatementBalances;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -80,7 +80,7 @@ final readonly class ListAccounts
             $owed[$statement->billing_account_id] = ($owed[$statement->billing_account_id] ?? 0) + $statement->total_cents - ($paid[$statement->id] ?? 0);
         }
 
-        return array_map(Money::format(...), $owed);
+        return array_map(Mxn::text(...), $owed);
     }
 
     private function overdueAccounts(): QueryBuilder

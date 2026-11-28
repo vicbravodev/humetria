@@ -8,6 +8,7 @@ use App\Modules\Billing\Data\QuoteLine;
 use App\Modules\Billing\Data\QuoteResult;
 use App\Modules\Billing\Enums\Plan;
 use App\Modules\Billing\Enums\Profile;
+use App\Support\Mxn;
 use InvalidArgumentException;
 
 /**
@@ -96,7 +97,7 @@ final class Quote
         if ($profile === Profile::Union) {
             $flat = $catalog->flatCents($plan);
 
-            return new QuoteLine('plan', $plan->label(), $flat, 'Cuota fija mensual: '.Money::format($flat));
+            return new QuoteLine('plan', $plan->label(), $flat, 'Cuota fija mensual: '.Mxn::text($flat));
         }
 
         if ($profile === Profile::Negotiated || $seats > $catalog->quotationAbove($profile)) {
@@ -106,7 +107,7 @@ final class Quote
         if ($profile === Profile::ChannelCompliance) {
             foreach ($catalog->complianceBands() as $upTo => $cents) {
                 if ($seats <= $upTo) {
-                    return new QuoteLine('plan', $plan->label(), $cents, "Banda de canal hasta {$upTo} personas: ".Money::format($cents));
+                    return new QuoteLine('plan', $plan->label(), $cents, "Banda de canal hasta {$upTo} personas: ".Mxn::text($cents));
                 }
             }
 
@@ -115,16 +116,16 @@ final class Quote
 
         $byRate = $seats * $catalog->rateCents($plan);
         $minimum = $catalog->minimumCents($plan);
-        $text = "{$seats} personas × ".Money::format($catalog->rateCents($plan)).' = '.Money::format($byRate);
+        $text = "{$seats} personas × ".Mxn::text($catalog->rateCents($plan)).' = '.Mxn::text($byRate);
 
         return $byRate >= $minimum
             ? new QuoteLine('plan', $plan->label(), $byRate, $text)
-            : new QuoteLine('plan', $plan->label(), $minimum, 'Mínimo del plan: '.Money::format($minimum)." ({$text})");
+            : new QuoteLine('plan', $plan->label(), $minimum, 'Mínimo del plan: '.Mxn::text($minimum)." ({$text})");
     }
 
     private static function negotiated(int $cents): QuoteLine
     {
-        return new QuoteLine('plan', 'Precio negociado', $cents, 'Precio negociado: '.Money::format($cents));
+        return new QuoteLine('plan', 'Precio negociado', $cents, 'Precio negociado: '.Mxn::text($cents));
     }
 
     /** The line for its share of the period; a whole period is the line as it is. */
@@ -154,8 +155,8 @@ final class Quote
     private static function centersText(Catalog $catalog, Plan $plan, int $extra): string
     {
         $included = $catalog->includedCenters($plan);
-        $price = Money::format($catalog->extraCenterCents());
+        $price = Mxn::text($catalog->extraCenterCents());
 
-        return "{$extra} ".($extra === 1 ? 'centro más' : 'centros más')." de los {$included} incluidos × {$price} = ".Money::format($extra * $catalog->extraCenterCents());
+        return "{$extra} ".($extra === 1 ? 'centro más' : 'centros más')." de los {$included} incluidos × {$price} = ".Mxn::text($extra * $catalog->extraCenterCents());
     }
 }

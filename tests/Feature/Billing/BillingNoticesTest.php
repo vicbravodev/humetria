@@ -16,7 +16,7 @@ use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\Notifications\EligibilityLostNotice;
 use App\Modules\Billing\Notifications\NextAmountNotice;
 use App\Modules\Billing\Notifications\OverdueBalanceNotice;
-use App\Modules\Billing\Support\Money;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Log;
@@ -51,7 +51,7 @@ describe('the next amount', function (): void {
     it('goes to the account\'s contact five days before the cut, with each company and what it will be charged', function (): void {
         [$tenant] = statementCompany(['starts_on' => '2026-09-01']);
         $account = noticeAccount($tenant);
-        $total = Money::format(resolve(BuildStatement::class)->handle($tenant->id, CarbonImmutable::parse('2026-12-01'))->totalCents);
+        $total = Mxn::withCode(resolve(BuildStatement::class)->handle($tenant->id, CarbonImmutable::parse('2026-12-01'))->totalCents);
 
         resolve(SendBillingNotices::class)->handle();
 
@@ -171,7 +171,7 @@ describe('the balance past due', function (): void {
         resolve(SendBillingNotices::class)->handle();
 
         Notification::assertSentOnDemandTimes(OverdueBalanceNotice::class, 1);
-        Notification::assertSentOnDemand(OverdueBalanceNotice::class, fn (OverdueBalanceNotice $notice, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === $account->contact_email && str_contains(noticeText($notice), $tenant->trade_name));
+        Notification::assertSentOnDemand(OverdueBalanceNotice::class, fn (OverdueBalanceNotice $notice, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === $account->contact_email && str_contains(noticeText($notice), $tenant->trade_name) && str_contains(noticeText($notice), "\u{A0}MXN"));
     });
 
     it('waits the 15 days: with 14 it is too early', function (): void {

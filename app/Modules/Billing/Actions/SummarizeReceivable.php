@@ -6,8 +6,8 @@ namespace App\Modules\Billing\Actions;
 
 use App\Modules\Billing\Models\BillingAccount;
 use App\Modules\Billing\Models\Statement;
-use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\StatementBalances;
+use App\Support\Mxn;
 
 final readonly class SummarizeReceivable
 {
@@ -21,7 +21,7 @@ final readonly class SummarizeReceivable
     public function handle(BillingAccount $account): array
     {
         return [
-            'outstanding' => Money::format($this->balances->outstanding($account)),
+            'outstanding' => Mxn::text($this->balances->outstanding($account)),
             'open_statements' => Statement::query()->where('billing_account_id', $account->id)->withBalance()->count(),
         ];
     }
