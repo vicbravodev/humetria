@@ -118,7 +118,7 @@ function humiServesInOrder(string ...$bodies): string
     return "() => { if (!window.humiServes) { window.humiServes = true; const bodies = {$bodies}; let call = 0; const real = window.fetch.bind(window); window.fetch = (input, init) => String(input instanceof Request ? input.url : input).endsWith('/assistant/chat') ? Promise.resolve(new Response(bodies[Math.min(call++, bodies.length - 1)], { headers: { 'Content-Type': 'text/event-stream' } })) : real(input, init); } return 'ready'; }";
 }
 
-it('asks with buttons, sends the option as the person\'s message, and keeps the buttons as a record, in both themes and on a phone', function (bool $dark, bool $mobile): void {
+it('asks with options, sends the chosen one as the person\'s message, and keeps them as a record, in both themes and on a phone', function (bool $dark, bool $mobile): void {
     accessible(visitPage('dashboard', humiPanelCompany(), $dark, $mobile)
         ->assertScript(humiServesInOrder(humiChoicesStream(), humiAfterChoiceStream()), 'ready')
         ->click('[aria-label="Abrir a Humi"]')
@@ -126,11 +126,11 @@ it('asks with buttons, sends the option as the person\'s message, and keeps the 
         ->assertSee('¿De qué parte?')
         ->assertSee('Consulté el estado de cumplimiento')
         ->assertDontSee('Resumen consultado oculto')
-        ->assertScript('() => [...document.querySelectorAll(\'[role="group"][aria-label="¿De qué parte?"] button\')].map((button) => button.disabled).join()', 'false,false')
+        ->assertScript('() => [...document.querySelectorAll(\'[role="radiogroup"][aria-label="¿De qué parte?"] input\')].map((input) => input.disabled).join()', 'false,false')
         ->click('NOM-035')
         ->assertSee('Quiero ver mis pendientes de NOM-035')
         ->assertSee('Estos son tus pendientes de NOM-035.')
-        ->assertScript('() => JSON.stringify([...document.querySelectorAll(\'[role="group"][aria-label="¿De qué parte?"] button\')].map((button) => [button.disabled, button.getAttribute(\'aria-pressed\')]))', '[[true,"false"],[true,"true"]]')
+        ->assertScript('() => JSON.stringify([...document.querySelectorAll(\'[role="radiogroup"][aria-label="¿De qué parte?"] input\')].map((input) => [input.disabled, input.checked]))', '[[true,false],[true,true]]')
         ->assertScript(cspViolations(), '[]')
         ->assertScript(humiSettled(), true), 1)
         ->assertNoJavaScriptErrors();

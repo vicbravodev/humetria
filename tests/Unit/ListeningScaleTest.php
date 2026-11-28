@@ -33,6 +33,24 @@ it('writes the listening screens with the scale of the design system', function 
     'Humi inline link drawn as a pill' => ['components/assistant/humi-markdown-inlines.tsx', 'rounded-full bg-accent'],
     // A figure takes the tracking of its step: text-2xl has none of its own beyond the titles' −0.01em.
     'pulse trend figure tracked −0.02em' => ['components/engagement/pulse/trend-card.tsx', 'tracking-[-0.02em]'],
+    // A state is Badge, and risk-* is never the traffic light of something that is not a risk (design-system.md, «Color»).
+    'Humi status in the tones of risk' => ['components/assistant/humi-status-card.tsx', 'riskLabel'],
+    'Humi status pill drawn by hand' => ['components/assistant/humi-status-card.tsx', 'py-[3px]'],
+    // Motion confirms, never decorates: the launcher answers the press, as the one of the first steps.
+    'Humi launcher grows on hover' => ['components/assistant/humi-launcher.tsx', 'hover:scale-105'],
+    // A box to tick is Checkbox, 20 px in a row of 44 (Checkbox.md), not a native box tinted in primary.
+    // The chosen option is the border of 2 px in primary, the accent and 500, not a solid primary button pressed.
+    'Humi choice pressed in solid primary' => ['components/assistant/humi-choices-card.tsx', 'aria-pressed'],
+    // Alert.md: no side stripe of color; the icon or a Badge says it.
+    // 14 px reads in 14/20 (text-sm); the phone title of the report in h1, not 36/44 by hand.
+    // The columns of a page stand 32 px apart (gap-8), as the panel, the route and the console; cards of a grid, 16 px.
+]);
+
+it('says the state of a norm in Humi with Badge and ticks a box with Checkbox', function (string $path, string $piece): void {
+    expect(listeningSource($path))->toContain($piece);
+})->with([
+    ['components/assistant/humi-status-card.tsx', '<Badge'],
+    ['components/assistant/humi-launcher.tsx', 'active:scale-[0.97]'],
 ]);
 
 it('titles the climate survey screens in title-portal', function (string $path): void {
