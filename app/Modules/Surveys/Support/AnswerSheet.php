@@ -112,7 +112,7 @@ final class AnswerSheet
     /** @phpstan-assert-if-true string $value */
     private static function isDate(mixed $value): bool
     {
-        if (! is_string($value) || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $parts) !== 1) {
+        if (! is_string($value) || preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/', $value, $parts) !== 1) {
             return false;
         }
 
@@ -130,10 +130,14 @@ final class AnswerSheet
         return mb_strlen($text) <= $max ? [null, $text] : "Use como máximo {$max} caracteres.";
     }
 
-    /** The text of an «Otra» answer (`{"other": "…"}`), or null when the answer is not one. */
-    private static function otherOf(mixed $answer): mixed
+    /**
+     * Whether the answer is «Otra»: `{"other": "…"}` (its text may come as null, ConvertEmptyStringsToNull).
+     *
+     * @phpstan-assert-if-true array{other: mixed} $answer
+     */
+    private static function isOther(mixed $answer): bool
     {
-        return is_array($answer) && array_keys($answer) === ['other'] ? $answer['other'] : null;
+        return is_array($answer) && array_keys($answer) === ['other'];
     }
 
     /** @return array{string, string}|string */
@@ -150,9 +154,8 @@ final class AnswerSheet
     /** @return array{string, string|null}|string */
     private static function single(Question $question, mixed $answer): array|string
     {
-        $other = self::otherOf($answer);
-        if ($other !== null) {
-            return self::other($question, $other);
+        if (self::isOther($answer)) {
+            return self::other($question, $answer['other']);
         }
 
         return is_string($answer) && in_array($answer, $question->options, true) ? [$answer, null] : self::CHOOSE;

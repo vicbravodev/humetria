@@ -179,7 +179,7 @@ describe('ranges', function (): void {
         ['q_number01', 7, null], ['q_number01', -2.25, null],
         ['q_number01', '7', 'Escriba un número.'], ['q_number01', true, 'Escriba un número.'], ['q_number01', INF, 'Escriba un número.'],
         ['q_date0001', '2028-02-29', null],
-        ['q_date0001', '2026-02-30', 'Escriba una fecha válida.'], ['q_date0001', '28/11/2026', 'Escriba una fecha válida.'], ['q_date0001', 20261128, 'Escriba una fecha válida.'],
+        ['q_date0001', '2026-02-30', 'Escriba una fecha válida.'], ['q_date0001', "2026-11-28\n", 'Escriba una fecha válida.'], ['q_date0001', '28/11/2026', 'Escriba una fecha válida.'], ['q_date0001', 20261128, 'Escriba una fecha válida.'],
     ]);
 
     it('answers yes or no', function (mixed $answer, ?string $error): void {
@@ -211,6 +211,8 @@ describe('matrix and choices', function (): void {
         ['q_single01', 3, 'Elija una de las opciones.'],
         ['q_single01', ['other' => 'Recursos humanos'], 'Esta pregunta no acepta «Otra».'],
         ['q_single02', ['other' => '  '], 'Escriba su respuesta en «Otra».'],
+        // ConvertEmptyStringsToNull turns an empty «Otra» into null before it gets here.
+        ['q_single02', ['other' => null], 'Escriba su respuesta en «Otra».'],
         ['q_single02', ['other' => 5], 'Escriba su respuesta en «Otra».'],
         ['q_single02', ['other' => str_repeat('é', 201)], 'Use como máximo 200 caracteres.'],
         ['q_single02', ['other' => str_repeat('é', 200)], null],
