@@ -3,7 +3,7 @@ import CountTabs from '@/components/humetria/count-tabs';
 import PageHeader from '@/components/humetria/page-header';
 import ApproversTable from '@/components/expenses/approvers-table';
 import CentersTable from '@/components/expenses/centers-table';
-import RulesCard from '@/components/expenses/rules-card';
+import RulesForm from '@/components/expenses/rules-form';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { expensesTrail } from '@/lib/expenses/trail';
 import { show } from '@/routes/tenant/expenses/settings';
@@ -38,7 +38,7 @@ export default function ExpenseSettings({
     return (
         <>
             <Head title="Ajustes de gastos" />
-            <div className="flex w-full flex-col gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
                 <PageHeader
                     caption="Gastos"
                     title="Ajustes"
@@ -68,7 +68,7 @@ export default function ExpenseSettings({
                         ]}
                     />
                 </div>
-                {tab === 'rules' && <RulesCard setting={setting} />}
+                {tab === 'rules' && <RulesForm setting={setting} />}
                 {tab === 'centers' && <CentersTable centers={centers} />}
                 {tab === 'approvers' && (
                     <ApproversTable approvers={approvers} />

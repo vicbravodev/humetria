@@ -10,6 +10,7 @@ use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -37,11 +38,55 @@ it('shows the rules of Gastos with their defaults', function (bool $dark, bool $
 
     visitPage('expenses/settings', "{$url}/settings", $dark, $mobile)
         ->assertSee('Ajustes')
+        ->assertSee('Aprobación')
+        ->assertSee('Anticipos')
         ->assertSee('Niveles de aprobación')
-        ->assertSee('Guardar reglas')
+        ->assertSee('Así quedaría')
+        ->assertSee('Sin cambios por guardar.')
+        ->assertSee('Guardar cambios')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
+
+it('shows the way of a request as the rules move, says what changed and saves it', function (): void {
+    [$tenant, $url] = expensesBrowserCompany();
+
+    $page = visitPage('expenses/settings', "{$url}/settings")
+        ->assertSee('Solicitud: Cualquier monto')
+        ->click('button[aria-label="Subir niveles de aprobación"]')
+        ->assertValue('#approval_levels', '2')
+        ->assertSee('Cambiaste los niveles de aprobación.')
+        ->type('#threshold', '10000')
+        ->assertSee('Solicitud: Hasta $10,000.00')
+        ->assertSee('Solicitud: Más de $10,000.00')
+        ->assertSee('Tercer nivel')
+        ->assertSee('Cambiaste 2 ajustes.')
+        ->click('button[aria-label="Bajar plazo para contestar"]')
+        ->assertSee('Si alguien no contesta en 2 días hábiles')
+        ->click('[role=switch][aria-labelledby=block_open_advances]')
+        ->press('Descartar')
+        ->assertValue('#approval_levels', '1')
+        ->assertSee('Sin cambios por guardar.')
+        ->click('button[aria-label="Subir niveles de aprobación"]')
+        ->click('[role=switch][aria-labelledby=block_open_advances]')
+        ->press('Guardar cambios')
+        ->waitForText('Ajustes guardados.')
+        ->assertSee('Sin cambios por guardar.')
+        ->assertNoJavaScriptErrors();
+
+    $setting = ExpenseSetting::query()->where('tenant_id', $tenant->id)->firstOrFail();
+    expect($setting->approval_levels)->toBe(2)
+        ->and($setting->block_open_advances)->toBeTrue()
+        ->and($setting->threshold_cents)->toBeNull();
+
+    $page->click('button[aria-label="Bajar niveles de aprobación"]')
+        ->click('button[aria-label="Bajar niveles de aprobación"]')
+        ->assertValue('#approval_levels', '1')
+        ->type('#threshold', '1,000')
+        ->press('Guardar cambios')
+        ->waitForText('sin comas')
+        ->assertNoJavaScriptErrors();
+});
 
 it('lists the centers with Gastos on or off and who approves for a person', function (): void {
     [$tenant, $url] = expensesBrowserCompany();

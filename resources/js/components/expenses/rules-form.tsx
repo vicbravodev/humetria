@@ -1,0 +1,76 @@
+import { useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import SaveBar from '@/components/humetria/save-bar';
+import RulesAdvances from '@/components/expenses/rules-advances';
+import RulesApproval from '@/components/expenses/rules-approval';
+import RulesPreview from '@/components/expenses/rules-preview';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import {
+    changedRules,
+    rulesChangedText,
+    rulesDraftOf,
+} from '@/lib/expenses/rules';
+import type { ExpenseRulesSetter } from '@/lib/expenses/rules';
+import { update } from '@/routes/tenant/expenses/settings';
+import type { ExpenseSettingData } from '@/types';
+
+/**
+ * The rules of Gastos for the whole company (lienzo AjustesReglas): «Aprobación» and «Anticipos» at the left, «Así
+ * quedaría» at the right as the controls move, and the bar of saving floating at the bottom with what changed.
+ */
+export default function RulesForm({
+    setting,
+}: {
+    setting: ExpenseSettingData;
+}) {
+    const tenantSlug = useTenantSlug();
+    const [saved, setSaved] = useState(() => rulesDraftOf(setting));
+    const form = useForm(saved);
+    const set: ExpenseRulesSetter = (key, value) =>
+        form.setData((data) => ({ ...data, [key]: value }));
+    const changed = changedRules(form.data, saved);
+
+    return (
+        <form
+            aria-label="Reglas"
+            noValidate
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.submit(update(tenantSlug), {
+                    preserveScroll: true,
+                    onSuccess: () => setSaved(form.data),
+                });
+            }}
+            className="flex max-w-[1120px] flex-col gap-6"
+        >
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+                <div className="flex min-w-0 flex-col gap-9">
+                    <RulesApproval
+                        rules={form.data}
+                        errors={form.errors}
+                        set={set}
+                    />
+                    <RulesAdvances
+                        rules={form.data}
+                        error={form.errors.proof_business_days}
+                        set={set}
+                    />
+                </div>
+                <RulesPreview rules={form.data} />
+            </div>
+            <SaveBar
+                status={rulesChangedText(changed)}
+                label="Guardar cambios"
+                processing={form.processing}
+                onDiscard={
+                    changed.length === 0
+                        ? undefined
+                        : () => {
+                              form.setData(saved);
+                              form.clearErrors();
+                          }
+                }
+            />
+        </form>
+    );
+}
