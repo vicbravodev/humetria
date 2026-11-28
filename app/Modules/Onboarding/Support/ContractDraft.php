@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Onboarding\Support;
 
-use Carbon\CarbonImmutable;
-
 /**
  * A contract of art. 25 LFT as it reads today: its title, who celebrates it, its ten fractions (each with its text, or what
  * it is missing) and where it is signed. Every word is written here, so the sheet RH prints and the text the person reads in
@@ -36,24 +34,6 @@ final readonly class ContractDraft
     public function text(): array
     {
         return ['title' => $this->title, 'intro' => $this->intro, 'closing' => $this->closing, 'employer' => $this->employer, 'center' => $this->center, 'fractions' => $this->clauses()];
-    }
-
-    /**
-     * Where the person's acknowledgement stands for the contract as it reads today: `pending`, `signed`, or `outdated` (they
-     * acknowledged one that changed since), with the day of the last one in the company's clock.
-     *
-     * @return array{state: 'pending'|'signed'|'outdated', on: string|null}
-     */
-    public function acknowledgement(?string $signed, ?CarbonImmutable $at): array
-    {
-        return [
-            'state' => match (true) {
-                $signed === null => 'pending',
-                $this->printable() && hash_equals($this->sha256(), $signed) => 'signed',
-                default => 'outdated',
-            },
-            'on' => $at?->setTimezone(config()->string('app.display_timezone'))->toDateString(),
-        ];
     }
 
     public function printable(): bool

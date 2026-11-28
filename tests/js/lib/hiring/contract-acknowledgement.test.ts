@@ -11,8 +11,6 @@ describe('acknowledgementText', () => {
         );
         expect(
             acknowledgementText({ state: 'outdated', on: '2026-11-27' }),
-        ).toBe(
-            'El contrato cambió tras su acuse: lo firma de nuevo en su portal',
-        );
+        ).toBe('Acuse pendiente: cambiaste los términos después de su acuse');
     });
 });

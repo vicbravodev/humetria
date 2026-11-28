@@ -16,7 +16,7 @@ export function acknowledgementText(
                 ? 'Acuse firmado'
                 : `Acuse firmado el ${day}`;
         case 'outdated':
-            return 'El contrato cambió tras su acuse: lo firma de nuevo en su portal';
+            return 'Acuse pendiente: cambiaste los términos después de su acuse';
         default:
             return 'Acuse pendiente en su portal';
     }

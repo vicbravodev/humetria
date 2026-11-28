@@ -17,8 +17,6 @@ use App\Modules\Onboarding\Models\OnboardingFile;
  */
 final readonly class FileProgress
 {
-    public function __construct(private ContractSheet $sheet) {}
-
     public function settle(OnboardingFile $file): void
     {
         $documents = OnboardingDocument::query()->where('onboarding_file_id', $file->id)->get(['status', 'required']);
@@ -34,11 +32,9 @@ final readonly class FileProgress
         }
     }
 
-    /** Whether the person acknowledged the contract that the file has today, whole. */
+    /** Whether the person acknowledged their contract and RH did not change its terms since. */
     private function acknowledged(OnboardingFile $file): bool
     {
-        $signed = EmploymentContract::query()->where('onboarding_file_id', $file->id)->first(['id', 'acknowledged_sha256'])?->acknowledged_sha256;
-
-        return $signed !== null && $this->sheet->for($file)->acknowledgement($signed, null)['state'] === 'signed';
+        return EmploymentContract::query()->where('onboarding_file_id', $file->id)->first(['id', 'acknowledged_at', 'acknowledgement_outdated'])?->acknowledgement()['state'] === 'signed';
     }
 }

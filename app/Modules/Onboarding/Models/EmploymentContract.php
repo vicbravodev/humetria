@@ -39,16 +39,36 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $acknowledged_credential_id
  * @property CarbonImmutable|null $acknowledged_at
  * @property string|null $acknowledged_sha256
+ * @property array<string, mixed>|null $acknowledged_text
+ * @property bool $acknowledgement_outdated
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Fillable(['tenant_id', 'onboarding_file_id', 'marital_status', 'nationality', 'address', 'beneficiaries', 'gender_confirmed', 'contract_type', 'ends_on', 'probation_days',
-    'management_or_specialist', 'services', 'schedule', 'salary_cents', 'salary_unit', 'pay_day', 'pay_place', 'acknowledged_credential_id', 'acknowledged_at', 'acknowledged_sha256'])]
+    'management_or_specialist', 'services', 'schedule', 'salary_cents', 'salary_unit', 'pay_day', 'pay_place', 'acknowledged_credential_id', 'acknowledged_at', 'acknowledged_sha256', 'acknowledged_text', 'acknowledgement_outdated'])]
 #[UseFactory(EmploymentContractFactory::class)]
 final class EmploymentContract extends Model
 {
     /** @use HasFactory<EmploymentContractFactory> */
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+
+    /**
+     * Where the person's acknowledgement stands: `pending` (none), `outdated` (RH changed the terms after it) or `signed`,
+     * with the day of the last one in the company's clock.
+     *
+     * @return array{state: 'pending'|'signed'|'outdated', on: string|null}
+     */
+    public function acknowledgement(): array
+    {
+        return [
+            'state' => match (true) {
+                $this->acknowledged_at === null => 'pending',
+                $this->acknowledgement_outdated => 'outdated',
+                default => 'signed',
+            },
+            'on' => $this->acknowledged_at?->setTimezone(config()->string('app.display_timezone'))->toDateString(),
+        ];
+    }
 
     /**
      * @return array<string, string>
@@ -66,6 +86,8 @@ final class EmploymentContract extends Model
             'management_or_specialist' => 'boolean',
             'salary_cents' => 'integer',
             'acknowledged_at' => 'immutable_datetime',
+            'acknowledged_text' => 'encrypted:array',
+            'acknowledgement_outdated' => 'boolean',
         ];
     }
 }

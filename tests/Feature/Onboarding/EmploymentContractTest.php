@@ -8,6 +8,7 @@ use App\Modules\Onboarding\Enums\FileStatus;
 use App\Modules\Onboarding\Models\EmploymentContract;
 use App\Modules\Onboarding\Support\ContractSheet;
 use App\Modules\Onboarding\Support\ContractTerms;
+use App\Modules\Onboarding\Support\FileProgress;
 use App\Modules\Organization\Contracts\IdentityDocuments;
 use App\Modules\Organization\Data\IdentityDocumentsData;
 use App\Modules\Organization\Models\Employee;
@@ -385,6 +386,9 @@ it('the acknowledged contract completes a file whose required documents are acce
     resolve(FillContract::class)->handle($this->file, new ContractTerms(payDay: 'Por quincena', payPlace: 'por transferencia'));
     OnboardingDocumentFactory::new()->accepted()->createOne(['tenant_id' => $this->a->id, 'onboarding_file_id' => $this->file->id, 'name' => 'INE']);
     $phone = signingPerson($this);
+    resolve(FileProgress::class)->settle($this->file);
+
+    expect($this->file->refresh()->status)->toBe(FileStatus::Collecting);
 
     acknowledge($this, $phone, resolve(ContractSheet::class)->for($this->file)->sha256())->assertOk()->assertJson(['redirect' => route('worker.home', 'acme')]);
 
@@ -438,4 +442,73 @@ it('misses the work center in fractions I and IV for a person without one', func
         ->assertInertia(fn (Assert $page) => $page->where('contract.fractions.0.missing', 'el centro de trabajo')
             ->where('contract.fractions.3.missing', 'el centro de trabajo')
             ->where('contract.closing', 'Leído el contrato, las partes lo firman por duplicado en el ____ de ______________ de ______.')->etc());
+});
+
+/** A file whose documents are accepted and whose contract the person acknowledged: complete. Returns the phone. */
+function completedFile(object $test): SoftAuthenticator
+{
+    $terms = contractTerms();
+    resolve(FillContract::class)->handle($test->file, new ContractTerms(payDay: $terms['pay_day'], payPlace: $terms['pay_place']));
+    OnboardingDocumentFactory::new()->accepted()->createOne(['tenant_id' => $test->a->id, 'onboarding_file_id' => $test->file->id, 'name' => 'INE']);
+    $phone = signingPerson($test);
+    acknowledge($test, $phone, resolve(ContractSheet::class)->for($test->file)->sha256())->assertOk();
+    expect($test->file->refresh()->status)->toBe(FileStatus::Complete);
+
+    return $phone;
+}
+
+it('keeps the text the person acknowledged, encrypted', function (): void {
+    completedFile($this);
+    $text = resolve(ContractSheet::class)->for($this->file)->text();
+
+    expect($this->contract->refresh()->acknowledged_text)->toBe($text)
+        ->and((string) Illuminate\Support\Facades\DB::table('employment_contracts')->where('id', $this->contract->id)->value('acknowledged_text'))->not->toContain('Gerardo');
+});
+
+it('reopens «Mi ingreso» when RH changes the terms of a completed file, for a new acknowledgement', function (): void {
+    completedFile($this);
+    $this->get(route('portal.onboarding.show', 'acme'))->assertNotFound();
+
+    $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms(['schedule' => 'Nocturna de 42 horas a la semana.']))->assertSessionHasNoErrors();
+
+    expect($this->file->refresh()->status)->toBe(FileStatus::Collecting)->and($this->file->completed_at)->toBeNull();
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('acknowledgement.state', 'outdated')->etc());
+    resolve(WorkerSessionStore::class)->prove();
+    $this->get(route('portal.onboarding.show', 'acme'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('contractSheet.acknowledged', false)
+            ->where('contractSheet.contract.fractions.4.body', 'Nocturna de 42 horas a la semana.')->etc());
+});
+
+it('leaves the acknowledgement standing when RH saves the same terms again', function (): void {
+    completedFile($this);
+
+    $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms())->assertSessionHasNoErrors();
+
+    expect($this->file->refresh()->status)->toBe(FileStatus::Complete);
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('acknowledgement.state', 'signed')->etc());
+});
+
+it('does not outdate the acknowledgement when the center address or the job title change elsewhere', function (): void {
+    completedFile($this);
+
+    $this->center->update(['street' => 'Avenida Sendero']);
+    $this->person->update(['job_title' => 'Jefe de mantenimiento']);
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('acknowledgement.state', 'signed')->etc());
+    expect($this->file->refresh()->status)->toBe(FileStatus::Complete);
+});
+
+it('does not reopen a completed file when the person already has another one open, and RH sees the acknowledgement pending', function (): void {
+    completedFile($this);
+    $other = OnboardingFileFactory::new()->createOne(['tenant_id' => $this->a->id, 'employee_id' => $this->person->id]);
+
+    $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms(['schedule' => 'Nocturna de 42 horas a la semana.']))->assertSessionHasNoErrors();
+
+    expect($this->file->refresh()->status)->toBe(FileStatus::Complete)
+        ->and($other->refresh()->status)->toBe(FileStatus::Collecting);
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('acknowledgement.state', 'outdated')->etc());
 });

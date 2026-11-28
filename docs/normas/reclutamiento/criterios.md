@@ -269,15 +269,21 @@ nationality and address are captured» y «probation over the legal limit is ref
 ### C-16. El acuse del contrato con la llave no sustituye la firma en papel · Nuestro
 
 **Qué hacemos.** Con el contrato completo, la persona lo lee en «Mi ingreso» y firma con su llave de acceso un acuse de
-que lo recibió y lo leyó. Se guarda la llave que firmó, la fecha y la huella SHA-256 del texto que leyó; si el contrato
-cambia después, el acuse deja de valer y se le pide otro. La pantalla dice que el acuse no sustituye su firma en papel.
-El expediente se completa cuando todos los documentos obligatorios están aceptados y el contrato vigente tiene su acuse.
+que lo recibió y lo leyó. Se guardan la llave que
+firmó, la fecha, la huella y el texto que leyó, cifrado. Si después RH cambia los términos del contrato y el texto queda
+distinto del que leyó, el acuse deja de valer: el expediente vuelve a «Mi ingreso» para que firme otro, y RH ve el acuse
+pendiente. Si la persona ya tiene otro expediente abierto, este no se reabre y RH lo ve pendiente igual. Un cambio hecho
+en otra parte (la dirección del centro, el puesto, la razón social, la oferta) no invalida un acuse ya firmado. La
+pantalla dice que el acuse no sustituye su firma en papel. El expediente se completa cuando todos los documentos
+obligatorios están aceptados y el contrato tiene un acuse vigente.
 
 **Lo que es nuestro.** Todo: la ley pide el contrato por escrito (C-15), y lo que vale ante la autoridad laboral es el
 firmado en papel. El acuse es evidencia de entrega, no una firma electrónica del contrato.
 
 **Prueba obligatoria.** `tests/Feature/Onboarding/EmploymentContractTest.php`: «acknowledgement needs a valid passkey
-signature for this contract» y «a changed contract needs a new acknowledgement».
+signature for this contract», «a changed contract needs a new acknowledgement», «reopens «Mi ingreso» when RH changes
+the terms of a completed file, for a new acknowledgement» y «does not outdate the acknowledgement when the center address
+or the job title change elsewhere».
 
 ---
 

@@ -69,7 +69,7 @@ final readonly class PortalOnboarding
                 'contract' => $draft->text(),
                 'worker' => $draft->worker,
                 'sha256' => $draft->printable() ? $draft->sha256() : null,
-                'acknowledged' => $draft->acknowledgement($contract?->acknowledged_sha256, null)['state'] === 'signed',
+                'acknowledged' => $contract?->acknowledgement()['state'] === 'signed',
                 'optionsUrl' => route('portal.onboarding.contract.options', $slug),
                 'acknowledgeUrl' => route('portal.onboarding.contract.acknowledge', $slug),
             ],

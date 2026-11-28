@@ -32,7 +32,7 @@ final readonly class ContractPage
             'person' => $draft->worker,
             'issuedOn' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
             'contract' => [...$draft->text(), 'printable' => $draft->printable(), 'missing' => $draft->missing()],
-            'acknowledgement' => $draft->acknowledgement($contract->acknowledged_sha256, $contract->acknowledged_at),
+            'acknowledgement' => $contract->acknowledgement(),
             'terms' => [
                 'contractType' => $contract->contract_type ?? $offer?->contractType,
                 'endsOn' => $contract->ends_on?->toDateString(),

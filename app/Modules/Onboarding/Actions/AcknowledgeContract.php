@@ -13,10 +13,9 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * The person acknowledges in their portal, with their key, that they received and read their contract (design §7). It
- * keeps the key that signed, when, and the SHA-256 of the contract they read; it does not stand for their signature on
- * paper. They acknowledge the contract as it reads now: one that changed since they read it (`changed`) is read again, one
- * still missing a fraction (`incomplete`) cannot be acknowledged. A contract that changes after it was acknowledged needs a
- * new acknowledgement (the SHA-256 no longer matches). Logs carry the file's id only.
+ * keeps the key that signed, when, the SHA-256 and the exact text (encrypted) of the contract they read; it does not stand
+ * for their signature on paper. They acknowledge the contract as it reads now: one that changed since they read it (`changed`) is read again, one
+ * still missing a fraction (`incomplete`) cannot be acknowledged. Only a change RH makes to the terms outdates it (FillContract). Logs carry the file's id only.
  */
 final readonly class AcknowledgeContract
 {
@@ -41,8 +40,9 @@ final readonly class AcknowledgeContract
                 return 'changed';
             }
 
-            EmploymentContract::query()->where('onboarding_file_id', $locked->id)->update([
+            EmploymentContract::query()->where('onboarding_file_id', $locked->id)->sole()->update([
                 'acknowledged_credential_id' => $credentialId, 'acknowledged_at' => now(), 'acknowledged_sha256' => $read,
+                'acknowledged_text' => $draft->text(), 'acknowledgement_outdated' => false,
             ]);
             $this->progress->settle($locked);
             Log::info('onboarding.contract_acknowledged', ['file_id' => $locked->id]);
