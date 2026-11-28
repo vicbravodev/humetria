@@ -400,3 +400,52 @@ it('never titles anything in lead', function (): void {
 
     expect($offenders)->toBe([]);
 });
+
+// Opacity on a token (design-system.md, «Color»): a tint of a token at a fraction falls below the contrast its token pins,
+// and in text or on the border of a control it can drop under 4.5:1 or 3:1. A surface takes a solid token; these are the
+// only places a fraction stays, each with its reason.
+const OPACITY_ON_TOKEN = '/(?<![\w\[-])(?:[a-z-]+:)*(?:bg|text|border|fill|stroke|ring|outline|divide|decoration)-[a-z][a-z0-9-]*\/\d+(?![\w\]])/';
+
+/** A file that keeps a fraction of a token, the class it writes and the reason. */
+const OPACITY_EXCEPTIONS = [
+    'components/mobile-tab-bar.tsx' => ['bg-card/85', 'The frosted glass of the floating bar of the phone, over a backdrop blur: the page shows through it.'],
+    'components/worker-access/portal-tab-bar.tsx' => ['bg-card/85', 'The frosted glass of the floating bar of the portal, over a backdrop blur.'],
+    'hooks/use-zone-picker-map.ts' => ['fill-primary/15', 'The fill of a zone drawn on the map: the streets under it must be read.'],
+    'hooks/use-zones-map.ts' => ['fill-primary/15', 'The fill of the zones on the map: the streets under them must be read.'],
+    'components/attendance/qr-viewfinder.tsx' => ['bg-primary/10', 'The tint of the window over the live camera when a code is read: the picture must still show.'],
+    'components/ui/sheet.tsx' => ['bg-foreground/32', 'The veil behind a side panel: the page behind dims, still in view.'],
+    'components/ui/dialog.tsx' => ['bg-black/48', 'The veil behind a dialog (Dialog.md): the page behind dims, still in view.'],
+];
+
+it('puts no fraction of a token on a surface, a text or a border, outside its exceptions', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (str_starts_with($path, 'components/landing/') || str_starts_with($path, 'components/blog/')) {
+            continue;
+        }
+
+        preg_match_all(OPACITY_ON_TOKEN, (string) file_get_contents((string) $file), $matches);
+        $kept = OPACITY_EXCEPTIONS[$path][0] ?? null;
+
+        foreach ($matches[0] as $class) {
+            // The dark veil of a side panel goes with its light one.
+            if ($class !== $kept && ! ($path === 'components/ui/sheet.tsx' && $class === 'dark:bg-black/55')) {
+                $offenders[] = "{$path}: {$class}";
+            }
+        }
+    }
+
+    // The preview of a subscription and of a transfer, inside the dialogs the console's redesign (branch
+    // claude/admin-console-design-ux-48fa74) rewrites, as decided by the owner: not touched in this branch.
+    $offenders = array_values(array_filter($offenders, fn (string $offender): bool => ! str_starts_with($offender, 'components/billing/subscription-preview-panel.tsx')
+        && ! str_starts_with($offender, 'components/billing/transfer-preview-panel.tsx')));
+
+    expect($offenders)->toBe([]);
+});
+
+it('keeps only opacity exceptions that still write their fraction', function (string $path): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/'.$path))->toContain(OPACITY_EXCEPTIONS[$path][0]);
+})->with(array_keys(OPACITY_EXCEPTIONS));

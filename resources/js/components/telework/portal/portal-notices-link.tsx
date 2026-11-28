@@ -8,7 +8,7 @@ export default function PortalNoticesLink({ slug }: { slug: string }) {
     return (
         <Link
             href={show.url(slug)}
-            className="flex min-h-14 items-center gap-3.5 card p-4 hover:bg-accent/50"
+            className="flex min-h-14 items-center gap-3.5 card p-4 hover:bg-accent"
         >
             <IconTile icon={MessageSquareWarning} />
             <span className="flex min-w-0 flex-1 flex-col gap-1">

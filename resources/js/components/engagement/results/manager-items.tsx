@@ -51,7 +51,7 @@ export default function ManagerItems({ items }: { items: FeedbackItem[] }) {
                             >
                                 <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-track" />
                                 <span
-                                    className="absolute top-1/2 h-1 -translate-y-1/2 bg-primary/40"
+                                    className="absolute top-1/2 h-1 -translate-y-1/2 bg-chart-2"
                                     style={{
                                         left: `${low}%`,
                                         width: `${high - low}%`,

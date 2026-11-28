@@ -27,7 +27,7 @@ export default function ReportPersonRows({ person }: { person: ReportPerson }) {
 
     return (
         <>
-            <TableRow className="bg-muted/40 hover:bg-muted/40">
+            <TableRow className="bg-muted hover:bg-muted">
                 <TableCell colSpan={2} className="max-md:w-full">
                     <div className="flex items-center gap-3">
                         <Initials name={person.name} />

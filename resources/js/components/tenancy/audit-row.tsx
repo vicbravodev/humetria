@@ -64,7 +64,7 @@ export default function AuditRow({ entry }: { entry: AuditEntryRow }) {
                 <TableRow className="max-md:block">
                     <TableCell
                         colSpan={5}
-                        className="bg-muted/50 whitespace-normal max-md:block"
+                        className="bg-muted whitespace-normal max-md:block"
                     >
                         <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
                             {entry.company !== null &&

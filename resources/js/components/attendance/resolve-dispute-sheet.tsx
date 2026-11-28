@@ -40,7 +40,7 @@ export default function ResolveDisputeSheet({
         >
             {(errors) => (
                 <>
-                    <div className="flex flex-col gap-2 rounded-xl bg-muted/50 p-5">
+                    <div className="flex flex-col gap-2 rounded-xl bg-muted p-5">
                         <p className="text-lg text-pretty">
                             “{dispute.reason}”
                         </p>

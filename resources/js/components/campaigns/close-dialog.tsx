@@ -48,7 +48,7 @@ export default function CloseDialog({
             disabled={warnings.length > 0 && !acknowledged}
         >
             {warnings.length > 0 && (
-                <div className="grid gap-3 rounded-lg border border-destructive/40 p-3 text-sm">
+                <div className="grid gap-3 rounded-lg border border-destructive p-3 text-sm">
                     <div className="grid gap-1 text-destructive">
                         {warnings.map((line) => (
                             <p key={line}>{line}</p>

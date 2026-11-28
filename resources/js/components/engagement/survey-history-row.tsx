@@ -26,7 +26,7 @@ export default function SurveyHistoryRow({
             : (describeDate(survey.closedOn) ?? survey.closedOn);
 
     return (
-        <TableRow className="relative hover:bg-muted/50 md:h-16">
+        <TableRow className="relative hover:bg-muted md:h-16">
             <TableCell className="font-medium max-md:w-full">
                 <Link
                     href={href}

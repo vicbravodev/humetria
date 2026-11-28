@@ -30,7 +30,7 @@ export default function PortalStatements({
                 <Link
                     key={statement.id}
                     href={show.url({ tenant: slug, statement: statement.id })}
-                    className="flex min-h-16 items-center gap-3.5 card p-4 hover:bg-accent/50"
+                    className="flex min-h-16 items-center gap-3.5 card p-4 hover:bg-accent"
                 >
                     <IconTile icon={FileCheck} />
                     <span className="flex min-w-0 flex-1 flex-col">

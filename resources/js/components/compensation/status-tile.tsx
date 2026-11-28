@@ -18,7 +18,7 @@ export default function StatusTile({
     return (
         <Link
             href={href}
-            className="grid content-start gap-1 card px-4 py-4 transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="grid content-start gap-1 card px-4 py-4 transition-colors hover:border-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
             <span className="mb-2 flex items-center justify-between">
                 {item.problem ? (

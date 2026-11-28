@@ -42,7 +42,7 @@ export default function HumiLauncher({
             </TooltipTrigger>
             <TooltipContent side="left">
                 Pregúntale a Humi{' '}
-                <span className="text-background/70">Ctrl J</span>
+                <span className="text-background">Ctrl J</span>
             </TooltipContent>
         </Tooltip>
     );

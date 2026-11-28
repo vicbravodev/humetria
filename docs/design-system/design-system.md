@@ -38,6 +38,14 @@ Se implementa con **Tailwind CSS v4 + shadcn/ui (Radix)**. Los nombres de los to
 - `brand-soft` y `brand-deep` solo existen dentro del símbolo. Nunca texto, fondo ni serie de gráfica.
 - Gráficas: `chart-1` a `chart-3` son jades en valores distintos; `chart-4` arena y `chart-5` tierra son los neutros cálidos. Todos ≥ 3:1 sobre `card`. Con más de 5 series, agrupa.
 - Riesgo: tokens `risk-*` (ver Escala de riesgo, abajo).
+- **Sin opacidad sobre un token.** Una fracción de un token (`bg-muted/50`, `hover:bg-accent/50`) cae bajo el contraste
+  que fija su token; en un texto o en el borde de un control puede bajar de 4.5:1 o de 3:1. Una superficie, un hover o
+  un borde usan un token sólido: `muted`, `accent`, `track`, `muted-foreground` para el borde de un control al pasar
+  el cursor, `risk-alto-bg` para una opción destructiva enfocada, `chart-2` para un tramo de gráfica más claro. Solo
+  quedan con fracción, cada uno con su razón en `DesignTokensOnlyTest`: el vidrio esmerilado de las barras flotantes del
+  celular (`bg-card/85` sobre desenfoque), el relleno de una zona en el mapa (`fill-primary/15`), el tinte de la
+  ventana del lector de QR sobre la cámara y el velo detrás de un diálogo o un panel. El esqueleto de carga es `muted`
+  sólido. La vista previa de suscripción y de traslado queda para el rediseño de la consola.
 
 ## Escala de riesgo
 

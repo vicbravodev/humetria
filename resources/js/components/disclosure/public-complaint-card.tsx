@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import type { PublicBlockText, PublicChannel } from '@/types';
 
 /**
@@ -33,12 +34,9 @@ export default function PublicComplaintCard({
                         {section.text}
                     </p>
                 ))}
-            <a
-                href={channel.url}
-                className="inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-base font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-                Presentar una queja o denuncia
-            </a>
+            <Button asChild className="h-12 px-5 text-base">
+                <a href={channel.url}>Presentar una queja o denuncia</a>
+            </Button>
         </section>
     );
 }

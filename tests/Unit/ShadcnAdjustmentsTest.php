@@ -139,7 +139,7 @@ it('writes every multi-line field with the Textarea primitive, styled as Input',
     expect($offenders)->toBe([])
         ->and(uiComponent('textarea'))
         ->toContain('min-h-24')
-        ->toContain('hover:border-foreground/60')
+        ->toContain('hover:border-muted-foreground')
         ->toContain('focus-visible:outline-ring')
         ->toContain('aria-invalid:shadow-[inset_0_0_0_1px_var(--destructive)]');
 });

@@ -37,7 +37,7 @@ export function AppSidebarHeader({
                     </TooltipTrigger>
                     <TooltipContent side="bottom" hidden={isMobile}>
                         {hint}
-                        <kbd className="ml-2 font-sans text-background/70">
+                        <kbd className="ml-2 font-sans text-background">
                             ⌘B
                         </kbd>
                     </TooltipContent>

@@ -10,7 +10,7 @@ export default function ReportLink({ link }: { link: ReportLinkData }) {
     const [copied, copy] = useClipboard();
 
     return (
-        <div className="grid gap-2 rounded-lg border bg-accent/40 p-4">
+        <div className="grid gap-2 rounded-lg border bg-accent p-4">
             <Label htmlFor="report-link">Enlace al informe</Label>
             <div className="flex gap-2">
                 <Input

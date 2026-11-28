@@ -46,7 +46,7 @@ export default function OfflineMarkDetail({
                     <OfflineBadge view="offline" />
                 </span>
             </div>
-            <dl className="grid gap-x-6 gap-y-3 rounded-xl bg-muted/50 p-5 sm:grid-cols-2">
+            <dl className="grid gap-x-6 gap-y-3 rounded-xl bg-muted p-5 sm:grid-cols-2">
                 {detailHours(detail).map((hour) => (
                     <div key={hour.label} className="flex flex-col">
                         <dt className="text-sm text-muted-foreground">
