@@ -1,13 +1,15 @@
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
+import AiAnalysisFindings from '@/components/recruitment/ai-analysis-findings';
 import VacancyJobSection from '@/components/recruitment/vacancy-job-section';
 import VacancyProfileSection from '@/components/recruitment/vacancy-profile-section';
 import VacancyPublicationSection from '@/components/recruitment/vacancy-publication-section';
 import VacancyQuestionsSection from '@/components/recruitment/vacancy-questions-section';
 import VacancySalarySection from '@/components/recruitment/vacancy-salary-section';
 import VacancyTeamSection from '@/components/recruitment/vacancy-team-section';
+import { useProfileDraft } from '@/hooks/use-profile-draft';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { BLANK_VACANCY } from '@/lib/recruitment/vacancy-form';
+import { BLANK_VACANCY, initialText } from '@/lib/recruitment/vacancy-form';
 import { store, update } from '@/routes/tenant/recruitment/vacancies';
 import type { VacancyEditorProps } from '@/types';
 
@@ -28,6 +30,10 @@ export default function VacancyForm({
     const fields = vacancy ?? BLANK_VACANCY;
     // The tabulator's figure for the grade: the saved one first, then that of each grade chosen.
     const [suggestion, setSuggestion] = useState(page.tabulator);
+    const profile = useProfileDraft(
+        initialText(fields.description),
+        page.criteria,
+    );
     const form =
         vacancy === null
             ? store.form(tenantSlug)
@@ -42,6 +48,13 @@ export default function VacancyForm({
         >
             {({ errors, processing }) => (
                 <>
+                    {page.analysis !== null && (
+                        <AiAnalysisFindings
+                            analysis={page.analysis}
+                            draft={profile.draft}
+                            onAct={profile.act}
+                        />
+                    )}
                     <VacancyJobSection
                         vacancy={fields}
                         errors={errors}
@@ -54,7 +67,7 @@ export default function VacancyForm({
                     />
                     <VacancyProfileSection
                         vacancy={fields}
-                        criteria={page.criteria}
+                        profile={profile}
                         errors={errors}
                         aiVacancyId={aiVacancyId}
                     />

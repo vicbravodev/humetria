@@ -160,6 +160,9 @@ export type VacancyCriterion = {
     kind: VacancyCriterionKind;
 };
 
+/** A criterion as the editor holds it, with the key of its row. */
+export type VacancyCriterionDraft = VacancyCriterion & { key: number };
+
 export type VacancyQuestionType = 'text' | 'yes_no' | 'choice' | 'file';
 
 /** A question of the vacancy; a knockout one carries the answers that pass. */
@@ -230,6 +233,9 @@ export type VacancyEditorProps = {
 export type VacancyFinding = {
     phrase: string | null;
     message: string;
+    /** The criterion it is about, if any; with `suggestion`, the rewrite the AI proposes for it. */
+    criterionId: string | null;
+    suggestion: string | null;
     addressed: boolean;
 };
 

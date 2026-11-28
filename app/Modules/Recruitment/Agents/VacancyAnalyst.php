@@ -45,6 +45,8 @@ final class VacancyAnalyst implements Agent, HasStructuredOutput
         return ['findings' => $schema->array()->items($schema->object([
             'phrase' => $schema->string()->nullable()->required(),
             'message' => $schema->string()->required(),
+            'criterion' => $schema->integer()->nullable()->required(),
+            'suggestion' => $schema->string()->nullable()->required(),
         ]))->required()];
     }
 }

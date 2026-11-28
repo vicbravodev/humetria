@@ -1,24 +1,26 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import InputError from '@/components/humetria/input-error';
 import VacancyCriterionRow from '@/components/recruitment/vacancy-criterion-row';
-import type { CriterionDraft } from '@/components/recruitment/vacancy-criterion-row';
 import { Button } from '@/components/ui/button';
-import type { VacancyCriterion } from '@/types';
+import type { VacancyCriterion, VacancyCriterionDraft } from '@/types';
 
 type Errors = Partial<Record<string, string>>;
 
-/** The criteria of the profile, in order: each one indispensable or wanted; a new one opens written in place. */
+/**
+ * The criteria of the profile, in order: each one indispensable or wanted; a new one opens written in place. The list is
+ * held by the editor (useProfileDraft), so a finding of the analysis can change it.
+ */
 export default function VacancyCriteria({
-    initial,
+    criteria,
+    setCriteria,
     errors,
 }: {
-    initial: VacancyCriterion[];
+    criteria: VacancyCriterionDraft[];
+    setCriteria: Dispatch<SetStateAction<VacancyCriterionDraft[]>>;
     errors: Errors;
 }) {
-    const [criteria, setCriteria] = useState<CriterionDraft[]>(() =>
-        initial.map((criterion, key) => ({ ...criterion, key })),
-    );
     const [editing, setEditing] = useState<number | null>(null);
     const change = (key: number, patch: Partial<VacancyCriterion>) =>
         setCriteria((current) =>

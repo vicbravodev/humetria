@@ -1,6 +1,5 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import PageHeader from '@/components/humetria/page-header';
-import AiAnalysisFindings from '@/components/recruitment/ai-analysis-findings';
 import AiAnalyzeButton from '@/components/recruitment/ai-analyze-button';
 import InterviewKitSection from '@/components/recruitment/interview-kit-section';
 import VacancyForm from '@/components/recruitment/vacancy-form';
@@ -50,9 +49,6 @@ export default function RecruitmentVacancyEdit(props: VacancyEditorProps) {
                     >
                         {aiId !== null && <AiAnalyzeButton vacancyId={aiId} />}
                     </PageHeader>
-                    {props.analysis !== null && (
-                        <AiAnalysisFindings analysis={props.analysis} />
-                    )}
                     <VacancyForm page={props} aiVacancyId={aiId} />
                     {vacancy !== null && (
                         <InterviewKitSection

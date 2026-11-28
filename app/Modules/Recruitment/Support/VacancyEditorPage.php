@@ -77,7 +77,7 @@ final readonly class VacancyEditorPage
      * The last «Analizar vacante»: when, in the company's clock, and each finding with whether its phrase is gone from
      * the vacancy (a gap has no phrase, and stays until the next analysis).
      *
-     * @return array{analyzedAt: string, findings: list<array{phrase: string|null, message: string, addressed: bool}>}|null
+     * @return array{analyzedAt: string, findings: list<array{phrase: string|null, message: string, criterionId: string|null, suggestion: string|null, addressed: bool}>}|null
      */
     private function analysis(Vacancy $vacancy): ?array
     {
@@ -91,6 +91,7 @@ final readonly class VacancyEditorPage
             'analyzedAt' => CarbonImmutable::parse($vacancy->ai_analysis['analyzed_at'])->setTimezone(config()->string('app.display_timezone'))->translatedFormat('j \\d\\e F \\d\\e Y, H:i'),
             'findings' => array_map(fn (array $finding): array => [
                 'phrase' => $finding['phrase'], 'message' => $finding['message'],
+                'criterionId' => $finding['criterion_id'] ?? null, 'suggestion' => $finding['suggestion'] ?? null,
                 'addressed' => $finding['phrase'] !== null && ! LiteralText::found($written, $finding['phrase'], caseless: true),
             ], $vacancy->ai_analysis['findings']),
         ];

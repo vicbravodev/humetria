@@ -1,17 +1,32 @@
-import Notice from '@/components/humetria/notice';
+import { useState } from 'react';
+import AiFindingNotice from '@/components/recruitment/ai-finding-notice';
+import type {
+    FindingAction,
+    ProfileDraft,
+} from '@/lib/recruitment/vacancy-findings';
 import type { VacancyAnalysis } from '@/types';
 
 /**
- * «Lo que encontró el análisis»: each phrase of the vacancy the AI flagged, with its reason, and each gap, as a Notice. A
- * phrase RH already changed is no longer listed. It is a starting point: RH decides what to change.
+ * «Lo que encontró el análisis»: each phrase of the vacancy the AI flagged, with its reason, and each gap, as a Notice with
+ * its action. A phrase RH already changed is no longer listed, nor one just acted on, until RH saves. It is a starting
+ * point: RH decides what to change.
  */
 export default function AiAnalysisFindings({
     analysis,
+    draft,
+    onAct,
 }: {
     analysis: VacancyAnalysis;
+    draft: ProfileDraft;
+    onAct: (action: FindingAction) => void;
 }) {
-    const open = analysis.findings.filter((finding) => !finding.addressed);
-    const addressed = analysis.findings.length - open.length;
+    const [acted, setActed] = useState<number[]>([]);
+    const open = analysis.findings.flatMap((finding, index) =>
+        finding.addressed || acted.includes(index) ? [] : [{ finding, index }],
+    );
+    const addressed = analysis.findings.filter(
+        (finding) => finding.addressed,
+    ).length;
 
     return (
         <section aria-labelledby="ai-analysis" className="flex flex-col gap-3">
@@ -27,23 +42,30 @@ export default function AiAnalysisFindings({
                     cambiar.
                 </span>
             </div>
-            {open.length === 0 && (
+            {open.length === 0 && acted.length === 0 && (
                 <p className="text-sm text-muted-foreground">
                     {addressed === 0
                         ? 'El análisis no encontró nada que revisar en lo guardado.'
                         : 'Ya atendiste lo que encontró el análisis.'}
                 </p>
             )}
-            {open.map((finding) => (
-                <Notice key={`${finding.phrase ?? ''}${finding.message}`}>
-                    {finding.phrase !== null && (
-                        <>
-                            <strong>«{finding.phrase}»</strong>{' '}
-                        </>
-                    )}
-                    {finding.message}
-                </Notice>
+            {open.map(({ finding, index }) => (
+                <AiFindingNotice
+                    key={index}
+                    finding={finding}
+                    draft={draft}
+                    onAct={(action) => {
+                        onAct(action);
+                        setActed([...acted, index]);
+                    }}
+                />
             ))}
+            {acted.length > 0 && (
+                <p role="status" className="text-sm text-muted-foreground">
+                    Hiciste los cambios en el formulario: guárdalos para que
+                    cuenten.
+                </p>
+            )}
             {open.length > 0 && addressed > 0 && (
                 <p className="text-sm text-muted-foreground">
                     {addressed === 1

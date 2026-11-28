@@ -55,7 +55,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $reports_to
  * @property int|null $team_size
  * @property list<array{title: string, time: string}> $extra_steps
- * @property array{analyzed_at: string, findings: list<array{phrase: string|null, message: string}>}|null $ai_analysis the last «Analizar vacante»
+ * @property array{analyzed_at: string, findings: list<array{phrase: string|null, message: string, criterion_id?: string|null, suggestion?: string|null}>}|null $ai_analysis the last «Analizar vacante»
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

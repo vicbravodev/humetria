@@ -304,7 +304,9 @@ it('analyzes the saved vacancy: gaps and phrases with their reason, only phrases
     VacancyAnalyst::fake(fn (): array => ['findings' => [
         ['phrase' => 'Buscamos hombre de 25 a 35 años', 'message' => 'Discrimina por sexo y edad (LFT, art. 133, fr. I).'],
         ['phrase' => 'Excelente presentación', 'message' => 'Puede leerse como apariencia física.'],
-        ['phrase' => null, 'message' => 'Ninguna pregunta del kit evalúa «Inglés técnico».'],
+        ['phrase' => null, 'message' => 'Ninguna pregunta del kit evalúa «Inglés técnico».', 'criterion' => 4, 'suggestion' => null],
+        ['phrase' => null, 'message' => '«Cinco años programando PLC» no dice qué PLC.', 'criterion' => 2, 'suggestion' => '  Cinco años programando PLC Allen-Bradley  '],
+        ['phrase' => null, 'message' => 'De un criterio que no existe.', 'criterion' => 9, 'suggestion' => 'Otro.'],
     ]]);
 
     $this->post(route('tenant.recruitment.vacancies.ai.analysis', ['tenant' => 'acme', 'vacancy' => $this->vacancy->id]))->assertRedirect()->assertSessionHasNoErrors();
@@ -314,9 +316,11 @@ it('analyzes the saved vacancy: gaps and phrases with their reason, only phrases
     $this->get(route('tenant.recruitment.vacancies.edit', ['tenant' => 'acme', 'vacancy' => $this->vacancy->id]))
         ->assertInertia(fn (Assert $page) => $page
             ->where('analysis.analyzedAt', '27 de noviembre de 2026, 12:00')
-            ->has('analysis.findings', 2)
-            ->where('analysis.findings.0', ['phrase' => 'Buscamos hombre de 25 a 35 años', 'message' => 'Discrimina por sexo y edad (LFT, art. 133, fr. I).', 'addressed' => false])
-            ->where('analysis.findings.1', ['phrase' => null, 'message' => 'Ninguna pregunta del kit evalúa «Inglés técnico».', 'addressed' => false]));
+            ->has('analysis.findings', 4)
+            ->where('analysis.findings.0', ['phrase' => 'Buscamos hombre de 25 a 35 años', 'message' => 'Discrimina por sexo y edad (LFT, art. 133, fr. I).', 'criterionId' => null, 'suggestion' => null, 'addressed' => false])
+            ->where('analysis.findings.1', ['phrase' => null, 'message' => 'Ninguna pregunta del kit evalúa «Inglés técnico».', 'criterionId' => $this->criteria[3]->id, 'suggestion' => null, 'addressed' => false])
+            ->where('analysis.findings.2', ['phrase' => null, 'message' => '«Cinco años programando PLC» no dice qué PLC.', 'criterionId' => $this->criteria[1]->id, 'suggestion' => 'Cinco años programando PLC Allen-Bradley', 'addressed' => false])
+            ->where('analysis.findings.3', ['phrase' => null, 'message' => 'De un criterio que no existe.', 'criterionId' => null, 'suggestion' => null, 'addressed' => false]));
     expect(AiUsage::query()->where('agent', 'recruitment_vacancy_analyst')->count())->toBe(1);
 });
 
@@ -463,7 +467,7 @@ it('drops from the analysis a finding without a message and a phrase that is onl
 
     $this->get(route('tenant.recruitment.vacancies.edit', ['tenant' => 'acme', 'vacancy' => $this->vacancy->id]))
         ->assertInertia(fn (Assert $page) => $page->has('analysis.findings', 1)
-            ->where('analysis.findings.0', ['phrase' => 'casado o piensa tener hijos', 'message' => 'Pregunta por estado civil y familia.', 'addressed' => false]));
+            ->where('analysis.findings.0', ['phrase' => 'casado o piensa tener hijos', 'message' => 'Pregunta por estado civil y familia.', 'criterionId' => null, 'suggestion' => null, 'addressed' => false]));
 });
 
 it('refuses an empty ad draft and cuts a long one to what the description takes', function (): void {

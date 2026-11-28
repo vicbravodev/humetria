@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import AiAdDraft from '@/components/recruitment/ai-ad-draft';
 import VacancyCriteria from '@/components/recruitment/vacancy-criteria';
 import VacancyField from '@/components/recruitment/vacancy-field';
@@ -7,27 +6,24 @@ import VacancyTextList from '@/components/recruitment/vacancy-text-list';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { initialText } from '@/lib/recruitment/vacancy-form';
-import type { VacancyCriterion, VacancyEditing } from '@/types';
+import type { ProfileFields } from '@/lib/recruitment/vacancy-findings';
+import type { VacancyEditing } from '@/types';
 
 type Errors = Partial<Record<string, string>>;
 
 /** «Perfil y criterios»: what the job is, its day to day, its benefits, whom it reports to and the criteria it is judged by. */
 export default function VacancyProfileSection({
     vacancy,
-    criteria,
+    profile,
     errors,
     aiVacancyId,
 }: {
     vacancy: VacancyEditing;
-    criteria: VacancyCriterion[];
+    /** The description and the criteria, held by the editor so the AI's drafts and findings can change them. */
+    profile: ProfileFields;
     errors: Errors;
     aiVacancyId: string | null;
 }) {
-    // Held here so a draft of the AI that RH uses lands in it, to edit and save as usual.
-    const [description, setDescription] = useState(
-        initialText(vacancy.description),
-    );
-
     return (
         <VacancySection
             id="vacancy-profile"
@@ -44,8 +40,10 @@ export default function VacancyProfileSection({
                     name="description"
                     rows={5}
                     maxLength={5000}
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
+                    value={profile.draft.description}
+                    onChange={(event) =>
+                        profile.setDescription(event.target.value)
+                    }
                 />
             </VacancyField>
             <VacancyTextList
@@ -99,9 +97,16 @@ export default function VacancyProfileSection({
                     />
                 </VacancyField>
             </div>
-            <VacancyCriteria initial={criteria} errors={errors} />
+            <VacancyCriteria
+                criteria={profile.draft.criteria}
+                setCriteria={profile.setCriteria}
+                errors={errors}
+            />
             {aiVacancyId !== null && (
-                <AiAdDraft vacancyId={aiVacancyId} onUse={setDescription} />
+                <AiAdDraft
+                    vacancyId={aiVacancyId}
+                    onUse={profile.setDescription}
+                />
             )}
         </VacancySection>
     );

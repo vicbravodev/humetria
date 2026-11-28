@@ -3,9 +3,7 @@ import InputError from '@/components/humetria/input-error';
 import RowMenu from '@/components/humetria/row-menu';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import type { VacancyCriterion } from '@/types';
-
-export type CriterionDraft = VacancyCriterion & { key: number };
+import type { VacancyCriterion, VacancyCriterionDraft } from '@/types';
 
 /** One criterion: its text and whether it is indispensable, sent as fields of the form; written in place while editing. */
 export default function VacancyCriterionRow({
@@ -13,7 +11,7 @@ export default function VacancyCriterionRow({
     index,
     row,
 }: {
-    criterion: CriterionDraft;
+    criterion: VacancyCriterionDraft;
     index: number;
     row: {
         editing: boolean;

@@ -226,3 +226,36 @@ it('adds the questions the AI proposes to the kit being edited, and saves nothin
 
     expect(App\Modules\Recruitment\Models\KitQuestion::query()->count())->toBe(0);
 });
+
+it('acts on each finding in the form only: removes the phrase, rewrites a criterion, removes another, and RH saves', function (): void {
+    $vacancy = openVacancyForBrowser();
+    $vague = JobCriterionFactory::new()->create(['tenant_id' => $vacancy->tenant_id, 'vacancy_id' => $vacancy->id, 'text' => 'Excelente presentación', 'kind' => CriterionKind::Preferred, 'position' => 1]);
+    $unscored = JobCriterionFactory::new()->create(['tenant_id' => $vacancy->tenant_id, 'vacancy_id' => $vacancy->id, 'text' => 'Manejo de PLC Allen-Bradley', 'kind' => CriterionKind::Preferred, 'position' => 2]);
+    $vacancy->update([
+        'ai_enabled' => true, 'description' => 'Buscamos hombre de 25 a 35 años para dar mantenimiento a montacargas.',
+        'ai_analysis' => ['analyzed_at' => '2026-11-26T16:42:00+00:00', 'findings' => [
+            ['phrase' => 'Buscamos hombre de 25 a 35 años', 'message' => 'Discrimina por sexo y edad.', 'criterion_id' => null, 'suggestion' => null],
+            ['phrase' => null, 'message' => 'Es un criterio vago.', 'criterion_id' => $vague->id, 'suggestion' => 'Sigue el protocolo de seguridad y el uniforme de planta'],
+            ['phrase' => null, 'message' => 'Ninguna pregunta del kit lo evalúa.', 'criterion_id' => $unscored->id, 'suggestion' => null],
+        ]],
+    ]);
+
+    $page = visitPage('recruitment/vacancy-edit', "/admin/acme/recruitment/vacancies/{$vacancy->id}/edit");
+    $page->press('Quitar la frase')
+        ->assertValue('#description', 'para dar mantenimiento a montacargas.')
+        ->press('Reescribir criterio')
+        ->assertSee('Sigue el protocolo de seguridad y el uniforme de planta')
+        ->press('Quitar criterio')
+        ->assertDontSee('Manejo de PLC Allen-Bradley')
+        ->assertSee('Hiciste los cambios en el formulario: guárdalos para que cuenten.')
+        ->assertNoJavaScriptErrors();
+
+    expect($vacancy->refresh()->description)->toStartWith('Buscamos hombre')
+        ->and(App\Modules\Recruitment\Models\JobCriterion::query()->where('vacancy_id', $vacancy->id)->count())->toBe(3);
+
+    $page->press('Guardar cambios')->assertSee('Cambios guardados.');
+
+    expect($vacancy->refresh()->description)->toBe('para dar mantenimiento a montacargas.')
+        ->and(App\Modules\Recruitment\Models\JobCriterion::query()->where('vacancy_id', $vacancy->id)->orderBy('position')->pluck('text')->all())
+        ->toBe(['Constancia DC-3 vigente', 'Sigue el protocolo de seguridad y el uniforme de planta']);
+});
