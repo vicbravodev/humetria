@@ -48,7 +48,7 @@ final readonly class GetRecruitmentStatus implements TellsLiveFacts, Tool
         return (new ToolCard(
             'list',
             'Reclutamiento e ingresos',
-            array_map(fn (array $item): array => array_diff_key($item, ['key' => true, 'invite' => true]), $items),
+            array_map(fn (array $item): array => array_intersect_key($item, ['title' => true, 'link' => true]), $items),
             note: $items === [] ? 'Nada espera en reclutamiento ni en ingresos por ahora.' : null,
             next: match (true) {
                 $first === null => null,
@@ -79,14 +79,14 @@ final readonly class GetRecruitmentStatus implements TellsLiveFacts, Tool
         usort($items, fn (array $left, array $right): int => $left['urgency'] <=> $right['urgency']);
 
         foreach ($items as $item) {
-            $facts["invite.{$item['invite']}"] ??= "{$item['title']}. ¿Lo revisamos?";
+            $facts["invite.{$item['invite']}"] ??= $item['ask'];
         }
 
         return $facts;
     }
 
     /**
-     * @return list<array{key: string, invite: string, urgency: int, title: string, link: string}> in the order of the panel
+     * @return list<array{key: string, invite: string, urgency: int, title: string, ask: string, link: string}> in the order of the panel
      */
     private function items(): array
     {
@@ -97,22 +97,24 @@ final readonly class GetRecruitmentStatus implements TellsLiveFacts, Tool
             $vacancies = $this->links->recruitment();
             $vacancy = $standing->vacancyWithoutRangeId;
             $items = [
-                ['recruitment.vacancies_without_range', 1, $standing->vacanciesWithoutRange, '{1} :count vacante abierta sin rango salarial|[2,*] :count vacantes abiertas sin rango salarial', $vacancy !== null && $this->scope->canSee('manage-vacancies') ? $this->links->vacancyEdit($vacancy) : $vacancies],
-                ['recruitment.applications_awaiting_review', 2, $standing->applicationsAwaitingReview, '{1} :count postulación sin revisar desde hace más de 5 días|[2,*] :count postulaciones sin revisar desde hace más de 5 días', $vacancies],
-                ['recruitment.offers_unanswered', 3, $standing->offersAwaitingAnswer, '{1} :count oferta sin respuesta|[2,*] :count ofertas sin respuesta', $this->links->recruitmentOffers()],
-                ['recruitment.data_requests_due', 0, $standing->dataRequestsDueSoon, '{1} :count solicitud de datos por vencer|[2,*] :count solicitudes de datos por vencer', $this->scope->canSee('manage-candidate-privacy') ? $this->links->recruitmentPrivacy() : $vacancies],
+                ['recruitment.vacancies_without_range', 1, 'La', $standing->vacanciesWithoutRange, '{1} :count vacante abierta sin rango salarial|[2,*] :count vacantes abiertas sin rango salarial', $vacancy !== null && $this->scope->canSee('manage-vacancies') ? $this->links->vacancyEdit($vacancy) : $vacancies],
+                ['recruitment.applications_awaiting_review', 2, 'La', $standing->applicationsAwaitingReview, '{1} :count postulación sin revisar desde hace más de 5 días|[2,*] :count postulaciones sin revisar desde hace más de 5 días', $vacancies],
+                ['recruitment.offers_unanswered', 3, 'La', $standing->offersAwaitingAnswer, '{1} :count oferta sin respuesta|[2,*] :count ofertas sin respuesta', $this->links->recruitmentOffers()],
+                ['recruitment.data_requests_due', 0, 'La', $standing->dataRequestsDueSoon, '{1} :count solicitud de datos por vencer|[2,*] :count solicitudes de datos por vencer', $this->scope->canSee('manage-candidate-privacy') ? $this->links->recruitmentPrivacy() : $vacancies],
             ];
         }
 
         if ($this->sees('view-onboarding', 'onboarding')) {
-            $items[] = ['onboarding.pending_documents', 0, $this->onboarding->current()->withPendingDocuments, '{1} :count ingreso con documentos pendientes|[2,*] :count ingresos con documentos pendientes', $this->links->onboarding()];
+            $items[] = ['onboarding.pending_documents', 0, 'Lo', $this->onboarding->current()->withPendingDocuments, '{1} :count ingreso con documentos pendientes|[2,*] :count ingresos con documentos pendientes', $this->links->onboarding()];
         }
 
         $told = [];
 
-        foreach ($items as [$key, $urgency, $count, $line, $link]) {
+        // The invitation names what it counts by its gender and number: «¿La revisamos?», «¿Los revisamos?».
+        foreach ($items as [$key, $urgency, $pronoun, $count, $line, $link]) {
             if ($count > 0) {
-                $told[] = ['key' => $key, 'invite' => explode('.', $key)[0], 'urgency' => $urgency, 'title' => trans_choice($line, $count), 'link' => $link];
+                $title = trans_choice($line, $count);
+                $told[] = ['key' => $key, 'invite' => explode('.', $key)[0], 'urgency' => $urgency, 'title' => $title, 'ask' => "{$title}. ¿{$pronoun}".($count === 1 ? '' : 's').' revisamos?', 'link' => $link];
             }
         }
 

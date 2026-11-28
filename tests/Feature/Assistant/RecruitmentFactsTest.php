@@ -71,7 +71,7 @@ it('tells each fact with its count, and nothing of what is at zero', function ()
         'recruitment.offers_unanswered' => '1 oferta sin respuesta',
         'recruitment.data_requests_due' => '1 solicitud de datos por vencer',
         'onboarding.pending_documents' => '1 ingreso con documentos pendientes',
-        'invite.recruitment' => '1 solicitud de datos por vencer. ¿Lo revisamos?',
+        'invite.recruitment' => '1 solicitud de datos por vencer. ¿La revisamos?',
         'invite.onboarding' => '1 ingreso con documentos pendientes. ¿Lo revisamos?',
     ]);
 });
@@ -85,6 +85,8 @@ it('says many as many', function (): void {
         'recruitment.offers_unanswered' => '2 ofertas sin respuesta',
         'recruitment.data_requests_due' => '2 solicitudes de datos por vencer',
         'onboarding.pending_documents' => '2 ingresos con documentos pendientes',
+        'invite.recruitment' => '2 solicitudes de datos por vencer. ¿Las revisamos?',
+        'invite.onboarding' => '2 ingresos con documentos pendientes. ¿Los revisamos?',
     ]);
 });
 
@@ -92,21 +94,21 @@ it('invites to the vacancies with the most urgent fact of recruitment it has: th
     $scope = assistantScopeIn($this->a);
     sentOffer($this->a);
 
-    expect(recruitmentFactsOf($scope)['invite.recruitment'] ?? null)->toBe('1 oferta sin respuesta. ¿Lo revisamos?');
+    expect(recruitmentFactsOf($scope)['invite.recruitment'] ?? null)->toBe('1 oferta sin respuesta. ¿La revisamos?');
 
     $open = VacancyFactory::new()->open()->createOne(['tenant_id' => $this->a->id, 'salary_min_cents' => 1_200_000, 'salary_max_cents' => 1_500_000, 'salary_unit' => 'MONTH']);
     $applied = PipelineStageFactory::new()->createOne(['tenant_id' => $this->a->id, 'vacancy_id' => $open->id, 'pipeline_template_id' => null, 'type' => StageType::Applied]);
     ApplicationFactory::new()->createOne(['tenant_id' => $this->a->id, 'vacancy_id' => $open->id, 'pipeline_stage_id' => $applied->id, 'applied_at' => now()->subWeek()]);
 
-    expect(recruitmentFactsOf($scope)['invite.recruitment'] ?? null)->toBe('1 postulación sin revisar desde hace más de 5 días. ¿Lo revisamos?');
+    expect(recruitmentFactsOf($scope)['invite.recruitment'] ?? null)->toBe('1 postulación sin revisar desde hace más de 5 días. ¿La revisamos?');
 
     VacancyFactory::new()->createOne(['tenant_id' => $this->a->id]);
 
-    expect(recruitmentFactsOf($scope)['invite.recruitment'] ?? null)->toBe('1 vacante abierta sin rango salarial. ¿Lo revisamos?');
+    expect(recruitmentFactsOf($scope)['invite.recruitment'] ?? null)->toBe('1 vacante abierta sin rango salarial. ¿La revisamos?');
 
     DataRequestFactory::new()->createOne(['tenant_id' => $this->a->id, 'due_on' => '2026-11-29']);
 
-    expect(recruitmentFactsOf($scope)['invite.recruitment'] ?? null)->toBe('1 solicitud de datos por vencer. ¿Lo revisamos?');
+    expect(recruitmentFactsOf($scope)['invite.recruitment'] ?? null)->toBe('1 solicitud de datos por vencer. ¿La revisamos?');
 });
 
 it('lists each fact where it is acted on, and leads to the vacancy to analyze with AI', function (): void {
@@ -116,7 +118,8 @@ it('lists each fact where it is acted on, and leads to the vacancy to analyze wi
     $card = toolCard(GetRecruitmentStatus::class, $scope);
     $base = "/admin/{$this->a->slug}";
 
-    expect($card)->toMatchArray(['render' => 'list', 'title' => 'Reclutamiento e ingresos', 'next' => ['label' => 'Analizar con IA', 'link' => "{$base}/recruitment/vacancies/{$vacancy->id}/edit"]])
+    expect($card['rows'][0])->toBe(['title' => '1 vacante abierta sin rango salarial', 'link' => "{$base}/recruitment/vacancies/{$vacancy->id}/edit"])
+        ->and($card)->toMatchArray(['render' => 'list', 'title' => 'Reclutamiento e ingresos', 'next' => ['label' => 'Analizar con IA', 'link' => "{$base}/recruitment/vacancies/{$vacancy->id}/edit"]])
         ->and(array_map(fn (array $row): array => [$row['title'], $row['link']], $card['rows']))->toBe([
             ['1 vacante abierta sin rango salarial', "{$base}/recruitment/vacancies/{$vacancy->id}/edit"],
             ['1 postulación sin revisar desde hace más de 5 días', "{$base}/recruitment/vacancies"],
