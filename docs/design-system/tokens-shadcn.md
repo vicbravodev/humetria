@@ -76,7 +76,7 @@ Fuera del set de shadcn, pero necesarias para el sistema. Se agregan al mismo `:
 
 | Estilo | Tamaño / interlínea | Peso | Uso |
 |---|---|---|---|
-| `report-title` | 44 / 52 | 600 | Solo el título de `ReportHeader`. |
+| `report-title` | 44 / 52 | 600 | El título de `ReportHeader` y el del cartel impreso (`PosterPage`). |
 | `display` | 36 / 44 | 600 | Bienvenida, portada de reporte. Una por pantalla. |
 | `h1` | 30 / 38 | 600 | Título de página. |
 | `h2` | 24 / 32 | 600 | Sección; título de sección en la encuesta. |

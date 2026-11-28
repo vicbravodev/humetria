@@ -43,10 +43,10 @@ export default function PosterSheet({
                 <p className="text-caption text-primary uppercase">
                     Para las personas trabajadoras
                 </p>
-                <h1 className="text-[40px] leading-[46px] font-semibold tracking-[-0.015em] text-balance">
+                <h1 className="text-report-title text-balance">
                     Lo que la empresa le informa sobre su bienestar
                 </h1>
-                <p className="text-xl leading-8 text-muted-foreground">
+                <p className="text-xl text-muted-foreground">
                     La política, las medidas y los resultados de la evaluación,
                     en su celular.
                 </p>

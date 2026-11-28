@@ -111,3 +111,12 @@ it('reads the NOM-035 survey at 16 px or more', function (): void {
 it('writes the figure of a sent guide in kpi', function (): void {
     expect(nom035Source('campaigns/survey/guide-sent.tsx'))->toContain('text-kpi tabular-nums');
 });
+
+// A printed poster is read from a few steps away, like the cover of the report: its title is report-title (44/52), the
+// large step of what is printed, not 40/46 written by hand.
+it('titles a printed poster in report-title', function (string $path): void {
+    expect(nom035Source($path))
+        ->toContain('text-report-title')
+        ->not->toContain('text-[40px]')
+        ->not->toContain('leading-8');
+})->with(['disclosure/poster-sheet.tsx', 'complaints/poster-sheet.tsx']);
