@@ -16,6 +16,7 @@ use App\Modules\Expenses\Support\RequestPages;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\Tenancy\Support\RoutePermissions;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -142,13 +143,38 @@ it('finds by the name of who asked, and the counts follow the search', function 
             ->where('requests.data.0.name', 'Caro Luz'));
 });
 
+it('narrows to the people of one work center, with the search, and ignores a center that is not of the company', function (): void {
+    $office = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas']);
+    $this->ana->update(['work_center_id' => $office->id]);
+    $mine = panelRequest($this->ana, RequestStatus::AwaitingAccounting);
+    panelRequest($this->ana, RequestStatus::Settled);
+    panelRequest($this->caro, RequestStatus::AwaitingAccounting);
+    $this->actingAs($this->carla);
+
+    $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'center' => $office->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('center', ['value' => $office->id, 'label' => 'Oficinas'])
+            ->where('counts', ['release' => 1, 'review' => 0, 'pay' => 0, 'overdue' => 0, 'all' => 2])
+            ->where('requests.total', 1)
+            ->where('requests.data.0.id', $mine->id));
+
+    $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'center' => $office->id, 'q' => 'caro']))
+        ->assertInertia(fn (Assert $page) => $page->where('counts.all', 0)->where('requests.total', 0));
+
+    $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'center' => WorkCenter::factory()->create()->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('center', null)->where('counts.all', 3));
+
+    $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'center' => 'no-es-un-id']))
+        ->assertInertia(fn (Assert $page) => $page->where('center', null)->where('counts.all', 3));
+});
+
 it('opens a request with who had it, what each one decided, its lines and what the SAT said', function (): void {
     $project = ExpenseProject::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Cliente Norte']);
     $request = panelRequest($this->ana, RequestStatus::AwaitingAccounting, ['project_id' => $project->id, 'created_at' => '2026-11-02 18:00:00']);
     $approval = ExpenseApproval::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'approver_employee_id' => $this->boss->id, 'decided_at' => '2026-11-03 18:00:00']);
     $line = ExpenseLine::factory()->invoiced('6f0c6a40-1b7e-4b47-9a52-3d1e2f9a8c11')->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->hotel->id, 'amount_cents' => 4_200_00, 'exceeds_policy' => true, 'sat_status' => SatStatus::NotFound]);
 
-    $center = App\Modules\Tenancy\Models\WorkCenter::query()->findOrFail($this->ana->work_center_id)->name;
+    $center = WorkCenter::query()->findOrFail($this->ana->work_center_id)->name;
     $area = $this->ana->area->name;
     $this->actingAs($this->carla);
     $this->expectsDatabaseQueryCount(EXPENSES_REQUEST_QUERIES);
@@ -322,7 +348,7 @@ function inPanelReview(): array
 }
 
 it('gives the review where the person works, when the advance was given, today, its balance and each receipt\'s cap and what it may be accepted for', function (): void {
-    $center = App\Modules\Tenancy\Models\WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Querétaro']);
+    $center = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Querétaro']);
     $this->ana->forceFill(['work_center_id' => $center->id])->save();
     $meals = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Alimentos']);
     $policy = App\Modules\Expenses\Models\ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 800_00]);

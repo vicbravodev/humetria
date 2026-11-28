@@ -14,11 +14,13 @@ import type { ExpenseQueueRow, ExpenseQueueTab, Paginated } from '@/types';
 export default function ExpenseRequests({
     tab,
     q,
+    center,
     counts,
     requests,
 }: {
     tab: ExpenseQueueTab;
     q: string;
+    center: { value: string; label: string } | null;
     counts: Record<ExpenseQueueTab, number>;
     requests: Paginated<ExpenseQueueRow>;
 }) {
@@ -42,7 +44,11 @@ export default function ExpenseRequests({
                     }
                     description="Lo que tu línea de mando ya aprobó y espera a contabilidad, los anticipos vencidos y todo lo que se ha pedido."
                 />
-                <RequestsToolbar filters={{ tab, q }} counts={counts} />
+                <RequestsToolbar
+                    filters={{ tab, q, center: center?.value ?? '' }}
+                    center={center}
+                    counts={counts}
+                />
                 <RequestsTable tab={tab} q={q} requests={requests} />
             </div>
         </>

@@ -37,7 +37,7 @@ final class RequestsController extends Controller
 {
     public function index(Request $request, RequestPages $pages): Response
     {
-        return Inertia::render('expenses/requests', $pages->index($request->string('tab')->toString(), $request->string('q')->trim()->limit(100, '')->toString()));
+        return Inertia::render('expenses/requests', $pages->index($request->string('tab')->toString(), $request->string('q')->trim()->limit(100, '')->toString(), $request->string('center')->toString()));
     }
 
     public function show(Request $request, mixed $tenant, string $expenseRequest, RequestPages $pages): Response

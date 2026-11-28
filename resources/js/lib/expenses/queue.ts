@@ -9,14 +9,16 @@ export const EXPENSE_QUEUE_TABS: { tab: ExpenseQueueTab; label: string }[] = [
     { tab: 'all', label: 'Todas' },
 ];
 
-/** The query of the list: only what differs from its defaults (the first tab, no search). */
+/** The query of the list: only what differs from its defaults (the first tab, no search, every work center). */
 export function expenseQueueQuery(filters: {
     tab: ExpenseQueueTab;
     q: string;
-}): { tab?: string; q?: string } {
+    center: string;
+}): { tab?: string; q?: string; center?: string } {
     return {
         ...(filters.tab === 'release' ? {} : { tab: filters.tab }),
         ...(filters.q === '' ? {} : { q: filters.q }),
+        ...(filters.center === '' ? {} : { center: filters.center }),
     };
 }
 

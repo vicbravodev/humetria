@@ -21,6 +21,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
 
 /**
  * The panel's requests of Gastos: what waits for accounting first (to release, to review, to pay), the advances overdue and
@@ -38,21 +39,31 @@ final readonly class RequestPages
     /** The tabs, the one accounting opens on first. */
     public const array TABS = ['release', 'review', 'pay', 'overdue', 'all'];
 
-    public function __construct(private Roster $roster, private Members $members, private AccountingStep $step, private WorkCenters $workCenters, private PolicyResolver $policies) {}
+    public function __construct(private Roster $roster, private Members $members, private AccountingStep $step, private WorkCenters $workCenters, private PolicyResolver $policies, private CenterRequests $centerRequests) {}
 
     /**
-     * @return array{tab: string, q: string, counts: array{release: int, review: int, pay: int, overdue: int, all: int}, requests: LengthAwarePaginator<int, Row>}
+     * Narrowed by the name of who asked and by a work center of the company (one that is not is left out).
+     *
+     * @return array{tab: string, q: string, center: array{value: string, label: string}|null, counts: array{release: int, review: int, pay: int, overdue: int, all: int}, requests: LengthAwarePaginator<int, Row>}
      */
-    public function index(string $tab, string $search): array
+    public function index(string $tab, string $search, string $centerId = ''): array
     {
         $tab = in_array($tab, self::TABS, true) ? $tab : self::TABS[0];
         $people = $search === '' ? null : $this->roster->matchingIds(new RosterQuery(search: $search));
+        $center = Str::isUuid($centerId) ? $this->workCenters->profile($centerId) : null;
+
+        if ($center !== null) {
+            $inCenter = $this->centerRequests->askersIn($center->id);
+            $people = $people === null ? $inCenter : array_values(array_intersect($people, $inCenter));
+        }
+
         $page = ExpenseRequest::withWaitingOnThePerson(self::inTab(self::among($people), $tab))->orderBy('id')->paginate(self::PER_PAGE)->withQueryString();
         $names = $this->roster->findMany(array_values(array_unique(array_map(fn (ExpenseRequest $request): string => $request->employee_id, $page->items()))));
 
         return [
             'tab' => $tab,
             'q' => $search,
+            'center' => $center === null ? null : ['value' => $center->id, 'label' => $center->name],
             'counts' => self::counts($people),
             'requests' => $page->through(fn (ExpenseRequest $request): array => [
                 'id' => $request->id,
