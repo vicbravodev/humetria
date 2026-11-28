@@ -66,7 +66,7 @@ export default function ApplicationCard({
         <article
             aria-label={card.name}
             className={cn(
-                'flex flex-col gap-3.5 rounded-xl border bg-card px-4 pt-4 pb-3.5 shadow-xs',
+                'flex flex-col gap-3.5 card px-4 pt-4 pb-3.5 shadow-xs',
                 actions.chosen && 'border-primary ring-1 ring-primary',
             )}
         >
@@ -76,11 +76,11 @@ export default function ApplicationCard({
                         { tenant: tenantSlug, candidate: card.candidateId },
                         { query: { application: card.id } },
                     )}
-                    className="relative text-[15px] leading-5 font-semibold [overflow-wrap:anywhere] underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-3.5 after:content-[''] hover:underline"
+                    className="relative text-meta leading-5 font-semibold [overflow-wrap:anywhere] underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-3.5 after:content-[''] hover:underline"
                 >
                     {card.name}
                 </Link>
-                <p className="mt-0.5 text-[13px] leading-[18px] text-muted-foreground">
+                <p className="mt-0.5 text-caption text-muted-foreground">
                     {card.source}
                 </p>
             </div>
@@ -114,7 +114,7 @@ export default function ApplicationCard({
                 )}
                 <span
                     className={cn(
-                        'flex-1 text-[13px] text-muted-foreground tabular-nums',
+                        'flex-1 text-caption text-muted-foreground tabular-nums',
                         card.late && 'font-semibold text-warning-foreground',
                     )}
                 >
