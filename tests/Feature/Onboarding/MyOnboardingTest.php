@@ -161,6 +161,14 @@ it('asks whether the gender of the CURP is right whenever a CURP is sent', funct
     $this->put(route('portal.onboarding.data.update', 'acme'), myData(['curp' => null, 'gender_confirmed' => null]))->assertSessionHasNoErrors();
 });
 
+it('puts the error of a short or mistyped CURP on the CURP, not on the gender question it cannot show', function (string $curp): void {
+    $this->put(route('portal.onboarding.data.update', 'acme'), myData(['curp' => $curp, 'gender_confirmed' => null]))
+        ->assertSessionHasErrors(['curp' => 'La CURP no tiene un formato válido'])
+        ->assertSessionDoesntHaveErrors('gender_confirmed');
+
+    expect($this->person->refresh()->curp)->toBeNull()->and(EmploymentContract::query()->exists())->toBeFalse();
+})->with(['short' => 'GODE561231', 'mistyped' => 'GODE561231HDFRRN01']);
+
 it('beneficiaries must sum 100', function (array $percents, bool $passes): void {
     $beneficiaries = array_map(fn (int $percent): array => ['name' => 'Persona', 'relationship' => 'Hermano', 'percent' => $percent], $percents);
     $response = $this->put(route('portal.onboarding.data.update', 'acme'), myData(['beneficiaries' => $beneficiaries]));

@@ -14,8 +14,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * «Guardar mis datos» of «Mi ingreso»: the person's CURP, RFC and NSS, whether the gender of their CURP is right (asked
- * whenever a CURP is sent), the art. 25 fr. I data and their beneficiaries, whose shares add up to 100. Only someone with a
+ * «Guardar mis datos» of «Mi ingreso»: the person's CURP, RFC and NSS, whether the gender of their CURP is right (asked by
+ * SaveIdentityData once the CURP is well formed), the art. 25 fr. I data and their beneficiaries, whose shares add up to 100. Only someone with a
  * file in progress sends it; anyone else gets a 404 before anything sent is read.
  */
 final class PortalDataRequest extends FormRequest
@@ -38,7 +38,7 @@ final class PortalDataRequest extends FormRequest
             'curp' => ['nullable', 'string', 'max:18'],
             'rfc' => ['nullable', 'string', 'max:13'],
             'nss' => ['nullable', 'string', 'max:20'],
-            'gender_confirmed' => ['nullable', 'required_with:curp', Rule::in(['yes', 'no'])],
+            'gender_confirmed' => ['nullable', Rule::in(['yes', 'no'])],
             'marital_status' => ['nullable', Rule::enum(MaritalStatus::class)],
             'nationality' => ['nullable', 'string', 'max:60'],
             'address' => ['nullable', 'string', 'max:300'],
@@ -47,14 +47,6 @@ final class PortalDataRequest extends FormRequest
             'beneficiaries.*.relationship' => ['required', 'string', 'max:60'],
             'beneficiaries.*.percent' => ['required', 'integer', 'between:1,100'],
         ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return ['gender_confirmed.required_with' => 'Díganos si el sexo de su CURP es correcto.'];
     }
 
     /**
