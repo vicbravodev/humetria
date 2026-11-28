@@ -12,7 +12,7 @@ uses(TestCase::class);
 mutates(IcsInvite::class);
 
 /** An interview as the invitation reads it, never saved: the invitation reads nothing from the database. */
-function invitedTo(array $attributes = []): Interview
+function icsInterview(array $attributes = []): Interview
 {
     return Interview::factory()->make([
         'id' => '5b0c3f8e-2a4d-4c61-9f7e-8d2b1a6e4c90',
@@ -29,17 +29,17 @@ function invitedTo(array $attributes = []): Interview
 }
 
 /** @return list<string> the lines of the calendar once unfolded */
-function unfolded(string $ics): array
+function icsLines(string $ics): array
 {
     return explode("\r\n", rtrim(str_replace("\r\n ", '', $ics), "\r\n"));
 }
 
 /** @return array<string, string> the value of each property by name, without its parameters */
-function properties(string $ics): array
+function icsProperties(string $ics): array
 {
     $found = [];
 
-    foreach (unfolded($ics) as $line) {
+    foreach (icsLines($ics) as $line) {
         [$name, $value] = explode(':', $line, 2);
         $found[explode(';', $name)[0]] ??= $value;
     }
@@ -49,9 +49,9 @@ function properties(string $ics): array
 
 it('ics parses', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-28 15:30:05', 'UTC'));
-    $ics = IcsInvite::for(invitedTo(), 'laura@acme.mx', 'Entrevista para Técnico de mantenimiento eléctrico en Aceros del Norte');
-    $lines = unfolded($ics);
-    $found = properties($ics);
+    $ics = IcsInvite::for(icsInterview(), 'laura@acme.mx', 'Entrevista para Técnico de mantenimiento eléctrico en Aceros del Norte');
+    $lines = icsLines($ics);
+    $found = icsProperties($ics);
 
     expect($ics)->toEndWith("\r\n")
         ->and(preg_match('/(?<!\r)\n/', $ics))->toBe(0)
@@ -73,33 +73,33 @@ it('ics parses', function (): void {
 
 it('folds each line at 75 octets without splitting a character, and unfolds back to what it was', function (): void {
     $summary = 'Entrevista para Técnico de mantenimiento eléctrico de la planta de Apodaca, turno nocturno, en Aceros del Norte (Ñuño)';
-    $ics = IcsInvite::for(invitedTo(), 'laura@acme.mx', $summary);
+    $ics = IcsInvite::for(icsInterview(), 'laura@acme.mx', $summary);
 
     foreach (explode("\r\n", rtrim($ics, "\r\n")) as $line) {
         expect(strlen($line))->toBeLessThanOrEqual(75)
             ->and(mb_check_encoding($line, 'UTF-8'))->toBeTrue();
     }
 
-    expect(properties($ics)['SUMMARY'])->toBe(str_replace(',', '\,', $summary))
+    expect(icsProperties($ics)['SUMMARY'])->toBe(str_replace(',', '\,', $summary))
         ->and(substr_count($ics, "\r\n "))->toBeGreaterThan(0);
 });
 
 it('takes the link of a remote interview as its location and its URL', function (): void {
-    $ics = IcsInvite::for(invitedTo(['location' => null, 'meeting_url' => 'https://meet.example.com/abc-defg-hij']), 'laura@acme.mx', 'Entrevista');
+    $ics = IcsInvite::for(icsInterview(['location' => null, 'meeting_url' => 'https://meet.example.com/abc-defg-hij']), 'laura@acme.mx', 'Entrevista');
 
-    expect(properties($ics)['LOCATION'])->toBe('https://meet.example.com/abc-defg-hij')
-        ->and(properties($ics)['URL'])->toBe('https://meet.example.com/abc-defg-hij');
+    expect(icsProperties($ics)['LOCATION'])->toBe('https://meet.example.com/abc-defg-hij')
+        ->and(icsProperties($ics)['URL'])->toBe('https://meet.example.com/abc-defg-hij');
 });
 
 it('carries the sequence of the interview, so a calendar takes a new time as an update of the same event', function (): void {
-    $found = properties(IcsInvite::for(invitedTo(['sequence' => 3]), 'laura@acme.mx', 'Entrevista'));
+    $found = icsProperties(IcsInvite::for(icsInterview(['sequence' => 3]), 'laura@acme.mx', 'Entrevista'));
 
     expect($found['SEQUENCE'])->toBe('3')
         ->and($found['UID'])->toBe('5b0c3f8e-2a4d-4c61-9f7e-8d2b1a6e4c90@humetria');
 });
 
 it('escapes a backslash and a line break of a text', function (): void {
-    $found = properties(IcsInvite::for(invitedTo(['location' => "Planta 2\\B\nPuerta 3"]), 'laura@acme.mx', 'Entrevista'));
+    $found = icsProperties(IcsInvite::for(icsInterview(['location' => "Planta 2\\B\nPuerta 3"]), 'laura@acme.mx', 'Entrevista'));
 
     expect($found['LOCATION'])->toBe('Planta 2\\\\B\\nPuerta 3');
 });

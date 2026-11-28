@@ -74,14 +74,14 @@ describe('the rows of the scorecards', () => {
                 score: '3.3 de 4',
             },
             {
-                key: 'i1-Jesús Treviño',
+                key: 'i1-0',
                 who: 'Jesús Treviño',
                 stage: 'Entrevista · lun 1 dic, 12:00',
                 tag: { label: 'Por enviar', variant: 'secondary' },
                 score: '—',
             },
             {
-                key: 'i1-Arturo Leal',
+                key: 'i1-1',
                 who: 'Arturo Leal',
                 stage: 'Entrevista · lun 1 dic, 12:00',
                 tag: { label: 'Enviada', variant: 'secondary' },

@@ -84,8 +84,11 @@ final class ScorecardRequest extends FormRequest
     {
         $scores = [];
 
+        // A question of a kit is a UUID: a numeric key is none of them, and the action refuses what is left out.
         foreach (array_keys($this->array('scores')) as $question) {
-            $scores[(string) $question] = $this->integer("scores.{$question}");
+            if (is_string($question)) {
+                $scores[$question] = $this->integer("scores.{$question}");
+            }
         }
 
         return new ScorecardData($scores, $this->enum('recommendation', Recommendation::class) ?? abort(422), $this->filled('notes') ? $this->string('notes')->toString() : null);

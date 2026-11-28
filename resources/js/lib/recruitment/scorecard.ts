@@ -50,8 +50,8 @@ export function scorecardRows(
     const waiting = interviews.flatMap((interview) =>
         interview.interviewers
             .filter((person) => person.status !== 'shown')
-            .map((person) => ({
-                key: `${interview.id}-${person.name}`,
+            .map((person, index) => ({
+                key: `${interview.id}-${index}`,
                 who: person.name,
                 stage: `${interview.stage} · ${interview.when}`,
                 tag: person.status === 'pending' ? WAITING : SENT,

@@ -234,7 +234,8 @@ it('schedules an interview in UTC with its interviewers, and invites the candida
         ->and($mail->rawAttachments[0]['options']['mime'])->toBe('text/calendar; method=REQUEST; charset=UTF-8')
         ->and($mail->rawAttachments[0]['data'])->toBe($toCandidate->ics)
         ->and($toCandidate->ics)->toContain("UID:{$interview->id}@humetria", 'SEQUENCE:0', 'DTSTART:20261201T180000Z', 'ORGANIZER:mailto:'.$this->owner->email)
-        ->and($toCandidate->ics)->not->toContain('careers.status', 'laura@acme.mx', 'jesus@acme.mx');
+        // The personal link (a credential) and the interviewers' emails stay out of the file everyone gets.
+        ->and($toCandidate->ics)->not->toContain(route('careers.status.show', 'acme'), 'laura@acme.mx', 'jesus@acme.mx');
 
     [$toLaura] = invitationsTo('laura@acme.mx');
     [$toBoss] = invitationsTo('jesus@acme.mx');
@@ -348,9 +349,15 @@ it('reschedules only an interview of this company, into the future, for whoever 
     $this->actingAs(memberOf($this->a, TenantRole::Viewer));
     $move(['date' => '2026-12-02', 'starts' => '09:00', 'ends' => '10:00', 'location' => 'Planta'])->assertForbidden();
     $this->actingAs($this->owner);
-    $this->put(route('tenant.recruitment.applications.interviews.update', [$this->a, '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']), [])->assertNotFound();
+    $b = Tenant::factory()->create();
+    workIn($b);
+    $theirs = Interview::factory()->create(['tenant_id' => $b->id]);
+    workIn($this->a);
+    $this->put(route('tenant.recruitment.applications.interviews.update', [$this->a, $theirs->id]), [])->assertNotFound()->assertSessionHasNoErrors();
+    $this->put(route('tenant.recruitment.applications.interviews.update', [$this->a, $theirs->id]), ['date' => '2026-12-02', 'starts' => '09:00', 'ends' => '10:00', 'location' => 'Planta'])->assertNotFound();
 
-    expect($interview->refresh()->sequence)->toBe(0);
+    expect($interview->refresh()->sequence)->toBe(0)
+        ->and(Interview::query()->withoutGlobalScopes()->whereKey($theirs->id)->value('sequence'))->toBe(0);
 });
 
 it('invites nobody who left: a candidate blocked or out of the process, an interviewer without an email', function (): void {
