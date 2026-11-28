@@ -263,7 +263,7 @@ it('exports the lines of the period as a CSV for Excel, with the same filters, a
         ->assertDownload('gastos-2026-11-01-2026-11-30.csv');
     $lines = explode("\n", rtrim($response->streamedContent(), "\n"));
 
-    expect($lines[0])->toBe("\u{FEFF}Fecha,Persona,Centro de trabajo,Área,Categoría,Proyecto,Monto,Estado,Deducible,Excede la política,SAT,Solicitud")
+    expect($lines[0])->toBe("\u{FEFF}Fecha,Persona,Centro de trabajo,Área,Categoría,Proyecto,Monto (MXN),Estado,Deducible,Excede la política,SAT,Solicitud")
         ->and($lines)->toHaveCount(3)
         ->and($lines[1])->toStartWith('2026-11-03,Ana Solís,Planta Norte,Ventas,Comidas,Cliente Acme,500.25,Aceptado,No,Sí,,')
         ->and($lines[2])->toStartWith('2026-11-02,Ana Solís,Planta Norte,Ventas,Hospedaje,Cliente Acme,1000.25,Aceptado,Sí,No,Cancelada en el SAT,');

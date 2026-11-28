@@ -18,7 +18,7 @@ use Illuminate\Database\Query\JoinClause;
  */
 final readonly class DashboardCsv
 {
-    public const array HEADER = ['Fecha', 'Persona', 'Centro de trabajo', 'Área', 'Categoría', 'Proyecto', 'Monto', 'Estado', 'Deducible', 'Excede la política', 'SAT', 'Solicitud'];
+    public const array HEADER = ['Fecha', 'Persona', 'Centro de trabajo', 'Área', 'Categoría', 'Proyecto', 'Monto (MXN)', 'Estado', 'Deducible', 'Excede la política', 'SAT', 'Solicitud'];
 
     private const array STATUS = ['pending' => 'Por revisar', 'accepted' => 'Aceptado', 'rejected' => 'Rechazado'];
 
