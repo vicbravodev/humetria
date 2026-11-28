@@ -58,7 +58,7 @@ export default function ProofCodeForm({
                 required
                 value={code}
                 onChange={(event) => setCode(event.target.value.trim())}
-                className="h-14 text-center text-2xl tracking-[0.3em]"
+                className="h-14 text-center font-mono text-2xl"
             />
             <Button
                 type="submit"

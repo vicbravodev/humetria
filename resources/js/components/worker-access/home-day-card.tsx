@@ -55,7 +55,7 @@ export default function HomeDayCard({
             </div>
             {timer !== null && (
                 <p className="flex items-baseline gap-2">
-                    <span className="text-4xl leading-none font-semibold tracking-tight tabular-nums">
+                    <span className="text-4xl leading-none font-semibold tracking-[-0.01em] tabular-nums">
                         {timer.value}
                     </span>
                     <span className="text-base text-muted-foreground">

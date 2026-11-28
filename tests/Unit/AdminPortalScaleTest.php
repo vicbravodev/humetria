@@ -31,4 +31,12 @@ it('writes the administration, console and portal screens with the scale of the 
     'channels gap of 28' => ['tenancy/company-channels-form.tsx', 'gap-7'],
     'channels footer padding of 18' => ['tenancy/company-channels-form.tsx', 'pt-[18px]'],
     'first steps launcher growing on hover' => ['first-steps/first-steps-launcher.tsx', 'hover:scale-105'],
+    // A clock, not a KPI, but a figure still: no tracking of its own beyond the −0.01em of its weight.
+    'portal day clock tracked −0.025em' => ['worker-access/home-day-card.tsx', 'tracking-tight'],
+    'portal proof code spaced 0.3em by hand' => ['worker-access/proof-code-form.tsx', 'tracking-['],
 ]);
+
+// The code the person types from the message is read and typed digit by digit (design-system.md, «Tipografía»): mono.
+it('writes the proof code of the portal in font-mono, which needs no tracking of its own', function (): void {
+    expect(adminPortalSource('worker-access/proof-code-form.tsx'))->toContain('font-mono');
+});
