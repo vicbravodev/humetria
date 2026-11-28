@@ -3,7 +3,6 @@ import { Armchair, Factory } from 'lucide-react';
 import InputError from '@/components/humetria/input-error';
 import SettingRow from '@/components/humetria/setting-row';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { CHOICE_CLASS } from '@/lib/seating/choice-class';
@@ -90,8 +89,7 @@ export default function SectorForm({
                         <InputError message={errors['note']} />
                     </SettingRow>
                     <div className="flex justify-end border-t pt-[18px]">
-                        <Button disabled={processing}>
-                            {processing && <Spinner />}
+                        <Button loading={processing}>
                             Guardar declaración
                         </Button>
                     </div>

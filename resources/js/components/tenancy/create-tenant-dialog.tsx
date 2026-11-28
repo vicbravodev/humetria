@@ -13,7 +13,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/companies';
 import type { TenantPrefill } from '@/types';
 
@@ -65,8 +64,7 @@ export default function CreateTenantDialog({
                                 <DialogClose asChild>
                                     <Button variant="outline">Cancelar</Button>
                                 </DialogClose>
-                                <Button type="submit" disabled={processing}>
-                                    {processing && <Spinner />}
+                                <Button loading={processing} type="submit">
                                     Dar de alta
                                 </Button>
                             </DialogFooter>

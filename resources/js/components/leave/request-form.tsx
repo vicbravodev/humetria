@@ -7,7 +7,6 @@ import RequestTypeField from '@/components/leave/request-type-field';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { SheetClose } from '@/components/ui/sheet';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useLeavePreview } from '@/hooks/use-leave-preview';
 import { previewQuery } from '@/lib/leave/preview';
@@ -82,10 +81,9 @@ export default function RequestForm({
                     </div>
                     <div className="flex flex-col gap-2.5">
                         <Button
-                            disabled={processing}
+                            loading={processing}
                             className="h-14 w-full text-lg font-semibold"
                         >
-                            {processing && <Spinner />}
                             Enviar solicitud
                         </Button>
                         <SheetClose asChild>

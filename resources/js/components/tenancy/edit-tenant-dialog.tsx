@@ -9,7 +9,6 @@ import {
     DialogFooter,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { update } from '@/routes/companies';
 import type { TenantRow } from '@/types';
 
@@ -43,8 +42,7 @@ export default function EditTenantDialog({
                                 <DialogClose asChild>
                                     <Button variant="outline">Cancelar</Button>
                                 </DialogClose>
-                                <Button type="submit" disabled={processing}>
-                                    {processing && <Spinner />}
+                                <Button loading={processing} type="submit">
                                     Guardar
                                 </Button>
                             </DialogFooter>

@@ -4,7 +4,6 @@ import EvaluationBlocked from '@/components/campaigns/evaluation-blocked';
 import PopulationField from '@/components/campaigns/population-field';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { guidesReason } from '@/lib/evaluation-centers';
 import { hidesSmallGroups, NO_GROUP_MINIMUM } from '@/lib/group-minimum';
@@ -88,10 +87,10 @@ export default function EvaluationGuidesStep({
                             Atrás
                         </Button>
                         <Button
+                            loading={processing}
                             type="submit"
-                            disabled={processing || !center.eligible}
+                            disabled={!center.eligible}
                         >
-                            {processing && <Spinner />}
                             Siguiente: fecha y envío
                         </Button>
                     </div>

@@ -4,7 +4,6 @@ import ChannelNumberField from '@/components/complaints/channel-number-field';
 import InputError from '@/components/humetria/input-error';
 import SettingRow from '@/components/humetria/setting-row';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { activate, update } from '@/routes/tenant/complaints/channel';
@@ -83,8 +82,7 @@ export default function ChannelSettingsForm({
                         </div>
                     </SettingRow>
                     <div className="flex justify-end border-t pt-[18px]">
-                        <Button disabled={processing}>
-                            {processing && <Spinner />}
+                        <Button loading={processing}>
                             {activating
                                 ? 'Activar el canal'
                                 : 'Guardar ajustes'}

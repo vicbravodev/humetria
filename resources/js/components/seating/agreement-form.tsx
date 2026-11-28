@@ -6,7 +6,6 @@ import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { serverSource } from '@/lib/server-options';
@@ -82,8 +81,7 @@ export default function AgreementForm({
                             message={errors['evidence']}
                         />
                     </div>
-                    <Button className="w-fit" disabled={processing}>
-                        {processing && <Spinner />}
+                    <Button loading={processing} className="w-fit">
                         Registrar acuerdo
                     </Button>
                 </>

@@ -10,7 +10,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantAiSettings } from '@/hooks/use-tenant-ai-settings';
 import { update } from '@/routes/companies/assistant';
 
@@ -67,8 +66,7 @@ export default function HumiSettingsDialog({
                                             Cancelar
                                         </Button>
                                     </DialogClose>
-                                    <Button type="submit" disabled={processing}>
-                                        {processing && <Spinner />}
+                                    <Button loading={processing} type="submit">
                                         Guardar
                                     </Button>
                                 </DialogFooter>

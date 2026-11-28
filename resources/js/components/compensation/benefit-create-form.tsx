@@ -6,7 +6,6 @@ import BenefitPayFields from '@/components/compensation/benefit-pay-fields';
 import BenefitReachFields from '@/components/compensation/benefit-reach-fields';
 import FormField from '@/components/form-field';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useLivePreview } from '@/hooks/use-live-preview';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { parseBenefitPreview } from '@/lib/compensation/benefit-draft';
@@ -93,8 +92,7 @@ export default function BenefitCreateForm({
                                         Cancelar
                                     </Link>
                                 </Button>
-                                <Button type="submit" disabled={processing}>
-                                    {processing && <Spinner />}
+                                <Button loading={processing} type="submit">
                                     Guardar prestación
                                 </Button>
                             </div>

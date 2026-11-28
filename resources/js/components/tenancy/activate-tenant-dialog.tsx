@@ -11,7 +11,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { activationCopy } from '@/lib/tenant-status';
 import { activate } from '@/routes/companies';
 import type { TenantRow } from '@/types';
@@ -75,8 +74,7 @@ export default function ActivateTenantDialog({
                                 <DialogClose asChild>
                                     <Button variant="outline">Cancelar</Button>
                                 </DialogClose>
-                                <Button type="submit" disabled={processing}>
-                                    {processing && <Spinner />}
+                                <Button loading={processing} type="submit">
                                     {copy.submit}
                                 </Button>
                             </DialogFooter>

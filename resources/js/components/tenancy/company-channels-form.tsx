@@ -7,7 +7,6 @@ import WhatsAppChannelRow from '@/components/tenancy/whatsapp-channel-row';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { useChannelsChoice } from '@/hooks/use-channels-choice';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { channelsPayload } from '@/lib/channels';
@@ -88,10 +87,7 @@ export default function CompanyChannelsForm({
                     )}
                     {impersonator === null && (
                         <div className="flex justify-end border-t pt-[18px]">
-                            <Button disabled={processing}>
-                                {processing && <Spinner />}
-                                Guardar
-                            </Button>
+                            <Button loading={processing}>Guardar</Button>
                         </div>
                     )}
                 </>

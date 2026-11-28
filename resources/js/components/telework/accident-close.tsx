@@ -4,7 +4,6 @@ import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import AccidentStep from '@/components/telework/accident-step';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { describeDate } from '@/lib/calendar-date';
 import { close } from '@/routes/tenant/telework/notices';
@@ -68,12 +67,11 @@ export default function AccidentClose({ notice }: { notice: AccidentNotice }) {
                                 message={errors['evidence'] ?? errors['notice']}
                             />
                             <Button
+                                loading={processing}
                                 type="submit"
                                 variant="outline"
-                                disabled={processing}
                                 className="justify-self-start"
                             >
-                                {processing && <Spinner />}
                                 Cerrar aviso
                             </Button>
                         </>

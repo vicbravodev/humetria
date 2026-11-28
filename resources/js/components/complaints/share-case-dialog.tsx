@@ -11,7 +11,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import type { Option } from '@/lib/option-search';
 import { share } from '@/routes/tenant/complaints/cases';
@@ -58,8 +57,7 @@ export default function ShareCaseDialog({
                                 invalid={errors['user_id'] !== undefined}
                             />
                             <InputError message={errors['user_id']} />
-                            <Button disabled={processing} className="self-end">
-                                {processing && <Spinner />}
+                            <Button loading={processing} className="self-end">
                                 Compartir
                             </Button>
                         </>

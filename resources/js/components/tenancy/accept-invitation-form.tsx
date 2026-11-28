@@ -7,7 +7,6 @@ import PasswordInput from '@/components/humetria/password-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { accept } from '@/routes/invitations';
 
 type Props = {
@@ -91,11 +90,10 @@ export default function AcceptInvitationForm({
                         </div>
 
                         <Button
+                            loading={processing}
                             type="submit"
                             className="w-full"
-                            disabled={processing}
                         >
-                            {processing && <Spinner />}
                             Crear cuenta y entrar
                         </Button>
                     </>

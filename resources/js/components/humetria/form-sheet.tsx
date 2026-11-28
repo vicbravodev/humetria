@@ -11,7 +11,6 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
-import { Spinner } from '@/components/ui/spinner';
 
 type Errors = Partial<Record<string, string>>;
 
@@ -91,8 +90,7 @@ export default function FormSheet({
                                 <SheetClose asChild>
                                     <Button variant="outline">Cancelar</Button>
                                 </SheetClose>
-                                <Button type="submit" disabled={processing}>
-                                    {processing && <Spinner />}
+                                <Button loading={processing} type="submit">
                                     {submit}
                                 </Button>
                             </SheetFooter>

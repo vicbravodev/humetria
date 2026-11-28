@@ -4,7 +4,6 @@ import SubscriptionPriceFields from '@/components/billing/subscription-price-fie
 import SubscriptionSizeFields from '@/components/billing/subscription-size-fields';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import type { PlanDefaults } from '@/lib/billing-form';
 import { saveLabel } from '@/lib/billing-preview';
 import type {
@@ -72,8 +71,7 @@ export default function SubscriptionFormBody({
                 <DialogClose asChild>
                     <Button variant="outline">Cancelar</Button>
                 </DialogClose>
-                <Button type="submit" disabled={processing}>
-                    {processing && <Spinner />}
+                <Button loading={processing} type="submit">
                     {saveLabel(preview?.modules ?? null)}
                 </Button>
             </DialogFooter>

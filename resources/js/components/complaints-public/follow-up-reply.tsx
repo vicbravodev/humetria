@@ -2,7 +2,6 @@ import { useState } from 'react';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 
 /** The box where the person writes to who attends their case. */
@@ -39,10 +38,10 @@ export default function FollowUpReply({
             />
             <InputError message={error} />
             <Button
+                loading={processing}
                 className="self-end"
-                disabled={processing || text.trim() === ''}
+                disabled={text.trim() === ''}
             >
-                {processing && <Spinner />}
                 Enviar
             </Button>
         </form>

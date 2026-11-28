@@ -9,7 +9,6 @@ import {
     DialogFooter,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { ownerAction } from '@/lib/tenant-status';
 import { store } from '@/routes/companies/invitations';
 import type { TenantRow } from '@/types';
@@ -74,8 +73,7 @@ export default function InviteOwnerDialog({
                                 <DialogClose asChild>
                                     <Button variant="outline">Cancelar</Button>
                                 </DialogClose>
-                                <Button type="submit" disabled={processing}>
-                                    {processing && <Spinner />}
+                                <Button loading={processing} type="submit">
                                     Enviar invitación
                                 </Button>
                             </DialogFooter>

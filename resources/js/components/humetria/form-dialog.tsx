@@ -9,7 +9,6 @@ import {
     DialogFooter,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import type { RouteFormDefinition } from '@/wayfinder';
 
@@ -69,15 +68,15 @@ export default function FormDialog({
                                     <Button variant="outline">Cancelar</Button>
                                 </DialogClose>
                                 <Button
+                                    loading={processing}
                                     type="submit"
                                     variant={
                                         tone === 'destructive'
                                             ? 'destructive'
                                             : 'default'
                                     }
-                                    disabled={processing || blocked}
+                                    disabled={blocked}
                                 >
-                                    {processing && <Spinner />}
                                     {submit}
                                 </Button>
                             </DialogFooter>

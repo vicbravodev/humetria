@@ -5,7 +5,6 @@ import DocumentFileField from '@/components/telework/document-file-field';
 import DocumentItemsField from '@/components/telework/document-items-field';
 import DocumentKindField from '@/components/telework/document-kind-field';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/telework/documents';
 import type { DocumentKindOption } from '@/types';
@@ -47,10 +46,7 @@ export default function DocumentUploadForm({
                         error={errors['covered_items']}
                     />
                     <div className="flex justify-end border-t pt-[18px]">
-                        <Button disabled={processing}>
-                            {processing && <Spinner />}
-                            Publicar documento
-                        </Button>
+                        <Button loading={processing}>Publicar documento</Button>
                     </div>
                 </>
             )}

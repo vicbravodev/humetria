@@ -11,7 +11,6 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { designateWords, eligibleFor } from '@/lib/complaints/channel';
 import { store } from '@/routes/tenant/complaints/handlers';
@@ -110,8 +109,7 @@ export default function DesignateDialog({
                                         Cancelar
                                     </Button>
                                 </DialogClose>
-                                <Button type="submit" disabled={processing}>
-                                    {processing && <Spinner />}
+                                <Button loading={processing} type="submit">
                                     Designar
                                 </Button>
                             </div>

@@ -2,7 +2,6 @@ import { Form, router } from '@inertiajs/react';
 import { useState } from 'react';
 import GroupMinimumField from '@/components/tenancy/group-minimum-field';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { update } from '@/routes/tenant/privacy';
 
@@ -43,9 +42,10 @@ export default function GroupMinimumForm({
                     <div className="flex flex-wrap justify-end gap-3 border-t pt-[18px]">
                         {chosen !== null && (
                             <Button
+                                loading={resetting}
                                 type="button"
                                 variant="outline"
-                                disabled={processing || resetting}
+                                disabled={processing}
                                 onClick={() =>
                                     router.put(
                                         update.url(tenantSlug),
@@ -58,12 +58,13 @@ export default function GroupMinimumForm({
                                     )
                                 }
                             >
-                                {resetting && <Spinner />}
                                 Volver al recomendado ({recommended})
                             </Button>
                         )}
-                        <Button disabled={processing || resetting}>
-                            {processing && <Spinner />}
+                        <Button
+                            loading={processing}
+                            disabled={processing || resetting}
+                        >
                             Guardar mínimo
                         </Button>
                     </div>

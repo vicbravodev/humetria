@@ -4,7 +4,6 @@ import SettingRow from '@/components/humetria/setting-row';
 import InputError from '@/components/humetria/input-error';
 import ReviewPeriodField from '@/components/telework/review-period-field';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { update } from '@/routes/tenant/telework/settings';
@@ -68,10 +67,7 @@ export default function SettingsForm({
                         <InputError message={errors['consent_text']} />
                     </SettingRow>
                     <div className="flex justify-end border-t pt-[18px]">
-                        <Button disabled={processing}>
-                            {processing && <Spinner />}
-                            Guardar ajustes
-                        </Button>
+                        <Button loading={processing}>Guardar ajustes</Button>
                     </div>
                 </>
             )}

@@ -6,7 +6,6 @@ import Pagination from '@/components/humetria/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { shortDay } from '@/lib/complaints/deadline';
@@ -99,8 +98,7 @@ export default function CaseNotes({
                                 >
                                     Cancelar
                                 </Button>
-                                <Button variant="outline" disabled={processing}>
-                                    {processing && <Spinner />}
+                                <Button loading={processing} variant="outline">
                                     Guardar nota
                                 </Button>
                             </div>

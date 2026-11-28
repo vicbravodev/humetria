@@ -10,7 +10,6 @@ import {
 } from '@/components/ui/dialog';
 import TenantBrandColorField from '@/components/tenancy/tenant-brand-color-field';
 import TenantLogoSlot from '@/components/tenancy/tenant-logo-slot';
-import { Spinner } from '@/components/ui/spinner';
 import { update } from '@/routes/companies/brand';
 import { destroy } from '@/routes/companies/logo';
 import { destroy as destroyDark } from '@/routes/companies/logo-dark';
@@ -77,8 +76,7 @@ export default function TenantLogoDialog({
                                 <DialogClose asChild>
                                     <Button variant="outline">Cancelar</Button>
                                 </DialogClose>
-                                <Button type="submit" disabled={processing}>
-                                    {processing && <Spinner />}
+                                <Button loading={processing} type="submit">
                                     Guardar
                                 </Button>
                             </DialogFooter>

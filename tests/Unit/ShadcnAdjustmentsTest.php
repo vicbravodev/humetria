@@ -75,6 +75,51 @@ it('trims only the side of a button that holds its icon, at either end', functio
     'lg' => ['lg', 'px-6 has-[>svg:first-child]:ps-4 has-[>svg:last-child]:pe-4'],
 ]);
 
+// Loading keeps the button exactly as wide (auditoria-ui-ux.md, §5): its content stays in the flow with its text
+// transparent (still the button's name for a screen reader) and its icons hidden, the spinner turns on top of it, and the
+// spinner goes last so a leading icon is still the first child; a trailing icon is then the one before the spinner.
+it('keeps a loading button as wide as it was, busy and disabled', function (): void {
+    expect(uiComponent('button'))
+        ->toContain('loading?: boolean')
+        ->toContain('disabled={props.disabled === true || loading}')
+        ->toContain('aria-busy={loading || undefined}')
+        ->toContain('relative [-webkit-text-fill-color:transparent] [&>svg]:invisible')
+        ->toContain('data-slot="button-spinner" className="absolute inset-0 grid place-items-center"')
+        ->toContain('has-[>svg+[data-slot=button-spinner]]:pe-3')
+        ->toContain('has-[>svg+[data-slot=button-spinner]]:pe-2.5')
+        ->toContain('has-[>svg+[data-slot=button-spinner]]:pe-4');
+});
+
+// A Slot renders one child, so it has nowhere to put the spinner: with asChild the prop does not apply (Button.md).
+it('leaves loading out of a button rendered asChild', function (): void {
+    expect(uiComponent('button'))->toContain('if (asChild) {')
+        ->and((string) file_get_contents(__DIR__.'/../../docs/design-system/componentes/Button.md'))
+        ->toContain('`loading`')
+        ->toContain('Con `asChild` `loading` no aplica');
+});
+
+// A spinner written by hand inside a button widens it by its 16 px plus the gap: the button carries it with `loading`.
+it('never puts a hand-made loading spinner inside a Button', function (): void {
+    $offenders = [];
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__.'/../../resources/js'));
+
+    foreach ($files as $file) {
+        if (! str_ends_with((string) $file, '.tsx')) {
+            continue;
+        }
+
+        preg_match_all('/<Button\b.*?<\/Button>/s', (string) file_get_contents((string) $file), $buttons);
+
+        foreach ($buttons[0] as $button) {
+            if (preg_match('/&&\s*\(?\s*<Spinner\b/', $button) === 1) {
+                $offenders[] = basename((string) $file);
+            }
+        }
+    }
+
+    expect(array_values(array_unique($offenders)))->toBe([]);
+});
+
 it('gives the text of a pill back the strip its round end hides: (1 − π/4) of the radius', function (): void {
     // The dot sits concentric in the start's curve (10 px + 3 px = r = 13 px); the text side adds the strip.
     expect(uiComponent('badge'))

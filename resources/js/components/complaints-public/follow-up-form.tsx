@@ -6,7 +6,6 @@ import PasswordInput from '@/components/humetria/password-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 
 /**
  * «Ver cómo va su queja» (board V4-Quejas-Seguimiento): the reference and the key the system gave (decisión A9), kept only
@@ -36,12 +35,12 @@ export default function FollowUpForm({
             company={company}
             actions={
                 <Button
+                    loading={processing}
                     size="lg"
                     className="w-full"
                     form="follow-up-form"
-                    disabled={processing || !ready}
+                    disabled={!ready}
                 >
-                    {processing && <Spinner />}
                     Ver mi queja
                 </Button>
             }

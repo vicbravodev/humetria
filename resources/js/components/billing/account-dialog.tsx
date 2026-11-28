@@ -12,7 +12,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { store, update } from '@/routes/billing/accounts';
 import type { AccountDetail, SatOption } from '@/types';
 
@@ -71,8 +70,7 @@ export default function AccountDialog({
                                 <DialogClose asChild>
                                     <Button variant="outline">Cancelar</Button>
                                 </DialogClose>
-                                <Button type="submit" disabled={processing}>
-                                    {processing && <Spinner />}
+                                <Button loading={processing} type="submit">
                                     {editing ? 'Guardar' : 'Guardar cuenta'}
                                 </Button>
                             </DialogFooter>

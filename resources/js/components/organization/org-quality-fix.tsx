@@ -4,7 +4,6 @@ import Combobox from '@/components/humetria/combobox';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { serverSource } from '@/lib/server-options';
 import { update } from '@/routes/tenant/org-chart/manager';
@@ -61,12 +60,12 @@ export default function OrgQualityFix({ person }: { person: QualityPerson }) {
                             />
                         </div>
                         <Button
+                            loading={processing}
                             type="submit"
                             variant={chosen ? 'default' : 'outline'}
-                            disabled={processing || !chosen}
+                            disabled={!chosen}
                             aria-label={`Asignar jefe a ${person.name}`}
                         >
-                            {processing && <Spinner />}
                             Asignar
                         </Button>
                     </div>

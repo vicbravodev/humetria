@@ -3,7 +3,6 @@ import DatePicker from '@/components/humetria/date-picker';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { CHOICE_CLASS } from '@/lib/seating/choice-class';
@@ -68,11 +67,10 @@ export default function ReferralForm({
                         <InputError message={errors['note']} />
                     </div>
                     <Button
+                        loading={processing}
                         variant="outline"
                         className="w-fit"
-                        disabled={processing}
                     >
-                        {processing && <Spinner />}
                         Registrar
                     </Button>
                 </>

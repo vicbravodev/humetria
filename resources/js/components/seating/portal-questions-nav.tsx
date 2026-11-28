@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 /** «Anterior», «Siguiente» and «Enviar mis respuestas» under the two questions; each waits for its answer. */
 export default function PortalQuestionsNav({
@@ -40,12 +39,12 @@ export default function PortalQuestionsNav({
                 </Button>
             ) : (
                 <Button
+                    loading={processing}
                     key="send"
                     size="lg"
                     className="h-14 flex-1 text-lg font-semibold"
-                    disabled={processing || !ready}
+                    disabled={!ready}
                 >
-                    {processing && <Spinner />}
                     Enviar mis respuestas
                 </Button>
             )}

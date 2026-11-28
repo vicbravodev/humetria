@@ -11,7 +11,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { end } from '@/routes/tenant/telework/teleworkers';
 import type { TeleworkerSummary } from '@/types';
@@ -58,12 +57,11 @@ export default function EndTeleworkDialog({
                             />
                             <InputError message={errors['teleworker']} />
                             <Button
+                                loading={processing}
                                 type="submit"
                                 variant="destructive"
-                                disabled={processing}
                                 className="w-fit"
                             >
-                                {processing && <Spinner />}
                                 Confirmar y terminar
                             </Button>
                         </>

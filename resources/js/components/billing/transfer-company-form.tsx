@@ -3,7 +3,6 @@ import TransferFields from '@/components/billing/transfer-fields';
 import TransferPreviewPanel from '@/components/billing/transfer-preview-panel';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { useLivePreview } from '@/hooks/use-live-preview';
 import { nextCut, parseTransferPreview } from '@/lib/billing-transfer';
 import { preview, store } from '@/routes/billing/transfers';
@@ -48,8 +47,7 @@ export default function TransferCompanyForm({
                         <DialogClose asChild>
                             <Button variant="outline">Cancelar</Button>
                         </DialogClose>
-                        <Button type="submit" disabled={processing}>
-                            {processing && <Spinner />}
+                        <Button loading={processing} type="submit">
                             Trasladar empresa
                         </Button>
                     </DialogFooter>

@@ -267,6 +267,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 - **Con ícono:** solo el lado del ícono baja su padding (16 → 12 px), al inicio o al final; el lado del texto conserva sus 16 px.
 - **Hover / Focus / Press:** el hover aclara el fondo un 7 % (`brightness-[1.07]`); foco con anillo sólido de 2 px en `ring` con 2 px de separación (`outline`, nunca `ring`, en todo lo enfocable: gráficas y código de un solo uso incluidos); al presionar baja a `scale(0.97)`.
 - **Outline / Ghost:** `outline` es fondo `card` con el contorno de control (#7E8C88); `ghost` no tiene fondo. Las acciones secundarias nunca llevan relleno de acento.
+- **Cargando:** `loading` deshabilita el botón, le pone `aria-busy` y gira el spinner encima del contenido, que queda transparente en su lugar: el botón no cambia de ancho. Nunca un `Spinner` a mano dentro de un `Button`.
 - **Destructive:** solo para lo irreversible, siempre detrás de un diálogo.
 - Texto en verbo más objeto: «Enviar recordatorio», nunca «Aceptar».
 

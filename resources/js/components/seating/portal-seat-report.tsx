@@ -4,7 +4,6 @@ import PortalFrame from '@/components/seating/portal-frame';
 import PortalHeading from '@/components/seating/portal-heading';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { show } from '@/routes/portal/seating';
 import { store } from '@/routes/portal/seating/reports';
@@ -29,10 +28,9 @@ export default function PortalSeatReport({
                     back={show.url(slug)}
                     actions={
                         <Button
+                            loading={processing}
                             className="h-14 w-full text-lg font-semibold"
-                            disabled={processing}
                         >
-                            {processing && <Spinner />}
                             Avisar del asiento dañado
                         </Button>
                     }

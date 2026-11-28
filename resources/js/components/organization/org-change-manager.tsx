@@ -9,7 +9,6 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import type { ManagerRef } from '@/hooks/use-org-editor';
 import { managerOf } from '@/lib/org-chart/panel';
@@ -83,7 +82,8 @@ export default function OrgChangeManager({
                         Cancelar
                     </Button>
                     <Button
-                        disabled={chosen === null || editor.processing}
+                        loading={editor.processing}
+                        disabled={chosen === null}
                         onClick={() => {
                             if (chosen !== null) {
                                 void editor
@@ -92,7 +92,6 @@ export default function OrgChangeManager({
                             }
                         }}
                     >
-                        {editor.processing && <Spinner />}
                         Asignar
                     </Button>
                 </div>

@@ -9,7 +9,6 @@ import {
     DialogFooter,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { replacements } from '@/routes/tenant/campaigns';
 import type { ReplacementPool } from '@/types';
 import ReplacementGenderField from '@/components/campaigns/replacement-gender-field';
@@ -66,8 +65,7 @@ export default function ReplacementsDialog({
                                 <DialogClose asChild>
                                     <Button variant="outline">Cancelar</Button>
                                 </DialogClose>
-                                <Button type="submit" disabled={processing}>
-                                    {processing && <Spinner />}
+                                <Button loading={processing} type="submit">
                                     Sortear e invitar
                                 </Button>
                             </DialogFooter>

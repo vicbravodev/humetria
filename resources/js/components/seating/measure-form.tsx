@@ -2,7 +2,6 @@ import { Form } from '@inertiajs/react';
 import MeasureFollowUpFields from '@/components/seating/measure-follow-up-fields';
 import MeasureNewFields from '@/components/seating/measure-new-fields';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store, update } from '@/routes/tenant/seating/measures';
 import type { MeasureEditing, SeatOption } from '@/types';
@@ -56,8 +55,7 @@ export default function MeasureForm({
                         owners={owners}
                         errors={errors}
                     />
-                    <Button className="w-fit" disabled={processing}>
-                        {processing && <Spinner />}
+                    <Button loading={processing} className="w-fit">
                         {editing === null
                             ? 'Registrar medida'
                             : 'Guardar seguimiento'}

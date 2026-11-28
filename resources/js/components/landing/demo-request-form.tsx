@@ -6,7 +6,6 @@ import DemoPrivacyNote from '@/components/landing/demo-privacy-note';
 import DemoTextField from '@/components/landing/demo-text-field';
 import PhoneField from '@/components/phone-field';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { track, trackFormErrors, trackLead } from '@/lib/analytics';
 import { firstInvalidField } from '@/lib/first-invalid-field';
 import { httpErrorMessage } from '@/lib/http-error-message';
@@ -97,13 +96,12 @@ export default function DemoRequestForm({ page = 'home', tool }: Props) {
                     <DemoHoneypot />
                     <input type="hidden" name="page" value={page} />
                     <Button
+                        loading={processing}
                         type="submit"
                         size="lg"
                         className="h-13 text-base"
-                        disabled={processing}
                         data-test="demo-request-submit"
                     >
-                        {processing && <Spinner />}
                         Agenda mi demo
                     </Button>
                     <DemoPrivacyNote />

@@ -5,7 +5,6 @@ import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { advance } from '@/routes/tenant/seating/regulation';
 import type { RegulationStep } from '@/types';
@@ -105,8 +104,7 @@ export default function RegulationStepForm({
                         </div>
                     )}
                     <InputError message={errors['to'] ?? errors['parts']} />
-                    <Button className="w-fit" disabled={processing}>
-                        {processing && <Spinner />}
+                    <Button loading={processing} className="w-fit">
                         Registrar
                     </Button>
                 </>

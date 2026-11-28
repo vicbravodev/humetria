@@ -6,7 +6,6 @@ import SeatChoiceField from '@/components/seating/seat-choice-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { CHOICE_CLASS } from '@/lib/seating/choice-class';
 import { store } from '@/routes/tenant/seating/documents';
@@ -91,8 +90,7 @@ export default function DocumentForm({
                             message={errors['file']}
                         />
                     </div>
-                    <Button className="w-fit" disabled={processing}>
-                        {processing && <Spinner />}
+                    <Button loading={processing} className="w-fit">
                         Guardar documento
                     </Button>
                 </>

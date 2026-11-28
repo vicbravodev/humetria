@@ -11,7 +11,6 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/telework/evidence';
@@ -73,11 +72,10 @@ export default function ReviewAskDialog({
                                 />
                             </div>
                             <Button
+                                loading={processing}
                                 type="submit"
-                                disabled={processing}
                                 className="w-fit"
                             >
-                                {processing && <Spinner />}
                                 Pedir
                             </Button>
                         </>

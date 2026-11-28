@@ -2,7 +2,6 @@ import { TriangleAlert } from 'lucide-react';
 import LeftOutNotice from '@/components/compensation/left-out-notice';
 import ScenarioCompareBars from '@/components/compensation/scenario-compare-bars';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useIsUnion } from '@/hooks/use-is-union';
 import type {
     OtherScenario,
@@ -89,12 +88,11 @@ export default function ScenarioCostAside({
                 <LeftOutNotice people={preview.left_out} />
             )}
             <Button
+                loading={processing}
                 type="submit"
                 size="lg"
-                disabled={processing}
                 className="w-full"
             >
-                {processing && <Spinner />}
                 Guardar y ver reporte
             </Button>
         </aside>

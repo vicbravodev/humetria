@@ -1,7 +1,6 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import SurveyActions from '@/components/campaigns/survey/survey-actions';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 /**
  * "Anterior" in ghost and a large "Siguiente" on the right, stuck to the bottom of a phone; on the last screen it sends the
@@ -34,12 +33,12 @@ export default function SurveyNavigation({
                     Anterior
                 </Button>
                 <Button
+                    loading={sending}
                     size="lg"
                     className="h-[3.25rem] min-w-40 flex-1 rounded-[10px] text-[1.0625rem] md:h-10 md:flex-none"
                     onClick={onNext}
-                    disabled={!canAdvance || sending}
+                    disabled={!canAdvance}
                 >
-                    {sending && <Spinner />}
                     {isLast ? 'Enviar respuestas' : 'Siguiente'}
                     {!isLast && <ArrowRight aria-hidden="true" />}
                 </Button>

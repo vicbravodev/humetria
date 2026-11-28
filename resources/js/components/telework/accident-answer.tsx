@@ -5,7 +5,6 @@ import AccidentAnswered from '@/components/telework/accident-answered';
 import AccidentActionChips from '@/components/telework/accident-action-chips';
 import AccidentStep from '@/components/telework/accident-step';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { review } from '@/routes/tenant/telework/notices';
@@ -83,11 +82,11 @@ export default function AccidentAnswer({
                         text="Le llega a su portal lo que registraste. Así sabe que su aviso no se perdió."
                     >
                         <Button
+                            loading={processing}
                             type="submit"
-                            disabled={processing || chosen.length === 0}
+                            disabled={chosen.length === 0}
                             className="self-start"
                         >
-                            {processing && <Spinner />}
                             Guardar y avisar a {notice.person}
                         </Button>
                     </AccidentStep>

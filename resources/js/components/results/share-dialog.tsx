@@ -19,7 +19,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/campaigns/shares';
 import type { ShareDurationOption } from '@/types';
@@ -85,11 +84,10 @@ export default function ShareDialog({
                             </div>
                             {link !== undefined && <ReportLink link={link} />}
                             <Button
+                                loading={processing}
                                 type="submit"
-                                disabled={processing}
                                 className="w-fit"
                             >
-                                {processing && <Spinner />}
                                 Crear enlace
                             </Button>
                         </>

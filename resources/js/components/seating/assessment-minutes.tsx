@@ -5,7 +5,6 @@ import InputError from '@/components/humetria/input-error';
 import SettingRow from '@/components/humetria/setting-row';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { serverSource } from '@/lib/server-options';
 import { minutes } from '@/routes/tenant/seating/assessments';
@@ -58,8 +57,7 @@ export default function AssessmentMinutes({
                                 />
                                 <InputError message={errors['document_id']} />
                             </div>
-                            <Button variant="outline" disabled={processing}>
-                                {processing && <Spinner />}
+                            <Button loading={processing} variant="outline">
                                 Asentar
                             </Button>
                         </>

@@ -11,7 +11,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/telework/documents/acknowledgements';
 import type { AckAllMatching } from '@/types';
@@ -92,11 +91,10 @@ export default function AckPaperDialog({
                             <InputError message={errors['employee_ids']} />
                             <AckPaperFields days={days} errors={errors} />
                             <Button
+                                loading={processing}
                                 type="submit"
-                                disabled={processing}
                                 className="w-fit"
                             >
-                                {processing && <Spinner />}
                                 Registrar
                             </Button>
                         </>

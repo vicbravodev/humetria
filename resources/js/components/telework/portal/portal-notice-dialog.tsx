@@ -9,7 +9,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/portal/notices';
 import type { NoticeKindValue } from '@/types';
 
@@ -60,11 +59,10 @@ export default function PortalNoticeDialog({
                                 errors={errors}
                             />
                             <Button
+                                loading={processing}
                                 type="submit"
-                                disabled={processing}
                                 className="h-12 w-fit text-base"
                             >
-                                {processing && <Spinner />}
                                 Enviar aviso
                             </Button>
                         </>

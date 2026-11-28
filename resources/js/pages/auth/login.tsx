@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { home } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
@@ -88,12 +87,11 @@ export default function Login({ status, canResetPassword }: Props) {
                         </Label>
 
                         <Button
+                            loading={processing}
                             type="submit"
                             className="w-full"
-                            disabled={processing}
                             data-test="login-button"
                         >
-                            {processing && <Spinner />}
                             Iniciar sesión
                         </Button>
                     </>

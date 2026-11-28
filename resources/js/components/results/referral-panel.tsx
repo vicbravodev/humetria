@@ -6,7 +6,6 @@ import ReferralChoices from '@/components/results/referral-choices';
 import ReferralRecordFields from '@/components/results/referral-record-fields';
 import ReferralToldField from '@/components/results/referral-told-field';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { update } from '@/routes/tenant/campaigns/screenings';
 import type {
@@ -96,10 +95,10 @@ export default function ReferralPanel({
                                 así: también cuenta como canalizada.
                             </p>
                             <Button
+                                loading={processing}
                                 type="submit"
-                                disabled={processing || destination === null}
+                                disabled={destination === null}
                             >
-                                {processing && <Spinner />}
                                 {person.referral === null
                                     ? 'Registrar canalización'
                                     : 'Guardar cambios'}

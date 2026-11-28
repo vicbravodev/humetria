@@ -3,7 +3,6 @@ import SeatFeaturesFields from '@/components/seating/seat-features-fields';
 import SeatStatusFields from '@/components/seating/seat-status-fields';
 import SeatWhereFields from '@/components/seating/seat-where-fields';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store, update } from '@/routes/tenant/seating/seats';
 import type { SeatEditing, SeatFeatureOption, SeatOption } from '@/types';
@@ -55,8 +54,7 @@ export default function SeatForm({
                         errors={errors}
                     />
                     <div className="flex justify-end border-t pt-[18px]">
-                        <Button disabled={processing}>
-                            {processing && <Spinner />}
+                        <Button loading={processing}>
                             {seat === null
                                 ? 'Registrar asiento'
                                 : 'Guardar cambios'}

@@ -1,6 +1,5 @@
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { page as workersPage } from '@/routes/tenant/disclosure';
 import { poster } from '@/routes/tenant/disclosure/page';
@@ -60,11 +59,11 @@ export default function ShareDelivery({
             {published === null ? (
                 <div className="flex flex-wrap items-center gap-4">
                     <Button
+                        loading={processing}
                         type="submit"
                         size="lg"
-                        disabled={processing || !canPublish}
+                        disabled={!canPublish}
                     >
-                        {processing && <Spinner />}
                         Publicar para {center}
                     </Button>
                     <p className="text-sm text-muted-foreground">
