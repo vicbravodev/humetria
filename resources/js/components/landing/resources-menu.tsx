@@ -40,7 +40,7 @@ export default function ResourcesMenu({
                 aria-controls="resources-menu"
                 onClick={() => setOpen(!open)}
                 data-test={test}
-                className={cn('gap-1.5', triggerClassName)}
+                className={cn('gap-1.5', triggerClassName, 'pill-trail-3.5')}
             >
                 {label}
                 <ChevronDown

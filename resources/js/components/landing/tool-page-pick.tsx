@@ -55,7 +55,7 @@ export default function ToolPagePickSection({ pick }: { pick: ToolPagePick }) {
                                     onClick={() => setSelected(index)}
                                     data-test={`pick-${index}`}
                                     className={cn(
-                                        'min-h-11 rounded-full border px-4 text-meta font-semibold transition-colors duration-150 ease-out',
+                                        'pill-11 border text-meta font-semibold whitespace-nowrap transition-colors duration-150 ease-out pill-pad-4',
                                         index === selected
                                             ? 'border-background bg-background text-foreground'
                                             : 'border-background/40 hover:border-background',

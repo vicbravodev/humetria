@@ -87,7 +87,7 @@ export default function LandingHeader({
                     <Button
                         asChild
                         size="sm"
-                        className="ml-1 rounded-full px-4 max-sm:h-11"
+                        className="ml-1 pill-9 pill-pad-4 max-sm:pill-11"
                     >
                         <a
                             data-track="cta_click"

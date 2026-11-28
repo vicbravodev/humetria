@@ -23,7 +23,7 @@ const watched = [
 ];
 
 const ITEM =
-    'relative flex h-9 items-center rounded-full px-4 text-sm font-medium transition-colors duration-150 ease-out before:absolute before:inset-x-0 before:-inset-y-1 before:content-[""]';
+    'relative flex pill-9 pill-pad-4 items-center text-sm font-medium transition-colors duration-150 ease-out before:absolute before:inset-x-0 before:-inset-y-1 before:content-[""]';
 
 /**
  * Four things in one pill: Herramientas (the tools menu), Cómo funciona, Precios and Recursos (a menu); a chip slides under

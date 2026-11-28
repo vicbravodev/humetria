@@ -180,6 +180,15 @@ it('draws the hand-made pills with text with the pill utility', function (string
     'report hint, 22 px with its icon' => ['components/compensation/report-part.tsx', 'pill-[22px] pill-lead-3.5', 'rounded-full border bg-muted px-2.5'],
     'team of a person, 24 px with its chevron' => ['components/organization/org-person-node.tsx', 'pill-6 pill-trail-3', 'h-6 -translate-x-1/2 items-center gap-1 rounded-full border bg-card px-2.5'],
     'chosen person, 32 px with initials and its button' => ['components/campaigns/chosen-person-chip.tsx', 'pill-8 pill-lead-6 pill-trail-5.5', 'pr-1.5 pl-1'],
+    'landing nav, 36 px' => ['components/landing/header-nav.tsx', 'pill-9 pill-pad-4', 'h-9 items-center rounded-full px-4'],
+    'landing resources, its chevron at the end' => ['components/landing/resources-menu.tsx', 'pill-trail-3.5', "cn('gap-1.5', triggerClassName)}"],
+    'landing tools, its chevron at the end' => ['components/landing/tools-menu.tsx', 'pill-trail-3.5', "cn('gap-1.5', triggerClassName)}"],
+    'landing demo, 36 px and 44 px on a phone' => ['components/landing/landing-header.tsx', 'pill-9 pill-pad-4 max-sm:pill-11', 'rounded-full px-4 max-sm:h-11'],
+    'privacy notice home, 36 px' => ['components/landing/privacy-notice-header.tsx', 'pill-9 pill-pad-4', 'ml-1 rounded-full px-4'],
+    'tool page pick, 44 px' => ['components/landing/tool-page-pick.tsx', 'pill-11 pill-pad-4 whitespace-nowrap', 'min-h-11 rounded-full border px-4'],
+    'roadmap filters, 44 px' => ['components/landing/roadmap-filters.tsx', 'pill-11 pill-pad-4', 'min-h-11 shrink-0 items-center gap-2 rounded-full border px-4'],
+    'article tool, 44 px' => ['components/blog/article-header.tsx', 'pill-11 pill-pad-3.5 whitespace-nowrap', 'min-h-11 items-center rounded-full bg-family-soft px-3.5'],
+    'blog pages, 44 px' => ['components/blog/blog-pagination.tsx', 'pill-11 pill-pad-5', 'min-h-11 items-center rounded-full border px-5'],
 ]);
 
 it('styles the dialog as Dialog.md requires', function (): void {

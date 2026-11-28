@@ -33,7 +33,11 @@ export default function ToolsMenu({
                     aria-controls="tools-menu"
                     onClick={() => setOpen(!open)}
                     data-test="tools-menu"
-                    className={cn('gap-1.5', triggerClassName)}
+                    className={cn(
+                        'gap-1.5',
+                        triggerClassName,
+                        'pill-trail-3.5',
+                    )}
                 >
                     Herramientas
                     <ChevronDown

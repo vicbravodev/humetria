@@ -37,7 +37,7 @@ export default function ArticleHeader({
             <p className="mt-2">
                 <a
                     href={article.toolUrl}
-                    className="inline-flex min-h-11 items-center rounded-full bg-family-soft px-3.5 text-caption font-medium text-family hover:opacity-90"
+                    className="inline-flex pill-11 items-center bg-family-soft text-caption font-medium whitespace-nowrap text-family pill-pad-3.5 hover:opacity-90"
                 >
                     {article.toolName}
                 </a>
