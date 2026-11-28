@@ -29,8 +29,8 @@ final class JobPostingSchema
             'url' => $posting->url,
             'hiringOrganization' => array_filter([
                 '@type' => 'Organization',
+                // No sameAs: it names the company's own site, and Tenancy keeps none; the board is ours.
                 'name' => $posting->company->tradeName,
-                'sameAs' => $posting->boardUrl,
                 'logo' => $posting->company->logo?->url,
             ]),
             'jobLocation' => $remote ? null : self::location($posting->place),

@@ -64,7 +64,7 @@ it('JSON-LD has every required property and baseSalary', function (): void {
         'title' => 'Técnico de mantenimiento eléctrico',
         'datePosted' => '2026-10-28',
         'url' => POSTING_URL,
-        'hiringOrganization' => ['@type' => 'Organization', 'name' => 'Acme Industrial', 'sameAs' => 'https://humetria.test/empleos/acme'],
+        'hiringOrganization' => ['@type' => 'Organization', 'name' => 'Acme Industrial'],
         'jobLocation' => [
             '@type' => 'Place',
             'name' => 'CEDIS Escobedo',
