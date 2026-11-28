@@ -16,7 +16,7 @@ export default function HumiContextChip({
                 type="button"
                 aria-label="Quitar contexto"
                 onClick={onRemove}
-                className="relative flex size-6 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-2.5 hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                className="relative flex size-6 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-2.5 hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
                 <X aria-hidden className="size-3" />
             </button>

@@ -95,3 +95,22 @@ it('reads the public channel of complaints at 16 px or more', function (): void 
 
     expect($offenders)->toBe([]);
 });
+
+// Focus (design-system.md, «Foco»): 2 px in ring, 2 px apart, or inward inside a box that clips (FrameScaleTest). An
+// outline of 2 px with no offset hugs the control and reads as a border: Humi and the policy of the portal drew it so.
+it('sets every focus outline of the listening screens 2 px apart or inward', function (): void {
+    $offenders = [];
+
+    foreach (['assistant', 'campaigns', 'results', 'engagement', 'complaints', 'complaints-public', 'disclosure'] as $module) {
+        foreach (frontendSourceFiles('components/'.$module) as $file) {
+            foreach (file((string) $file) ?: [] as $line) {
+                if (preg_match('/focus(?:-visible|-within)?:outline-2/', $line) === 1
+                    && preg_match('/outline-offset-2/', $line) !== 1) {
+                    $offenders[] = $file->getFilename();
+                }
+            }
+        }
+    }
+
+    expect(array_values(array_unique($offenders)))->toBe([]);
+});

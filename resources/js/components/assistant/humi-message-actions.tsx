@@ -5,7 +5,7 @@ import type { Rating } from '@/lib/assistant/api';
 import { cn } from '@/lib/utils';
 
 const BUTTON =
-    'flex size-11 touch-hit items-center justify-center rounded-md xl:size-8 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring';
+    'flex size-11 touch-hit items-center justify-center rounded-md xl:size-8 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /** What can be done with a finished answer: copy it, give it a thumb up or down, or ask again. */
 export default function HumiMessageActions({

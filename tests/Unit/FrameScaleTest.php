@@ -89,6 +89,7 @@ it('builds the access screens with the steps, the skeleton, the borders and the 
 const INWARD_FOCUS = [
     'components/attendance/correction-list-item.tsx' => 'A row that fills the card of the list of corrections.',
     'components/attendance/offline-mark-list-item.tsx' => 'A row that fills the card of the marks taken with no network.',
+    'components/assistant/humi-history-list.tsx' => 'A conversation of Humi\'s history and its «Borrar», which fill their row inside the scrolling history.',
     'components/attendance/zone-place-search.tsx' => 'A result of the search of places, inside its scrolling list.',
     'components/compensation/scenario-start-row.tsx' => 'A row that fills the card of the ways to start a scenario.',
     'components/demos/demo-request-item.tsx' => 'A row that fills the card of the demo requests.',

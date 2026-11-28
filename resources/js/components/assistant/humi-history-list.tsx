@@ -33,7 +33,7 @@ export default function HumiHistoryList({
                                     aria-current={
                                         row.id === openId ? 'true' : undefined
                                     }
-                                    className="min-h-11 min-w-0 flex-1 truncate rounded-md px-3 text-left text-base font-medium focus-visible:outline-2 focus-visible:outline-ring"
+                                    className="min-h-11 min-w-0 flex-1 truncate rounded-md px-3 text-left text-base font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                                 >
                                     {row.title}
                                 </button>
@@ -42,7 +42,7 @@ export default function HumiHistoryList({
                                         <button
                                             type="button"
                                             aria-label={`Borrar la conversación ${row.title}`}
-                                            className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
+                                            className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                                         >
                                             <Trash2
                                                 aria-hidden
