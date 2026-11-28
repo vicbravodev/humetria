@@ -19,6 +19,7 @@ use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
 use App\Support\Mxn;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\JoinClause;
@@ -36,7 +37,14 @@ use Illuminate\Pagination\LengthAwarePaginator;
  *   accounting said of them.
  * - The advances are a state, today's, not of the period: open (released or in review, by what was given), «Por devolver»
  *   (approved, by what was left over) and «Vencidos» (as the tab of the requests counts them, by what was given).
- * - The groups (centers, areas, people, categories, projects) are of what was proven, the five largest of each.
+ * - The groups (centers, areas, people, categories, projects) are of what was proven, the five largest of each; the shares
+ *   split it by category to a tenth of a percent, the four largest and the rest as «Otros» when there are more than five.
+ * - The trends, with the same filters but their own period: «Aprobado» and «Comprobado» by month as above, and the advances
+ *   gone overdue by the month they did (`overdue_at`, by what was given: there is no history of what was overdue at the close
+ *   of each month), for the six months up to the period's last; and the advances given each of the last seven days up to
+ *   today (`released_at`). Months and days are Mexico City's. The change compares the last month with the one before
+ *   (in whole percent, none of nothing; the advances gone overdue by how many more or fewer), only when the period is a
+ *   whole month: of half a month against a whole one there is nothing to say.
  *
  * A center or an area is the person's current one, as the roster says it today: a person who moved takes their past
  * expenses with them (no history in this version). The category narrows the lines; a request counts when one of its lines
@@ -46,6 +54,9 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * @phpstan-type Amount array{count: int, amount: string}
  * @phpstan-type Option array{value: string, label: string}
  * @phpstan-type Group array{key: string, title: string, rows: list<array{id: string, name: string, amount: string, count: int}>}
+ * @phpstan-type Sums array<string, array{id: string, name: string, cents: int, count: int}>
+ * @phpstan-type Shares array{total: string, rows: list<array{id: string, name: string, amount: string, percent: string}>}
+ * @phpstan-type Trends array{months: list<array{month: string, approved: Amount, proven: Amount, overdue: Amount}>, days: list<array{day: string, released: Amount}>, change: array{approved: int|null, proven: int|null, overdue: int|null}}
  * @phpstan-type Line array{id: string, requestId: string, name: string, category: string, project: string|null, spentOn: string, amount: string, status: string, deductible: bool, exceedsPolicy: bool, sat: string|null}
  */
 final readonly class DashboardPages
@@ -54,6 +65,14 @@ final readonly class DashboardPages
 
     /** The largest of each group shown. */
     public const int TOP = 5;
+
+    /** The months of a trend and the days of the advances given. */
+    public const int MONTHS = 6;
+
+    public const int DAYS = 7;
+
+    /** The categories of the shares; past them, the last is «Otros». */
+    public const int SHARES = 5;
 
     /** The key of a group without its center, area or project. */
     private const string NONE = 'none';
@@ -102,7 +121,7 @@ final readonly class DashboardPages
     public function __construct(private Roster $roster, private WorkCenters $workCenters, private Areas $areas) {}
 
     /**
-     * @return array{hasRequests: bool, filters: array{from: string, to: string, center: Option|null, area: Option|null, person: Option|null, category: string|null, project: string|null}, categories: list<array{id: string, name: string}>, projects: list<array{id: string, name: string}>, summary: array{approved: Amount, proven: Amount, nonDeductible: string, nonDeductiblePercent: int|null, exceeding: int, open: Amount, toReturn: Amount, overdue: Amount, cfdiCancelled: int, cfdiNotFound: int}, groups: list<Group>, lines: LengthAwarePaginator<int, Line>}
+     * @return array{hasRequests: bool, filters: array{from: string, to: string, center: Option|null, area: Option|null, person: Option|null, category: string|null, project: string|null}, categories: list<array{id: string, name: string}>, projects: list<array{id: string, name: string}>, summary: array{approved: Amount, proven: Amount, provenPercent: int|null, nonDeductible: string, nonDeductiblePercent: int|null, exceeding: int, open: Amount, toReturn: Amount, overdue: Amount, cfdiCancelled: int, cfdiNotFound: int}, groups: list<Group>, shares: Shares, trends: Trends, lines: LengthAwarePaginator<int, Line>}
      */
     public function show(DashboardFilters $asked): array
     {
@@ -111,6 +130,8 @@ final readonly class DashboardPages
         $totals = $this->lineTotals($filters, $scope['people']);
         $advances = $this->advanceTotals($filters, $scope['people']);
         $page = $this->lines($filters, $scope['people'])->orderByDesc('spent_on')->orderBy('id')->paginate(self::PER_PAGE)->withQueryString();
+        $approved = $this->approved($filters, $scope['people']);
+        $sums = $this->sums($filters, $scope);
         $requests = ExpenseRequest::query()->whereKey(array_values(array_unique(array_map(fn (ExpenseLine $line): string => $line->request_id, $page->items()))))->get(['id', 'employee_id', 'project_id'])->keyBy('id');
 
         return [
@@ -127,8 +148,9 @@ final readonly class DashboardPages
             'categories' => self::options($scope['categories']),
             'projects' => self::options($scope['projects']),
             'summary' => [
-                'approved' => $this->approved($filters, $scope['people']),
+                'approved' => ['count' => $approved['count'], 'amount' => Mxn::plain($approved['cents'])],
                 'proven' => ['count' => $totals['provenCount'], 'amount' => Mxn::plain($totals['provenCents'])],
+                'provenPercent' => self::percent($totals['provenCents'], $approved['cents']),
                 'nonDeductible' => Mxn::plain($totals['nonDeductibleCents']),
                 'nonDeductiblePercent' => self::percent($totals['nonDeductibleCents'], $totals['provenCents']),
                 'exceeding' => $totals['exceeding'],
@@ -138,7 +160,9 @@ final readonly class DashboardPages
                 'toReturn' => ['count' => $advances['returnCount'], 'amount' => Mxn::plain($advances['returnCents'])],
                 'overdue' => ['count' => $advances['overdueCount'], 'amount' => Mxn::plain($advances['overdueCents'])],
             ],
-            'groups' => $this->groups($filters, $scope),
+            'groups' => self::groups($sums),
+            'shares' => self::shares($sums['categories']),
+            'trends' => $this->trends($filters, $scope['people']),
             'lines' => $page->through(function (ExpenseLine $line) use ($requests, $scope): array {
                 $request = $requests->get($line->request_id);
 
@@ -244,7 +268,7 @@ final readonly class DashboardPages
 
     /**
      * @param  list<string>|null  $people
-     * @return Amount
+     * @return array{count: int, cents: int}
      */
     private function approved(DashboardFilters $filters, ?array $people): array
     {
@@ -255,7 +279,7 @@ final readonly class DashboardPages
             ->where('created_at', '<', $filters->to->shiftTimezone($timezone)->addDay()->startOfDay()->utc())
             ->toBase()->selectRaw('count(*) as total, coalesce(sum(amount_cents), 0)::bigint as cents')->first();
 
-        return ['count' => self::int($row?->total), 'amount' => Mxn::plain(self::int($row?->cents))];
+        return ['count' => self::int($row?->total), 'cents' => self::int($row?->cents)];
     }
 
     /**
@@ -314,9 +338,9 @@ final readonly class DashboardPages
      * each group.
      *
      * @param  array{askers: array<string, RosterEntry>, people: list<string>|null, centers: array<string, string>, categories: array<string, string>, projects: array<string, string>}  $scope
-     * @return list<Group>
+     * @return array{centers: Sums, areas: Sums, people: Sums, categories: Sums, projects: Sums}
      */
-    private function groups(DashboardFilters $filters, array $scope): array
+    private function sums(DashboardFilters $filters, array $scope): array
     {
         $rows = $this->lines($filters, $scope['people'])
             ->where('expense_lines.status', LineStatus::Accepted)
@@ -350,20 +374,130 @@ final readonly class DashboardPages
             }
         }
 
-        $titles = ['centers' => 'Centros de trabajo', 'areas' => 'Áreas', 'people' => 'Personas', 'categories' => 'Categorías', 'projects' => 'Proyectos'];
-
-        return array_map(fn (string $key): array => ['key' => $key, 'title' => $titles[$key], 'rows' => self::top($by[$key])], array_keys($titles));
+        return $by;
     }
 
     /**
-     * @param  array<string, array{id: string, name: string, cents: int, count: int}>  $sums
-     * @return list<array{id: string, name: string, amount: string, count: int}>
+     * @param  array{centers: Sums, areas: Sums, people: Sums, categories: Sums, projects: Sums}  $by
+     * @return list<Group>
      */
-    private static function top(array $sums): array
+    private static function groups(array $by): array
+    {
+        $titles = ['centers' => 'Centros de trabajo', 'areas' => 'Áreas', 'people' => 'Personas', 'categories' => 'Categorías', 'projects' => 'Proyectos'];
+
+        return array_map(fn (string $key): array => ['key' => $key, 'title' => $titles[$key], 'rows' => array_map(
+            fn (array $sum): array => ['id' => $sum['id'], 'name' => $sum['name'], 'amount' => Mxn::plain($sum['cents']), 'count' => $sum['count']],
+            array_slice(self::largest($by[$key]), 0, self::TOP),
+        )], array_keys($titles));
+    }
+
+    /**
+     * What was proven by category: each one's part of the total to a tenth of a percent, the largest first; past five, the
+     * four largest and the rest together as «Otros».
+     *
+     * @param  Sums  $sums
+     * @return Shares
+     */
+    private static function shares(array $sums): array
+    {
+        $total = array_sum(array_column($sums, 'cents'));
+        $rows = self::largest($sums);
+
+        if (count($rows) > self::SHARES) {
+            $rest = array_slice($rows, self::SHARES - 1);
+            $rows = [...array_slice($rows, 0, self::SHARES - 1), ['id' => 'others', 'name' => 'Otros', 'cents' => array_sum(array_column($rest, 'cents')), 'count' => 0]];
+        }
+
+        return ['total' => Mxn::plain($total), 'rows' => $total === 0 ? [] : array_map(fn (array $sum): array => [
+            'id' => $sum['id'],
+            'name' => $sum['name'],
+            'amount' => Mxn::plain($sum['cents']),
+            'percent' => number_format(100 * $sum['cents'] / $total, 1, '.', ''),
+        ], $rows)];
+    }
+
+    /**
+     * The largest first; of the same amount, by name and then id.
+     *
+     * @param  Sums  $sums
+     * @return list<array{id: string, name: string, cents: int, count: int}>
+     */
+    private static function largest(array $sums): array
     {
         usort($sums, fn (array $a, array $b): int => [$b['cents'], $a['name'], $a['id']] <=> [$a['cents'], $b['name'], $b['id']]);
 
-        return array_map(fn (array $sum): array => ['id' => $sum['id'], 'name' => $sum['name'], 'amount' => Mxn::plain($sum['cents']), 'count' => $sum['count']], array_slice($sums, 0, self::TOP));
+        return $sums;
+    }
+
+    /**
+     * The six months up to the period's last (approved, proven, gone overdue) and the seven days up to today (advances
+     * given): one grouped read each, never one per month.
+     *
+     * @param  list<string>|null  $people
+     * @return Trends
+     */
+    private function trends(DashboardFilters $filters, ?array $people): array
+    {
+        $timezone = config()->string('app.display_timezone');
+        $last = $filters->to->startOfMonth();
+        $months = array_map(fn (int $back): string => $last->subMonthsNoOverflow($back)->format('Y-m'), range(self::MONTHS - 1, 0));
+        [$first, $next] = [$last->subMonthsNoOverflow(self::MONTHS - 1), $last->addMonthNoOverflow()];
+        $today = CarbonImmutable::now($timezone)->startOfDay();
+        $days = array_map(fn (int $back): string => $today->subDays($back)->toDateString(), range(self::DAYS - 1, 0));
+        $advances = fn (): QueryBuilder => $this->requests($filters, $people)->where('kind', RequestKind::Advance)->toBase();
+        $approved = self::series($months, $this->requests($filters, $people)->whereIn('status', self::APPROVED)
+            ->where('created_at', '>=', $first->utc())->where('created_at', '<', $next->utc())->toBase()
+            ->selectRaw("to_char(created_at at time zone ?, 'YYYY-MM') as bucket, count(*) as total, coalesce(sum(amount_cents), 0)::bigint as cents", [$timezone]));
+        $proven = self::series($months, $this->proven($filters->spanning($first, $next->subDay()), $people)->toBase()
+            ->selectRaw("to_char(spent_on, 'YYYY-MM') as bucket, count(*) as total, coalesce(sum(amount_cents), 0)::bigint as cents"));
+        $overdue = self::series($months, $advances()->where('overdue_at', '>=', $first->utc())->where('overdue_at', '<', $next->utc())
+            ->selectRaw("to_char(overdue_at at time zone ?, 'YYYY-MM') as bucket, count(*) as total, coalesce(sum(released_cents), 0)::bigint as cents", [$timezone]));
+        $released = self::series($days, $advances()->where('released_at', '>=', $today->subDays(self::DAYS - 1)->utc())->where('released_at', '<', $today->addDay()->utc())
+            ->selectRaw("to_char(released_at at time zone ?, 'YYYY-MM-DD') as bucket, count(*) as total, coalesce(sum(released_cents), 0)::bigint as cents", [$timezone]));
+        $whole = $filters->from->equalTo($last) && $filters->to->equalTo($last->endOfMonth()->startOfDay());
+        [$now, $before] = [self::MONTHS - 1, self::MONTHS - 2];
+
+        return [
+            'months' => array_map(fn (int $i): array => ['month' => $months[$i], 'approved' => self::amount($approved[$i]), 'proven' => self::amount($proven[$i]), 'overdue' => self::amount($overdue[$i])], range(0, self::MONTHS - 1)),
+            'days' => array_map(fn (int $i): array => ['day' => $days[$i], 'released' => self::amount($released[$i])], range(0, self::DAYS - 1)),
+            'change' => [
+                'approved' => $whole ? self::change($approved[$now]['cents'], $approved[$before]['cents']) : null,
+                'proven' => $whole ? self::change($proven[$now]['cents'], $proven[$before]['cents']) : null,
+                'overdue' => $whole ? $overdue[$now]['count'] - $overdue[$before]['count'] : null,
+            ],
+        ];
+    }
+
+    /**
+     * A grouped read laid on its buckets in order: nothing of a bucket is zero.
+     *
+     * @param  list<string>  $buckets
+     * @return list<array{count: int, cents: int}>
+     */
+    private static function series(array $buckets, QueryBuilder $read): array
+    {
+        $by = [];
+
+        foreach ($read->groupBy('bucket')->get() as $row) {
+            $by[is_string($row->bucket) ? $row->bucket : ''] = ['count' => self::int($row->total), 'cents' => self::int($row->cents)];
+        }
+
+        return array_map(fn (string $bucket): array => $by[$bucket] ?? ['count' => 0, 'cents' => 0], $buckets);
+    }
+
+    /**
+     * @param  array{count: int, cents: int}  $tally
+     * @return Amount
+     */
+    private static function amount(array $tally): array
+    {
+        return ['count' => $tally['count'], 'amount' => Mxn::plain($tally['cents'])];
+    }
+
+    /** How much the month moved against the one before, in whole percent rounded half away from zero; none of nothing. */
+    private static function change(int $now, int $before): ?int
+    {
+        return $before === 0 ? null : (int) round(100 * ($now - $before) / $before);
     }
 
     /** The part, in whole percent rounded half up; none of nothing. */

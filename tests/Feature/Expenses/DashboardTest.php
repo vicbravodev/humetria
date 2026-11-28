@@ -26,8 +26,9 @@ mutates(DashboardPages::class);
 
 // The session and the company (platform roles, company, membership, roles and permissions); who asked for anything (the
 // people and their areas), the centers, the categories and projects; the lines' totals, the page of lines, its count and
-// its requests; the amounts approved, the advances and the groups; and the layout (Humi, the company switcher, the alerts).
-const EXPENSES_DASHBOARD_QUERIES = 24;
+// its requests; the amounts approved, the advances and the groups; the trends (approved, proven and overdue by month, and
+// advances given by day: one grouped read each); and the layout (Humi, the company switcher, the alerts).
+const EXPENSES_DASHBOARD_QUERIES = 28;
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['slug' => 'acme']);
@@ -125,6 +126,7 @@ it('adds up the month to the cent: approved, proven, not deductible, above the p
             ->where('summary', [
                 'approved' => ['count' => 4, 'amount' => '5751.25'],
                 'proven' => ['count' => 3, 'amount' => '1751.25'],
+                'provenPercent' => 30,
                 'nonDeductible' => '500.25',
                 'nonDeductiblePercent' => 29,
                 'exceeding' => 1,
@@ -141,6 +143,10 @@ it('adds up the month to the cent: approved, proven, not deductible, above the p
                 ['key' => 'categories', 'title' => 'Categorías', 'rows' => [['id' => $this->hotel->id, 'name' => 'Hospedaje', 'amount' => '1000.25', 'count' => 1], ['id' => $this->food->id, 'name' => 'Comidas', 'amount' => '751.00', 'count' => 2]]],
                 ['key' => 'projects', 'title' => 'Proyectos', 'rows' => [['id' => $this->client->id, 'name' => 'Cliente Acme', 'amount' => '1500.50', 'count' => 2], ['id' => 'none', 'name' => 'Sin proyecto', 'amount' => '250.75', 'count' => 1]]],
             ])
+            ->where('shares', ['total' => '1751.25', 'rows' => [
+                ['id' => $this->hotel->id, 'name' => 'Hospedaje', 'amount' => '1000.25', 'percent' => '57.1'],
+                ['id' => $this->food->id, 'name' => 'Comidas', 'amount' => '751.00', 'percent' => '42.9'],
+            ]])
             ->where('categories', [['id' => $this->food->id, 'name' => 'Comidas'], ['id' => $this->hotel->id, 'name' => 'Hospedaje']])
             ->where('projects', [['id' => $this->client->id, 'name' => 'Cliente Acme']])
             ->where('lines.total', 5)
@@ -148,6 +154,98 @@ it('adds up the month to the cent: approved, proven, not deductible, above the p
                 && $line['amount'] === '400.00' && $line['status'] === 'pending' && $line['deductible'] === false && $line['exceedsPolicy'] === false && $line['sat'] === null)
             ->where('lines.data.4.project', 'Cliente Acme'));
 });
+
+/**
+ * Six months of acme, of the 1st of June to November in Mexico City: approved, proven and gone overdue; and advances given
+ * on the last seven days.
+ */
+function sixMonthsSpend(): void
+{
+    $t = test();
+    // Approved: $2,000 in October, $3,000 in November (and one rejected, never approved).
+    $october = spendRequest($t->ana, RequestStatus::Approved, '2026-10-10 18:00:00', ['amount_cents' => 2_000_00], reimbursement: true);
+    $november = spendRequest($t->ana, RequestStatus::Settled, '2026-11-03 18:00:00', ['amount_cents' => 1_000_00], reimbursement: true);
+    spendRequest($t->beto, RequestStatus::Approved, '2026-11-04 18:00:00', ['amount_cents' => 2_000_00], reimbursement: true);
+    spendRequest($t->beto, RequestStatus::Rejected, '2026-11-04 18:00:00', ['amount_cents' => 9_00]);
+    // The 1st of June at midnight in Mexico City is inside; a minute before, the 31st of May, is not.
+    spendRequest($t->ana, RequestStatus::Settled, '2026-06-01 06:00:00', ['amount_cents' => 5_00], reimbursement: true);
+    spendRequest($t->ana, RequestStatus::Settled, '2026-06-01 05:59:00', ['amount_cents' => 7_00], reimbursement: true);
+    // Proven: $800 in October, $600 in November (a receipt still pending counts nothing).
+    spentLine($october, $t->hotel, 800_00, '2026-10-12', LineStatus::Accepted);
+    spentLine($november, $t->food, 600_00, '2026-11-05', LineStatus::Accepted);
+    spentLine($november, $t->food, 50_00, '2026-11-06', LineStatus::Pending);
+    // Three advances asked in September: one gone overdue in October, two in November (the last at 23:30 of the 30th in
+    // Mexico City); given on the 14th of November at midnight, the 13th a minute before, and today.
+    spendRequest($t->beto, RequestStatus::Released, '2026-09-10 18:00:00', ['amount_cents' => 1_000_00, 'released_cents' => 1_000_00, 'released_at' => '2026-11-14 06:00:00', 'overdue_at' => '2026-10-20 18:00:00']);
+    spendRequest($t->ana, RequestStatus::Released, '2026-09-10 18:00:00', ['amount_cents' => 500_00, 'released_cents' => 500_00, 'released_at' => '2026-11-14 05:59:00', 'overdue_at' => '2026-11-19 18:00:00']);
+    spendRequest($t->caro, RequestStatus::Released, '2026-09-10 18:00:00', ['amount_cents' => 500_00, 'released_cents' => 500_00, 'released_at' => '2026-11-20 17:00:00', 'overdue_at' => '2026-12-01 05:30:00']);
+}
+
+it('draws the six months up to the period and the seven days up to today, and compares the month with the one before', function (): void {
+    sixMonthsSpend();
+    $none = ['count' => 0, 'amount' => '0.00'];
+
+    $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('trends.months', [
+                ['month' => '2026-06', 'approved' => ['count' => 1, 'amount' => '5.00'], 'proven' => $none, 'overdue' => $none],
+                ['month' => '2026-07', 'approved' => $none, 'proven' => $none, 'overdue' => $none],
+                ['month' => '2026-08', 'approved' => $none, 'proven' => $none, 'overdue' => $none],
+                ['month' => '2026-09', 'approved' => ['count' => 3, 'amount' => '2000.00'], 'proven' => $none, 'overdue' => $none],
+                ['month' => '2026-10', 'approved' => ['count' => 1, 'amount' => '2000.00'], 'proven' => ['count' => 1, 'amount' => '800.00'], 'overdue' => ['count' => 1, 'amount' => '1000.00']],
+                ['month' => '2026-11', 'approved' => ['count' => 2, 'amount' => '3000.00'], 'proven' => ['count' => 1, 'amount' => '600.00'], 'overdue' => ['count' => 2, 'amount' => '1000.00']],
+            ])
+            ->where('trends.days', [
+                ['day' => '2026-11-14', 'released' => ['count' => 1, 'amount' => '1000.00']],
+                ['day' => '2026-11-15', 'released' => $none],
+                ['day' => '2026-11-16', 'released' => $none],
+                ['day' => '2026-11-17', 'released' => $none],
+                ['day' => '2026-11-18', 'released' => $none],
+                ['day' => '2026-11-19', 'released' => $none],
+                ['day' => '2026-11-20', 'released' => ['count' => 1, 'amount' => '500.00']],
+            ])
+            // Approved up 50 %, proven down 25 %, one more advance gone overdue than in October.
+            ->where('trends.change', ['approved' => 50, 'proven' => -25, 'overdue' => 1]));
+});
+
+it('narrows the trends by the filters, and compares only a whole month with one before it that had something', function (): void {
+    sixMonthsSpend();
+
+    // Beto alone: nothing approved in October, so no change to say; one advance gone overdue in October and none in November.
+    $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.index', [$this->tenant, 'person' => $this->beto->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('trends.months.5.approved', ['count' => 1, 'amount' => '2000.00'])
+            ->where('trends.months.4.overdue', ['count' => 1, 'amount' => '1000.00'])
+            ->where('trends.change', ['approved' => null, 'proven' => null, 'overdue' => -1]));
+
+    // Half a month is not a month: the series are of whole months, so nothing is compared.
+    $this->get(route('tenant.expenses.index', [$this->tenant, 'from' => '2026-11-01', 'to' => '2026-11-15']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('trends.months.5.month', '2026-11')
+            ->where('trends.change', ['approved' => null, 'proven' => null, 'overdue' => null]));
+
+    // October, whole: its six months end in October, against September.
+    $this->get(route('tenant.expenses.index', [$this->tenant, 'from' => '2026-10-01', 'to' => '2026-10-31']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('trends.months.0.month', '2026-05')
+            ->where('trends.months.5.month', '2026-10')
+            ->where('trends.change', ['approved' => 0, 'proven' => null, 'overdue' => 1]));
+});
+
+it('splits what was proven by category to the cent of a percent, the fifth and the rest as «Otros»', function (int $categories, array $percents): void {
+    $request = spendRequest($this->ana, RequestStatus::Settled, '2026-11-03 18:00:00', reimbursement: true);
+
+    foreach (range(1, $categories) as $i) {
+        spentLine($request, ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => "Categoría {$i}"]), $i * 100_00, '2026-11-04', LineStatus::Accepted);
+    }
+
+    $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('shares.rows', fn ($rows): bool => collect($rows)->map(fn (array $row): string => "{$row['name']} {$row['amount']} {$row['percent']}")->all() === $percents));
+})->with([
+    'five: all of them' => [5, ['Categoría 5 500.00 33.3', 'Categoría 4 400.00 26.7', 'Categoría 3 300.00 20.0', 'Categoría 2 200.00 13.3', 'Categoría 1 100.00 6.7']],
+    'six: four and the rest' => [6, ['Categoría 6 600.00 28.6', 'Categoría 5 500.00 23.8', 'Categoría 4 400.00 19.0', 'Categoría 3 300.00 14.3', 'Otros 300.00 14.3']],
+]);
 
 it('counts of an overdue advance only what is still to be proven, not what was already accepted of it', function (): void {
     $overdue = spendRequest($this->beto, RequestStatus::InReview, '2026-11-04 18:00:00', ['amount_cents' => 3_000_00, 'released_cents' => 3_000_00, 'overdue_at' => '2026-11-19 18:00:00']);
@@ -233,6 +331,9 @@ it('says when nothing matches, a company without requests has none, and no accep
             ->where('hasRequests', false)
             ->where('summary.proven', ['count' => 0, 'amount' => '0.00'])
             ->where('summary.nonDeductiblePercent', null)
+            ->where('summary.provenPercent', null)
+            ->where('shares', ['total' => '0.00', 'rows' => []])
+            ->where('trends.change', ['approved' => null, 'proven' => null, 'overdue' => 0])
             ->where('groups.0.rows', [])
             ->where('lines.total', 0));
 });
