@@ -102,7 +102,7 @@ it('links a company found by name, and the account then pays it', function (): v
     Tenant::factory()->create(['trade_name' => 'Zapatería Libre', 'rfc' => 'ZAP010101AB1']);
 
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}")
-        ->click('[aria-label="Vincular empresa"]')
+        ->click('[data-slot="empty-state"] [aria-label="Vincular empresa"]')
         ->click('#billing-company_id')
         ->type('[role="combobox"][aria-controls="billing-company_id-options"]', 'zapat')
         ->assertSee('Zapatería Libre · ZAP010101AB1')
