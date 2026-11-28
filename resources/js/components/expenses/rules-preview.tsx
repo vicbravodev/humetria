@@ -13,7 +13,7 @@ export default function RulesPreview({ rules }: { rules: ExpenseRulesDraft }) {
     return (
         <section
             aria-label="Así quedaría"
-            className="flex flex-col gap-3.5 card p-6 lg:sticky lg:top-4"
+            className="flex flex-col gap-3.5 card p-6 xl:sticky xl:top-4"
         >
             <h2 className="text-caption text-muted-foreground uppercase">
                 Así quedaría

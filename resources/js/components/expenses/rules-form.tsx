@@ -43,7 +43,7 @@ export default function RulesForm({
             }}
             className="flex max-w-[1120px] flex-col gap-6"
         >
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
                 <div className="flex min-w-0 flex-col gap-9">
                     <RulesApproval
                         rules={form.data}

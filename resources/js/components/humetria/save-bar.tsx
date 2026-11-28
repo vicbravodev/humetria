@@ -26,13 +26,13 @@ export default function SaveBar({
     return (
         <div
             className={cn(
-                'sticky bottom-[calc(var(--tab-bar-clearance)+3.75rem)] z-20 flex items-center gap-2 card py-2 pr-2 pl-4 shadow-float md:bottom-20',
+                'sticky bottom-[calc(var(--tab-bar-clearance)+3.75rem)] z-20 flex flex-wrap items-center justify-end gap-2 card py-2 pr-2 pl-4 shadow-float md:bottom-20',
                 className,
             )}
         >
             <p
                 aria-live="polite"
-                className="mr-auto min-w-0 pr-1 text-sm text-muted-foreground"
+                className="flex-[1_1_9rem] pr-1 text-sm text-muted-foreground"
             >
                 {status}
             </p>
