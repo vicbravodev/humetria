@@ -74,7 +74,7 @@ export default function CountTabs({
                 <DropdownMenu modal={false}>
                     <DropdownMenuTrigger className="relative inline-flex h-[38px] shrink-0 items-center gap-1 rounded-sm px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 ease-out before:absolute before:inset-x-0 before:-inset-y-[3px] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                         Otros filtros
-                        <ChevronDown aria-hidden className="size-4" />
+                        <ChevronDown aria-hidden className="-me-1 size-4" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         {hidden.map((tab) => (

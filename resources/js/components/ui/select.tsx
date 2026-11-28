@@ -43,7 +43,7 @@ function SelectTrigger({
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon className="size-4" />
+        <ChevronDownIcon className="-me-1 size-4" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   )

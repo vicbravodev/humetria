@@ -9,5 +9,6 @@ Pestañas para alternar vistas del mismo contexto. En la app no hay un `Tabs` de
 - La pestaña activa es una pastilla `card` sobre la pista `muted` (38 px de alto, 3 px de relleno), sin color de acento.
   La pista mide 10 px de radio y la pestaña 6 (10 − 1 de borde − 3 de relleno), para que el hueco de la esquina mida
   lo mismo que el de los lados.
+  La flecha de «Otros filtros» lleva `-me-1`, como la de `Select`.
 - Muestra el conteo cuando ayuda a decidir (“Activas 3”).
 - Máximo 4 pestañas; si son más, es navegación y va en el `Sidebar`.

@@ -54,7 +54,7 @@ export default function Combobox(props: Props) {
                 </span>
                 <ChevronDown
                     aria-hidden
-                    className="size-4 shrink-0 text-muted-foreground transition-transform duration-200"
+                    className="-me-1 size-4 shrink-0 text-muted-foreground transition-transform duration-200"
                 />
             </PopoverTrigger>
             <PopoverContent

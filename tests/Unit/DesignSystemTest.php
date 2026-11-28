@@ -135,3 +135,13 @@ it('lets a check that drew 1.75 px or less take the default stroke', function (s
     'components/complaints/poster-sheet', 'components/campaigns/contact-channel-row',
     'components/engagement/review-step', 'components/campaigns/review-step',
 ]);
+
+// Lucide's chevron fills 6 to 18 of 24: at 16 px its box leaves 4 px empty on each side, so the drawing sits ≈ 19 px from
+// the edge while the text sits at 16. Pulled 4 px back, it sits ≈ 15 px, level with the text.
+it('pulls the chevron at the end of a control back to the text edge', function (string $file, string $chevron): void {
+    expect((string) file_get_contents(__DIR__."/../../resources/js/components/{$file}.tsx"))->toContain($chevron);
+})->with([
+    'select' => ['ui/select', '<ChevronDownIcon className="-me-1 size-4" />'],
+    'combobox' => ['humetria/combobox', 'className="-me-1 size-4 shrink-0 text-muted-foreground transition-transform duration-200"'],
+    'count tabs, «Otros filtros»' => ['humetria/count-tabs', '<ChevronDown aria-hidden className="-me-1 size-4" />'],
+]);

@@ -310,6 +310,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 ### Icons
 
 - **Trazo:** Lucide con 1.75 px a cualquier tamaño (`app.css`: `.lucide *` con `vector-effect: non-scaling-stroke`); un `strokeWidth` explícito es en píxeles reales y solo lo lleva una palomita que debe pesar más que el texto (la de 40 px del escáner, 5 px).
+- **Al final de un control:** la flecha de `Select`, `Combobox` y «Otros filtros» de `CountTabs` lleva `-me-1`: el dibujo del chevron ocupa de 6 a 18 de 24, así que su caja deja 4 px vacíos y el trazo quedaría a ≈ 19 px del borde con el texto a 16.
 
 ### Badges
 
