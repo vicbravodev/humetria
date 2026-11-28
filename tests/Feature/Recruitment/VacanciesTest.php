@@ -231,6 +231,36 @@ it('a vacancy cannot open without at least one required criterion and a salary r
         ->and($vacancy->published_at)->not->toBeNull();
 });
 
+it('refuses to save an open or paused vacancy without its range, keeping what it had', function (VacancyStatus $status): void {
+    $vacancy = vacancyWithStages($this, 'Operador de montacargas', $status);
+    $criteria = ['criteria' => [['text' => 'Licencia de montacargas', 'kind' => 'required']]];
+    $this->put(route('tenant.recruitment.vacancies.update', [$this->a, $vacancy->id]), vacancyForm($this, [...$criteria, 'salary_min' => '18000', 'salary_max' => '22000', 'salary_unit' => 'MONTH']))->assertSessionHasNoErrors();
+
+    $this->put(route('tenant.recruitment.vacancies.update', [$this->a, $vacancy->id]), vacancyForm($this, [...$criteria, 'title' => 'Sin rango']))
+        ->assertSessionHasErrors('salary_min');
+
+    expect($vacancy->refresh()->only(['title', 'salary_min_cents', 'status']))->toBe(['title' => 'Técnico de mantenimiento eléctrico', 'salary_min_cents' => 1_800_000, 'status' => $status]);
+})->with(['open' => VacancyStatus::Open, 'paused' => VacancyStatus::Paused]);
+
+it('refuses to save an open or paused vacancy without a required criterion, keeping the ones it had', function (VacancyStatus $status): void {
+    $vacancy = vacancyWithStages($this, 'Operador de montacargas', $status);
+    $range = ['salary_min' => '18000', 'salary_max' => '22000', 'salary_unit' => 'MONTH'];
+    $this->put(route('tenant.recruitment.vacancies.update', [$this->a, $vacancy->id]), vacancyForm($this, [...$range, 'criteria' => [['text' => 'Licencia de montacargas', 'kind' => 'required']]]))->assertSessionHasNoErrors();
+
+    $this->put(route('tenant.recruitment.vacancies.update', [$this->a, $vacancy->id]), vacancyForm($this, [...$range, 'criteria' => [['text' => 'Inglés', 'kind' => 'preferred']]]))
+        ->assertSessionHasErrors('criteria');
+    $this->put(route('tenant.recruitment.vacancies.update', [$this->a, $vacancy->id]), vacancyForm($this, $range))->assertSessionHasErrors('criteria');
+
+    expect(JobCriterion::query()->where('vacancy_id', $vacancy->id)->pluck('text')->all())->toBe(['Licencia de montacargas']);
+})->with(['open' => VacancyStatus::Open, 'paused' => VacancyStatus::Paused]);
+
+it('saves a draft without its range or its criteria', function (): void {
+    $vacancy = vacancyWithStages($this, 'Operador de montacargas', VacancyStatus::Draft);
+
+    $this->put(route('tenant.recruitment.vacancies.update', [$this->a, $vacancy->id]), vacancyForm($this))->assertSessionHasNoErrors();
+    expect($vacancy->refresh()->salary_min_cents)->toBeNull();
+});
+
 it('publishes from the editor only when the vacancy is complete, saving nothing otherwise', function (): void {
     $this->post(route('tenant.recruitment.vacancies.store', $this->a), vacancyForm($this, ['publish' => true]))->assertSessionHasErrors(['criteria', 'salary_min']);
     workIn($this->a);

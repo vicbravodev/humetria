@@ -23,19 +23,28 @@ final readonly class OpenVacancy
             throw ValidationException::withMessages(['vacancy' => 'Esta vacante ya está publicada o cerrada.']);
         }
 
+        $this->ensureComplete($vacancy);
+
+        $vacancy->update(['status' => VacancyStatus::Open, 'published_at' => $vacancy->published_at ?? now()]);
+
+        Log::info('recruitment.vacancy_opened', ['vacancy_id' => $vacancy->id]);
+    }
+
+    /**
+     * R4, for a vacancy that is out or about to be: at least one indispensable criterion and its whole range. A save of an
+     * open or paused vacancy is refused with the same errors as publishing.
+     */
+    public function ensureComplete(Vacancy $vacancy): void
+    {
         $missing = array_filter([
             'criteria' => JobCriterion::query()->where('vacancy_id', $vacancy->id)->where('kind', CriterionKind::Required)->exists()
-                ? null : 'Agrega al menos un criterio indispensable antes de publicar.',
+                ? null : 'Agrega al menos un criterio indispensable: el anuncio no sale sin él.',
             'salary_min' => $vacancy->salary_min_cents !== null && $vacancy->salary_max_cents !== null && $vacancy->salary_unit !== null
-                ? null : 'Captura el rango salarial antes de publicar: el anuncio lo muestra, como pide la NMX-R-025.',
+                ? null : 'Captura el rango salarial: el anuncio lo muestra, como pide la NMX-R-025.',
         ]);
 
         if ($missing !== []) {
             throw ValidationException::withMessages($missing);
         }
-
-        $vacancy->update(['status' => VacancyStatus::Open, 'published_at' => $vacancy->published_at ?? now()]);
-
-        Log::info('recruitment.vacancy_opened', ['vacancy_id' => $vacancy->id]);
     }
 }

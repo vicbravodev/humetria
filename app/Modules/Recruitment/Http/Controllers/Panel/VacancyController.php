@@ -12,6 +12,7 @@ use App\Modules\Recruitment\Actions\PauseVacancy;
 use App\Modules\Recruitment\Actions\SaveCriteria;
 use App\Modules\Recruitment\Actions\SaveVacancyQuestions;
 use App\Modules\Recruitment\Actions\UpdateVacancy;
+use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Http\Requests\CloseVacancyRequest;
 use App\Modules\Recruitment\Http\Requests\VacancyRequest;
 use App\Modules\Recruitment\Models\Vacancy;
@@ -111,14 +112,20 @@ final readonly class VacancyController
         return $this->done('Vacante cerrada.');
     }
 
-    /** The criteria and the questions go with the vacancy; publishing, when asked, checks the vacancy as saved. */
+    /**
+     * The criteria and the questions go with the vacancy. Publishing, when asked, checks the vacancy as saved; a vacancy
+     * already out (open or paused) must stay complete (R4), or nothing of the save stays.
+     */
     private function saveRest(VacancyRequest $request, Vacancy $vacancy): void
     {
         $this->criteria->handle($vacancy, $request->criteria());
         $this->questions->handle($vacancy, $request->questions());
+        $vacancy->refresh();
 
         if ($request->publish()) {
-            $this->open->handle($vacancy->refresh());
+            $this->open->handle($vacancy);
+        } elseif (in_array($vacancy->status, [VacancyStatus::Open, VacancyStatus::Paused], true)) {
+            $this->open->ensureComplete($vacancy);
         }
     }
 
