@@ -137,7 +137,7 @@ it('keeps the look of a chosen card inside OptionCard and OptionCardGroup', func
     expect(filesCopying("~from '@/lib/option-card'~"))->toBe([]);
 });
 
-/** @return list<string> the files of a module (its pages and its components) that write a page title of their own, an h1 in text-3xl, instead of PageHeader */
+/** @return list<string> the files of a module (its pages and its components) that write a page title of their own, an h1 in text-h1 (or text-3xl by hand), instead of PageHeader */
 function pageTitlesOfTheirOwn(string $module): array
 {
     $found = [];
@@ -166,7 +166,7 @@ function pageTitlesOfTheirOwn(string $module): array
             ];
 
             if (! in_array($directory.'/'.$file->getFilename(), $notAPanelPage, true)
-                && preg_match('/<h1\b[^>]*\btext-3xl\b/', (string) file_get_contents((string) $file)) === 1) {
+                && preg_match('/<h1\b[^>]*\btext-(?:3xl|h1)\b/', (string) file_get_contents((string) $file)) === 1) {
                 $found[] = $directory.'/'.$file->getFilename();
             }
         }

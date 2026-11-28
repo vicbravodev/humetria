@@ -12,7 +12,7 @@ export default function DossierHeaderBlock({
             <p className="text-meta text-muted-foreground">
                 Expediente de Ley Silla para la inspección
             </p>
-            <h1 className="text-3xl leading-[38px] font-semibold tracking-[-0.01em] text-balance">
+            <h1 className="text-h1 text-balance">
                 {header.workCenter}
             </h1>
             <p className="text-meta">

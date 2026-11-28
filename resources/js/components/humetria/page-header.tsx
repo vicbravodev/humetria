@@ -34,8 +34,8 @@ export default function PageHeader({
                     <h1
                         className={
                             mono
-                                ? 'font-mono text-3xl leading-[38px] font-semibold tracking-[0.02em]'
-                                : 'text-3xl leading-[38px] font-semibold tracking-[-0.01em] text-balance'
+                                ? 'font-mono text-h1 tracking-[0.02em]'
+                                : 'text-h1 text-balance'
                         }
                     >
                         {title}

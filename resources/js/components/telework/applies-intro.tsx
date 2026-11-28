@@ -11,7 +11,7 @@ export default function AppliesIntro({
 }) {
     return (
         <div className="flex flex-col gap-5">
-            <h1 className="text-3xl leading-[38px] font-semibold tracking-[-0.01em] text-balance">
+            <h1 className="text-h1 text-balance">
                 Primero, veamos si la NOM-037 te aplica en {center}
             </h1>
             <p className="text-lg leading-7 text-muted-foreground">

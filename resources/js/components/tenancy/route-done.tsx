@@ -29,7 +29,7 @@ export default function RouteDone({
                 <span className="inline-flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground">
                     <Check aria-hidden className="size-7" />
                 </span>
-                <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em]">
+                <h1 className="text-h1">
                     Todo al día en la {norm.title}
                 </h1>
                 <p className="max-w-[720px] text-lg leading-7 text-muted-foreground">

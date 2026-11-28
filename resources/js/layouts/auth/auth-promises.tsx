@@ -46,7 +46,7 @@ export default function AuthPromises() {
                 />
             </svg>
             <div className="relative flex max-w-[440px] flex-col gap-8">
-                <p className="text-3xl leading-[38px] font-semibold tracking-[-0.01em]">
+                <p className="text-h1">
                     Cumple con la STPS y cuida a tu gente, sin complicarte.
                 </p>
                 <ul className="flex flex-col gap-4">

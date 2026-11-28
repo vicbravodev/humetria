@@ -162,7 +162,7 @@ it('puts the type steps of tokens.json in app.css with their size and leading', 
     expect($css)
         ->toContain("--text-{$step}: ".$rem((string) data_get($styles->get($step), 'fontSize')).';')
         ->toContain("--text-{$step}--line-height: ".$rem((string) data_get($styles->get($step), 'lineHeight')).';');
-})->with(['caption', 'lead', 'question', 'title-portal', 'report-title', 'kpi']);
+})->with(['caption', 'lead', 'question', 'h1', 'title-portal', 'report-title', 'kpi']);
 
 // Titles and figures take their weight and tracking from the token alone (no font-semibold next to text-title-portal), so
 // those two lines of app.css are what keeps every portal title at 600 and −0.01em.
@@ -173,7 +173,7 @@ it('gives the title and figure steps the weight and tracking of tokens.json', fu
     expect((string) file_get_contents(__DIR__.'/../../resources/css/app.css'))
         ->toContain("--text-{$step}--font-weight: ".data_get($style, 'fontWeight').';')
         ->toContain("--text-{$step}--letter-spacing: ".data_get($style, 'letterSpacing').';');
-})->with(['title-portal', 'report-title', 'kpi']);
+})->with(['h1', 'title-portal', 'report-title', 'kpi']);
 
 // The question of a survey (20/30, 500) has no tracking of its own in tokens.json: only its weight comes with the token.
 it('gives the question step the weight of tokens.json', function (): void {
@@ -238,3 +238,30 @@ it('writes every KPI figure in text-kpi', function (): void {
 it('keeps only KPI exceptions that still write a figure by hand', function (string $path): void {
     expect(kpiFiguresByHand((string) file_get_contents(__DIR__.'/../../resources/js/'.$path)))->not->toBe([]);
 })->with(array_keys(KPI_BY_HAND_EXCEPTIONS));
+
+// A title in 30 px is h1 (30/38, 600, −0.01em) and goes by its token: written by hand it drifted to a 40 px leading and
+// −0.015em (CertificateSheet, the verdicts of the setup flow). The public site keeps its own scale; components/ui stays out.
+/** A file that keeps 30 px by hand, with the reason it is not a title. */
+const H1_BY_HAND_EXCEPTIONS = [
+    'components/attendance/correction-ask.tsx' => 'The time a correction asks for, read as a clock next to its mark: not a title.',
+];
+
+it('writes every 30 px title with text-h1', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (! str_starts_with($path, 'components/ui/')
+            && ! str_starts_with($path, 'components/landing/')
+            && ! str_starts_with($path, 'components/blog/')
+            && ! array_key_exists($path, H1_BY_HAND_EXCEPTIONS)
+            && preg_match('/(?<![\w-])text-(?:3xl|\[30px\])(?![\w-])/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    sort($offenders);
+
+    expect($offenders)->toBe([]);
+});

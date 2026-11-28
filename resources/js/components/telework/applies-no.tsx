@@ -25,7 +25,7 @@ export default function AppliesNo({
             <span className="inline-flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
                 <Check aria-hidden className="size-7" />
             </span>
-            <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em]">
+            <h1 className="text-h1">
                 No te aplica en este centro
             </h1>
             <p className="text-lg leading-7 text-muted-foreground">

@@ -16,7 +16,7 @@ export default function AuthHeading({
         <div className="flex flex-col items-start gap-4">
             {Icon && <IconTile icon={Icon} />}
             <div className="flex flex-col gap-2">
-                <h1 className="text-3xl leading-[38px] font-semibold tracking-[-0.01em]">
+                <h1 className="text-h1">
                     {title}
                 </h1>
                 {children !== undefined && (

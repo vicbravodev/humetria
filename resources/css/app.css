@@ -158,13 +158,17 @@
     --text-caption--line-height: 1.125rem;
     --text-meta: 0.9375rem;
     --text-meta--line-height: 1.375rem;
-    /* The steps outside Tailwind's scale (tokens.json): the phrase under a page title, a survey's question, portal and survey titles, the
+    /* The steps outside Tailwind's scale (tokens.json): the phrase under a page title, a survey's question, a page title (h1), portal and survey titles, the
        report's cover title and KPI figures. Titles and figures bring their weight and tracking. */
     --text-lead: 1.0625rem;
     --text-lead--line-height: 1.5rem;
     --text-question: 1.25rem;
     --text-question--line-height: 1.875rem;
     --text-question--font-weight: 500;
+    --text-h1: 1.875rem;
+    --text-h1--line-height: 2.375rem;
+    --text-h1--font-weight: 600;
+    --text-h1--letter-spacing: -0.01em;
     --text-title-portal: 1.625rem;
     --text-title-portal--line-height: 2.125rem;
     --text-title-portal--font-weight: 600;

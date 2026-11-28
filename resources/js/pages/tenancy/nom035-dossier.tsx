@@ -42,7 +42,7 @@ export default function Nom035Dossier({
                     <p className="text-meta text-muted-foreground">
                         Expediente NOM-035 para la inspección
                     </p>
-                    <h1 className="text-3xl leading-[38px] font-semibold tracking-[-0.01em] text-balance">
+                    <h1 className="text-h1 text-balance">
                         {center.name}
                     </h1>
                     {center.address !== '' && (

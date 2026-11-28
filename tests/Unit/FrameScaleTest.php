@@ -35,7 +35,7 @@ it('writes the frame with the scale of the design system', function (string $pat
 
 it('titles an access screen in h1 with its icon in IconTile', function (): void {
     expect(frameSource('components/auth-heading.tsx'))
-        ->toContain('text-3xl')
+        ->toContain('text-h1')
         ->toContain('<IconTile');
 });
 
