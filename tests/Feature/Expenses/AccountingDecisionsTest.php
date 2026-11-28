@@ -52,9 +52,9 @@ function toRelease(array $attributes = []): ExpenseRequest
     return ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, ...$attributes]);
 }
 
-function release(ExpenseRequest $request, Decider $by): ExpenseRequest
+function release(ExpenseRequest $request, Decider $by, ?int $cents = null): ExpenseRequest
 {
-    return resolve(ReleaseAdvance::class)->handle($request->id, $by);
+    return resolve(ReleaseAdvance::class)->handle($request->id, $by, $cents);
 }
 
 function rejectWhole(ExpenseRequest $request, Decider $by, ?string $reason = 'Sin presupuesto este mes.'): ExpenseRequest
@@ -74,6 +74,26 @@ it('releases the whole advance, due to be proven ten business days after its las
         ]);
     Queue::assertPushed(ExpenseDecided::class, fn (ExpenseDecided $job): bool => $job->requestId === $request->id && $job->status === RequestStatus::Released);
 });
+
+it('releases less than was approved when accounting says so, and that is what is to be proven', function (): void {
+    $request = release(toRelease(), Decider::accountant($this->carla->id), 3_000_00)->refresh();
+
+    expect($request->only(['status', 'amount_cents', 'released_cents']))->toBe(['status' => RequestStatus::Released, 'amount_cents' => 4_200_00, 'released_cents' => 3_000_00]);
+});
+
+it('releases between one cent and all that was approved, never zero nor more', function (int $cents, bool $released): void {
+    $request = toRelease();
+    $attempt = fn () => release($request, Decider::accountant($this->carla->id), $cents);
+
+    $released ? $attempt() : expect($attempt)->toThrow(ValidationException::class, 'Entrega más de $0 y no más de lo aprobado ($4,200.00).');
+    expect($request->refresh()->released_cents)->toBe($released ? $cents : null)
+        ->and(ExpenseApproval::query()->count())->toBe($released ? 1 : 0);
+})->with([
+    'one cent' => [1, true],
+    'all of it' => [4_200_00, true],
+    'zero' => [0, false],
+    'one cent more' => [4_200_01, false],
+]);
 
 it('counts the term from the day it is released when that comes after its last day, in Mexico City', function (): void {
     $request = toRelease();

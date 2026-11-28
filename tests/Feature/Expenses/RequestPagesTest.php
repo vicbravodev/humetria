@@ -231,6 +231,21 @@ it('releases from the panel and says so', function (): void {
         ->and(AuditEntry::query()->sole()->event)->toBe('expenses.advance_released');
 });
 
+it('releases from the panel the amount accounting typed, or all that was approved when it typed none', function (array $form, ?int $released): void {
+    $request = panelRequest($this->ana, RequestStatus::AwaitingAccounting);
+    $response = $this->actingAs($this->carla)->post(route('tenant.expenses.requests.release', [$this->tenant, $request]), $form);
+
+    $released === null ? $response->assertSessionHasErrors('amount') : $response->assertSessionHasNoErrors();
+    expect($request->refresh()->released_cents)->toBe($released);
+})->with([
+    'none typed' => [[], 4_200_00],
+    'empty' => [['amount' => ''], 4_200_00],
+    'less' => [['amount' => '3000.50'], 3_000_50],
+    'not an amount' => [['amount' => 'tres mil'], null],
+    'more than approved' => [['amount' => '4200.01'], null],
+    'zero' => [['amount' => '0'], null],
+]);
+
 it('keeps the owner deciding in place of accounting in the audit trail', function (): void {
     $request = panelRequest($this->ana, RequestStatus::AwaitingAccounting);
 

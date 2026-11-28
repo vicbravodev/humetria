@@ -63,7 +63,8 @@ final class ExpenseDecided implements ShouldQueue, ShouldQueueAfterCommit
             $company,
             $person->name,
             $request->kind,
-            $request->amount_cents,
+            // Of an advance, what was given of it once released: what it is proven and returned against.
+            $request->released_cents ?? $request->amount_cents,
             $this->status,
             is_string($reason) ? $reason : null,
             new Settlement($owed, $advance && $this->status === RequestStatus::Settled ? $request->returned_cents : null, is_int($missing) ? $missing : null),

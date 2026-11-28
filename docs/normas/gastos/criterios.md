@@ -85,8 +85,9 @@ dueño sobre lo suyo.
 
 **Qué hacemos.** Después de los jefes, **siempre** decide contabilidad; no se puede quitar. Contabilidad es un grupo:
 cualquier persona con el permiso «aprueba como contabilidad» decide, la primera que contesta, y la otra ve que ya se
-resolvió. En un anticipo interviene dos veces: libera el dinero y, al final, revisa la comprobación. En un reembolso, una
-vez. Si nadie más tiene ese permiso, el aviso le llega al dueño; si el paso espera más de los días hábiles de la empresa,
+resolvió. En un anticipo interviene dos veces: libera el dinero y, al final, revisa la comprobación. Al liberar registra
+cuánto entregó: por omisión lo aprobado, o menos (más de $0 y nunca más de lo aprobado); lo entregado es lo que se
+comprueba, se devuelve o se reconoce al cerrar. En un reembolso, una vez. Si nadie más tiene ese permiso, el aviso le llega al dueño; si el paso espera más de los días hábiles de la empresa,
 se le avisa al dueño, que puede decidir en lugar de contabilidad. Lo que decide contabilidad, o el dueño en su lugar, queda
 en la bitácora. Rechazar exige motivo. Quien pidió ve en qué paso va y quién lo tiene.
 

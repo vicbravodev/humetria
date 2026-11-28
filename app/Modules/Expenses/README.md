@@ -7,8 +7,8 @@ su fuente: `docs/normas/gastos/criterios.md` (entran solos al buscador de Humi).
 
 ## Flujo
 
-- **Anticipo:** se pide antes de gastar, con partidas estimadas → jefes → contabilidad lo **libera** (entregado) → la
-  persona comprueba lo real dentro del plazo → contabilidad revisa comprobante por comprobante → si sobró, la persona
+- **Anticipo:** se pide antes de gastar, con partidas estimadas → jefes → contabilidad lo **libera** (entregado: lo aprobado o
+  menos, nunca más; lo entregado es lo que se cierra, `released_cents`) → la persona comprueba lo real dentro del plazo → contabilidad revisa comprobante por comprobante → si sobró, la persona
   devuelve y contabilidad lo confirma; si faltó, el faltante sale como un reembolso ligado al anticipo. Si no gastó nada,
   lo dice en su portal («No gasté nada») y el anticipo queda «Por devolver» completo.
 - **Reembolso:** se pide ya con comprobantes → jefes → revisión de contabilidad → **pagado**.

@@ -93,7 +93,10 @@ it('lets the owner release an advance in place of accounting', function (): void
 
     visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}")
         ->click('Liberar anticipo')
-        ->assertSee('¿Liberar $4,200.00 a Ana Solís?')
+        ->assertSee('Liberar el anticipo de Ana Solís')
+        ->assertValue('[role=dialog] input[name=amount]', '4200.00')
+        ->clear('[role=dialog] input[name=amount]')
+        ->type('[role=dialog] input[name=amount]', '3000')
         ->click('[role=dialog] button[type=submit]')
         ->assertSee('Anticipo liberado.')
         ->assertSee('Entregado')
@@ -101,7 +104,7 @@ it('lets the owner release an advance in place of accounting', function (): void
         ->assertDontSee('Liberar anticipo')
         ->assertNoJavaScriptErrors();
 
-    expect($panel['request']->refresh()->status)->toBe(RequestStatus::Released);
+    expect($panel['request']->refresh()->only(['status', 'released_cents']))->toBe(['status' => RequestStatus::Released, 'released_cents' => 3_000_00]);
 });
 
 it('lets the owner reject an advance with its reason', function (): void {

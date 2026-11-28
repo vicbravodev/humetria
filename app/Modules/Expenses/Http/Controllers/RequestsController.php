@@ -45,7 +45,7 @@ final class RequestsController extends Controller
 
     public function release(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, ReleaseAdvance $release, CurrentTenant $company, MemberLookup $members): RedirectResponse
     {
-        return $this->answer($expenseRequest, 'Anticipo liberado.', fn (Decider $by) => $release->handle($expenseRequest, $by), $request, $tenant, $company, $members);
+        return $this->answer($expenseRequest, 'Anticipo liberado.', fn (Decider $by) => $release->handle($expenseRequest, $by, $request->releasedCents()), $request, $tenant, $company, $members);
     }
 
     public function reject(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, RejectRequest $reject, CurrentTenant $company, MemberLookup $members): RedirectResponse

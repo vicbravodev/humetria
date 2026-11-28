@@ -194,7 +194,7 @@ it('tells the person their request was rejected, with the reason they are owed',
 
 it('tells the person the money of their advance was released', function (): void {
     test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
-    $request = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'amount_cents' => 4_200_50]);
+    $request = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'amount_cents' => 4_200_50, 'released_cents' => 4_200_50]);
 
     ExpenseDecided::dispatchSync($this->tenant->id, $request->id, RequestStatus::Released);
 
@@ -206,6 +206,15 @@ it('tells the person the money of their advance was released', function (): void
 
         return true;
     });
+});
+
+it('tells the person what was given of their advance when accounting released less than was approved', function (): void {
+    test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
+    $request = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'amount_cents' => 4_200_50, 'released_cents' => 3_000_00]);
+
+    ExpenseDecided::dispatchSync($this->tenant->id, $request->id, RequestStatus::Released);
+
+    Notification::assertSentOnDemand(ExpenseDecidedMail::class, fn (ExpenseDecidedMail $mail, array $channels, AnonymousNotifiable $notifiable): bool => str_contains((string) $mail->toMail($notifiable)->render(), 'Contabilidad liberó su anticipo de $3,000.00.'));
 });
 
 it('tells the person nothing when the request moved on, or they have no email or left', function (Closure $arrange): void {

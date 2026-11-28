@@ -12,6 +12,7 @@ use App\Modules\Expenses\Support\AccountingStep;
 use App\Modules\Expenses\Support\BusinessDays;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Expenses\Support\ExpenseNotifier;
+use App\Modules\Expenses\Support\Pesos;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -21,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Accounting, or the owner in its place, releases the money of an advance its managers approved (diseño §5.1): all of it,
- * to be proven within the business days of the company after its last day (or after the day it is released, when that
+ * or less when it says so (never nothing nor more), and what it gives is what is to be proven, within the business days of the company after its last day (or after the day it is released, when that
  * comes later). The platform moves no money: it records that it
  * was given.
  */
@@ -32,18 +33,24 @@ final readonly class ReleaseAdvance
     /**
      * @throws ModelNotFoundException<ExpenseRequest>
      * @throws AuthorizationException when whoever decides asked for it
-     * @throws ValidationException when it is a reimbursement
+     * @throws ValidationException when it is a reimbursement, or the amount is not above zero and at most what was approved
      * @throws AlreadyDecided
      */
-    public function handle(string $requestId, Decider $by): ExpenseRequest
+    public function handle(string $requestId, Decider $by, ?int $cents = null): ExpenseRequest
     {
-        $request = DB::transaction(function () use ($requestId, $by): ExpenseRequest {
+        $request = DB::transaction(function () use ($requestId, $by, $cents): ExpenseRequest {
             $request = $this->step->take($requestId, $by);
+            $cents ??= $request->amount_cents;
+
+            if ($cents <= 0 || $cents > $request->amount_cents) {
+                throw ValidationException::withMessages(['amount' => 'Entrega más de $0 y no más de lo aprobado ('.Pesos::text($request->amount_cents).').']);
+            }
+
             // Counted from its last day, or from today in Mexico City when the money is given after the trip ended.
             $today = CarbonImmutable::parse(CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString());
             $request->update([
                 'status' => RequestStatus::Released,
-                'released_cents' => $request->amount_cents,
+                'released_cents' => $cents,
                 'released_at' => now(),
                 'proof_due_on' => BusinessDays::add($request->ends_on->max($today), ExpenseSetting::forCurrent()->proof_business_days)->toDateString(),
             ]);
