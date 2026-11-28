@@ -15,7 +15,7 @@ export default function WeekPanel({
             aria-labelledby="semanas"
             className="flex min-w-0 flex-col gap-5 card p-6"
         >
-            <h2 id="semanas" className="text-lg leading-[26px] font-semibold">
+            <h2 id="semanas" className="text-card-title">
                 {all === 1
                     ? 'Cómo va la semana de 1 persona'
                     : `Cómo van las ${all} semanas`}

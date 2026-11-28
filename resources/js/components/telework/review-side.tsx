@@ -21,7 +21,7 @@ export default function ReviewSide({ review }: { review: ReviewDetail }) {
             )}
             {review.canDecide && (
                 <section className="grid gap-4 card p-5">
-                    <h2 className="text-lg font-semibold">Tu decisión</h2>
+                    <h2 className="text-card-title">Tu decisión</h2>
                     <ReviewDecisionForm
                         action={store.url({
                             tenant: tenantSlug,

@@ -23,7 +23,7 @@ export default function ImportErrors({
             <div>
                 <h2
                     id="import-errors"
-                    className="text-lg leading-[26px] font-semibold"
+                    className="text-card-title"
                 >
                     Corrige {countOf(count, 'fila', 'filas')}
                 </h2>

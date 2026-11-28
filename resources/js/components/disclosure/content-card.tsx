@@ -33,7 +33,7 @@ export default function ContentCard({ block }: { block: ContentBlock }) {
             <header className="flex flex-wrap items-center gap-3">
                 <h2
                     id={`block-${block.kind}`}
-                    className="min-w-0 flex-1 text-lg font-semibold"
+                    className="min-w-0 flex-1 text-card-title"
                 >
                     <span className="mr-2 text-base font-medium text-muted-foreground">
                         {block.inciso})

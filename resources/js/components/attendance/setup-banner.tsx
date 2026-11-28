@@ -28,7 +28,7 @@ export default function SetupBanner({ setup }: { setup: AttendanceSetup }) {
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <h2
                         id="puesta-en-marcha"
-                        className="text-lg leading-6 font-semibold"
+                        className="text-card-title"
                     >
                         Puesta en marcha
                     </h2>

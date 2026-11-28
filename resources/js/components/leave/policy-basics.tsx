@@ -22,7 +22,7 @@ export default function PolicyBasics({
             >
                 <h2
                     id="policy-basics"
-                    className="text-lg leading-[26px] font-semibold"
+                    className="text-card-title"
                 >
                     Lo básico
                 </h2>
@@ -58,7 +58,7 @@ export default function PolicyBasics({
             >
                 <h2
                     id="policy-extra"
-                    className="text-lg leading-[26px] font-semibold"
+                    className="text-card-title"
                 >
                     Días extra
                 </h2>

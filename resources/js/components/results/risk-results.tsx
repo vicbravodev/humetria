@@ -23,7 +23,7 @@ export default function RiskResultsSections({
     return (
         <>
             <GroupBars
-                heading={<h2 className="text-lg font-semibold">Por dominio</h2>}
+                heading={<h2 className="text-card-title">Por dominio</h2>}
                 description="De mayor a menor riesgo. La norma pide analizar cada dominio en alto o muy alto y actuar con un Programa de intervención."
                 noun="Dominio"
                 rows={results.domains}
@@ -32,7 +32,7 @@ export default function RiskResultsSections({
             />
             <GroupBars
                 heading={
-                    <h2 className="text-lg font-semibold">Por categoría</h2>
+                    <h2 className="text-card-title">Por categoría</h2>
                 }
                 description="De mayor a menor riesgo."
                 noun="Categoría"
@@ -43,7 +43,7 @@ export default function RiskResultsSections({
             {areas.visible.length > 0 ? (
                 <GroupBars
                     heading={
-                        <h2 className="text-lg font-semibold">Por área</h2>
+                        <h2 className="text-card-title">Por área</h2>
                     }
                     description={
                         hidesSmallGroups(minGroup)
@@ -62,7 +62,7 @@ export default function RiskResultsSections({
                 />
             ) : (
                 <section className="flex flex-col gap-2 card p-5 sm:p-6">
-                    <h2 className="text-lg font-semibold">Por área</h2>
+                    <h2 className="text-card-title">Por área</h2>
                     <p className="text-sm text-muted-foreground">
                         Ninguna área se muestra: se necesitan al menos{' '}
                         {minGroup} cuestionarios por área, y que el resto no se

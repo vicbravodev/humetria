@@ -21,7 +21,7 @@ export default function ImportProblems({
             <div>
                 <h2
                     id="import-problems"
-                    className="text-lg leading-[26px] font-semibold"
+                    className="text-card-title"
                 >
                     Corrige {countOf(summary.errors.length, 'fila', 'filas')}
                 </h2>

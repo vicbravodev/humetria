@@ -9,7 +9,7 @@ export default function AlternativeCard({
 }) {
     return (
         <section className="flex w-full flex-col gap-2 card p-5">
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <h2 className="flex items-center gap-2 text-card-title">
                 <Landmark aria-hidden className="size-5 text-primary" />
                 Otra vía
             </h2>

@@ -12,7 +12,7 @@ export default function ImportWarnings({
             <div>
                 <h2
                     id="import-warnings"
-                    className="text-lg leading-[26px] font-semibold"
+                    className="text-card-title"
                 >
                     {countOf(warnings.length, 'fila', 'filas')} con un aviso
                 </h2>

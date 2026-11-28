@@ -38,7 +38,7 @@ export default function ReportLegend({
         >
             <h2
                 id="como-leer"
-                className="text-lg font-semibold text-foreground"
+                className="text-card-title text-foreground"
             >
                 Cómo leer este reporte
             </h2>

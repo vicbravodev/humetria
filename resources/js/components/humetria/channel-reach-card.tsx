@@ -35,7 +35,7 @@ export default function ChannelReachCard({
             className="flex flex-col gap-4 card p-6"
             data-test="channel-reach"
         >
-            <h2 className="text-lg leading-7 font-semibold">
+            <h2 className="text-card-title">
                 Alcance por canal
             </h2>
             <div className="grid gap-4 md:grid-cols-2">

@@ -33,7 +33,7 @@ export default function CaseStory({ detail }: { detail: CaseDetail }) {
             aria-labelledby="case-story"
             className="flex flex-col gap-5 card p-6"
         >
-            <h2 id="case-story" className="text-lg font-semibold">
+            <h2 id="case-story" className="text-card-title">
                 Lo que cuenta la persona
             </h2>
             <blockquote className="border-l-4 border-border pl-4 text-lg leading-7 whitespace-pre-line">

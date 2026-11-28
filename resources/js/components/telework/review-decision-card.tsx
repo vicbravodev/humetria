@@ -14,7 +14,7 @@ export default function ReviewDecisionCard({
 
     return (
         <section className="grid gap-2 card p-5">
-            <h2 className="text-lg font-semibold">{title}</h2>
+            <h2 className="text-card-title">{title}</h2>
             <p className="font-medium">{record.decisionLabel}</p>
             <p className="text-meta text-muted-foreground">
                 {record.methodLabel} · {describeDate(record.decidedOn)}

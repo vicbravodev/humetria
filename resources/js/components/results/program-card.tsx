@@ -40,7 +40,7 @@ export default function ProgramCard({
                 <IconTile icon={ClipboardList} />
                 <h2
                     id="program-title"
-                    className="text-lg leading-7 font-semibold"
+                    className="text-card-title"
                 >
                     Programa de intervención
                 </h2>

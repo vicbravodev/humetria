@@ -28,7 +28,7 @@ export default function CommitteeTask({
                     </span>
                     {estimate}
                 </p>
-                <h2 className="mt-1 text-lg font-semibold">{title}</h2>
+                <h2 className="mt-1 text-card-title">{title}</h2>
                 <p className="text-sm text-muted-foreground">{text}</p>
             </div>
             <Button

@@ -26,7 +26,7 @@ export default function InspectionDossier({ href }: { href: string }) {
             aria-labelledby="dossier"
             className="flex flex-col gap-4 self-start card p-6"
         >
-            <h2 id="dossier" className="text-lg font-semibold">
+            <h2 id="dossier" className="text-card-title">
                 Descargar expediente
             </h2>
             <p className="text-sm text-muted-foreground">

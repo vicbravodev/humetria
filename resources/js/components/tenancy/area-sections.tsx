@@ -37,7 +37,7 @@ export default function AreaSections({
                         >
                             <h2
                                 id={`areas-${section.key}`}
-                                className="text-lg font-semibold"
+                                className="text-card-title"
                             >
                                 {section.label}
                             </h2>

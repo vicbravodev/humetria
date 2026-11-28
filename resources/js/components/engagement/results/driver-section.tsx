@@ -20,7 +20,7 @@ export default function DriverSection({
             <div className="flex flex-col gap-1">
                 <h2
                     id={`section-${section.key}`}
-                    className="text-lg font-semibold"
+                    className="text-card-title"
                 >
                     {section.label}
                 </h2>

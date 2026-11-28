@@ -162,7 +162,7 @@ it('puts the type steps of tokens.json in app.css with their size and leading', 
     expect($css)
         ->toContain("--text-{$step}: ".$rem((string) data_get($styles->get($step), 'fontSize')).';')
         ->toContain("--text-{$step}--line-height: ".$rem((string) data_get($styles->get($step), 'lineHeight')).';');
-})->with(['caption', 'lead', 'question', 'h1', 'title-portal', 'report-title', 'kpi']);
+})->with(['caption', 'lead', 'question', 'h1', 'card-title', 'title-portal', 'report-title', 'kpi']);
 
 // Titles and figures take their weight and tracking from the token alone (no font-semibold next to text-title-portal), so
 // those two lines of app.css are what keeps every portal title at 600 and −0.01em.
@@ -356,4 +356,25 @@ it('writes the figure of ArcMeter with the scale', function (): void {
     expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/arc-meter.tsx'))
         ->not->toContain('tracking-[-0.03em]')
         ->not->toContain('text-[32px]');
+});
+
+// The title of a card or of a section of a page is card-title (18/26, 600), one step with its token (tokens.json): by hand
+// it went with a 24, 26 or 28 px leading. A dialog or an empty state takes h3 (20/28, 600); a subtitle, h4 (18/26, 500).
+it('titles every card and section with text-card-title', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (! str_starts_with($path, 'components/ui/')
+            && ! str_starts_with($path, 'components/landing/')
+            && ! str_starts_with($path, 'components/blog/')
+            && preg_match('/<(?:h[2-6]|legend|summary)\b[^>]*className="[^"]*(?<![\w:-])text-lg(?![\w-])[^"]*(?<![\w:-])font-semibold(?![\w-])/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    sort($offenders);
+
+    expect($offenders)->toBe([]);
 });

@@ -28,7 +28,7 @@ export default function LatestClimateCard({
                 <p className="text-sm text-muted-foreground">
                     {prominent ? 'Último resultado' : 'Del clima anterior'}
                 </p>
-                <h2 id="latest-climate" className="text-lg font-semibold">
+                <h2 id="latest-climate" className="text-card-title">
                     {latest.name}
                 </h2>
             </div>

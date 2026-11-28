@@ -24,7 +24,7 @@ export default function PolicyAccordion({
                         open={index === 0}
                         className="group border-t first:border-t-0"
                     >
-                        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-md text-lg font-semibold focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-md text-card-title focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                             {section.heading}
                             <ChevronRight
                                 aria-hidden

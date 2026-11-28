@@ -32,7 +32,7 @@ export default function TraumaSummary({
                 className={cn('flex items-center gap-3', wide && 'lg:shrink-0')}
             >
                 <IconTile icon={HandHeart} urgent />
-                <h2 id="trauma-heading" className="text-lg font-semibold">
+                <h2 id="trauma-heading" className="text-card-title">
                     Guía I · acontecimientos traumáticos
                 </h2>
             </div>

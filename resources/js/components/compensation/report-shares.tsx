@@ -29,7 +29,7 @@ export default function ReportShares({
     return (
         <section className="flex flex-col gap-4 print:hidden">
             <div className="flex flex-col gap-1">
-                <h2 className="text-lg font-semibold">Enlaces abiertos</h2>
+                <h2 className="text-card-title">Enlaces abiertos</h2>
                 <p className="text-sm text-muted-foreground">
                     Quien tenga uno abre el reporte sin cuenta hasta que vence o
                     lo revocas.

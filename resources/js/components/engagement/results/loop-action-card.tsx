@@ -18,7 +18,7 @@ export default function LoopActionCard({
             aria-label="Mejoras vistas"
             className="flex flex-col gap-3 card p-5 sm:p-6"
         >
-            <h2 className="text-lg font-semibold">Mejoras vistas</h2>
+            <h2 className="text-card-title">Mejoras vistas</h2>
             {loopAction.shown ? (
                 <>
                     <p className="text-kpi tabular-nums">

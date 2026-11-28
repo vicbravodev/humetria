@@ -55,7 +55,7 @@ export default function Evidence({
                 />
                 <EvidenceMechanism channel={channel} types={types} />
                 <section className="flex flex-col gap-2">
-                    <h2 className="text-lg font-semibold">
+                    <h2 className="text-card-title">
                         Procedimiento por escrito
                     </h2>
                     <p className="card p-5 whitespace-pre-line">
@@ -63,7 +63,7 @@ export default function Evidence({
                     </p>
                 </section>
                 <section className="flex flex-col gap-2">
-                    <h2 className="text-lg font-semibold">Quién lo atiende</h2>
+                    <h2 className="text-card-title">Quién lo atiende</h2>
                     <p>
                         {countOf(
                             handlers.count,

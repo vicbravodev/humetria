@@ -63,6 +63,10 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
   una caption más ligera.
 - Nada baja de `caption` (13 px), el mínimo del sistema: ni `text-xs` (12 px) ni un tamaño menor a mano. Un contador,
   las iniciales, el eje de una gráfica o el número de un paso van en `text-caption`.
+- El título de una tarjeta o de una sección de la página va en `card-title` (18/26, 600, `text-card-title`), el paso que
+  la app ya usaba en sus tarjetas; `h3` (20/28) queda para el título de un diálogo, de un estado vacío y de una etapa de
+  la ruta, y `h4` (18/26, 500) para un subtítulo bajo el título de la tarjeta. Un `h2`–`h6` en `text-lg font-semibold`
+  escrito a mano lo rechaza `DesignTokensOnlyTest`.
 - El título de una página va en `h1` (30/38, 600, −0.01em) con `text-h1`, que trae su peso y su tracking: `PageHeader`,
   `StatusMessage`, `CertificateSheet`, el acceso y las hojas que se imprimen. Un `text-3xl` escrito a mano lo rechaza
   `DesignTokensOnlyTest`; solo el reloj de una corrección queda fuera, porque no es un título.

@@ -20,7 +20,7 @@ export default function PageLinkCard({ link }: { link: PageLinkData }) {
         >
             <div className="flex flex-wrap items-center gap-3">
                 <Link2 aria-hidden className="size-5 text-primary" />
-                <h2 id="page-link" className="text-lg font-semibold">
+                <h2 id="page-link" className="text-card-title">
                     Enlace de la página
                 </h2>
                 <Badge variant={linkVariant(link.state.value)}>

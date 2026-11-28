@@ -52,7 +52,7 @@ export default function OrgPersonPanel({
             <header className="flex items-start gap-3">
                 <Initials name={node.name} className="size-12 text-base" />
                 <div className="min-w-0 flex-1">
-                    <h2 className="text-lg leading-6 font-semibold text-balance">
+                    <h2 className="text-card-title text-balance">
                         {node.name}
                     </h2>
                     <p className="text-sm text-muted-foreground">

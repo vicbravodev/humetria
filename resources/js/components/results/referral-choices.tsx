@@ -22,7 +22,7 @@ export default function ReferralChoices<V extends string>({
 }) {
     return (
         <fieldset className="grid gap-2.5">
-            <legend className="mb-3 text-lg font-semibold">{legend}</legend>
+            <legend className="mb-3 text-card-title">{legend}</legend>
             <div
                 className={cn(
                     'grid gap-2.5',

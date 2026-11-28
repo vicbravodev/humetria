@@ -30,7 +30,7 @@ export default function CutParticipation({
             aria-labelledby="cuts-title"
             className="flex min-w-0 flex-col gap-5 card p-6"
         >
-            <h2 id="cuts-title" className="text-lg leading-7 font-semibold">
+            <h2 id="cuts-title" className="text-card-title">
                 Participación por grupo
             </h2>
             <div

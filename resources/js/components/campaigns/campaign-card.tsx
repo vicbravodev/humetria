@@ -28,7 +28,7 @@ export default function CampaignCard({
         <article className="flex flex-col gap-5 card p-6">
             <header className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
-                    <h3 className="text-lg leading-7 font-semibold">
+                    <h3 className="text-card-title">
                         {campaign.workCenter}
                     </h3>
                     <p className="text-sm text-muted-foreground">

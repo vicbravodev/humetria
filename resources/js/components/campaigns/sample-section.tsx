@@ -24,7 +24,7 @@ export default function SampleSection({
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2
                     id="sample-title"
-                    className="text-lg leading-7 font-semibold"
+                    className="text-card-title"
                 >
                     Muestra sorteada ({sample.total})
                 </h2>

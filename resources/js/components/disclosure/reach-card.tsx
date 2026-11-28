@@ -15,7 +15,7 @@ export default function ReachCard({
 }) {
     return (
         <section className="flex flex-col gap-3 card p-5 md:p-6">
-            <h2 className="flex items-center gap-2.5 text-lg font-semibold">
+            <h2 className="flex items-center gap-2.5 text-card-title">
                 <Icon aria-hidden className="size-5 text-muted-foreground" />
                 {title}
             </h2>

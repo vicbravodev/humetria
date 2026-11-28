@@ -39,7 +39,7 @@ export default function AssignmentTable({
             <div>
                 <h2
                     id="assignments"
-                    className="text-lg leading-[26px] font-semibold"
+                    className="text-card-title"
                 >
                     A quién le toca cada una
                 </h2>

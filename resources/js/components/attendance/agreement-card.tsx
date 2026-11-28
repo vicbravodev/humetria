@@ -10,7 +10,7 @@ export default function AgreementCard({ body }: { body: string }) {
             {agreementSections(body).map(({ title, text }) => (
                 <section key={title + text} className="py-4">
                     {title !== '' && (
-                        <h2 className="mb-1 text-lg font-semibold">{title}</h2>
+                        <h2 className="mb-1 text-card-title">{title}</h2>
                     )}
                     <p className="text-lg">{text}</p>
                 </section>

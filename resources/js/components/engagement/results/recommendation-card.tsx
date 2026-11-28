@@ -27,7 +27,7 @@ export default function RecommendationCard({
             aria-labelledby="recommendation-index"
             className="flex min-w-0 flex-col gap-5 card p-5 sm:p-6"
         >
-            <h2 id="recommendation-index" className="text-lg font-semibold">
+            <h2 id="recommendation-index" className="text-card-title">
                 Índice de recomendación
             </h2>
             {!shown || bands === null ? (

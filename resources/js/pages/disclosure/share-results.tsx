@@ -53,7 +53,7 @@ export default function ShareResults(props: ShareResultsProps) {
                                 >
                                     <h2
                                         id="share-includes"
-                                        className="text-lg font-semibold"
+                                        className="text-card-title"
                                     >
                                         Qué incluye
                                     </h2>

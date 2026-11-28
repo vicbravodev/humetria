@@ -20,7 +20,7 @@ export default function PublicPolicyCard({
             className="flex flex-col gap-3 card p-5"
         >
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <h2 id="policy" className="text-lg leading-7 font-semibold">
+                <h2 id="policy" className="text-card-title">
                     Nuestra política
                 </h2>
                 <span className="text-caption text-muted-foreground">

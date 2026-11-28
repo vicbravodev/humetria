@@ -25,7 +25,7 @@ export default function AccessSummary({
                 className,
             )}
         >
-            <h2 id="access-summary" className="text-lg font-semibold">
+            <h2 id="access-summary" className="text-card-title">
                 Resumen
             </h2>
             <p className="text-pretty" data-test="access-sentence">

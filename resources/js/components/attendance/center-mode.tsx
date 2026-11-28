@@ -48,7 +48,7 @@ export default function CenterMode({
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <h2
                         id="como-marcan"
-                        className="text-lg leading-[26px] font-semibold"
+                        className="text-card-title"
                     >
                         Cómo marcan aquí
                     </h2>

@@ -29,7 +29,7 @@ export default function ShareDelivery({
                 aria-labelledby="share-how"
                 className="flex flex-col gap-3"
             >
-                <h2 id="share-how" className="text-lg font-semibold">
+                <h2 id="share-how" className="text-card-title">
                     Cómo llega
                 </h2>
                 <ul className="overflow-hidden card">

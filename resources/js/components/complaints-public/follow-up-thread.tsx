@@ -21,7 +21,7 @@ export default function FollowUpThread({
 
     return (
         <section aria-labelledby="messages" className="flex flex-col gap-3">
-            <h2 id="messages" className="text-lg font-semibold">
+            <h2 id="messages" className="text-card-title">
                 Mensajes
             </h2>
             <ol className="flex flex-col gap-3">

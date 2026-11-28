@@ -24,7 +24,7 @@ export default function ImportChanges({
             <div>
                 <h2
                     id="import-changes"
-                    className="text-lg leading-[26px] font-semibold"
+                    className="text-card-title"
                 >
                     Qué cambia en{' '}
                     {countOf(changes.length, 'persona', 'personas')}

@@ -26,7 +26,7 @@ export default function PolicyPreview({
             className="flex flex-col gap-4 card p-6 lg:sticky lg:top-6"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="policy-preview" className="text-lg font-semibold">
+                <h2 id="policy-preview" className="text-card-title">
                     Así queda una marca
                 </h2>
                 <p className="text-sm text-muted-foreground">

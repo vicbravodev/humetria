@@ -12,7 +12,7 @@ export default function EvaluationHistory({
         <section aria-labelledby="history-title" className="card p-6">
             <h2
                 id="history-title"
-                className="mb-4 text-lg leading-7 font-semibold"
+                className="mb-4 text-card-title"
             >
                 Historial
             </h2>

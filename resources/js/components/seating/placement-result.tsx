@@ -14,7 +14,7 @@ export default function PlacementResult({ result }: { result: Result }) {
                 )}
             </span>
             <div className="flex flex-col gap-0.5">
-                <h2 className="text-lg leading-[26px] font-semibold">
+                <h2 className="text-card-title">
                     {result.placementLetter === null
                         ? 'Sin asiento por la naturaleza del trabajo'
                         : `Resultado ${result.placementLetter}`}

@@ -18,7 +18,7 @@ export default function TraumaCard({ route }: { route: [string, string] }) {
                 <IconTile icon={HeartHandshake} urgent />
                 <h2
                     id="trauma-title"
-                    className="text-lg leading-7 font-semibold"
+                    className="text-card-title"
                 >
                     Guía I · acontecimientos traumáticos
                 </h2>

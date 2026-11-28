@@ -58,7 +58,7 @@ export default function ProgramsIndex({
                         aria-label="Evaluaciones"
                         className="flex flex-col gap-3.5"
                     >
-                        <h2 className="text-lg leading-[26px] font-semibold">
+                        <h2 className="text-card-title">
                             Evaluaciones cerradas
                         </h2>
                         <ProgramsTable rows={evaluations.data} />

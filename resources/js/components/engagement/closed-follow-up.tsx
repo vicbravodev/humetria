@@ -36,7 +36,7 @@ export default function ClosedFollowUp({
                     <div className="flex max-w-[620px] flex-col gap-1">
                         <h2
                             id="results-title"
-                            className="text-lg leading-7 font-semibold"
+                            className="text-card-title"
                         >
                             Los resultados están listos
                         </h2>

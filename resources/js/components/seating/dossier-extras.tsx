@@ -27,7 +27,7 @@ export default function DossierExtras({
     return (
         <>
             <section className="flex break-inside-avoid flex-col gap-2 border-t pt-5">
-                <h2 className="text-lg leading-6 font-semibold">
+                <h2 className="text-card-title">
                     Niveles de riesgo de las personas evaluadas
                 </h2>
                 <p className="text-sm tabular-nums">
@@ -37,7 +37,7 @@ export default function DossierExtras({
             </section>
             {documents.length > 0 && (
                 <section className="flex break-inside-avoid flex-col gap-2 border-t pt-5">
-                    <h2 className="text-lg leading-6 font-semibold">
+                    <h2 className="text-card-title">
                         Documentos
                     </h2>
                     <ul className="flex flex-col gap-1 text-sm">
@@ -57,7 +57,7 @@ export default function DossierExtras({
                 </section>
             )}
             <section className="flex break-inside-avoid flex-col gap-2 border-t pt-5">
-                <h2 className="text-lg leading-6 font-semibold">
+                <h2 className="text-card-title">
                     Solo dentro de la aplicación
                 </h2>
                 <p className="text-sm text-muted-foreground">

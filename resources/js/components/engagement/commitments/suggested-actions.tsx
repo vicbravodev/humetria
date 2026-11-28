@@ -17,7 +17,7 @@ export default function SuggestedActions({
             <div className="flex items-start gap-3">
                 <IconTile icon={Lightbulb} />
                 <div>
-                    <h2 className="text-lg font-semibold">
+                    <h2 className="text-card-title">
                         Ideas para empezar
                     </h2>
                     <p className="text-sm text-muted-foreground">

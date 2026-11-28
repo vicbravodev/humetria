@@ -44,7 +44,7 @@ export default function GuideSizes({
                             <span className="text-sm text-muted-foreground">
                                 {size.people}
                             </span>
-                            <span className="text-lg leading-[26px] font-semibold">
+                            <span className="text-card-title">
                                 {size.guides}
                             </span>
                             {counts[size.key] === 0 && (

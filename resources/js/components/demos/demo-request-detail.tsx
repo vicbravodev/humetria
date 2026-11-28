@@ -37,7 +37,7 @@ export default function DemoRequestDetail({
                 <div className="flex items-center gap-3">
                     <Initials name={request.name} className="size-11 text-sm" />
                     <div className="flex flex-col">
-                        <h2 className="text-lg leading-[26px] font-semibold">
+                        <h2 className="text-card-title">
                             {request.name}
                         </h2>
                         <p className="text-sm text-muted-foreground">

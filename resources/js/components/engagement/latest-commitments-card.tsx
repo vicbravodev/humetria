@@ -22,7 +22,7 @@ export default function LatestCommitmentsCard({
         >
             <div className="flex flex-col gap-1">
                 <p className="text-sm text-muted-foreground">Compromisos</p>
-                <h2 id="latest-commitments" className="text-lg font-semibold">
+                <h2 id="latest-commitments" className="text-card-title">
                     {total === 0
                         ? 'Todavía no hay compromisos'
                         : countOf(total, 'compromiso', 'compromisos')}

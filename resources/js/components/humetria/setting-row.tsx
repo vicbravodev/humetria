@@ -28,7 +28,7 @@ export default function SettingRow({
                 </span>
                 <div className="flex flex-[1_1_280px] flex-col gap-0.5">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg leading-[26px] font-semibold">
+                        <h2 className="text-card-title">
                             {title}
                         </h2>
                         {status}

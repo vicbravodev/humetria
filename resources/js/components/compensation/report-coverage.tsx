@@ -18,7 +18,7 @@ export default function ReportCoverage({ report }: { report: ScenarioReport }) {
             <div className="grid min-w-0 gap-1">
                 <h2
                     id="coverage-title"
-                    className="text-lg leading-6 font-semibold"
+                    className="text-card-title"
                 >
                     {coverage.costed} de{' '}
                     {countOf(

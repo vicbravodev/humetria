@@ -17,7 +17,7 @@ export default function PolicyLatest({ latest }: { latest: PolicyVersion }) {
             <header className="flex flex-wrap items-center gap-3">
                 <IconTile icon={FileText} />
                 <div className="min-w-0 flex-1">
-                    <h2 id="policy-latest" className="text-lg font-semibold">
+                    <h2 id="policy-latest" className="text-card-title">
                         Versión {latest.version}
                     </h2>
                     <p className="text-meta text-muted-foreground">

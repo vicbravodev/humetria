@@ -22,7 +22,7 @@ export default function PublicResultsCard({
             aria-labelledby="results"
             className="flex flex-col gap-3 card p-5"
         >
-            <h2 id="results" className="text-lg leading-7 font-semibold">
+            <h2 id="results" className="text-card-title">
                 Resultados de la evaluación
             </h2>
             {published.state === 'below_minimum' ? (

@@ -56,7 +56,7 @@ export default function CampaignPeopleSection({
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2
                     id="people-title"
-                    className="text-lg leading-7 font-semibold"
+                    className="text-card-title"
                 >
                     Personas
                 </h2>

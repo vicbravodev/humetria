@@ -41,7 +41,7 @@ export default function PolicyRowsEditor({
             <div>
                 <h2
                     id="policy-rows"
-                    className="text-lg leading-[26px] font-semibold"
+                    className="text-card-title"
                 >
                     Días por antigüedad
                 </h2>

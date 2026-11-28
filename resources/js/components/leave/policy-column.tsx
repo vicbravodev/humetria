@@ -52,7 +52,7 @@ export default function PolicyColumn({
             className="flex min-w-0 flex-col gap-5 card p-5"
         >
             <header className="flex items-start gap-2">
-                <h2 className="min-w-0 flex-1 text-lg leading-[26px] font-semibold">
+                <h2 className="min-w-0 flex-1 text-card-title">
                     {column.name}
                 </h2>
                 {badge !== undefined && (

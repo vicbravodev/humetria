@@ -46,7 +46,7 @@ export default function ReportFindings({
             className="overflow-hidden card print:hidden"
         >
             <div className="px-5 pt-5 pb-4">
-                <h2 id="antes" className="text-lg font-semibold">
+                <h2 id="antes" className="text-card-title">
                     Antes de mostrarlo en una inspección
                 </h2>
                 <p className="text-sm text-muted-foreground">

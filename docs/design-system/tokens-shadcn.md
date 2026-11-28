@@ -80,7 +80,8 @@ Fuera del set de shadcn, pero necesarias para el sistema. Se agregan al mismo `:
 | `display` | 36 / 44 | 600 | Bienvenida, portada de reporte. Una por pantalla. |
 | `h1` | 30 / 38 | 600 | Título de página. |
 | `h2` | 24 / 32 | 600 | Sección; título de sección en la encuesta. |
-| `h3` | 20 / 28 | 600 | Tarjeta, diálogo. |
+| `h3` | 20 / 28 | 600 | Diálogo, estado vacío, etapa de la ruta. |
+| `card-title` | 18 / 26 | 600 | Título de tarjeta y de sección. |
 | `title-portal` | 26 / 34 | 600 | Título de una pantalla del portal y de la encuesta. |
 | `h4` | 18 / 26 | 500 | Subtítulo en tarjeta. |
 | `question` | 20 / 30 | 500 | Enunciado de pregunta de la encuesta. |
@@ -93,7 +94,7 @@ Fuera del set de shadcn, pero necesarias para el sistema. Se agregan al mismo `:
 | `caption` | 13 / 18 | 500, +0.02em, MAYÚSCULAS | Encabezados de tabla y etiquetas de KPI. |
 | `kpi` | 32 / 40 | 600, cifras tabulares | Valor de KPI. |
 
-`caption`, `meta`, `lead`, `question`, `h1`, `title-portal`, `report-title` y `kpi` son tokens de Tailwind (`text-caption`, `text-meta`, `text-lead`, `text-question`, `text-h1`, `text-title-portal`, `text-report-title`, `text-kpi`, en `@theme` de `resources/css/app.css`): fijan tamaño e interlínea; `h1`, `title-portal`, `report-title` y `kpi` traen además su peso 600 y su tracking −0.01em, `question` su peso 500 y `caption` su peso 500 y su tracking +0.02em. Las mayúsculas de `caption` y el peso de `meta` van aparte donde se usan. `caption` es el mínimo: `text-xs` (12 px) no se usa, tampoco en `components/ui` (`Select` en la etiqueta de grupo, el atajo de `DropdownMenu`, `SidebarMenuBadge` y el tamaño `sm` del sidebar van en `text-caption`; lo fija `ShadcnAdjustmentsTest`). Escribirlos a mano (`text-[13px]`) lo rechaza `tests/Unit/DesignTokensOnlyTest.php`, que también compara su tamaño e interlínea con `tokens.json`.
+`caption`, `meta`, `lead`, `question`, `h1`, `card-title`, `title-portal`, `report-title` y `kpi` son tokens de Tailwind (`text-caption`, `text-meta`, `text-lead`, `text-question`, `text-h1`, `text-card-title`, `text-title-portal`, `text-report-title`, `text-kpi`, en `@theme` de `resources/css/app.css`): fijan tamaño e interlínea; `h1`, `title-portal`, `report-title` y `kpi` traen además su peso 600 y su tracking −0.01em, `card-title` su peso 600, `question` su peso 500 y `caption` su peso 500 y su tracking +0.02em. Las mayúsculas de `caption` y el peso de `meta` van aparte donde se usan. `caption` es el mínimo: `text-xs` (12 px) no se usa, tampoco en `components/ui` (`Select` en la etiqueta de grupo, el atajo de `DropdownMenu`, `SidebarMenuBadge` y el tamaño `sm` del sidebar van en `text-caption`; lo fija `ShadcnAdjustmentsTest`). Escribirlos a mano (`text-[13px]`) lo rechaza `tests/Unit/DesignTokensOnlyTest.php`, que también compara su tamaño e interlínea con `tokens.json`.
 
 Figtree se carga desde Google Fonts (`wght@400;500;600`) o con `next/font/google`. No se usan otros pesos.
 
