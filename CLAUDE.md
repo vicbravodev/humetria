@@ -215,8 +215,11 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
   `DESIGN.md` (tokens y reglas, formato de Impeccable) y `docs/design-system/` (marcos, piezas y cuándo usar cada una,
   «Composición y espacio»). La skill `impeccable` los lee sola; el design system «Humetría» de claude.ai
   (https://claude.ai/artifact/JA4ZDeATtbEkn7cHymwPmb) se genera de ellos y del código con `/design-sync`.
-- **Pantalla nueva o rediseño: primero el diseño, aprobado.** Se diseña en Claude Design con el design system «Humetría»
-  (o con `/impeccable shape`) y se construye solo cuando el dueño lo aprueba; el PR enlaza el diseño. El código lo replica
+- **Pantalla nueva o rediseño: primero el diseño, aprobado.** Se diseña en un lienzo de Claude Design (artefacto) con los
+  componentes reales del design system «Humetría», con cada pantalla y estado del flujo (vacío, con datos, error, celular y
+  escritorio); el enlace se le entrega al dueño en la conversación, él lo revisa y comenta en el lienzo, y se construye solo
+  con su visto bueno. Al terminar, el lienzo se pone al día con lo construido. Capturas o un PDF no lo sustituyen; el PR
+  enlaza el lienzo. (`/impeccable shape` sirve para pensarlo, no para entregarlo.) El código lo replica
   con las piezas que nombra; si una regla del proyecto obliga a desviarse (paginar, privacidad, tenant), se dice en el PR.
   Un ajuste a una pantalla existente parte de esa pantalla. Las referencias externas (cómo lo resolvió Linear, Stripe o un
   design system público) informan el diseño, pero se traducen a las piezas y tokens de Humetría: nunca lo reemplazan.
