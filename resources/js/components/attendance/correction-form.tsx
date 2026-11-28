@@ -65,7 +65,6 @@ export default function CorrectionForm({
             <div className="flex min-h-11 items-center gap-3">
                 <Checkbox
                     id="correction-next-day"
-                    className="size-[22px]"
                     checked={nextDay}
                     onCheckedChange={(checked) => setNextDay(checked === true)}
                 />

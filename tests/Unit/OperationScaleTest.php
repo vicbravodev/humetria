@@ -67,6 +67,9 @@ it('writes the operation screens with the scale of the design system', function 
     'week day indent of 22' => ['attendance/week-day.tsx', 'pl-[22px]'],
     'week day button indent of 22' => ['attendance/week-day.tsx', 'ml-[22px]'],
     // A row lines up with its fields, not with margins measured by hand; a checkbox is 20 px (Checkbox.md).
+    'leave policy hint 30 px down' => ['leave/policy-row-fields.tsx', 'sm:mt-[30px]'],
+    'leave policy remove 26 px down' => ['leave/policy-row-fields.tsx', 'sm:mt-[26px]'],
+    'correction checkbox of 22 px' => ['attendance/correction-form.tsx', 'size-[22px]'],
     // Every link and summary of a dialog or a list reaches 44 px.
 ]);
 
