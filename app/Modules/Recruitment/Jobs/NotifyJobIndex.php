@@ -9,6 +9,7 @@ use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Support\JobIndex;
 use App\Modules\Recruitment\Support\PublicVacancies;
 use App\Modules\Tenancy\Contracts\Companies;
+use App\Modules\Tenancy\Contracts\DemoCompanies;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Foundation\Queue\Queueable;
@@ -34,11 +35,11 @@ final class NotifyJobIndex implements ShouldQueue, ShouldQueueAfterCommit
 
     /**
      * After a vacancy opens (published) or stops taking applications (removed). One only for the company's own people, or a
-     * draft never published, has no public page to tell about.
+     * draft never published, has no public page to tell about; one of the demo company is a fictitious job, never told.
      */
     public static function for(Vacancy $vacancy, bool $published): void
     {
-        if ($vacancy->audience === VacancyAudience::Internal || $vacancy->published_at === null) {
+        if ($vacancy->audience === VacancyAudience::Internal || $vacancy->published_at === null || resolve(DemoCompanies::class)->isDemo($vacancy->tenant_id)) {
             return;
         }
 

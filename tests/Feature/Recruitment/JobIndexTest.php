@@ -89,6 +89,18 @@ it('tells Google nothing of a vacancy only for the company\'s own people', funct
     Queue::assertNothingPushed();
 });
 
+it('tells Google nothing of a vacancy of the demo company: its jobs are fictitious', function (): void {
+    Queue::fake();
+    $demo = Tenant::factory()->demo()->create(['slug' => 'demo-alba']);
+    workIn($demo);
+    $vacancy = indexableVacancy($demo);
+
+    resolve(OpenVacancy::class)->handle($vacancy);
+    resolve(CloseVacancy::class)->handle($vacancy->refresh(), 'Se cubrió', 1);
+
+    Queue::assertNotPushed(NotifyJobIndex::class);
+});
+
 it('signs in as the service account and sends the notification with its token', function (string $type): void {
     fakeGoogle();
 
