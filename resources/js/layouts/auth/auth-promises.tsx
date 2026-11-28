@@ -49,7 +49,7 @@ export default function AuthPromises() {
                 <p className="text-[32px] leading-10 font-semibold tracking-[-0.015em]">
                     Cumple con la STPS y cuida a tu gente, sin complicarte.
                 </p>
-                <ul className="flex flex-col gap-[18px]">
+                <ul className="flex flex-col gap-4">
                     {PROMISES.map((promise) => (
                         <li key={promise.title} className="flex gap-3.5">
                             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-card text-primary">

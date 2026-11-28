@@ -47,7 +47,7 @@ export default function AssessmentChecklist({
     return (
         <section
             aria-labelledby="before-signing"
-            className="flex flex-col gap-4 card p-[22px]"
+            className="flex flex-col gap-4 card p-6"
         >
             <h2 id="before-signing" className="text-sm font-semibold">
                 Antes de firmar

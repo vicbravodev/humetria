@@ -42,7 +42,7 @@ export default function NewEvaluationDialog({
         >
             <DialogTrigger asChild>{children}</DialogTrigger>
             <DialogContent className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-[620px]">
-                <div className="flex flex-col gap-[18px] border-b px-6 pt-[22px] pb-[18px]">
+                <div className="flex flex-col gap-4 border-b px-6 pt-6 pb-4">
                     <DialogTitle className="text-lg leading-[26px]">
                         Nueva evaluación
                     </DialogTitle>

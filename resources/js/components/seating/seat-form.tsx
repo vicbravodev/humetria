@@ -53,7 +53,7 @@ export default function SeatForm({
                         conditions={conditions}
                         errors={errors}
                     />
-                    <div className="flex justify-end border-t pt-[18px]">
+                    <div className="flex justify-end border-t pt-4">
                         <Button loading={processing}>
                             {seat === null
                                 ? 'Registrar asiento'

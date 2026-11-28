@@ -39,7 +39,7 @@ export default function GroupMinimumForm({
                         highest={highest}
                         error={errors['min_group']}
                     />
-                    <div className="flex flex-wrap justify-end gap-3 border-t pt-[18px]">
+                    <div className="flex flex-wrap justify-end gap-3 border-t pt-4">
                         {chosen !== null && (
                             <Button
                                 loading={resetting}

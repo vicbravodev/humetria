@@ -350,3 +350,27 @@ it('writes capitals only with the caps utility, table headers included', functio
         ->toMatch('/@utility caps \{\s*text-transform: uppercase;\s*letter-spacing: 0\.06em;\s*\}/')
         ->and(explode(' ', $head[1] ?? ''))->toContain('caps');
 });
+
+// Space keeps to the 4 px grid (decisiones.md, «Acabado fino y movimiento»): 18 px folds to 16 or 20 and 22 px to 24, in
+// any spelling (`p-[22px]`, `gap-4.5`, `p-5.5`). The 15, 11 and 9 px that make up for a 2 px chosen border stay, as does
+// the one value that centres something rather than spacing it.
+const SPACING_OFF_GRID_ALLOWED = [
+    // The submenu's guide hangs from the middle of its parent's 20 px icon, at 12 px of padding: 12 + 10.
+    'components/ui/sidebar.tsx' => ['ml-[22px]'],
+];
+
+it('keeps spacing on the 4 px grid', function (): void {
+    $offenders = [];
+    $root = realpath(__DIR__.'/../../resources/js');
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file->getRealPath(), strlen((string) $root) + 1);
+        preg_match_all('/(?<![\w-])-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy])-(?:\[(?:18|22)px\]|4\.5|5\.5)(?![\w.\]-])/', (string) file_get_contents((string) $file), $matches);
+
+        foreach (array_diff($matches[0], SPACING_OFF_GRID_ALLOWED[$path] ?? []) as $match) {
+            $offenders[] = "{$path}: {$match}";
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});

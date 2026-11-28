@@ -17,7 +17,7 @@ export default function HowItWorksStep({
     children,
 }: Props) {
     return (
-        <li className="relative flex flex-col gap-[18px] lg:gap-5">
+        <li className="relative flex flex-col gap-4 lg:gap-5">
             <span
                 aria-hidden
                 data-reveal="idle"
@@ -38,7 +38,7 @@ export default function HowItWorksStep({
             <div
                 data-reveal="idle"
                 className={cn(
-                    'relative flex flex-1 flex-col justify-center overflow-hidden card p-[18px] shadow-raised reveal-rise-20 lg:p-6',
+                    'relative flex flex-1 flex-col justify-center overflow-hidden card p-5 shadow-raised reveal-rise-20 lg:p-6',
                     enterDelay(0.1 + index * 0.12),
                 )}
             >

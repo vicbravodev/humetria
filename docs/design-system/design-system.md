@@ -73,7 +73,9 @@ Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomad
 
 - **Contenedor de página** (dentro del marco): `flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16`. Entre
   bloques de una página, 32 px (`gap-8`); entre grupos de distinta naturaleza (activas / cerradas), 48 px (`space-12`).
-  Un mismo valor para lo mismo: no se inventa un `gap-9` para una sola página.
+  Un mismo valor para lo mismo: no se inventa un `gap-9` para una sola página. Todo espacio cae en la retícula de 4 px
+  (18 px pasa a 16 o 20, 22 px a 24); las únicas excepciones son los 15, 11 y 9 px que compensan el borde de 2 px de lo
+  elegido y la guía del submenú del sidebar, que cuelga del centro de su ícono (12 + 10 px). Lo exige `DesignSystemTest`.
 - **Dentro de una tarjeta:** padding de 24 px (`p-6`); encabezado (título y una frase) arriba, el contenido a todo lo
   ancho, la acción al pie. Entre tarjetas de una rejilla, 16 px (`gap-4`). Entre campos de un formulario, 16 a 24 px.
 - **Ritmo, no monotonía:** lo relacionado va junto (8 a 12 px), lo distinto se separa (32 a 48 px). Si todo tiene el

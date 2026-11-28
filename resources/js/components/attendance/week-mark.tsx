@@ -29,7 +29,7 @@ export default function WeekMark({
     ].filter((part) => part !== null);
 
     return (
-        <li className="relative flex flex-col pl-[22px] before:absolute before:top-[26px] before:left-1 before:size-[9px] before:rounded-full before:bg-primary">
+        <li className="relative flex flex-col pl-6 before:absolute before:top-[26px] before:left-1 before:size-[9px] before:rounded-full before:bg-primary">
             <div className="flex min-h-14 items-center gap-3">
                 <b className="min-w-[58px] text-[19px] leading-6 font-semibold tabular-nums">
                     {markClock(mark)}

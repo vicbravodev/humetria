@@ -26,7 +26,7 @@ export default function GuideIntro({
     const Icon = instrument.identified ? IdCard : Lock;
 
     return (
-        <section className="flex w-full max-w-2xl flex-col gap-[22px]">
+        <section className="flex w-full max-w-2xl flex-col gap-6">
             <p className="text-base font-medium text-muted-foreground">
                 {instrument.shortTitle}
             </p>

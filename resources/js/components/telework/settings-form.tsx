@@ -66,7 +66,7 @@ export default function SettingsForm({
                         />
                         <InputError message={errors['consent_text']} />
                     </SettingRow>
-                    <div className="flex justify-end border-t pt-[18px]">
+                    <div className="flex justify-end border-t pt-4">
                         <Button loading={processing}>Guardar ajustes</Button>
                     </div>
                 </>

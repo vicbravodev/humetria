@@ -33,7 +33,7 @@ export default function WriteReview({
     }
 
     return (
-        <div className="flex flex-col gap-[18px]">
+        <div className="flex flex-col gap-4">
             <FlowProgress
                 label="Lista para revisar"
                 left={null}

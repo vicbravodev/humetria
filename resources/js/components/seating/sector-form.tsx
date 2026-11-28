@@ -94,7 +94,7 @@ export default function SectorForm({
                         />
                         <InputError message={errors['note']} />
                     </SettingRow>
-                    <div className="flex justify-end border-t pt-[18px]">
+                    <div className="flex justify-end border-t pt-4">
                         <Button loading={processing}>
                             Guardar declaración
                         </Button>

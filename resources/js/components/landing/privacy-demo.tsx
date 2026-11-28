@@ -18,7 +18,7 @@ export default function PrivacyDemo() {
             data-test="privacy-demo"
             className="overflow-hidden rounded-3xl border bg-card shadow-raised"
         >
-            <div className="flex flex-col gap-3 bg-accent p-[18px] pb-4">
+            <div className="flex flex-col gap-3 bg-accent p-5 pb-4">
                 <p className="text-meta text-muted-foreground">
                     Pruébalo: filtra los resultados de Planta Querétaro
                 </p>
@@ -49,7 +49,7 @@ export default function PrivacyDemo() {
                     </AnimatePresence>
                 </WhenMounted>
             </div>
-            <p className="flex justify-between gap-3 border-t px-[18px] py-3 text-caption text-muted-foreground">
+            <p className="flex justify-between gap-3 border-t px-5 py-3 text-caption text-muted-foreground">
                 <span>Datos de ejemplo</span>
                 <span className="tabular-nums">{area?.answers} respuestas</span>
             </p>

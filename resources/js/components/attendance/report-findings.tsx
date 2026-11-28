@@ -45,7 +45,7 @@ export default function ReportFindings({
             aria-labelledby="antes"
             className="overflow-hidden card print:hidden"
         >
-            <div className="px-5 pt-[18px] pb-3.5">
+            <div className="px-5 pt-4 pb-3.5">
                 <h2 id="antes" className="text-lg font-semibold">
                     Antes de mostrarlo en una inspección
                 </h2>

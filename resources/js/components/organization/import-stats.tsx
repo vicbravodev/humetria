@@ -16,7 +16,7 @@ export default function ImportStats({
                 <div
                     key={stat.label}
                     className={cn(
-                        'card px-5 py-[18px]',
+                        'card px-5 py-4',
                         stat.alert === true && 'border-destructive',
                     )}
                 >

@@ -23,7 +23,7 @@ export default function TraumaNextSteps() {
     return (
         <aside
             aria-labelledby="trauma-next"
-            className="rounded-xl border px-[22px] pt-5 pb-2"
+            className="rounded-xl border px-6 pt-5 pb-2"
         >
             <h2 id="trauma-next" className="mb-1 text-sm font-semibold">
                 Qué pasa después

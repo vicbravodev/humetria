@@ -37,7 +37,7 @@ export default function PricingSection() {
                 <Reveal amount={0.05}>
                     <PricingTable people={people} />
                 </Reveal>
-                <div className="flex flex-col gap-4 rounded-xl bg-accent px-[18px] py-4 md:flex-row md:items-center md:justify-between md:gap-8 md:px-6">
+                <div className="flex flex-col gap-4 rounded-xl bg-accent px-5 py-4 md:flex-row md:items-center md:justify-between md:gap-8 md:px-6">
                     <ul
                         data-test="pricing-notes"
                         className="grid gap-1.5 text-meta"

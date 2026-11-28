@@ -45,7 +45,7 @@ export default function DocumentUploadForm({
                         kind={chosen}
                         error={errors['covered_items']}
                     />
-                    <div className="flex justify-end border-t pt-[18px]">
+                    <div className="flex justify-end border-t pt-4">
                         <Button loading={processing}>Publicar documento</Button>
                     </div>
                 </>

@@ -25,10 +25,7 @@ export default function WeekCard({
     const [week, setWeek] = useState(setting.statutoryWorkWeek);
 
     return (
-        <section
-            aria-label="Semana y arranque"
-            className="grid gap-6 card p-[22px]"
-        >
+        <section aria-label="Semana y arranque" className="grid gap-6 card p-6">
             <div className="flex items-start gap-3">
                 <Lock
                     aria-hidden

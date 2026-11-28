@@ -16,7 +16,7 @@ export default function DocumentPreview({
     return (
         <article
             aria-label="Vista previa del documento"
-            className="flex flex-col gap-[18px] rounded-md bg-card px-6 py-8 text-meta leading-6 shadow-float md:px-11 md:py-10"
+            className="flex flex-col gap-4 rounded-md bg-card px-6 py-8 text-meta leading-6 shadow-float md:px-11 md:py-10"
         >
             <div className="flex flex-col gap-1 border-b pb-3.5">
                 <p className="text-caption font-medium text-muted-foreground">

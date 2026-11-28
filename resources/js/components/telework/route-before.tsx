@@ -13,7 +13,7 @@ export default function RouteBefore({
         <section
             key={each.href}
             aria-labelledby="before"
-            className="flex flex-col gap-3 rounded-2xl bg-risk-alto-bg p-[22px] text-risk-alto-fg"
+            className="flex flex-col gap-3 rounded-2xl bg-risk-alto-bg p-6 text-risk-alto-fg"
         >
             <h2 id="before" className="text-sm font-semibold">
                 Antes de seguir

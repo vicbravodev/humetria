@@ -52,11 +52,11 @@ export default function DemoRequestForm({ page = 'home', tool }: Props) {
 
                 return message === null;
             }}
-            className="relative grid gap-[18px] rounded-3xl border bg-card p-5 shadow-raised sm:p-8"
+            className="relative grid gap-4 rounded-3xl border bg-card p-5 shadow-raised sm:p-8"
         >
             {({ processing, errors }) => (
                 <>
-                    <div className="grid gap-[18px] sm:grid-cols-2">
+                    <div className="grid gap-4 sm:grid-cols-2">
                         <DemoTextField
                             name="name"
                             label="Nombre"

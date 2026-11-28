@@ -38,7 +38,7 @@ export default function DemoCaseDetails({
             open={open || failed}
             onToggle={(event) => setOpen(event.currentTarget.open)}
             data-test="demo-case"
-            className="group grid gap-[18px]"
+            className="group grid gap-4"
         >
             <summary
                 data-test="demo-case-toggle"
@@ -55,7 +55,7 @@ export default function DemoCaseDetails({
                     className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-open:rotate-180"
                 />
             </summary>
-            <div className="grid gap-[18px] pt-1.5">
+            <div className="grid gap-4 pt-1.5">
                 <DemoChoiceField
                     name="profile"
                     legend="¿Para quién es Humetría?"

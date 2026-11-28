@@ -81,7 +81,7 @@ export default function ChannelSettingsForm({
                             />
                         </div>
                     </SettingRow>
-                    <div className="flex justify-end border-t pt-[18px]">
+                    <div className="flex justify-end border-t pt-4">
                         <Button loading={processing}>
                             {activating
                                 ? 'Activar el canal'

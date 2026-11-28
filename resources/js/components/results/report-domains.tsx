@@ -61,7 +61,7 @@ export default function ReportDomains({
                 <div className="flex flex-wrap justify-between gap-3 border-t pt-4">
                     <LevelLegend
                         levels={levels}
-                        className="gap-x-[18px] text-caption text-muted-foreground"
+                        className="gap-x-4 text-caption text-muted-foreground"
                     />
                     <span className="text-caption text-muted-foreground">
                         Escala de 0 a {scale}&nbsp;% por lado. Pasa el cursor

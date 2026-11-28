@@ -34,7 +34,7 @@ export default function WorkCenterCard({
     ];
 
     return (
-        <article className="flex flex-col gap-[18px] card p-[22px]">
+        <article className="flex flex-col gap-4 card p-6">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <h3 className="text-lg leading-[26px] font-semibold">
@@ -53,7 +53,7 @@ export default function WorkCenterCard({
                 </div>
                 <Badge variant={status.variant}>{status.label}</Badge>
             </div>
-            <dl className="grid grid-cols-3 gap-3 border-b pb-[18px]">
+            <dl className="grid grid-cols-3 gap-3 border-b pb-4">
                 {facts.map(([term, value]) => (
                     <div key={term} className="flex flex-col gap-0.5">
                         <dt className="text-caption text-muted-foreground">

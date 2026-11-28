@@ -17,7 +17,7 @@ export default function AssessmentScoreCard({
     return (
         <section
             aria-labelledby="score"
-            className="flex flex-col gap-3 card p-[22px]"
+            className="flex flex-col gap-3 card p-6"
         >
             <h2 id="score" className="text-sm font-semibold">
                 Puntaje

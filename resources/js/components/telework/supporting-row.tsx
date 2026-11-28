@@ -26,7 +26,7 @@ export default function SupportingRow({
     const row = supportingRow(document, primary, canManage);
 
     return (
-        <li className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-[18px] gap-y-3 border-t px-5 py-5 first:border-t-0 md:px-6 @[760px]:grid-cols-[40px_minmax(0,1fr)_auto]">
+        <li className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-4 gap-y-3 border-t px-5 py-5 first:border-t-0 md:px-6 @[760px]:grid-cols-[40px_minmax(0,1fr)_auto]">
             <span
                 className={cn(
                     'inline-flex size-10 items-center justify-center rounded-full',

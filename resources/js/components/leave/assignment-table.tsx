@@ -35,10 +35,7 @@ export default function AssignmentTable({
     const clash = nameClash(assignments, options);
 
     return (
-        <section
-            aria-labelledby="assignments"
-            className="grid gap-4 card p-[22px]"
-        >
+        <section aria-labelledby="assignments" className="grid gap-4 card p-6">
             <div>
                 <h2
                     id="assignments"

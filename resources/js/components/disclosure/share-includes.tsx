@@ -40,7 +40,7 @@ export default function ShareIncludes({
             {rows.map((row) => (
                 <li
                     key={row.title}
-                    className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-3.5 border-t px-[18px] py-3.5 first:border-t-0"
+                    className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-3.5 border-t px-5 py-3.5 first:border-t-0"
                 >
                     <span
                         aria-hidden
@@ -60,7 +60,7 @@ export default function ShareIncludes({
                 </li>
             ))}
             <li className="border-t">
-                <label className="grid min-h-[64px] cursor-pointer grid-cols-[24px_minmax(0,1fr)] items-center gap-3.5 px-[18px] py-3.5 hover:bg-muted">
+                <label className="grid min-h-[64px] cursor-pointer grid-cols-[24px_minmax(0,1fr)] items-center gap-3.5 px-5 py-3.5 hover:bg-muted">
                     <input
                         type="checkbox"
                         name="show_measures"

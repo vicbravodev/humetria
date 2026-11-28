@@ -71,7 +71,7 @@ export default function RegisterCommitteeForm({
                         error={errors['member_ids'] ?? errors['member_ids.0']}
                         centerError={errors['work_center']}
                     />
-                    <div className="flex justify-end border-t pt-[18px]">
+                    <div className="flex justify-end border-t pt-4">
                         <Button loading={processing}>Registrar Comisión</Button>
                     </div>
                 </>

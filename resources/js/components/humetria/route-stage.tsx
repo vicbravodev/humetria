@@ -37,7 +37,7 @@ export default function RouteStage({
         <li
             aria-current={stage.state === 'current' ? 'step' : undefined}
             className={cn(
-                'relative grid grid-cols-[44px_minmax(0,1fr)] gap-4 md:gap-[18px]',
+                'relative grid grid-cols-[44px_minmax(0,1fr)] gap-4 md:gap-5',
                 'before:absolute before:top-11 before:bottom-0 before:left-[21px] before:w-0.5 before:bg-border last:before:hidden',
                 stage.state === 'done' && 'before:bg-primary',
             )}

@@ -9,7 +9,7 @@ export default function ReportFigure({
     hint: string;
 }) {
     return (
-        <div className="flex flex-col gap-1 card px-5 py-[18px]">
+        <div className="flex flex-col gap-1 card px-5 py-4">
             <span className="text-sm leading-5 text-muted-foreground">
                 {label}
             </span>

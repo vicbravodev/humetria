@@ -79,7 +79,7 @@ export default function TraumaForm({
                         choice={choice}
                         error={errors['employee_ids']}
                     />
-                    <div className="flex flex-wrap justify-end gap-2.5 border-t pt-[18px]">
+                    <div className="flex flex-wrap justify-end gap-2.5 border-t pt-4">
                         <Button variant="ghost" asChild>
                             <Link href={index(tenantSlug)}>Cancelar</Link>
                         </Button>
