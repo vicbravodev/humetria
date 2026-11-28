@@ -154,6 +154,13 @@ it('keeps the spaces trim() does not remove', function (): void {
     expect(SurveyDefinition::fromArray($raw, SurveyMode::Anonymous)->fields()[0]->label)->toBe("Curso\u{00A0}");
 });
 
+it('reads a section title that arrives as null as an empty one', function (): void {
+    // ConvertEmptyStringsToNull turns the empty title of a section into null before it reaches the definition.
+    $raw = array_replace_recursive(surveyDefinitionRaw('valid', 'anonymous-training'), ['sections' => [3 => ['title' => null]]]);
+
+    expect(SurveyDefinition::fromArray($raw, SurveyMode::Anonymous)->toArray())->toBe(surveyDefinitionRaw('valid', 'anonymous-training'));
+});
+
 it('rejects what is not a definition at all', function (array $raw, string $path): void {
     expect(surveyDefinitionErrors($raw, SurveyMode::Anonymous))->toHaveKey($path, 'Formato no válido.');
 })->with([

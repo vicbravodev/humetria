@@ -77,6 +77,24 @@ function ruleAnswers(question: Question): string[] | null {
     return question.type === 'single_choice' ? question.options : null;
 }
 
+/** Checks the key and title of a section; its title, or null when it is not text. */
+function heading(
+    raw: Record<string, unknown>,
+    path: string,
+    issues: Issues,
+): string | null {
+    // Null is an empty title, as in PHP (ConvertEmptyStringsToNull turns '' into null).
+    const title = trimmed(raw['title'] ?? '');
+    if (!isKey(raw['key'], 's')) {
+        issues.set(`${path}.key`, INVALID_KEY);
+    }
+    if (title === null) {
+        issues.set(`${path}.title`, MALFORMED);
+    }
+
+    return title;
+}
+
 /**
  * The section at path (with the issues of its parts added), or null when it has no key or title to stand on. Kept with
  * its valid questions even when some fail: the rules of later sections still find them.
@@ -98,13 +116,7 @@ export function parseSection(
     }
 
     const key = raw['key'];
-    const title = trimmed(raw['title']);
-    if (!isKey(key, 's')) {
-        context.issues.set(`${path}.key`, INVALID_KEY);
-    }
-    if (title === null) {
-        context.issues.set(`${path}.title`, MALFORMED);
-    }
+    const title = heading(raw, path, context.issues);
     const questions = rawQuestions.map((question, index) =>
         parseQuestion(question, `${path}.questions.${index}`, context),
     );

@@ -146,7 +146,9 @@ describe('parseDefinition', () => {
                 '«Otra» solo está disponible en encuestas identificadas.',
         });
     });
+});
 
+describe('parseDefinition, what people type and what is malformed', () => {
     it('trims what people write, the way PHP trims', () => {
         // The first «¿Cuál prefiere?» and «Presencial» are sections.0.questions.2; the first «Curso», fields.0.
         const raw: unknown = JSON.parse(
@@ -169,6 +171,17 @@ describe('parseDefinition', () => {
         const result = parseDefinition(raw, 'anonymous');
 
         expect(result.ok && result.value.fields[0]?.label).toBe('Curso ');
+    });
+
+    it('reads a section title that arrives as null as an empty one', () => {
+        const raw: unknown = JSON.parse(
+            JSON.stringify(training()).replace('"title":""', '"title":null'),
+        );
+
+        expect(parseDefinition(raw, 'anonymous')).toEqual({
+            ok: true,
+            value: training(),
+        });
     });
 
     it.each([

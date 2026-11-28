@@ -55,6 +55,30 @@
                             "Opción 20"
                         ],
                         "allowOther": true
+                    },
+                    {
+                        "key": "q_matrix15",
+                        "type": "matrix",
+                        "title": "Qué tan de acuerdo está",
+                        "required": false,
+                        "rows": [
+                            "Afirmación 1",
+                            "Afirmación 2",
+                            "Afirmación 3",
+                            "Afirmación 4",
+                            "Afirmación 5",
+                            "Afirmación 6",
+                            "Afirmación 7",
+                            "Afirmación 8",
+                            "Afirmación 9",
+                            "Afirmación 10",
+                            "Afirmación 11",
+                            "Afirmación 12",
+                            "Afirmación 13",
+                            "Afirmación 14",
+                            "Afirmación 15"
+                        ],
+                        "scaleLabels": ["Nada", "Mucho"]
                     }
                 ]
             }

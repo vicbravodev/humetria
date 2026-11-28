@@ -34,7 +34,8 @@ final readonly class Section
         }
 
         $key = $raw['key'] ?? null;
-        $title = Raw::string($raw['title'] ?? null);
+        // Null is an empty title: ConvertEmptyStringsToNull turns '' into null on the way in.
+        $title = Raw::string($raw['title'] ?? '');
         if (! Raw::isKey($key, 's')) {
             $errors["{$path}.key"] = Raw::INVALID_KEY;
         }
