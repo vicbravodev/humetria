@@ -180,7 +180,7 @@ final readonly class CandidateProfile
      *
      * @return list<array{question: string, answer: string, fileId: string|null}>
      */
-    private function answers(Application $focus): array
+    public function answers(Application $focus): array
     {
         $given = $focus->answers ?? [];
         $questions = VacancyQuestion::query()->where('vacancy_id', $focus->vacancy_id)->orderBy('position')->get(['id', 'text', 'type']);
@@ -332,7 +332,7 @@ final readonly class CandidateProfile
      *
      * @return array{interviewId: string, title: string, questions: list<array{id: string, criterion: string, text: string, anchors: list<string>}>}|null
      */
-    private function evaluation(Application $focus, string $viewer): ?array
+    public function evaluation(Application $focus, string $viewer): ?array
     {
         $interview = Interview::query()->where('application_id', $focus->id)
             ->whereIn('id', InterviewInterviewer::query()->select('interview_id')->where('interviewer_key', $viewer))
@@ -357,7 +357,7 @@ final readonly class CandidateProfile
     }
 
     /** «mar 1 dic, 12:00», in the company's clock. */
-    private function when(CarbonImmutable $at): string
+    public function when(CarbonImmutable $at): string
     {
         $local = $at->setTimezone(config()->string('app.display_timezone'));
 
@@ -431,7 +431,7 @@ final readonly class CandidateProfile
      * @param  array<array-key, mixed>  $keys
      * @return array<string, string> by key
      */
-    private function names(array $keys): array
+    public function names(array $keys): array
     {
         $users = [];
         $employees = [];

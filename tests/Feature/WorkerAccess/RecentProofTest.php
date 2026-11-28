@@ -95,6 +95,13 @@ it('asks for a recent proof on exactly the delicate pages and forms of the perso
     expect($delicate)->toBe([
         'portal.documents.acknowledge',
         'portal.equipment.respond',
+        'portal.hiring.applications.cv',
+        'portal.hiring.applications.show',
+        'portal.hiring.requisitions.store',
+        'portal.hiring.requisitions.update',
+        'portal.hiring.requisitions.withdraw',
+        'portal.hiring.scorecards.store',
+        'portal.hiring.vacancies.show',
         'portal.policy.acknowledge',
         'portal.seating.acknowledgment',
         'portal.seating.acknowledgments.store',

@@ -68,6 +68,8 @@ const STANDALONE_PREFIXES = [
     'disclosure-public/',
     // A company's careers pages (job board, a vacancy): public, no account, their own frame (CareersShell).
     'recruitment/public/',
+    // «Contratación» in the portal of a boss marked as hiring manager: their own session, no account, no panel.
+    'recruitment/portal/',
 ];
 
 /** Whether a page renders without the panel around it. */

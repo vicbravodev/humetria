@@ -18,7 +18,7 @@ final readonly class VacancyTeam
     public function __construct(private Members $members, private Roster $roster) {}
 
     /**
-     * The hiring managers, by name, each with their job.
+     * The hiring managers who still work in the company, by name, each with their job.
      *
      * @return list<array{value: string, label: string}>
      */
@@ -27,7 +27,7 @@ final readonly class VacancyTeam
         $people = $this->roster->findMany(array_values(HiringManager::query()->get()->map(fn (HiringManager $manager): string => $manager->employee_id)->all()));
         $options = [];
 
-        foreach ($people as $id => $person) {
+        foreach (array_filter($people, fn ($person): bool => $person->active) as $id => $person) {
             $options[] = ['value' => $id, 'label' => trim("{$person->name} · {$person->jobTitle}", ' ·')];
         }
 

@@ -220,6 +220,7 @@ final class AuditPages
         'review_id' => 'Revisión',
         'workplace_id' => 'Lugar de trabajo',
         'application_id' => 'Solicitud',
+        'viewer' => 'Quién lo vio (desde su portal)',
         'decision' => 'Decisión',
         'corrected' => 'Corregida',
         'method' => 'Método',

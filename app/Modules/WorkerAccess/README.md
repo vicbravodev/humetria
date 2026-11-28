@@ -53,7 +53,10 @@ Logs: `worker_access.proof_given` (`via`: `key` con `key_id`, o `code`), `worker
 Rutas delicadas: `portal.support.show` (el mensaje de apoyo de la NOM-035); `portal.policy.acknowledge`;
 `portal.seating.acknowledgments.store`; `portal.vacations.requests.store`, `portal.vacations.statements.acknowledge`,
 `portal.vacations.team.approve`, `portal.vacations.team.reject`; `portal.documents.acknowledge`, `portal.equipment.respond`,
-`portal.visits.confirm`; `worker.device-key.options` y `worker.device-key.store` (registrar la llave del dispositivo).
+`portal.visits.confirm`; `worker.device-key.options` y `worker.device-key.store` (registrar la llave del dispositivo); en «Contratación» (Reclutamiento, solo
+jefes que contratan), todo lo que muestra candidatos o se envía: `portal.hiring.vacancies.show`,
+`portal.hiring.applications.show`, `portal.hiring.applications.cv`, `portal.hiring.scorecards.store` y
+`portal.hiring.requisitions.*` (su inicio, `portal.hiring.show`, solo lleva conteos y no la pide).
 
 ## Reglas
 

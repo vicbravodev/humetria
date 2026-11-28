@@ -8,6 +8,7 @@ use App\Modules\Recruitment\Contracts\RecruitmentStanding;
 use App\Modules\Recruitment\Support\AddressKey;
 use App\Modules\Recruitment\Support\EloquentRecruitmentStanding;
 use App\Modules\Recruitment\Support\GoogleJobIndex;
+use App\Modules\Recruitment\Support\HiringWorkerSection;
 use App\Modules\Recruitment\Support\JobIndex;
 use App\Modules\Recruitment\Support\NullJobIndex;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -15,12 +16,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
-/** Reclutamiento. Its contracts are bound here, with Google's Indexing API and the limits of the public careers pages. */
+/**
+ * Reclutamiento. Its contracts are bound here, with «Contratación» in the person's start, Google's Indexing API and the
+ * limits of the public careers pages.
+ */
 final class RecruitmentServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->app->bind(RecruitmentStanding::class, EloquentRecruitmentStanding::class);
+        $this->app->tag([HiringWorkerSection::class], 'worker.sections');
         // Read when resolved, not at boot: without a service account in the configuration nothing goes to Google.
         $this->app->bind(JobIndex::class, fn (): JobIndex => GoogleJobIndex::fromCredentials(config('recruitment.google_indexing.credentials_json')) ?? new NullJobIndex);
     }

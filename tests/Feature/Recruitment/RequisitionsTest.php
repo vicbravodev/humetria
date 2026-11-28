@@ -273,7 +273,7 @@ it('the requesting manager gets an email with the decision', function (): void {
         ->and($mails[1]->subject)->toBe('Su requisición fue aprobada')
         ->and($mails[1]->introLines)->toBe(['Su requisición de Analista de calidad fue aprobada. RH ya prepara la vacante.'])
         ->and($mails[1]->actionText)->toBe('Ir a mi portal')
-        ->and($mails[1]->actionUrl)->toBe(route('worker.home', 'acme'));
+        ->and($mails[1]->actionUrl)->toBe(route('portal.hiring.show', 'acme'));
 });
 
 it('a manager without an email is told nothing, and it is logged', function (): void {

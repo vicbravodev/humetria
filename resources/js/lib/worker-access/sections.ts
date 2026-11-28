@@ -1,5 +1,6 @@
 import {
     Armchair,
+    BriefcaseBusiness,
     Building2,
     CalendarDays,
     Clock,
@@ -17,6 +18,7 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
     attendance: Clock,
     vacations: CalendarDays,
     team: Network,
+    hiring: BriefcaseBusiness,
     seating: Armchair,
     policy: ScrollText,
     climate: MessageSquareText,

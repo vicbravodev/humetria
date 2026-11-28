@@ -51,9 +51,8 @@ final class RequisitionDecided implements ShouldQueue, ShouldQueueAfterCommit
         }
 
         $note = $requisition->change_note ?? RequisitionApproval::query()->where('requisition_id', $requisition->id)->orderByDesc('step')->value('note');
-        // Seam: Task 18 adds the manager's requisitions to the portal; until then the link opens its home.
         Notification::route('mail', $person->email)->notify(new RequisitionDecidedMail(
-            $links->to('worker.home'), $company, $person->name, $requisition->job_title, $requisition->status, is_string($note) ? $note : null,
+            $links->to('portal.hiring.show'), $company, $person->name, $requisition->job_title, $requisition->status, is_string($note) ? $note : null,
         ));
     }
 }

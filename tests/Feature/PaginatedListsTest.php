@@ -248,6 +248,23 @@ it('sends each list of records as a paginator', function (string $component, Clo
     'the recruitment catalogs' => ['recruitment/settings', fn () => route('tenant.recruitment.settings.show', [listsCompany()[0], 'tab' => 'catalogs']), ['reasons', 'sources']],
     'the public careers page' => ['recruitment/public/careers', fn () => route('careers.index', listsCompany()[0]->slug), ['vacancies']],
     'the hiring managers' => ['recruitment/settings', fn () => route('tenant.recruitment.settings.show', [listsCompany()[0], 'tab' => 'hiring']), ['hiringManagers']],
+    'the start of «Contratación» in the portal' => ['recruitment/portal/hiring', function () {
+        [$tenant] = listsCompany();
+        workIn($tenant);
+        $boss = Database\Factories\Organization\EmployeeFactory::new()->create(['tenant_id' => $tenant->id]);
+        App\Modules\Recruitment\Models\HiringManager::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $boss->id]);
+
+        return route('portal.hiring.show', asPerson($boss->id));
+    }, ['vacancies', 'requisitions']],
+    'the candidates of a vacancy in the portal' => ['recruitment/portal/vacancy', function () {
+        [$tenant] = listsCompany();
+        workIn($tenant);
+        $boss = Database\Factories\Organization\EmployeeFactory::new()->create(['tenant_id' => $tenant->id]);
+        App\Modules\Recruitment\Models\HiringManager::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $boss->id]);
+        $vacancy = App\Modules\Recruitment\Models\Vacancy::factory()->create(['tenant_id' => $tenant->id, 'hiring_manager_employee_id' => $boss->id]);
+
+        return route('portal.hiring.vacancies.show', [asPerson($boss->id), $vacancy->id]);
+    }, ['candidates']],
     'the centers of the careers page' => ['recruitment/settings', fn () => route('tenant.recruitment.settings.show', [listsCompany()[0], 'tab' => 'careers']), ['careersLocations']],
     'the vacations calendar' => ['leave/calendar', fn () => route('tenant.vacations.calendar', listsCompany()[0]), ['people']],
     'the vacations calendar with everybody' => ['leave/calendar', fn () => route('tenant.vacations.calendar', [listsCompany()[0], 'with_absence' => '0']), ['people']],
