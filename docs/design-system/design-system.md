@@ -33,12 +33,15 @@ Un solo formato de pesos mexicanos en toda la app: `App\Support\Mxn` en el servi
 
 - Siempre coma de miles, punto decimal y **dos decimales**: `$7,968.28`, `$1,990.00`. Negativo: `-$1,234.50`. Internamente, centavos enteros.
 - **Celda de tabla** (y el desglose de renglones bajo un total): `$7,968.28`, sin código; el encabezado de la columna lo dice: «Monto (MXN)», «Total (MXN)».
+  En una `StackedTable` el teléfono esconde el encabezado: la celda lleva `StackedMxn`, que dice «MXN» solo ahí.
 - **Monto suelto** (total, tarjeta, KPI, resumen, diálogo, aviso, toast, texto corrido, correo): `$12,840.00 MXN`, con espacio duro (U+00A0) antes de «MXN» (`Mxn::withCode`, `mxnWithCode`, `withMxnCode` para un texto que ya escribió el servidor).
 - **PDF o documento imprimible:** como en pantalla, con los totales con MXN y la nota «Importes en pesos mexicanos (MXN).».
 - **CSV:** el número crudo, `1234.50` o `-1234.50`, sin símbolo ni miles (`Mxn::plain`); la moneda en el encabezado: «Monto (MXN)».
 - **Campo de captura:** `PesosInput` (o `FormField` con `pesos`, o `PesosField`): «$» antes y «MXN» después; se escribe sin separador de miles.
 - **Lector de pantalla:** NVDA lee `$` como «dólares». Fuera de una tabla el monto lleva «MXN» visible; en la tabla lo dice su encabezado.
 - Sin «M.N.» ni «MX$» en la interfaz. Una moneda extranjera, si llega, va siempre con su código (`USD 1,234.56`).
+- La landing también: `$1,990.00 MXN al mes`. Única excepción: el precio de un mensaje de WhatsApp (`MessagePrice`) lleva los
+  decimales que tenga más allá del centavo (`$0.0125 MXN`), porque redondearlo a centavos lo falsea.
 
 ## Color
 
