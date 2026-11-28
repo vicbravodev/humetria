@@ -8,7 +8,8 @@ tal cual.
   falta, `hint` (una línea debajo) y `disabled`. `columns` (1, 2 o 3 desde `sm`), `legendHidden` cuando la página ya hace
   la pregunta, `error` debajo de las tarjetas (el grupo queda inválido y lo señala con `aria-describedby`) y `className` para colocar el grupo (una altura máxima con scroll).
 - **`OptionCard`**: una tarjeta suelta, para lo que no es una lista simple: una casilla sola («El área está señalizada»),
-  pastillas en fila (`className="inline-flex"`), tarjetas de una escala con sus puntos (`className="flex-col"`), o
+  pastillas en fila (`className="inline-flex"`), tarjetas de una escala con sus puntos (`className="flex-col"`), el tema
+  de la cuenta con su miniatura (`hideInput`, `flex-col`), o
   «Otro» con su número (la periodicidad de NOM-037: radios sin `value` y el número en un campo oculto). Recibe `type`,
   `name`, `value`, `checked` o `defaultChecked`, `onChange(checked)`, `disabled`, `hint`; `hideInput` cuando la tarjeta
   misma es el control (el radio solo se lee en voz alta); `compact` para tarjetas angostas en fila (12 px a los lados en

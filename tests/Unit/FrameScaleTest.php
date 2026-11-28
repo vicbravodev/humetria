@@ -18,6 +18,9 @@ it('writes the frame with the scale of the design system', function (string $pat
 })->with([
     'theme section title in 18/26' => ['components/settings/theme-choice.tsx', 'text-lg leading-[26px]'],
     'theme section gap of 18' => ['components/settings/theme-choice.tsx', 'gap-[18px]'],
+    // A theme is an option of the design system (OptionCard): its border, its accent and its 500, not a card and a radio of its own.
+    'theme cards as buttons drawn by hand' => ['components/settings/theme-choice.tsx', 'aria-pressed'],
+    'theme radio of 1.5 px' => ['components/settings/theme-choice.tsx', 'border-[1.5px]'],
     'password section title in 18/26' => ['components/settings/update-password-form.tsx', 'text-lg leading-[26px]'],
     'profile gap of 22' => ['components/settings/profile-form.tsx', 'gap-[22px]'],
     'profile footer of 18' => ['components/settings/profile-form.tsx', 'pt-[18px]'],
