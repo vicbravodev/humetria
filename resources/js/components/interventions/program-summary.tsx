@@ -27,7 +27,7 @@ export default function ProgramSummary({ program }: { program: ProgramData }) {
                         />
                     )}
                 </span>
-                <p className="max-w-[520px] text-2xl font-medium tracking-[-0.01em] text-pretty">
+                <p className="max-w-[520px] text-lg text-pretty">
                     <strong className="font-semibold">
                         {meterText(meter)}
                     </strong>{' '}

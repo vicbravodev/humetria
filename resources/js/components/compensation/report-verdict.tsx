@@ -33,7 +33,7 @@ export default function ReportVerdict({
                 <p className="text-caption text-primary uppercase">
                     Lo que cuesta este aumento
                 </p>
-                <p className="max-w-[900px] text-xl leading-8 font-semibold tracking-[-0.01em] sm:text-2xl sm:leading-9">
+                <p className="max-w-[900px] text-xl font-semibold tracking-[-0.01em] sm:text-2xl">
                     {cost}
                 </p>
                 {against !== undefined && (

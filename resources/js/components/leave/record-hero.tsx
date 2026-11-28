@@ -65,7 +65,7 @@ export default function RecordHero({
             </div>
             <div className="flex flex-col gap-4">
                 <div className="flex flex-1 flex-col gap-1 card p-5">
-                    <p className="text-[24px] leading-8 font-semibold tabular-nums">
+                    <p className="text-2xl font-semibold tabular-nums">
                         {advanced}
                     </p>
                     <p className="text-meta text-muted-foreground">

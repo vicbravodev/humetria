@@ -135,3 +135,14 @@ it('spaces the operation tools with the steps of the design system, never 28 px'
     // A card pads 24 px (p-6) and fields sit 16 to 24 px apart; 28 px (p-7, gap-7) is no step of the composition.
     expect(operationFilesMatching('/(?<![\w-])(?:[a-z]+:)*(?:p|px|py|pt|pb|pl|pr|gap|gap-x|gap-y|space-x|space-y)-7(?![\w.-])/'))->toBe([]);
 });
+
+// A sentence that sums up a screen reads in body-lg (18/28, 400), like the sentence of a closed evaluation; a figure of
+// the record is text-2xl with its leading; no step goes with a leading or a weight of its own.
+it('writes the sentences and figures of the operation tools in the steps of the scale', function (string $path, string $byHand): void {
+    expect(operationSource($path))->not->toContain($byHand);
+})->with([
+    'program summary sentence in 24 px at 500' => ['interventions/program-summary.tsx', 'text-2xl font-medium'],
+    'leave record figure in 24 px by hand' => ['leave/record-hero.tsx', 'text-[24px]'],
+    'compensation verdict with a leading of its own' => ['compensation/report-verdict.tsx', 'leading-8'],
+    'compensation verdict with a larger leading of its own' => ['compensation/report-verdict.tsx', 'sm:leading-9'],
+]);
