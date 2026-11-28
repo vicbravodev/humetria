@@ -408,3 +408,17 @@ it('finds an active person past a page of deactivated ones with the same name', 
     $this->getJson(route('tenant.recruitment.candidates.employees', [$this->a, 'q' => 'iván']))->assertOk()
         ->assertExactJson([['value' => $employee->id, 'label' => 'Iván Zúñiga']]);
 });
+
+it('rejects the application in focus with a reason of the catalog, as from the board', function (): void {
+    $archived = RejectionReason::query()->whereNull('archived_at')->orderBy('position')->firstOrFail();
+    $archived->update(['archived_at' => now()]);
+    $active = RejectionReason::query()->whereNull('archived_at')->orderBy('position')->get();
+
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('reasons', $active->map(fn (RejectionReason $reason): array => ['value' => $reason->id, 'label' => $reason->name])->values()->all()));
+
+    $this->post(route('tenant.recruitment.applications.reject', [$this->a, $this->vacancy->id]), ['application_ids' => [$this->application->id], 'reason_id' => $active->first()?->id])
+        ->assertSessionHasNoErrors()->assertSessionHas('inertia.flash_data.toast.message', '1 postulación rechazada.');
+
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('focus.disposition', 'rejected')->where('focus.nextStage', null)
+        ->where('history.0.what', 'Rechazada en Postulados')->where('history.0.who', $this->owner->name));
+});

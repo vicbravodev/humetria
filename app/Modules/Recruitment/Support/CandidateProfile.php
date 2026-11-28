@@ -22,6 +22,7 @@ use App\Modules\Recruitment\Models\Interview;
 use App\Modules\Recruitment\Models\JobCriterion;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Models\PipelineStage;
+use App\Modules\Recruitment\Models\RejectionReason;
 use App\Modules\Recruitment\Models\Scorecard;
 use App\Modules\Recruitment\Models\Source;
 use App\Modules\Recruitment\Models\StageTransition;
@@ -97,6 +98,9 @@ final readonly class CandidateProfile
             'scorecards' => $focus === null ? [] : $this->scorecards($focus),
             'offer' => $focus === null ? null : $this->offer($focus),
             'privacy' => $this->privacy($candidate),
+            // The active reasons of the catalog, for «Rechazar con motivo».
+            'reasons' => RejectionReason::query()->whereNull('archived_at')->orderBy('position')->get(['id', 'name'])
+                ->map(fn (RejectionReason $reason): array => ['value' => $reason->id, 'label' => $reason->name])->values()->all(),
         ];
     }
 

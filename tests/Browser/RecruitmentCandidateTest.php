@@ -96,3 +96,18 @@ it('moves the application in focus to its next stage', function (): void {
         ->assertSee('En Entrevista')
         ->assertNoJavaScriptErrors();
 });
+
+it('rejects the application in focus with a reason from its menu', function (): void {
+    $candidate = candidateForBrowser();
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->click('[aria-label="Más acciones de Óscar Medina Ruiz"]')
+        ->click('Rechazar con motivo')
+        ->assertSee('Rechazar 1 postulación')
+        ->click('#reject-reason')
+        ->click('#reject-reason-options-0')
+        ->click('[role="dialog"] button[type="submit"]')
+        ->assertSee('1 postulación rechazada.')
+        ->assertSee('Rechazada en Filtro')
+        ->assertNoJavaScriptErrors();
+});

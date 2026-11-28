@@ -1,11 +1,10 @@
 import { CalendarDays, Mail, Phone, UserCheck } from 'lucide-react';
-import { useState } from 'react';
 import PageHeader from '@/components/humetria/page-header';
-import RowMenu from '@/components/humetria/row-menu';
-import CandidateProfileInternalDialog from '@/components/recruitment/candidate-profile-internal-dialog';
+import CandidateProfileActions from '@/components/recruitment/candidate-profile-actions';
 import CandidateProfileMove from '@/components/recruitment/candidate-profile-move';
 import { Badge } from '@/components/ui/badge';
 import { describeDate } from '@/lib/calendar-date';
+import type { Option } from '@/lib/option-search';
 import { dispositionTag } from '@/lib/recruitment/candidate';
 import type { PageFact, ProfileCandidate, ProfileFocus } from '@/types';
 
@@ -34,56 +33,43 @@ function facts(
 
 /**
  * Who the candidate is and where the application in focus stands: its stage, how to reach them, when and from where they
- * applied. «Mover a…» takes it to the next stage; the menu marks an employee of the company.
+ * applied. «Mover a…» takes it to the next stage; the menu marks an employee of the company or rejects with a reason.
  */
 export default function CandidateProfileHeader({
     candidate,
     focus,
+    reasons,
 }: {
     candidate: ProfileCandidate;
     focus: ProfileFocus | null;
+    reasons: Option[];
 }) {
-    const [marking, setMarking] = useState(false);
     const tag = focus === null ? null : dispositionTag(focus.disposition);
 
     return (
-        <>
-            <PageHeader
-                {...(focus === null
-                    ? {}
-                    : { caption: `Candidato · ${focus.vacancyTitle}` })}
-                title={candidate.name}
-                status={
-                    focus !== null &&
-                    tag !== null && (
-                        <Badge variant={tag.variant}>
-                            {focus.disposition === 'active'
-                                ? `En ${focus.stage}`
-                                : tag.label}
-                        </Badge>
-                    )
-                }
-                facts={facts(candidate, focus)}
-            >
-                {!candidate.internal && (
-                    <RowMenu
-                        label={`Más acciones de ${candidate.name}`}
-                        items={[
-                            {
-                                label: 'Marcar como empleado interno',
-                                icon: UserCheck,
-                                onSelect: () => setMarking(true),
-                            },
-                        ]}
-                    />
-                )}
-                <CandidateProfileMove focus={focus} />
-            </PageHeader>
-            <CandidateProfileInternalDialog
-                candidateId={candidate.id}
-                open={marking}
-                onOpenChange={setMarking}
+        <PageHeader
+            {...(focus === null
+                ? {}
+                : { caption: `Candidato · ${focus.vacancyTitle}` })}
+            title={candidate.name}
+            status={
+                focus !== null &&
+                tag !== null && (
+                    <Badge variant={tag.variant}>
+                        {focus.disposition === 'active'
+                            ? `En ${focus.stage}`
+                            : tag.label}
+                    </Badge>
+                )
+            }
+            facts={facts(candidate, focus)}
+        >
+            <CandidateProfileActions
+                candidate={candidate}
+                focus={focus}
+                reasons={reasons}
             />
-        </>
+            <CandidateProfileMove focus={focus} />
+        </PageHeader>
     );
 }

@@ -9,6 +9,7 @@ import CandidateProfileOffer from '@/components/recruitment/candidate-profile-of
 import CandidateProfilePrivacy from '@/components/recruitment/candidate-profile-privacy';
 import CandidateProfileScorecards from '@/components/recruitment/candidate-profile-scorecards';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import type { Option } from '@/lib/option-search';
 import { recruitmentTrail } from '@/lib/recruitment/trail';
 import { index, show } from '@/routes/tenant/recruitment/vacancies';
 import type {
@@ -40,6 +41,7 @@ export default function RecruitmentCandidate({
     scorecards,
     offer,
     privacy,
+    reasons,
 }: {
     candidate: ProfileCandidate;
     focus: ProfileFocus | null;
@@ -51,6 +53,7 @@ export default function RecruitmentCandidate({
     scorecards: ProfileScorecard[];
     offer: ProfileOffer | null;
     privacy: ProfilePrivacy;
+    reasons: Option[];
 }) {
     const tenantSlug = useTenantSlug();
 
@@ -76,7 +79,11 @@ export default function RecruitmentCandidate({
         <>
             <Head title={candidate.name} />
             <div className="flex w-full min-w-0 flex-col gap-6 px-4 pt-6 pb-24 md:gap-8 md:px-10 md:pt-8 md:pb-16">
-                <CandidateProfileHeader candidate={candidate} focus={focus} />
+                <CandidateProfileHeader
+                    candidate={candidate}
+                    focus={focus}
+                    reasons={reasons}
+                />
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
                     <div className="flex min-w-0 flex-col gap-6">
                         <CandidateProfileAi ai={ai} privacy={privacy.ai} />

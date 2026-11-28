@@ -165,6 +165,7 @@ const ARRAY_PROPS = [
     'recruitment/candidate:history' => 'resumen corto: los movimientos de una sola postulación y sus lecturas de la IA, uno por cambio de etapa',
     'recruitment/candidate:answers' => 'resumen corto: las respuestas de una postulación, una por pregunta de su vacante',
     'recruitment/candidate:cvs' => 'resumen corto: las versiones del CV de una persona, una por cada vez que lo mandó',
+    'recruitment/candidate:reasons' => 'catálogo corto: los motivos de rechazo activos de la empresa, para elegir uno',
     'recruitment/candidate:scorecards' => 'resumen corto: las evaluaciones enviadas de una postulación, una por entrevistador y entrevista',
     'recruitment/vacancy:sources' => 'catálogo corto: las fuentes activas de la empresa, para elegir de dónde llegó un candidato',
     'recruitment/settings:careersPhotos' => 'resumen corto: las fotos del equipo de la página de empleos, seis a lo más (AddCareersPhoto las topa)',
