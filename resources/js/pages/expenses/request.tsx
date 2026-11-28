@@ -1,5 +1,4 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
-import LineReview from '@/components/expenses/line-review';
 import PortalRequestLines from '@/components/expenses/portal-request-lines';
 import RequestActions from '@/components/expenses/request-actions';
 import RequestApprovals from '@/components/expenses/request-approvals';
@@ -8,6 +7,8 @@ import RequestFacts from '@/components/expenses/request-facts';
 import RequestPay from '@/components/expenses/request-pay';
 import RequestResolveOverdue from '@/components/expenses/request-resolve-overdue';
 import RequestSettlement from '@/components/expenses/request-settlement';
+import ReviewContext from '@/components/expenses/review-context';
+import ReviewWorkspace from '@/components/expenses/review-workspace';
 import Notice from '@/components/humetria/notice';
 import PageHeader from '@/components/humetria/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -15,24 +16,27 @@ import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { pesosWithCode } from '@/lib/expenses/pesos';
 import { expenseStatusTone } from '@/lib/expenses/status';
 import { index as expensesIndex } from '@/routes/tenant/expenses';
-import { file } from '@/routes/tenant/expenses/lines';
 import { index } from '@/routes/tenant/expenses/requests';
 import type {
     ExpenseApprovalStep,
+    ExpenseBalance,
     ExpenseRequestDetail,
-    PortalExpenseLine,
+    ReviewExpenseLine,
 } from '@/types';
 
 /**
- * One request of Gastos in the panel: what it says, each step it went through, its lines (above the policy, what the SAT
- * said of each invoice) and, for accounting or the owner: releasing or rejecting an advance that waits, reviewing what was
- * spent receipt by receipt, confirming the return of what was left over of an advance, recording how an overdue advance
- * was resolved, and marking a reimbursement paid.
+ * One request of Gastos in the panel (lienzo Revisión): who asked and where they work, its days, who approved it and until
+ * when it is to be proven; what was spent, reviewed receipt by receipt beside its balance (its file, what the automatic
+ * review says, accepting it whole or up to its cap); then each step it went through and what was estimated. For accounting
+ * or the owner also: releasing or rejecting an advance that waits, confirming the return of what was left over, recording
+ * how an overdue advance was resolved, and marking a reimbursement paid.
  */
 export default function ExpenseRequestPage({
     request,
     approvals,
     lines,
+    balance,
+    today,
     canDecide,
     canReview,
     canConfirmReturn,
@@ -42,7 +46,11 @@ export default function ExpenseRequestPage({
 }: {
     request: ExpenseRequestDetail;
     approvals: ExpenseApprovalStep[];
-    lines: PortalExpenseLine[];
+    lines: ReviewExpenseLine[];
+    /** How what was spent stands against what was given or asked; null without anything spent. */
+    balance: ExpenseBalance | null;
+    /** Today in Mexico City, Y-m-d: the days left to prove it count from it. */
+    today: string;
     canDecide: boolean;
     canReview: boolean;
     canConfirmReturn: boolean;
@@ -53,7 +61,9 @@ export default function ExpenseRequestPage({
     ownRequest: boolean;
 }) {
     const tenantSlug = useTenantSlug();
-    const title = `${request.kindLabel} de ${pesosWithCode(request.amount)}`;
+    const asked = `${request.kindLabel} de ${pesosWithCode(request.amount)}`;
+    const title = request.project ?? request.reason;
+    const actual = lines.filter((line) => line.phase === 'actual');
 
     setLayoutProps({
         breadcrumbs: [
@@ -66,11 +76,16 @@ export default function ExpenseRequestPage({
 
     return (
         <>
-            <Head title={`${title} · ${request.name}`} />
+            <Head title={`${asked} · ${request.name}`} />
             <div className="flex w-full flex-col gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
                 <PageHeader
-                    caption={request.name}
+                    caption={`${asked} · ${request.name}`}
                     title={title}
+                    description={
+                        canReview
+                            ? `Revisa cada comprobante. Lo que rechaces vuelve a ${request.name} con tu motivo y la solicitud sigue viva mientras lo corrige.`
+                            : undefined
+                    }
                     status={
                         <Badge
                             variant={expenseStatusTone(
@@ -98,33 +113,25 @@ export default function ExpenseRequestPage({
                     </Notice>
                 )}
                 <RequestSettlement request={request} />
+                <ReviewContext
+                    request={request}
+                    approvals={approvals}
+                    today={today}
+                />
+                {balance !== null && actual.length > 0 && (
+                    <ReviewWorkspace
+                        request={request}
+                        lines={actual}
+                        balance={balance}
+                        canReview={canReview}
+                    />
+                )}
                 <RequestFacts request={request} />
                 <RequestApprovals approvals={approvals} />
                 <PortalRequestLines
                     lines={lines.filter((line) => line.phase === 'estimate')}
                     title="Conceptos estimados"
                     id="expense-estimates"
-                />
-                <PortalRequestLines
-                    lines={lines.filter((line) => line.phase === 'actual')}
-                    title={
-                        request.kind === 'advance'
-                            ? 'Comprobación'
-                            : 'Conceptos'
-                    }
-                    receiptHref={(line, kind) =>
-                        file.url({
-                            tenant: tenantSlug,
-                            expenseRequest: request.id,
-                            line: line.id,
-                            kind,
-                        })
-                    }
-                    actions={(line) =>
-                        canReview && line.status === 'pending' ? (
-                            <LineReview requestId={request.id} line={line} />
-                        ) : null
-                    }
                 />
             </div>
         </>

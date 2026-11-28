@@ -17,3 +17,14 @@ export function satLabel(status: ExpenseSatStatus): string {
 export function satWarns(status: ExpenseSatStatus): boolean {
     return status === 'cancelled' || status === 'not_found';
 }
+
+/** The badge of what the SAT said: valid is done, a warning stops whoever decides, and the rest waits. */
+export function satTone(
+    status: ExpenseSatStatus,
+): 'success' | 'destructive' | 'secondary' {
+    if (satWarns(status)) {
+        return 'destructive';
+    }
+
+    return status === 'valid' ? 'success' : 'secondary';
+}

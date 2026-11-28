@@ -7,10 +7,13 @@ use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Models\ExpenseApproval;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpensePolicy;
+use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 
 // Light and dark, on a desktop and on a phone.
 $looks = [
@@ -93,10 +96,10 @@ it('opens a request with its approvals, its lines and what the SAT said', functi
         ->assertSee('Con contabilidad')
         ->assertSeeIn('section[aria-labelledby="expense-approvals"]', 'Nivel 1 · Beto Ruiz')
         ->assertSeeIn('#expense-estimates', 'Conceptos estimados')
-        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Excede la política')
-        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'No está en el SAT')
-        ->assertSeeIn('section[aria-labelledby="expense-lines"]', "De una factura por \$10,403.20\u{A0}MXN")
-        ->assertAttribute('section[aria-labelledby="expense-lines"] a[aria-label="Descargar Factura (XML)"]', 'href', "/admin/acme/expenses/requests/{$panel['request']->id}/lines/{$panel['line']->id}/xml")
+        ->assertSeeIn('section[aria-labelledby="review-lines"]', 'Excede la política')
+        ->assertSeeIn('section[aria-labelledby="review-lines"]', 'No está en el SAT')
+        ->assertSeeIn('aside[aria-label="Comprobante abierto"]', "La factura es por \$10,403.20\u{A0}MXN")
+        ->assertAttribute('aside[aria-label="Comprobante abierto"] a[aria-label="Descargar XML"]', 'href', "/admin/acme/expenses/requests/{$panel['request']->id}/lines/{$panel['line']->id}/xml")
         ->assertSee('Liberar anticipo')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
@@ -150,31 +153,127 @@ function expenseReviewPanel(): array
     $hotel = ExpenseCategory::query()->where('name', 'Hospedaje')->sole();
     $taxi = ExpenseCategory::factory()->create(['tenant_id' => $request->tenant_id, 'name' => 'Transporte']);
 
+    // The photos are on the disk: the review shows the one open.
+    Storage::fake(config()->string('filesystems.expense_files'));
+    $png = imagecreatetruecolor(40, 60);
+    ob_start();
+    imagepng($png);
+    Storage::disk(config()->string('filesystems.expense_files'))->put('receipts/foto.png', (string) ob_get_clean());
+    Storage::disk(config()->string('filesystems.expense_files'))->put('receipts/factura.pdf', "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF");
+
     foreach ([[$hotel, 3_000_00], [$taxi, 350_00]] as [$category, $cents]) {
-        ExpenseLine::factory()->actual()->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $category->id, 'amount_cents' => $cents, 'photo_path' => 'receipts/foto.jpg']);
+        ExpenseLine::factory()->actual()->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $category->id, 'amount_cents' => $cents, 'photo_path' => 'receipts/foto.png']);
     }
+
+    $panel['line'] = ExpenseLine::query()->where('request_id', $request->id)->where('amount_cents', 3_000_00)->sole();
 
     return $panel;
 }
 
-it('reviews each receipt: rejects the hotel with its reason and accepts the taxi', function (bool $dark, bool $mobile): void {
+it('reviews each receipt: rejects the hotel with its reason and accepts the taxi, moving between them without leaving the page', function (bool $dark, bool $mobile): void {
     $panel = expenseReviewPanel();
+    $open = 'aside[aria-label="Comprobante abierto"]';
 
     visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}", $dark, $mobile)
         ->assertSee('En revisión')
-        ->click('section[aria-labelledby="expense-lines"] li:has-text("Hospedaje") button:has-text("Rechazar")')
-        ->assertSee('Rechazar comprobante de Hospedaje')
-        ->type('[role=dialog] textarea', 'La foto no se lee.')
-        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Cuadre del reembolso')
+        ->assertSee('0 de 2 revisados')
+        ->assertSeeIn($open, 'Comprobante 1 de 2')
+        ->assertSeeIn($open, 'Hospedaje')
+        // The photo of the receipt open is shown inside the page, by the panel's address for it.
+        ->assertAttributeContains("{$open} img", 'src', "/lines/{$panel['line']->id}/photo?inline=1")
+        ->type("{$open} textarea[name=reason]", 'La foto no se lee.')
+        ->click("{$open} button:has-text(\"Rechazar\")")
         ->assertSee('Comprobante rechazado.')
-        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Motivo: La foto no se lee.')
-        ->click('section[aria-labelledby="expense-lines"] li:has-text("Transporte") button:has-text("Aceptar")')
+        ->assertSeeIn($open, 'La foto no se lee.')
+        ->assertSee('1 de 2 revisados')
+        ->click("{$open} button[aria-label=\"Comprobante siguiente\"]")
+        ->assertSeeIn($open, 'Comprobante 2 de 2')
+        ->assertSeeIn($open, 'Transporte')
+        ->click("{$open} button:has-text(\"Aceptar\")")
         ->assertSee('Comprobante aceptado.')
-        ->assertSeeIn('section[aria-labelledby="expense-lines"] li:has-text("Transporte")', 'Aceptado')
+        ->assertSeeIn('section[aria-labelledby="review-lines"] li:has-text("Transporte")', 'Aceptado')
         ->assertSee('En revisión')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
+
+it('accepts a receipt over its cap for the cap, says what is left over, and never offers it once the policy turns it off', function (): void {
+    $panel = expenseReviewPanel();
+    $hotel = ExpenseCategory::query()->where('name', 'Hospedaje')->sole();
+    $policy = ExpensePolicy::factory()->create(['tenant_id' => $panel['request']->tenant_id]);
+    ExpensePolicyCap::factory()->create(['tenant_id' => $panel['request']->tenant_id, 'policy_id' => $policy->id, 'category_id' => $hotel->id, 'max_cents' => 2_500_00]);
+    $open = 'aside[aria-label="Comprobante abierto"]';
+
+    visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}")
+        ->assertSeeIn($open, "Tope de Hospedaje sin factura: \$2,500.00\u{A0}MXN. Se pasa por \$500.00\u{A0}MXN.")
+        ->assertSeeIn($open, 'Aceptar todo')
+        ->click("{$open} button:has-text(\"Aceptar \$2,500.00\")")
+        ->assertSee("Comprobante aceptado por \$2,500.00\u{A0}MXN.")
+        ->assertSeeIn('section[aria-labelledby="review-lines"] li:has-text("Hospedaje")', 'Aceptado hasta el tope')
+        ->assertSeeIn($open, "Se reconocieron \$2,500.00\u{A0}MXN de \$3,000.00\u{A0}MXN")
+        ->assertSeeIn('section[aria-labelledby="review-balance"]', '$2,500.00')
+        ->assertNoJavaScriptErrors();
+
+    expect($panel['line']->refresh()->accepted_cents)->toBe(2_500_00);
+
+    $policy->update(['accept_up_to_cap' => false]);
+    $taxi = ExpenseLine::query()->where('request_id', $panel['request']->id)->where('amount_cents', 350_00)->sole();
+    $taxi->forceFill(['amount_cents' => 3_000_00, 'category_id' => $hotel->id])->save();
+
+    visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}")
+        ->assertSeeIn($open, 'Excede')
+        ->assertDontSee('Aceptar $2,500.00')
+        ->assertDontSee('Aceptar todo')
+        ->assertNoJavaScriptErrors();
+});
+
+it('opens a receipt at its full size: its PDF, the text of its XML, what the SAT said and the invoice against what is claimed', function (bool $dark, bool $mobile): void {
+    $panel = expenseReviewPanel();
+    $line = $panel['line'];
+    $line->forceFill([
+        'cfdi_uuid' => '6f1c2d8a-5b0e-4c1f-9a7e-3d2b1c0fa92e', 'issuer_rfc' => 'FIM980312AB4', 'issuer_name' => 'Fiesta Inn Monterrey Valle', 'receiver_rfc' => 'XAXX010101000',
+        'cfdi_total_cents' => 3_968_28, 'xml_path' => 'receipts/factura.xml', 'pdf_path' => 'receipts/factura.pdf', 'photo_path' => null, 'deductible' => true,
+        'sat_status' => SatStatus::Valid, 'sat_checked_at' => '2026-11-04 16:14:00',
+    ])->save();
+    Storage::disk(config()->string('filesystems.expense_files'))->put('receipts/factura.xml', '<cfdi:Comprobante Total="3968.28"/>');
+
+    visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}", $dark, $mobile)
+        ->assertAttributeContains('aside[aria-label="Comprobante abierto"] iframe', 'src', "/lines/{$line->id}/pdf?inline=1")
+        ->click('Ver en grande')
+        ->assertSeeIn('[role=dialog]', 'Factura de Fiesta Inn Monterrey Valle')
+        ->assertSeeIn('[role=dialog]', 'Vigente en el SAT')
+        ->assertSeeIn('[role=dialog]', 'Consultado el')
+        ->assertSeeIn('[role=dialog]', 'FIM980312AB4')
+        ->assertSeeIn('[role=dialog]', '6F1C2D8A-5B0E-4C1F-9A7E-3D2B1C0FA92E')
+        ->assertSeeIn('[role=dialog]', "\$3,968.28\u{A0}MXN")
+        ->assertSeeIn('[role=dialog]', "\$3,000.00\u{A0}MXN")
+        ->assertAttributeContains('[role=dialog] iframe', 'src', "/lines/{$line->id}/pdf?inline=1")
+        ->assertAttributeContains('[role=dialog] a:has-text("Descargar")', 'href', "/lines/{$line->id}/pdf")
+        ->click('[role=dialog] button:has-text("XML")')
+        ->assertSeeIn('[role=dialog] pre', '<cfdi:Comprobante Total="3968.28"/>')
+        ->assertAttributeContains('[role=dialog] a:has-text("Descargar")', 'href', "/lines/{$line->id}/xml")
+        ->assertSeeIn('[role=dialog]', 'Aceptar $3,000.00')
+        // Behind the viewer the page is blurred, as behind every dialog.
+        ->assertScript('() => getComputedStyle(document.querySelector("[data-slot=dialog-overlay]")).backdropFilter', 'blur(4px)')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('lays the review in two columns where they fit and in one on a narrow page, never spilling out of the page', function (int $width, bool $columns): void {
+    $panel = expenseReviewPanel();
+
+    resizeTo(visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}"), $width)
+        ->assertScript('() => { const list = document.querySelector("section[aria-labelledby=review-lines]").getBoundingClientRect(); const open = document.querySelector("aside[aria-label=\'Comprobante abierto\']").getBoundingClientRect(); return open.left >= list.right; }', $columns)
+        ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->assertScript('() => [...document.querySelectorAll("section[aria-labelledby=review-balance] dd span")].every((amount) => amount.getBoundingClientRect().height < 30)', true);
+})->with([
+    'a phone' => [375, false],
+    'a tablet' => [768, false],
+    'a laptop' => [1024, false],
+    'a desktop' => [1350, true],
+    'a wide screen' => [2000, true],
+]);
 
 it('marks an approved reimbursement paid', function (): void {
     $panel = expenseReviewPanel();

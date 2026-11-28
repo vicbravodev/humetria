@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { satLabel, satWarns } from '@/lib/expenses/sat';
+import { satLabel, satTone, satWarns } from '@/lib/expenses/sat';
 
 describe('satLabel', () => {
     it('says what the SAT answered in a few words', () => {
@@ -19,5 +19,15 @@ describe('satWarns', () => {
         expect(satWarns('valid')).toBe(false);
         expect(satWarns('pending')).toBe(false);
         expect(satWarns('unavailable')).toBe(false);
+    });
+});
+
+describe('satTone', () => {
+    it('paints a valid invoice as done, a cancelled or unknown one as a warning, and the rest as waiting', () => {
+        expect(satTone('valid')).toBe('success');
+        expect(satTone('cancelled')).toBe('destructive');
+        expect(satTone('not_found')).toBe('destructive');
+        expect(satTone('pending')).toBe('secondary');
+        expect(satTone('unavailable')).toBe('secondary');
     });
 });
