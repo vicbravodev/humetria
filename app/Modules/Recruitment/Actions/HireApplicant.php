@@ -111,26 +111,30 @@ final readonly class HireApplicant
 
     /**
      * Into the company with the vacancy's position, or, for someone who works here today, moved to it. A candidate still
-     * tied to someone who left comes back by their email, as anyone who left does (Hires rehires them).
+     * tied to someone who left comes back as that person, by the email the company has for them (Hires rehires them): their
+     * work address often is not the one they applied with.
      */
     private function bring(Application $application, Candidate $candidate, Vacancy $vacancy, string $workCenterId, CarbonImmutable $startOn): HireResult
     {
         $employeeId = $application->employee_id ?? $candidate->employee_id;
+        $linked = $employeeId === null ? null : $this->roster->find($employeeId);
 
-        if ($employeeId !== null && $this->roster->find($employeeId)?->active === true) {
+        if ($employeeId !== null && $linked?->active === true) {
             // R24: they report to the vacancy's hiring manager; without one, to whom they reported.
             $this->moves->move(new PositionChangeData($employeeId, $vacancy->title, $vacancy->job_category, $vacancy->job_level, $workCenterId, $vacancy->area, $startOn, $vacancy->hiring_manager_employee_id));
 
             return new HireResult('moved', $employeeId);
         }
 
-        if ($candidate->email === null) {
+        $email = $linked->email ?? $candidate->email;
+
+        if ($email === null) {
             throw ValidationException::withMessages(['hire' => 'Esta persona no tiene correo: agrégalo antes de contratarla.']);
         }
 
         $outcome = $this->hires->hire(new NewHireData(
             name: $candidate->name,
-            email: $candidate->email,
+            email: $email,
             mobile: $candidate->mobile,
             workCenterId: $workCenterId,
             area: $vacancy->area,

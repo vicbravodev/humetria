@@ -440,6 +440,18 @@ it('a candidate still tied to someone who left is rehired, not refused as a move
         ->and($this->application->refresh()->employee_id)->toBe($former->id);
 });
 
+it('a candidate tied to someone who left with another email is rehired by the link, not duplicated', function (): void {
+    $former = Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id, 'email' => 'g.trevino@aceros.mx']);
+    $this->candidate->update(['employee_id' => $former->id]);
+
+    applicantHire($this)->assertSessionHasNoErrors()
+        ->assertSessionHas('inertia.flash_data.toast.message', 'Gerardo Treviño Flores volvió a la empresa; le enviamos su invitación al portal.');
+
+    expect(Employee::query()->count())->toBe(2)
+        ->and($former->refresh()->deactivated_at)->toBeNull()
+        ->and($this->application->refresh()->employee_id)->toBe($former->id);
+});
+
 it('a blocked hire logs recruitment.hire_blocked, never recruitment.candidate_hired', function (): void {
     Employee::factory()->create(['tenant_id' => $this->a->id, 'email' => 'gerardo@example.com']);
     Log::spy();
