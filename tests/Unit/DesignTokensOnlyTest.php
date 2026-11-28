@@ -457,6 +457,43 @@ it('keeps only opacity exceptions that still write their fraction', function (st
     expect((string) file_get_contents(__DIR__.'/../../resources/js/'.$path))->toContain(OPACITY_EXCEPTIONS[$path][0]);
 })->with(array_keys(OPACITY_EXCEPTIONS));
 
+// Opacity on content (design-system.md, «Color»): a card, a text or the border of a control at a fraction of its opacity
+// loses the same contrast as a token at a fraction. Fading in or out (opacity-0 and opacity-100) and a disabled control
+// stay; these are the only other places, each decorative, with its reason.
+const OPACITY_ON_CONTENT = '/(?<![\w\[-])((?:[a-z0-9\[\]=>_&*-]+:)*)opacity-(\d+)(?![\w\]])/';
+
+/** A file that keeps an opacity on what it draws, and the reason. */
+const CONTENT_OPACITY_EXCEPTIONS = [
+    'components/demo-mark.tsx' => 'The DEMO watermark printed across the page: on paper it must not cover what it marks.',
+    'layouts/auth/auth-promises.tsx' => 'The shapes drawn behind the promises of the access screens: decoration, no text and no control.',
+];
+
+it('puts no fraction of opacity on content, outside fading, a disabled control and its exceptions', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (str_starts_with($path, 'components/landing/') || str_starts_with($path, 'components/blog/') || str_starts_with($path, 'components/ui/') || array_key_exists($path, CONTENT_OPACITY_EXCEPTIONS)) {
+            continue;
+        }
+
+        preg_match_all(OPACITY_ON_CONTENT, (string) file_get_contents((string) $file), $matches, PREG_SET_ORDER);
+
+        foreach ($matches as [$class, $variants, $value]) {
+            if (! in_array($value, ['0', '100'], true) && ! str_contains($variants, 'disabled')) {
+                $offenders[] = "{$path}: {$class}";
+            }
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
+it('keeps only content opacity exceptions that still write one', function (string $path): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/'.$path))->toMatch('/opacity-(?!0\b|100\b)\d+/');
+})->with(array_keys(CONTENT_OPACITY_EXCEPTIONS));
+
 // The radii of the scale (design-system.md, «Espacio, forma y profundidad»): md 8, lg 10, xl 14 and full, sm 6 for the
 // focus outline of an inline link, and `mark` (3 px) for every mark under 16 px (a swatch of a legend, a segment, a bar of
 // a chart, a key), and `device` (32 px) for a drawing of a phone. Written by hand they went from 2 to 6 px for the same

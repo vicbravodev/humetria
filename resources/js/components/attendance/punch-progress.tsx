@@ -81,7 +81,7 @@ export default function PunchProgress({
                                     state === 'current' &&
                                         'animate-spin border-2 border-input border-t-primary motion-reduce:animate-none',
                                     state === 'pending' &&
-                                        'border-2 border-input opacity-60',
+                                        'border-2 border-track',
                                 )}
                             >
                                 {state === 'done' && (
