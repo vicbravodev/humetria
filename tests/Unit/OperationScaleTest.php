@@ -102,3 +102,36 @@ it('gives RH an example answer to a disputed week that treats the person as uste
         ->toContain('corregimos su salida del martes. Confirme su semana otra vez.')
         ->not->toContain('tu salida');
 });
+
+// The five operation tools; the walk below reads their components and their pages.
+const OPERATION_MODULES = ['attendance', 'leave', 'compensation', 'organization', 'interventions'];
+
+/** @return list<string> the files of the operation tools (components and pages) whose source matches */
+function operationFilesMatching(string $pattern): array
+{
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $found = [];
+
+    foreach (OPERATION_MODULES as $module) {
+        foreach (['components', 'pages'] as $kind) {
+            if (! is_dir($root.'/'.$kind.'/'.$module)) {
+                continue;
+            }
+
+            foreach (frontendSourceFiles($kind.'/'.$module) as $file) {
+                if (preg_match($pattern, (string) file_get_contents((string) $file)) === 1) {
+                    $found[] = substr((string) $file, strlen($root) + 1);
+                }
+            }
+        }
+    }
+
+    sort($found);
+
+    return $found;
+}
+
+it('spaces the operation tools with the steps of the design system, never 28 px', function (): void {
+    // A card pads 24 px (p-6) and fields sit 16 to 24 px apart; 28 px (p-7, gap-7) is no step of the composition.
+    expect(operationFilesMatching('/(?<![\w-])(?:[a-z]+:)*(?:p|px|py|pt|pb|pl|pr|gap|gap-x|gap-y|space-x|space-y)-7(?![\w.-])/'))->toBe([]);
+});

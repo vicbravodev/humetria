@@ -33,7 +33,7 @@ export default function CorrectionDetail({
         <section
             id="correction-detail"
             aria-label="Detalle de la solicitud"
-            className="flex min-w-0 scroll-mt-4 flex-col gap-6 card p-5 md:p-7"
+            className="flex min-w-0 scroll-mt-4 flex-col gap-6 card p-6"
         >
             <div className="flex items-center gap-3.5">
                 <Initials name={detail.person.name} />

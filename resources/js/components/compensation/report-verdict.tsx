@@ -29,7 +29,7 @@ export default function ReportVerdict({
             aria-label="Resumen"
             className="flex scroll-mt-32 break-inside-avoid flex-col overflow-hidden card"
         >
-            <div className="flex flex-col gap-2 p-5 sm:p-7">
+            <div className="flex flex-col gap-2 p-6">
                 <p className="text-caption text-primary uppercase">
                     Lo que cuesta este aumento
                 </p>
@@ -54,7 +54,7 @@ export default function ReportVerdict({
             {figures.slice(3).map((figure) => (
                 <p
                     key={figure.key}
-                    className="border-t px-5 py-3 text-sm sm:px-7"
+                    className="border-t px-6 py-3 text-sm"
                 >
                     {figure.caption}{' '}
                     <span className="font-semibold tabular-nums">
@@ -67,7 +67,7 @@ export default function ReportVerdict({
                 </p>
             ))}
             {open > 0 && (
-                <p className="border-t px-5 py-3 text-sm text-muted-foreground sm:px-7">
+                <p className="border-t px-6 py-3 text-sm text-muted-foreground">
                     El número tiene {countOf(open, 'salvedad', 'salvedades')}{' '}
                     {plural(open, 'que lo puede mover', 'que lo pueden mover')}.{' '}
                     <a

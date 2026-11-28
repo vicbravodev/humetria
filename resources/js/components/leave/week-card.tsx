@@ -30,7 +30,7 @@ export default function WeekCard({
         <div
             aria-label="Semana y arranque"
             role="group"
-            className="flex flex-col gap-7"
+            className="flex flex-col gap-6"
         >
             <SettingRow
                 icon={Lock}

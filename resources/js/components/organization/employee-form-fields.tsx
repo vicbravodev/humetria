@@ -43,7 +43,7 @@ export default function EmployeeFormFields({
     }
 
     return (
-        <div className="grid gap-7">
+        <div className="grid gap-8">
             <EmployeeFormSection title="Persona">
                 <FormField
                     {...text('name')}
