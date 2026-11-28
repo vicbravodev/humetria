@@ -83,7 +83,8 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
         $details = self::details($interview);
 
         if ($this->recipient === self::CANDIDATE) {
-            if ($application->disposition === Disposition::Active && $candidate->blocked_at === null) {
+            // A person of the company without an email gets no invitation: RH reaches them another way.
+            if ($application->disposition === Disposition::Active && $candidate->blocked_at === null && $candidate->email !== null) {
                 Notification::route('mail', $candidate->email)->notify(InterviewScheduled::toCandidate(
                     $company, CandidateEmail::template(EmailTemplate::Interview), ['candidato' => $candidate->name, 'vacante' => $vacancy->title, 'empresa' => $company->tradeName],
                     $links->issue($candidate), $details, $ics($candidate->email), $interview->sequence > 0,

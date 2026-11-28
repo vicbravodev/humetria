@@ -4,7 +4,8 @@ import type { RecruitmentStageType } from '@/types/recruitment';
 export type ProfileCandidate = {
     id: string;
     name: string;
-    email: string;
+    /** Null only for a person of the company who has none. */
+    email: string | null;
     mobile: string | null;
     linkedinUrl: string | null;
     internal: boolean;

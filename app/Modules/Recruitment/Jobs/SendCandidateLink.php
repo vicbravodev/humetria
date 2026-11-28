@@ -32,7 +32,7 @@ final class SendCandidateLink implements ShouldQueue, ShouldQueueAfterCommit
     public function handle(Companies $companies, CandidateLinks $links): void
     {
         $company = $companies->enter($this->tenantId);
-        $candidate = Candidate::query()->whereNull('blocked_at')->find($this->candidateId);
+        $candidate = Candidate::query()->whereNull('blocked_at')->whereNotNull('email')->find($this->candidateId);
 
         if ($candidate === null) {
             return;

@@ -34,7 +34,7 @@ final class SendVacancyClosed implements ShouldQueue, ShouldQueueAfterCommit
     {
         $company = $companies->enter($this->tenantId);
         $application = Application::query()->where('disposition', Disposition::Active)->find($this->applicationId);
-        $candidate = $application === null ? null : Candidate::query()->whereNull('blocked_at')->find($application->candidate_id);
+        $candidate = $application === null ? null : Candidate::query()->whereNull('blocked_at')->whereNotNull('email')->find($application->candidate_id);
         $vacancy = $application === null ? null : Vacancy::query()->find($application->vacancy_id);
 
         if ($candidate === null || $vacancy === null) {

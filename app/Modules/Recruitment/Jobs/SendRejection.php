@@ -44,7 +44,7 @@ final class SendRejection implements ShouldQueue, ShouldQueueAfterCommit
             return;
         }
 
-        $candidate = Candidate::query()->whereNull('blocked_at')->find($application->candidate_id);
+        $candidate = Candidate::query()->whereNull('blocked_at')->whereNotNull('email')->find($application->candidate_id);
         $vacancy = Vacancy::query()->find($application->vacancy_id);
 
         if ($candidate === null || $vacancy === null) {

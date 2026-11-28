@@ -20,7 +20,9 @@ function facts(
     focus: ProfileFocus | null,
 ): PageFact[] {
     return [
-        { icon: Mail, text: candidate.email },
+        ...(candidate.email === null
+            ? []
+            : [{ icon: Mail, text: candidate.email }]),
         ...(candidate.mobile === null
             ? []
             : [{ icon: Phone, text: candidate.mobile }]),

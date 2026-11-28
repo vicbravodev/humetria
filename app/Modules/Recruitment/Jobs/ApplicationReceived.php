@@ -39,7 +39,7 @@ final class ApplicationReceived implements ShouldQueue, ShouldQueueAfterCommit
     {
         $company = $companies->enter($this->tenantId);
         $application = Application::query()->find($this->applicationId);
-        $candidate = $application === null ? null : Candidate::query()->find($application->candidate_id);
+        $candidate = $application === null ? null : Candidate::query()->whereNotNull('email')->find($application->candidate_id);
         $vacancy = $application === null ? null : Vacancy::query()->find($application->vacancy_id);
 
         if ($candidate === null || $vacancy === null) {

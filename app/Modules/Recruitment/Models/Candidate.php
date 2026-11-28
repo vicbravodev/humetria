@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $id
  * @property string $tenant_id
  * @property string $name
- * @property string $email
+ * @property string|null $email null only for a person of the company who has none (design §5.1)
  * @property string|null $mobile
  * @property string|null $linkedin_url
  * @property string|null $employee_id
@@ -78,10 +78,10 @@ final class Candidate extends Model
     /**
      * Stored lowercased: the unique index of the company compares lower(email), and the lookups read it as stored.
      *
-     * @return Attribute<string, string>
+     * @return Attribute<string|null, string|null>
      */
     protected function email(): Attribute
     {
-        return Attribute::set(fn (string $value): string => mb_strtolower(trim($value)));
+        return Attribute::set(fn (?string $value): ?string => $value === null ? null : mb_strtolower(trim($value)));
     }
 }
