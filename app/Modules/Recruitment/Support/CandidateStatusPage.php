@@ -26,6 +26,8 @@ use Carbon\CarbonImmutable;
  */
 final class CandidateStatusPage
 {
+    public function __construct(private readonly Retention $retention) {}
+
     /** By stage type: the badge and what it means for the person. */
     private const array STAGES = [
         'applied' => ['Recibida', 'Recibimos su postulación. La empresa la revisará pronto.'],
@@ -80,21 +82,26 @@ final class CandidateStatusPage
     }
 
     /**
-     * Until when the company keeps their data in its talent pool (their latest valid consent), and where they renew it; null
-     * when they never joined it or revoked it.
+     * Until when the company keeps their data in its talent pool (their latest valid consent), where they renew it, and
+     * whether the data is erased when it ends: only when the pool is what keeps it (Retention), never for someone still in
+     * a process or whose company's period runs longer. Null when they never joined it or revoked it.
      *
-     * @return array{until: string, renewUrl: string}|null
+     * @return array{until: string, renewUrl: string, erasesAtEnd: bool}|null
      */
     private function talentPool(Candidate $candidate, CompanySummary $company): ?array
     {
         $given = CandidateConsent::query()->where('candidate_id', $candidate->id)->where('purpose', ConsentPurpose::TalentPool)->whereNull('revoked_at')->max('given_at');
-        $months = RecruitmentSetting::query()->value('talent_pool_months');
+        $setting = RecruitmentSetting::query()->first();
 
-        if (! is_string($given) || ! is_int($months)) {
+        if (! is_string($given) || $setting === null) {
             return null;
         }
 
-        return ['until' => self::day(CarbonImmutable::parse($given)->addMonthsNoOverflow($months)), 'renewUrl' => route('careers.status.pool', $company->slug)];
+        return [
+            'until' => self::day(CarbonImmutable::parse($given)->addMonthsNoOverflow($setting->talent_pool_months)),
+            'renewUrl' => route('careers.status.pool', $company->slug),
+            'erasesAtEnd' => $this->retention->poolKeepsData($setting, $candidate->id),
+        ];
     }
 
     private function state(Disposition $disposition): string

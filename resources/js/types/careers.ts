@@ -168,7 +168,11 @@ export type CandidateStatusProps = {
     dataRequest: { receivedOn: string; dueOn: string } | null;
     opposesAi: boolean;
     dataRequestDays: number;
-    talentPool: { until: string; renewUrl: string } | null;
+    talentPool: {
+        until: string;
+        renewUrl: string;
+        erasesAtEnd: boolean;
+    } | null;
     urls: { data: string; ai: string };
 };
 

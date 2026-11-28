@@ -422,7 +422,7 @@ it('renews the talent pool from the link: a new consent of the current notice, a
     App\Modules\Recruitment\Models\RecruitmentSetting::query()->update(['privacy_notice_version' => 3]);
     CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'purpose' => ConsentPurpose::TalentPool, 'given_at' => now()->subMonths(23)]);
     $cookie = signedIn($this->candidate);
-    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('talentPool', ['until' => '27 de diciembre de 2026', 'renewUrl' => route('careers.status.pool', 'acme')]));
+    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('talentPool', ['until' => '27 de diciembre de 2026', 'renewUrl' => route('careers.status.pool', 'acme'), 'erasesAtEnd' => false]));
 
     statusPost('/empleos/acme/seguimiento/bolsa', $cookie)->assertRedirect('/empleos/acme/seguimiento');
 
@@ -431,6 +431,23 @@ it('renews the talent pool from the link: a new consent of the current notice, a
         ->and($renewal?->only(['purpose', 'notice_version', 'revoked_at', 'renewal_reminded_at']))->toBe(['purpose' => ConsentPurpose::TalentPool, 'notice_version' => 3, 'revoked_at' => null, 'renewal_reminded_at' => null])
         ->and($renewal?->given_at->toIso8601String())->toBe(now()->toIso8601String());
     statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('talentPool.until', '27 de noviembre de 2028'));
+});
+
+it('says the data is erased when the talent pool ends only when the pool is what keeps it', function (): void {
+    CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'purpose' => ConsentPurpose::TalentPool, 'given_at' => now()->subMonths(23)]);
+    $cookie = signedIn($this->candidate);
+    $erases = fn (): TestResponse => statusPage($cookie);
+
+    // In a process: the retention does not run on them.
+    $erases()->assertInertia(fn (Assert $page) => $page->where('talentPool.erasesAtEnd', false));
+
+    // Their process ended long ago: the talent pool is what keeps the data.
+    $this->application->update(['disposition' => Disposition::Rejected, 'disposed_at' => now()->subMonths(22)]);
+    $erases()->assertInertia(fn (Assert $page) => $page->where('talentPool.erasesAtEnd', true));
+
+    // It ended last month: the company's period runs past the talent pool.
+    $this->application->update(['disposed_at' => now()->subMonth()]);
+    $erases()->assertInertia(fn (Assert $page) => $page->where('talentPool.erasesAtEnd', false));
 });
 
 it('offers no renewal to whom never joined the talent pool or revoked it, and renews nothing for them', function (string $case): void {

@@ -3,7 +3,10 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { CandidateStatusProps } from '@/types';
 
-/** «Bolsa de talento»: until when the company keeps their data for other vacancies, and the renewal that the email 30 days before asks for. */
+/**
+ * «Bolsa de talento»: until when the company keeps their data for other vacancies, and the renewal that the email 30 days
+ * before asks for. That the data is erased when it ends is said only when the pool is what keeps it.
+ */
 export default function CandidateTalentPool({
     talentPool,
 }: {
@@ -18,8 +21,9 @@ export default function CandidateTalentPool({
             </h2>
             <p>
                 Nos permitió conservar sus datos para tomarle en cuenta en otras
-                vacantes hasta el {talentPool.until}. Si no lo renueva, los
-                borraremos al vencer.
+                vacantes hasta el {talentPool.until}.
+                {talentPool.erasesAtEnd &&
+                    ' Si no lo renueva, los borraremos al vencer.'}
             </p>
             <Button
                 variant="outline"

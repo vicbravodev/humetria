@@ -116,7 +116,23 @@ final readonly class Retention
             ->whereRaw('given_at + make_interval(months => ?) <= ?', [$months, $now->addDays(self::REMIND_DAYS)])
             ->whereNotExists(fn (QueryBuilder $newer) => $newer->from('candidate_consents as newer')->whereColumn('newer.candidate_id', 'candidate_consents.candidate_id')
                 ->where('newer.purpose', ConsentPurpose::TalentPool->value)->whereNull('newer.revoked_at')->whereColumn('newer.given_at', '>', 'candidate_consents.given_at'))
-            ->whereIn('candidate_id', Candidate::subjectToRetention()->select('id')->whereNull('blocked_at')->whereNotNull('email')
-                ->whereRaw(self::BASE.' + make_interval(months => ?) <= '.self::POOL.' + make_interval(months => ?)', [$setting->retention_months, $months]));
+            ->whereIn('candidate_id', $this->keptByPool($setting)->select('id')->whereNull('blocked_at')->whereNotNull('email'));
+    }
+
+    /** Whether the talent pool is what keeps the person's data, so it is erased when the pool ends (the status page says so). */
+    public function poolKeepsData(RecruitmentSetting $setting, string $candidateId): bool
+    {
+        return $this->keptByPool($setting)->whereKey($candidateId)->exists();
+    }
+
+    /**
+     * Whom the retention runs on and whose valid talent pool ends after the base clock: the pool is what keeps their data.
+     *
+     * @return Builder<Candidate>
+     */
+    private function keptByPool(RecruitmentSetting $setting): Builder
+    {
+        return Candidate::subjectToRetention()
+            ->whereRaw(self::BASE.' + make_interval(months => ?) <= '.self::POOL.' + make_interval(months => ?)', [$setting->retention_months, $setting->talent_pool_months]);
     }
 }
