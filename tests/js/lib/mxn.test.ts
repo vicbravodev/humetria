@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { mxnText, mxnWithCode, withMxnCode } from '@/lib/mxn';
+import { centsOf, mxnText, mxnWithCode, withMxnCode } from '@/lib/mxn';
 
 describe('mxnText', () => {
     it('writes cents as a table cell: symbol, thousands commas and always two decimals', () => {
@@ -13,6 +13,11 @@ describe('mxnText', () => {
     it('puts the minus before the symbol', () => {
         expect(mxnText(-420_050)).toBe('-$4,200.50');
         expect(mxnText(-5)).toBe('-$0.05');
+    });
+
+    it('writes a negative zero as zero, with no minus', () => {
+        expect(mxnText(-0)).toBe('$0.00');
+        expect(mxnWithCode(-0)).toBe('$0.00\u00A0MXN');
     });
 });
 
@@ -27,5 +32,20 @@ describe('withMxnCode', () => {
     it('adds the code to an amount the server already wrote, and leaves a missing one as a dash', () => {
         expect(withMxnCode('$4,900.00')).toBe('$4,900.00\u00A0MXN');
         expect(withMxnCode(null)).toBe('—');
+    });
+});
+
+describe('centsOf', () => {
+    it('reads the digits of a typed amount into whole cents, never through a float', () => {
+        expect(centsOf('1500.5')).toBe(150_050);
+        expect(centsOf('-4200.50')).toBe(-420_050);
+        expect(centsOf(' 608 ')).toBe(60_800);
+    });
+
+    it('is null for what is not an amount with two decimals at most', () => {
+        expect(centsOf('mil')).toBeNull();
+        expect(centsOf('1e3')).toBeNull();
+        expect(centsOf('608.555')).toBeNull();
+        expect(centsOf('')).toBeNull();
     });
 });

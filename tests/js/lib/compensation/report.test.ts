@@ -24,6 +24,11 @@ describe('amountText', () => {
         expect(amountText('608.25')).toBe('$608.25\u00A0MXN');
         expect(amountText('nada')).toBe('$0.00\u00A0MXN');
     });
+
+    it('reads the digits as typed, not as a float would: «1e3» is not an amount', () => {
+        expect(amountText('1e3')).toBe('$0.00\u00A0MXN');
+        expect(amountText(' 608.5 ')).toBe('$608.50\u00A0MXN');
+    });
 });
 
 describe('percentText', () => {

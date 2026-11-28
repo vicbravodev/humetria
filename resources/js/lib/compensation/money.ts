@@ -1,12 +1,10 @@
-import { mxnWithCode } from '@/lib/mxn';
+import { centsOf, mxnWithCode } from '@/lib/mxn';
 
 const TENTHS = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 1 });
 
 /** "$608.50 MXN" for "608.5": an amount as the editor types it, as a loose figure. */
 export function amountText(typed: string): string {
-    const pesos = Number(typed);
-
-    return mxnWithCode(Number.isFinite(pesos) ? Math.round(pesos * 100) : 0);
+    return mxnWithCode(centsOf(typed) ?? 0);
 }
 
 /** "74.6 %": a share with one decimal at most. */
