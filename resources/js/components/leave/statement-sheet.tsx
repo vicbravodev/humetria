@@ -20,9 +20,7 @@ export default function StatementSheet({
                 <p className="text-sm font-semibold text-primary">
                     {sheet.company}
                 </p>
-                <h1 className="text-h1">
-                    Constancia de vacaciones
-                </h1>
+                <h1 className="text-h1">Constancia de vacaciones</h1>
             </header>
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[160px_minmax(0,1fr)]">
                 <dt className="text-sm text-muted-foreground">Persona</dt>

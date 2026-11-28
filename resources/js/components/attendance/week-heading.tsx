@@ -17,9 +17,7 @@ export default function WeekHeading({ week }: { week: WeekView }) {
 
     return (
         <div className="flex flex-col gap-1.5">
-            <p className="text-caption text-primary uppercase">
-                {week.name}
-            </p>
+            <p className="text-caption text-primary uppercase">{week.name}</p>
             <div className="flex items-center justify-between gap-3">
                 <h1 className="text-title-portal">Su semana</h1>
                 <Badge variant={TONES[week.status] ?? 'secondary'}>

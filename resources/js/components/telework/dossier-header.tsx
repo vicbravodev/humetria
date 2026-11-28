@@ -12,9 +12,7 @@ export default function DossierHeaderBlock({
             <p className="text-meta text-muted-foreground">
                 Expediente de NOM-037 para la inspección
             </p>
-            <h1 className="text-h1 text-balance">
-                {header.workCenter}
-            </h1>
+            <h1 className="text-h1 text-balance">{header.workCenter}</h1>
             <p className="text-meta">
                 {header.legalName} · RFC {header.rfc}
             </p>

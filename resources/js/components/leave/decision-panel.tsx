@@ -27,9 +27,7 @@ export default function DecisionPanel({
             <header className="flex items-start gap-3.5">
                 <Initials name={request.name} className="size-10 text-sm" />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <h2 className="text-card-title">
-                        {request.name}
-                    </h2>
+                    <h2 className="text-card-title">{request.name}</h2>
                     <p className="text-meta text-muted-foreground">
                         {request.type ?? 'Vacaciones'} ·{' '}
                         {dateSpan(request.startsOn, request.endsOn)} ·{' '}

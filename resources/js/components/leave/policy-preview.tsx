@@ -24,9 +24,7 @@ export default function PolicyPreview({
             aria-label="Vista previa de los días"
             className="flex flex-col gap-4 card p-5 lg:sticky lg:top-6"
         >
-            <h2 className="text-card-title">
-                Así quedan los días
-            </h2>
+            <h2 className="text-card-title">Así quedan los días</h2>
             <ColumnChart
                 label="Días por antigüedad como queda la política"
                 columns={yearColumns(byYear, law, top)}

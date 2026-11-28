@@ -11,9 +11,7 @@ export default function QuestionHeading({
     return (
         <div>
             <p className="mb-1.5 text-sm font-semibold text-primary">{topic}</p>
-            <h1 className="text-question text-balance">
-                {title}
-            </h1>
+            <h1 className="text-question text-balance">{title}</h1>
             {hint !== null && (
                 <p className="mt-2 text-muted-foreground">{hint}</p>
             )}

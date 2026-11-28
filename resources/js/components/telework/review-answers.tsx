@@ -36,9 +36,7 @@ export default function ReviewAnswersView({
             />
             {specialNeeds !== null && (
                 <section className="grid gap-1 card p-5">
-                    <h2 className="text-card-title">
-                        Necesidad especial
-                    </h2>
+                    <h2 className="text-card-title">Necesidad especial</h2>
                     <p className="text-meta">{specialNeeds}</p>
                 </section>
             )}

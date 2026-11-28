@@ -46,10 +46,7 @@ export default function CenterMode({
             <div className="flex items-start gap-4">
                 <IconTile icon={Route} />
                 <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2
-                        id="como-marcan"
-                        className="text-card-title"
-                    >
+                    <h2 id="como-marcan" className="text-card-title">
                         Cómo marcan aquí
                     </h2>
                     <p className="text-sm text-pretty text-muted-foreground">

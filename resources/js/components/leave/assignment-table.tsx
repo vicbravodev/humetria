@@ -37,10 +37,7 @@ export default function AssignmentTable({
     return (
         <section aria-labelledby="assignments" className="grid gap-4 card p-6">
             <div>
-                <h2
-                    id="assignments"
-                    className="text-card-title"
-                >
+                <h2 id="assignments" className="text-card-title">
                     A quién le toca cada una
                 </h2>
                 <p className="text-sm text-muted-foreground">

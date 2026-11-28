@@ -12,9 +12,7 @@ export default function OrgMobilePerson({ node }: { node: OrgNode }) {
         >
             <Initials name={node.name} className="size-12 text-base" />
             <div className="min-w-0 flex-1">
-                <h2 className="text-card-title text-balance">
-                    {node.name}
-                </h2>
+                <h2 className="text-card-title text-balance">{node.name}</h2>
                 <p className="text-sm text-muted-foreground">
                     {[node.job_title, placeText(node)]
                         .filter((part) => part !== '')

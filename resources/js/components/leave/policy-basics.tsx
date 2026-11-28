@@ -20,10 +20,7 @@ export default function PolicyBasics({
                 aria-labelledby="policy-basics"
                 className="grid gap-5 card p-5"
             >
-                <h2
-                    id="policy-basics"
-                    className="text-card-title"
-                >
+                <h2 id="policy-basics" className="text-card-title">
                     Lo básico
                 </h2>
                 <div className="grid gap-2">
@@ -56,10 +53,7 @@ export default function PolicyBasics({
                 aria-labelledby="policy-extra"
                 className="grid gap-5 card p-5"
             >
-                <h2
-                    id="policy-extra"
-                    className="text-card-title"
-                >
+                <h2 id="policy-extra" className="text-card-title">
                     Días extra
                 </h2>
                 <PolicyAdvanceFields policy={policy} errors={errors} />

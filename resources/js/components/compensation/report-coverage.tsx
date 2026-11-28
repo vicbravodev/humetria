@@ -16,10 +16,7 @@ export default function ReportCoverage({ report }: { report: ScenarioReport }) {
         >
             <IconTile icon={Users} />
             <div className="grid min-w-0 gap-1">
-                <h2
-                    id="coverage-title"
-                    className="text-card-title"
-                >
+                <h2 id="coverage-title" className="text-card-title">
                     {coverage.costed} de{' '}
                     {countOf(
                         coverage.total,

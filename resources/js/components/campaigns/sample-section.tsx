@@ -22,10 +22,7 @@ export default function SampleSection({
             aria-labelledby="sample-title"
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2
-                    id="sample-title"
-                    className="text-card-title"
-                >
+                <h2 id="sample-title" className="text-card-title">
                     Muestra sorteada ({sample.total})
                 </h2>
                 <Form

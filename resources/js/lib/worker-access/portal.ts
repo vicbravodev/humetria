@@ -21,4 +21,3 @@ export function pendingTotal(sections: WorkerSection[]): number {
         0,
     );
 }
-

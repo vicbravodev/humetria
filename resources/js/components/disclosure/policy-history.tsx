@@ -28,9 +28,7 @@ export default function PolicyHistory({
             aria-label="Historial de versiones"
             className="flex flex-col gap-3.5"
         >
-            <h2 className="text-card-title">
-                Historial de versiones
-            </h2>
+            <h2 className="text-card-title">Historial de versiones</h2>
             <Table>
                 <TableCaption className="sr-only">
                     Versiones publicadas de la política

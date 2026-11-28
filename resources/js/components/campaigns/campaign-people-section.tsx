@@ -54,10 +54,7 @@ export default function CampaignPeopleSection({
             className="flex flex-col gap-3.5"
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2
-                    id="people-title"
-                    className="text-card-title"
-                >
+                <h2 id="people-title" className="text-card-title">
                     Personas
                 </h2>
                 <CountTabs

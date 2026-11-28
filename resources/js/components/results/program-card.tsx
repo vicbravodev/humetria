@@ -38,10 +38,7 @@ export default function ProgramCard({
                 )}
             >
                 <IconTile icon={ClipboardList} />
-                <h2
-                    id="program-title"
-                    className="text-card-title"
-                >
+                <h2 id="program-title" className="text-card-title">
                     Programa de intervención
                 </h2>
                 {program.state !== null && (

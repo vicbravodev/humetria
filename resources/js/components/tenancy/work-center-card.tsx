@@ -33,9 +33,7 @@ export default function WorkCenterCard({
         <article className="flex min-w-0 flex-col gap-4 card p-6 transition-colors duration-150 ease-out hover:border-input">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2 className="text-card-title">
-                        {workCenter.name}
-                    </h2>
+                    <h2 className="text-card-title">{workCenter.name}</h2>
                     <p className="text-sm text-muted-foreground">
                         {workCenter.main_activity}
                     </p>

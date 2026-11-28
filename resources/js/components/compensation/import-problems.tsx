@@ -19,10 +19,7 @@ export default function ImportProblems({
     return (
         <section aria-labelledby="import-problems" className="grid gap-3">
             <div>
-                <h2
-                    id="import-problems"
-                    className="text-card-title"
-                >
+                <h2 id="import-problems" className="text-card-title">
                     Corrige {countOf(summary.errors.length, 'fila', 'filas')}
                 </h2>
                 <p role="alert" className="text-sm text-muted-foreground">

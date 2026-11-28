@@ -34,10 +34,7 @@ export default function ClosedFollowUp({
                     className="flex flex-wrap items-center justify-between gap-4 card p-6"
                 >
                     <div className="flex max-w-[620px] flex-col gap-1">
-                        <h2
-                            id="results-title"
-                            className="text-card-title"
-                        >
+                        <h2 id="results-title" className="text-card-title">
                             Los resultados están listos
                         </h2>
                         <p className="text-sm text-muted-foreground">

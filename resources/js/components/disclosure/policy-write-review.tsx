@@ -48,9 +48,7 @@ export default function PolicyWriteReview({
             >
                 <Check className="size-[26px]" />
             </span>
-            <h1 className="text-h1">
-                Tu política cubre lo que pide la norma
-            </h1>
+            <h1 className="text-h1">Tu política cubre lo que pide la norma</h1>
             <p className="text-lead text-muted-foreground">
                 Léela a la derecha y edita lo que quieras. Al publicarla, le
                 llega a las personas de{' '}

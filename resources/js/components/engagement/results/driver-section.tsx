@@ -18,10 +18,7 @@ export default function DriverSection({
             className="flex flex-col gap-5 card p-5 sm:p-6"
         >
             <div className="flex flex-col gap-1">
-                <h2
-                    id={`section-${section.key}`}
-                    className="text-card-title"
-                >
+                <h2 id={`section-${section.key}`} className="text-card-title">
                     {section.label}
                 </h2>
                 <p className="text-sm text-muted-foreground">

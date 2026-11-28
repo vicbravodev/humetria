@@ -36,10 +36,7 @@ export default function ReportLegend({
             aria-labelledby="como-leer"
             className="flex flex-col gap-3 card p-6 text-sm text-muted-foreground"
         >
-            <h2
-                id="como-leer"
-                className="text-card-title text-foreground"
-            >
+            <h2 id="como-leer" className="text-card-title text-foreground">
                 Cómo leer este reporte
             </h2>
             <p className="text-foreground">

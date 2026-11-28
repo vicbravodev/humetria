@@ -37,9 +37,7 @@ export default function HighlightsCard({
                         key={column.title}
                         className="flex flex-col gap-4 card p-5 sm:p-6"
                     >
-                        <h3 className="text-card-title">
-                            {column.title}
-                        </h3>
+                        <h3 className="text-card-title">{column.title}</h3>
                         {column.items.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
                                 {hiddenQuestionsText(minGroup)}

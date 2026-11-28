@@ -43,9 +43,7 @@ export default function StatusMessage({
                     {caption}
                 </p>
             )}
-            <h1 className="text-h1 text-balance">
-                {title}
-            </h1>
+            <h1 className="text-h1 text-balance">{title}</h1>
             <p className="text-lead text-pretty text-muted-foreground">
                 {children}
             </p>

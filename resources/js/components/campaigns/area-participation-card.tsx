@@ -29,10 +29,7 @@ export default function AreaParticipationCard({
             className="flex flex-col gap-6 card p-6"
         >
             <div className="flex flex-col gap-2">
-                <h2
-                    id="areas-title"
-                    className="text-card-title"
-                >
+                <h2 id="areas-title" className="text-card-title">
                     Participación por área
                 </h2>
                 <p className="text-sm text-muted-foreground">
