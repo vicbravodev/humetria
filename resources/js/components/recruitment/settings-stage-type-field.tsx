@@ -1,3 +1,4 @@
+import InputError from '@/components/humetria/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import {
@@ -23,6 +24,7 @@ export default function SettingsStageTypeField({
         types: StageTypeOption[];
         fixed: boolean;
         onChange: (type: RecruitmentStageType) => void;
+        error?: string | undefined;
     };
 }) {
     const label =
@@ -67,6 +69,7 @@ export default function SettingsStageTypeField({
                     </SelectContent>
                 </Select>
             )}
+            <InputError message={field.error} />
         </div>
     );
 }

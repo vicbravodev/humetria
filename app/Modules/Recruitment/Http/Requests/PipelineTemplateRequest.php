@@ -30,6 +30,14 @@ final class PipelineTemplateRequest extends FormRequest
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['stages.*.name.required' => 'Escribe el nombre de la etapa.', 'stages.*.type.required' => 'Elige el tipo de la etapa.'];
+    }
+
     public function name(): string
     {
         return $this->string('name')->toString();

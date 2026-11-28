@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
+import InputError from '@/components/humetria/input-error';
+import SettingsStageButtons from '@/components/recruitment/settings-stage-buttons';
 import SettingsStageTypeField from '@/components/recruitment/settings-stage-type-field';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +24,8 @@ export default function SettingsStageRow({
         onChange: (change: Partial<RecruitmentStage>) => void;
         onMove: (step: -1 | 1) => void;
         onRemove: () => void;
+        /** What the server said of this stage's fields, by field. */
+        errors: { name?: string | undefined; type?: string | undefined };
     };
 }) {
     const fixed = fixedStage(stage);
@@ -42,7 +44,9 @@ export default function SettingsStageRow({
                     onChange={(event) =>
                         tools.onChange({ name: event.target.value })
                     }
+                    aria-invalid={tools.errors.name !== undefined || undefined}
                 />
+                <InputError message={tools.errors.name} />
             </div>
             <input
                 type="hidden"
@@ -61,40 +65,18 @@ export default function SettingsStageRow({
                     types: tools.types,
                     fixed,
                     onChange: (type) => tools.onChange({ type }),
+                    error: tools.errors.type,
                 }}
             />
-            <div className="flex items-center gap-1">
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Subir ${place}`}
-                    disabled={fixed || index <= 1}
-                    onClick={() => tools.onMove(-1)}
-                >
-                    <ArrowUp />
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Bajar ${place}`}
-                    disabled={fixed || index >= tools.last - 1}
-                    onClick={() => tools.onMove(1)}
-                >
-                    <ArrowDown />
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Quitar ${place}`}
-                    disabled={fixed}
-                    onClick={tools.onRemove}
-                >
-                    <Trash2 />
-                </Button>
-            </div>
+            <SettingsStageButtons
+                place={place}
+                locked={{
+                    up: fixed || index <= 1,
+                    down: fixed || index >= tools.last - 1,
+                    remove: fixed,
+                }}
+                on={{ move: tools.onMove, remove: tools.onRemove }}
+            />
             <div className="flex items-center gap-3 sm:col-span-3">
                 <Checkbox
                     id={`${id}-notify`}

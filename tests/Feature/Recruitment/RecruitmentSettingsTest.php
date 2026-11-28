@@ -183,6 +183,16 @@ it('replaces the stages of a template in the order sent', function (): void {
         ->toBe([['Postulación', StageType::Applied, false], ['Entrevista', StageType::Interview, true], ['Contratado', StageType::Hired, false]]);
 });
 
+it('reports a stage without a name on its own field', function (): void {
+    openRecruitmentSettings($this, 'process');
+    workIn($this->a);
+    $template = PipelineTemplate::query()->sole();
+    $stages = [['name' => 'Postulación', 'type' => 'applied'], ['name' => ' ', 'type' => 'interview'], ['name' => 'Contratado', 'type' => 'hired']];
+
+    $this->put(route('tenant.recruitment.settings.pipelines.update', [$this->a, $template->id]), ['name' => 'Estándar', 'stages' => $stages])
+        ->assertSessionHasErrors(['stages.1.name' => 'Escribe el nombre de la etapa.']);
+});
+
 it('archiving a reason in use keeps history', function (): void {
     openRecruitmentSettings($this, 'catalogs');
     workIn($this->a);

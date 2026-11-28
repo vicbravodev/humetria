@@ -64,3 +64,11 @@ it('adds a source from its dialog', function (): void {
         ->assertSee('Feria de empleo')
         ->assertNoJavaScriptErrors();
 });
+
+it('says which new stage lacks its name', function (): void {
+    visitPage('recruitment/settings', recruitmentSettingsBrowserSetup().'?tab=process')
+        ->press('Agregar etapa')
+        ->press('Guardar proceso')
+        ->assertSee('Escribe el nombre de la etapa.')
+        ->assertNoJavaScriptErrors();
+});

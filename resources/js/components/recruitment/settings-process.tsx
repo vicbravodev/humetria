@@ -77,6 +77,10 @@ export default function SettingsProcess({
                                         setStages(
                                             moveStage(stages, index, step),
                                         ),
+                                    errors: {
+                                        name: errors[`stages.${index}.name`],
+                                        type: errors[`stages.${index}.type`],
+                                    },
                                     onRemove: () =>
                                         setStages(removeStage(stages, index)),
                                 }}
