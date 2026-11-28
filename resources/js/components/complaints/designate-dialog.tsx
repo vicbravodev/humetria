@@ -9,6 +9,7 @@ import { designateWords, eligibleFor } from '@/lib/complaints/channel';
 import { store } from '@/routes/tenant/complaints/handlers';
 import { index as members } from '@/routes/tenant/members';
 import type { CoverageByKind, HandlerCandidate } from '@/types';
+import Notice from '@/components/humetria/notice';
 
 /**
  * «¿Quién atiende las quejas contra…?» (board V4-Quejas-Designar): someone of the team or of the committee whom the conflict
@@ -72,11 +73,7 @@ export default function DesignateDialog({
                         }
                         errors={errors}
                     />
-                    <p className="flex items-start gap-3 rounded-lg bg-muted px-4 py-3 text-sm">
-                        <ShieldCheck
-                            aria-hidden
-                            className="mt-0.5 size-4 shrink-0"
-                        />
+                    <Notice tone="info" icon={ShieldCheck}>
                         <span>
                             Le avisamos por correo, sin nada de ningún caso.
                             Puedes quitarle el acceso cuando quieras; lo que
@@ -90,7 +87,7 @@ export default function DesignateDialog({
                             </Link>{' '}
                             con el rol «Atención de quejas».
                         </span>
-                    </p>
+                    </Notice>
                 </>
             )}
         </FormSheet>

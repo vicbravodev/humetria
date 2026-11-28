@@ -276,7 +276,25 @@ it('heads every table on muted, save the heat map of a climate survey', function
     expect(filesCopying('/<TableHead\b[^>]*\bbg-transparent\b/'))->toBe(['group-map-table.tsx']);
 });
 
-// Notice also informs (Alert.md): `tone="info"`, accent with its icon in primary.
+// A note that informs (an icon and a sentence on accent or muted) is Notice in its info tone (Alert.md): drawn by hand it
+// came in two radii, five paddings from 12 to 24 px and icons of 16 or 20 px in three colors.
+it('says what to know with Notice in its info tone, not a box of accent or muted of its own', function (): void {
+    expect(filesCopying('/rounded-(?:lg|xl) bg-(?:accent|muted)(?: [^"\'\n]*)? (?:p|px)-[\d.]+(?: [^"\'\n]*)?["\'\n]\s*>\s*<[A-Z]\w*\s+aria-hidden/'))->toBe([]);
+});
+
+it('writes each note of the app that informs with Notice', function (string $path): void {
+    expect((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/'.$path))->toContain('<Notice');
+})->with([
+    'complaints/designate-dialog.tsx', 'disclosure/ack-centers-card.tsx', 'assistant/humi-empty-state.tsx',
+    'disclosure/portal-confirmed.tsx', 'results/referral-told-field.tsx', 'organization/employee-form-fields.tsx',
+    'attendance/policy-preview.tsx', 'compensation/negotiation-tip.tsx', 'compensation/benefit-cost-aside.tsx',
+    'organization/import-default-center.tsx', 'attendance/week-heading.tsx', 'attendance/qr-denied.tsx',
+    'attendance/offline-queue-count.tsx', 'attendance/punch-problem-view.tsx', 'leave/statement-sheet.tsx',
+    'telework/checklist-intro.tsx', 'telework/applies-intro.tsx', 'seating/measures-rule-line.tsx',
+    'seating/assessment-lead.tsx', 'seating/portal-acknowledgment.tsx', 'tenancy/applies-result.tsx',
+    'worker-access/status-line.tsx',
+]);
+
 it('gives Notice an info tone, documented in Alert.md and among the pieces', function (): void {
     $root = dirname(__DIR__, 2);
 

@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Info, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { useState } from 'react';
 import AckCenterBars from '@/components/disclosure/ack-center-bars';
 import SignaturesDialog from '@/components/disclosure/signatures-dialog';
@@ -9,6 +9,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/disclosure/dissemination/reminders';
 import type { DisseminationProps, EvidenceCenter, Paginated } from '@/types';
+import Notice from '@/components/humetria/notice';
 
 /**
  * «Quién confirmó que leyó la política» (board V4-Difusion-Registro): how far the confirmations of the version in force go, by
@@ -58,15 +59,11 @@ export default function AckCentersCard({
                 label="Páginas de centros"
                 pinned={false}
             />
-            <p className="flex gap-2.5 rounded-lg bg-muted px-4 py-3 text-sm">
-                <Info
-                    aria-hidden
-                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                />
+            <Notice tone="info">
                 ¿Hay personas sin correo? Imprime la lista, que firmen en papel
                 y registra cuántas firmaron. Guarda la hoja escaneada como
                 evidencia.
-            </p>
+            </Notice>
             <div className="flex flex-wrap items-center gap-3">
                 <Button
                     disabled={remind.processing || progress.pending === 0}

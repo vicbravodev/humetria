@@ -1,5 +1,6 @@
 import ReferralChoices from '@/components/results/referral-choices';
 import type { DestinationOption, ReferralTold } from '@/types';
+import Notice from '@/components/humetria/notice';
 
 /**
  * «2. ¿Cómo se lo dices?» (board V4-N035-Canalizacion): in person with a short script, or a notice in their portal when an
@@ -45,7 +46,7 @@ export default function ReferralToldField({
                 onChange={onChange}
                 columns={1}
             />
-            <div className="rounded-lg bg-muted px-4 py-3.5 text-sm">
+            <Notice tone="info">
                 <p className="text-muted-foreground">
                     {told === 'in_person'
                         ? 'Lo que puedes decirle'
@@ -54,7 +55,7 @@ export default function ReferralToldField({
                 <p className="mt-1">
                     {said ?? 'Elige a dónde la canalizas para ver qué decirle.'}
                 </p>
-            </div>
+            </Notice>
         </div>
     );
 }

@@ -1,6 +1,7 @@
 import { CameraOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ToneTile from '@/components/humetria/tone-tile';
+import Notice from '@/components/humetria/notice';
 
 /**
  * The reader when the phone does not let Humetría use the camera: what is off, where to turn it on, that Marcar may still
@@ -23,12 +24,12 @@ export default function QrDenied({
                     los ajustes de su teléfono, para Humetría o para su
                     navegador. Después regrese y toque «Intentar de nuevo».
                 </p>
-                <p className="rounded-xl bg-muted p-3 text-base text-pretty">
+                <Notice tone="info" size="portal">
                     <span className="font-medium">
                         Sin cámara también puede marcar
                     </span>{' '}
                     cuando su centro lo permite: se toma con su ubicación.
-                </p>
+                </Notice>
             </div>
             <div className="flex w-full max-w-md flex-col gap-2">
                 <Button size="lg" className="h-14 w-full" onClick={onRetry}>

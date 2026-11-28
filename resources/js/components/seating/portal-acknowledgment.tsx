@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { Info, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import RiskLevel from '@/components/humetria/risk-level';
 import { PORTAL_PRIVACY } from '@/lib/seating/portal-privacy';
 import WorkerFrame from '@/components/worker-frame';
@@ -10,6 +10,7 @@ import { shortDate } from '@/lib/calendar-date';
 import { show } from '@/routes/portal/seating';
 import { store } from '@/routes/portal/seating/acknowledgments';
 import type { PortalAcknowledgment as Pending } from '@/types';
+import Notice from '@/components/humetria/notice';
 
 /**
  * The result of the person's assessment (finding 34, board SillaAcuse): the level big, as the one thing that matters, the
@@ -87,11 +88,10 @@ export default function PortalAcknowledgment({
                             )}
                         </div>
                     </section>
-                    <p className="flex gap-2.5 rounded-xl bg-accent px-3.5 py-3 text-base text-accent-foreground">
-                        <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
+                    <Notice tone="info" size="portal">
                         Al confirmar, queda registrado que le informaron de este
                         resultado.
-                    </p>
+                    </Notice>
                 </WorkerFrame>
             )}
         </Form>

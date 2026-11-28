@@ -1,5 +1,5 @@
-import { Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import Notice from '@/components/humetria/notice';
 
 /** The start of «¿Te aplica la NOM-037?» (board V2-Aplica): what it asks, how long it takes and what the 40 % means. */
 export default function AppliesIntro({
@@ -18,11 +18,7 @@ export default function AppliesIntro({
                 Son 2 preguntas y tarda un minuto. Con tus respuestas armamos tu
                 ruta, o te dejamos constancia de que no te aplica.
             </p>
-            <div className="flex gap-3 rounded-xl bg-accent px-4 py-4 md:px-5">
-                <Info
-                    aria-hidden
-                    className="mt-0.5 size-5 shrink-0 text-primary"
-                />
+            <Notice tone="info">
                 <p>
                     La NOM-037 no es para el home office de vez en cuando.
                     Aplica a quien trabaja fuera del centro{' '}
@@ -31,7 +27,7 @@ export default function AppliesIntro({
                     </strong>
                     .
                 </p>
-            </div>
+            </Notice>
             <div>
                 <Button size="lg" onClick={onStart}>
                     Empezar

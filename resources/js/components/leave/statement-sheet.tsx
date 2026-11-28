@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { countOf } from '@/lib/plural';
 import type { StatementSheetData } from '@/types';
+import Notice from '@/components/humetria/notice';
 
 /**
  * The annual vacation statement (LFT art. 81) as it is read and printed on a letter sheet: who it is for, their seniority,
@@ -49,9 +50,9 @@ export default function StatementSheet({
                 artículo 81 de la Ley Federal del Trabajo.
             </p>
             {children !== undefined && (
-                <div className="rounded-xl bg-muted px-4 py-3 print:hidden">
+                <Notice tone="info" size="portal" className="print:hidden">
                     {children}
-                </div>
+                </Notice>
             )}
             <div className="mt-6 grid gap-1 border-t pt-3 sm:w-80">
                 <p className="text-sm text-muted-foreground">

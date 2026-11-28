@@ -1,7 +1,8 @@
-import { CalendarClock, Clock, Lock, MessageSquareOff } from 'lucide-react';
+import { CalendarClock, Clock, MessageSquareOff } from 'lucide-react';
 import IntroChip from '@/components/engagement/survey/intro-chip';
 import { surveyPrivacyText } from '@/lib/engagement/results';
 import type { EngagementSurveyProps } from '@/types';
+import Notice from '@/components/humetria/notice';
 
 /**
  * What the person is told before the first question, ordered as NOM-035's welcome: what it is and how many questions,
@@ -34,15 +35,11 @@ export default function SurveyIntro({
                     Su opinión ayuda a mejorar el trabajo en {company}.
                 </p>
             </div>
-            <div className="flex items-start gap-3 rounded-xl bg-accent px-4 py-3.5 text-accent-foreground">
-                <Lock
-                    aria-hidden="true"
-                    className="mt-0.5 size-5 shrink-0 text-primary"
-                />
+            <Notice tone="confidential" size="portal">
                 <p className="font-medium">
                     {surveyPrivacyText(survey.minGroup ?? 0)}
                 </p>
-            </div>
+            </Notice>
             <div className="flex items-start gap-3">
                 <MessageSquareOff
                     aria-hidden="true"

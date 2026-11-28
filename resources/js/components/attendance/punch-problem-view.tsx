@@ -5,6 +5,7 @@ import PunchCorrection from '@/components/attendance/punch-correction';
 import PunchProblemActions from '@/components/attendance/punch-problem-actions';
 import { useProblemActions } from '@/hooks/use-problem-actions';
 import type { Problem } from '@/lib/attendance/punch-problem';
+import Notice from '@/components/humetria/notice';
 
 /**
  * A mark that was not taken (board P3): what happened in a title, what to do in a line, and the way out in the buttons at
@@ -52,13 +53,10 @@ export default function PunchProblemView({
                     <p className="card p-6 text-base">{howto}</p>
                 )}
                 {copied && (
-                    <p
-                        role="status"
-                        className="rounded-xl bg-accent px-4 py-3 text-base"
-                    >
+                    <Notice tone="info" size="portal" role="status">
                         Mensaje copiado. Péguelo en un mensaje a Recursos
                         Humanos.
-                    </p>
+                    </Notice>
                 )}
                 <PunchCorrection
                     optionsUrl={optionsUrl}
