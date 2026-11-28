@@ -118,6 +118,33 @@ it('reminds nobody of an advance proven since, no longer overdue, or of a person
     'left' => [fn () => test()->ana->forceFill(['deactivated_at' => now(), 'terminated_on' => '2026-11-19'])->save(), false],
 ]);
 
+it('tells the person and accounting, in words of its own, that an advance past its day waits on a rejected receipt being replaced', function (): void {
+    $carla = memberOf($this->tenant, TenantRole::Accounting);
+    $request = advanceToProve(['status' => RequestStatus::InReview, 'overdue_at' => now()]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.']);
+
+    ExpenseProofReminder::dispatchSync($this->tenant->id, $request->id, true);
+    ExpenseOverdueAlert::dispatchSync($this->tenant->id, $request->id, $carla->id);
+
+    Notification::assertSentOnDemand(ExpenseProofReminderMail::class, function (ExpenseProofReminderMail $mail, array $channels, AnonymousNotifiable $notifiable): bool {
+        $message = $mail->toMail($notifiable);
+
+        expect($message->subject)->toBe('Su anticipo venció con un comprobante por reemplazar')
+            ->and((string) $message->render())->toContain('El plazo para comprobar su anticipo de $4,200.50 venció el miércoles 25 de noviembre y tiene un comprobante rechazado sin reemplazar.')
+            ->toContain('Reemplácelo o quítelo desde su portal')->not->toContain('súbalos cuanto antes')->not->toContain('La foto no se lee.');
+
+        return true;
+    });
+    Notification::assertSentOnDemand(ExpenseOverdueAlertMail::class, function (ExpenseOverdueAlertMail $mail, array $channels, AnonymousNotifiable $notifiable): bool {
+        $html = (string) $mail->toMail($notifiable)->render();
+
+        expect($html)->toContain('El anticipo de $4,200.50 de Ana Solís venció el miércoles 25 de noviembre con un comprobante rechazado que no ha reemplazado.')
+            ->not->toContain('venció sin comprobar');
+
+        return true;
+    });
+});
+
 it('tells someone of accounting, tuteando, that an advance went past its day, never with the reason', function (): void {
     $carla = memberOf($this->tenant, TenantRole::Accounting);
     $carla->forceFill(['name' => 'Carla Paz', 'email' => 'carla@autopartes.test'])->save();

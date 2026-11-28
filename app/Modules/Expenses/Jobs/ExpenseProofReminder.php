@@ -52,6 +52,8 @@ final class ExpenseProofReminder implements ShouldQueue, ShouldQueueAfterCommit
             $request->released_cents ?? $request->amount_cents,
             $request->proof_due_on,
             $this->overdue,
+            // Overdue in review: sent, with a rejected receipt the person has not replaced (isOverdue()).
+            $request->status === RequestStatus::InReview,
         ));
     }
 }

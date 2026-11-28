@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Jobs;
 
+use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Notifications\ExpenseOverdueAlert as ExpenseOverdueAlertMail;
 use App\Modules\Expenses\Support\ExpenseNotifier;
@@ -46,7 +47,7 @@ final class ExpenseOverdueAlert implements ShouldQueue, ShouldQueueAfterCommit
         $member = array_find(ExpenseNotifier::accountants($members->holding('approve-expenses-accounting'), $requester->email), fn (MemberSummary $member): bool => $member->userId === $this->userId);
 
         if ($member !== null) {
-            Notification::route('mail', $member->email)->notify(new ExpenseOverdueAlertMail(route('tenant.expenses.requests.show', [$company->slug, $request->id]), $company, $member->name, $requester->name, $request->released_cents ?? $request->amount_cents, $request->proof_due_on));
+            Notification::route('mail', $member->email)->notify(new ExpenseOverdueAlertMail(route('tenant.expenses.requests.show', [$company->slug, $request->id]), $company, $member->name, $requester->name, $request->released_cents ?? $request->amount_cents, $request->proof_due_on, $request->status === RequestStatus::InReview));
         }
     }
 }
