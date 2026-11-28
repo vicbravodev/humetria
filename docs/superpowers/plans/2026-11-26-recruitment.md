@@ -712,7 +712,8 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `one click creates one application linked to the employee`;
   - `applying twice is idempotent`;
   - `an employee without email can still apply`;
-  - `HR sees the application flagged internal`.
+  - `HR sees the application flagged internal`;
+  - `the employee's current manager does not see the internal application` (ni en su portal «Equipo» ni en «Contratación», salvo que sea entrevistador o hiring manager de esa vacante) y `no notification reaches the current manager` [Victor, 2026-11-27].
 - [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
 - [ ] **Step 5: Commit** `Reclutamiento: vacantes internas en el portal de la persona`.
 
@@ -952,6 +953,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
 **Interfaces:**
 - Consumes: `IdentityDocuments::record` (Tarea 1); el sexo se llena desde la CURP y la persona lo confirma en pantalla.
 - Produces: `SaveIdentityData` traduce el `IdentityOutcome` a errores de campo: «Esta CURP ya está registrada en tu empresa» con `duplicate`, «La CURP no tiene un formato válido» con `invalid`.
+- Art. 25 fr. I [Victor, 2026-11-27]: la persona captura también estado civil, nacionalidad y domicilio. Se guardan cifrados en `employment_contracts` (columnas `marital_status`, `nationality`, `address`), nunca en Recruitment ni en `candidates`; la edad y el sexo salen de la CURP.
 - Beneficiarios: nombre, parentesco y porcentaje, que suman 100. Van en `employment_contracts.beneficiaries` (jsonb, cifrado).
 - Todo detrás de `worker.proof`. La sección desaparece cuando el expediente está `complete`.
 
@@ -961,6 +963,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `a duplicate CURP shows the field error`;
   - `gender is shown from the CURP and confirmable`;
   - `beneficiaries must sum 100`;
+  - `marital status, nationality and address are saved encrypted on the contract and never on the candidate`;
   - `another employee's file is 404`;
   - `no values in logs`.
 - [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS).
@@ -980,6 +983,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
 - [ ] **Step 1: Write the failing tests:**
   - `fills every fraction from the accepted offer`;
   - `printing is blocked with the missing fraction named`;
+  - `fraction I is incomplete until marital status, nationality and address are captured`;
   - `probation over the legal limit is refused`;
   - `acknowledgement needs a valid passkey signature for this contract`;
   - `a changed contract needs a new acknowledgement`;
