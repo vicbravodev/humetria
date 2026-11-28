@@ -19,7 +19,7 @@ export default function ReportVerdict({
         <section
             id="resumen"
             aria-label="Resumen"
-            className="flex scroll-mt-32 break-inside-avoid flex-col overflow-hidden card"
+            className="flex scroll-mt-16 break-inside-avoid flex-col overflow-hidden card"
         >
             <div className="flex flex-col gap-2 p-5 sm:p-7">
                 <p className="text-caption font-semibold tracking-[0.06em] text-primary uppercase">

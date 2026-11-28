@@ -22,7 +22,7 @@ export default function ReportSection({
         <section
             id={id}
             className={cn(
-                'flex scroll-mt-40 flex-col gap-6',
+                'flex scroll-mt-24 flex-col gap-6',
                 pageBreak && 'print:break-before-page',
             )}
         >

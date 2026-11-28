@@ -306,6 +306,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 - **Sidebar:** marco del panel; la página se levanta en un panel con radio 14px y Raised. Arriba la marca de la empresa y su tarjeta; los grupos, en este orden: uno sin título (Panel, Centros, Empleados, Accesos), Administración, Cumple la norma, Escucha a tu gente y Ordena tu operación, cada uno plegable con ícono.
 - **Activo:** fondo `card` con anillo de 1 px en `sidebar-border`, texto en 500, ícono en `sidebar-primary`; hover en `secondary`. Se pliega a íconos (⌘B).
 - **Barra superior:** fija al desplazar, con divisor al pasar contenido por debajo; migas a la izquierda, ⌘K y tema a la derecha.
+- **Foco no tapado (WCAG 2.4.11):** la página se desplaza bajo barras fijas, así que `html` lleva `scroll-padding` según la barra que hay (`app.css`): 64 px arriba en el panel y `--tab-bar-clearance` abajo (barra del celular o paginación fija); en el portal, su barra inferior o las acciones fijas de una tarea. El `scroll-mt-*` de una sección solo suma lo que queda debajo de la barra (las pestañas de sección).
 - **Celular, panel:** barra inferior flotante (Panel, Normas, Operación cuando aplica, Quejas y Más; cada una según el rol); «Más» abre el sidebar como `Sheet`.
 - **Portal:** encabezado de 60 px con la marca de la empresa y «Mi portal» o «Atrás»; barra inferior (Inicio, Marcar, Pendientes, Cuenta) solo en el inicio y solo para navegar. Una tarea lleva «Atrás» arriba y su acción fija abajo, sobre la zona segura.
 

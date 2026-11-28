@@ -389,6 +389,22 @@ li[data-sonner-toast] {
     }
 }
 
+/*
+ * WCAG 2.4.11 (C43): the document scrolls under fixed bars, so a focused control or a section a link jumps to stops clear
+ * of them. The panel: its 64 px top bar above; the phone's tab bar or the desktop's fixed pagination below. The portal:
+ * its tab bar, or the fixed actions of a task (up to two 44 px buttons). The landing and the blog keep their scroll-margin.
+ */
+html:has([data-slot='app-topbar']) {
+    scroll-padding-top: 4rem;
+    scroll-padding-bottom: var(--tab-bar-clearance);
+}
+html:has([data-slot='worker-tab-bar']) {
+    scroll-padding-bottom: var(--tab-bar-clearance);
+}
+html:has([data-slot='portal-actions']) {
+    scroll-padding-bottom: 8rem;
+}
+
 /* The landing glides to the part a link names instead of jumping; with reduced motion it jumps (rule below). */
 html:has([data-smooth-scroll]) {
     scroll-behavior: smooth;

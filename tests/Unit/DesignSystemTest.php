@@ -216,3 +216,28 @@ it('keeps a pill as wide when it is chosen', function (): void {
         ->toContain('data-label={option.label}')
         ->toContain('inline-grid after:invisible after:h-0 after:font-medium after:content-[attr(data-label)]');
 });
+
+// WCAG 2.4.11 (C43): the document scrolls under fixed bars, so a focused control or a section a link jumps to stops clear
+// of them. Each rule hangs off the bar it clears; the landing and the blog, without them, keep their own scroll-margin.
+it('keeps what takes focus clear of the bars fixed over the page', function (): void {
+    $css = (string) file_get_contents(__DIR__.'/../../resources/css/app.css');
+    $source = fn (string $file): string => (string) file_get_contents(__DIR__."/../../resources/js/components/{$file}.tsx");
+
+    expect($css)
+        ->toMatch("/html:has\\(\\[data-slot='app-topbar'\\]\\)\\s*\\{\\s*scroll-padding-top: 4rem;\\s*scroll-padding-bottom: var\\(--tab-bar-clearance\\);/")
+        ->toMatch("/html:has\\(\\[data-slot='worker-tab-bar'\\]\\)\\s*\\{\\s*scroll-padding-bottom: var\\(--tab-bar-clearance\\);/")
+        ->toMatch("/html:has\\(\\[data-slot='portal-actions'\\]\\)\\s*\\{\\s*scroll-padding-bottom: 8rem;/")
+        ->and($source('app-sidebar-header'))->toContain('data-slot="app-topbar"')
+        ->and($source('worker-access/portal-tab-bar'))->toContain('data-slot="worker-tab-bar"')
+        ->and($source('person-frame'))->toContain('data-slot="portal-actions"');
+});
+
+// The padding already clears the 64 px top bar: a section's own scroll-margin only adds what sits below it.
+it('lets a section in the panel add to its scroll-margin only what the top bar does not cover', function (string $file, string $margin): void {
+    expect((string) file_get_contents(__DIR__."/../../resources/js/components/{$file}.tsx"))->toContain($margin);
+})->with([
+    'attendance centers (was 80 for the bar plus 16)' => ['attendance/centers-zones', 'flex scroll-mt-4 flex-col gap-4'],
+    'compensation part (section tabs 48 plus 16)' => ['compensation/report-part', "'flex scroll-mt-16 flex-col gap-5'"],
+    'compensation verdict (section tabs 48 plus 16)' => ['compensation/report-verdict', 'flex scroll-mt-16 break-inside-avoid'],
+    'results section (160 in the panel as before)' => ['results/report-section', "'flex scroll-mt-24 flex-col gap-6'"],
+]);

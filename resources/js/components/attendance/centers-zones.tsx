@@ -16,7 +16,7 @@ export default function CentersZones({
         <section
             id="centros"
             aria-labelledby="centros-title"
-            className="flex scroll-mt-20 flex-col gap-4"
+            className="flex scroll-mt-4 flex-col gap-4"
         >
             <div>
                 <h2
