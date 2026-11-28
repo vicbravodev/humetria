@@ -19,6 +19,7 @@ use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Data\CompanySummary;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Foundation\Queue\Queueable;
@@ -77,14 +78,15 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
             return;
         }
 
-        $ics = IcsInvite::for($interview, $members->find($this->organizerId)->email ?? config()->string('mail.from.address'), "Entrevista para {$vacancy->title} en {$company->tradeName}");
+        $organizer = $members->find($this->organizerId)->email ?? config()->string('mail.from.address');
+        $ics = fn (string $to): string => IcsInvite::for($interview, $organizer, $to, "Entrevista para {$vacancy->title} en {$company->tradeName}");
         $details = self::details($interview);
 
         if ($this->recipient === self::CANDIDATE) {
             if ($application->disposition === Disposition::Active && $candidate->blocked_at === null) {
                 Notification::route('mail', $candidate->email)->notify(InterviewScheduled::toCandidate(
                     $company, CandidateEmail::template(EmailTemplate::Interview), ['candidato' => $candidate->name, 'vacante' => $vacancy->title, 'empresa' => $company->tradeName],
-                    $links->issue($candidate), $details, $ics, $interview->sequence > 0,
+                    $links->issue($candidate), $details, $ics($candidate->email), $interview->sequence > 0,
                 ));
             }
 
@@ -96,8 +98,9 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
 
     /**
      * @param  list<string>  $details
+     * @param  Closure(string): string  $ics  the invitation, with whoever gets it as its attendee
      */
-    private function toInterviewer(CompanySummary $company, Members $members, Roster $roster, Interview $interview, string $candidate, string $vacancy, array $details, string $ics): void
+    private function toInterviewer(CompanySummary $company, Members $members, Roster $roster, Interview $interview, string $candidate, string $vacancy, array $details, Closure $ics): void
     {
         [$kind, $id] = explode(':', $this->recipient, 2);
         $email = $kind === 'user' ? (ctype_digit($id) ? $members->find(intval($id))?->email : null) : $roster->find($id)?->email;
@@ -110,7 +113,7 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
 
         $url = $kind === 'user' ? route('tenant.recruitment.candidates.show', [$company->slug, Application::query()->whereKey($interview->application_id)->value('candidate_id'), 'application' => $interview->application_id]) : null;
 
-        Notification::route('mail', $email)->notify(InterviewScheduled::toInterviewer($company, ['candidate' => $candidate, 'vacancy' => $vacancy], $details, $url, $ics, $interview->sequence > 0));
+        Notification::route('mail', $email)->notify(InterviewScheduled::toInterviewer($company, ['candidate' => $candidate, 'vacancy' => $vacancy], $details, $url, $ics($email), $interview->sequence > 0));
     }
 
     /**

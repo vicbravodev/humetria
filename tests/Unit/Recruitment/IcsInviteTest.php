@@ -49,7 +49,7 @@ function icsProperties(string $ics): array
 
 it('ics parses', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-28 15:30:05', 'UTC'));
-    $ics = IcsInvite::for(icsInterview(), 'laura@acme.mx', 'Entrevista para Técnico de mantenimiento eléctrico en Aceros del Norte');
+    $ics = IcsInvite::for(icsInterview(), 'laura@acme.mx', 'oscar@example.com', 'Entrevista para Técnico de mantenimiento eléctrico en Aceros del Norte');
     $lines = icsLines($ics);
     $found = icsProperties($ics);
 
@@ -68,12 +68,14 @@ it('ics parses', function (): void {
         ->and($found['SUMMARY'])->toBe('Entrevista para Técnico de mantenimiento eléctrico en Aceros del Norte')
         // A comma and a semicolon of an address are escaped, as RFC 5545 asks of a TEXT.
         ->and($found['LOCATION'])->toBe('Av. Las Torres 1200\, General Escobedo\; Nuevo León')
-        ->and($ics)->not->toContain('ATTENDEE');
+        // iTIP asks a REQUEST for an attendee: only the person this file goes to, never anyone else.
+        ->and($lines)->toContain('ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:oscar@example.com')
+        ->and(substr_count($ics, 'ATTENDEE'))->toBe(1);
 });
 
 it('folds each line at 75 octets without splitting a character, and unfolds back to what it was', function (): void {
     $summary = 'Entrevista para Técnico de mantenimiento eléctrico de la planta de Apodaca, turno nocturno, en Aceros del Norte (Ñuño)';
-    $ics = IcsInvite::for(icsInterview(), 'laura@acme.mx', $summary);
+    $ics = IcsInvite::for(icsInterview(), 'laura@acme.mx', 'oscar@example.com', $summary);
 
     foreach (explode("\r\n", rtrim($ics, "\r\n")) as $line) {
         expect(strlen($line))->toBeLessThanOrEqual(75)
@@ -85,21 +87,21 @@ it('folds each line at 75 octets without splitting a character, and unfolds back
 });
 
 it('takes the link of a remote interview as its location and its URL', function (): void {
-    $ics = IcsInvite::for(icsInterview(['location' => null, 'meeting_url' => 'https://meet.example.com/abc-defg-hij']), 'laura@acme.mx', 'Entrevista');
+    $ics = IcsInvite::for(icsInterview(['location' => null, 'meeting_url' => 'https://meet.example.com/abc-defg-hij']), 'laura@acme.mx', 'oscar@example.com', 'Entrevista');
 
     expect(icsProperties($ics)['LOCATION'])->toBe('https://meet.example.com/abc-defg-hij')
         ->and(icsProperties($ics)['URL'])->toBe('https://meet.example.com/abc-defg-hij');
 });
 
 it('carries the sequence of the interview, so a calendar takes a new time as an update of the same event', function (): void {
-    $found = icsProperties(IcsInvite::for(icsInterview(['sequence' => 3]), 'laura@acme.mx', 'Entrevista'));
+    $found = icsProperties(IcsInvite::for(icsInterview(['sequence' => 3]), 'laura@acme.mx', 'oscar@example.com', 'Entrevista'));
 
     expect($found['SEQUENCE'])->toBe('3')
         ->and($found['UID'])->toBe('5b0c3f8e-2a4d-4c61-9f7e-8d2b1a6e4c90@humetria');
 });
 
 it('escapes a backslash and a line break of a text', function (): void {
-    $found = icsProperties(IcsInvite::for(icsInterview(['location' => "Planta 2\\B\nPuerta 3"]), 'laura@acme.mx', 'Entrevista'));
+    $found = icsProperties(IcsInvite::for(icsInterview(['location' => "Planta 2\\B\nPuerta 3"]), 'laura@acme.mx', 'oscar@example.com', 'Entrevista'));
 
     expect($found['LOCATION'])->toBe('Planta 2\\\\B\\nPuerta 3');
 });

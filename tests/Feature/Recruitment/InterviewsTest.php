@@ -84,6 +84,12 @@ function scheduleFor(object $test, array $form, ?Application $application = null
         ->post(route('tenant.recruitment.applications.interviews.store', [$test->a, ($application ?? $test->application)->id]), $form);
 }
 
+/** An .ics with its folded lines joined back, to read a long line whole. */
+function unfoldIcs(string $ics): string
+{
+    return str_replace("\r\n ", '', $ics);
+}
+
 /** The invitations sent to an address, in the order they went. @return list<InterviewScheduled> */
 function invitationsTo(string $email): array
 {
@@ -212,7 +218,7 @@ it('the editor shows each interview stage with its kit', function (): void {
         ->where('defaultAnchors', SaveInterviewKit::DEFAULT_ANCHORS));
 });
 
-it('schedules an interview in UTC with its interviewers, and invites the candidate and each interviewer with the same .ics', function (): void {
+it('schedules an interview in UTC with its interviewers, and invites the candidate and each interviewer with the same event, each as its only attendee', function (): void {
     scheduleFor($this, interviewForm($this))->assertSessionHasNoErrors()->assertRedirect();
 
     $interview = Interview::query()->sole();
@@ -235,6 +241,7 @@ it('schedules an interview in UTC with its interviewers, and invites the candida
         ->and($mail->rawAttachments[0]['data'])->toBe($toCandidate->ics)
         ->and($toCandidate->ics)->toContain("UID:{$interview->id}@humetria", 'SEQUENCE:0', 'DTSTART:20261201T180000Z', 'ORGANIZER:mailto:'.$this->owner->email)
         // The personal link (a credential) and the interviewers' emails stay out of the file everyone gets.
+        ->and(unfoldIcs($toCandidate->ics))->toContain('ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:oscar@example.com')
         ->and($toCandidate->ics)->not->toContain(route('careers.status.show', 'acme'), 'laura@acme.mx', 'jesus@acme.mx');
 
     [$toLaura] = invitationsTo('laura@acme.mx');
@@ -244,9 +251,11 @@ it('schedules an interview in UTC with its interviewers, and invites the candida
         ->and($panel->viewData['formal'] ?? false)->toBeFalse()
         ->and($panel->introLines)->toContain('Entrevistas a Óscar Medina Ruiz para Técnico de mantenimiento eléctrico.', 'Al terminar, da tu evaluación desde la ficha del candidato. No verás las de los demás hasta mandar la tuya.')
         ->and($panel->actionUrl)->toBe(route('tenant.recruitment.candidates.show', ['acme', $this->candidate->id, 'application' => $this->application->id]))
-        ->and($toLaura->ics)->toBe($toCandidate->ics)
+        ->and(unfoldIcs($toLaura->ics))->toBe(str_replace('mailto:oscar@example.com', 'mailto:laura@acme.mx', unfoldIcs($toCandidate->ics)))
+        ->and(unfoldIcs($toLaura->ics))->not->toContain('oscar@example.com', 'jesus@acme.mx')
         ->and($toBoss->toMail(new AnonymousNotifiable)->actionUrl)->toBeNull()
-        ->and($toBoss->ics)->toBe($toCandidate->ics);
+        ->and(unfoldIcs($toBoss->ics))->toContain('ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:jesus@acme.mx')
+        ->and(unfoldIcs($toBoss->ics))->not->toContain('oscar@example.com', 'laura@acme.mx');
     Notification::assertSentOnDemandTimes(InterviewScheduled::class, 3);
 });
 
@@ -334,7 +343,7 @@ it('rescheduling sends an updated ics with the same UID and SEQUENCE+1', functio
         ->and($first->ics)->toContain('SEQUENCE:0')
         ->and($mail->subject)->toBe('Nueva fecha: Entrevista para Técnico de mantenimiento eléctrico')
         ->and($mail->introLines)->toContain('Esta invitación reemplaza la anterior.', 'Cuándo: miércoles 2 de diciembre de 2026, de 9:30 a 10:15 (hora de la Ciudad de México).')
-        ->and($toLaura->ics)->toBe($update->ics)
+        ->and(unfoldIcs($toLaura->ics))->toBe(str_replace('mailto:oscar@example.com', 'mailto:laura@acme.mx', unfoldIcs($update->ics)))
         ->and($toLaura->toMail(new AnonymousNotifiable)->subject)->toBe('Nueva fecha: entrevista con Óscar Medina Ruiz para Técnico de mantenimiento eléctrico')
         ->and(InterviewInterviewer::query()->count())->toBe(2);
     Notification::assertSentOnDemandTimes(InterviewScheduled::class, 6);
