@@ -90,3 +90,26 @@ export function privacyQuery(filters: {
         ...(filters.q === '' ? {} : { q: filters.q }),
     };
 }
+
+/**
+ * Why a request answered by RH is still owed (R28): its answer has not reached the person yet. Null while unanswered, and
+ * once delivered.
+ */
+export function deliveryNote(request: {
+    answeredOn: string | null;
+    delivered: boolean;
+    deliveryFailed: boolean;
+    noEmail: boolean;
+}): string | null {
+    if (request.answeredOn === null || request.delivered) {
+        return null;
+    }
+
+    const why = request.noEmail
+        ? 'sin correo: registra cómo se la entregaste'
+        : request.deliveryFailed
+          ? 'el correo no salió'
+          : 'el correo está por salir';
+
+    return `Respondida el ${request.answeredOn}; ${why}`;
+}

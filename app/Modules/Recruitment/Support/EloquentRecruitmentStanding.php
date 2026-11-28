@@ -52,7 +52,7 @@ final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
             $stages,
             Requisition::query()->where('status', RequisitionStatus::Pending->value)->count(),
             Offer::query()->where('status', OfferStatus::Sent->value)->count(),
-            DataRequest::query()->where('status', 'open')->where('due_on', '<=', $dueBy)->count(),
+            DataRequest::query()->whereNull('delivered_at')->where('due_on', '<=', $dueBy)->count(),
             (clone $interviews)->where('interviews.starts_at', '>', CarbonImmutable::now())->count(),
             (clone $interviews)->where('interviews.starts_at', '<=', CarbonImmutable::now())
                 ->join('interview_interviewers', 'interview_interviewers.interview_id', '=', 'interviews.id')

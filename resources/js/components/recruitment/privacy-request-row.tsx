@@ -1,23 +1,29 @@
 import { router } from '@inertiajs/react';
-import { Check, Download, Send } from 'lucide-react';
+import { Check, Download, HandHelping, Send } from 'lucide-react';
 import RowMenu from '@/components/humetria/row-menu';
 import { Badge } from '@/components/ui/badge';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { dueBadge } from '@/lib/recruitment/privacy';
+import { deliveryNote, dueBadge } from '@/lib/recruitment/privacy';
 import type { DataRequestRow } from '@/types';
 
-/** One request: who asked and what, when it arrived, its clock (or when it was answered) and what may be done with it. */
+/**
+ * One request: who asked and what, when it arrived, its clock while it is owed (with why, once answered) or when it was
+ * fulfilled, and what may be done with it.
+ */
 export default function PrivacyRequestRow({
     request,
     today,
     onAnswer,
+    onDeliver,
 }: {
     request: DataRequestRow;
     today: string;
     onAnswer: () => void;
+    onDeliver: () => void;
 }) {
     const open = request.answeredOn === null;
     const due = dueBadge(request.dueOn, today);
+    const note = deliveryNote(request);
 
     return (
         <TableRow>
@@ -36,17 +42,17 @@ export default function PrivacyRequestRow({
                 {request.receivedOn}
             </TableCell>
             <TableCell>
-                {open ? (
-                    <Badge variant={due.variant}>{due.label}</Badge>
+                {request.delivered ? (
+                    <span className="text-muted-foreground tabular-nums">
+                        Atendida el {request.answeredOn}
+                    </span>
                 ) : (
                     <span className="flex flex-col items-start gap-1">
-                        <span className="text-muted-foreground tabular-nums">
-                            Atendida el {request.answeredOn}
-                        </span>
-                        {request.deliveryFailed && (
-                            <Badge variant="destructive">
-                                El correo no salió
-                            </Badge>
+                        <Badge variant={due.variant}>{due.label}</Badge>
+                        {note !== null && (
+                            <span className="text-sm text-muted-foreground">
+                                {note}
+                            </span>
                         )}
                     </span>
                 )}
@@ -70,7 +76,16 @@ export default function PrivacyRequestRow({
                                   },
                               ]
                             : []),
-                        ...(request.resendUrl !== null
+                        ...(request.deliverUrl !== null
+                            ? [
+                                  {
+                                      label: 'Registrar entrega por otro medio',
+                                      icon: HandHelping,
+                                      onSelect: onDeliver,
+                                  },
+                              ]
+                            : []),
+                        ...(request.resendUrl !== null && !request.noEmail
                             ? [
                                   {
                                       label: 'Reenviar respuesta',

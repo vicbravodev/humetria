@@ -7,7 +7,8 @@ namespace App\Modules\Recruitment\Data;
 /**
  * `openVacancies` are the vacancies taking applications; `applicationsByStage` the active applications of those vacancies,
  * by the type of their stage (every StageType value, at zero when empty); `pendingRequisitions` the requisitions waiting for
- * approval; `offersAwaitingAnswer` the offers sent and not answered; `dataRequestsDueSoon` the open ARCO requests with 5
+ * approval; `offersAwaitingAnswer` the offers sent and not answered; `dataRequestsDueSoon` the ARCO requests still owed (R28: open, or
+ * answered without the answer reaching the person) with 5
  * days or less to their due date in the company's zone, the overdue ones included; `interviewsUpcoming` the interviews
  * still to come of applications in the process; `scorecardsPending` the scorecards not sent yet of their interviews that
  * already started, one per interviewer; `offersPendingApproval` the offers that wait for someone with «Aprobar ofertas»;

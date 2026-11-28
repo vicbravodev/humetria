@@ -35,6 +35,6 @@ final class DataRequestFactory extends Factory
 
     public function answered(): self
     {
-        return $this->state(['status' => 'answered', 'answered_at' => now()]);
+        return $this->state(['status' => 'answered', 'answered_at' => now(), 'delivered_at' => now()]);
     }
 }

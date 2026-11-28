@@ -12,11 +12,16 @@ export type DataRequestRow = {
     /** Y-m-d. */
     dueOn: string;
     answeredOn: string | null;
+    /** The answer reached the person (R28): until then the request is owed and its clock runs. */
+    delivered: boolean;
     /** The email of the answer never left: RH sends it again. */
     deliveryFailed: boolean;
+    /** The person has no email: RH records how the answer reached them. */
+    noEmail: boolean;
     exportUrl: string;
     answerUrl: string;
     resendUrl: string | null;
+    deliverUrl: string | null;
 };
 
 /** How many blocked candidates are erased on a day: never who. */

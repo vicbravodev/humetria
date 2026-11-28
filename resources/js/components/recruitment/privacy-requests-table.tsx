@@ -15,11 +15,13 @@ export default function PrivacyRequestsTable({
     answered,
     today,
     onAnswer,
+    onDeliver,
 }: {
     requests: DataRequestRow[];
     answered: boolean;
     today: string;
     onAnswer: (request: DataRequestRow) => void;
+    onDeliver: (request: DataRequestRow) => void;
 }) {
     return (
         <div className="overflow-x-auto rounded-[14px] border bg-card">
@@ -45,6 +47,7 @@ export default function PrivacyRequestsTable({
                             request={request}
                             today={today}
                             onAnswer={() => onAnswer(request)}
+                            onDeliver={() => onDeliver(request)}
                         />
                     ))}
                 </TableBody>

@@ -30,10 +30,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable|null $download_expires_at
  * @property CarbonImmutable|null $download_used_at
  * @property CarbonImmutable|null $delivery_failed_at when the email of the answer could not be sent
+ * @property CarbonImmutable|null $delivered_at when the answer reached the person: until then the request is owed (R28)
+ * @property string|null $delivery_note how RH delivered it by other means
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'candidate_id', 'type', 'received_at', 'due_on', 'status', 'answered_at', 'answered_by_user_id', 'download_token_hash', 'download_expires_at', 'download_used_at', 'delivery_failed_at'])]
+#[Fillable(['tenant_id', 'candidate_id', 'type', 'received_at', 'due_on', 'status', 'answered_at', 'answered_by_user_id', 'download_token_hash', 'download_expires_at', 'download_used_at', 'delivery_failed_at', 'delivered_at', 'delivery_note'])]
 #[UseFactory(DataRequestFactory::class)]
 final class DataRequest extends Model
 {
@@ -54,6 +56,7 @@ final class DataRequest extends Model
             'download_expires_at' => 'immutable_datetime',
             'download_used_at' => 'immutable_datetime',
             'delivery_failed_at' => 'immutable_datetime',
+            'delivered_at' => 'immutable_datetime',
         ];
     }
 }

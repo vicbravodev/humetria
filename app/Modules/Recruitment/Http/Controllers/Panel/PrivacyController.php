@@ -6,8 +6,10 @@ namespace App\Modules\Recruitment\Http\Controllers\Panel;
 
 use App\Modules\Recruitment\Actions\AnswerDataRequest;
 use App\Modules\Recruitment\Actions\ExportCandidateData;
+use App\Modules\Recruitment\Actions\RecordDataRequestDelivery;
 use App\Modules\Recruitment\Actions\ResendDataRequestAnswer;
 use App\Modules\Recruitment\Http\Requests\AnswerDataRequestRequest;
+use App\Modules\Recruitment\Http\Requests\DataRequestDeliveryRequest;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\DataRequest;
 use App\Modules\Recruitment\Support\PrivacyPage;
@@ -59,6 +61,15 @@ final readonly class PrivacyController
     {
         $resend->handle($request->dataRequest(), $request->userId());
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Le volvimos a escribir a la persona con un enlace nuevo.']);
+
+        return back();
+    }
+
+    /** «Registrar entrega por otro medio»: the answer reached the person some other way; the request is fulfilled. */
+    public function deliver(DataRequestDeliveryRequest $request, RecordDataRequestDelivery $record): RedirectResponse
+    {
+        $record->handle($request->dataRequest(), $request->note(), $request->deliveredOn(), $request->userId());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Registramos la entrega. La solicitud quedó atendida.']);
 
         return back();
     }

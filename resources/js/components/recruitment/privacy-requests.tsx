@@ -10,12 +10,14 @@ export default function PrivacyRequests({
     searching,
     today,
     onAnswer,
+    onDeliver,
 }: {
     requests: DataRequestRow[];
     answered: boolean;
     searching: boolean;
     today: string;
     onAnswer: (request: DataRequestRow) => void;
+    onDeliver: (request: DataRequestRow) => void;
 }) {
     if (requests.length === 0) {
         const title = searching
@@ -44,6 +46,7 @@ export default function PrivacyRequests({
                 answered={answered}
                 today={today}
                 onAnswer={onAnswer}
+                onDeliver={onDeliver}
             />
         </>
     );

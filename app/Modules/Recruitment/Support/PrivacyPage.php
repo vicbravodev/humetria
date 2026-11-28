@@ -13,11 +13,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
- * «Privacidad» (board Privacidad, base: the complaints inbox): the ARCO requests of the candidates by tab, the open ones the
- * first due on top, the answered ones the latest first, searched by name or email a page at a time; and the blocked, only
+ * «Privacidad» (board Privacidad, base: the complaints inbox): the ARCO requests of the candidates by tab, the ones still owed
+ * (R28: open, or answered without the answer reaching the person) the first due on top, the fulfilled ones the latest first, searched by name or email a page at a time; and the blocked, only
  * as how many are erased on each day. A request of someone blocked shows no name nor email: nobody sees them anymore.
  *
- * @phpstan-type RequestRow array{id: string, candidateId: string, who: string, email: string|null, kind: string, type: string, receivedOn: string, dueOn: string, answeredOn: string|null, deliveryFailed: bool, exportUrl: string, answerUrl: string, resendUrl: string|null}
+ * @phpstan-type RequestRow array{id: string, candidateId: string, who: string, email: string|null, kind: string, type: string, receivedOn: string, dueOn: string, answeredOn: string|null, delivered: bool, deliveryFailed: bool, noEmail: bool, exportUrl: string, answerUrl: string, resendUrl: string|null, deliverUrl: string|null}
  */
 final readonly class PrivacyPage
 {
@@ -38,8 +38,8 @@ final readonly class PrivacyPage
         return [
             'tab' => $tab,
             'counts' => [
-                'open' => DataRequest::query()->where('status', 'open')->count(),
-                'answered' => DataRequest::query()->where('status', 'answered')->count(),
+                'open' => DataRequest::query()->whereNull('delivered_at')->count(),
+                'answered' => DataRequest::query()->whereNotNull('delivered_at')->count(),
                 'blocked' => Candidate::query()->whereNotNull('blocked_at')->count(),
             ],
             'filters' => ['q' => $search],
@@ -56,7 +56,7 @@ final readonly class PrivacyPage
     private function requests(string $tab, string $search): LengthAwarePaginator
     {
         $query = DataRequest::query()->when($tab === 'blocked', fn (Builder $none) => $none->whereRaw('false'))
-            ->where('status', $tab === 'answered' ? 'answered' : 'open');
+            ->when($tab === 'answered', fn (Builder $fulfilled) => $fulfilled->whereNotNull('delivered_at'), fn (Builder $owed) => $owed->whereNull('delivered_at'));
 
         if (trim($search) !== '') {
             $query->whereIn('candidate_id', Candidate::query()->select('id')->whereNull('blocked_at')->matching(['name', 'email'], $search));
@@ -81,10 +81,13 @@ final readonly class PrivacyPage
                 'receivedOn' => self::short($request->received_at),
                 'dueOn' => $request->due_on->toDateString(),
                 'answeredOn' => $request->answered_at === null ? null : self::short($request->answered_at),
+                'delivered' => $request->delivered_at !== null,
                 'deliveryFailed' => $request->delivery_failed_at !== null,
+                'noEmail' => $person !== null && $person->email === null,
                 'exportUrl' => route('tenant.recruitment.privacy.export', [$slug, $request->candidate_id]),
                 'answerUrl' => route('tenant.recruitment.privacy.answer', [$slug, $request->id]),
                 'resendUrl' => $request->status === 'answered' ? route('tenant.recruitment.privacy.resend', [$slug, $request->id]) : null,
+                'deliverUrl' => $request->status === 'answered' && $request->delivered_at === null ? route('tenant.recruitment.privacy.deliver', [$slug, $request->id]) : null,
             ];
         });
     }

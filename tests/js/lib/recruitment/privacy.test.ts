@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     PRIVACY_TABS,
     daysLeft,
+    deliveryNote,
     dueBadge,
     privacyQuery,
     urgentNotice,
@@ -101,5 +102,33 @@ describe('privacyQuery', () => {
             ['blocked', 'Bloqueados'],
         ]);
         expect(PRIVACY_TABS[0]?.needsAction).toBe(true);
+    });
+});
+
+describe('where an answer stands', () => {
+    const row = {
+        answeredOn: '27 nov',
+        delivered: false,
+        deliveryFailed: false,
+        noEmail: false,
+    };
+
+    it('keeps the clock while the answer has not reached the person, and says why', () => {
+        expect(deliveryNote({ ...row, answeredOn: null })).toBeNull();
+        expect(deliveryNote(row)).toBe(
+            'Respondida el 27 nov; el correo está por salir',
+        );
+        expect(deliveryNote({ ...row, deliveryFailed: true })).toBe(
+            'Respondida el 27 nov; el correo no salió',
+        );
+        expect(deliveryNote({ ...row, noEmail: true })).toBe(
+            'Respondida el 27 nov; sin correo: registra cómo se la entregaste',
+        );
+    });
+
+    it('says nothing once it reached the person', () => {
+        expect(
+            deliveryNote({ ...row, delivered: true, deliveryFailed: true }),
+        ).toBeNull();
     });
 });

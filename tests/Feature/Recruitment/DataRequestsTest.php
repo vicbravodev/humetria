@@ -186,7 +186,11 @@ it('ARCO due in 5 days shows in Humi standing', function (): void {
     $this->travelTo($received->addDays(25));
     expect($standing())->toBe(1);
 
+    // Answered is not enough: it is owed until the answer reaches the person (R28).
     DataRequest::query()->update(['status' => 'answered', 'answered_at' => now()]);
+    expect($standing())->toBe(1);
+
+    DataRequest::query()->update(['delivered_at' => now()]);
     expect($standing())->toBe(0);
 });
 
@@ -301,6 +305,67 @@ it('an answer whose email never left shows in «Privacidad», and RH sends it ag
     Notification::assertSentOnDemandTimes(DataRequestAnswered::class, 2);
     arcoDownload($first)->assertStatus(410);
     $this->actingAs(memberOf($this->a, TenantRole::Recruiter))->post(route('tenant.recruitment.privacy.resend', ['acme', $request->id]))->assertForbidden();
+});
+
+it('a failed send stays owed: the clock still runs, in «Privacidad» and for Humi', function (): void {
+    $request = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id, 'received_at' => now()->subDays(17), 'due_on' => '2026-11-30']);
+    // The email is held in the queue, and every try fails.
+    Illuminate\Support\Facades\Bus::fake([SendDataRequestAnswer::class]);
+    resolve(AnswerDataRequest::class)->handle($request, $this->owner->id);
+    (new SendDataRequestAnswer($this->a->id, $request->id))->failed(new RuntimeException('smtp down'));
+
+    expect($request->refresh()->status)->toBe('answered')
+        ->and($request->delivered_at)->toBeNull()
+        ->and(resolve(RecruitmentStanding::class)->current()->dataRequestsDueSoon)->toBe(1);
+    $this->get(route('tenant.recruitment.privacy.index', 'acme'))->assertInertia(fn (Assert $page) => $page
+        ->where('counts', ['open' => 1, 'answered' => 0, 'blocked' => 0])
+        ->where('requests.data.0.dueOn', '2026-11-30')
+        ->where('requests.data.0.delivered', false)
+        ->where('requests.data.0.deliveryFailed', true)
+        ->where('requests.data.0.deliverUrl', route('tenant.recruitment.privacy.deliver', ['acme', $request->id])));
+});
+
+it('a successful send fulfils the request', function (): void {
+    $request = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id, 'due_on' => '2026-11-30']);
+
+    arcoAnswered($this, $request);
+
+    expect($request->refresh()->delivered_at?->toIso8601String())->toBe(now()->toIso8601String())
+        ->and(resolve(RecruitmentStanding::class)->current()->dataRequestsDueSoon)->toBe(0);
+    $this->get(route('tenant.recruitment.privacy.index', 'acme'))->assertInertia(fn (Assert $page) => $page
+        ->where('counts', ['open' => 0, 'answered' => 1, 'blocked' => 0]));
+    $this->get(route('tenant.recruitment.privacy.index', ['acme', 'tab' => 'answered']))->assertInertia(fn (Assert $page) => $page
+        ->where('requests.data.0.delivered', true)
+        ->where('requests.data.0.deliverUrl', null));
+});
+
+it('a candidate without an email is owed until RH records a delivery by other means, which is audited', function (): void {
+    $pedro = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Pedro Salinas', 'email' => null, 'employee_id' => App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $this->a->id])->id]);
+    $request = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $pedro->id, 'due_on' => '2026-11-30']);
+    $deliver = fn (array $data): TestResponse => $this->from(route('tenant.recruitment.privacy.index', 'acme'))->post(route('tenant.recruitment.privacy.deliver', ['acme', $request->id]), $data);
+
+    // Answering first: until then there is nothing to deliver.
+    $deliver(['note' => 'En mano', 'delivered_on' => '2026-11-27'])->assertNotFound();
+    $this->post(route('tenant.recruitment.privacy.answer', ['acme', $request->id]))->assertRedirect();
+
+    Notification::assertNothingSent();
+    expect($request->refresh()->delivered_at)->toBeNull()
+        ->and(resolve(RecruitmentStanding::class)->current()->dataRequestsDueSoon)->toBe(1);
+    $this->get(route('tenant.recruitment.privacy.index', 'acme'))->assertInertia(fn (Assert $page) => $page
+        ->where('requests.data.0.noEmail', true)
+        ->where('requests.data.0.delivered', false));
+
+    $deliver([])->assertSessionHasErrors(['note', 'delivered_on']);
+    $deliver(['note' => 'En mano', 'delivered_on' => '2026-11-28'])->assertSessionHasErrors('delivered_on');
+    $deliver(['note' => str_repeat('a', 501), 'delivered_on' => '2026-11-27'])->assertSessionHasErrors('note');
+    $deliver(['note' => 'Se la entregamos en una memoria USB en recepción.', 'delivered_on' => '2026-11-26'])->assertSessionHasNoErrors()->assertRedirect();
+
+    expect($request->refresh()->only(['delivery_note']))->toBe(['delivery_note' => 'Se la entregamos en una memoria USB en recepción.'])
+        ->and($request->delivered_at?->setTimezone('America/Mexico_City')->toDateString())->toBe('2026-11-26')
+        ->and(resolve(RecruitmentStanding::class)->current()->dataRequestsDueSoon)->toBe(0)
+        ->and(AuditEntry::query()->where('event', 'recruitment.data_request_delivered')->sole()->only(['subject_id', 'actor_id', 'metadata']))
+        ->toEqual(['subject_id' => $request->id, 'actor_id' => $this->owner->id, 'metadata' => ['kind' => 'access', 'date' => '2026-11-26']]);
+    $this->actingAs(memberOf($this->a, TenantRole::Recruiter))->post(route('tenant.recruitment.privacy.deliver', ['acme', $request->id]), ['note' => 'x', 'delivered_on' => '2026-11-26'])->assertForbidden();
 });
 
 it('sending an answer again is audited', function (): void {

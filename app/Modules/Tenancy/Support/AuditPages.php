@@ -155,6 +155,7 @@ final class AuditPages
         'centers' => 'Centros',
         'period' => 'Periodo',
         'kind' => 'Tipo',
+        'date' => 'Fecha',
         'signed_letter' => 'Con carta firmada',
         'changed' => 'Campos cambiados',
         'fields' => 'Campos cambiados',

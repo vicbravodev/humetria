@@ -109,6 +109,7 @@ Route::get('admin/{tenant:slug}/recruitment/privacy/candidates', [PrivacyControl
 Route::get('admin/{tenant:slug}/recruitment/privacy/candidates/{candidate}/export', [PrivacyController::class, 'export'])->where('tenant', $notReserved)->whereUuid('candidate')->name('tenant.recruitment.privacy.export');
 Route::post('admin/{tenant:slug}/recruitment/privacy/requests/{request}/answer', [PrivacyController::class, 'answer'])->where('tenant', $notReserved)->whereUuid('request')->name('tenant.recruitment.privacy.answer');
 Route::post('admin/{tenant:slug}/recruitment/privacy/requests/{request}/resend', [PrivacyController::class, 'resend'])->where('tenant', $notReserved)->whereUuid('request')->name('tenant.recruitment.privacy.resend');
+Route::post('admin/{tenant:slug}/recruitment/privacy/requests/{request}/delivery', [PrivacyController::class, 'deliver'])->where('tenant', $notReserved)->whereUuid('request')->name('tenant.recruitment.privacy.deliver');
 
 // The offers (design §6.3, §6.6): the list for whoever makes or approves them; writing, sending, withdrawing and recording
 // the answer by hand for whoever manages vacancies; approving one for whoever may approve offers. Each version replaces the

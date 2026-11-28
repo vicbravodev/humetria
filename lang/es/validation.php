@@ -509,6 +509,7 @@ return [
         'centers.*.standing' => 'alguien trabaja de pie',
         'centers.*.sector' => 'sector',
         'note' => 'nota',
+        'delivered_on' => 'día de la entrega',
         'corrected_at' => 'hora correcta',
         'ids' => 'marcas',
         'notes' => 'notas',
