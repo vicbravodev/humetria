@@ -74,6 +74,14 @@ final readonly class Metrics
         );
     }
 
+    /** The median days to fill of the offers accepted in the period, in one query (Humi tells it). */
+    public function timeToFill(MetricsFilter $filter): ?float
+    {
+        $overall = $this->medians($filter)->first(fn (object $row): bool => self::number($row, 'overall') === 1.0);
+
+        return $overall === null ? null : self::days($overall, 'fill');
+    }
+
     private function counts(MetricsFilter $filter): object
     {
         return $this->steps($filter)

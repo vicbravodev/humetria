@@ -13,7 +13,7 @@ use App\Modules\Recruitment\Data\RecruitmentStandingData;
 
 /**
  * Reclutamiento by its counts: open vacancies and their active applications by stage, requisitions waiting, offers sent,
- * ARCO requests due soon and the hires of the month. Pending while a requisition or an ARCO request waits for RH, in progress with open vacancies.
+ * ARCO requests due soon, the hires of the month and the median time to fill of the last 12 months. Pending while a requisition or an ARCO request waits for RH, in progress with open vacancies.
  * Never a candidate, a vacancy nor a CV.
  */
 final readonly class RecruitmentReader implements ComplianceReader
@@ -71,6 +71,7 @@ final readonly class RecruitmentReader implements ComplianceReader
             $standing->interviewsUpcoming > 0 ? trans_choice('{1} :count entrevista por venir.|[2,*] :count entrevistas por venir.', $standing->interviewsUpcoming) : '',
             $standing->scorecardsPending > 0 ? trans_choice('{1} :count evaluación de entrevista por enviar.|[2,*] :count evaluaciones de entrevista por enviar.', $standing->scorecardsPending) : '',
             $standing->hiresThisMonth > 0 ? trans_choice('{1} :count contratación este mes.|[2,*] :count contrataciones este mes.', $standing->hiresThisMonth) : '',
+            $standing->timeToFillDays === null ? '' : 'Tiempo para cubrir una plaza: '.trans_choice('{1} :count día|[0,*] :count días', (int) round($standing->timeToFillDays)).' (mediana de los últimos 12 meses).',
         ]));
     }
 }

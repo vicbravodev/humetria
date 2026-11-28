@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Recruitment\Contracts\RecruitmentStanding;
 use App\Modules\Recruitment\Data\RecruitmentStandingData;
 use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Enums\TransitionEvent;
 use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Support\EloquentRecruitmentStanding;
 use App\Modules\Tenancy\Models\Tenant;
@@ -16,6 +17,7 @@ use Database\Factories\Recruitment\OfferFactory;
 use Database\Factories\Recruitment\PipelineStageFactory;
 use Database\Factories\Recruitment\RequisitionFactory;
 use Database\Factories\Recruitment\ScorecardFactory;
+use Database\Factories\Recruitment\StageTransitionFactory;
 use Database\Factories\Recruitment\VacancyFactory;
 
 mutates(EloquentRecruitmentStanding::class);
@@ -100,4 +102,22 @@ it('counts the interviews still to come and the scorecards still owed of the one
     workIn($this->a);
 
     expect($this->standing->current())->toMatchObject(['interviewsUpcoming' => 2, 'scorecardsPending' => 2]);
+});
+
+it('tells the median time to fill of the offers accepted in the last 12 months, of this company only', function (): void {
+    foreach ([$this->a, $this->b] as $tenant) {
+        workIn($tenant);
+        $vacancy = VacancyFactory::new()->open()->createOne(['tenant_id' => $tenant->id, 'published_at' => '2026-09-01 18:00:00']);
+
+        // 30 and 40 days; one accepted 13 months ago does not count.
+        foreach (['2026-10-01 18:00:00', '2026-10-11 18:00:00', '2025-10-01 18:00:00'] as $day) {
+            StageTransitionFactory::new()->createOne(['tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id, 'event' => TransitionEvent::Accepted, 'from_type' => StageType::Offer, 'to_type' => StageType::Offer, 'occurred_at' => $day]);
+        }
+    }
+
+    workIn($this->a);
+    expect($this->standing->current()->timeToFillDays)->toBe(35.0);
+
+    workIn(Tenant::factory()->create());
+    expect($this->standing->current()->timeToFillDays)->toBeNull();
 });

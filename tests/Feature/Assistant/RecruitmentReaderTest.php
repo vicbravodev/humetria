@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Assistant\Support\Readers\RecruitmentReader;
 use App\Modules\Assistant\Tools\GetComplianceOverview;
 use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Enums\TransitionEvent;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
@@ -16,6 +17,7 @@ use Database\Factories\Recruitment\InterviewInterviewerFactory;
 use Database\Factories\Recruitment\OfferFactory;
 use Database\Factories\Recruitment\PipelineStageFactory;
 use Database\Factories\Recruitment\RequisitionFactory;
+use Database\Factories\Recruitment\StageTransitionFactory;
 use Database\Factories\Recruitment\VacancyFactory;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -97,4 +99,12 @@ it('tells nothing to a company without the module, and tells it to one whose pla
     resolve(CompanyModules::class)->syncPlan($this->a->id, ['recruitment'], CarbonImmutable::now(config()->string('app.display_timezone')));
 
     expect(recruitmentLine($this))->toMatchArray(['state' => 'in_progress', 'summary' => 'Tienes 1 vacante abierta, aún sin postulaciones activas.']);
+});
+
+it('tells the median time to fill of the last 12 months, a count and never whom', function (): void {
+    VacancyFactory::new()->open()->createOne(['tenant_id' => $this->a->id]);
+    $vacancy = VacancyFactory::new()->open()->createOne(['tenant_id' => $this->a->id, 'published_at' => '2026-09-01 18:00:00']);
+    StageTransitionFactory::new()->createOne(['tenant_id' => $this->a->id, 'vacancy_id' => $vacancy->id, 'event' => TransitionEvent::Accepted, 'from_type' => StageType::Offer, 'to_type' => StageType::Offer, 'occurred_at' => '2026-10-01 18:00:00']);
+
+    expect(recruitmentLine($this)['summary'] ?? '')->toEndWith('Tiempo para cubrir una plaza: 30 días (mediana de los últimos 12 meses).');
 });

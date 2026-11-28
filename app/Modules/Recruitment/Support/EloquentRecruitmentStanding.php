@@ -20,9 +20,11 @@ use App\Modules\Recruitment\Models\Vacancy;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 
-/** The counts of the current company's recruitment, each one query. */
+/** The counts of the current company's recruitment, each one query, and the median time to fill of the last 12 months. */
 final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
 {
+    public function __construct(private Metrics $metrics) {}
+
     /** An ARCO request is due soon with this many days or less left. */
     private const int DUE_SOON_DAYS = 5;
 
@@ -58,6 +60,7 @@ final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
             Offer::query()->where('status', OfferStatus::PendingApproval->value)->count(),
             Application::query()->where('disposition', Disposition::Hired->value)
                 ->where('disposed_at', '>=', CarbonImmutable::now(config()->string('app.display_timezone'))->startOfMonth()->utc())->count(),
+            $this->metrics->timeToFill(new MetricsFilter(null, null, CarbonImmutable::now()->subYear(), CarbonImmutable::now())),
         );
     }
 }
