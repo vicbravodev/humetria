@@ -243,7 +243,7 @@ Una paleta jade sobria: neutros con un tinte casi imperceptible y un solo acento
 
 **The Tabular Rule.** Cifras de KPI y de tablas llevan `font-variant-numeric: tabular-nums` y se alinean a la derecha.
 
-**The One Family Rule.** Nada de segunda familia, cursivas ni pesos 700+.
+**The One Family Rule.** Nada de segunda familia, cursivas ni pesos 700+. Solo se cargan 400, 500 y 600 (`vite.config.ts`): un `font-bold` lo engrosaría el navegador a mano; lo más pesado es `font-semibold`.
 
 ## 4. Elevation
 

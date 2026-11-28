@@ -51,7 +51,7 @@ export default function ReportScenarioTable({
                             className={cn(
                                 'font-medium whitespace-normal max-md:w-full',
                                 row.current &&
-                                    'border-l-4 border-l-foreground font-bold',
+                                    'border-l-4 border-l-foreground font-semibold',
                             )}
                         >
                             {row.name}

@@ -145,3 +145,17 @@ it('pulls the chevron at the end of a control back to the text edge', function (
     'combobox' => ['humetria/combobox', 'className="-me-1 size-4 shrink-0 text-muted-foreground transition-transform duration-200"'],
     'count tabs, «Otros filtros»' => ['humetria/count-tabs', '<ChevronDown aria-hidden className="-me-1 size-4" />'],
 ]);
+
+// vite.config.ts loads Figtree in 400, 500 and 600 only: a 700 would be faked by the browser (DESIGN.md, The One Family Rule).
+it('never asks for a weight that is not loaded', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        if (preg_match('/\bfont-(bold|extrabold|black)\b/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $file->getFilename();
+        }
+    }
+
+    expect($offenders)->toBe([])
+        ->and((string) file_get_contents(__DIR__.'/../../vite.config.ts'))->toContain('weights: [400, 500, 600]');
+});

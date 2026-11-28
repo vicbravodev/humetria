@@ -24,7 +24,7 @@ export default function NewVersionBanner({
                 </span>
             </span>
             <Button
-                className="h-11 px-4 text-base font-bold"
+                className="h-11 px-4 text-base font-semibold"
                 onClick={onUpdate}
             >
                 Actualizar
