@@ -15,6 +15,7 @@ use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\SystemSource;
 use App\Modules\Recruitment\Jobs\ExtractFileText;
 use App\Modules\Recruitment\Jobs\NotifyClosedApplications;
+use App\Modules\Recruitment\Jobs\SendPrivacyNotice;
 use App\Modules\Recruitment\Jobs\SendRejection;
 use App\Modules\Recruitment\Jobs\SendStageChanged;
 use App\Modules\Recruitment\Jobs\SendVacancyClosed;
@@ -32,6 +33,7 @@ use App\Modules\Recruitment\Models\Source;
 use App\Modules\Recruitment\Models\StageTransition;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Models\VacancyQuestion;
+use App\Modules\Recruitment\Notifications\AddedToProcess;
 use App\Modules\Recruitment\Notifications\ApplicationRejected;
 use App\Modules\Recruitment\Notifications\StageChanged;
 use App\Modules\Recruitment\Notifications\VacancyClosed;
@@ -614,4 +616,65 @@ it('heads the board with the vacancy: its openings, where, its range and when it
         'id' => $this->vacancy->id, 'title' => 'Técnico de mantenimiento eléctrico', 'status' => 'open', 'seats' => ['filled' => 1, 'total' => 3],
         'place' => 'CEDIS Escobedo · Presencial', 'salary' => ['min' => 1_800_000, 'max' => 2_200_000, 'unit' => 'MONTH'], 'publishedOn' => '2026-10-28',
     ]));
+});
+
+it('a candidate added by hand is emailed the privacy notice with their personal link, and the notice version is kept', function (): void {
+    RecruitmentSetting::query()->update(['privacy_notice_version' => 3, 'ai_enabled' => true]);
+    $this->vacancy->update(['ai_enabled' => true]);
+
+    $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), [
+        'name' => 'Brenda Castillo', 'email' => 'brenda@example.com', 'source_id' => Source::query()->whereNull('system_key')->firstOrFail()->id,
+    ])->assertSessionHasNoErrors();
+
+    Notification::assertSentOnDemandTimes(AddedToProcess::class, 1);
+    Notification::assertSentOnDemand(AddedToProcess::class, function (AddedToProcess $mail, array $channels, AnonymousNotifiable $to): bool {
+        $message = $mail->toMail($to);
+        $lines = implode("\n", $message->introLines);
+
+        return $to->routes['mail'] === 'brenda@example.com'
+            && $message->subject === 'Aceros del Norte le agregó al proceso de Técnico de mantenimiento eléctrico'
+            && $message->greeting === 'Hola, Brenda Castillo'
+            && str_contains($lines, 'aviso de privacidad (versión 3)')
+            && str_contains($lines, 'Aviso de privacidad para candidatos de Aceros del Norte')
+            && str_contains($lines, 'oponerse a que revisen su CV con inteligencia artificial')
+            && str_starts_with((string) $message->actionUrl, route('careers.status.show', 'acme').'/');
+    });
+    $candidate = Candidate::query()->sole();
+    expect(App\Modules\Recruitment\Models\CandidateConsent::query()->where('candidate_id', $candidate->id)->orderBy('purpose')->get()->map(fn ($consent): array => [$consent->purpose->value, $consent->notice_version, $consent->revoked_at])->all())
+        ->toBe([['ai_assessment_notice', 3, null], ['process', 3, null]]);
+});
+
+it('the AI may not assess a candidate added by hand until the notice reached them, nor one who opposed', function (): void {
+    Queue::fake();
+    RecruitmentSetting::query()->update(['ai_enabled' => true]);
+    $this->vacancy->update(['ai_enabled' => true]);
+    $source = Source::query()->whereNull('system_key')->firstOrFail()->id;
+
+    $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), ['name' => 'Brenda Castillo', 'email' => 'brenda@example.com', 'source_id' => $source]);
+    $candidate = Candidate::query()->sole();
+    expect($candidate->aiAllowed())->toBeFalse();
+
+    app()->call([Queue::pushed(SendPrivacyNotice::class)->sole(), 'handle']);
+    expect($candidate->aiAllowed())->toBeTrue();
+
+    // Opposed once, a later notice never undoes it.
+    App\Modules\Recruitment\Models\CandidateConsent::query()->where('candidate_id', $candidate->id)->where('purpose', 'ai_assessment_notice')->update(['revoked_at' => now()]);
+    $other = pipelineVacancy($this->a, 'Operador de montacargas');
+    $other->update(['ai_enabled' => true]);
+    $this->travel(1)->minute();
+    $this->post(route('tenant.recruitment.applications.store', [$this->a, $other->id]), ['name' => 'Brenda Castillo', 'email' => 'brenda@example.com', 'source_id' => $source]);
+    app()->call([Queue::pushed(SendPrivacyNotice::class)->last(), 'handle']);
+
+    expect($candidate->aiAllowed())->toBeFalse()->and($candidate->opposesAi())->toBeTrue();
+});
+
+it('without AI in the company or the vacancy, the notice says nothing of it and the AI stays off', function (): void {
+    RecruitmentSetting::query()->update(['ai_enabled' => false]);
+
+    $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), [
+        'name' => 'Brenda Castillo', 'email' => 'brenda@example.com', 'source_id' => Source::query()->whereNull('system_key')->firstOrFail()->id,
+    ])->assertSessionHasNoErrors();
+
+    Notification::assertSentOnDemand(AddedToProcess::class, fn (AddedToProcess $mail, array $channels, AnonymousNotifiable $to): bool => ! str_contains(implode("\n", $mail->toMail($to)->introLines), 'oponerse a que revisen'));
+    expect(Candidate::query()->sole()->aiAllowed())->toBeFalse();
 });

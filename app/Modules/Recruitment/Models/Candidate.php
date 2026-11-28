@@ -52,6 +52,19 @@ final class Candidate extends Model
     }
 
     /**
+     * Whether an AI may assess this person's CV (LFPDPPP 26 fr. II, design §6.7): only once the notice of the AI reached them
+     * (their latest notice row) and they did not oppose. Someone RH added by hand has no notice row until the email with the
+     * privacy notice leaves, so no AI runs on them before that. Task 22 asks this before every assessment.
+     */
+    public function aiAllowed(): bool
+    {
+        $latest = CandidateConsent::query()->where('candidate_id', $this->id)->where('purpose', ConsentPurpose::AiAssessmentNotice)
+            ->orderByDesc('given_at')->orderByDesc('created_at')->first();
+
+        return $latest !== null && $latest->revoked_at === null;
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

@@ -37,7 +37,7 @@ export default function PipelineAddCandidate({
             open={open}
             onOpenChange={setOpen}
             title="Agregar candidato"
-            description="Entra a la primera etapa del proceso. Pide su permiso antes de capturar sus datos."
+            description="Entra a la primera etapa del proceso. Le escribimos por correo con el aviso de privacidad y su enlace personal; la IA no revisa su CV antes de eso."
             form={store.form({ tenant: tenantSlug, vacancy: vacancyId })}
             submit="Agregar"
             trigger={

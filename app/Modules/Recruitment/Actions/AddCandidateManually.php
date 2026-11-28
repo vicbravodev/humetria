@@ -10,6 +10,7 @@ use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\SystemSource;
 use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Jobs\ExtractFileText;
+use App\Modules\Recruitment\Jobs\SendPrivacyNotice;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\CandidateFile;
@@ -30,7 +31,8 @@ use Throwable;
  * RH adds a candidate to the first stage of a vacancy that is not closed: a referral, someone from a job fair, a CV that
  * came by email. Where they came from is always said; an employee of the company comes in as internal, with the internal
  * source. A person already in this vacancy's process is a field error; one known to the company keeps their name, and one
- * blocked is unblocked as Apply does. The CV, if any, is stored first and read in the queue.
+ * blocked is unblocked as Apply does. The CV, if any, is stored first and read in the queue. The person is then emailed the
+ * privacy notice with their personal link; until it leaves, no AI assesses them.
  */
 final readonly class AddCandidateManually
 {
@@ -62,6 +64,9 @@ final readonly class AddCandidateManually
         if ($fileId !== null) {
             ExtractFileText::dispatch($vacancy->tenant_id, $fileId);
         }
+
+        // The data came by another way: the privacy notice reaches the person now, at the first contact (LFPDPPP art. 15).
+        SendPrivacyNotice::dispatch($vacancy->tenant_id, $application->id);
 
         Log::info('recruitment.candidate_added', ['application_id' => $application->id, 'vacancy_id' => $vacancy->id, 'internal' => $data->employeeId !== null, 'by' => $by]);
 
