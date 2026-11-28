@@ -181,12 +181,12 @@ Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomad
   - **Diálogo centrado** (`ConfirmDialog`, `FormDialog`): confirmar o destruir, o una acción corta de uno o dos campos
     sobre algo que ya existe (publicar, rechazar, extender, compartir, registrar un pago). También un formulario que
     necesita el ancho de un mapa (la zona de asistencia).
-  - **Los cobros de la consola:** registrar un pago se queda en `FormDialog`. El diálogo ancho con vista previa de la
-    suscripción y del traslado de una empresa (`billing/subscription-dialog`, `billing/transfer-company-dialog`) lo
-    rediseña la consola (rama `claude/admin-console-design-ux-48fa74`), por decisión del dueño del 2026-11-27; hasta
-    entonces queda como está.
   - **Panel lateral derecho** (`FormSheet`): dar de alta o editar un registro de tres campos o más, con la lista o la
     página detrás a la vista.
+  - **Formulario con su vista previa al lado:** `FormSheet` ancho (`wide`), 880 px desde 1024 px, con los campos y la
+    vista previa (un bloque interno sobre `muted`) en una columna de 300 px; abajo de 1024 px la vista previa va bajo
+    los campos. Así abren el plan y el traslado de una empresa en los cobros (`billing/subscription-dialog`,
+    `billing/transfer-company-dialog`); registrar un pago se queda en `FormDialog`.
   - **Página propia:** un flujo largo o de varios pasos (importar empleados, una evaluación nueva, escribir una
     política). En el portal, los datos de una tarea suben en una hoja desde abajo (ver «Reglas de la app instalable»).
   - Las altas de la Ola 4 de la auditoría (`auditoria-2026-11-26.md`) ya están en `FormSheet` o `FormDialog`; lo fijan
@@ -316,7 +316,8 @@ solicitudes de demo; lo demás es del superadmin. Sus pantallas usan las mismas 
 - **Ficha de una entidad** (Empresa 360, Cuenta): `PageHeader` con sus etiquetas de estado, su fila de datos (`facts`) y sus
   acciones; pestañas con conteo; columna derecha con lo que acompaña (contacto, notas internas, zona de riesgo).
 - **Formularios:** la misma regla que el panel («Formularios», en «Composición y espacio»): la empresa, su marca, la cuenta
-  y el cargo abren en `FormSheet`, como un aviso nuevo o editado (siete campos, con su vista previa); activar e invitar al
+  y el cargo abren en `FormSheet`, como un aviso nuevo o editado (siete campos, con su vista previa), y el plan y el
+  traslado de una empresa en `FormSheet` ancho, con lo que costaría o haría al lado; activar e invitar al
   responsable, registrar un pago, entrar como soporte, extender una prueba, agendar o descartar una demo, suspender o
   archivar son diálogos de uno o dos campos (`FormDialog`).
 - **Interruptor:** el de la app (`complaints/legal-hold-switch.tsx`; en la consola, `tenancy/switch-track.tsx`); en un módulo

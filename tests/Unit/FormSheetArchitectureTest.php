@@ -27,6 +27,8 @@ dataset('record forms', [
     'leave/record-leave-form.tsx',
     'billing/account-dialog.tsx',
     'billing/add-charge-dialog.tsx',
+    'billing/subscription-dialog.tsx',
+    'billing/transfer-company-dialog.tsx',
     'tenancy/create-tenant-dialog.tsx',
     'tenancy/edit-tenant-dialog.tsx',
     'tenancy/tenant-logo-dialog.tsx',
@@ -60,3 +62,10 @@ it('keeps the form of a record, or its button, in the side panel', function (str
         ->not->toContain('@/components/humetria/form-dialog')
         ->not->toContain('@/components/ui/dialog');
 })->with('record forms');
+
+it('opens a form with its preview beside it in the wide side panel', function (string $file): void {
+    expect(file_get_contents(__DIR__.'/../../resources/js/components/'.$file))->toMatch('/<FormSheet\s+wide\b/');
+})->with([
+    'billing/subscription-dialog.tsx',
+    'billing/transfer-company-dialog.tsx',
+]);

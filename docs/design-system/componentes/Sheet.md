@@ -7,13 +7,18 @@ botón en el `EmptyState`. Un formulario largo que termina algo (el fin del tele
 `tone="destructive"`. Confirmar o destruir sin campos, o una acción de uno o dos campos → modal centrado (`Dialog.md`).
 
 **Recibe:** `title`, `description`, `form` (el `.form()` de Wayfinder), `submit` (el verbo de la acción),
-`trigger` opcional (un `SheetTrigger`), `tone` opcional (`destructive` pinta la acción en rojo, como en `FormDialog`),
+`trigger` opcional (un `SheetTrigger`), `wide` opcional (el panel ancho, abajo), `tone` opcional (`destructive` pinta la acción en rojo, como en `FormDialog`),
 `onSuccess` opcional (lo que además pasa cuando el servidor acepta, después de cerrar: dejar sin elegir el tipo de
 documento, limpiar la selección de la lista) y los campos como `children(errors)`. Un registro que se edita desde un enlace (`?edit=`) abre su propio panel sin
 `trigger`, ya abierto; el botón del encabezado siempre da de alta uno nuevo.
 
 - Un solo panel: fondo `popover`, a todo lo ancho en el celular (`w-full`) y de 520 px desde la tableta, separado
   8 px del borde, con radio `radius-xl` y `shadow-float`. No se copia su clase en otro archivo: se usa `FormSheet`.
+- **Ancho** (`wide`): un formulario con su vista previa al lado, lo que costaría o lo que haría antes de guardarlo (el
+  plan y el traslado de una empresa en los cobros). Mide 880 px desde 1024 px, con los campos y la vista previa en una
+  columna de 300 px (`lg:grid-cols-[minmax(0,1fr)_300px]`); abajo de 1024 px es el panel de siempre y la vista previa va
+  bajo los campos. La vista previa es un bloque interno sobre `muted` con su título en `card-title`. Lo fija
+  `FormSheetArchitectureTest`.
 - Encabezado con título en `h2` (24/32, `text-2xl`) y descripción bajo un divisor; los campos se desplazan dentro del panel; el pie
   (Cancelar en `outline` y la acción) queda fijo abajo, bajo un divisor. Los campos pueden ir en secciones
   (`SettingRow`): la primera pierde su divisor de arriba.
@@ -29,7 +34,7 @@ documento, limpiar la selección de la lista) y los campos como `children(errors
   acciones cortas sobre algo que ya existe (rechazar, cerrar, compartir, publicar, extender, registrar un pago, ajustar
   un saldo…), salvo el fin del teletrabajo, que tiene varios campos.
 - La consola y los cobros siguen la misma regla (desde el 2026-11-25): la empresa, su marca, la cuenta y el cargo ya
-  abren en este panel. Ver «Formularios» en `design-system.md`.
+  abren en este panel, y el plan y el traslado de una empresa en el panel ancho. Ver «Formularios» en `design-system.md`.
 
 ## Hoja desde abajo del portal (`BottomSheet`)
 

@@ -12,15 +12,17 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/utils';
 
 type Errors = Partial<Record<string, string>>;
 
 /**
  * The side panel that holds the form to add or edit a record, with its list still in view behind it (pantalla
- * Empleados-Alta; docs/design-system/componentes/Sheet.md). The whole width of a phone, 520 px from the tablet up. It
- * closes when the server accepts the form; the page behind keeps its scroll.
+ * Empleados-Alta; docs/design-system/componentes/Sheet.md). The whole width of a phone, 520 px from the tablet up, and
+ * 880 px from 1024 px when it is `wide`. It closes when the server accepts the form; the page behind keeps its scroll.
  */
 export default function FormSheet({
+    wide = false,
     open,
     onOpenChange,
     title,
@@ -32,6 +34,8 @@ export default function FormSheet({
     onSuccess,
     children,
 }: {
+    /** A form with what it would do beside its fields (the plan of a company, its transfer): 880 px from 1024 px. */
+    wide?: boolean;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     title: string;
@@ -77,7 +81,10 @@ export default function FormSheet({
                         returnTo.current.focus();
                     }
                 }}
-                className="w-full gap-0 bg-popover sm:inset-y-2 sm:right-2 sm:h-auto sm:max-w-[520px] sm:rounded-xl sm:border-0 sm:shadow-float"
+                className={cn(
+                    'w-full gap-0 bg-popover sm:inset-y-2 sm:right-2 sm:h-auto sm:max-w-[520px] sm:rounded-xl sm:border-0 sm:shadow-float',
+                    wide && 'lg:max-w-[880px]',
+                )}
             >
                 <SheetHeader className="gap-0.5 border-b px-6 pt-5 pb-4">
                     <SheetTitle className="text-2xl">{title}</SheetTitle>
