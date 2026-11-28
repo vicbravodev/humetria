@@ -452,15 +452,9 @@ it('keeps only opacity exceptions that still write their fraction', function (st
 
 // The radii of the scale (design-system.md, «Espacio, forma y profundidad»): md 8, lg 10, xl 14 and full, sm 6 for the
 // focus outline of an inline link, and `mark` (3 px) for every mark under 16 px (a swatch of a legend, a segment, a bar of
-// a chart, a key). Written by hand they went from 2 to 6 px for the same kind of mark. components/ui stays out, as above.
+// a chart, a key), and `device` (32 px) for a drawing of a phone. Written by hand they went from 2 to 6 px for the same
+// kind of mark, and from 26 to 36 px for the same phone. components/ui stays out, as above.
 const RADIUS_BY_HAND = '/(?<![\w:-])(?:[a-z-]+:)*rounded(?:-[trblse]{1,2})?(?:-\[(?!inherit\])[^\]]+\]|-(?:2xl|3xl|xs)(?![\w-])|(?![\w-]))/';
-
-/** A file that keeps a radius by hand, with the reason. */
-const RADIUS_EXCEPTIONS = [
-    'components/disclosure/content-phone.tsx' => 'A drawing of a phone, with the radius of the device.',
-    'components/disclosure/share-preview.tsx' => 'A drawing of a phone, with the radius of the device.',
-    'components/campaigns/invitation-preview.tsx' => 'A drawing of a phone and of a chat bubble, with their own radii.',
-];
 
 it('rounds every corner with a radius of the scale', function (): void {
     $offenders = [];
@@ -472,7 +466,6 @@ it('rounds every corner with a radius of the scale', function (): void {
         if (! str_starts_with($path, 'components/ui/')
             && ! str_starts_with($path, 'components/landing/')
             && ! str_starts_with($path, 'components/blog/')
-            && ! array_key_exists($path, RADIUS_EXCEPTIONS)
             && preg_match(RADIUS_BY_HAND, $source) === 1) {
             $offenders[] = $path;
         }
@@ -505,3 +498,7 @@ it('writes font-mono without a tracking of its own', function (): void {
 
     expect($offenders)->toBe([]);
 });
+
+it('draws every preview of a phone with the one radius of the device', function (string $path): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/'.$path))->toContain('rounded-device border-[6px] border-foreground');
+})->with(['components/disclosure/content-phone.tsx', 'components/disclosure/share-preview.tsx', 'components/campaigns/invitation-preview.tsx']);

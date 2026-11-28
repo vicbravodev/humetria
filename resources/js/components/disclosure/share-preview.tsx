@@ -20,7 +20,7 @@ export default function SharePreview({
             >
                 Así lo ve cada persona
             </h2>
-            <div className="overflow-hidden rounded-[28px] border bg-card shadow-float">
+            <div className="overflow-hidden rounded-device border-[6px] border-foreground bg-card shadow-float">
                 <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
                     <span className="flex min-w-0 items-center gap-2.5 font-semibold">
                         <Initials
