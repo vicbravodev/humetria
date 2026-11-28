@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge';
 import { countOf } from '@/lib/plural';
 import { cn } from '@/lib/utils';
 import type { OrgNode } from '@/types';
@@ -28,12 +29,9 @@ export default function OrgPersonLines({
                     {node.job_title}
                 </span>
                 {node.direct_reports > 0 && (
-                    <span
-                        aria-hidden
-                        className="shrink-0 rounded-full bg-secondary px-1.5 text-caption leading-4 text-secondary-foreground"
-                    >
+                    <Badge variant="count-muted" aria-hidden>
                         {countOf(node.direct_reports, 'directo', 'directos')}
-                    </span>
+                    </Badge>
                 )}
             </span>
         </span>

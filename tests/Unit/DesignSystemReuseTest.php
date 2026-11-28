@@ -80,7 +80,12 @@ it('prints a page with PrintButton, not a button of its own', function (): void 
 
 it('says the state of something with Badge, not a pill of its own', function (): void {
     // A pill of 20 to 26 px with its fill, whatever sits between its classes: a state is a Badge, a count is Badge `count`.
-    expect(filesCopying('/^(?=[^\n]*(?<![\w:-])rounded-(?:full|md)(?![\w-]))(?=[^\n]*(?<![\w:-])bg-(?:accent|primary|secondary|warning|card|muted|risk-\S+)(?![\w-]))(?=[^\n]*(?<![\w:-])px-(?:2|2\.5)(?![\w.-]))(?=[^\n]*(?<![\w:-])(?:py-0\.5|py-\[3px\]|h-5|h-6|h-\[26px\]|leading-[56]|text-sm)(?![\w-]))(?![^\n]*(?:hover:|min-h-))/m'))->toBe([]);
+    expect(filesCopying('/^(?=[^\n]*(?<![\w:-])rounded-(?:full|md)(?![\w-]))(?=[^\n]*(?<![\w:-])bg-(?:accent|primary|secondary|warning|card|muted|risk-\S+)(?![\w-]))(?=[^\n]*(?<![\w:-])px-(?:1\.5|2|2\.5)(?![\w.-]))(?=[^\n]*(?<![\w:-])(?:py-0\.5|py-\[3px\]|h-5|h-6|h-\[26px\]|leading-[456]|text-sm)(?![\w-]))(?![^\n]*(?:hover:|min-h-))/m'))->toBe([]);
+});
+
+it('keeps Badge at its 26 px and 13 px, never resized by its caller', function (): void {
+    // A Badge shrunk to 20 px and 12 or 13 px by hand (Badge.md). Only a Badge that wraps a long label grows its height.
+    expect(filesCopying('/<Badge\\b[^>]*className="[^"]*(?<![\\w:-])(?:h-\\d|px-|text-(?:xs|sm|caption|base))/'))->toBe([]);
 });
 
 it('switches the views of a list with CountTabs, not a track of its own', function (): void {
