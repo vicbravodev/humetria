@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import InputError from '@/components/humetria/input-error';
-import PortalFrame from '@/components/seating/portal-frame';
+import { PORTAL_PRIVACY } from '@/lib/seating/portal-privacy';
+import WorkerFrame from '@/components/worker-access/worker-frame';
 import PortalHeading from '@/components/seating/portal-heading';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -23,9 +24,9 @@ export default function PortalSeatReport({
     return (
         <Form {...store.form(slug)}>
             {({ processing, errors }) => (
-                <PortalFrame
+                <WorkerFrame
                     company={company}
-                    privacy="anonymous"
+                    privacy={PORTAL_PRIVACY.anonymous}
                     back={show.url(slug)}
                     actions={
                         <Button
@@ -65,7 +66,7 @@ export default function PortalSeatReport({
                         />
                         <InputError message={errors['description']} />
                     </div>
-                </PortalFrame>
+                </WorkerFrame>
             )}
         </Form>
     );

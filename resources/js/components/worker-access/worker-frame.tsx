@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import { UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import PersonFrame from '@/components/person-frame';
@@ -5,13 +6,18 @@ import { cn } from '@/lib/utils';
 
 const AREA = { icon: UserRound, label: 'Mi portal' };
 
-/** The frame of the person's own pages (enter, start, a link, a key): their company, «Mi portal», the actions at the foot. */
+/**
+ * The frame of the person's own pages (enter, start, a link, a key): their company, «Mi portal», the actions at the foot.
+ * A screen that collects something (the Ley Silla questions, a seat report) says who sees it with `privacy`: in the
+ * header in place of «Mi portal», or, on a task screen whose header carries «Atrás», over its content at 16 px.
+ */
 export default function WorkerFrame({
     company,
     actions,
     centered = false,
     back,
     bar,
+    privacy,
     children,
 }: {
     company: string;
@@ -20,12 +26,14 @@ export default function WorkerFrame({
     centered?: boolean;
     back?: string;
     bar?: ReactNode;
+    /** Who sees what this screen collects: «Solo RH y la Comisión», «Anónimo». */
+    privacy?: { icon: LucideIcon; label: string };
     children: ReactNode;
 }) {
     return (
         <PersonFrame
             company={company}
-            area={AREA}
+            area={privacy ?? AREA}
             actions={actions}
             centered={centered}
             back={back}
@@ -37,6 +45,15 @@ export default function WorkerFrame({
                     centered && 'items-center text-center',
                 )}
             >
+                {privacy !== undefined && back !== undefined && (
+                    <p
+                        data-test="portal-privacy"
+                        className="flex items-center gap-1.5 self-start text-base font-medium text-primary"
+                    >
+                        <privacy.icon aria-hidden className="size-4" />
+                        {privacy.label}
+                    </p>
+                )}
                 {children}
             </div>
         </PersonFrame>

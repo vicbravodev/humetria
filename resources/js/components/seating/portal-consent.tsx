@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import PortalFrame from '@/components/seating/portal-frame';
+import { PORTAL_PRIVACY } from '@/lib/seating/portal-privacy';
+import WorkerFrame from '@/components/worker-access/worker-frame';
 import PortalHeading from '@/components/seating/portal-heading';
 import { Button } from '@/components/ui/button';
 import { show } from '@/routes/portal/seating';
@@ -21,9 +22,9 @@ export default function PortalConsent({
     onAccept: () => void;
 }) {
     return (
-        <PortalFrame
+        <WorkerFrame
             company={company}
-            privacy="identified"
+            privacy={PORTAL_PRIVACY.identified}
             back={show.url(slug)}
             actions={
                 <>
@@ -57,6 +58,6 @@ export default function PortalConsent({
                 </h2>
                 <p className="text-lg">{notice}</p>
             </section>
-        </PortalFrame>
+        </WorkerFrame>
     );
 }

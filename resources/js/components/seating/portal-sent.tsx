@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { CircleCheck } from 'lucide-react';
 import PortalDone from '@/components/seating/portal-done';
-import PortalFrame from '@/components/seating/portal-frame';
+import { PORTAL_PRIVACY } from '@/lib/seating/portal-privacy';
+import WorkerFrame from '@/components/worker-access/worker-frame';
 import { Button } from '@/components/ui/button';
 import { shortDate } from '@/lib/calendar-date';
 import { show } from '@/routes/portal/seating';
@@ -19,9 +20,9 @@ export default function PortalSent({
     onAgain: () => void;
 }) {
     return (
-        <PortalFrame
+        <WorkerFrame
             company={company}
-            privacy="identified"
+            privacy={PORTAL_PRIVACY.identified}
             centered
             actions={
                 <>
@@ -45,6 +46,6 @@ export default function PortalSent({
                 Nos contestó el {shortDate(sentOn)}. La Comisión lo tomará en
                 cuenta en su evaluación.
             </PortalDone>
-        </PortalFrame>
+        </WorkerFrame>
     );
 }

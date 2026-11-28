@@ -1,7 +1,8 @@
 import { Form } from '@inertiajs/react';
 import { Info, ShieldCheck } from 'lucide-react';
 import RiskLevel from '@/components/humetria/risk-level';
-import PortalFrame from '@/components/seating/portal-frame';
+import { PORTAL_PRIVACY } from '@/lib/seating/portal-privacy';
+import WorkerFrame from '@/components/worker-access/worker-frame';
 import PortalHeading from '@/components/seating/portal-heading';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -27,9 +28,9 @@ export default function PortalAcknowledgment({
     return (
         <Form {...store.form(slug)}>
             {({ processing }) => (
-                <PortalFrame
+                <WorkerFrame
                     company={company}
-                    privacy="identified"
+                    privacy={PORTAL_PRIVACY.identified}
                     back={show.url(slug)}
                     actions={
                         <Button
@@ -91,7 +92,7 @@ export default function PortalAcknowledgment({
                         Al confirmar, queda registrado que le informaron de este
                         resultado.
                     </p>
-                </PortalFrame>
+                </WorkerFrame>
             )}
         </Form>
     );

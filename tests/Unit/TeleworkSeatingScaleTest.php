@@ -50,7 +50,6 @@ it('writes the NOM-037 and Ley Silla screens with the scale of the design system
     'committee task norm as a pill of its own' => ['telework/committee-task.tsx', 'rounded-md border bg-muted px-2'],
     'agreements action as a link painted like a button' => ['seating/agreements-table.tsx', 'inline-flex h-10'],
     // The portal is a one-hand column (design-system.md, «Portal de la persona»: max-w-md).
-    'seating portal column of 672 px' => ['seating/portal-frame.tsx', 'max-w-2xl'],
     'seating portal tasks column of 672 px' => ['seating/portal-tasks.tsx', 'max-w-2xl'],
 ]);
 

@@ -41,4 +41,33 @@ it('keeps no frame of its own for the portal', function (string $frame): void {
     'leave/portal-shell.tsx',
     'organization/portal-shell.tsx',
     'disclosure/person-shell.tsx',
+    'seating/portal-frame.tsx',
 ]);
+
+/*
+ * The Ley Silla screens of the portal render their frame from the component of each screen (a form wraps it), and say who
+ * sees what they collect with WorkerFrame's `privacy`: in the header in place of «Mi portal», or at 16 px over a task
+ * screen whose header carries «Atrás».
+ */
+it('renders each Ley Silla screen of the portal in WorkerFrame', function (string $screen): void {
+    $source = (string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/seating/'.$screen.'.tsx');
+
+    expect(substr_count($source, '<WorkerFrame'))->toBe(1)
+        ->and($source)->not->toContain('PersonFrame')
+        ->and($source)->not->toContain('PortalFrame');
+})->with([
+    'portal-tasks',
+    'portal-consent',
+    'portal-questions',
+    'portal-seat-report',
+    'portal-acknowledgment',
+    'portal-acknowledged',
+    'portal-sent',
+]);
+
+it('says who sees what a screen of the portal collects at the portal\'s 16 px', function (): void {
+    $frame = (string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/worker-access/worker-frame.tsx');
+
+    expect($frame)->toContain('data-test="portal-privacy"')
+        ->and($frame)->not->toMatch('/data-test="portal-privacy"[^>]*text-sm/');
+});

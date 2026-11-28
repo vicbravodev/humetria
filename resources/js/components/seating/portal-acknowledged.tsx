@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import PortalDone from '@/components/seating/portal-done';
-import PortalFrame from '@/components/seating/portal-frame';
+import { PORTAL_PRIVACY } from '@/lib/seating/portal-privacy';
+import WorkerFrame from '@/components/worker-access/worker-frame';
 import { Button } from '@/components/ui/button';
 import { shortDate } from '@/lib/calendar-date';
 import { show } from '@/routes/portal/seating';
@@ -17,9 +18,9 @@ export default function PortalAcknowledged({
     acknowledgedOn: string;
 }) {
     return (
-        <PortalFrame
+        <WorkerFrame
             company={company}
-            privacy="identified"
+            privacy={PORTAL_PRIVACY.identified}
             centered
             actions={
                 <Button className="h-14 w-full text-lg font-semibold" asChild>
@@ -31,6 +32,6 @@ export default function PortalAcknowledged({
                 Confirmó el {shortDate(acknowledgedOn)} que le informaron del
                 resultado de su evaluación.
             </PortalDone>
-        </PortalFrame>
+        </WorkerFrame>
     );
 }
