@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Recruitment\Http\Controllers\Portal;
+
+use App\Modules\Recruitment\Actions\ApplyInternally;
+use App\Modules\Recruitment\Support\InternalVacancies;
+use App\Modules\WorkerAccess\Contracts\WorkerSession;
+use App\Modules\WorkerAccess\Data\WorkerIdentity;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * «Vacantes internas» in the person's portal: the open vacancies for the company's own people and «Postularme». The session
+ * says who they are; a vacancy that is not open for them is a 404.
+ */
+final readonly class InternalVacanciesController
+{
+    public function __construct(private WorkerSession $session) {}
+
+    public function index(string $tenant, InternalVacancies $page): Response
+    {
+        $person = $this->person();
+
+        return Inertia::render('recruitment/portal/internal-vacancies', ['slug' => $tenant, 'company' => $person->companyName, ...$page->page($person->employeeId)]);
+    }
+
+    public function apply(string $tenant, string $vacancy, ApplyInternally $apply): RedirectResponse
+    {
+        $apply->handle(InternalVacancies::open()->findOrFail($vacancy), $this->person()->employeeId);
+
+        return to_route('portal.internal-jobs.index', $tenant);
+    }
+
+    private function person(): WorkerIdentity
+    {
+        return $this->session->current() ?? abort(404);
+    }
+}

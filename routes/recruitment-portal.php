@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 // Required from routes/web.php: «Contratación» in the person's pages (`/me/{slug}/hiring`), for a boss RH marked as hiring
-// manager (design §6.4). Every name starts with portal.hiring.
+// manager (design §6.4), every name starting with portal.hiring; and «Vacantes internas» (`/me/{slug}/jobs`, design §5.1), for
+// everyone, every name starting with portal.internal-jobs.
 
 use App\Http\Middleware\RequirePortalTool;
 use App\Modules\Recruitment\Http\Controllers\Portal\HiringController;
+use App\Modules\Recruitment\Http\Controllers\Portal\InternalVacanciesController;
 use App\Modules\Recruitment\Http\Middleware\RequireHiringManager;
 use App\Modules\WorkerAccess\Http\Middleware\RequireWorkerSession;
 use App\Modules\WorkerAccess\Http\Middleware\ResolveWorkerTenant;
@@ -29,4 +31,11 @@ Route::middleware([ResolveWorkerTenant::class, RequirePortalTool::class.':recrui
     Route::get('applications/{application}', [HiringController::class, 'application'])->whereUuid('application')->middleware(['throttle:portal-views', 'worker.proof'])->name('portal.hiring.applications.show');
     Route::get('applications/{application}/cv', [HiringController::class, 'cv'])->whereUuid('application')->middleware(['throttle:portal-views', 'worker.proof'])->name('portal.hiring.applications.cv');
     Route::post('interviews/{interview}/scorecard', [HiringController::class, 'scorecard'])->whereUuid('interview')->middleware(['throttle:portal-actions', 'worker.proof'])->name('portal.hiring.scorecards.store');
+});
+
+// The open vacancies for the company's own people, and the person's applications to them: their own only, so the list takes
+// no proof. Applying does (worker.proof).
+Route::middleware([ResolveWorkerTenant::class, RequirePortalTool::class.':recruitment', RequireWorkerSession::class])->prefix('me/{tenant:slug}/jobs')->group(function (): void {
+    Route::get('/', [InternalVacanciesController::class, 'index'])->middleware('throttle:portal-views')->name('portal.internal-jobs.index');
+    Route::post('{vacancy}/apply', [InternalVacanciesController::class, 'apply'])->whereUuid('vacancy')->middleware(['throttle:portal-actions', 'worker.proof'])->name('portal.internal-jobs.apply');
 });

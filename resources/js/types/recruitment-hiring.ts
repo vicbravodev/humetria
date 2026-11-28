@@ -75,3 +75,17 @@ export type HiringCandidate = {
     evaluation: ProfileEvaluation | null;
     scorecards: ProfileScorecard[];
 };
+
+/** A vacancy in «Vacantes internas» of the person's portal (InternalVacancies): open for the company's people, or one they applied to. */
+export type InternalVacancyRow = {
+    id: string;
+    title: string;
+    kind: string;
+    open: boolean;
+    where: string | null;
+    pay: string | null;
+    description: string | null;
+    /** An AI helps RH read the CVs, and the person has an email to oppose it from their personal link. */
+    ai: boolean;
+    applied: { on: string; note: string } | null;
+};

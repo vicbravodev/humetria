@@ -102,6 +102,7 @@ it('asks for a recent proof on exactly the delicate pages and forms of the perso
         'portal.hiring.requisitions.withdraw',
         'portal.hiring.scorecards.store',
         'portal.hiring.vacancies.show',
+        'portal.internal-jobs.apply',
         'portal.policy.acknowledge',
         'portal.seating.acknowledgment',
         'portal.seating.acknowledgments.store',

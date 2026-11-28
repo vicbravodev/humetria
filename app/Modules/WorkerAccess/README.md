@@ -56,7 +56,7 @@ Rutas delicadas: `portal.support.show` (el mensaje de apoyo de la NOM-035); `por
 `portal.visits.confirm`; `worker.device-key.options` y `worker.device-key.store` (registrar la llave del dispositivo); en «Contratación» (Reclutamiento, solo
 jefes que contratan), todo lo que muestra candidatos o se envía: `portal.hiring.vacancies.show`,
 `portal.hiring.applications.show`, `portal.hiring.applications.cv`, `portal.hiring.scorecards.store` y
-`portal.hiring.requisitions.*` (su inicio, `portal.hiring.show`, solo lleva conteos y no la pide).
+`portal.hiring.requisitions.*` (su inicio, `portal.hiring.show`, solo lleva conteos y no la pide); en «Vacantes internas», postularse (`portal.internal-jobs.apply`; la lista, solo de la persona, no la pide).
 
 ## Reglas
 
