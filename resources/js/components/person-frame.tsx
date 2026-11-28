@@ -80,7 +80,7 @@ export default function PersonFrame({
             </main>
             {actions !== undefined && (
                 <div className="sticky bottom-0 z-10 border-t bg-background px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6">
-                    <div className="mx-auto flex w-full max-w-md flex-col gap-2.5">
+                    <div className="mx-auto flex w-full max-w-md flex-col gap-2">
                         {actions}
                     </div>
                 </div>

@@ -31,6 +31,9 @@ it('writes the frame with the scale of the design system', function (string $pat
     'access panel radius of 18' => ['layouts/auth/auth-promises.tsx', 'rounded-[18px]'],
     'access promises gap of 18' => ['layouts/auth/auth-promises.tsx', 'gap-[18px]'],
     'panel blocks 36 px apart' => ['pages/dashboard.tsx', 'gap-9'],
+    // The actions stuck to the foot of the portal, on the 4 px scale: 10 px pushed the bar of Marcar past its 200 px.
+    'portal actions 10 px apart' => ['components/person-frame.tsx', 'flex-col gap-2.5'],
+    'portal actions with no network 10 px apart' => ['components/attendance/offline-frame.tsx', 'flex-col gap-2.5'],
 ]);
 
 it('titles an access screen in h1 with its icon in IconTile', function (): void {
