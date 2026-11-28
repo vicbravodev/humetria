@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Onboarding\Http\Controllers;
 
 use App\Modules\Onboarding\Actions\FillContract;
+use App\Modules\Onboarding\Actions\RequestContractAcknowledgement;
+use App\Modules\Onboarding\Http\Requests\AcknowledgementAskRequest;
 use App\Modules\Onboarding\Http\Requests\ContractRequest;
 use App\Modules\Onboarding\Models\OnboardingFile;
 use App\Modules\Onboarding\Support\ContractPage;
@@ -20,7 +22,19 @@ final readonly class ContractController
 {
     public function show(mixed $tenant, string $file, ContractPage $page): Response
     {
-        return Inertia::render('onboarding/contract-print', $page->for(OnboardingFile::query()->findOrFail($file)));
+        $found = OnboardingFile::query()->findOrFail($file);
+
+        return Inertia::render('onboarding/contract-print', $page->for($found, route('tenant.onboarding.contract.request', [$tenant, $found->id])));
+    }
+
+    /** «Pedir el acuse en su portal». */
+    public function request(AcknowledgementAskRequest $request, mixed $tenant, RequestContractAcknowledgement $ask): RedirectResponse
+    {
+        $file = $request->onboardingFile();
+        $ask->handle($file);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Le pedimos el acuse por correo.']);
+
+        return to_route('tenant.onboarding.contract.show', [$tenant, $file->id]);
     }
 
     public function update(ContractRequest $request, mixed $tenant, FillContract $fill): RedirectResponse

@@ -28,6 +28,7 @@ Route::post('admin/{tenant:slug}/onboarding/documents/{document}/reject', [Docum
 // documents (it holds the person's CURP, RFC and address).
 Route::get('admin/{tenant:slug}/onboarding/files/{file}/contract', [ContractController::class, 'show'])->where('tenant', $notReserved)->whereUuid('file')->name('tenant.onboarding.contract.show');
 Route::put('admin/{tenant:slug}/onboarding/files/{file}/contract', [ContractController::class, 'update'])->where('tenant', $notReserved)->whereUuid('file')->name('tenant.onboarding.contract.update');
+Route::post('admin/{tenant:slug}/onboarding/files/{file}/contract/request', [ContractController::class, 'request'])->where('tenant', $notReserved)->whereUuid('file')->name('tenant.onboarding.contract.request');
 
 // The catalog of documents: read by whoever sees onboarding, changed by whoever configures it.
 Route::get('admin/{tenant:slug}/onboarding/settings', [SettingsController::class, 'show'])->where('tenant', $notReserved)->name('tenant.onboarding.settings.show');

@@ -99,3 +99,13 @@ it('lets the person read their contract in «Mi ingreso» and says what the ackn
     'light, phone' => [false, true],
     'dark' => [true, false],
 ]);
+
+it('asks the person for the acknowledgement in their portal', function (): void {
+    Illuminate\Support\Facades\Notification::fake();
+
+    visitPage('onboarding/contract-print', contractBrowserSetup($this))
+        ->press('Pedir el acuse en su portal')
+        ->assertSee('Le pedimos el acuse por correo.');
+
+    Illuminate\Support\Facades\Notification::assertSentOnDemand(App\Modules\Onboarding\Notifications\ContractAcknowledgementRequested::class);
+});

@@ -275,7 +275,8 @@ distinto del que leyó, el acuse deja de valer: el expediente vuelve a «Mi ingr
 pendiente. Si la persona ya tiene otro expediente abierto, este no se reabre y RH lo ve pendiente igual. Un cambio hecho
 en otra parte (la dirección del centro, el puesto, la razón social, la oferta) no invalida un acuse ya firmado. La
 pantalla dice que el acuse no sustituye su firma en papel. El expediente se completa cuando todos los documentos
-obligatorios están aceptados y el contrato tiene un acuse vigente.
+obligatorios están aceptados y el contrato tiene un acuse vigente. RH puede pedirle el acuse por correo desde el contrato
+con «Pedir el acuse en su portal», mientras haya uno que pedir.
 
 **Lo que es nuestro.** Todo: la ley pide el contrato por escrito (C-15), y lo que vale ante la autoridad laboral es el
 firmado en papel. El acuse es evidencia de entrega, no una firma electrónica del contrato.

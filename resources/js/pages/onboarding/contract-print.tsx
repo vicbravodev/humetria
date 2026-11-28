@@ -3,6 +3,7 @@ import { KeyRound } from 'lucide-react';
 import PageHeader from '@/components/humetria/page-header';
 import PrintButton from '@/components/humetria/print-button';
 import ContractMissing from '@/components/onboarding/contract-missing';
+import ContractRequestButton from '@/components/onboarding/contract-request-button';
 import ContractSheet from '@/components/onboarding/contract-sheet';
 import ContractTermsSheet from '@/components/onboarding/contract-terms-sheet';
 import { Badge } from '@/components/ui/badge';
@@ -74,6 +75,9 @@ export default function ContractPrint(props: ContractPrintProps) {
                                 contractTypes={props.contractTypes}
                                 salaryUnits={props.salaryUnits}
                             />
+                            {props.requestUrl !== null && (
+                                <ContractRequestButton url={props.requestUrl} />
+                            )}
                             {missing === null && (
                                 <PrintButton label="Imprimir contrato" />
                             )}

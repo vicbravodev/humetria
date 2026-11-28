@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Onboarding\Support;
 
+use App\Modules\Onboarding\Enums\FileStatus;
 use App\Modules\Onboarding\Models\EmploymentContract;
 use App\Modules\Onboarding\Models\OnboardingFile;
 use App\Modules\Recruitment\Contracts\HiredOffers;
@@ -18,9 +19,10 @@ final readonly class ContractPage
     public function __construct(private ContractSheet $sheet, private HiredOffers $offers) {}
 
     /**
+     * @param  string  $requestUrl  where «Pedir el acuse en su portal» posts
      * @return array<string, mixed>
      */
-    public function for(OnboardingFile $file): array
+    public function for(OnboardingFile $file, string $requestUrl): array
     {
         $draft = $this->sheet->for($file);
         $contract = EmploymentContract::query()->where('onboarding_file_id', $file->id)->first() ?? new EmploymentContract;
@@ -33,6 +35,8 @@ final readonly class ContractPage
             'issuedOn' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
             'contract' => [...$draft->text(), 'printable' => $draft->printable(), 'missing' => $draft->missing()],
             'acknowledgement' => $contract->acknowledgement(),
+            // «Pedir el acuse en su portal», while there is one to ask for.
+            'requestUrl' => self::canAsk($draft, $contract, $file) ? $requestUrl : null,
             'terms' => [
                 'contractType' => $contract->contract_type ?? $offer?->contractType,
                 'endsOn' => $contract->ends_on?->toDateString(),
@@ -48,5 +52,18 @@ final readonly class ContractPage
             'contractTypes' => array_map(fn (string $value): array => ['value' => $value, 'label' => ContractSheet::typeLabel($value)], ContractTerms::CONTRACT_TYPES),
             'salaryUnits' => array_map(fn (string $value): array => ['value' => $value, 'label' => ContractSheet::UNITS[$value]], ContractTerms::SALARY_UNITS),
         ];
+    }
+
+    /** Whether there is an acknowledgement to ask the person for: a whole contract, none in force, and «Mi ingreso» open. */
+    public function askable(OnboardingFile $file): bool
+    {
+        $contract = EmploymentContract::query()->where('onboarding_file_id', $file->id)->first() ?? new EmploymentContract;
+
+        return self::canAsk($this->sheet->for($file), $contract, $file);
+    }
+
+    private static function canAsk(ContractDraft $draft, EmploymentContract $contract, OnboardingFile $file): bool
+    {
+        return $draft->printable() && $contract->acknowledgement()['state'] !== 'signed' && $file->status !== FileStatus::Complete;
     }
 }

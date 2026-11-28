@@ -161,6 +161,8 @@ export type ContractPrintProps = {
         missing: { number: string; text: string; byPerson: boolean } | null;
     };
     acknowledgement: ContractAcknowledgement;
+    /** Where «Pedir el acuse en su portal» posts, while there is an acknowledgement to ask for. */
+    requestUrl: string | null;
     terms: ContractTermsValues;
     contractTypes: { value: string; label: string }[];
     salaryUnits: { value: string; label: string }[];

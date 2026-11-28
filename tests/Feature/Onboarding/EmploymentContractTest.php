@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Modules\Onboarding\Actions\AcknowledgeContract;
 use App\Modules\Onboarding\Actions\FillContract;
 use App\Modules\Onboarding\Enums\FileStatus;
+use App\Modules\Onboarding\Jobs\SendContractAcknowledgementRequest;
 use App\Modules\Onboarding\Models\EmploymentContract;
+use App\Modules\Onboarding\Notifications\ContractAcknowledgementRequested;
 use App\Modules\Onboarding\Support\ContractSheet;
 use App\Modules\Onboarding\Support\ContractTerms;
 use App\Modules\Onboarding\Support\FileProgress;
@@ -535,4 +537,69 @@ it('points a person without a key to create one, since the acknowledgement needs
     signingPerson($this);
     $this->get(route('portal.onboarding.show', 'acme'))
         ->assertInertia(fn (Assert $page) => $page->where('contractSheet.hasKey', true)->etc());
+});
+
+it('asks the person for the acknowledgement in their portal, by email in usted with their company', function (): void {
+    Illuminate\Support\Facades\Notification::fake();
+    $this->person->update(['email' => 'gerardo@example.com']);
+    resolve(FillContract::class)->handle($this->file, new ContractTerms(payDay: 'Por quincena', payPlace: 'por transferencia'));
+    Log::spy();
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('requestUrl', route('tenant.onboarding.contract.request', [$this->a, $this->file->id]))->etc());
+    $this->post(route('tenant.onboarding.contract.request', [$this->a, $this->file->id]))->assertSessionHasNoErrors()
+        ->assertRedirect(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]));
+
+    Illuminate\Support\Facades\Notification::assertSentOnDemand(ContractAcknowledgementRequested::class, function (ContractAcknowledgementRequested $mail, array $channels, Illuminate\Notifications\AnonymousNotifiable $notifiable): bool {
+        $html = (string) $mail->toMail($notifiable)->render();
+
+        return $notifiable->routes['mail'] === 'gerardo@example.com'
+            && str_contains($html, 'Hola, Gerardo Treviño Flores')
+            && str_contains($html, 'Aceros del Norte le pide que lea su contrato')
+            && str_contains($html, 'no sustituye su firma en papel')
+            && str_contains($html, route('portal.onboarding.show', 'acme'));
+    });
+    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context): bool => $event === 'onboarding.acknowledgement_requested' && $context === ['file_id' => $this->file->id])->once();
+});
+
+it('sends the request with the tries of an email job, and nothing to someone without an email', function (): void {
+    $job = new SendContractAcknowledgementRequest($this->a->id, $this->file->id);
+    expect($job->tries)->toBe(3)->and($job->backoff)->toBe([60, 300]);
+
+    Illuminate\Support\Facades\Notification::fake();
+    $this->person->update(['email' => null]);
+    resolve(FillContract::class)->handle($this->file, new ContractTerms(payDay: 'Por quincena', payPlace: 'por transferencia'));
+    $this->post(route('tenant.onboarding.contract.request', [$this->a, $this->file->id]))->assertSessionHasNoErrors();
+
+    Illuminate\Support\Facades\Notification::assertNothingSent();
+});
+
+it('asks for nothing when there is nothing to acknowledge', function (Closure $state): void {
+    Illuminate\Support\Facades\Notification::fake();
+    $state($this);
+
+    $this->post(route('tenant.onboarding.contract.request', [$this->a, $this->file->id]))->assertSessionHasErrors('acknowledgement');
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))->assertInertia(fn (Assert $page) => $page->where('requestUrl', null)->etc());
+    Illuminate\Support\Facades\Notification::assertNothingSent();
+})->with([
+    'a fraction missing' => [fn () => null],
+    'already acknowledged' => [function (object $test): void {
+        resolve(FillContract::class)->handle($test->file, new ContractTerms(payDay: 'Por quincena', payPlace: 'por transferencia'));
+        acknowledge($test, signingPerson($test), resolve(ContractSheet::class)->for($test->file)->sha256())->assertOk();
+    }],
+]);
+
+it('lets only whoever reviews the documents ask, and only in their company', function (): void {
+    resolve(FillContract::class)->handle($this->file, new ContractTerms(payDay: 'Por quincena', payPlace: 'por transferencia'));
+    Illuminate\Support\Facades\Notification::fake();
+
+    $this->actingAs(memberOf($this->a, TenantRole::Viewer));
+    $this->post(route('tenant.onboarding.contract.request', [$this->a, $this->file->id]))->assertForbidden();
+
+    $b = Tenant::factory()->create(['slug' => 'bravo']);
+    $this->actingAs(memberOf($b, TenantRole::Owner));
+    workIn($b);
+    $this->post(route('tenant.onboarding.contract.request', [$b, $this->file->id]))->assertNotFound();
+
+    Illuminate\Support\Facades\Notification::assertNothingSent();
 });

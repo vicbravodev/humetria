@@ -26,8 +26,8 @@ it('puts the emails that carry access, recovery, security or an accident in the 
         // Reclutamiento: links, the privacy notice and legal answers, appointments and decisions on a person's own process.
         'CandidateLink', 'AddedToProcess', 'ApplicationReceived', 'DataRequestReceived', 'DataRequestAnswered', 'OfferSent', 'InterviewScheduled',
         'RequisitionRequested', 'RequisitionDecided', 'ApplicationRejected', 'StageChanged', 'VacancyClosed', 'TalentPoolRenewal',
-        // Ingreso: what a new person must hand in again to join.
-        'DocumentRejected'];
+        // Ingreso: what a new person must hand in again, or acknowledge, to join.
+        'DocumentRejected', 'ContractAcknowledgementRequested'];
 
     foreach (glob(__DIR__.'/../../app/Modules/*/Notifications/*.php') ?: [] as $file) {
         $name = basename($file, '.php');
