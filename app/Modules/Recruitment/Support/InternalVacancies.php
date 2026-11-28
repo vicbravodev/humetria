@@ -56,7 +56,9 @@ final readonly class InternalVacancies
         $applied = (clone $mine)->whereIn('vacancy_id', $withApplications ? $page->getCollection()->pluck('id')->all() : [])->get(['vacancy_id', 'disposition', 'applied_at'])->keyBy('vacancy_id');
         $company = $this->companies->current();
         $usesAi = RecruitmentSetting::query()->value('ai_enabled') === true;
-        $reachable = $this->roster->find($employeeId)?->email !== null;
+        // Where the email would go: the roster's, and their candidate's once they have one (ApplyInternally asks both).
+        $linked = Candidate::query()->where('employee_id', $employeeId)->first(['email']);
+        $reachable = $this->roster->find($employeeId)?->email !== null && ($linked === null || $linked->email !== null);
 
         return [
             'vacancies' => $page->through(function (Vacancy $vacancy) use ($applied, $company, $usesAi, $reachable): array {

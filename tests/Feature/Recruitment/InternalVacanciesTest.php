@@ -279,6 +279,19 @@ section('applying with one click', function (): void {
         expect(CandidateConsent::query()->pluck('purpose')->all())->toBe([ConsentPurpose::Process]);
     });
 
+    it('never promises an email the person would not get: their candidate has none though the roster does', function (): void {
+        $vacancy = internalVacancy($this->a, 'Supervisor de turno nocturno', ['ai_enabled' => true]);
+        RecruitmentSetting::query()->firstOrFail()->update(['ai_enabled' => true]);
+        Candidate::factory()->create(['tenant_id' => $this->a->id, 'email' => null, 'employee_id' => $this->pedro->id]);
+        $slug = asPerson($this->pedro->id);
+
+        $this->get(route('portal.internal-jobs.index', $slug))->assertInertia(fn (Assert $page) => $page->where('vacancies.data.0.ai', false));
+        $this->post(route('portal.internal-jobs.apply', [$slug, $vacancy->id]))->assertRedirect();
+
+        expect(CandidateConsent::query()->pluck('purpose')->all())->toBe([ConsentPurpose::Process]);
+        Notification::assertNothingSent();
+    });
+
     it('never lists a vacancy only for people from outside, even one the person applied to', function (): void {
         $external = internalVacancy($this->a, 'Contador externo', ['audience' => 'external']);
         $candidate = Candidate::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $this->pedro->id]);
