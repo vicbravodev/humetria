@@ -165,3 +165,11 @@ it('reads the panel pieces the manager\'s feedback borrows at the portal\'s size
         ->toMatch('/<SummaryThemes\s+portal\b/')
         ->toContain('text-title-portal');
 });
+
+// «Partes de un reporte largo» (design-system.md): the parts of the NOM-035 report in the panel are SectionTabs, as in the
+// compensation report and the report by a link, not links of their own (40 px, a hover fill and no focus).
+it('jumps to the parts of the report in the panel with SectionTabs', function (): void {
+    expect(listeningSource('components/results/report-bar.tsx'))
+        ->toContain('<SectionTabs')
+        ->not->toContain('<a');
+});
