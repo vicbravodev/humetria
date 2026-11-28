@@ -6,6 +6,7 @@ namespace App\Modules\Recruitment\Http\Requests;
 
 use App\Modules\Recruitment\Support\ManualApplicantData;
 use App\Modules\Recruitment\Support\RecruitmentFiles;
+use App\Support\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 
@@ -28,7 +29,7 @@ final class AddCandidateRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255'],
-            'mobile' => ['nullable', 'string', 'max:20'],
+            'mobile' => ['nullable', 'string', new PhoneNumber],
             'source_id' => ['nullable', 'required_without:employee_id', 'uuid'],
             'employee_id' => ['nullable', 'uuid'],
             'cv' => ['nullable', 'file', 'max:'.intdiv(RecruitmentFiles::MAX_BYTES, 1024)],
@@ -43,9 +44,17 @@ final class AddCandidateRequest extends FormRequest
         return ['source_id.required_without' => 'Elige de dónde llegó la persona.'];
     }
 
+    /** The celular as the public form keeps it: in E.164 (+52 and its 10 digits), so search and WhatsApp find it. */
+    protected function prepareForValidation(): void
+    {
+        $mobile = trim($this->string('mobile')->toString());
+
+        $this->merge(['mobile' => $mobile === '' ? null : (PhoneNumber::e164($mobile) ?? $mobile)]);
+    }
+
     public function applicant(): ManualApplicantData
     {
-        $mobile = $this->string('mobile')->trim()->toString();
+        $mobile = $this->string('mobile')->toString();
         $cv = $this->file('cv');
 
         return new ManualApplicantData(

@@ -547,3 +547,14 @@ it('a move back to an earlier stage tells the candidate nothing, even when that 
     expect($back->refresh()->pipeline_stage_id)->toBe(laneOf($this->vacancy, StageType::Screening)->id);
     Notification::assertSentOnDemandTimes(StageChanged::class, 0);
 });
+
+it('keeps the celular of a candidate added by hand as the public form does: in E.164, and refuses one that is not a number', function (): void {
+    $add = fn (string $mobile) => $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), [
+        'name' => 'Brenda Castillo', 'email' => 'brenda@example.com', 'mobile' => $mobile, 'source_id' => Source::query()->whereNull('system_key')->firstOrFail()->id,
+    ]);
+
+    $add('no tengo')->assertSessionHasErrors('mobile');
+    $add('81 1234 5678')->assertSessionHasNoErrors();
+
+    expect(Candidate::query()->sole()->mobile)->toBe('+528112345678');
+});
