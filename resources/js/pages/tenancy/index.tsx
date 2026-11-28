@@ -31,14 +31,16 @@ export default function Tenants({
 }) {
     const { auth } = usePage().props;
     const filtered = tenantsFiltered(counts, filters);
-    // Support sees the console and enters companies; only the superadmin changes them.
-    const create = auth.isSuperadmin ? (
-        <CreateTenantDialog
-            // A new request opens it again, filled.
-            key={prefill?.demo_request_id ?? 'new'}
-            prefill={prefill}
-        />
-    ) : null;
+    // Support sees the console and enters companies; only the superadmin changes them. The dialog a demo request fills
+    // opens from the header only: the empty list's copy starts blank, so the two never open at once.
+    const create = (filled: TenantPrefill | null) =>
+        auth.isSuperadmin ? (
+            <CreateTenantDialog
+                // A new request opens it again, filled.
+                key={filled?.demo_request_id ?? 'new'}
+                prefill={filled}
+            />
+        ) : null;
 
     return (
         <>
@@ -48,7 +50,7 @@ export default function Tenants({
                     title="Empresas"
                     description={companiesSummary(counts.all, trialsEndingSoon)}
                 >
-                    {create}
+                    {create(prefill)}
                 </PageHeader>
                 {filtered && (
                     <TenantsToolbar filters={filters} counts={counts} />
@@ -57,7 +59,7 @@ export default function Tenants({
                     <TenantsEmpty
                         filtered={filtered}
                         filters={filters}
-                        create={create}
+                        create={create(null)}
                     />
                 ) : (
                     <TenantsTable
