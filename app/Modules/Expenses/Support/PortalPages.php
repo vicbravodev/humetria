@@ -63,7 +63,8 @@ final readonly class PortalPages
      */
     public function request(string $employeeId, string $requestId): array
     {
-        $request = ExpenseRequest::query()->where('employee_id', $employeeId)->findOrFail($requestId);
+        // Whether it waits on the person comes with it: «Vencido» and `overdue` read it without asking again.
+        $request = ExpenseRequest::withWaitingOnThePerson(ExpenseRequest::query()->where('employee_id', $employeeId))->findOrFail($requestId);
         $project = $request->project_id === null ? null : ExpenseProject::query()->whereKey($request->project_id)->value('name');
         $lines = self::linesOf([$request->id], withInvoice: true)[$request->id] ?? [];
         $proving = $request->kind === RequestKind::Advance && $request->status === RequestStatus::Released;

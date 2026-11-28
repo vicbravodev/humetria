@@ -116,6 +116,20 @@ it('reads «Vencido» of the person\'s overdue advances in review in the same qu
             ->where('requests.data', fn ($rows): bool => collect($rows)->pluck('statusLabel')->unique()->all() === ['Vencido']));
 })->with([1, 4]);
 
+// The session, the company and its modules, the person, the request (with whether it waits on the person), its lines and
+// their categories, what is to be returned; the layout of the portal. Whether it is overdue costs no query of its own.
+const EXPENSES_PORTAL_REQUEST_QUERIES = 9;
+
+it('reads one overdue advance in review of the person in a fixed number of queries, never asking again whether it is overdue', function (): void {
+    $advance = expensePortalRequest($this->ana, ['status' => RequestStatus::InReview, 'approver_employee_id' => null, 'released_cents' => 1_000_00, 'released_at' => '2026-11-01 18:00:00', 'proof_due_on' => '2026-11-01', 'overdue_at' => '2026-11-02 12:00:00']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'status' => LineStatus::Rejected, 'rejection_reason' => 'No es de este viaje.']);
+
+    $this->expectsDatabaseQueryCount(EXPENSES_PORTAL_REQUEST_QUERIES);
+
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $advance->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.overdue', true)->where('request.statusLabel', 'Vencido'));
+});
+
 it('lives in the person\'s pages, outside the panel, throttled like the rest of them', function (): void {
     expect(route('portal.expenses.show', 'acme', absolute: false))->toBe('/me/acme/expenses')
         ->and(Route::getRoutes()->getByName('portal.expenses.show')?->gatherMiddleware())->toContain('throttle:portal-views')
