@@ -93,6 +93,8 @@ Se maneja desde la **sala de demostración**, `/admin/demo` («Sala de demostrac
 - **Ingreso:** el expediente de la persona contratada más reciente (María José Hernández Sánchez, operadora de la Planta)
   está a medias: cuatro documentos aceptados, el comprobante de domicilio rechazado por vencido (con su nota), el acta de
   nacimiento por revisar (se puede aceptar o rechazar en vivo) y dos sin entregar; su contrato está completo y sin acuse.
+  Es el único: Ingreso abre expediente solo a quien entra en los últimos 30 días, y RH abrió el suyo a mano.
+  Contratar en vivo sí abre uno, porque esa persona entra en la fecha de la oferta.
 - **Acuses de la política: 77 %.** No es un error: las 40 personas de la puerta quedan pendientes.
 - **Asistencia, «Teléfonos vinculados 0 de 180».** No es un error: una llave no se puede sembrar (la crea cada teléfono),
   así que la puesta en marcha queda en 3 de 4 pasos y sube con cada persona del público que crea la suya.

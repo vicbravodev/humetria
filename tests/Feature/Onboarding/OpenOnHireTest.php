@@ -14,6 +14,7 @@ use App\Modules\Onboarding\Models\OnboardingFile;
 use App\Modules\Organization\Actions\DeactivateEmployee;
 use App\Modules\Organization\Actions\ReactivateEmployee;
 use App\Modules\Organization\Events\EmployeeCreated;
+use App\Modules\Organization\Events\EmployeeReactivated;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
 use App\Modules\Recruitment\Actions\HireApplicant;
@@ -37,7 +38,8 @@ use Illuminate\Support\Facades\Storage;
 mutates(OpenOnHire::class, OpenOnboardingFile::class);
 
 // Ingreso starts on its own (design §7): a person who joins a work center, by hand, by an import or by a hire, gets a file
-// with every document the company asks for; a hire also brings the CV of the application.
+// with every document the company asks for; a hire also brings the CV of the application. Only someone who starts within
+// the last 30 days or later: an import of people who have long worked there opens nothing (RH opens theirs by hand).
 
 beforeEach(function (): void {
     Notification::fake();
@@ -49,10 +51,10 @@ beforeEach(function (): void {
     $this->center = WorkCenter::factory()->for($this->a)->create();
 });
 
-/** A person of the company who just joined a work center, announced as Organization announces it. */
+/** A person of the company who just joined a work center (today, unless said), announced as Organization announces it. */
 function onboardingNewHire(object $test, array $attributes = []): Employee
 {
-    $employee = Employee::factory()->create(['tenant_id' => $test->a->id, 'work_center_id' => $test->center->id, ...$attributes]);
+    $employee = Employee::factory()->create(['tenant_id' => $test->a->id, 'work_center_id' => $test->center->id, 'hired_on' => onboardingDaysAgo(0), ...$attributes]);
     event(new EmployeeCreated($test->a->id, $employee->id, $test->center->id));
 
     return $employee;
@@ -76,6 +78,41 @@ it('EmployeeCreated opens one file with every active requirement', function (): 
             ['Aviso de retención Infonavit', false, DocumentStatus::Pending],
         ])
         ->and(DocumentRequirement::query()->count())->toBe(8);
+});
+
+/** The day that many days before today on the company's clock (negative: still to come). */
+function onboardingDaysAgo(int $days): string
+{
+    return CarbonImmutable::now(config()->string('app.display_timezone'))->subDays($days)->toDateString();
+}
+
+it('opens a file for whoever starts within the last 30 days or later, and for nobody who started before', function (int $days, bool $opens): void {
+    onboardingNewHire($this, ['hired_on' => onboardingDaysAgo($days)]);
+
+    expect(OnboardingFile::query()->count())->toBe($opens ? 1 : 0);
+})->with([
+    'today' => [0, true],
+    '30 days ago' => [30, true],
+    '31 days ago' => [31, false],
+    'a year ago' => [365, false],
+    'next week' => [-7, true],
+]);
+
+it('opens nothing on its own for someone with no hire date: RH opens theirs by hand', function (): void {
+    $employee = onboardingNewHire($this, ['hired_on' => null]);
+
+    expect(OnboardingFile::query()->count())->toBe(0)
+        ->and(resolve(OpenOnboardingFile::class)->handle($employee->id, $this->owner->id)?->employee_id)->toBe($employee->id);
+});
+
+it('opens a file for a person reactivated with a recent hire date, and none for one reactivated with an old one', function (): void {
+    $recent = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id, 'hired_on' => onboardingDaysAgo(2)]);
+    $old = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id, 'hired_on' => onboardingDaysAgo(400)]);
+
+    event(new EmployeeReactivated($this->a->id, $recent->id, $this->center->id));
+    event(new EmployeeReactivated($this->a->id, $old->id, $this->center->id));
+
+    expect(OnboardingFile::query()->pluck('employee_id')->all())->toBe([$recent->id]);
 });
 
 it('asks only for the requirements still active, and seeds the catalog only once', function (): void {
@@ -154,7 +191,7 @@ function onboardingHireable(object $test): Application
     $candidate = Candidate::factory()->create(['tenant_id' => $test->a->id, 'email' => 'gerardo@example.com']);
     $application = Application::factory()->create(['tenant_id' => $test->a->id, 'vacancy_id' => $vacancy->id, 'candidate_id' => $candidate->id,
         'pipeline_stage_id' => PipelineStage::query()->where('vacancy_id', $vacancy->id)->where('type', StageType::Offer)->valueOrFail('id')]);
-    Offer::factory()->accepted()->create(['tenant_id' => $test->a->id, 'application_id' => $application->id, 'start_on' => '2026-12-01']);
+    Offer::factory()->accepted()->create(['tenant_id' => $test->a->id, 'application_id' => $application->id, 'start_on' => onboardingDaysAgo(-3)]);
     Storage::disk(config()->string('filesystems.recruitment_files'))->put('recruitment/cv.pdf', '%PDF-1.7 el cv');
     CandidateFile::factory()->create(['tenant_id' => $test->a->id, 'candidate_id' => $candidate->id, 'kind' => 'cv', 'path' => 'recruitment/cv.pdf', 'original_name' => 'cv-gerardo.pdf']);
 
