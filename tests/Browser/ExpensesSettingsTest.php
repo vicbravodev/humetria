@@ -161,6 +161,8 @@ it('deletes the policy of a staff group after asking, and offers no delete for t
         ->click('tr:has-text("Sindicato") button:has-text("Borrar")')
         ->assertSee('¿Borrar la política «Sindicato»?')
         ->assertSee('Su gente sigue la política de toda la empresa desde ahora.')
+        // Behind the dialog the page is blurred, not only darkened.
+        ->assertScript('() => getComputedStyle(document.querySelector("[data-slot=dialog-overlay]")).backdropFilter', 'blur(4px)')
         ->click('[role=dialog] button[type=submit]')
         ->assertSee('Política borrada.')
         // On a desktop the toast stays clear of the table and its amounts.
@@ -182,6 +184,8 @@ it('opens a new policy with a cap per category, and says what to do when there a
     visitPage('expenses/policies', "{$url}/policies")
         ->press('Nueva política')
         ->assertSee('Tope por partida')
+        // Behind the sheet the page is blurred, not only darkened.
+        ->assertScript('() => getComputedStyle(document.querySelector("[data-slot=sheet-overlay]")).backdropFilter', 'blur(4px)')
         ->assertDontSee('(pesos)')
         ->assertSee('Hospedaje')
         ->assertNoJavaScriptErrors();
