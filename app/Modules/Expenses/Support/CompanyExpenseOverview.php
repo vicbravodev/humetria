@@ -9,6 +9,7 @@ use App\Modules\Expenses\Data\ExpenseSnapshot;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseCategory;
+use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 
 /**
@@ -52,7 +53,7 @@ final readonly class CompanyExpenseOverview implements ExpenseOverview
     private function byCategory(DashboardFilters $month): array
     {
         $sums = $this->pages->proven($month, null)->toBase()
-            ->select('category_id')->selectRaw('sum(amount_cents)::bigint as cents')->groupBy('category_id')->pluck('cents', 'category_id');
+            ->select('category_id')->selectRaw('sum('.ExpenseLine::RECOGNIZED.')::bigint as cents')->groupBy('category_id')->pluck('cents', 'category_id');
         if ($sums->isEmpty()) {
             return [];
         }

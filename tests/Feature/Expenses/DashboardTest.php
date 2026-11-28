@@ -315,6 +315,34 @@ it('leaves out of «Comprobado» what was accepted of a request later cancelled,
         ->and(array_sum(array_column($snapshot->monthByCategory, 'cents')))->toBe(1_751_25);
 });
 
+it('counts a receipt accepted up to its cap for what was recognized: proven, not deductible, groups, shares, trends, what is owed, the CSV and Humi', function (): void {
+    // Ana's advance of $1,500, its proof accepted: a meal of $1,245 for its cap of $1,000, and a taxi of $300.
+    $advance = spendRequest($this->ana, RequestStatus::Approved, '2026-11-03 18:00:00', ['amount_cents' => 1_500_00, 'released_cents' => 1_500_00]);
+    spentLine($advance, $this->food, 1_245_00, '2026-11-04', LineStatus::Accepted, ['accepted_cents' => 1_000_00, 'exceeds_policy' => true]);
+    spentLine($advance, $this->hotel, 300_00, '2026-11-05', LineStatus::Accepted);
+    // A receipt still to review counts for nothing.
+    spentLine(spendRequest($this->beto, RequestStatus::InReview, '2026-11-06 18:00:00', ['amount_cents' => 900_00, 'released_cents' => 900_00]), $this->food, 900_00, '2026-11-07', LineStatus::Pending);
+    $owner = ownerOf($this->tenant);
+
+    $this->actingAs($owner)->get(route('tenant.expenses.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.proven', ['count' => 2, 'amount' => '1300.00'])
+            ->where('summary.nonDeductible', '1300.00')
+            ->where('summary.toReturn', ['count' => 1, 'amount' => '200.00'])
+            ->where('groups.2.rows', fn ($rows): bool => collect($rows)->firstWhere('id', $this->ana->id)['amount'] === '1300.00')
+            ->where('shares.total', '1300.00')
+            ->where('trends.months.5.proven', ['count' => 2, 'amount' => '1300.00']));
+
+    $snapshot = resolve(CompanyExpenseOverview::class)->snapshot();
+    expect($snapshot->monthProvenCents)->toBe(1_300_00)
+        ->and($snapshot->toReturnCents)->toBe(200_00)
+        ->and(array_column($snapshot->monthByCategory, 'cents', 'category'))->toBe(['Comidas' => 1_000_00, 'Hospedaje' => 300_00]);
+
+    $csv = $this->actingAs($owner)->get(route('tenant.expenses.export', $this->tenant))->streamedContent();
+    expect($csv)->toContain('2026-11-04,Ana Solís,Planta Norte,Ventas,Comidas,,1245.00,Aceptado,1000.00,No,Sí,,')
+        ->and($csv)->toContain('2026-11-07,Beto Ruiz,Planta Sur,Operaciones,Comidas,,900.00,Por revisar,,No,No,,');
+});
+
 it('never counts another company, not even narrowed by its ids', function (): void {
     novemberSpend();
     $other = ExpenseRequest::query()->withoutGlobalScopes()->where('tenant_id', '!=', $this->tenant->id)->sole();
@@ -364,10 +392,10 @@ it('exports the lines of the period as a CSV for Excel, with the same filters, a
         ->assertDownload('gastos-2026-11-01-2026-11-30.csv');
     $lines = explode("\n", rtrim($response->streamedContent(), "\n"));
 
-    expect($lines[0])->toBe("\u{FEFF}Fecha,Persona,Centro de trabajo,Área,Categoría,Proyecto,Monto (MXN),Estado,Deducible,Excede la política,SAT,Solicitud")
+    expect($lines[0])->toBe("\u{FEFF}Fecha,Persona,Centro de trabajo,Área,Categoría,Proyecto,Monto (MXN),Estado,Aceptado (MXN),Deducible,Excede la política,SAT,Solicitud")
         ->and($lines)->toHaveCount(3)
-        ->and($lines[1])->toStartWith('2026-11-03,Ana Solís,Planta Norte,Ventas,Comidas,Cliente Acme,500.25,Aceptado,No,Sí,,')
-        ->and($lines[2])->toStartWith('2026-11-02,Ana Solís,Planta Norte,Ventas,Hospedaje,Cliente Acme,1000.25,Aceptado,Sí,No,Cancelada en el SAT,');
+        ->and($lines[1])->toStartWith('2026-11-03,Ana Solís,Planta Norte,Ventas,Comidas,Cliente Acme,500.25,Aceptado,500.25,No,Sí,,')
+        ->and($lines[2])->toStartWith('2026-11-02,Ana Solís,Planta Norte,Ventas,Hospedaje,Cliente Acme,1000.25,Aceptado,1000.25,Sí,No,Cancelada en el SAT,');
 
     $entry = AuditEntry::query()->sole();
     expect($entry->event)->toBe('expenses.exported')

@@ -81,12 +81,12 @@ final readonly class DashboardPages
     private const array APPROVED = [RequestStatus::Released, RequestStatus::InReview, RequestStatus::Approved, RequestStatus::Settled];
 
     /**
-     * The lines' totals: what was accepted (of a request not cancelled), what of it is not deductible, and above the policy or
+     * The lines' totals: what was accepted (of a request not cancelled, each for what was recognized of it), what of it is not deductible, and above the policy or
      * of an invoice the SAT refused.
      */
     private const string LINE_TOTALS = 'count(*) filter (where '.self::PROVEN.') as proven_count, '
-        .'coalesce(sum(amount_cents) filter (where '.self::PROVEN.'), 0)::bigint as proven_cents, '
-        .'coalesce(sum(amount_cents) filter (where '.self::PROVEN.' and not deductible), 0)::bigint as non_deductible_cents, '
+        .'coalesce(sum('.ExpenseLine::RECOGNIZED.') filter (where '.self::PROVEN.'), 0)::bigint as proven_cents, '
+        .'coalesce(sum('.ExpenseLine::RECOGNIZED.') filter (where '.self::PROVEN.' and not deductible), 0)::bigint as non_deductible_cents, '
         .'count(*) filter (where exceeds_policy) as exceeding, '
         .'count(*) filter (where sat_status = ?) as cfdi_cancelled, '
         .'count(*) filter (where sat_status = ?) as cfdi_not_found';
@@ -107,7 +107,7 @@ final readonly class DashboardPages
         .'coalesce(sum('.self::NOT_ACCEPTED.') filter (where '.self::OVERDUE.'), 0)::bigint as overdue_cents';
 
     /** What was given of an advance less what was accepted of it, never below zero. Its bindings: actual, accepted. */
-    private const string NOT_ACCEPTED = 'greatest(0, coalesce(released_cents, 0) - (select coalesce(sum(l.amount_cents), 0) from expense_lines l '
+    private const string NOT_ACCEPTED = 'greatest(0, coalesce(released_cents, 0) - (select coalesce(sum(coalesce(l.accepted_cents, l.amount_cents)), 0) from expense_lines l '
         .'where l.request_id = expense_requests.id and l.tenant_id = expense_requests.tenant_id and l.phase = ? and l.status = ?))';
 
     /**
@@ -348,7 +348,7 @@ final readonly class DashboardPages
             ->where('expense_requests.status', '<>', RequestStatus::Cancelled->value)
             ->toBase()
             ->select('expense_requests.employee_id', 'expense_requests.project_id', 'expense_lines.category_id')
-            ->selectRaw('count(*) as total, sum(expense_lines.amount_cents)::bigint as cents')
+            ->selectRaw('count(*) as total, sum(coalesce(expense_lines.accepted_cents, expense_lines.amount_cents))::bigint as cents')
             ->groupBy('expense_requests.employee_id', 'expense_requests.project_id', 'expense_lines.category_id')
             ->get();
         $by = ['centers' => [], 'areas' => [], 'people' => [], 'categories' => [], 'projects' => []];
@@ -449,7 +449,7 @@ final readonly class DashboardPages
             ->where('created_at', '>=', $first->utc())->where('created_at', '<', $next->utc())->toBase()
             ->selectRaw("to_char(created_at at time zone ?, 'YYYY-MM') as bucket, count(*) as total, coalesce(sum(amount_cents), 0)::bigint as cents", [$timezone]));
         $proven = self::series($months, $this->proven($filters->spanning($first, $next->subDay()), $people)->toBase()
-            ->selectRaw("to_char(spent_on, 'YYYY-MM') as bucket, count(*) as total, coalesce(sum(amount_cents), 0)::bigint as cents"));
+            ->selectRaw("to_char(spent_on, 'YYYY-MM') as bucket, count(*) as total, coalesce(sum(".ExpenseLine::RECOGNIZED.'), 0)::bigint as cents'));
         $overdue = self::series($months, $advances()->where('overdue_at', '>=', $first->utc())->where('overdue_at', '<', $next->utc())
             ->selectRaw("to_char(overdue_at at time zone ?, 'YYYY-MM') as bucket, count(*) as total, coalesce(sum(released_cents), 0)::bigint as cents", [$timezone]));
         $released = self::series($days, $advances()->where('released_at', '>=', $today->subDays(self::DAYS - 1)->utc())->where('released_at', '<', $today->addDay()->utc())
