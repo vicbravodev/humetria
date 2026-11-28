@@ -121,3 +121,22 @@ it('tells the median time to fill of the offers accepted in the last 12 months, 
     workIn(Tenant::factory()->create());
     expect($this->standing->current()->timeToFillDays)->toBeNull();
 });
+
+it('counts the blocked candidates the retention erases before the month ends in Mexico, of this company only', function (): void {
+    foreach ([$this->a, $this->b] as $tenant) {
+        Database\Factories\Recruitment\RecruitmentSettingFactory::new()->createOne(['tenant_id' => $tenant->id, 'block_days' => 30]);
+
+        // Erased on November 19 (overdue, the next run), on the 29th, and at 23:00 of the 30th in Mexico; the fourth on December 1.
+        foreach (['2026-10-20 18:00:00', '2026-10-30 18:00:00', '2026-11-01 05:00:00', '2026-11-01 07:00:00'] as $blocked) {
+            Database\Factories\Recruitment\CandidateFactory::new()->createOne(['tenant_id' => $tenant->id, 'blocked_at' => $blocked]);
+        }
+
+        Database\Factories\Recruitment\CandidateFactory::new()->createOne(['tenant_id' => $tenant->id]);
+    }
+
+    workIn($this->a);
+    expect($this->standing->current()->candidatesErasedThisMonth)->toBe(3);
+
+    workIn(Tenant::factory()->create());
+    expect($this->standing->current()->candidatesErasedThisMonth)->toBe(0);
+});

@@ -108,3 +108,19 @@ it('tells the median time to fill of the last 12 months, a count and never whom'
 
     expect(recruitmentLine($this)['summary'] ?? '')->toEndWith('Tiempo para cubrir una plaza: 30 días (mediana de los últimos 12 meses).');
 });
+
+it('tells how many candidates the retention erases this month, never whom', function (): void {
+    Database\Factories\Recruitment\RecruitmentSettingFactory::new()->createOne(['tenant_id' => $this->a->id, 'block_days' => 30]);
+    CandidateFactory::new()->createOne(['tenant_id' => $this->a->id, 'name' => 'Mónica Saldaña', 'blocked_at' => now()->subDays(27)]);
+    CandidateFactory::new()->createOne(['tenant_id' => $this->a->id, 'blocked_at' => now()->subDays(28)]);
+    // Erased on December 1: next month.
+    CandidateFactory::new()->createOne(['tenant_id' => $this->a->id, 'blocked_at' => now()->subDays(25)]);
+
+    $line = recruitmentLine($this);
+    expect($line['summary'] ?? '')->toContain('2 candidatos se borran este mes al terminar su plazo de retención.')
+        ->not->toContain('Mónica')
+        ->and($line['state'] ?? null)->toBe('not_applicable');
+
+    App\Modules\Recruitment\Models\Candidate::query()->withoutGlobalScopes()->where('name', 'Mónica Saldaña')->delete();
+    expect(recruitmentLine($this)['summary'] ?? '')->toContain('1 candidato se borra este mes al terminar su plazo de retención.');
+});

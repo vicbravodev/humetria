@@ -12,7 +12,8 @@ namespace App\Modules\Recruitment\Data;
  * still to come of applications in the process; `scorecardsPending` the scorecards not sent yet of their interviews that
  * already started, one per interviewer; `offersPendingApproval` the offers that wait for someone with «Aprobar ofertas»;
  * `hiresThisMonth` the applications hired since the first of the month in the company's zone; `timeToFillDays` the median
- * days to fill of the offers accepted in the last 12 months (Métricas), null without any.
+ * days to fill of the offers accepted in the last 12 months (Métricas), null without any; `candidatesErasedThisMonth` the
+ * blocked candidates the retention erases before the month ends in the company's zone (the overdue ones included).
  */
 final readonly class RecruitmentStandingData
 {
@@ -30,5 +31,6 @@ final readonly class RecruitmentStandingData
         public int $offersPendingApproval = 0,
         public int $hiresThisMonth = 0,
         public ?float $timeToFillDays = null,
+        public int $candidatesErasedThisMonth = 0,
     ) {}
 }

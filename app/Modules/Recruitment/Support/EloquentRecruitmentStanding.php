@@ -12,9 +12,11 @@ use App\Modules\Recruitment\Enums\RequisitionStatus;
 use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\DataRequest;
 use App\Modules\Recruitment\Models\Interview;
 use App\Modules\Recruitment\Models\Offer;
+use App\Modules\Recruitment\Models\RecruitmentSetting;
 use App\Modules\Recruitment\Models\Requisition;
 use App\Modules\Recruitment\Models\Vacancy;
 use Carbon\CarbonImmutable;
@@ -61,6 +63,16 @@ final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
             Application::query()->where('disposition', Disposition::Hired->value)
                 ->where('disposed_at', '>=', CarbonImmutable::now(config()->string('app.display_timezone'))->startOfMonth()->utc())->count(),
             $this->metrics->timeToFill(new MetricsFilter(null, null, CarbonImmutable::now()->subYear(), CarbonImmutable::now())),
+            $this->erasedThisMonth(),
         );
+    }
+
+    /** The blocked whose `block_days` end before the month ends in the company's zone: the retention erases them by then. */
+    private function erasedThisMonth(): int
+    {
+        $days = RecruitmentSetting::query()->value('block_days');
+
+        return is_int($days) ? Candidate::query()->whereNotNull('blocked_at')
+            ->where('blocked_at', '<=', CarbonImmutable::now(config()->string('app.display_timezone'))->endOfMonth()->utc()->subDays($days))->count() : 0;
     }
 }
