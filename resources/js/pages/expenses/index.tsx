@@ -1,9 +1,11 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { Download, Receipt } from 'lucide-react';
-import DashboardAdvances from '@/components/expenses/dashboard-advances';
 import DashboardFilters from '@/components/expenses/dashboard-filters';
 import DashboardGroups from '@/components/expenses/dashboard-groups';
 import DashboardLines from '@/components/expenses/dashboard-lines';
+import DashboardOverdueNotice from '@/components/expenses/dashboard-overdue-notice';
+import DashboardReview from '@/components/expenses/dashboard-review';
+import DashboardShares from '@/components/expenses/dashboard-shares';
 import DashboardSpend from '@/components/expenses/dashboard-spend';
 import EmptyState from '@/components/humetria/empty-state';
 import PageHeader from '@/components/humetria/page-header';
@@ -16,14 +18,16 @@ import type {
     ExpenseDashboardFilters,
     ExpenseDashboardGroup,
     ExpenseDashboardLine,
+    ExpenseDashboardShares,
     ExpenseDashboardSummary,
+    ExpenseDashboardTrends,
     ExpenseOption,
     Paginated,
 } from '@/types';
 
 /**
- * RH's dashboard of Gastos: what was approved and proven in a period, the advances as they stand today, where it was
- * spent the most, then every line, paged; narrowed by center, area, person, category and project. A company whose people
+ * RH's dashboard of Gastos: four KPIs with their trends (approved, proven, advances given, overdue), where it was proven
+ * the most by category, what asks for a look, the other groups, then every line, paged; narrowed by center, area, person, category and project. A company whose people
  * have asked for nothing yet sees what to set up first.
  */
 export default function ExpensesIndex({
@@ -33,6 +37,8 @@ export default function ExpensesIndex({
     projects,
     summary,
     groups,
+    shares,
+    trends,
     lines,
     canManage,
 }: {
@@ -43,6 +49,8 @@ export default function ExpensesIndex({
     projects: ExpenseOption[];
     summary: ExpenseDashboardSummary;
     groups: ExpenseDashboardGroup[];
+    shares: ExpenseDashboardShares;
+    trends: ExpenseDashboardTrends;
     lines: Paginated<ExpenseDashboardLine>;
 }) {
     const tenantSlug = useTenantSlug();
@@ -84,8 +92,14 @@ export default function ExpensesIndex({
                             categories={categories}
                             projects={projects}
                         />
-                        <DashboardSpend summary={summary} />
-                        <DashboardAdvances summary={summary} />
+                        <DashboardSpend summary={summary} trends={trends} />
+                        {summary.overdue.count > 0 && (
+                            <DashboardOverdueNotice
+                                count={summary.overdue.count}
+                            />
+                        )}
+                        <DashboardShares shares={shares} />
+                        <DashboardReview summary={summary} />
                         <DashboardGroups groups={groups} />
                         <DashboardLines lines={lines} />
                         <p className="text-meta text-muted-foreground">

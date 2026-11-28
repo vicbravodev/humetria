@@ -45,8 +45,15 @@ it('shows what was approved and proven in the month, where, and line by line', f
         ->assertSee('Aprobado')
         ->assertSee('Comprobado')
         ->assertSee('$4,200.50')
-        ->assertSee('Anticipos hoy')
+        // Four KPIs, each with its small chart; then where it was proven, by category, in one bar split to 100 %.
+        ->assertSee('Anticipos entregados')
+        ->assertSee('Vencidos')
+        ->assertScript('() => document.querySelectorAll("section[aria-labelledby=expenses-spend] .card svg").length', 4)
         ->assertSee('Dónde se comprobó más')
+        ->assertSee('Total comprobado')
+        ->assertAttribute('section[aria-labelledby=expenses-groups] [role=img]', 'aria-label', 'Hospedaje en hoteles y posadas de carretera 100.0 %')
+        ->assertSee('Para revisar')
+        ->assertSee('Por centro, área, persona y proyecto')
         ->assertSee('Ana Solís')
         ->assertSee('Hospedaje')
         ->assertSee('Exportar CSV')
@@ -88,8 +95,26 @@ it('keeps a total in the millions inside its card, at every width', function (in
         ->resize($width, 900)
         ->assertSee("\$4,951,473.56\u{A0}MXN")
         ->assertScript('() => [...document.querySelectorAll("section[aria-labelledby=expenses-spend] .card")].every((card) => card.scrollWidth <= card.clientWidth)')
+        // The amount of each KPI stays on one line, its «MXN» beside it.
+        ->assertScript('() => [...document.querySelectorAll("section[aria-labelledby=expenses-spend] .card p.tabular-nums")].every((amount) => amount.getClientRects().length === 1 && amount.getBoundingClientRect().height < 40)')
+        // Nor does the card of the categories run over: its rows, the bar and the total stay inside.
+        ->assertScript('() => { const card = document.querySelector("section[aria-labelledby=expenses-groups]"); return card.scrollWidth <= card.clientWidth && [...card.querySelectorAll("li")].every((row) => row.getBoundingClientRect().right <= card.getBoundingClientRect().right); }')
         ->assertNoJavaScriptErrors();
 })->with([375, 768, 1024, 1350, 2000]);
+
+it('says how many advances went past their date, and sends to resolve them', function (): void {
+    $this->travelTo('2026-11-20 18:00:00');
+    Queue::fake();
+    $url = signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->sole();
+    workIn($tenant);
+    ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $tenant->id, 'amount_cents' => 3_000_00, 'released_cents' => 3_000_00, 'overdue_at' => '2026-11-19 18:00:00', 'created_at' => '2026-11-04 18:00:00']);
+
+    visitPage('expenses/index', "{$url}/expenses")
+        ->assertSee('1 anticipo pasó su fecha sin comprobar.')
+        ->assertAttribute('[data-slot=notice] a', 'href', "{$url}/expenses/requests?tab=overdue")
+        ->assertNoJavaScriptErrors();
+});
 
 it('keeps every filter inside its card, at every width', function (int $width): void {
     $this->travelTo('2026-11-20 18:00:00');

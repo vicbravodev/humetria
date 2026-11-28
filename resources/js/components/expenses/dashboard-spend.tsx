@@ -1,24 +1,35 @@
-import {
-    BadgeCheck,
-    FileWarning,
-    ReceiptText,
-    TriangleAlert,
-} from 'lucide-react';
-import DashboardStat from '@/components/expenses/dashboard-stat';
-import { nonDeductibleText } from '@/lib/expenses/dashboard';
-import { pesosWithCode } from '@/lib/expenses/pesos';
+import DashboardKpi from '@/components/expenses/dashboard-kpi';
+import DayBars from '@/components/humetria/day-bars';
+import TrendLine from '@/components/humetria/trend-line';
+import { changeText, provenText } from '@/lib/expenses/dashboard';
 import { countOf } from '@/lib/plural';
-import type { ExpenseDashboardSummary } from '@/types';
+import type {
+    ExpenseDashboardSummary,
+    ExpenseDashboardTrends,
+    ExpenseTally,
+} from '@/types';
+
+const amounts = (tallies: ExpenseTally[]): number[] =>
+    tallies.map((tally) => Number(tally.amount));
 
 /**
- * What was spent in the period: approved (by the day each request was asked), proven (by the day it was spent), the lines
- * above the policy and the invoices the SAT refused.
+ * The four numbers of the period, each with how it moved against the month before and its small chart: approved and
+ * proven (six months), the advances given and still to prove as they stand today (the last seven days) and the overdue.
  */
 export default function DashboardSpend({
     summary,
+    trends,
 }: {
     summary: ExpenseDashboardSummary;
+    trends: ExpenseDashboardTrends;
 }) {
+    const before = trends.months.at(-2)?.month ?? '';
+    const aside = (change: number | null, unit: '%' | '') => {
+        const text = changeText(change, before, unit);
+
+        return text === null ? null : { text };
+    };
+
     return (
         <section
             aria-labelledby="expenses-spend"
@@ -27,48 +38,69 @@ export default function DashboardSpend({
             <h2 id="expenses-spend" className="sr-only">
                 Gasto del periodo
             </h2>
-            <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @6xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
-                <DashboardStat
-                    icon={BadgeCheck}
+            <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @6xl:grid-cols-4">
+                <DashboardKpi
                     title="Aprobado"
-                    value={pesosWithCode(summary.approved.amount)}
-                    lead
+                    aside={aside(trends.change.approved, '%')}
+                    value={summary.approved.amount}
+                    chart={
+                        <TrendLine
+                            values={amounts(
+                                trends.months.map((m) => m.approved),
+                            )}
+                        />
+                    }
                 >
                     {countOf(
                         summary.approved.count,
                         'solicitud',
                         'solicitudes',
                     )}{' '}
-                    · pedido en el periodo y aprobado por jefes y contabilidad
-                </DashboardStat>
-                <DashboardStat
-                    icon={ReceiptText}
+                    · últimos 6 meses
+                </DashboardKpi>
+                <DashboardKpi
                     title="Comprobado"
-                    value={pesosWithCode(summary.proven.amount)}
-                    lead
+                    aside={aside(trends.change.proven, '%')}
+                    value={summary.proven.amount}
+                    chart={
+                        <TrendLine
+                            values={amounts(trends.months.map((m) => m.proven))}
+                        />
+                    }
                 >
-                    {countOf(
-                        summary.proven.count,
-                        'gasto aceptado',
-                        'gastos aceptados',
-                    )}{' '}
-                    · {nonDeductibleText(summary.nonDeductiblePercent)}
-                </DashboardStat>
-                <DashboardStat
-                    icon={TriangleAlert}
-                    title="Exceden la política"
-                    value={String(summary.exceeding)}
+                    {provenText(
+                        summary.provenPercent,
+                        summary.nonDeductiblePercent,
+                    )}
+                </DashboardKpi>
+                <DashboardKpi
+                    title="Anticipos entregados"
+                    aside={{ text: 'hoy', muted: true }}
+                    value={summary.open.amount}
+                    chart={
+                        <DayBars
+                            values={amounts(trends.days.map((d) => d.released))}
+                        />
+                    }
                 >
-                    Gastos del periodo arriba del tope de su categoría
-                </DashboardStat>
-                <DashboardStat
-                    icon={FileWarning}
-                    title="Facturas con problema"
-                    value={String(summary.cfdiCancelled + summary.cfdiNotFound)}
+                    {summary.open.count} por comprobar · últimos 7 días
+                </DashboardKpi>
+                <DashboardKpi
+                    title="Vencidos"
+                    aside={aside(trends.change.overdue, '')}
+                    value={summary.overdue.amount}
+                    chart={
+                        <TrendLine
+                            tone="destructive"
+                            values={amounts(
+                                trends.months.map((m) => m.overdue),
+                            )}
+                        />
+                    }
                 >
-                    {summary.cfdiCancelled} canceladas · {summary.cfdiNotFound}{' '}
-                    no están en el SAT
-                </DashboardStat>
+                    Solo lo que falta por comprobar ·{' '}
+                    {countOf(summary.overdue.count, 'anticipo', 'anticipos')}
+                </DashboardKpi>
             </div>
         </section>
     );

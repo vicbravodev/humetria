@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     cascade,
     growDelay,
+    miniBars,
     niceCeiling,
     percentLabel,
     percentOf,
     pointsDelta,
+    segmentTone,
+    sparkline,
 } from '@/lib/chart';
 
 describe('percentOf', () => {
@@ -102,5 +105,58 @@ describe('pointsDelta', () => {
     it('says no change for the same value, rounded to whole points', () => {
         expect(pointsDelta(62, 62)).toBe('0 pts');
         expect(pointsDelta(62.4, 62)).toBe('0 pts');
+    });
+});
+
+describe('sparkline', () => {
+    const box = { width: 240, height: 48, pad: 4 };
+
+    it('runs left to right, the largest at the top and zero at the bottom, ending on a dot', () => {
+        expect(sparkline([0, 50, 100], box)).toEqual({
+            line: '0,44 120,24 240,4',
+            area: '0,48 0,44 120,24 240,4 240,48',
+            dot: { x: 240, y: 4 },
+        });
+    });
+
+    it('lies flat at the bottom when everything is zero, and draws nothing of nothing', () => {
+        expect(sparkline([0, 0], box)?.line).toBe('0,44 240,44');
+        expect(sparkline([], box)).toBeNull();
+    });
+
+    it('puts a single value at the right edge', () => {
+        expect(sparkline([7], box)?.dot).toEqual({ x: 240, y: 4 });
+    });
+});
+
+describe('miniBars', () => {
+    it('stands a bar in the middle of each slot, as tall as its value against the largest', () => {
+        expect(miniBars([50, 100], { width: 200, height: 48, pad: 4 })).toEqual(
+            [
+                { x: 20, y: 26, width: 60, height: 22 },
+                { x: 120, y: 4, width: 60, height: 44 },
+            ],
+        );
+    });
+
+    it('lays nothing of a day with nothing, nor of all zero', () => {
+        expect(
+            miniBars([0, 0], { width: 200, height: 48, pad: 4 }).map(
+                (bar) => bar.height,
+            ),
+        ).toEqual([0, 0]);
+    });
+});
+
+describe('segmentTone', () => {
+    it('colors the parts of a whole with the five chart colors, in order, then again', () => {
+        expect([0, 1, 2, 3, 4, 5].map(segmentTone)).toEqual([
+            'bg-chart-1',
+            'bg-chart-2',
+            'bg-chart-3',
+            'bg-chart-4',
+            'bg-chart-5',
+            'bg-chart-1',
+        ]);
     });
 });
