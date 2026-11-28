@@ -7,3 +7,14 @@ Lo que muestra una lista antes de tener contenido (`components/humetria/empty-st
 - Con `steps` (`{ title, body }[]`), una herramienta que empieza vacía muestra los pasos a lo primero como lista
   numerada, cada número en el círculo de `StepNumber`, en tres columnas desde `sm` (clima, vacaciones). No se copia la
   caja punteada en otro archivo (`DesignSystemReuseTest`).
+
+### La acción (`action`)
+
+Lo que quien mira puede hacer para que la lista tenga algo, en tres casos:
+
+- **Vacío por un filtro o una búsqueda:** «Quitar filtros» o «Quitar la búsqueda», un enlace a la misma vista sin ellos.
+- **Vacío con alta posible:** el mismo botón del encabezado que da de alta (abre el mismo `FormSheet` o la misma
+  página), detrás del permiso de quien puede darla.
+- **Vacío de espera o terminado,** donde quien mira no puede hacer nada (lo llena otra persona, otra página o el
+  tiempo): sin acción; el texto dice qué lo llenará. Cada uno se nombra con su razón en
+  `tests/Unit/EmptyStateNextStepTest.php`.
