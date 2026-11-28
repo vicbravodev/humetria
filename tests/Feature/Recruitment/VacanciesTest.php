@@ -128,6 +128,11 @@ it('gives a repeated title the next free number in its address', function (): vo
         ->and($third->slug)->toBe('tecnico-de-mantenimiento-electrico-3');
 });
 
+it('never gives a vacancy the address the candidate\'s follow-up page keeps (seguimiento)', function (): void {
+    expect(createVacancy($this, ['title' => 'Seguimiento'])->slug)->toBe('seguimiento-2')
+        ->and(createVacancy($this, ['title' => 'Seguimiento'])->slug)->toBe('seguimiento-3');
+});
+
 it('lists vacancies paginated with tabs Abiertas/Borradores/Cerradas and their counts', function (): void {
     vacancyWithStages($this, 'Operador de montacargas');
     vacancyWithStages($this, 'Supervisor nocturno', VacancyStatus::Paused);

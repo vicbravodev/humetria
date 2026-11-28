@@ -56,12 +56,20 @@ final readonly class CreateVacancy
         });
     }
 
-    /** The title as an address; when another vacancy of the company has it, the first number from 2 on that is free. */
+    /**
+     * Words of /empleos/{company}/… that are pages of the careers site, never a vacancy: the candidate's follow-up (Tarea 14).
+     */
+    public const array RESERVED_SLUGS = ['seguimiento'];
+
+    /**
+     * The title as an address; when another vacancy of the company has it, or it is a reserved word, the first number from 2
+     * on that is free.
+     */
     private function freeSlug(string $title): string
     {
         $base = Str::limit(Str::slug($title), 170, '');
         $base = $base === '' ? 'vacante' : $base;
-        $taken = Vacancy::query()->where('slug', $base)->orWhere('slug', 'like', addcslashes($base, '\\%_').'-%')->pluck('slug')->all();
+        $taken = [...self::RESERVED_SLUGS, ...Vacancy::query()->where('slug', $base)->orWhere('slug', 'like', addcslashes($base, '\\%_').'-%')->pluck('slug')->all()];
         $slug = $base;
 
         for ($n = 2; in_array($slug, $taken, true); $n++) {
