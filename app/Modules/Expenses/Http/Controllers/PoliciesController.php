@@ -19,7 +19,7 @@ use Inertia\Response;
 
 /**
  * The policies of expenses, for whoever manages Gastos: added and changed with their caps, and deleted
- * (the general one while it is the only policy stays); the job grades are looked up on
+ * (those of a staff group or a job grade; the general one, never); the job grades are looked up on
  * the server, as many as the company has. One of another company is a 404.
  */
 final class PoliciesController extends Controller

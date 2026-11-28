@@ -55,7 +55,7 @@ Route::put('admin/{tenant:slug}/expenses/projects/{project}', [CatalogsControlle
 Route::post('admin/{tenant:slug}/expenses/projects/{project}/archive', [CatalogsController::class, 'archiveProject'])->where('tenant', $notReserved)->whereUuid('project')->name('tenant.expenses.projects.archive');
 
 // The policies: caps per line of each category and without invoice, for the whole company, a staff group or a job grade;
-// deleted (the general one while it is the only policy stays).
+// those of a staff group or a job grade are deleted, the general one never.
 Route::get('admin/{tenant:slug}/expenses/policies', [PoliciesController::class, 'index'])->where('tenant', $notReserved)->name('tenant.expenses.policies.index');
 Route::post('admin/{tenant:slug}/expenses/policies', [PoliciesController::class, 'store'])->where('tenant', $notReserved)->name('tenant.expenses.policies.store');
 Route::put('admin/{tenant:slug}/expenses/policies/{policy}', [PoliciesController::class, 'update'])->where('tenant', $notReserved)->whereUuid('policy')->name('tenant.expenses.policies.update');

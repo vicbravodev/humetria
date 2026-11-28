@@ -49,7 +49,7 @@ export type ExpensePolicyRow = {
     target: string;
     noInvoiceCap: string | null;
     caps: Partial<Record<string, string>>;
-    /** The general one is not, while it is the only policy. */
+    /** The general one never is: it is the rule of whoever has no other. */
     deletable: boolean;
 };
 

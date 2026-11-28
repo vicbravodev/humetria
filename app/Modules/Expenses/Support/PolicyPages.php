@@ -48,8 +48,8 @@ final readonly class PolicyPages
                 },
                 'noInvoiceCap' => $policy->no_invoice_cap_cents === null ? null : Pesos::fromCents($policy->no_invoice_cap_cents),
                 'caps' => $policy->caps->mapWithKeys(fn (ExpensePolicyCap $cap): array => [$cap->category_id => Pesos::fromCents($cap->max_cents)])->all(),
-                // The general one stays while it is the only policy (DeletePolicy).
-                'deletable' => $policy->scope !== PolicyScope::Default || $policies->total() > 1,
+                // The general one is everyone's fallback: never deleted (DeletePolicy).
+                'deletable' => $policy->scope !== PolicyScope::Default,
             ]),
             'categories' => array_values(ExpenseCategory::query()->whereNull('archived_at')->orderBy('name')->orderBy('id')->get(['id', 'name'])
                 ->map(fn (ExpenseCategory $category): array => ['id' => $category->id, 'name' => $category->name])->all()),

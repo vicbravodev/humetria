@@ -47,7 +47,7 @@ it('lives under the Gastos of the company and lists its policies, the default fi
     expect(collect($props['policies']['data'])->pluck('name')->all())->toBe(['General', 'Sindicato', 'Gerentes'])
         ->and($props['policies']['data'][0])->toBe([
             'id' => $default->id, 'name' => 'General', 'scope' => 'default', 'staffGroup' => null, 'jobGradeId' => null,
-            'target' => 'Toda la empresa', 'noInvoiceCap' => '300.00', 'caps' => [$this->lodging->id => '1500.50'], 'deletable' => true,
+            'target' => 'Toda la empresa', 'noInvoiceCap' => '300.00', 'caps' => [$this->lodging->id => '1500.50'], 'deletable' => false,
         ])
         ->and($props['policies']['data'][1]['target'])->toBe('Sindicalizados')
         ->and($props['policies']['data'][2])->toMatchArray(['id' => $grade->id, 'jobGradeId' => $this->g3->id, 'target' => 'Gerencia · G3', 'noInvoiceCap' => null, 'caps' => []])
@@ -205,28 +205,22 @@ it('deletes a policy of a staff group or a job grade with its caps, so its peopl
     'job grade' => ['job_grade', fn (): array => ['job_grade_id' => test()->g3->id]],
 ]);
 
-it('keeps the general policy while it is the only one, and deletes it when there are others', function (): void {
+it('never deletes the general policy, the rule everyone falls back to, alone or with others', function (bool $others): void {
     $default = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'General']);
-    $this->actingAs($this->hr);
+    if ($others) {
+        ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Sindicato', 'scope' => 'staff_group', 'staff_group' => 'unionized']);
+    }
 
-    $this->delete(route('tenant.expenses.policies.destroy', [$this->tenant, $default->id]))
-        ->assertSessionHasErrors(['policy' => 'La política de toda la empresa no se borra mientras sea la única.']);
-    expect(ExpensePolicy::query()->count())->toBe(1);
+    $this->actingAs($this->hr)->delete(route('tenant.expenses.policies.destroy', [$this->tenant, $default->id]))
+        ->assertSessionHasErrors(['policy' => 'La política de toda la empresa no se borra: es la regla de quien no tiene otra.']);
 
-    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Sindicato', 'scope' => 'staff_group', 'staff_group' => 'unionized']);
-    $this->delete(route('tenant.expenses.policies.destroy', [$this->tenant, $default->id]))->assertSessionHasNoErrors();
+    expect(ExpensePolicy::query()->whereKey($default->id)->exists())->toBeTrue();
+})->with(['alone' => [false], 'with others' => [true]]);
 
-    expect(ExpensePolicy::query()->pluck('name')->all())->toBe(['Sindicato']);
-});
-
-it('says which policies can be deleted, so the general one alone has no button', function (): void {
+it('says which policies can be deleted: never the general one', function (): void {
     ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'General']);
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Sindicato', 'scope' => 'staff_group', 'staff_group' => 'unionized']);
 
     $this->actingAs($this->hr)->get(route('tenant.expenses.policies.index', $this->tenant))
-        ->assertInertia(fn ($page) => $page->where('policies.data.0.deletable', false));
-
-    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Sindicato', 'scope' => 'staff_group', 'staff_group' => 'unionized']);
-
-    $this->get(route('tenant.expenses.policies.index', $this->tenant))
-        ->assertInertia(fn ($page) => $page->where('policies.data.0.deletable', true)->where('policies.data.1.deletable', true));
+        ->assertInertia(fn ($page) => $page->where('policies.data.0.name', 'General')->where('policies.data.0.deletable', false)->where('policies.data.1.deletable', true));
 });

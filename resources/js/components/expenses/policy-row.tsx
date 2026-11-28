@@ -48,11 +48,7 @@ export default function PolicyRow({
                     <ConfirmDialog
                         trigger={<Button variant="ghost">Borrar</Button>}
                         title={`¿Borrar la política «${policy.name}»?`}
-                        description={
-                            policy.scope === 'default'
-                                ? 'Quien no tenga política de su grupo o nivel se queda sin topes desde ahora. Las partidas ya capturadas no cambian.'
-                                : 'Su gente sigue la política de toda la empresa desde ahora. Las partidas ya capturadas no cambian.'
-                        }
+                        description="Su gente sigue la política de toda la empresa desde ahora. Las partidas ya capturadas no cambian."
                         confirmLabel="Borrar"
                         form={destroy.form({
                             tenant: tenantSlug,
