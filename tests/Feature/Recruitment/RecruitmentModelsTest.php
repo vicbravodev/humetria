@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modules\Organization\Models\Employee;
 use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\StageTransition;
 use App\Modules\Tenancy\Models\Tenant;
+use Carbon\CarbonImmutable;
 use Database\Factories\Recruitment\ApplicationFactory;
 use Database\Factories\Recruitment\CandidateFactory;
 use Database\Factories\Recruitment\PipelineStageFactory;
@@ -65,6 +67,31 @@ it('keeps the transitions of a deleted application, with application_id null', f
     expect(StageTransition::query()->where('vacancy_id', $application->vacancy_id)->count())->toBe(2)
         ->and(StageTransition::query()->whereNotNull('application_id')->count())->toBe(0)
         ->and(StageTransition::query()->pluck('tenant_id')->unique()->all())->toBe([$this->a->id]);
+});
+
+it('stamps each transition with its application, its day of application and whether it was internal, which outlive it', function (): void {
+    $employee = Employee::factory()->create(['tenant_id' => $this->a->id]);
+    $external = ApplicationFactory::new()->createOne(['tenant_id' => $this->a->id, 'applied_at' => '2026-09-10 18:00:00']);
+    $internal = ApplicationFactory::new()->createOne(['tenant_id' => $this->a->id, 'employee_id' => $employee->id, 'applied_at' => '2026-09-12 18:00:00']);
+    $outside = StageTransitionFactory::new()->createOne(['tenant_id' => $this->a->id, 'vacancy_id' => $external->vacancy_id, 'application_id' => $external->id]);
+    $inside = StageTransitionFactory::new()->createOne(['tenant_id' => $this->a->id, 'vacancy_id' => $internal->vacancy_id, 'application_id' => $internal->id]);
+
+    workIn($this->a);
+    $external->delete();
+    $row = fn (StageTransition $transition): array => (array) DB::table('stage_transitions')->where('id', $transition->id)->first(['application_id', 'application_ref', 'applied_at', 'internal']);
+
+    expect($row($outside))->toMatchArray(['application_id' => null, 'application_ref' => $external->id, 'internal' => false])
+        ->and(CarbonImmutable::parse($row($outside)['applied_at'])->toIso8601String())->toBe('2026-09-10T18:00:00+00:00')
+        ->and($row($inside))->toMatchArray(['application_id' => $internal->id, 'application_ref' => $internal->id, 'internal' => true])
+        ->and($outside->refresh()->application_ref)->toBe($external->id)
+        ->and($inside->refresh()->internal)->toBeTrue()
+        ->and($inside->applied_at->toIso8601String())->toBe('2026-09-12T18:00:00+00:00');
+
+    // Frozen like the rest of the row.
+    $table = DB::table('stage_transitions')->where('id', $inside->id);
+    expect(fn () => DB::transaction(fn () => (clone $table)->update(['application_ref' => $external->id])))->toThrow(QueryException::class, 'stage_transitions is append-only')
+        ->and(fn () => DB::transaction(fn () => (clone $table)->update(['internal' => false])))->toThrow(QueryException::class, 'stage_transitions is append-only')
+        ->and(fn () => DB::transaction(fn () => (clone $table)->update(['applied_at' => now()])))->toThrow(QueryException::class, 'stage_transitions is append-only');
 });
 
 it('keeps a candidate email unique per company, whatever its case, and stores it lowercased', function (): void {

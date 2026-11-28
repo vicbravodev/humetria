@@ -16,7 +16,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One step of an application: what happened (its event) between which stages, with its own vacancy and source: the metrics read it even after the
+ * One step of an application: what happened (its event) between which stages, with its own vacancy and source, and a copy
+ * of its application's id, day of application and whether it was internal: the metrics read it even after the
  * application is deleted. It only takes inserts (a trigger of Postgres refuses the rest, but the emptying of
  * application_id).
  *
@@ -24,6 +25,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $tenant_id
  * @property string $vacancy_id
  * @property string|null $application_id
+ * @property string $application_ref
+ * @property CarbonImmutable $applied_at
+ * @property bool $internal
  * @property TransitionEvent $event
  * @property StageType|null $from_type
  * @property StageType $to_type
@@ -34,7 +38,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $occurred_at
  * @property CarbonImmutable $created_at
  */
-#[Fillable(['tenant_id', 'vacancy_id', 'application_id', 'event', 'from_type', 'to_type', 'from_stage_id', 'to_stage_id', 'source_id', 'actor_key', 'occurred_at'])]
+#[Fillable(['tenant_id', 'vacancy_id', 'application_id', 'application_ref', 'applied_at', 'internal', 'event', 'from_type', 'to_type', 'from_stage_id', 'to_stage_id', 'source_id', 'actor_key', 'occurred_at'])]
 #[UseFactory(StageTransitionFactory::class)]
 final class StageTransition extends Model
 {
@@ -42,6 +46,21 @@ final class StageTransition extends Model
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
 
     public const null UPDATED_AT = null;
+
+    /**
+     * Every writer goes through here: a step copies, from its application, its id, the day it applied and whether it came
+     * from inside the company, so the metrics still read them once the retention empties application_id.
+     */
+    protected static function booted(): void
+    {
+        self::creating(function (self $transition): void {
+            $application = Application::query()->withoutGlobalScopes()->where('tenant_id', $transition->tenant_id)
+                ->findOrFail($transition->application_id, ['id', 'applied_at', 'employee_id']);
+            $transition->application_ref = $application->id;
+            $transition->applied_at = $application->applied_at;
+            $transition->internal = $application->employee_id !== null;
+        });
+    }
 
     /** The candidate accepted the offer of the application, in the stage it is in: by themselves, or as RH recorded it. */
     public static function accepted(Application $application, string $actorKey, CarbonImmutable $at): void
@@ -65,6 +84,8 @@ final class StageTransition extends Model
             'from_type' => StageType::class,
             'to_type' => StageType::class,
             'occurred_at' => 'immutable_datetime',
+            'applied_at' => 'immutable_datetime',
+            'internal' => 'boolean',
         ];
     }
 }
