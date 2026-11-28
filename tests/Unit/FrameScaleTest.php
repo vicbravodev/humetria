@@ -155,3 +155,11 @@ it('separates every focus outline from what it marks', function (): void {
 
     expect($offenders)->toBe([]);
 });
+
+// Focus (design-system.md, «Espacio, forma y profundidad»): every link, button, summary and focusable box gets the solid
+// 2 px outline in ring with 2 px apart by default, so one with no focus style of its own does not fall back to the
+// browser's `auto` ring. `tabindex="-1"` is a target the script moves focus to (a dialog, the main region), not a control.
+it('focuses every control with the outline of the design system by default', function (): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/css/app.css'))
+        ->toMatch('/:where\(a, button, summary, \[tabindex\]:not\(\[tabindex=["\']-1["\']\]\)\):focus-visible \{\s*outline: 2px solid var\(--color-ring\);\s*outline-offset: 2px;\s*\}/');
+});

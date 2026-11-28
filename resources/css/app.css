@@ -279,6 +279,14 @@ li[data-sonner-toast] {
     * {
         @apply border-border outline-ring;
     }
+
+    /* The focus of the design system (2 px in ring, 2 px apart) on every control with no focus style of its own, instead of
+       the browser's `auto` ring. :where() keeps it at no specificity, so a control's own focus-visible utilities win.
+       `tabindex="-1"` is where a script moves focus (a dialog, the main region), not a control. */
+    :where(a, button, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+        outline: 2px solid var(--color-ring);
+        outline-offset: 2px;
+    }
     body {
         @apply bg-background text-foreground;
         font-size: 16px;
