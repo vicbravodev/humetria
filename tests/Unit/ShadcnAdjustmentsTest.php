@@ -77,7 +77,7 @@ it('puts the safe action of a confirmation dialog in an outline button', functio
     $source = (string) file_get_contents(__DIR__."/../../resources/js/components/{$component}.tsx");
 
     expect($source)->toMatch('/<DialogClose asChild>\s*<Button\s+variant="outline"/');
-})->with(['delete-user', 'humetria/confirm-dialog']);
+})->with(['humetria/form-dialog', 'humetria/confirm-dialog']);
 
 it('sizes the checkbox box at 20 px', function (): void {
     expect(uiComponent('checkbox'))->toContain('size-5')->not->toContain('size-4 shrink-0');

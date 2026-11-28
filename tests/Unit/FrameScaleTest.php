@@ -23,6 +23,11 @@ it('writes the frame with the scale of the design system', function (string $pat
     'profile footer of 18' => ['components/settings/profile-form.tsx', 'pt-[18px]'],
     'settings card of 20 and 28' => ['layouts/settings/layout.tsx', 'p-5 md:p-7'],
     'danger zone of 18' => ['components/delete-user.tsx', 'py-[18px]'],
+    // A card in p-6; the dialog is FormDialog, with its field named out loud (design-system.md, «Formularios»).
+    'danger zone padding of 20' => ['components/delete-user.tsx', 'p-5'],
+    'delete account dialog drawn by hand' => ['components/delete-user.tsx', '<DialogFooter'],
+    'delete account password named only to a screen reader' => ['components/delete-user.tsx', 'sr-only'],
+    'delete account password named by its placeholder' => ['components/delete-user.tsx', 'placeholder='],
     'recovery codes in 700' => ['components/two-factor/recovery-codes-list.tsx', 'font-bold'],
     'three dots while registering a key' => ['components/passkeys/passkey-register.tsx', "'Registrando...'"],
     'access title in 28 px' => ['components/auth-heading.tsx', 'text-[28px]'],

@@ -1,28 +1,20 @@
-import { Form } from '@inertiajs/react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import FormDialog from '@/components/humetria/form-dialog';
 import InputError from '@/components/humetria/input-error';
 import PasswordInput from '@/components/humetria/password-input';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 
 export default function DeleteUser() {
     const passwordInput = useRef<HTMLInputElement>(null);
+    const [open, setOpen] = useState(false);
 
     return (
         <section
             data-slot="danger-zone"
             aria-labelledby="delete-account"
-            className="flex flex-wrap items-center gap-4 rounded-xl border border-risk-alto-bg bg-card p-5"
+            className="flex flex-wrap items-center gap-4 rounded-xl border border-risk-alto-bg bg-card p-6"
         >
             <div className="flex flex-[1_1_260px] flex-col">
                 <h2 id="delete-account" className="font-medium">
@@ -33,79 +25,34 @@ export default function DeleteUser() {
                     evaluaciones se conservan.
                 </p>
             </div>
-            <Dialog>
-                <DialogTrigger asChild>
+            <FormDialog
+                open={open}
+                onOpenChange={setOpen}
+                trigger={
                     <Button variant="outline" data-test="delete-user-button">
                         Eliminar cuenta
                     </Button>
-                </DialogTrigger>
-                <DialogContent>
-                    <DialogTitle>¿Eliminar tu cuenta?</DialogTitle>
-                    <DialogDescription>
-                        Tu cuenta y todos sus datos se eliminarán de forma
-                        permanente. Escribe tu contraseña para confirmar.
-                    </DialogDescription>
-
-                    <Form
-                        {...ProfileController.destroy.form()}
-                        options={{
-                            preserveScroll: true,
-                        }}
-                        onError={() => passwordInput.current?.focus()}
-                        resetOnSuccess
-                        className="space-y-6"
-                    >
-                        {({ resetAndClearErrors, processing, errors }) => (
-                            <>
-                                <div className="grid gap-2">
-                                    <Label
-                                        htmlFor="password"
-                                        className="sr-only"
-                                    >
-                                        Contraseña
-                                    </Label>
-
-                                    <PasswordInput
-                                        id="password"
-                                        name="password"
-                                        ref={passwordInput}
-                                        placeholder="Contraseña"
-                                        autoComplete="current-password"
-                                    />
-
-                                    <InputError message={errors['password']} />
-                                </div>
-
-                                <DialogFooter className="gap-2">
-                                    <DialogClose asChild>
-                                        <Button
-                                            variant="outline"
-                                            onClick={() =>
-                                                resetAndClearErrors()
-                                            }
-                                        >
-                                            Cancelar
-                                        </Button>
-                                    </DialogClose>
-
-                                    <Button
-                                        variant="destructive"
-                                        disabled={processing}
-                                        asChild
-                                    >
-                                        <button
-                                            type="submit"
-                                            data-test="confirm-delete-user-button"
-                                        >
-                                            Eliminar cuenta
-                                        </button>
-                                    </Button>
-                                </DialogFooter>
-                            </>
-                        )}
-                    </Form>
-                </DialogContent>
-            </Dialog>
+                }
+                title="¿Eliminar tu cuenta?"
+                description="Tu cuenta y todos sus datos se eliminarán de forma permanente. Escribe tu contraseña para confirmar."
+                form={ProfileController.destroy.form()}
+                submit="Eliminar cuenta"
+                tone="destructive"
+                onError={() => passwordInput.current?.focus()}
+            >
+                {(errors) => (
+                    <div className="grid gap-2">
+                        <Label htmlFor="password">Contraseña</Label>
+                        <PasswordInput
+                            id="password"
+                            name="password"
+                            ref={passwordInput}
+                            autoComplete="current-password"
+                        />
+                        <InputError message={errors['password']} />
+                    </div>
+                )}
+            </FormDialog>
         </section>
     );
 }

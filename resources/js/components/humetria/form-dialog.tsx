@@ -33,6 +33,7 @@ export default function FormDialog({
     keepOpen = false,
     cancel = 'Cancelar',
     trigger,
+    onError,
     children,
 }: {
     open: boolean;
@@ -52,6 +53,8 @@ export default function FormDialog({
     cancel?: string;
     /** The button that opens it, when it has one: focus goes back to it when the dialog closes. */
     trigger?: ReactNode;
+    /** When the server refuses the form: to bring the focus back to the field it refused (a password to retype). */
+    onError?: () => void;
     children: (errors: Errors) => ReactNode;
 }) {
     return (
@@ -71,6 +74,7 @@ export default function FormDialog({
                     {...form}
                     options={{ preserveScroll: true }}
                     onSuccess={() => onOpenChange(keepOpen)}
+                    {...(onError === undefined ? {} : { onError })}
                     noValidate
                     className="grid gap-6"
                 >
