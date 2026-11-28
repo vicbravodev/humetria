@@ -68,7 +68,7 @@ function statusVacancy(Tenant $tenant, string $slug, string $title): Vacancy
     return $vacancy;
 }
 
-function stageOf(Vacancy $vacancy, StageType $type): string
+function statusStageOf(Vacancy $vacancy, StageType $type): string
 {
     return PipelineStage::query()->withoutGlobalScopes()->where('vacancy_id', $vacancy->id)->where('type', $type)->valueOrFail('id');
 }
@@ -220,7 +220,7 @@ it('the boards and vacancy pages still set no cookie', function (): void {
 });
 
 it('shows each application in the candidate\'s words, never the internal stage names nor why it ended', function (): void {
-    $this->application->update(['pipeline_stage_id' => stageOf($this->vacancy, StageType::Interview)]);
+    $this->application->update(['pipeline_stage_id' => statusStageOf($this->vacancy, StageType::Interview)]);
     $ended = Application::factory()->rejected()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'vacancy_id' => statusVacancy($this->tenant, 'almacen', 'Almacenista')->id, 'applied_at' => now()->addMinute()]);
     $other = Application::factory()->create(['tenant_id' => $this->tenant->id, 'vacancy_id' => $this->vacancy->id]);
 
@@ -247,7 +247,7 @@ it('shows each application in the candidate\'s words, never the internal stage n
 });
 
 it('a candidate-facing wording for every stage type', function (StageType $type, string $stage, int $step): void {
-    $this->application->update(['pipeline_stage_id' => stageOf($this->vacancy, $type)]);
+    $this->application->update(['pipeline_stage_id' => statusStageOf($this->vacancy, $type)]);
 
     statusPage(signedIn($this->candidate))->assertInertia(fn (Assert $page) => $page->where('applications.0.stage', $stage)->where('applications.0.step', $step));
 })->with([
@@ -260,7 +260,7 @@ it('a candidate-facing wording for every stage type', function (StageType $type,
 ]);
 
 it('withdraw sets disposition withdrawn and writes a stage transition', function (): void {
-    $this->application->update(['pipeline_stage_id' => stageOf($this->vacancy, StageType::Screening)]);
+    $this->application->update(['pipeline_stage_id' => statusStageOf($this->vacancy, StageType::Screening)]);
     $cookie = signedIn($this->candidate);
 
     statusPost("/empleos/acme/seguimiento/{$this->application->id}/retirar", $cookie)->assertRedirect('/empleos/acme/seguimiento');

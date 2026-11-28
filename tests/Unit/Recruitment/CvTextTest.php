@@ -9,7 +9,7 @@ mutates(CvText::class);
 const PDF_MIME = 'application/pdf';
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-function cvFixture(string $name): string
+function cvTextFixture(string $name): string
 {
     return (string) file_get_contents(__DIR__."/../../Fixtures/recruitment/{$name}");
 }
@@ -36,8 +36,8 @@ function paragraphs(string ...$texts): string
 }
 
 test('extracts text from the PDF and the DOCX fixtures', function () {
-    $pdf = (new CvText)->extract(cvFixture('cv.pdf'), PDF_MIME);
-    $docx = (new CvText)->extract(cvFixture('cv.docx'), DOCX_MIME);
+    $pdf = (new CvText)->extract(cvTextFixture('cv.pdf'), PDF_MIME);
+    $docx = (new CvText)->extract(cvTextFixture('cv.docx'), DOCX_MIME);
 
     expect($pdf)->toContain('José Pérez Gómez')
         ->toContain('Universidad Autónoma de Querétaro')
@@ -47,7 +47,7 @@ test('extracts text from the PDF and the DOCX fixtures', function () {
 });
 
 test('scanned, locked and broken PDFs return null without throwing', function (string $fixture) {
-    expect((new CvText)->extract(cvFixture($fixture), PDF_MIME))->toBeNull();
+    expect((new CvText)->extract(cvTextFixture($fixture), PDF_MIME))->toBeNull();
 })->with(['scanned.pdf', 'locked.pdf', 'broken.pdf']);
 
 test('a text with fewer than 200 letters and digits is not readable', function () {
@@ -60,7 +60,7 @@ test('a text with fewer than 200 letters and digits is not readable', function (
 test('a DOCX that is not a zip, has no body or has a huge body returns null', function (string $bytes) {
     expect((new CvText)->extract($bytes, DOCX_MIME))->toBeNull();
 })->with([
-    'not a zip' => fn () => cvFixture('cv.pdf'),
+    'not a zip' => fn () => cvTextFixture('cv.pdf'),
     'no body' => fn () => (function (): string {
         $path = tempnam(sys_get_temp_dir(), 'docx');
         $zip = new ZipArchive;
@@ -76,7 +76,7 @@ test('a DOCX that is not a zip, has no body or has a huge body returns null', fu
 ]);
 
 test('any other type of file returns null', function () {
-    expect((new CvText)->extract(cvFixture('cv.pdf'), 'text/plain'))->toBeNull();
+    expect((new CvText)->extract(cvTextFixture('cv.pdf'), 'text/plain'))->toBeNull();
 });
 
 test('line breaks, page breaks and tabs of a DOCX keep the words apart', function () {
