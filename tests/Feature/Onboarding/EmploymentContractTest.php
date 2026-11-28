@@ -407,3 +407,35 @@ it('takes services as long as a vacancy description can be (5000), and not one m
     $passes ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('services');
 })->with(['5000' => [5000, true], '5001' => [5001, false]]);
 
+it('writes each fraction as the case says it', function (array $person, array $terms, int $fraction, ?string $body, ?string $missing): void {
+    $this->person->update($person);
+    $this->contract->update($terms);
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where("contract.fractions.{$fraction}.body", $body)->where("contract.fractions.{$fraction}.missing", $missing)->etc());
+})->with([
+    'only the day of payment missing' => [[], ['pay_place' => 'en efectivo'], 6, null, 'el día de pago'],
+    'one day of probation' => [[], ['probation_days' => 1], 1, 'Por tiempo indeterminado, a partir del 1 de diciembre de 2026, con un periodo de prueba de 1 día (art. 39-A).', null],
+    'a specific work until its end' => [[], ['contract_type' => 'specific_work', 'ends_on' => '2027-02-28'], 1, 'Por obra determinada, del 1 de diciembre de 2026 al 28 de febrero de 2027, con un periodo de prueba de 30 días (art. 39-A).', null],
+    'an address with its own period' => [[], ['address' => 'Río Bravo 214, Apodaca, N.L.', 'pay_day' => 'Por quincena', 'pay_place' => 'por transferencia.'], 6, 'Por quincena, por transferencia.', null],
+]);
+
+it('takes the sex and the age from the CURP of a woman and of a non-binary person', function (string $curp, string $says): void {
+    resolve(IdentityDocuments::class)->record($this->person->id, new IdentityDocumentsData($curp, null, null));
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.fractions.0.body', fn (string $body): bool => str_contains($body, $says))->etc());
+})->with([
+    'a woman born in 2001' => ['GOME011201MDFRRNA1', 'de 25 años, mujer, soltero(a)'],
+    'a non-binary person born in 1990' => ['GOXE900515XDFRRN03', 'de 36 años, persona no binaria, soltero(a)'],
+]);
+
+it('misses the work center in fractions I and IV for a person without one', function (): void {
+    hiredWith(null);
+    $this->person->update(['work_center_id' => null]);
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.fractions.0.missing', 'el centro de trabajo')
+            ->where('contract.fractions.3.missing', 'el centro de trabajo')
+            ->where('contract.closing', 'Leído el contrato, las partes lo firman por duplicado en el ____ de ______________ de ______.')->etc());
+});
