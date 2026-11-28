@@ -303,6 +303,16 @@ it('an answer whose email never left shows in «Privacidad», and RH sends it ag
     $this->actingAs(memberOf($this->a, TenantRole::Recruiter))->post(route('tenant.recruitment.privacy.resend', ['acme', $request->id]))->assertForbidden();
 });
 
+it('sending an answer again is audited', function (): void {
+    $request = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]);
+    arcoAnswered($this, $request);
+
+    $this->post(route('tenant.recruitment.privacy.resend', ['acme', $request->id]))->assertRedirect();
+
+    expect(AuditEntry::query()->where('event', 'recruitment.data_request_resent')->sole()->only(['subject_id', 'actor_id', 'metadata']))
+        ->toBe(['subject_id' => $request->id, 'actor_id' => $this->owner->id, 'metadata' => ['kind' => 'access']]);
+});
+
 it('RH sends again only an answered request', function (): void {
     $open = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]);
 

@@ -79,6 +79,8 @@ const LABELS: Record<string, string> = {
     'recruitment.candidate_viewed': 'Ficha de un candidato consultada',
     'recruitment.candidates_merged': 'Candidaturas unidas',
     'recruitment.candidate_exported': 'Datos de un candidato exportados',
+    'recruitment.data_request_resent':
+        'Respuesta ARCO reenviada a un candidato',
     'recruitment.data_request_answered':
         'Solicitud ARCO de un candidato respondida',
     'recruitment.candidates_deleted': 'Candidatos borrados por la retención',
