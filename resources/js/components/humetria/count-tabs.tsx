@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { splitByAction } from '@/lib/count-tabs';
 import { cn } from '@/lib/utils';
+import { countPill } from '@/lib/count-pill';
 
 export type CountTab = {
     label: string;
@@ -59,7 +60,8 @@ export default function CountTabs({
                     {tab.count !== undefined && (
                         <span
                             className={cn(
-                                'pill-5 text-caption leading-5 tabular-nums pill-pad-1.75',
+                                'text-caption leading-5 tabular-nums',
+                                countPill(tab.count),
                                 tab.active
                                     ? 'bg-accent text-primary'
                                     : 'bg-track text-muted-foreground',

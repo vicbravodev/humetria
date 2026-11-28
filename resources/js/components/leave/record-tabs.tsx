@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { countPill } from '@/lib/count-pill';
 
 export type RecordTab = 'movements' | 'requests' | 'statements' | 'periods';
 
@@ -43,7 +44,8 @@ export default function RecordTabs({
                     {label}
                     <span
                         className={cn(
-                            'pill-5 text-caption leading-5 tabular-nums pill-pad-1.75',
+                            'text-caption leading-5 tabular-nums',
+                            countPill(counts[key]),
                             selected === key
                                 ? 'bg-accent text-primary'
                                 : 'bg-track text-muted-foreground',

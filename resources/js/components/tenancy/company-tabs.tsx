@@ -3,6 +3,7 @@ import { COMPANY_TABS } from '@/lib/company-360';
 import type { CompanyTab } from '@/lib/company-360';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/companies';
+import { countPill } from '@/lib/count-pill';
 
 /** The tabs of a company's page (tablero Empresa 360), with how many people and invitations it has; the open one is underlined. */
 export default function CompanyTabs({
@@ -47,7 +48,8 @@ export default function CompanyTabs({
                             {count !== undefined && (
                                 <span
                                     className={cn(
-                                        'pill-5 text-caption leading-5 pill-pad-1.75',
+                                        'text-caption leading-5',
+                                        countPill(count),
                                         on
                                             ? 'bg-accent text-primary'
                                             : 'bg-secondary text-muted-foreground',

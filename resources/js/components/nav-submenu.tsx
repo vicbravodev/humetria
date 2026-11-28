@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import type { NavItem } from '@/types';
+import { countPill } from '@/lib/count-pill';
 
 /**
  * An entry with pages of its own (NOM-037), as the sidebar design draws every submenu: the parent opens and folds it,
@@ -40,7 +41,10 @@ export function NavSubmenu({
                         {item.badge !== undefined && item.badge > 0 && (
                             <span
                                 data-sidebar="menu-badge"
-                                className="ml-auto pill-5 bg-sidebar-accent text-caption leading-5 font-medium tabular-nums pill-pad-1.75"
+                                className={cn(
+                                    'ml-auto bg-sidebar-accent text-caption leading-5 font-medium tabular-nums',
+                                    countPill(item.badge),
+                                )}
                             >
                                 {item.badge}
                             </span>

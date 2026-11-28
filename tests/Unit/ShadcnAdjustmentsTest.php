@@ -73,6 +73,13 @@ it('sizes the icon of a button to 16 px and to 20 px in lg', function (): void {
         ->and(explode(' ', $lg[1] ?? ''))->toContain("[&_svg:not([class*='size-'])]:size-5");
 });
 
+// A 20 px count (tabs, sidebar) takes its shape from countPill (tests/js/lib/count-pill.test.ts): a circle with one digit,
+// a pill with the strip of its curve with two or more. SidebarMenuBadge keeps only the box, so the shape is the caller's.
+it('leaves the shape of a sidebar count to countPill', function (): void {
+    expect(uiComponent('sidebar'))->toContain('absolute right-2.5 flex h-5 min-w-5 items-center justify-center')
+        ->and((string) file_get_contents(__DIR__.'/../../resources/js/lib/count-pill.ts'))->toContain("'pill-5 shrink-0 pill-pad-1.75'");
+});
+
 it('trims only the side of a button that holds its icon, at either end', function (string $size, string $classes): void {
     $sizes = explode('size: {', uiComponent('button'), 2)[1] ?? '';
     preg_match('/\b'.$size.':\s*"([^"]*)"/', $sizes, $match);
@@ -200,12 +207,12 @@ it('draws the hand-made pills with text with the pill utility', function (string
     'roadmap filters, 44 px' => ['components/landing/roadmap-filters.tsx', 'pill-11 pill-pad-4', 'min-h-11 shrink-0 items-center gap-2 rounded-full border px-4'],
     'article tool, 44 px' => ['components/blog/article-header.tsx', 'pill-11 pill-pad-3.5 whitespace-nowrap', 'min-h-11 items-center rounded-full bg-family-soft px-3.5'],
     'blog pages, 44 px' => ['components/blog/blog-pagination.tsx', 'pill-11 pill-pad-5', 'min-h-11 items-center rounded-full border px-5'],
-    'count of a tab, 20 px' => ['components/humetria/count-tabs.tsx', 'pill-5 pill-pad-1.75', 'rounded-full px-[7px]'],
-    'count of a sidebar item, 20 px' => ['components/ui/sidebar.tsx', 'pill-5 pill-pad-1.75', 'rounded-full px-[7px]'],
-    'count of a sidebar subitem, 20 px' => ['components/nav-submenu.tsx', 'pill-5 pill-pad-1.75', 'rounded-full bg-sidebar-accent px-[7px]'],
-    'count of a sidebar family, 20 px' => ['components/nav-group.tsx', 'pill-5 pill-pad-1.75', 'rounded-full bg-sidebar-accent px-[7px]'],
-    'count of a company tab, 20 px' => ['components/tenancy/company-tabs.tsx', 'pill-5 pill-pad-1.75', 'rounded-full px-[7px]'],
-    'count of a leave tab, 20 px' => ['components/leave/record-tabs.tsx', 'pill-5 pill-pad-1.75', 'rounded-full px-[7px]'],
+    'count of a tab, 20 px' => ['components/humetria/count-tabs.tsx', 'countPill(', 'rounded-full px-[7px]'],
+    'count of a sidebar item, 20 px' => ['components/nav-main.tsx', 'countPill(', 'rounded-full px-[7px]'],
+    'count of a sidebar subitem, 20 px' => ['components/nav-submenu.tsx', 'countPill(', 'rounded-full bg-sidebar-accent px-[7px]'],
+    'count of a sidebar family, 20 px' => ['components/nav-group.tsx', 'countPill(', 'rounded-full bg-sidebar-accent px-[7px]'],
+    'count of a company tab, 20 px' => ['components/tenancy/company-tabs.tsx', 'countPill(', 'rounded-full px-[7px]'],
+    'count of a leave tab, 20 px' => ['components/leave/record-tabs.tsx', 'countPill(', 'rounded-full px-[7px]'],
     'inspection line, 20 px' => ['components/landing/inspection-line.tsx', 'pill-5 pill-pad-2 leading-5', 'rounded-full px-2 py-1'],
     'file ready, 38 px with its icon' => ['components/landing/results-visual.tsx', 'pill-[38px] pill-pad-3.5 pill-lead-4', 'rounded-full bg-risk-bajo-bg px-3.5 py-2'],
     'next milestone, 22 px' => ['components/landing/legal-calendar.tsx', 'pill-[22px] pill-pad-2', 'rounded-full bg-family px-2 py-0.5'],

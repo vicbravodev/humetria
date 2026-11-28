@@ -10,5 +10,5 @@ Pestañas para alternar vistas del mismo contexto. En la app no hay un `Tabs` de
   La pista mide 10 px de radio y la pestaña 6 (10 − 1 de borde − 3 de relleno), para que el hueco de la esquina mida
   lo mismo que el de los lados.
   La flecha de «Otros filtros» lleva `-me-1`, como la de `Select`.
-- Muestra el conteo cuando ayuda a decidir (“Activas 3”). El conteo es una píldora de 20 px, 12 px en cifras tabulares (`pill-5 pill-pad-1.75`): con una cifra queda un óvalo corto, no un círculo, y con dos o tres no se aprieta.
+- Muestra el conteo cuando ayuda a decidir (“Activas 3”). El conteo mide 20 px de alto, en `caption` con cifras tabulares, y toma su forma de `countPill` (`lib/count-pill.ts`): con una cifra es un círculo de 20 × 20; con dos o tres, una píldora (`pill-5 pill-pad-1.75`) que suma la franja de su curva y no se aprieta.
 - Máximo 4 pestañas; si son más, es navegación y va en el `Sidebar`.

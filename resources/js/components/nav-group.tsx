@@ -6,6 +6,8 @@ import {
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar';
+import { countPill } from '@/lib/count-pill';
+import { cn } from '@/lib/utils';
 
 /**
  * A family of tools in the sidebar (Cumple la norma…): folded until its name is pressed, so the sidebar shows the
@@ -39,7 +41,10 @@ export function NavGroup({
                         {badge > 0 && (
                             <span
                                 data-sidebar="group-badge"
-                                className="pill-5 bg-sidebar-accent text-caption leading-5 font-medium tracking-normal text-sidebar-foreground tabular-nums pill-pad-1.75 group-data-[state=open]/family:hidden"
+                                className={cn(
+                                    'bg-sidebar-accent text-caption leading-5 font-medium tracking-normal text-sidebar-foreground tabular-nums group-data-[state=open]/family:hidden',
+                                    countPill(badge),
+                                )}
                             >
                                 {badge}
                             </span>
