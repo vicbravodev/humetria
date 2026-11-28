@@ -15,14 +15,12 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Each day, reminds whoever approves requisitions of each one that has waited REMIND_AFTER_DAYS without an answer, once:
+ * Each day, reminds whoever approves requisitions of each one that has waited Requisition::REMIND_AFTER_DAYS without an answer, once:
  * the requisition keeps when it was reminded and is never reminded again. A demo company, or one without Reclutamiento,
  * is left out.
  */
 final readonly class RemindPendingRequisitions
 {
-    public const int REMIND_AFTER_DAYS = 5;
-
     public function __construct(private Companies $companies, private DemoCompanies $demos) {}
 
     /**
@@ -71,6 +69,6 @@ final readonly class RemindPendingRequisitions
     /** @return Builder<Requisition> */
     private function due(): Builder
     {
-        return Requisition::query()->where('status', RequisitionStatus::Pending)->whereNull('reminded_at')->where('created_at', '<=', now()->subDays(self::REMIND_AFTER_DAYS));
+        return Requisition::query()->where('status', RequisitionStatus::Pending)->whereNull('reminded_at')->where('created_at', '<=', now()->subDays(Requisition::REMIND_AFTER_DAYS));
     }
 }

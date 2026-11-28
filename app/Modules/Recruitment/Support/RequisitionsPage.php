@@ -6,7 +6,6 @@ namespace App\Modules\Recruitment\Support;
 
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterQuery;
-use App\Modules\Recruitment\Actions\RemindPendingRequisitions;
 use App\Modules\Recruitment\Enums\RequisitionStatus;
 use App\Modules\Recruitment\Models\Requisition;
 use App\Modules\Recruitment\Models\RequisitionApproval;
@@ -51,7 +50,7 @@ final readonly class RequisitionsPage
             'tab' => $tab,
             'counts' => $counts,
             'filters' => ['q' => $search],
-            'remindAfterDays' => RemindPendingRequisitions::REMIND_AFTER_DAYS,
+            'remindAfterDays' => Requisition::REMIND_AFTER_DAYS,
             'requisitions' => $this->rows($tab, $search),
         ];
     }

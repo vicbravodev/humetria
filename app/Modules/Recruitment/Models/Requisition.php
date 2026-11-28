@@ -46,6 +46,9 @@ final class Requisition extends Model
     /** @use HasFactory<RequisitionFactory> */
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids, SearchesText;
 
+    /** After this many days without an answer, whoever approves requisitions is reminded of one, once. */
+    public const int REMIND_AFTER_DAYS = 5;
+
     /** Whether the manager gave the whole range: from, to and its unit. */
     public function hasRange(): bool
     {
