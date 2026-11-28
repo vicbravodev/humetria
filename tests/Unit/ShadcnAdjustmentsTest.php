@@ -148,3 +148,19 @@ it('writes every multi-line field with the Textarea primitive, styled as Input',
 it('draws the loading skeleton in muted', function (): void {
     expect(uiComponent('skeleton'))->toContain('bg-muted animate-pulse rounded-md')->not->toContain('bg-primary/10');
 });
+
+// A sheet floats (shadow-float, the second of the two levels), slides in under 300 ms with the drawer ease, and closes with
+// the same button as Dialog: a solid muted icon and the focus outline of the design system.
+it('styles the sheet as a floating surface that opens fast and closes like a dialog', function (): void {
+    expect(uiComponent('sheet'))
+        ->toContain('shadow-float')
+        ->toContain('ease-drawer')
+        ->toContain('data-[state=open]:duration-300')
+        ->toContain('text-muted-foreground hover:bg-accent hover:text-foreground')
+        ->toContain('focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring')
+        ->not->toContain('shadow-lg')
+        ->not->toContain('duration-500')
+        ->not->toContain('ease-in-out')
+        ->not->toContain('opacity-70')
+        ->not->toContain('focus:ring-2');
+});
