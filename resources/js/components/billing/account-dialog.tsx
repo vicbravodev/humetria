@@ -29,11 +29,11 @@ export default function AccountDialog({
             trigger={
                 <SheetTrigger asChild>
                     {editing ? (
-                        <Button variant="outline">Editar cuenta</Button>
+                        <Button variant="outline">Editar datos fiscales</Button>
                     ) : (
                         <Button>
                             <Plus aria-hidden />
-                            Crear cuenta
+                            Nueva cuenta
                         </Button>
                     )}
                 </SheetTrigger>

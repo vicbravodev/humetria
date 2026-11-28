@@ -41,5 +41,12 @@ export default function CampaignMoreMenu({
         },
     ];
 
-    return <RowMenu label="Más acciones" items={items} header />;
+    return (
+        <RowMenu
+            label="Más acciones"
+            items={items}
+            data-tour="close-evaluation"
+            header
+        />
+    );
 }

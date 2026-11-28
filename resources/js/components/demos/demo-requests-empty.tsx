@@ -1,35 +1,47 @@
 import { Link } from '@inertiajs/react';
-import { Inbox } from 'lucide-react';
+import { Inbox, SearchX } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
 import { Button } from '@/components/ui/button';
-import { demoEmptyText, demoQuery } from '@/lib/demo-requests';
+import { demoEmptyText, demoListQuery } from '@/lib/demo-requests';
 import { index } from '@/routes/demo-requests';
 import type { DemoFilters } from '@/types';
 
-/** The inbox without requests: none at all, none in this state or none that matches the search, these two with a way out. */
+/** The inbox without requests: none at all, none in this state or none that the search and filters leave, these two with a way out. */
 export default function DemoRequestsEmpty({
     filters,
 }: {
     filters: DemoFilters;
 }) {
-    if (filters.q.trim() !== '') {
+    const narrowed = [
+        filters.q.trim(),
+        filters.origin,
+        filters.owner,
+        filters.size,
+    ].some((value) => value !== undefined && value !== '');
+
+    if (narrowed) {
         return (
             <EmptyState
-                icon={Inbox}
+                icon={SearchX}
                 title="Ninguna solicitud coincide"
                 action={
                     <Button asChild variant="outline">
                         <Link
                             href={index.url({
-                                query: demoQuery(filters.status),
+                                query: demoListQuery({
+                                    status: filters.status,
+                                    view: filters.view,
+                                    q: '',
+                                }),
                             })}
                         >
-                            Quitar búsqueda
+                            Quitar filtros
                         </Link>
                     </Button>
                 }
             >
-                Prueba con otro nombre, empresa o correo.
+                Prueba con otro nombre, correo, empresa o WhatsApp, o quita un
+                filtro.
             </EmptyState>
         );
     }
@@ -41,7 +53,16 @@ export default function DemoRequestsEmpty({
                 title="No hay solicitudes en este estado"
                 action={
                     <Button asChild variant="outline">
-                        <Link href={index()}>Ver todas</Link>
+                        <Link
+                            href={index.url({
+                                query: demoListQuery({
+                                    ...filters,
+                                    status: 'all',
+                                }),
+                            })}
+                        >
+                            Ver todas
+                        </Link>
                     </Button>
                 }
             >

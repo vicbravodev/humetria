@@ -92,11 +92,6 @@ it('speaks to the person in the panel as tú when the company is paused', functi
         ->toContain('Tu acceso se pausó.');
 });
 
-// The rows under the overview's KPIs fill a card that clips its corners, so their focus outline goes inward (2 px in ring).
-it('focuses a row of the overview inside its card', function (): void {
-    expect(frameSource('components/tenancy/overview-more.tsx'))->toContain('focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring');
-});
-
 // The access screens (docs/design-system/design-system.md): blocks 32 px apart, the skeleton of the design system, the
 // border of a control in `input`, and the focus outline of the design system on the link that switches the 2FA mode.
 it('builds the access screens with the steps, the skeleton, the borders and the focus of the design system', function (): void {
@@ -119,8 +114,8 @@ const INWARD_FOCUS = [
     'components/mobile-tab-control.tsx' => 'A tab of the floating bar of the phone, which clips its pills.',
     'components/results/screened-row.tsx' => 'A row that fills the card of the people of Guía I.',
     'components/telework/question-group.tsx' => 'A question of the checklist that fills its group, which clips its corners.',
+    'components/tenancy/company-module-switch.tsx' => 'A module of a company, a switch that fills its row in the card of the modules.',
     'components/tenancy/company-row.tsx' => 'A row that fills the card of the companies of the console.',
-    'components/tenancy/overview-more.tsx' => 'A row under the KPIs of the overview, inside a card that clips its corners.',
     'components/ui/picker.tsx' => 'An option of the picker inside its scrolling list.',
     'components/worker-access/portal-tab-bar.tsx' => 'A tab of the floating bar of the portal, which clips its pills.',
 ];

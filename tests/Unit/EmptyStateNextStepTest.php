@@ -31,7 +31,7 @@ dataset('empty lists with a next step', [
     'components/billing/accounts-empty.tsx',
     'components/billing/account-companies-empty.tsx',
     'pages/tenancy/nom035-dossier.tsx',
-    'pages/tenancy/users.tsx',
+    'components/tenancy/users-list.tsx',
     'pages/telework/index.tsx',
     'pages/seating/index.tsx',
     'components/leave/record-current.tsx',

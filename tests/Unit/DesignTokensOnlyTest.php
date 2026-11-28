@@ -530,6 +530,7 @@ const OPACITY_EXCEPTIONS = [
     'hooks/use-zones-map.ts' => ['fill-primary/15', 'The fill of the zones on the map: the streets under them must be read.'],
     'components/attendance/qr-viewfinder.tsx' => ['bg-primary/10', 'The tint of the window over the live camera when a code is read: the picture must still show.'],
     'components/ui/sheet.tsx' => ['bg-foreground/32', 'The veil behind a side panel: the page behind dims, still in view.'],
+    'components/demos/guide-dock.tsx' => ['bg-foreground/32', 'The veil behind the step of a demo guide on a phone, the same veil as a side panel: the page behind dims, still in view.'],
     'components/ui/dialog.tsx' => ['bg-black/48', 'The veil behind a dialog (Dialog.md): the page behind dims, still in view.'],
 ];
 
@@ -547,8 +548,11 @@ it('puts no fraction of a token on a surface, a text or a border, outside its ex
         $kept = OPACITY_EXCEPTIONS[$path][0] ?? null;
 
         foreach ($matches[0] as $class) {
-            // The dark veil of a side panel goes with its light one.
-            if ($class !== $kept && ! ($path === 'components/ui/sheet.tsx' && $class === 'dark:bg-black/55')) {
+            // The dark veil of a side panel goes with its light one, and so does the one of the demo guide's step (outside
+            // components/ui no raw black is written, so it dims with the dark background).
+            $darkVeil = ['components/ui/sheet.tsx' => 'dark:bg-black/55', 'components/demos/guide-dock.tsx' => 'dark:bg-background/70'][$path] ?? null;
+
+            if ($class !== $kept && $class !== $darkVeil) {
                 $offenders[] = "{$path}: {$class}";
             }
         }

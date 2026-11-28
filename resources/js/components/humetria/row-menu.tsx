@@ -39,6 +39,7 @@ export default function RowMenu({
     label,
     items,
     test,
+    'data-tour': tour,
     header = false,
 }: {
     /** Says whose row it is, for screen readers: "Acciones de Ana Pérez". */
@@ -46,6 +47,8 @@ export default function RowMenu({
     items: RowMenuItem[];
     /** The data-test of the button, for the browser tests. */
     test?: string;
+    /** The data-tour of the button, where the guided demo points. */
+    'data-tour'?: string;
     /** The «⋯» of a page header, beside its other actions. */
     header?: boolean;
 }) {
@@ -93,6 +96,7 @@ export default function RowMenu({
                     aria-label={label}
                     data-slot="row-menu"
                     data-test={test}
+                    data-tour={tour}
                     className={
                         header
                             ? undefined

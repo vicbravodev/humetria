@@ -38,6 +38,7 @@ it('keeps the query string in the links between pages', function (): void {
 });
 
 it('lists every field of a demo request for the superadmin, labelled and in Mexico City time', function (): void {
+    $this->travelTo(Carbon::parse('2026-10-27 18:05:00', 'UTC'));
     $demoRequest = DemoRequest::factory()->create([
         'name' => 'Ana López',
         'email' => 'ana@empresa.mx',
@@ -75,6 +76,15 @@ it('lists every field of a demo request for the superadmin, labelled and in Mexi
                 // Where it came from (piece 8): nobody knew, so "no data", which is not direct traffic.
                 'arrived_by' => null,
                 'first_contact' => null,
+                // The funnel: who of the staff owns it and what comes next; nobody yet.
+                'owner' => null,
+                'next_step' => null,
+                // Not scheduled nor discarded.
+                'scheduled_for' => null,
+                'discard_reason' => null,
+                // The funnel's card (tablero Demos): its origin and how long it has waited.
+                'origin' => 'Sin dato',
+                'waiting' => ['label' => 'Hace 2 h', 'tone' => 'secondary'],
             ]]));
 });
 
@@ -227,7 +237,7 @@ it('searches the requests by name, company or email, ignoring accents, within th
     $this->actingAs(superadmin())
         ->get(route('demo-requests.index', ['q' => 'jose']))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('filters', ['status' => 'all', 'q' => 'jose'])
+            ->where('filters', ['status' => 'all', 'q' => 'jose', 'view' => 'list', 'origin' => '', 'owner' => '', 'size' => ''])
             ->has('demoRequests.data', 1)
             ->where('demoRequests.data.0.name', 'José Pérez')
             // The tabs keep counting every request: the search narrows the list, not the inbox.
