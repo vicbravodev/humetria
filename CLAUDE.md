@@ -210,6 +210,8 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 
 - Locale `es`; atributo nuevo en un FormRequest → `lang/es/validation.php` → `attributes`.
 - Todo en UTC (`timestampTz`); solo al mostrar se convierte a `config('app.display_timezone')` (America/Mexico_City).
+- Montos en pesos con `App\Support\Mxn` / `@/lib/mxn`: dos decimales siempre; `$7,968.28` en la celda (el encabezado dice «(MXN)»),
+  `$12,840.00 MXN` suelto o en correo, `1234.50` en CSV (`docs/design-system/design-system.md`, «Montos»).
 
 ## Design system
 
