@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { CandidateStatusProps } from '@/types';
 
@@ -12,6 +13,18 @@ export default function CandidatePrivacyActions({
     CandidateStatusProps,
     'dataRequest' | 'opposesAi' | 'dataRequestDays' | 'urls'
 >) {
+    // One send at a time: a double tap files one request.
+    const [sending, setSending] = useState(false);
+    const send = (url: string) =>
+        router.post(
+            url,
+            {},
+            {
+                onStart: () => setSending(true),
+                onFinish: () => setSending(false),
+            },
+        );
+
     return (
         <section aria-labelledby="data" className="flex flex-col gap-3">
             <h2 id="data" className="text-[1.375rem] font-semibold">
@@ -27,7 +40,8 @@ export default function CandidatePrivacyActions({
                     <Button
                         variant="outline"
                         className="h-12 w-full text-base"
-                        onClick={() => router.post(urls.data)}
+                        disabled={sending}
+                        onClick={() => send(urls.data)}
                     >
                         Pedir mis datos
                     </Button>
@@ -51,7 +65,8 @@ export default function CandidatePrivacyActions({
                     <Button
                         variant="outline"
                         className="h-12 w-full text-base"
-                        onClick={() => router.post(urls.ai)}
+                        disabled={sending}
+                        onClick={() => send(urls.ai)}
                     >
                         Me opongo a la revisión con IA
                     </Button>

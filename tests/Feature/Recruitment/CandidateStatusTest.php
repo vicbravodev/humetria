@@ -363,6 +363,29 @@ it('data request starts the legal clock', function (): void {
     Notification::assertSentOnDemandTimes(DataRequestReceived::class, 1);
 });
 
+it('the database keeps one open request of a kind per candidate', function (): void {
+    DataRequest::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'type' => DataRequestType::Access, 'status' => 'open']);
+
+    // An answered one, or another kind, does not count.
+    DataRequest::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'type' => DataRequestType::Access, 'status' => 'answered', 'answered_at' => now()]);
+    DataRequest::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'type' => DataRequestType::Cancellation, 'status' => 'open']);
+
+    expect(fn () => DataRequest::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'type' => DataRequestType::Access, 'status' => 'open']))
+        ->toThrow(Illuminate\Database\UniqueConstraintViolationException::class);
+});
+
+it('a request filed while another is open is that request, told once', function (): void {
+    memberOf($this->tenant, TenantRole::Owner);
+    // The other tap's row landed first (the unique index decides the race; a test inside a transaction cannot run two).
+    $other = DataRequest::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'type' => DataRequestType::Access, 'status' => 'open']);
+
+    $filed = resolve(FileDataRequest::class)->handle($this->candidate);
+
+    expect($filed->id)->toBe($other->id)
+        ->and(DataRequest::query()->withoutGlobalScopes()->count())->toBe(1);
+    Notification::assertNothingSent();
+});
+
 it('the legal clock counts from the day in Mexico, not in UTC', function (): void {
     // 03:00 UTC of the 28th is still the 27th in Mexico City.
     $this->travelTo('2026-11-28 03:00:00');

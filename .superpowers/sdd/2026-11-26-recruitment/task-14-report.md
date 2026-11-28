@@ -247,3 +247,24 @@ Modified:
   - CandidateStatusTest + ApplyTest + RouteSecurityTest + Architecture + FrontendArchitecture + BrowserCoverage: 510/510.
   - Browser, after `npm run build`: 7/7.
   - Pint, tsc and `vp lint` are clean.
+
+## Fix round 1 (Important #1: a double tap filed ARCO twice)
+
+- **Migration** `2027_02_05_100900_keep_one_open_data_request.php` adds a partial unique index: `data_requests_one_open_per_kind ON data_requests (tenant_id, candidate_id, type) WHERE status = 'open'`.
+- **`FileDataRequest`** uses `createOrFirst` on `(candidate_id, type access, status open)`. Laravel runs it in a savepoint and falls back to `first()` on a unique violation. The HR email and the log go out only when this call created the row (`wasRecentlyCreated`).
+- **`OpposeAi`** runs under `lockForUpdate` on the candidate row, in a transaction. Of two concurrent calls, the second sees the first's revocation.
+- **UI.** `candidate-privacy-actions.tsx` disables both buttons («Pedir mis datos» and «Me opongo…») while a send is in flight (`router.post` `onStart`/`onFinish`). There is no automated test of the disabled state, because a timing-based browser check would be flaky. Commit 1's browser flow still presses both buttons.
+- **Tests:**
+  - «the database keeps one open request of a kind per candidate»: a second open `access` row throws `UniqueConstraintViolationException`. An answered request and an open one of another type are allowed.
+  - «a request filed while another is open is that request, told once»: the call returns the existing row, the table still holds one row, and nothing is sent.
+  - I could not reproduce a true concurrent race inside the test transaction. A competing insert made from a model event lives inside `createOrFirst`'s savepoint and is rolled back with it. The index test is what proves the database enforcement.
+  - The existing sequential test still covers one row and one email.
+- **RED:** `php artisan test --compact --filter="one open request|being filed"` gave 2 failures:
+  - «Exception [UniqueConstraintViolationException] not thrown» (there was no index);
+  - the race-shaped first version returned a second, new row instead of the competing one.
+- **GREEN:**
+  - CandidateStatusTest: 44/44, 350 assertions.
+  - With Unit/ArchitectureTest and FrontendArchitectureTest: 450/450.
+  - Browser RecruitmentCandidateStatusTest (after `npm run build`): 7/7.
+  - Pint passed; PHPStan on `app/Modules/Recruitment` and the migration found 0 errors; `npm run check` and `npm run types:check` are clean.
+- **Not done here:** the UI close-out (`/impeccable` and the five widths), which the controller deferred to the branch close-out. The review's minor items are left as they are.

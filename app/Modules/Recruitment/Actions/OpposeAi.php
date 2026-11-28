@@ -9,6 +9,7 @@ use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\CandidateConsent;
 use App\Modules\Recruitment\Models\RecruitmentSetting;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -19,6 +20,15 @@ use Illuminate\Support\Facades\Log;
 final readonly class OpposeAi
 {
     public function handle(Candidate $candidate): void
+    {
+        // Under the candidate's row: of two taps at once, the second finds the first's opposition.
+        DB::transaction(function () use ($candidate): void {
+            Candidate::query()->whereKey($candidate->id)->lockForUpdate()->first();
+            $this->oppose($candidate);
+        });
+    }
+
+    private function oppose(Candidate $candidate): void
     {
         if ($candidate->opposesAi()) {
             return;
