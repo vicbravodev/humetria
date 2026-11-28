@@ -16,7 +16,9 @@ tal cual.
   lugar de 16); `test` para su `data-test`. `className` solo coloca la tarjeta: nunca su estado elegido.
 - **`OptionRows`**: filas de 52 px de una pregunta de un flujo (`FlowAnswer`), radio para una opción o casilla para varias.
 - **`ChoiceField`**: tarjetas controladas para una lista corta y fija; grande, su leyenda es la pregunta de la página.
-- **`PillChoice`**: pastillas en fila para una pregunta corta (Sí / No).
+- **`PillChoice`**: pastillas en fila para una pregunta corta (Sí / No). `legendHidden` cuando la página ya hace la
+  pregunta (un título arriba) y la leyenda solo se lee en voz alta; `size="portal"` en el portal: pastillas de 48 px a
+  16 px que se reparten la fila desde `sm` y se apilan en el celular («Acepto / No acepto» del consentimiento de NOM-037).
 - **`LevelControl`** (`components/tenancy/level-control.tsx`): el nivel de acceso de un área en un rol («Sin acceso · Ver
   · Administrar»), columnas iguales en un grupo de 44 px. El nivel elegido, también «Sin acceso», es la opción elegida
   de abajo (2 px en `primary` hacia dentro, `accent` y 500); el grupo no recorta, así su foco queda 2 px afuera y no se

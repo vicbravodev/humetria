@@ -33,6 +33,8 @@ function teleworkSeatingScreens(): array
 it('writes the NOM-037 and Ley Silla screens with the scale of the design system', function (string $path, string $byHand): void {
     expect(teleworkSeatingSource($path))->not->toContain($byHand);
 })->with([
+    // «Acepto / No acepto» is PillChoice, with the chosen option of the design system, not two buttons in solid primary.
+    'consent answered with buttons' => ['telework/checklist-consent.tsx', '<Button'],
     // One section per center with notices: a fixed id repeats in the document; useId() gives each its own.
     'route notices with a fixed id' => ['telework/route-before.tsx', 'id="before"'],
     'route notices radius of 16' => ['telework/route-before.tsx', 'rounded-2xl'],
@@ -250,4 +252,9 @@ it('reads the portal of NOM-037 and Ley Silla at 16 px', function (): void {
     }
 
     expect(teleworkSeatingPortalComponents())->not->toBeEmpty()->and($offenders)->toBe([]);
+});
+
+
+it('answers the consent of the checklist with PillChoice', function (): void {
+    expect(teleworkSeatingSource('telework/checklist-consent.tsx'))->toContain('<PillChoice');
 });

@@ -2,7 +2,9 @@ import { optionCardClass, optionInputClass } from '@/lib/option-card';
 
 /**
  * A short question answered with pills in a row (board V3-Onboarding: Sí, No; the sector): native radios, so the arrows
- * move between them, with a 44 px touch target. The chosen one takes the accent.
+ * move between them, with a 44 px touch target. The chosen one takes the accent. `legendHidden` when the page already asks
+ * the question (a heading above), so the legend is only read aloud; `size="portal"` for the portal, 48 px at 16 px, the
+ * pills sharing the row from `sm` up.
  */
 export default function PillChoice<V extends string>({
     name,
@@ -10,23 +12,39 @@ export default function PillChoice<V extends string>({
     options,
     value,
     onChange,
+    legendHidden = false,
+    size = 'panel',
 }: {
     name: string;
     legend: string;
     options: { value: V; label: string }[];
     value: V | null;
     onChange: (value: V) => void;
+    legendHidden?: boolean;
+    size?: 'panel' | 'portal';
 }) {
+    const portal = size === 'portal';
+
     return (
         <fieldset className="flex flex-col gap-2.5">
-            <legend className="mb-2.5 font-medium">{legend}</legend>
-            <div className="flex flex-wrap gap-2">
+            <legend className={legendHidden ? 'sr-only' : 'mb-2.5 font-medium'}>
+                {legend}
+            </legend>
+            <div
+                className={
+                    portal
+                        ? 'flex flex-col gap-2.5 sm:flex-row'
+                        : 'flex flex-wrap gap-2'
+                }
+            >
                 {options.map((option) => (
                     <label
                         key={option.value}
                         className={optionCardClass(
                             { compact: false, withHint: false },
-                            'inline-flex',
+                            portal
+                                ? 'min-h-12 justify-center text-base sm:flex-1'
+                                : 'inline-flex',
                         )}
                     >
                         <input
