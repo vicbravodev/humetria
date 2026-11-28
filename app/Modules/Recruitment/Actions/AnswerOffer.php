@@ -9,6 +9,7 @@ use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\OfferStatus;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Offer;
+use App\Modules\Recruitment\Models\StageTransition;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -31,15 +32,21 @@ final readonly class AnswerOffer
             $locked = Offer::query()->lockForUpdate()->find($offer->id);
 
             // The application locked too (after the offer, as SendOffer does): a rejection committing meanwhile wins or waits.
-            if ($locked === null || ! $locked->awaitsAnswer()
-                || Application::query()->whereKey($locked->application_id)->lockForUpdate()->value('disposition') !== Disposition::Active) {
+            $application = $locked === null ? null : Application::query()->whereKey($locked->application_id)->lockForUpdate()->first();
+
+            if ($locked === null || ! $locked->awaitsAnswer() || $application?->disposition !== Disposition::Active) {
                 return false;
             }
 
+            $now = CarbonImmutable::now();
             $locked->update([
-                'status' => $accept ? OfferStatus::Accepted : OfferStatus::Declined, 'answered_at' => CarbonImmutable::now(), 'answered_by' => 'candidate',
+                'status' => $accept ? OfferStatus::Accepted : OfferStatus::Declined, 'answered_at' => $now, 'answered_by' => 'candidate',
                 'accepted_ip' => Str::limit($ip, 45, ''), 'accepted_user_agent' => Str::limit($userAgent, 500, ''),
             ]);
+
+            if ($accept) {
+                StageTransition::accepted($application, 'candidate', $now);
+            }
             $this->audit->handle($accept ? 'recruitment.offer_accepted' : 'recruitment.offer_declined', $locked, ['application_id' => $locked->application_id, 'version' => $locked->version]);
 
             return true;

@@ -6,9 +6,9 @@ namespace App\Modules\Recruitment\Enums;
 
 /**
  * What one row of the history of an application records: it came in (by applying or added by RH), a person moved it, a
- * person rejected it or brought it back, the candidate withdrew, sending an offer brought it to the offer stage, or hiring
- * brought it to the hired stage.
- * Rejecting, restoring and withdrawing may keep the stage.
+ * person rejected it or brought it back, the candidate withdrew, sending an offer brought it to the offer stage, the candidate
+ * accepted the offer, or hiring brought it to the hired stage.
+ * Rejecting, restoring, withdrawing and accepting may keep the stage.
  */
 enum TransitionEvent: string
 {
@@ -18,5 +18,6 @@ enum TransitionEvent: string
     case Restored = 'restored';
     case Withdrawn = 'withdrawn';
     case Offer = 'offer';
+    case Accepted = 'accepted';
     case Hired = 'hired';
 }

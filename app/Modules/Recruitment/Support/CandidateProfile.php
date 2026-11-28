@@ -163,6 +163,7 @@ final readonly class CandidateProfile
                 TransitionEvent::Restored => ['what' => "Volvió al proceso en {$stage}", 'who' => $who],
                 TransitionEvent::Withdrawn => ['what' => 'Se retiró del proceso', 'who' => $who],
                 TransitionEvent::Offer => ['what' => "Pasó a {$stage} al enviarle la oferta", 'who' => $who],
+                TransitionEvent::Accepted => ['what' => 'Aceptó la oferta', 'who' => $who],
                 TransitionEvent::Hired => ['what' => 'Lo contrataron', 'who' => $who],
             }];
         }

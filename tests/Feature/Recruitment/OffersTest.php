@@ -373,6 +373,35 @@ it('a long browser name is kept cut, not refused', function (): void {
         ->and(mb_strlen((string) $offer->refresh()->accepted_user_agent))->toBe(500);
 });
 
+// The metrics measure up to the offer accepted (ISO/TS 30430), and the offer goes with its candidate when the retention
+// deletes them: the history keeps the acceptance as its own event, on the day it was answered.
+it('accepting writes the acceptance into the history, at the moment it was answered, and declining writes nothing', function (string $how): void {
+    $this->application->update(['pipeline_stage_id' => offerStage($this->vacancy, StageType::Offer)]);
+    $offer = offerSent($this->application, ['sent_at' => now()->subDays(2)]);
+    $other = Candidate::factory()->create(['tenant_id' => $this->a->id]);
+    $declined = offerSent(offerApplication($this->vacancy, $other, StageType::Offer));
+
+    if ($how === 'candidate') {
+        answerOffer($offer, offerCookie($this->candidate))->assertRedirect();
+        answerOffer($declined, offerCookie($other), 'declinar')->assertRedirect();
+    } else {
+        $this->post(route('tenant.recruitment.offers.answer', [$this->a, $offer->id]), ['accept' => '1', 'answered_on' => '2026-11-26'])->assertSessionHasNoErrors();
+        $this->post(route('tenant.recruitment.offers.answer', [$this->a, $declined->id]), ['accept' => '0', 'answered_on' => '2026-11-27'])->assertSessionHasNoErrors();
+    }
+
+    $transition = StageTransition::query()->sole();
+
+    expect($transition->event)->toBe(TransitionEvent::Accepted)
+        ->and($transition->application_id)->toBe($this->application->id)
+        ->and($transition->vacancy_id)->toBe($this->vacancy->id)
+        ->and($transition->source_id)->toBe($this->application->source_id)
+        ->and($transition->from_type)->toBe(StageType::Offer)
+        ->and($transition->to_type)->toBe(StageType::Offer)
+        ->and($transition->to_stage_id)->toBe(offerStage($this->vacancy, StageType::Offer))
+        ->and($transition->occurred_at->toIso8601String())->toBe($offer->refresh()->answered_at?->toIso8601String())
+        ->and($transition->actor_key)->toBe($how === 'candidate' ? 'candidate' : "user:{$this->owner->id}");
+})->with(['by the candidate' => 'candidate', 'recorded by HR' => 'hr']);
+
 it('declining needs no reason', function (): void {
     $offer = offerSent($this->application);
 

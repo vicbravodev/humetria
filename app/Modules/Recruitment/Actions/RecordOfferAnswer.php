@@ -10,6 +10,7 @@ use App\Modules\Recruitment\Enums\OfferStatus;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\CandidateFile;
 use App\Modules\Recruitment\Models\Offer;
+use App\Modules\Recruitment\Models\StageTransition;
 use App\Modules\Recruitment\Support\OfferAnswerData;
 use App\Modules\Recruitment\Support\RecruitmentFiles;
 use App\Modules\Recruitment\Support\StoredFile;
@@ -43,7 +44,9 @@ final readonly class RecordOfferAnswer
                     throw ValidationException::withMessages(['offer' => 'Solo se registra la respuesta de una oferta enviada que nadie ha respondido.']);
                 }
 
-                if (Application::query()->whereKey($locked->application_id)->lockForUpdate()->value('disposition') !== Disposition::Active) {
+                $application = Application::query()->whereKey($locked->application_id)->lockForUpdate()->firstOrFail();
+
+                if ($application->disposition !== Disposition::Active) {
                     throw ValidationException::withMessages(['offer' => 'La postulación ya no sigue en el proceso.']);
                 }
 
@@ -54,7 +57,7 @@ final readonly class RecordOfferAnswer
                 }
 
                 $letter = $stored === null ? null : CandidateFile::query()->create([
-                    'tenant_id' => $locked->tenant_id, 'candidate_id' => Application::query()->whereKey($locked->application_id)->valueOrFail('candidate_id'),
+                    'tenant_id' => $locked->tenant_id, 'candidate_id' => $application->candidate_id,
                     'application_id' => $locked->application_id, 'kind' => 'offer_letter', 'path' => $stored->path, 'mime' => $stored->mime,
                     'bytes' => $stored->bytes, 'original_name' => $stored->originalName, 'text_status' => 'unreadable',
                 ]);
@@ -64,6 +67,10 @@ final readonly class RecordOfferAnswer
                     'answered_at' => $today ? CarbonImmutable::now() : $day->utc()->max($locked->sent_at), 'answered_by' => "user:{$by}",
                     'signed_letter_file_id' => $letter?->id,
                 ]);
+
+                if ($answer->accept && $locked->answered_at !== null) {
+                    StageTransition::accepted($application, "user:{$by}", $locked->answered_at);
+                }
                 $this->audit->handle('recruitment.offer_answer_recorded', $locked, [
                     'application_id' => $locked->application_id, 'version' => $locked->version, 'status' => $locked->status->value, 'signed_letter' => $letter !== null,
                 ]);

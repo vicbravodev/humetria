@@ -43,6 +43,18 @@ final class StageTransition extends Model
 
     public const null UPDATED_AT = null;
 
+    /** The candidate accepted the offer of the application, in the stage it is in: by themselves, or as RH recorded it. */
+    public static function accepted(Application $application, string $actorKey, CarbonImmutable $at): void
+    {
+        $type = PipelineStage::query()->whereKey($application->pipeline_stage_id)->valueOrFail('type');
+
+        self::query()->create([
+            'tenant_id' => $application->tenant_id, 'vacancy_id' => $application->vacancy_id, 'application_id' => $application->id,
+            'event' => TransitionEvent::Accepted, 'from_type' => $type, 'to_type' => $type, 'from_stage_id' => $application->pipeline_stage_id,
+            'to_stage_id' => $application->pipeline_stage_id, 'source_id' => $application->source_id, 'actor_key' => $actorKey, 'occurred_at' => $at,
+        ]);
+    }
+
     /**
      * @return array<string, string>
      */
