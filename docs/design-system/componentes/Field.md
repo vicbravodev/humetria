@@ -6,4 +6,5 @@ Label con mensaje de error asociado a un control; reemplaza al `FormItem`/`FormL
 - Valida al salir del campo o al enviar, nunca mientras la persona escribe.
 - La ayuda va con `hint`: texto `caption` en `muted-foreground` bajo el control, que no desaparece al escribir y se lee con el
   campo (`aria-describedby` junto al error). Un campo que se puede dejar vacío lleva `optional`: «(opcional)» junto al label,
-  en `muted-foreground`. Ni la ayuda ni «Opcional» van en el placeholder: el placeholder es solo un ejemplo.
+  en `muted-foreground`; nunca «(opcional)» escrito a mano en el `label` de un `FormField`, ni en un `Label` sobre un `Input`
+  suelto (ese par es un `FormField`). Ni la ayuda ni «Opcional» van en el placeholder: el placeholder es solo un ejemplo.

@@ -35,7 +35,8 @@ export default function SubscriptionPriceFields({
                 <FormField
                     idPrefix="plan"
                     name="negotiated_price"
-                    label="Precio negociado (opcional)"
+                    label="Precio negociado"
+                    optional
                     inputMode="decimal"
                     prefix="$"
                     defaultValue={price}

@@ -52,7 +52,8 @@ export default function WhatsAppChannelRow({
                 <>
                     <FormField
                         name="whatsapp_monthly_cap"
-                        label="Tope mensual de mensajes (opcional)"
+                        label="Tope mensual de mensajes"
+                        optional
                         idPrefix="channel"
                         type="number"
                         inputMode="numeric"

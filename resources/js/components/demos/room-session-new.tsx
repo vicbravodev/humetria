@@ -2,10 +2,9 @@ import { Form } from '@inertiajs/react';
 import { Play } from 'lucide-react';
 import { useState } from 'react';
 import RoomTourList from '@/components/demos/room-tour-list';
+import FormField from '@/components/form-field';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { moveTour, sessionMinutes, toggleTour } from '@/lib/demos/room';
 import { start } from '@/routes/demo-room/session';
@@ -51,22 +50,18 @@ export default function RoomSessionNew({
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="flex max-w-sm flex-col gap-2">
-                            <Label htmlFor="client_name">
-                                Cliente (opcional)
-                            </Label>
-                            <Input
-                                id="client_name"
+                        <div className="max-w-sm">
+                            <FormField
+                                idPrefix="room"
                                 name="client_name"
+                                label="Cliente"
+                                optional
                                 maxLength={80}
                                 autoComplete="off"
                                 placeholder="Grupo Ejemplo"
+                                hint="Nombra el centro de la sesión: «Sala · Grupo Ejemplo»."
+                                error={errors['client_name']}
                             />
-                            <p className="text-meta text-muted-foreground">
-                                Nombra el centro de la sesión: «Sala · Grupo
-                                Ejemplo».
-                            </p>
-                            <InputError message={errors['client_name']} />
                         </div>
                         <RoomTourList
                             tours={sorted}

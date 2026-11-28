@@ -271,6 +271,24 @@ it('gives a form field its hint and its optional mark outside the control', func
         ->toMatch('/<span className="font-normal text-muted-foreground">\s*\{\' \'\}\s*\(opcional\)\s*<\/span>/');
 });
 
+// A FormField marks itself optional with its prop: «(opcional)» written by hand in its label is not muted and reads apart
+// from the rest of the forms. A Label over a plain Input is a FormField too, so it takes the same prop.
+it('never writes «(opcional)» by hand in the label of a FormField', function (): void {
+    $offenders = [];
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__.'/../../resources/js'));
+
+    foreach ($files as $file) {
+        $source = str_ends_with((string) $file, '.tsx') ? (string) file_get_contents((string) $file) : '';
+
+        if (preg_match('/<FormField\b(?:(?!\/>)[\s\S])*?label=\{?["\'`][^"\'`]*\bopcional\b/', $source) === 1
+            || preg_match('/\(opcional\)\s*<\/Label>\s*<Input\b/', $source) === 1) {
+            $offenders[] = basename((string) $file);
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
 // «Opcional» as a placeholder disappears on typing and is not read as part of the label: it goes beside the label.
 it('never says a field is optional in its placeholder', function (): void {
     $offenders = [];

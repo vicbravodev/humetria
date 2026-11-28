@@ -1,5 +1,6 @@
 import ChoiceCard from '@/components/complaints-public/choice-card';
 import NotifyEmailField from '@/components/complaints-public/notify-email-field';
+import FormField from '@/components/form-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Draft } from '@/lib/complaints/form';
@@ -73,22 +74,20 @@ export default function IdentityStep({
                             }
                         />
                     </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="reporter-contact">
-                            Cómo contactarle (opcional)
-                        </Label>
-                        <Input
-                            id="reporter-contact"
-                            value={draft.reporterContact}
-                            maxLength={200}
-                            autoComplete="off"
-                            onChange={(event) =>
-                                onChange({
-                                    reporterContact: event.target.value,
-                                })
-                            }
-                        />
-                    </div>
+                    <FormField
+                        idPrefix="reporter"
+                        name="contact"
+                        label="Cómo contactarle"
+                        optional
+                        value={draft.reporterContact}
+                        maxLength={200}
+                        autoComplete="off"
+                        onChange={(event) =>
+                            onChange({
+                                reporterContact: event.target.value,
+                            })
+                        }
+                    />
                 </div>
             )}
             <div className="mt-2">
