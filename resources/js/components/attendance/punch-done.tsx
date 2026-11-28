@@ -70,7 +70,7 @@ export default function PunchDone({
                     <h1 className="mt-2 text-title-portal">
                         {doneTitle(last?.type ?? '')}
                     </h1>
-                    <p className="text-5xl leading-[52px] font-semibold tracking-[-0.03em] tabular-nums">
+                    <p className="text-5xl font-semibold tracking-[-0.01em] tabular-nums">
                         {last === undefined ? '' : markClock(last)}
                     </p>
                     {last?.date !== undefined && (

@@ -48,6 +48,7 @@ it('writes the operation screens with the scale of the design system', function 
     'week gate radius of 16' => ['attendance/week-gate.tsx', 'rounded-2xl'],
     'week panel padding of 22' => ['attendance/week-panel.tsx', 'p-[22px]'],
     'week heading note on muted at 50 %' => ['attendance/week-heading.tsx', 'bg-muted/50'],
+    'punch done radius of 14 by hand' => ['attendance/punch-done.tsx', 'rounded-[14px]'],
     'punch offline radius of 14 by hand' => ['attendance/punch-offline-saved.tsx', 'rounded-[14px]'],
     'report confirmed padding of 18' => ['attendance/report-confirmed.tsx', 'py-[18px]'],
     'correction resolved padding of 18' => ['attendance/correction-resolved.tsx', 'py-[18px]'],
@@ -57,6 +58,14 @@ it('writes the operation screens with the scale of the design system', function 
     // The focus of the design system, never an underline in place of the outline.
     'leave request name focused with an underline' => ['leave/queue-row.tsx', 'outline-none'],
     // The clock of a mark takes the −0.01em of the figures and the leading of its step; the timeline of a week, the 4 px scale.
+    'mark clock tracked −0.03em' => ['attendance/punch-done.tsx', 'tracking-[-0.03em]'],
+    'mark clock leading of 52' => ['attendance/punch-done.tsx', 'leading-[52px]'],
+    'week mark indent of 22' => ['attendance/week-mark.tsx', 'pl-[22px]'],
+    'week mark dot 26 px down' => ['attendance/week-mark.tsx', 'before:top-[26px]'],
+    'week mark dot of 9 px' => ['attendance/week-mark.tsx', 'before:size-[9px]'],
+    'week mark leading of 22' => ['attendance/week-mark.tsx', 'leading-[22px]'],
+    'week day indent of 22' => ['attendance/week-day.tsx', 'pl-[22px]'],
+    'week day button indent of 22' => ['attendance/week-day.tsx', 'ml-[22px]'],
     // A row lines up with its fields, not with margins measured by hand; a checkbox is 20 px (Checkbox.md).
     // Every link and summary of a dialog or a list reaches 44 px.
 ]);
