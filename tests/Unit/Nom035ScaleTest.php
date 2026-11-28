@@ -147,8 +147,8 @@ it('pads and spaces the listening and NOM-035 screens on the rhythm of the desig
 
                 if ((! in_array($file->getFilename(), $indents, true)
                     && preg_match('/(?<![\w:-])(?:[a-z]+:)*(?:p|px|py|pt|pb|pl|pr|gap|gap-x|gap-y)-7(?![\w.-])/', $source) === 1)
-                    // A card pads 24 px on every screen: not 16 or 20 on a phone, not 32 on a desktop.
-                    || preg_match('/(?<![\w-])card(?![\w-])[^"\'`\n]*(?<![\w-])(?:[a-z]+:)?p-(?:4|5|8)(?![\w.-])|(?<![\w-])(?:[a-z]+:)?p-(?:4|5|8)(?![\w.-])[^"\'`\n]*(?<![\w-])card(?![\w-])/', $source) === 1) {
+                    // A card pads 24 px on every screen: not 16 or 20 on a phone, not 32 on a desktop; a row that unfolds, px-6.
+                    || preg_match('/(?<![\w-])card(?![\w-])[^"\'`\n]*(?<![\w-])(?:[a-z]+:)?(?:p-(?:3|4|5|8)|px-(?:3|4|5))(?![\w.-])|(?<![\w-])(?:[a-z]+:)?(?:p-(?:3|4|5|8)|px-(?:3|4|5))(?![\w.-])[^"\'`\n]*(?<![\w-])card(?![\w-])/', $source) === 1) {
                     $offenders[] = $directory.'/'.$file->getFilename();
                 }
             }

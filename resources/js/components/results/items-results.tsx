@@ -31,10 +31,7 @@ export default function ItemsResults({
             </div>
             <ItemRank sections={sections} minGroup={minGroup} />
             {sections.map((section, index) => (
-                <details
-                    key={index}
-                    className="group card p-6 open:pb-5 sm:px-5"
-                >
+                <details key={index} className="group card p-6">
                     <summary className="flex cursor-pointer list-none items-baseline justify-between gap-4 rounded-md font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                         <span>{section.title ?? section.instruction}</span>
                         <span className="shrink-0 text-sm font-normal whitespace-nowrap text-muted-foreground">

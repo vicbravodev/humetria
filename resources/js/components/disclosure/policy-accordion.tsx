@@ -12,7 +12,7 @@ export default function PolicyAccordion({
     sections: PolicyTextSection[];
 }) {
     return (
-        <div className="card px-4 text-lg">
+        <div className="card px-6 text-lg">
             {sections
                 .filter(
                     (section) =>
