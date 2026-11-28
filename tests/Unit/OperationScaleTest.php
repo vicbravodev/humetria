@@ -71,8 +71,14 @@ it('writes the operation screens with the scale of the design system', function 
     'leave policy remove 26 px down' => ['leave/policy-row-fields.tsx', 'sm:mt-[26px]'],
     'correction checkbox of 22 px' => ['attendance/correction-form.tsx', 'size-[22px]'],
     // Every link and summary of a dialog or a list reaches 44 px.
+    'archived policies summary of 40 px' => ['leave/archived-policies.tsx', 'cursor-pointer py-2"'],
 ]);
 
+it('gives the evidence of the history a 44 px touch area and keeps the columns of Asistencia 32 px apart', function (): void {
+    expect(operationSource('interventions/history-dialog.tsx'))->toContain('touch-hit inline-flex')
+        ->and(operationSource('leave/archived-policies.tsx'))->toContain('min-h-11')
+        ->and((string) file_get_contents(__DIR__.'/../../resources/js/pages/attendance/index.tsx'))->not->toContain('grid items-start gap-6');
+});
 
 // Where something stands is a Badge (design-system.md, «Piezas»: «Estado»), not a pill of its own: the week of the person and
 // a kiosk without connection.
