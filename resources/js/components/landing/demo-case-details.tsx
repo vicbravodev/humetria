@@ -4,6 +4,7 @@ import type { DemoChoice } from '@/components/landing/demo-choice-field';
 import DemoChoiceField from '@/components/landing/demo-choice-field';
 import DemoMessageField from '@/components/landing/demo-message-field';
 import DemoToolsField from '@/components/landing/demo-tools-field';
+import { OptionalMark } from '@/components/ui/label';
 
 const PROFILES: readonly DemoChoice[] = [
     { value: 'company', label: 'Para mi empresa o grupo de empresas' },
@@ -45,10 +46,8 @@ export default function DemoCaseDetails({
                 className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg border border-input px-4 py-2.5 text-meta font-medium transition-colors duration-150 ease-out marker:hidden hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
             >
                 <span>
-                    Cuéntanos tu caso{' '}
-                    <span className="font-normal text-muted-foreground">
-                        (opcional)
-                    </span>
+                    Cuéntanos tu caso
+                    <OptionalMark />
                 </span>
                 <ChevronDown
                     aria-hidden

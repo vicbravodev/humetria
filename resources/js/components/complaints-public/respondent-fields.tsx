@@ -43,8 +43,8 @@ export default function RespondentFields({
                 ))}
             </fieldset>
             <div className="grid gap-2">
-                <Label htmlFor="complaint-respondent">
-                    Algo más sobre la persona (opcional)
+                <Label htmlFor="complaint-respondent" optional>
+                    Algo más sobre la persona
                 </Label>
                 <Textarea
                     id="complaint-respondent"

@@ -4,7 +4,7 @@ import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import TrainingAttendeesField from '@/components/telework/training-attendees-field';
 import TrainingTopicsField from '@/components/telework/training-topics-field';
-import { Label } from '@/components/ui/label';
+import { Label, OptionalMark } from '@/components/ui/label';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import type { Option } from '@/lib/option-search';
 import { serverSource } from '@/lib/server-options';
@@ -93,7 +93,8 @@ export default function TrainingFields({
             />
             <div className="grid gap-2">
                 <p className="font-medium">
-                    Lista de asistencia firmada (opcional)
+                    Lista de asistencia firmada
+                    <OptionalMark />
                 </p>
                 <FileDropZone
                     id="training-evidence"

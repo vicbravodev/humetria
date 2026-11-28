@@ -43,8 +43,8 @@ export default function SubscriptionPriceFields({
                     error={errors['negotiated_price']}
                 />
                 <div className="grid gap-2">
-                    <Label htmlFor="plan-negotiated_valid_until">
-                        Vale hasta (opcional)
+                    <Label htmlFor="plan-negotiated_valid_until" optional>
+                        Vale hasta
                     </Label>
                     <DatePicker
                         id="plan-negotiated_valid_until"

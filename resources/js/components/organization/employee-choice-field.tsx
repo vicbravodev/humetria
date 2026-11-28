@@ -24,7 +24,7 @@ export default function EmployeeChoiceField({
     allowNew?: boolean;
     /** What shows while nothing is chosen; by default it asks to choose, or to type when `allowNew`. */
     placeholder?: string;
-    /** Marks the label «(opcional)», in muted text, as FormField does. */
+    /** Marks the label «opcional», in muted text, as FormField does. */
     optional?: boolean;
     /** Called with each choice, for whoever needs to know it before the form is sent. */
     onChange?: (option: ChoiceOption) => void;
@@ -34,14 +34,8 @@ export default function EmployeeChoiceField({
     return (
         // One column that may shrink: a long name is cut in its field instead of widening it over the next one.
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
-            <Label htmlFor={id}>
+            <Label htmlFor={id} optional={optional}>
                 {label}
-                {optional && (
-                    <span className="font-normal text-muted-foreground">
-                        {' '}
-                        (opcional)
-                    </span>
-                )}
             </Label>
             <Combobox
                 id={id}

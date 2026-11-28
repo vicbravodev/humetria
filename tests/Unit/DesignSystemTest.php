@@ -268,21 +268,21 @@ it('gives a form field its hint and its optional mark outside the control', func
         ->toContain('optional?: boolean')
         ->toMatch('/<p\s+id=\{hintId\}\s+className="text-caption text-muted-foreground"/')
         ->toContain("'aria-describedby': describedBy")
+        ->toContain('<Label htmlFor={id} optional={optional}>')
+        ->and((string) file_get_contents(__DIR__.'/../../resources/js/components/ui/label.tsx'))
         ->toMatch('/<span className="font-normal text-muted-foreground">\s*\{\' \'\}\s*\(opcional\)\s*<\/span>/');
 });
 
-// A FormField marks itself optional with its prop: «(opcional)» written by hand in its label is not muted and reads apart
-// from the rest of the forms. A Label over a plain Input is a FormField too, so it takes the same prop.
-it('never writes «(opcional)» by hand in the label of a FormField', function (): void {
+// A field marks itself optional with the shared mark (ui/label.tsx): `optional` on Label or FormField, or OptionalMark
+// beside a legend or a title that names a field. «(opcional)» written by hand is not muted and reads apart from the rest
+// of the forms; the mark keeps the space before it, so the label still reads «Nota (opcional)».
+it('never writes «(opcional)» by hand: the shared mark says it', function (): void {
     $offenders = [];
-    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__.'/../../resources/js'));
 
-    foreach ($files as $file) {
-        $source = str_ends_with((string) $file, '.tsx') ? (string) file_get_contents((string) $file) : '';
-
-        if (preg_match('/<FormField\b(?:(?!\/>)[\s\S])*?label=\{?["\'`][^"\'`]*\bopcional\b/', $source) === 1
-            || preg_match('/\(opcional\)\s*<\/Label>\s*<Input\b/', $source) === 1) {
-            $offenders[] = basename((string) $file);
+    foreach (frontendSourceFiles() as $file) {
+        if (str_ends_with((string) $file, '.tsx') && ! str_ends_with((string) $file, '/components/ui/label.tsx')
+            && preg_match('/\(opcional[),]/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $file->getFilename();
         }
     }
 

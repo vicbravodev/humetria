@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { OptionalMark } from '@/components/ui/label';
 
 /** The union template's columns, as the file names them: only the first is required. */
 const COLUMNS: { label: string; column: string; required: boolean }[] = [
@@ -33,7 +34,7 @@ export default function UnionImportInstructions({
                         )}
                         <span className="flex-1 text-sm">
                             {label}
-                            {required ? '' : ' (opcional)'}
+                            {!required && <OptionalMark />}
                         </span>
                         <span className="text-caption text-muted-foreground">
                             {column}

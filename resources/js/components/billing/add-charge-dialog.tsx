@@ -81,8 +81,8 @@ export default function AddChargeDialog({
                             </div>
                             {kind === 'recurring' && (
                                 <div className="grid gap-2">
-                                    <Label htmlFor="charge-ends_on">
-                                        Termina el (opcional)
+                                    <Label htmlFor="charge-ends_on" optional>
+                                        Termina el
                                     </Label>
                                     <DatePicker
                                         id="charge-ends_on"

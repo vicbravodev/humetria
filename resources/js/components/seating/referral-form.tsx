@@ -60,8 +60,8 @@ export default function ReferralForm({
                         <InputError message={errors['referred_on']} />
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="referral-note">
-                            Nota (opcional, sin detalle clínico)
+                        <Label htmlFor="referral-note" optional>
+                            Nota, sin detalle clínico
                         </Label>
                         <Textarea id="referral-note" name="note" rows={2} />
                         <InputError message={errors['note']} />

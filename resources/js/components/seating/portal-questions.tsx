@@ -97,8 +97,8 @@ export default function PortalQuestions({
                             }
                         />
                         <div className="grid gap-2">
-                            <Label htmlFor="portal-note">
-                                ¿Algo más que quiera contarnos? (opcional)
+                            <Label htmlFor="portal-note" optional>
+                                ¿Algo más que quiera contarnos?
                             </Label>
                             <Textarea id="portal-note" name="note" rows={3} />
                             <InputError message={errors['note']} />

@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { review } from '@/routes/tenant/telework/notices';
 import type { AccidentNotice, Choice } from '@/types';
+import { Label } from '@/components/ui/label';
 
 const NOTE_HINT =
     'Por ejemplo: se le entregó una faja y se acordó no cargar más de 10 kg.';
@@ -59,12 +60,9 @@ export default function AccidentAnswer({
                             }
                         />
                         <div className="grid gap-2">
-                            <label
-                                htmlFor="accident-note"
-                                className="text-sm font-medium"
-                            >
-                                Nota (opcional)
-                            </label>
+                            <Label htmlFor="accident-note" optional>
+                                Nota
+                            </Label>
                             <Textarea
                                 id="accident-note"
                                 name="note"

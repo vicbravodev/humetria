@@ -82,13 +82,16 @@ export default function RecordDialog({
                     </div>
                     <EvidenceField
                         id="record-evidence"
-                        label="Foto o PDF (opcional)"
+                        label="Foto o PDF"
+                        optional
                         title="Arrastra la foto o el PDF aquí o elígelo"
                         hint="PDF, JPG o PNG"
                         error={errors['evidence']}
                     />
                     <div className="grid gap-2">
-                        <Label htmlFor="record-note">Nota (opcional)</Label>
+                        <Label htmlFor="record-note" optional>
+                            Nota
+                        </Label>
                         <Textarea
                             id="record-note"
                             name="note"

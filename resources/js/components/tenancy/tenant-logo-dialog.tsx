@@ -60,7 +60,8 @@ export default function TenantLogoDialog({
                             <TenantLogoSlot
                                 id="tenant-logo-dark"
                                 name="logo_dark"
-                                label="Logo para modo oscuro (opcional)"
+                                label="Logo para modo oscuro"
+                                optional
                                 hint="Con las letras claras, para que se lea sobre fondo oscuro. Sin él se usa el de modo claro."
                                 current={tenant.logo_dark_url}
                                 remove={destroyDark(tenant.id)}

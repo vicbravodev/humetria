@@ -67,7 +67,9 @@ export default function RequestForm({
                     />
                     <RequestPreview answer={answer} available={available} />
                     <div className="grid gap-2">
-                        <Label htmlFor="leave-note">Nota (opcional)</Label>
+                        <Label htmlFor="leave-note" optional>
+                            Nota
+                        </Label>
                         <Textarea
                             id="leave-note"
                             name="note"

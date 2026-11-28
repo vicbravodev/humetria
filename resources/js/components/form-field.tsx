@@ -18,7 +18,7 @@ export type FormFieldProps = Omit<ComponentProps<'input'>, 'id' | 'name'> & {
     error?: string | undefined;
     /** Help that stays under the field while typing, read with it (never in the placeholder). */
     hint?: string;
-    /** Marks the label «(opcional)», in muted text. */
+    /** Marks the label «opcional», in muted text (Label's mark). */
     optional?: boolean;
 };
 
@@ -53,14 +53,8 @@ export default function FormField({
 
     return (
         <div className="grid gap-2">
-            <Label htmlFor={id}>
+            <Label htmlFor={id} optional={optional}>
                 {label}
-                {optional && (
-                    <span className="font-normal text-muted-foreground">
-                        {' '}
-                        (opcional)
-                    </span>
-                )}
             </Label>
             {prefix === undefined ? (
                 <Input {...control} />

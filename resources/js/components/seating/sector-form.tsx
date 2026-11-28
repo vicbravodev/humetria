@@ -80,11 +80,8 @@ export default function SectorForm({
                             />
                             En este centro nadie trabaja de pie
                         </label>
-                        <Label htmlFor="seating-profile-note">
-                            Nota de la declaración{' '}
-                            <span className="font-normal text-muted-foreground">
-                                (opcional)
-                            </span>
+                        <Label htmlFor="seating-profile-note" optional>
+                            Nota de la declaración
                         </Label>
                         <Textarea
                             id="seating-profile-note"

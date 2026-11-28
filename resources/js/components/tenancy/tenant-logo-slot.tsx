@@ -4,6 +4,7 @@ import type { RouteDefinition } from '@/wayfinder';
 import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
+import { OptionalMark } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
 /**
@@ -20,6 +21,7 @@ export default function TenantLogoSlot({
     onDark = false,
     error,
     onRemoved,
+    optional = false,
 }: {
     id: string;
     name: string;
@@ -30,10 +32,15 @@ export default function TenantLogoSlot({
     onDark?: boolean;
     error: string | undefined;
     onRemoved: () => void;
+    /** Marks it «opcional», as a Label does. */
+    optional?: boolean;
 }) {
     return (
         <div className="grid gap-2">
-            <p className="text-base font-medium">{label}</p>
+            <p className="text-base font-medium">
+                {label}
+                {optional && <OptionalMark />}
+            </p>
             {current !== null && (
                 <div
                     className={cn(

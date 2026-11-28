@@ -76,8 +76,8 @@ export default function FollowUpDialog({
                     />
                     {options.length > 0 && (
                         <div className="grid gap-2">
-                            <Label htmlFor="follow-up-evaluation">
-                                Evaluación posterior del centro (opcional)
+                            <Label htmlFor="follow-up-evaluation" optional>
+                                Evaluación posterior del centro
                             </Label>
                             <Combobox
                                 id="follow-up-evaluation"
