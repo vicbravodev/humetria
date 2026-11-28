@@ -27,8 +27,9 @@ mutates(RequestPages::class);
 const EXPENSES_REQUESTS_QUERIES = 15;
 
 // The same, then the request, its project, its approvals, its people and their areas, the members of the company (whether
-// whoever looks asked for it, and who decided), the people with their email, its lines and their categories.
-const EXPENSES_REQUEST_QUERIES = 20;
+// whoever looks asked for it, and who decided), the people with their email, what was spent (for its balance), the center
+// of the person and its company, its lines and their categories, and for the review the policies and the person's place in them.
+const EXPENSES_REQUEST_QUERIES = 26;
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['slug' => 'acme']);
@@ -147,6 +148,8 @@ it('opens a request with who had it, what each one decided, its lines and what t
     $approval = ExpenseApproval::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'approver_employee_id' => $this->boss->id, 'decided_at' => '2026-11-03 18:00:00']);
     $line = ExpenseLine::factory()->invoiced('6f0c6a40-1b7e-4b47-9a52-3d1e2f9a8c11')->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->hotel->id, 'amount_cents' => 4_200_00, 'exceeds_policy' => true, 'sat_status' => SatStatus::NotFound]);
 
+    $center = App\Modules\Tenancy\Models\WorkCenter::query()->findOrFail($this->ana->work_center_id)->name;
+    $area = $this->ana->area->name;
     $this->actingAs($this->carla);
     $this->expectsDatabaseQueryCount(EXPENSES_REQUEST_QUERIES);
 
@@ -159,6 +162,7 @@ it('opens a request with who had it, what each one decided, its lines and what t
                 'reason' => 'Visita a la planta de Monterrey', 'project' => 'Cliente Norte', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'askedOn' => '2026-11-02',
                 'amount' => '4200.00', 'released' => null, 'proofDueOn' => null, 'approver' => null, 'level' => 1, 'levels' => 1,
                 'proven' => null, 'owed' => null, 'returned' => null, 'shortfall' => null, 'parentId' => null, 'overdueResolution' => null,
+                'releasedOn' => null, 'center' => $center, 'area' => $area,
             ])
             ->where('approvals', [['id' => $approval->id, 'step' => 'Nivel 1', 'who' => 'Beto Ruiz', 'decision' => 'approved', 'decisionLabel' => 'Aprobó', 'decidedOn' => '2026-11-03', 'reason' => null]])
             ->where('lines.0.id', $line->id)
@@ -316,6 +320,56 @@ function inPanelReview(): array
 
     return [$request, $line];
 }
+
+it('gives the review where the person works, when the advance was given, today, its balance and each receipt\'s cap and what it may be accepted for', function (): void {
+    $center = App\Modules\Tenancy\Models\WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Querétaro']);
+    $this->ana->forceFill(['work_center_id' => $center->id])->save();
+    $meals = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Alimentos']);
+    $policy = App\Modules\Expenses\Models\ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 800_00]);
+    App\Modules\Expenses\Models\ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $policy->id, 'category_id' => $meals->id, 'max_cents' => 1_500_00]);
+    $advance = panelRequest($this->ana, RequestStatus::InReview, ['amount_cents' => 12_000_00, 'released_cents' => 12_000_00, 'released_at' => '2026-11-03 18:00:00']);
+    $hotel = ExpenseLine::factory()->invoiced('6f1c2d8a-5b0e-4c1f-9a7e-3d2b1c0fa92e')->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => 7_968_28, 'status' => LineStatus::Accepted, 'sat_status' => SatStatus::Valid, 'sat_checked_at' => '2026-11-04 16:14:00', 'created_at' => '2026-11-04 18:00:00']);
+    $dinner = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $meals->id, 'amount_cents' => 1_045_00, 'photo_path' => 'receipts/ticket.jpg', 'exceeds_policy' => true, 'created_at' => '2026-11-04 18:01:00']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $meals->id, 'amount_cents' => 1_245_00, 'accepted_cents' => 800_00, 'status' => LineStatus::Accepted, 'photo_path' => 'receipts/b.jpg', 'created_at' => '2026-11-04 18:02:00']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => 2_919_92, 'photo_path' => 'receipts/c.jpg', 'created_at' => '2026-11-04 18:03:00']);
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('request.center', 'Oficinas Querétaro')
+            ->where('request.area', $this->ana->area->name)
+            ->where('request.releasedOn', '2026-11-03')
+            ->where('today', '2026-11-05')
+            ->where('balance', ['base' => '12000.00', 'accepted' => '8768.28', 'pending' => '3964.92', 'rest' => '733.20', 'short' => true, 'reviewed' => 2, 'count' => 4])
+            ->where('lines.0.invoice', ['issuer' => null, 'rfc' => 'AAA010101AAA', 'uuid' => '6F1C2D8A-5B0E-4C1F-9A7E-3D2B1C0FA92E', 'total' => '10403.20'])
+            ->where('lines.0.satCheckedAt', '2026-11-04T10:14:00-06:00')
+            ->where('lines.0.cap', null)
+            ->where('lines.0.upToCap', null)
+            ->where('lines.0.accepted', null)
+            ->where('lines.1.id', $dinner->id)
+            // Without invoice, the lower cap: the one without invoice.
+            ->where('lines.1.cap', '800.00')
+            ->where('lines.1.upToCap', '800.00')
+            ->where('lines.2.accepted', '800.00')
+            ->where('lines.2.upToCap', null)
+            // A photo of a hotel is held to the cap without invoice too.
+            ->where('lines.3.cap', '800.00')
+            ->where('lines.3.upToCap', '800.00'));
+
+    $policy->update(['accept_up_to_cap' => false]);
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertia(fn (Assert $page) => $page->where('lines.1.cap', '800.00')->where('lines.1.upToCap', null));
+});
+
+it('gives no balance to a request without what was spent, and of a reimbursement sets what was accepted against what was asked', function (): void {
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, panelRequest($this->ana, RequestStatus::AwaitingAccounting)]))
+        ->assertInertia(fn (Assert $page) => $page->where('balance', null)->where('request.releasedOn', null));
+
+    [$request, $line] = inPanelReview();
+    $line->forceFill(['status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.'])->save();
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page->where('balance', ['base' => '3000.00', 'accepted' => '0.00', 'pending' => '0.00', 'rest' => '3000.00', 'short' => false, 'reviewed' => 1, 'count' => 1]));
+});
 
 it('lets only accounting or the owner review the receipts and mark paid', function (): void {
     expect(RoutePermissions::for('tenant.expenses.lines.accept'))->toBe('approve-expenses-accounting')

@@ -109,6 +109,8 @@ export type PortalExpenseLine = {
     rejectionReason: string | null;
     category: string;
     amount: string;
+    /** Accepted up to its cap: what was recognized of it, the rest the person's; null when it counts whole or is not accepted. */
+    accepted: string | null;
     exceedsPolicy: boolean;
     spentOn: string | null;
     description: string | null;
@@ -120,6 +122,28 @@ export type PortalExpenseLine = {
     invoiceTotal: string | null;
     /** What was read of its invoice, for the person in their portal; null without one. */
     invoice?: ExpenseLineInvoice | null;
+};
+
+/** A line as accounting reviews it in the panel: the cap it is held to and what it may be accepted for, if over it. */
+export type ReviewExpenseLine = PortalExpenseLine & {
+    /** The cap of the person's policy it is held to (the lower one without invoice); null without one. */
+    cap: string | null;
+    /** What it may be accepted for when over its cap and the policy allows it; null otherwise. */
+    upToCap: string | null;
+    /** When the SAT answered for its invoice, ISO 8601 in Mexico City; null before. */
+    satCheckedAt: string | null;
+};
+
+/** How what was spent stands against what was given of an advance, or asked of a reimbursement. */
+export type ExpenseBalance = {
+    base: string;
+    accepted: string;
+    pending: string;
+    /** What would be left over, or missing when `short`. */
+    rest: string;
+    short: boolean;
+    reviewed: number;
+    count: number;
 };
 
 /** What was read of the CFDI of a line: who issued it (a CFDI 3.3 may not say its name), its RFC, folio fiscal and total. */
@@ -192,6 +216,11 @@ export type ExpenseRequestDetail = {
     amount: string;
     /** What was released of an advance; null before. */
     released: string | null;
+    /** The day it was released, Y-m-d; null before. */
+    releasedOn: string | null;
+    /** Where the person works: their center and their area. */
+    center: string | null;
+    area: string | null;
     proofDueOn: string | null;
     /** The manager who has it now; null once it left the managers. */
     approver: string | null;

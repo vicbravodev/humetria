@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Support;
 
+use App\Modules\Expenses\Enums\LinePhase;
+use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseApproval;
+use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterQuery;
 use App\Modules\Tenancy\Contracts\Members;
+use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Support\Mxn;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
@@ -21,6 +27,8 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * every request, each tab with how many it holds, found by the name of who asked; and one request opened, with what each
  * step decided, its lines and what the SAT said of each invoice.
  *
+ * @phpstan-type PanelLine array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null, cap: string|null, upToCap: string|null, satCheckedAt: string|null}
+ * @phpstan-type Balance array{base: string, accepted: string, pending: string, rest: string, short: bool, reviewed: int, count: int}
  * @phpstan-type Row array{id: string, name: string, kindLabel: string, amount: string, status: string, statusLabel: string, startsOn: string, endsOn: string, askedOn: string, proofDueOn: string|null}
  */
 final readonly class RequestPages
@@ -30,7 +38,7 @@ final readonly class RequestPages
     /** The tabs, the one accounting opens on first. */
     public const array TABS = ['release', 'review', 'pay', 'overdue', 'all'];
 
-    public function __construct(private Roster $roster, private Members $members, private AccountingStep $step) {}
+    public function __construct(private Roster $roster, private Members $members, private AccountingStep $step, private WorkCenters $workCenters, private PolicyResolver $policies) {}
 
     /**
      * @return array{tab: string, q: string, counts: array{release: int, review: int, pay: int, overdue: int, all: int}, requests: LengthAwarePaginator<int, Row>}
@@ -69,7 +77,7 @@ final readonly class RequestPages
      * advance given says what was proven of it, what is owed, and once settled what was returned or the reimbursement of
      * what was missing.
      *
-     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, shortfall: array{id: string, amount: string}|null, parentId: string|null, overdueResolution: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<array{id: string, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, canResolveOverdue: bool, ownRequest: bool}
+     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, releasedOn: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, shortfall: array{id: string, amount: string}|null, parentId: string|null, overdueResolution: string|null, center: string|null, area: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<PanelLine>, balance: Balance|null, today: string, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, canResolveOverdue: bool, ownRequest: bool}
      */
     public function show(string $requestId, int $userId, bool $approves): array
     {
@@ -86,6 +94,9 @@ final readonly class RequestPages
         $shortfall = $request->status === RequestStatus::Settled && $request->kind === RequestKind::Advance
             ? ExpenseRequest::query()->where('parent_request_id', $request->id)->first(['id', 'amount_cents'])
             : null;
+        $person = $people[$request->employee_id] ?? null;
+        $timezone = config()->string('app.display_timezone');
+        $actual = ExpenseLine::query()->where('request_id', $request->id)->where('phase', LinePhase::Actual)->get();
 
         return [
             'request' => [
@@ -102,6 +113,7 @@ final readonly class RequestPages
                 'askedOn' => $request->created_at->setTimezone(config()->string('app.display_timezone'))->toDateString(),
                 'amount' => Mxn::plain($request->amount_cents),
                 'released' => $request->released_cents === null ? null : Mxn::plain($request->released_cents),
+                'releasedOn' => $request->released_at?->setTimezone($timezone)->toDateString(),
                 'proofDueOn' => $request->proof_due_on?->toDateString(),
                 'approver' => $request->approver_employee_id === null ? null : ($people[$request->approver_employee_id] ?? null)?->name,
                 'level' => $request->current_level,
@@ -112,6 +124,8 @@ final readonly class RequestPages
                 'shortfall' => $shortfall === null ? null : ['id' => $shortfall->id, 'amount' => Mxn::plain($shortfall->amount_cents)],
                 'parentId' => $request->parent_request_id,
                 'overdueResolution' => $request->overdue_resolution?->label(),
+                'center' => $person === null ? null : $this->workCenters->profile($person->workCenterId)?->name,
+                'area' => $person?->areaName,
             ],
             'approvals' => array_values($approvals->map(fn (ExpenseApproval $approval): array => [
                 'id' => $approval->id,
@@ -123,7 +137,9 @@ final readonly class RequestPages
                 'decidedOn' => $approval->decided_at->setTimezone(config()->string('app.display_timezone'))->toDateString(),
                 'reason' => $approval->reason,
             ])->all()),
-            'lines' => PortalPages::linesOf([$request->id])[$request->id] ?? [],
+            'lines' => $this->reviewed($request, $actual, PortalPages::linesOf([$request->id], withInvoice: true)[$request->id] ?? []),
+            'balance' => self::balance($request, $actual),
+            'today' => CarbonImmutable::now($timezone)->toDateString(),
             'canDecide' => $decides && $waits,
             'canReview' => $decides && $request->status === RequestStatus::InReview,
             'canConfirmReturn' => $decides && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Advance,
@@ -131,6 +147,64 @@ final readonly class RequestPages
             'canResolveOverdue' => $decides && $request->isOverdue(),
             // «Someone else decides it» is true but of the owner alone, who decides it themself.
             'ownRequest' => $own && ! $ownerAlone,
+        ];
+    }
+
+    /**
+     * What accounting needs of each receipt to review it: the cap of the person's policy it is held to, what it may be
+     * accepted for when it is over that cap and the policy allows it (the same AcceptUpToCap takes), and when the SAT
+     * answered for its invoice.
+     *
+     * @param  Collection<int, ExpenseLine>  $actual
+     * @param  list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>  $lines
+     * @return list<PanelLine>
+     */
+    private function reviewed(ExpenseRequest $request, Collection $actual, array $lines): array
+    {
+        $terms = $actual->isEmpty() ? new PolicyTerms : $this->policies->for([$request->employee_id])[$request->employee_id] ?? new PolicyTerms;
+        $byId = $actual->keyBy('id');
+
+        return array_map(function (array $row) use ($byId, $terms): array {
+            $line = $byId->get($row['id']);
+            $cap = $line === null ? null : $terms->capOf($line->category_id, $line->cfdi_uuid !== null);
+            $upTo = $line === null || $line->status !== LineStatus::Pending ? null : $terms->upToCap($line->category_id, $line->cfdi_uuid !== null, $line->amount_cents);
+
+            return [
+                ...$row,
+                'cap' => $cap === null ? null : Mxn::plain($cap),
+                'upToCap' => $upTo === null ? null : Mxn::plain($upTo),
+                'satCheckedAt' => $line?->sat_checked_at?->setTimezone(config()->string('app.display_timezone'))->toIso8601String(),
+            ];
+        }, $lines);
+    }
+
+    /**
+     * How what was spent stands against what was given of an advance (or asked of a reimbursement): accepted (each for what
+     * was recognized of it), still to review, and what would be left over (or missing, `short`); how many were reviewed.
+     * Null without anything spent.
+     *
+     * @param  Collection<int, ExpenseLine>  $actual
+     * @return Balance|null
+     */
+    private static function balance(ExpenseRequest $request, Collection $actual): ?array
+    {
+        if ($actual->isEmpty()) {
+            return null;
+        }
+
+        $base = $request->released_cents ?? $request->amount_cents;
+        $accepted = $actual->where('status', LineStatus::Accepted)->sum(fn (ExpenseLine $line): int => $line->recognizedCents());
+        $pending = $actual->where('status', LineStatus::Pending)->sum(fn (ExpenseLine $line): int => $line->amount_cents);
+        $rest = $base - $accepted - $pending;
+
+        return [
+            'base' => Mxn::plain($base),
+            'accepted' => Mxn::plain($accepted),
+            'pending' => Mxn::plain($pending),
+            'rest' => Mxn::plain(abs($rest)),
+            'short' => $rest < 0,
+            'reviewed' => $actual->where('status', '<>', LineStatus::Pending)->count(),
+            'count' => $actual->count(),
         ];
     }
 

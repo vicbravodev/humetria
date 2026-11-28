@@ -203,7 +203,7 @@ it('shows a request of the person with its lines and who has it', function (): v
                 'proofDueOn' => null,
                 'overdue' => false,
             ])
-            ->where('lines', [['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '3000.00', 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'receipts' => [], 'deductible' => false, 'sat' => null, 'invoiceTotal' => null, 'invoice' => null]]));
+            ->where('lines', [['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '3000.00', 'accepted' => null, 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'receipts' => [], 'deductible' => false, 'sat' => null, 'invoiceTotal' => null, 'invoice' => null]]));
 });
 
 it('shows the person what the SAT said of the invoice of a line and what was read of it', function (): void {
