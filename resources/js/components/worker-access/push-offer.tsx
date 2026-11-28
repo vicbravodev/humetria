@@ -20,7 +20,7 @@ export default function PushOffer({ slug }: { slug: string }) {
     return (
         <section
             aria-labelledby={headingId}
-            className="flex flex-col gap-3 card p-4"
+            className="flex flex-col gap-3 card p-6"
         >
             <div className="flex items-center gap-3.5">
                 <IconTile icon={Bell} />

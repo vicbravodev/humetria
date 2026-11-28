@@ -154,14 +154,14 @@ function adminPortalFiles(): array
     return $files;
 }
 
-// A card pads 24 px (design-system.md, «Composición y espacio»: p-6) and its blocks sit 24 px apart, a page's 32 px:
-// 20 and 28 px are off the steps the rest of the app uses.
+// A card pads 24 px (design-system.md, «Composición y espacio»: p-6; Card.md: on a phone too) and its blocks sit 24 px
+// apart, a page's 32 px: 16, 20 and 28 px are off the steps the rest of the app uses.
 it('pads every card of the administration, the console and the portal in p-6, with gaps of 24 or 32 px', function (): void {
     $root = (string) realpath(__DIR__.'/../../resources/js');
     $offenders = [];
 
     foreach (adminPortalFiles() as $path) {
-        if (preg_match('/(?<![\w:-])card\b[^"\'\n]*(?<![\w-])(?:[a-z]+:)?p-(?:5|7)(?![\w.-])|(?<![\w-])(?:[a-z]+:)?(?:gap|px|p)-7(?![\w.-])/', (string) file_get_contents($root.'/'.$path)) === 1) {
+        if (preg_match('/(?<![\w:-])card\b[^"\'\n]*(?<![\w-])(?:[a-z]+:)?(?:p|px)-(?:4|5|7)(?![\w.-])|(?<![\w-])(?:[a-z]+:)?(?:p|px)-(?:4|5)(?![\w.-])[^"\'`\n]*(?<![\w-])card(?![\w-])|(?<![\w-])(?:[a-z]+:)?(?:gap|px|p)-7(?![\w.-])/', (string) file_get_contents($root.'/'.$path)) === 1) {
             $offenders[] = $path;
         }
     }

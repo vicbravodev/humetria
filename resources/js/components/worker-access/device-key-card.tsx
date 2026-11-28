@@ -47,7 +47,7 @@ export default function DeviceKeyCard({
     const key = useDeviceKey({ slug, optionsUrl, storeUrl });
 
     return (
-        <section className="flex flex-col gap-3 card p-4">
+        <section className="flex flex-col gap-3 card p-6">
             <div className="flex items-center gap-3.5">
                 <IconTile icon={Smartphone} />
                 <h2 className="text-base font-semibold">

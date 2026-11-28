@@ -39,7 +39,7 @@ export default function HomeAccount({
     return (
         <>
             <PersonHeading title="Su cuenta" />
-            <div className="flex items-center gap-3.5 card p-4">
+            <div className="flex items-center gap-3.5 card p-6">
                 <Initials name={name} className="size-12 text-base" />
                 <span className="flex min-w-0 flex-col">
                     <span className="text-base font-semibold">{name}</span>

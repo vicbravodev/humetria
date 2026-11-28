@@ -37,7 +37,7 @@ export default function LinkFirstUse() {
                 {STEPS.map((step, index) => (
                     <li
                         key={step.title}
-                        className="flex items-center gap-3.5 card p-4"
+                        className="flex items-center gap-3.5 card p-6"
                     >
                         <IconTile icon={step.icon} />
                         <span className="flex min-w-0 flex-col">
