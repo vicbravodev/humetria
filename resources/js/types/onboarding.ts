@@ -57,3 +57,45 @@ export type DocumentRequirementRow = {
     required: boolean;
     active: boolean;
 };
+
+/** A document of «Mi ingreso», as the person sees it: what is asked, where it stands, and why RH sent it back. */
+export type MyOnboardingDocument = {
+    id: string;
+    name: string;
+    required: boolean;
+    status: OnboardingDocumentStatus;
+    rejection: { reason: string; note: string | null } | null;
+};
+
+export type MyBeneficiary = {
+    name: string;
+    relationship: string;
+    percent: number;
+};
+
+/** The person's data for their contract (art. 25 fr. I) and their beneficiaries (art. 501). */
+export type MyContractData = {
+    maritalStatus: string | null;
+    nationality: string | null;
+    address: string | null;
+    genderConfirmed: boolean | null;
+    beneficiaries: MyBeneficiary[];
+};
+
+export type MyIdentity = {
+    curp: string | null;
+    rfc: string | null;
+    nss: string | null;
+};
+
+export type MyOnboardingProps = {
+    slug: string;
+    company: string;
+    startsOn: string | null;
+    center: string | null;
+    progress: { ready: number; total: number };
+    documents: MyOnboardingDocument[];
+    identity: MyIdentity;
+    contract: MyContractData;
+    maritalStatuses: { value: string; label: string }[];
+};

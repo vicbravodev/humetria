@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Onboarding\Support;
+
+use App\Modules\Onboarding\Enums\DocumentStatus;
+use App\Modules\Onboarding\Enums\FileStatus;
+use App\Modules\Onboarding\Enums\MaritalStatus;
+use App\Modules\Onboarding\Models\EmploymentContract;
+use App\Modules\Onboarding\Models\OnboardingDocument;
+use App\Modules\Onboarding\Models\OnboardingFile;
+use App\Modules\Organization\Contracts\IdentityDocuments;
+use App\Modules\Organization\Contracts\Newcomers;
+use App\Modules\Tenancy\Contracts\WorkCenters;
+use App\Modules\WorkerAccess\Data\WorkerIdentity;
+
+/**
+ * «Mi ingreso» of the person of the session: their file while it is not complete, and what its page shows them. Only their
+ * own data: their documents (never what they hold), their CURP, RFC and NSS, and the data of their contract.
+ */
+final readonly class PortalOnboarding
+{
+    public function __construct(private Newcomers $people, private WorkCenters $centers, private IdentityDocuments $identity) {}
+
+    /** The person's file in progress; null once it is complete or when they have none. */
+    public static function openFile(string $employeeId): ?OnboardingFile
+    {
+        return OnboardingFile::query()->where('employee_id', $employeeId)->where('status', '!=', FileStatus::Complete)->latest()->first();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function page(WorkerIdentity $person, OnboardingFile $file, string $slug): array
+    {
+        $documents = OnboardingDocument::query()->where('onboarding_file_id', $file->id)->orderBy('position')->orderBy('id')
+            ->get(['id', 'name', 'required', 'status', 'rejection_reason', 'rejection_note']);
+        $entry = $this->people->find($person->employeeId);
+        $contract = EmploymentContract::query()->where('onboarding_file_id', $file->id)->first();
+        $identity = $this->identity->for($person->employeeId);
+
+        return [
+            'slug' => $slug,
+            'company' => $person->companyName,
+            'startsOn' => $entry?->hiredOn?->toDateString(),
+            'center' => $entry?->workCenterId === null ? null : $this->centers->findActive($entry->workCenterId)?->name,
+            'progress' => ['ready' => $documents->where('status', DocumentStatus::Accepted)->count(), 'total' => $documents->count()],
+            'documents' => $documents->map(fn (OnboardingDocument $document): array => [
+                'id' => $document->id,
+                'name' => $document->name,
+                'required' => $document->required,
+                'status' => $document->status->value,
+                'rejection' => $document->rejection_reason === null ? null : ['reason' => $document->rejection_reason->label(), 'note' => $document->rejection_note],
+            ])->values()->all(),
+            'identity' => ['curp' => $identity?->curp, 'rfc' => $identity?->rfc, 'nss' => $identity?->nss],
+            'contract' => [
+                'maritalStatus' => $contract?->marital_status,
+                'nationality' => $contract?->nationality,
+                'address' => $contract?->address,
+                'genderConfirmed' => $contract?->gender_confirmed,
+                'beneficiaries' => $contract->beneficiaries ?? [],
+            ],
+            'maritalStatuses' => array_map(fn (MaritalStatus $status): array => ['value' => $status->value, 'label' => $status->label()], MaritalStatus::cases()),
+        ];
+    }
+}

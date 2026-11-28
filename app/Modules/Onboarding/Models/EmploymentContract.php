@@ -24,10 +24,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $nationality
  * @property string|null $address
  * @property list<array{name: string, relationship: string, percent: int}>|null $beneficiaries
+ * @property bool|null $gender_confirmed
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'onboarding_file_id', 'marital_status', 'nationality', 'address', 'beneficiaries'])]
+#[Fillable(['tenant_id', 'onboarding_file_id', 'marital_status', 'nationality', 'address', 'beneficiaries', 'gender_confirmed'])]
 #[UseFactory(EmploymentContractFactory::class)]
 final class EmploymentContract extends Model
 {
@@ -44,6 +45,7 @@ final class EmploymentContract extends Model
             'nationality' => 'encrypted',
             'address' => 'encrypted',
             'beneficiaries' => 'encrypted:array',
+            'gender_confirmed' => 'boolean',
         ];
     }
 }

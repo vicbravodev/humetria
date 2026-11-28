@@ -7,11 +7,11 @@ namespace App\Modules\Onboarding\Support;
 use App\Modules\Billing\Contracts\StorageGuard;
 use GdImage;
 use Illuminate\Filesystem\FilesystemAdapter;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use SplFileInfo;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -45,7 +45,7 @@ final readonly class OnboardingFiles
      * @throws ValidationException on `$field` when it is not a PDF nor a JPEG or PNG image, or it weighs more than 10 MB.
      * @throws RuntimeException when the plan's storage cannot hold it or the disk could not write it.
      */
-    public function store(UploadedFile $file, string $tenantId, string $field = 'file'): array
+    public function store(SplFileInfo $file, string $tenantId, string $field = 'file'): array
     {
         $bytes = (string) @file_get_contents($file->getRealPath() ?: '');
 

@@ -70,6 +70,8 @@ const STANDALONE_PREFIXES = [
     'recruitment/public/',
     // «Contratación» in the portal of a boss marked as hiring manager: their own session, no account, no panel.
     'recruitment/portal/',
+    // «Mi ingreso» in the portal of someone just hired: their own session, no account, no panel.
+    'onboarding/portal/',
 ];
 
 /** Whether a page renders without the panel around it. */
