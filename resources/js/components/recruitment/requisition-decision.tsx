@@ -1,8 +1,8 @@
-import { Form } from '@inertiajs/react';
 import { BriefcaseBusiness, FileText } from 'lucide-react';
 import { useState } from 'react';
 import RowMenu from '@/components/humetria/row-menu';
 import type { RowMenuItem } from '@/components/humetria/row-menu';
+import RequisitionApprove from '@/components/recruitment/requisition-approve';
 import RequisitionJustificationDialog from '@/components/recruitment/requisition-justification-dialog';
 import RequisitionRejectDialog from '@/components/recruitment/requisition-reject-dialog';
 import { Badge } from '@/components/ui/badge';
@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { shortDate } from '@/lib/calendar-date';
 import { REQUISITION_STATUS } from '@/lib/recruitment/requisitions';
-import { decide } from '@/routes/tenant/recruitment/requisitions';
 import { edit } from '@/routes/tenant/recruitment/vacancies';
 import type { RequisitionRow } from '@/types';
 
@@ -30,7 +29,6 @@ export default function RequisitionDecision({
     const tenantSlug = useTenantSlug();
     const [rejecting, setRejecting] = useState(false);
     const [reading, setReading] = useState(false);
-    const route = { tenant: tenantSlug, requisition: requisition.id };
     const items: RowMenuItem[] = [
         {
             label: 'Ver justificación',
@@ -63,27 +61,7 @@ export default function RequisitionDecision({
                     >
                         Rechazar
                     </Button>
-                    <Form
-                        {...decide.form(route)}
-                        options={{ preserveScroll: true }}
-                    >
-                        {({ processing }) => (
-                            <>
-                                <input
-                                    type="hidden"
-                                    name="decision"
-                                    value="approve"
-                                />
-                                <Button
-                                    type="submit"
-                                    size="sm"
-                                    disabled={processing}
-                                >
-                                    Aprobar
-                                </Button>
-                            </>
-                        )}
-                    </Form>
+                    <RequisitionApprove requisition={requisition} />
                     <RequisitionRejectDialog
                         requisition={requisition}
                         open={rejecting}

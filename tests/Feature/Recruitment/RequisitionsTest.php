@@ -9,6 +9,7 @@ use App\Modules\Recruitment\Actions\DecideRequisition;
 use App\Modules\Recruitment\Actions\RemindPendingRequisitions;
 use App\Modules\Recruitment\Actions\RequestRequisition;
 use App\Modules\Recruitment\Actions\WithdrawRequisition;
+use App\Modules\Recruitment\Enums\CriterionKind;
 use App\Modules\Recruitment\Enums\RequisitionStatus;
 use App\Modules\Recruitment\Enums\VacancyOrigin;
 use App\Modules\Recruitment\Enums\VacancyStatus;
@@ -27,6 +28,7 @@ use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
+use Database\Factories\Recruitment\JobCriterionFactory;
 use Database\Factories\Recruitment\RequisitionFactory;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -109,6 +111,46 @@ it('approving creates a draft vacancy with the requisition locks', function (): 
         ->and(RequisitionApproval::query()->where('requisition_id', $requisition->id)->sole()->only(['approver_user_id', 'step', 'decision', 'note']))
         ->toBe(['approver_user_id' => $this->owner->id, 'step' => 1, 'decision' => 'approved', 'note' => null]);
     $this->get(route('tenant.recruitment.vacancies.edit', [$this->a, $vacancy->id]))->assertInertia(fn (Assert $page) => $page->where('vacancy.locked', true));
+});
+
+it('a requisition without a range is approved only with the range RH gives it, and its vacancy can be published', function (): void {
+    $requisition = askRequisition($this, ['salaryMinCents' => null, 'salaryMaxCents' => null, 'salaryUnit' => null]);
+
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'approve'])->assertSessionHasErrors(['salary_min', 'salary_unit']);
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'approve', 'salary_min' => '12000', 'salary_max' => '10500', 'salary_unit' => 'MONTH'])->assertSessionHasErrors('salary_max');
+    workIn($this->a);
+    expect($requisition->refresh()->status)->toBe(RequisitionStatus::Pending)->and(Vacancy::query()->count())->toBe(0);
+    expect(fn () => resolve(DecideRequisition::class)->handle($requisition, true, null, $this->owner->id))->toThrow(ValidationException::class);
+
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'approve', 'salary_min' => '10500', 'salary_max' => '12000', 'salary_unit' => 'MONTH'])->assertSessionHasNoErrors();
+    workIn($this->a);
+    $vacancy = Vacancy::query()->where('requisition_id', $requisition->id)->sole();
+
+    expect($requisition->refresh()->only(['status', 'salary_min_cents', 'salary_max_cents', 'salary_unit']))->toBe(['status' => RequisitionStatus::Approved, 'salary_min_cents' => 1_050_000, 'salary_max_cents' => 1_200_000, 'salary_unit' => 'MONTH'])
+        ->and($vacancy->only(['salary_min_cents', 'salary_max_cents', 'salary_unit']))->toBe(['salary_min_cents' => 1_050_000, 'salary_max_cents' => 1_200_000, 'salary_unit' => 'MONTH']);
+
+    JobCriterionFactory::new()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $vacancy->id, 'text' => 'Manejo de montacargas', 'kind' => CriterionKind::Required]);
+    $this->post(route('tenant.recruitment.vacancies.open', [$this->a, $vacancy->id]))->assertSessionHasNoErrors();
+    workIn($this->a);
+    expect($vacancy->refresh()->status)->toBe(VacancyStatus::Open);
+
+    $this->put(route('tenant.recruitment.vacancies.update', [$this->a, $vacancy->id]), [
+        'title' => 'Auxiliar de almacén', 'work_center_id' => $this->center->id, 'work_mode' => 'onsite', 'employment_type' => 'FULL_TIME',
+        'openings_count' => 2, 'audience' => 'external', 'ai_enabled' => false, 'salary_min' => '20000', 'salary_max' => '30000', 'salary_unit' => 'DAY',
+        'criteria' => [['text' => 'Manejo de montacargas', 'kind' => 'required']],
+    ])->assertSessionHasNoErrors();
+    workIn($this->a);
+    expect($vacancy->refresh()->only(['salary_min_cents', 'salary_max_cents', 'salary_unit']))->toBe(['salary_min_cents' => 1_050_000, 'salary_max_cents' => 1_200_000, 'salary_unit' => 'MONTH']);
+});
+
+it('a requisition with its range is approved as it is, whatever range comes with the answer', function (): void {
+    $requisition = askRequisition($this);
+
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'approve', 'salary_min' => '1', 'salary_max' => '2', 'salary_unit' => 'DAY'])->assertSessionHasNoErrors();
+    workIn($this->a);
+
+    expect(Vacancy::query()->sole()->only(['salary_min_cents', 'salary_max_cents', 'salary_unit']))->toBe(['salary_min_cents' => 1_050_000, 'salary_max_cents' => 1_200_000, 'salary_unit' => 'MONTH'])
+        ->and($requisition->refresh()->salary_min_cents)->toBe(1_050_000);
 });
 
 it('rejecting needs a note', function (): void {

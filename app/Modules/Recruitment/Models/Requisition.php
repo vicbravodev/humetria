@@ -46,6 +46,12 @@ final class Requisition extends Model
     /** @use HasFactory<RequisitionFactory> */
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids, SearchesText;
 
+    /** Whether the manager gave the whole range: from, to and its unit. */
+    public function hasRange(): bool
+    {
+        return $this->salary_min_cents !== null && $this->salary_max_cents !== null && $this->salary_unit !== null;
+    }
+
     /**
      * @return array<string, string>
      */

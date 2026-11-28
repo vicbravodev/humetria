@@ -18,7 +18,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * RH answers a requisition in one step (design §6.3): approving it makes its vacancy as a draft, with the job, the
- * openings and the range the manager asked for (fixed in the editor); rejecting it needs the reason the manager reads.
+ * openings and the range the manager asked for (fixed in the editor). A
+ * requisition without its whole range is approved only with the range RH gives it, kept on both. Rejecting needs the reason
+ * the manager reads.
  * Only a waiting requisition is answered, once. Each answer goes to the audit trail and, by email, to whoever asked.
  */
 final readonly class DecideRequisition
@@ -29,7 +31,10 @@ final readonly class DecideRequisition
         private RecordAudit $audit,
     ) {}
 
-    public function handle(Requisition $requisition, bool $approve, ?string $note, int $by): ?Vacancy
+    /**
+     * @param  array{min: int, max: int, unit: string}|null  $range  what RH gives a requisition that came without its range
+     */
+    public function handle(Requisition $requisition, bool $approve, ?string $note, int $by, ?array $range = null): ?Vacancy
     {
         $note = $note === null || trim($note) === '' ? null : trim($note);
 
@@ -39,11 +44,19 @@ final readonly class DecideRequisition
 
         $this->defaults->handle();
 
-        $vacancy = DB::transaction(function () use ($requisition, $approve, $note, $by): ?Vacancy {
+        $vacancy = DB::transaction(function () use ($requisition, $approve, $note, $by, $range): ?Vacancy {
             $locked = Requisition::query()->lockForUpdate()->findOrFail($requisition->id);
 
             if ($locked->status !== RequisitionStatus::Pending) {
                 throw ValidationException::withMessages(['requisition' => 'Esta requisición ya no espera respuesta.']);
+            }
+
+            if ($approve && ! $locked->hasRange()) {
+                if ($range === null) {
+                    throw ValidationException::withMessages(['salary_min' => 'Captura el rango: la requisición llegó sin él y la vacante no se publica sin rango.']);
+                }
+
+                $locked->update(['salary_min_cents' => $range['min'], 'salary_max_cents' => $range['max'], 'salary_unit' => $range['unit']]);
             }
 
             $now = now();

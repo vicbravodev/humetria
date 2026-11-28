@@ -70,3 +70,22 @@ it('rejects a requisition with its reason', function (): void {
     workIn(Tenant::query()->where('slug', 'acme')->firstOrFail());
     expect($requisition->refresh()->status)->toBe(RequisitionStatus::Rejected);
 });
+
+it('asks for the range before approving a requisition that came without one', function (): void {
+    $requisition = waitingRequisitionForBrowser();
+    $requisition->update(['salary_min_cents' => null, 'salary_max_cents' => null, 'salary_unit' => null]);
+
+    visitPage('recruitment/requisitions', '/admin/acme/recruitment/requisitions')
+        ->assertSee('Sin rango')
+        ->click('Aprobar')
+        ->assertSee('Llegó sin rango salarial.')
+        ->fill('salary_min', '10500')
+        ->fill('salary_max', '12000')
+        ->click('Aprobar requisición')
+        ->assertSee('Requisición aprobada. Completa su vacante para publicarla.')
+        ->assertNoJavaScriptErrors();
+
+    workIn(Tenant::query()->where('slug', 'acme')->firstOrFail());
+    expect($requisition->refresh()->only(['status', 'salary_min_cents', 'salary_max_cents', 'salary_unit']))
+        ->toBe(['status' => RequisitionStatus::Approved, 'salary_min_cents' => 1_050_000, 'salary_max_cents' => 1_200_000, 'salary_unit' => 'MONTH']);
+});

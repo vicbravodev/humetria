@@ -35,7 +35,7 @@ final readonly class RequisitionController
 
     public function decide(DecideRequisitionRequest $request, mixed $tenant, string $requisition, DecideRequisition $decide): RedirectResponse
     {
-        $vacancy = $decide->handle(Requisition::query()->findOrFail($requisition), $request->approves(), $request->note(), $request->userId());
+        $vacancy = $decide->handle(Requisition::query()->findOrFail($requisition), $request->approves(), $request->note(), $request->userId(), $request->range());
 
         if ($vacancy === null) {
             Inertia::flash('toast', ['type' => 'success', 'message' => 'Requisición rechazada.']);
