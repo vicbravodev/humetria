@@ -56,6 +56,10 @@ it('writes the listening screens with the scale of the design system', function 
     'report title on the phone in 36 px' => ['components/results/report-header.tsx', 'max-md:text-4xl'],
     'report title on the phone leading of 44' => ['components/results/report-header.tsx', 'max-md:leading-[44px]'],
     // The columns of a page stand 32 px apart (gap-8), as the panel, the route and the console; cards of a grid, 16 px.
+    'dissemination columns 24 px apart' => ['pages/disclosure/dissemination.tsx', 'grid items-start gap-6'],
+    'complaint columns 24 px apart' => ['pages/complaints/show.tsx', 'grid items-start gap-6'],
+    'open channel columns 24 px apart' => ['components/complaints/channel-open.tsx', 'grid items-start gap-6'],
+    'screenings columns 24 px apart' => ['pages/results/screenings.tsx', 'grid items-start gap-6'],
 ]);
 
 it('says the state of a norm in Humi with Badge and ticks a box with Checkbox', function (string $path, string $piece): void {
