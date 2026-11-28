@@ -35,7 +35,7 @@ export default function ProofScreen({
                 <PersonHeading title="Confirme que es usted">
                     {TEXT}
                 </PersonHeading>
-                <section className="flex flex-col gap-4 card p-5">
+                <section className="flex flex-col gap-4 card p-6">
                     <ProofSteps step={step} proof={proof} />
                 </section>
             </WorkerFrame>

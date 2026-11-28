@@ -6,7 +6,7 @@ export default function RoomComplaints({ link }: { link: DemoShareLink }) {
     return (
         <section
             aria-labelledby="room-complaints"
-            className="flex flex-col gap-3 card p-5"
+            className="flex flex-col gap-3 card p-6"
         >
             <h2 id="room-complaints" className="text-base font-semibold">
                 Canal de denuncias

@@ -16,7 +16,7 @@ export default function RoomKiosk() {
     return (
         <section
             aria-labelledby="room-kiosk"
-            className="flex flex-col gap-3 card p-5"
+            className="flex flex-col gap-3 card p-6"
         >
             <h2 id="room-kiosk" className="text-base font-semibold">
                 Pantallas del checador

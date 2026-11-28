@@ -29,7 +29,7 @@ export default function TenancyOnboarding({ company, centers }: Props) {
         >
             <Head title="Primeros pasos" />
             <FirstStepsTour />
-            <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-7">
+            <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8">
                 <header className="flex max-w-[760px] flex-col gap-2.5">
                     <h1 className="text-h1 text-balance">
                         Dos preguntas por centro y armamos todo

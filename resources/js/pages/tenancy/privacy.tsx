@@ -27,7 +27,7 @@ export default function Privacy({
                     title="Privacidad de los resultados"
                     description="Cuántas personas necesita un grupo para que veas su resultado en NOM-035, Ley Silla, clima y pulso y el canal de denuncias."
                 />
-                <div className="flex flex-col gap-7 card p-6 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
+                <div className="flex flex-col gap-6 card p-6 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
                     <SettingRow
                         icon={ShieldCheck}
                         title="Mínimo de personas por grupo"

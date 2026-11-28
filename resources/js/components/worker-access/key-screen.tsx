@@ -47,7 +47,7 @@ export default function KeyScreen({
                 Es la huella, el rostro o el PIN que ya usa para desbloquear
                 este dispositivo. Con ella entrará sin esperar un correo.
             </PersonHeading>
-            <section className="flex items-center gap-4 card p-5">
+            <section className="flex items-center gap-4 card p-6">
                 <ToneTile icon={Fingerprint} />
                 <p className="text-base text-muted-foreground">
                     El dispositivo le pedirá confirmar. Tarda unos segundos.

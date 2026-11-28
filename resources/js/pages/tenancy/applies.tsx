@@ -37,7 +37,7 @@ export default function TenancyApplies(props: Props) {
             }
         >
             <Head title={`¿Te aplica? · ${props.workCenter.name}`} />
-            <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-7">
+            <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-8">
                 <header className="flex flex-col gap-3.5">
                     <h1 className="text-h1 text-balance">
                         ¿Qué te pide cada norma en este centro?

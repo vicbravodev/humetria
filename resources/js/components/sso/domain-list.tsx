@@ -31,7 +31,7 @@ export default function DomainList({
             <InputError message={error} />
             <ul className="grid gap-4">
                 {domains.map((domain) => (
-                    <li key={domain.id} className="grid gap-3 card p-5">
+                    <li key={domain.id} className="grid gap-3 card p-6">
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium">{domain.domain}</span>
                             <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">

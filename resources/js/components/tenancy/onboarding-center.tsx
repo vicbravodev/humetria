@@ -27,7 +27,7 @@ export default function OnboardingCenter({
     return (
         <section
             aria-labelledby={`center-${center.id}`}
-            className="flex flex-col gap-5 card p-5 md:p-6"
+            className="flex flex-col gap-5 card p-6"
         >
             <div>
                 <h2

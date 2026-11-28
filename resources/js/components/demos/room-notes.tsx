@@ -3,7 +3,7 @@ export default function RoomNotes() {
     return (
         <section
             aria-labelledby="room-notes"
-            className="flex flex-col gap-3 card p-5 md:col-span-2"
+            className="flex flex-col gap-3 card p-6 md:col-span-2"
         >
             <h2 id="room-notes" className="text-base font-semibold">
                 Antes de presentar

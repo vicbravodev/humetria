@@ -21,7 +21,7 @@ export default function AccessSummary({
         <aside
             aria-labelledby="access-summary"
             className={cn(
-                'flex flex-col gap-4 card p-5 lg:sticky lg:top-20 lg:p-6',
+                'flex flex-col gap-4 card p-6 lg:sticky lg:top-20',
                 className,
             )}
         >

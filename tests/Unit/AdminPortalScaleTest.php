@@ -124,3 +124,43 @@ it('writes the large buttons of the portal\'s identity in lead', function (): vo
 
     expect($offenders)->toBe([]);
 });
+
+/** @return list<string> the files of the administration, the console, the account and the portal's identity */
+function adminPortalFiles(): array
+{
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $files = [];
+
+    foreach (['components/tenancy', 'components/demos', 'components/worker-access', 'components/sso', 'components/settings', 'pages/tenancy', 'pages/demos', 'pages/worker-access', 'pages/settings'] as $folder) {
+        foreach (frontendSourceFiles($folder) as $file) {
+            $files[] = substr((string) $file, strlen($root) + 1);
+        }
+    }
+
+    sort($files);
+
+    return $files;
+}
+
+// A card pads 24 px (design-system.md, «Composición y espacio»: p-6) and its blocks sit 24 px apart, a page's 32 px:
+// 20 and 28 px are off the steps the rest of the app uses.
+it('pads every card of the administration, the console and the portal in p-6, with gaps of 24 or 32 px', function (): void {
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $offenders = [];
+
+    foreach (adminPortalFiles() as $path) {
+        if (preg_match('/(?<![\w:-])card\b[^"\'\n]*(?<![\w-])(?:[a-z]+:)?p-(?:5|7)(?![\w.-])|(?<![\w-])(?:[a-z]+:)?(?:gap|px|p)-7(?![\w.-])/', (string) file_get_contents($root.'/'.$path)) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
+// The detail of a demo request takes the focus when it is opened from the inbox (tabIndex -1), so a reader of the screen
+// lands on it; the outline would ring the whole pane on every click, and the keyboard reaches its own controls inside.
+it('focuses the detail of a demo request without an outline only because it takes the focus by code', function (): void {
+    expect(adminPortalSource('demos/demo-request-detail.tsx'))
+        ->toContain('tabIndex={-1}')
+        ->not->toContain('focus:outline-none');
+});

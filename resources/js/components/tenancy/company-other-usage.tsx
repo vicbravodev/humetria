@@ -22,7 +22,7 @@ export default function CompanyOtherUsage({ rows }: { rows: OtherUsage[] }) {
                     vean.
                 </p>
             </div>
-            <div className="grid gap-4 card p-5 md:grid-cols-2">
+            <div className="grid gap-4 card p-6 md:grid-cols-2">
                 {rows.map((row) => (
                     <div
                         key={row.meter}

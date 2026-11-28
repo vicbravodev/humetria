@@ -36,7 +36,7 @@ export default function CompanyUsage({
                 </div>
                 {canManage && <UsageGrantDialog companyId={companyId} />}
             </div>
-            <div data-usage className="grid gap-3 card p-5">
+            <div data-usage className="grid gap-3 card p-6">
                 <p className="text-2xl font-semibold tracking-[-0.01em]">
                     {formatTokens(usage.used)}{' '}
                     <span className="text-sm font-normal text-muted-foreground">

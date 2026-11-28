@@ -31,7 +31,7 @@ export default function DemoRequestDetail({
             ref={ref}
             tabIndex={-1}
             data-test="demo-request-detail"
-            className="flex min-w-0 flex-[999_1_400px] flex-col gap-6 px-5 py-6 focus:outline-none md:px-7"
+            className="flex min-w-0 flex-[999_1_400px] flex-col gap-6 p-6 outline-none"
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">

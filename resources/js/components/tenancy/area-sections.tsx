@@ -22,7 +22,7 @@ export default function AreaSections({
     const items = areasFor(groups);
 
     return (
-        <div className="flex flex-col gap-7">
+        <div className="flex flex-col gap-6">
             {SECTIONS.map((section) => {
                 const rows = items.filter(
                     (item) => item.area.section === section.key,

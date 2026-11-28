@@ -18,7 +18,7 @@ export default function RoomEnter({
     return (
         <section
             aria-labelledby="room-enter"
-            className="flex flex-col gap-3 card p-5"
+            className="flex flex-col gap-3 card p-6"
         >
             <h2 id="room-enter" className="text-base font-semibold">
                 Entrar a la demo

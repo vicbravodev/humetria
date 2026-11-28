@@ -13,7 +13,7 @@ export default function AppliesResult({
         <aside
             aria-live="polite"
             aria-labelledby="applies-result"
-            className="flex flex-col gap-3.5 card p-6 md:p-7"
+            className="flex flex-col gap-3.5 card p-6"
         >
             <p className="text-sm font-semibold text-primary">{result.tag}</p>
             <h2

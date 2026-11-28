@@ -13,7 +13,7 @@ export default function PlanMeter({
     noun: { one: string; many: string };
 }) {
     return (
-        <div className="grid gap-3 card p-5">
+        <div className="grid gap-3 card p-6">
             <h3 className="text-base font-semibold">{title}</h3>
             <p className="text-2xl font-semibold tracking-[-0.01em]">
                 {use.used}{' '}

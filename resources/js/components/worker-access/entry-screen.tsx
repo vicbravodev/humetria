@@ -42,7 +42,7 @@ export default function EntryScreen({
                 Use la huella, el rostro o el PIN de este dispositivo. No
                 necesita contraseña.
             </PersonHeading>
-            <section className="flex items-center gap-4 card p-5">
+            <section className="flex items-center gap-4 card p-6">
                 <ToneTile icon={Fingerprint} />
                 <p className="text-base text-muted-foreground">
                     Su dispositivo le pedirá confirmar que es usted.
