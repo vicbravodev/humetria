@@ -1,3 +1,4 @@
+import { valueField } from '@/lib/compensation/money';
 import ChoiceField from '@/components/compensation/choice-field';
 import OptionCards from '@/components/compensation/option-cards';
 import FormField from '@/components/form-field';
@@ -42,7 +43,7 @@ export default function BenefitPayFields({
                 <FormField
                     name="value"
                     idPrefix="benefit"
-                    label={unit === undefined ? 'Cuánto' : `Cuánto (${unit})`}
+                    {...valueField('Cuánto', unit)}
                     inputMode="decimal"
                     autoComplete="off"
                     error={errors['value']}

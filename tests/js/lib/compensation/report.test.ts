@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { amountText, bpText, percentText } from '@/lib/compensation/money';
+import {
+    amountText,
+    bpText,
+    percentText,
+    valueField,
+} from '@/lib/compensation/money';
 import {
     annexNote,
     reportAccuracy,
@@ -28,6 +33,23 @@ describe('amountText', () => {
     it('reads the digits as typed, not as a float would: «1e3» is not an amount', () => {
         expect(amountText('1e3')).toBe('$0.00\u00A0MXN');
         expect(amountText(' 608.5 ')).toBe('$608.50\u00A0MXN');
+    });
+});
+
+describe('valueField', () => {
+    it('types a value in pesos in a field of pesos, which says the currency itself, and any other with its unit in the label', () => {
+        expect(valueField('Valor', 'pesos')).toEqual({
+            label: 'Valor',
+            pesos: true,
+        });
+        expect(valueField('Valor', 'días')).toEqual({
+            label: 'Valor (días)',
+            pesos: false,
+        });
+        expect(valueField('Valor', undefined)).toEqual({
+            label: 'Valor',
+            pesos: false,
+        });
     });
 });
 

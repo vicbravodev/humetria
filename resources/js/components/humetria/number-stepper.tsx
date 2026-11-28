@@ -11,6 +11,7 @@ export default function NumberStepper({
     name,
     label,
     value,
+    prefix,
     suffix,
     hint,
     error,
@@ -22,7 +23,9 @@ export default function NumberStepper({
     name: string;
     label: string;
     value: string;
-    /** What the number counts, after it: "%", "al mes", "meses". */
+    /** What goes before the number: "$" for pesos. */
+    prefix?: string | undefined;
+    /** What the number counts, after it: "%", "MXN al mes", "meses". */
     suffix: string;
     hint?: string | undefined;
     /** Shown while it is empty: what an empty value means. */
@@ -56,6 +59,9 @@ export default function NumberStepper({
                     <Minus aria-hidden className="size-4" />
                 </button>
                 <span className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-lg font-medium tabular-nums">
+                    {prefix !== undefined && (
+                        <span className="shrink-0">{prefix}</span>
+                    )}
                     <input
                         id={id}
                         name={name}

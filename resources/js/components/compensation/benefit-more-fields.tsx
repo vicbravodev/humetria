@@ -40,9 +40,8 @@ export default function BenefitMoreFields({
                     <FormField
                         name="cap"
                         idPrefix="benefit"
-                        label="Tope por persona (pesos, opcional)"
-                        inputMode="decimal"
-                        autoComplete="off"
+                        label="Tope por persona (opcional)"
+                        pesos
                         error={errors['cap']}
                     />
                 </div>

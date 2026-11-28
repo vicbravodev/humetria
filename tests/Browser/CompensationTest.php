@@ -738,6 +738,8 @@ it('saves a raise of a fixed amount a month from the editor', function (): void 
     visit("{$url}/compensation/scenarios/create")
         ->fill('name', 'Monto fijo')
         ->click('Monto fijo al mes')
+        // The stepper says what the number is: pesos, in MXN, a month.
+        ->assertScript('() => ((text) => text.startsWith("$") && text.endsWith("MXN al mes"))(document.getElementById("scenario-unionized_raise").parentElement.textContent)', true)
         ->fill('unionized_raise', '608')
         ->press('Guardar y ver reporte')
         ->waitForText('Escenario guardado.')
@@ -761,7 +763,9 @@ it('adds a benefit to change in the editor, in its own unit, and saves its new v
         ->type('[role="combobox"][aria-controls="scenario-benefit-search-options"]', 'transp')
         ->click('[role="option"]:has-text("Bono de transporte")')
         ->assertSee('Nueva en el contrato')
-        ->assertSee('Valor nuevo (pesos)')
+        ->assertSee('Valor nuevo')
+        // A value in pesos is typed between «$» and «MXN», not with the unit in the label.
+        ->assertScript('() => document.querySelector(\'[name="term_changes[0][value]"]\').closest("[data-slot=input-group]")?.textContent.includes("MXN") ?? false', true)
         ->fill('[name="term_changes[0][value]"]', '1500')
         ->fill('unionized_raise', '0')
         ->press('Guardar y ver reporte')
@@ -855,7 +859,8 @@ it('shows a new benefit with what it costs today as it is answered (board V4-Com
         ->click('Monto fijo')
         ->type('[name="value"]', '100')
         ->assertSee('al año, a 1 persona, con sus cuotas')
-        // What it costs says MXN.
+        // A value in pesos is typed in a field of pesos, and what it costs says MXN.
+        ->assertScript('() => document.querySelector("[name=value]").closest("[data-slot=input-group]")?.innerText.includes("MXN") ?? false', true)
         ->assertScript('() => document.querySelector("aside[aria-label=\'Lo que cuesta hoy\']").innerText.split("\u00a0MXN").length - 1', 2))
         ->assertSee('¿Cuenta para las cuotas del IMSS?')
         ->assertSee('Al guardar, tus 2 escenarios se recalculan solos');
