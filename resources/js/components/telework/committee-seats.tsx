@@ -21,7 +21,7 @@ export default function CommitteeSeats({ seats }: { seats: CommitteeSeat[] }) {
                 <section
                     key={seat.id}
                     aria-label={`Integrantes de ${seat.name}`}
-                    className="flex flex-col gap-2 card p-5"
+                    className="flex flex-col gap-2 card p-6"
                 >
                     <h2 className="text-card-title">
                         Integrantes · {seat.name}

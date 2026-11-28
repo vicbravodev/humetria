@@ -19,7 +19,7 @@ export default function PortalLinkPanel({
     const tenantSlug = useTenantSlug();
 
     return (
-        <section className="flex flex-wrap items-center justify-between gap-3 card p-5">
+        <section className="flex flex-wrap items-center justify-between gap-3 card p-6">
             <div className="flex items-center gap-3">
                 <IconTile icon={hasEmail ? Mail : Link2} />
                 <div>

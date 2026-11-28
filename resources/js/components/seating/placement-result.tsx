@@ -7,7 +7,7 @@ export default function PlacementResult({ result }: { result: Result }) {
     return (
         <section
             aria-label="Resultado de la Figura 1"
-            className="flex items-start gap-4 card p-5"
+            className="flex items-start gap-4 card p-6"
         >
             <IconTile icon={GitBranch} />
             <div className="flex flex-col gap-0.5">

@@ -57,7 +57,7 @@ export default function AppliesQuestion({
                 size="lg"
             />
             {unsure && (
-                <div className="card px-4 py-4 md:px-5">
+                <div className="card p-6">
                     <p className="font-medium">Una forma rápida de saberlo</p>
                     <p className="text-muted-foreground">
                         En una semana de 5 días, más del 40 % son más de 2 días

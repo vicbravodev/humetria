@@ -180,3 +180,16 @@ it('titles the cards and blocks of NOM-037 and Ley Silla in card-title', functio
 
     expect($offenders)->toBe([]);
 });
+
+// Card.md: a card pads 24 px on every screen, on a phone too (not 16 or 20), and a row that unfolds pads px-6.
+it('pads every card of NOM-037 and Ley Silla in p-6, on the phone too', function (): void {
+    $offenders = [];
+
+    foreach (teleworkSeatingScreens() as $path => $source) {
+        if (preg_match('/(?<![\w-])card(?![\w-])[^"\'`\n]*(?<![\w-])(?:[a-z]+:)?(?:p|px)-(?:4|5)(?![\w.-])|(?<![\w-])(?:[a-z]+:)?(?:p|px)-(?:4|5)(?![\w.-])[^"\'`\n]*(?<![\w-])card(?![\w-])/', $source) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});

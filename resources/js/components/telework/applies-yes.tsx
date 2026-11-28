@@ -23,7 +23,7 @@ export default function AppliesYes({
                 las semanas que quieras; el resto lo hacen las personas y la
                 Comisión desde su portal.
             </p>
-            <ol className="card px-5 py-1.5">
+            <ol className="card px-6 py-1.5">
                 {ROUTE_EFFORT.map((stage, index) => (
                     <li
                         key={stage.title}

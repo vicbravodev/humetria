@@ -72,7 +72,7 @@ export default function CommitteePanel({
                 />
             )}
             {canManage && committee.members.length > 0 && (
-                <div className="card p-5">
+                <div className="card p-6">
                     <AssignMemberForm
                         workCenterId={workCenterId}
                         candidates={candidates}

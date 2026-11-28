@@ -52,7 +52,7 @@ export default function PortalConsent({
                 Nos ayuda a decidir qué asiento y qué descansos le corresponden.
                 Contestar es voluntario.
             </PortalHeading>
-            <section className="flex flex-col gap-2 card p-4">
+            <section className="flex flex-col gap-2 card p-6">
                 <h2 className="text-caption text-muted-foreground uppercase">
                     Quién ve sus respuestas
                 </h2>

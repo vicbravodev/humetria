@@ -57,7 +57,7 @@ export default function PortalAcknowledgment({
                         .
                     </PortalHeading>
                     {pending.level !== null && pending.levelLabel !== null && (
-                        <section className="flex flex-col gap-2.5 card p-4">
+                        <section className="flex flex-col gap-2.5 card p-6">
                             <h2 className="text-caption text-muted-foreground uppercase">
                                 Su nivel de riesgo
                             </h2>
@@ -72,7 +72,7 @@ export default function PortalAcknowledgment({
                         <h2 className="text-caption text-muted-foreground uppercase">
                             Medidas para cuidarle
                         </h2>
-                        <div className="card p-4">
+                        <div className="card p-6">
                             {pending.measures.length === 0 ? (
                                 <p className="text-muted-foreground">
                                     Su empresa le dirá qué medidas toma para

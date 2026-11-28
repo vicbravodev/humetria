@@ -50,7 +50,7 @@ export default function PortalNotices({
                         return (
                             <li
                                 key={kind.value}
-                                className="flex items-start gap-3.5 card p-4"
+                                className="flex items-start gap-3.5 card p-6"
                             >
                                 <IconTile icon={Icon} />
                                 <div className="flex min-w-0 flex-1 flex-col gap-1">

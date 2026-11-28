@@ -7,7 +7,7 @@ export default function AccidentPerson({ notice }: { notice: AccidentNotice }) {
     return (
         <section
             aria-label="Quién avisó"
-            className="flex flex-col gap-3 card p-5"
+            className="flex flex-col gap-3 card p-6"
         >
             <div className="flex items-center gap-3">
                 <Initials

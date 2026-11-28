@@ -26,7 +26,7 @@ export default function PortalNoticesList({
             </h2>
             <ul className="grid gap-3">
                 {notices.data.map((notice) => (
-                    <li key={notice.id} className="grid gap-3 card p-4">
+                    <li key={notice.id} className="grid gap-3 card p-6">
                         <div className="flex items-start gap-3.5">
                             <IconTile icon={FileText} />
                             <div className="flex min-w-0 flex-1 flex-col gap-1">
