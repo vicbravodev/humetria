@@ -45,7 +45,7 @@ export default function PrivacyBlocked({
                     borrado queda en la bitácora.
                 </p>
             </div>
-            <div className="overflow-x-auto rounded-[14px] border bg-card">
+            <div className="max-w-[620px] overflow-x-auto rounded-[14px] border bg-card">
                 <Table>
                     <TableCaption className="sr-only">
                         Candidatos bloqueados por día de borrado
