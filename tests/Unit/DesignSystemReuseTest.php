@@ -40,7 +40,7 @@ it('answers a screen and heads a row with ToneTile and IconTile, not a tile of i
     // a row. Only the check that confirms a QR read stays apart, floating over the live camera and not on the page, and the
     // landing, another family of design.
     expect(array_values(array_diff(
-        filesCopying('/size-(?:9|14|20|24) (?:shrink-0 )?(?:animate-in )?items-center justify-center rounded-(?:full|lg|xl|2xl) (?:[^"\'\n]* )?bg-(?:accent|muted|warning|primary|risk)/'),
+        filesCopying('/size-(?:9|12|14|16|20|24) (?:shrink-0 )?(?:animate-in )?items-center justify-center rounded-(?:full|lg|xl|2xl) (?:[^"\'\n]* )?bg-(?:accent|muted|warning|primary|risk)/'),
         ['qr-viewfinder.tsx', 'demo-next-steps.tsx'],
     )))->toBe([]);
 });

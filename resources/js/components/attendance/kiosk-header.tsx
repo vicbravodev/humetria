@@ -1,4 +1,5 @@
 import { Building2 } from 'lucide-react';
+import ToneTile from '@/components/humetria/tone-tile';
 import KioskStatus from '@/components/attendance/kiosk-status';
 import { clockNow } from '@/lib/attendance/correction';
 import { dayTitle } from '@/lib/attendance/week-text';
@@ -27,12 +28,7 @@ export default function KioskHeader({
     return (
         <header className="flex w-full flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-                <span
-                    aria-hidden
-                    className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent text-primary"
-                >
-                    <Building2 className="size-6" />
-                </span>
+                <ToneTile icon={Building2} />
                 <div className="flex flex-col">
                     <p className="text-xl font-semibold">{company}</p>
                     <p className="text-lg text-muted-foreground">{center}</p>
