@@ -144,6 +144,21 @@ it('turns a phone photo upright by its EXIF before dropping it', function (int $
     'portrait, turned left' => [8, [20, 40, 'bl']],
 ]);
 
+it('takes a palette png, as a screenshot or an export often is', function (): void {
+    $image = imagecreate(30, 10);
+    imagecolorallocate($image, 0, 128, 0);
+    ob_start();
+    imagepng($image);
+    $png = UploadedFile::fake()->createWithContent('logo-equipo.png', (string) ob_get_clean());
+
+    $this->post(route('tenant.recruitment.settings.careers.photos.store', $this->a), ['photo' => $png, 'caption' => 'El equipo'])->assertSessionHasNoErrors();
+
+    workIn($this->a);
+    $stored = (string) careersDisk()->get(CareersPagePhoto::query()->sole()->path);
+    expect(substr($stored, 8, 4))->toBe('WEBP')
+        ->and(getimagesizefromstring($stored)[0] ?? null)->toBe(30);
+});
+
 it('refuses an unknown kind of image', function (): void {
     expect(fn () => resolve(CareersImages::class)->put(careersJpeg(), $this->a->id, '../logos'))->toThrow(InvalidArgumentException::class);
 });

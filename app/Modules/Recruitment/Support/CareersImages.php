@@ -126,6 +126,8 @@ final readonly class CareersImages
             $image = $scaled instanceof GdImage ? $scaled : $image;
         }
 
+        // WebP takes only true colour: a palette PNG (a screenshot, an export) would encode to nothing.
+        imagepalettetotruecolor($image);
         imagesavealpha($image, true);
         ob_start();
         imagewebp($image, null, 82);
