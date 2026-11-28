@@ -206,3 +206,14 @@ it('asks for the shortfall of what was recognized, never of what was claimed', f
 
     expect(ExpenseRequest::query()->where('parent_request_id', $advance->id)->sole()->amount_cents)->toBe(500_00);
 });
+
+it('pays of a reimbursement what was recognized, and keeps that in the audit trail of its payment', function (): void {
+    $request = overCap(1_245_00, 300_00);
+    acceptUpToCap(firstLine($request));
+    resolve(App\Modules\Expenses\Actions\ReviewLine::class)->handle(ExpenseLine::query()->where('request_id', $request->id)->where('amount_cents', 300_00)->sole()->id, true, Decider::accountant($this->carla->id), null);
+
+    resolve(App\Modules\Expenses\Actions\MarkPaid::class)->handle($request->id, Decider::accountant($this->carla->id));
+
+    expect(App\Modules\Expenses\Support\ProofClosing::toPay($request->refresh()))->toBe(1_300_00)
+        ->and(AuditEntry::query()->where('event', 'expenses.marked_paid')->sole()->metadata)->toMatchArray(['amount_cents' => 1_545_00, 'paid_cents' => 1_300_00]);
+});

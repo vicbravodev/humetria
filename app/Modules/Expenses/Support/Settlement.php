@@ -6,9 +6,10 @@ namespace App\Modules\Expenses\Support;
 
 /**
  * How the money of an advance stood once its proof was accepted, in cents: what the person still owes, what they returned,
- * and what was missing (reimbursed apart). Null where it does not apply.
+ * and what was missing (reimbursed apart); of a reimbursement, what is paid when a receipt was accepted up to its cap.
+ * Null where it does not apply.
  */
 final readonly class Settlement
 {
-    public function __construct(public ?int $owedCents = null, public ?int $returnedCents = null, public ?int $missingCents = null) {}
+    public function __construct(public ?int $owedCents = null, public ?int $returnedCents = null, public ?int $missingCents = null, public ?int $recognizedCents = null) {}
 }

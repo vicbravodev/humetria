@@ -11,6 +11,7 @@ use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\AccountingStep;
 use App\Modules\Expenses\Support\Decider;
+use App\Modules\Expenses\Support\ProofClosing;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -45,13 +46,14 @@ final readonly class MarkPaid
                 'employee_id' => $request->employee_id,
                 'kind' => $request->kind->value,
                 'amount_cents' => $request->amount_cents,
+                'paid_cents' => ProofClosing::toPay($request),
                 ...($by->isOwner ? ['paid' => true, ...$this->step->own($request, $by)] : []),
             ]);
 
             return $request;
         });
 
-        Log::info('expenses.marked_paid', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'amount_cents' => $request->amount_cents, 'by_user_id' => $by->userId, 'by_owner' => $by->isOwner]);
+        Log::info('expenses.marked_paid', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'amount_cents' => $request->amount_cents, 'paid_cents' => ProofClosing::toPay($request), 'by_user_id' => $by->userId, 'by_owner' => $by->isOwner]);
 
         return $request;
     }

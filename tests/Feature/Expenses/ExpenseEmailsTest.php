@@ -324,6 +324,23 @@ it('tells the person every receipt of their reimbursement was accepted', functio
     });
 });
 
+it('tells the person how much of their reimbursement was recognized when a receipt was accepted up to its cap', function (): void {
+    test()->ana->forceFill(['email' => 'ana@autopartes.test'])->save();
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'amount_cents' => 1_545_00]);
+    $meals = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $meals->id, 'amount_cents' => 1_245_00, 'accepted_cents' => 1_000_00, 'status' => LineStatus::Accepted, 'photo_path' => 'receipts/a.jpg']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $meals->id, 'amount_cents' => 300_00, 'status' => LineStatus::Accepted, 'photo_path' => 'receipts/b.jpg']);
+
+    ExpenseDecided::dispatchSync($this->tenant->id, $request->id, RequestStatus::Approved);
+
+    Notification::assertSentOnDemand(ExpenseDecidedMail::class, function (ExpenseDecidedMail $mail, array $channels, AnonymousNotifiable $notifiable): bool {
+        expect((string) $mail->toMail($notifiable)->render())
+            ->toContain("Contabilidad aceptó \$1,300.00\u{A0}MXN de su reembolso de \$1,545.00\u{A0}MXN: un comprobante pasaba del tope de su política y se aceptó hasta el tope. Queda pendiente su pago.");
+
+        return true;
+    });
+});
+
 /** The hotel of Ana's reimbursement, $3,000, rejected by accounting. */
 function rejectedReceipt(): ExpenseLine
 {

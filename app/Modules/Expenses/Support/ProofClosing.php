@@ -35,7 +35,7 @@ final readonly class ProofClosing
 
         if ($request->kind === RequestKind::Reimbursement) {
             $request->update(['status' => RequestStatus::Approved]);
-            Log::info('expenses.reimbursement_approved', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'amount_cents' => $request->amount_cents]);
+            Log::info('expenses.reimbursement_approved', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'amount_cents' => $request->amount_cents, 'paid_cents' => self::toPay($request)]);
             $this->notifier->moved($request);
 
             return;
@@ -49,6 +49,18 @@ final readonly class ProofClosing
     {
         return array_sum(ExpenseLine::query()->where('request_id', $requestId)->where('phase', LinePhase::Actual)->where('status', LineStatus::Accepted)->get(['amount_cents', 'accepted_cents'])
             ->map(fn (ExpenseLine $line): int => $line->recognizedCents())->all());
+    }
+
+    /**
+     * What is paid of a reimbursement: what it asked for, less what was left to the person of each receipt accepted up to
+     * its cap. The reimbursement of a shortfall has no receipts of its own: all of it.
+     */
+    public static function toPay(ExpenseRequest $reimbursement): int
+    {
+        $left = ExpenseLine::query()->where('request_id', $reimbursement->id)->whereNotNull('accepted_cents')->get(['amount_cents', 'accepted_cents'])
+            ->map(fn (ExpenseLine $line): int => $line->amount_cents - $line->recognizedCents())->all();
+
+        return $reimbursement->amount_cents - array_sum($left);
     }
 
     /**

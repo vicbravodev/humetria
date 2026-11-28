@@ -61,6 +61,7 @@ final class ExpenseDecided extends Notification implements MailBag
                 $this->status === RequestStatus::Settled => 'Su '.$what.' quedó liquidado.',
                 $unspent => "Registramos que no gastó su {$what}. Debe devolver ".Mxn::withCode($this->settlement->owedCents ?? 0).'.',
                 $owes => "Contabilidad aceptó la comprobación de su {$what}. Debe devolver ".Mxn::withCode($this->settlement->owedCents ?? 0).'.',
+                $this->status === RequestStatus::Approved && $this->settlement->recognizedCents !== null => 'Contabilidad aceptó '.Mxn::withCode($this->settlement->recognizedCents)." de su {$what}: un comprobante pasaba del tope de su política y se aceptó hasta el tope. Queda pendiente su pago.",
                 $this->status === RequestStatus::Approved => "Contabilidad aceptó los comprobantes de su {$what}. Queda pendiente su pago.",
                 default => "Su solicitud de {$what} fue rechazada.",
             });

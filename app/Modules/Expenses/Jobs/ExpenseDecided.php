@@ -58,6 +58,9 @@ final class ExpenseDecided implements ShouldQueue, ShouldQueueAfterCommit
         $owed = $advance && $this->status === RequestStatus::Approved ? ProofClosing::owed($request) : null;
         $missing = $advance && $this->status === RequestStatus::Settled ? ExpenseRequest::query()->where('parent_request_id', $request->id)->value('amount_cents') : null;
 
+        // Of a reimbursement whose receipts were accepted: what is paid, less than asked when one was accepted up to its cap.
+        $recognized = ! $advance && $this->status === RequestStatus::Approved ? ProofClosing::toPay($request) : $request->amount_cents;
+
         Notification::route('mail', $person->email)->notify(new ExpenseDecidedMail(
             $links->to('portal.expenses.requests.show', ['request' => $request->id]),
             $company,
@@ -67,7 +70,7 @@ final class ExpenseDecided implements ShouldQueue, ShouldQueueAfterCommit
             $request->released_cents ?? $request->amount_cents,
             $this->status,
             is_string($reason) ? $reason : null,
-            new Settlement($owed, $advance && $this->status === RequestStatus::Settled ? $request->returned_cents : null, is_int($missing) ? $missing : null),
+            new Settlement($owed, $advance && $this->status === RequestStatus::Settled ? $request->returned_cents : null, is_int($missing) ? $missing : null, $recognized < $request->amount_cents ? $recognized : null),
         ));
     }
 }

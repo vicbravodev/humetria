@@ -567,7 +567,7 @@ it('rejects the hotel, takes its new receipt, approves the reimbursement and mar
 
     expect($request->refresh()->status)->toBe(RequestStatus::Settled)
         ->and($request->settled_at?->toIso8601String())->toBe(now()->toIso8601String());
-    expect(AuditEntry::query()->where('event', 'expenses.marked_paid')->sole()->metadata)->toEqual(['employee_id' => $this->ana->id, 'kind' => 'reimbursement', 'amount_cents' => 3_350_00]);
+    expect(AuditEntry::query()->where('event', 'expenses.marked_paid')->sole()->metadata)->toEqual(['employee_id' => $this->ana->id, 'kind' => 'reimbursement', 'amount_cents' => 3_350_00, 'paid_cents' => 3_350_00]);
 });
 
 it('keeps the owner marking it paid in place of accounting in the audit trail', function (): void {
@@ -577,7 +577,7 @@ it('keeps the owner marking it paid in place of accounting in the audit trail', 
 
     $entry = AuditEntry::query()->sole();
     expect($entry->event)->toBe('expenses.decided_by_owner')
-        ->and($entry->metadata)->toEqual(['employee_id' => $this->ana->id, 'kind' => 'reimbursement', 'amount_cents' => 4_200_00, 'paid' => true]);
+        ->and($entry->metadata)->toEqual(['employee_id' => $this->ana->id, 'kind' => 'reimbursement', 'amount_cents' => 4_200_00, 'paid_cents' => 4_200_00, 'paid' => true]);
 });
 
 it('marks paid only an approved reimbursement, once', function (Closure $request): void {
