@@ -530,3 +530,16 @@ it('a blocked person added by hand is unblocked, with the retention clock starte
         ->and($candidate->retention_starts_at?->toIso8601String())->toBe(CarbonImmutable::now()->toIso8601String());
     board($this)->assertInertia(fn (Assert $page) => $page->where('lanes.0.cards.0.name', 'Brenda Castillo'));
 });
+
+it('a move back to an earlier stage tells the candidate nothing, even when that stage tells', function (): void {
+    $back = applicant($this->vacancy, 'Rogelio Cantú', StageType::Interview);
+    $returned = applicant($this->vacancy, 'Itzel Garza', StageType::Assessment);
+    rejectAll($this, [$returned]);
+    Notification::fake();
+
+    moveOnBoard($this, [$back], laneOf($this->vacancy, StageType::Screening))->assertSessionHasNoErrors();
+    moveOnBoard($this, [$returned], laneOf($this->vacancy, StageType::Screening))->assertSessionHasNoErrors();
+
+    expect($back->refresh()->pipeline_stage_id)->toBe(laneOf($this->vacancy, StageType::Screening)->id);
+    Notification::assertSentOnDemandTimes(StageChanged::class, 0);
+});

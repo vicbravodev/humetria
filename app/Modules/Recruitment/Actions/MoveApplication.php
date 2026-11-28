@@ -19,7 +19,8 @@ use Illuminate\Validation\ValidationException;
  * A person of RH moves an application to another stage of its vacancy, and the history keeps who and when. Never to an
  * offer (the offer brings it there, Task 20) nor to a hire (only hiring does, Task 21). A rejected application moved comes
  * back to the process, its reason cleared; a withdrawn or hired one does not move: that was the candidate's, or is done.
- * When the stage tells the candidate, the email leaves after the commit.
+ * When the stage tells the candidate and the application went forward, the email («avanzó») leaves after the commit; a move
+ * back tells nothing.
  */
 final readonly class MoveApplication
 {
@@ -42,9 +43,9 @@ final readonly class MoveApplication
             return;
         }
 
-        $moved = DB::transaction(function () use ($application, $to, $by): bool {
+        $forward = DB::transaction(function () use ($application, $to, $by): bool {
             $now = CarbonImmutable::now();
-            $from = PipelineStage::query()->whereKey($application->pipeline_stage_id)->valueOrFail('type');
+            $from = PipelineStage::query()->findOrFail($application->pipeline_stage_id, ['id', 'type', 'position']);
             $updated = Application::query()->whereKey($application->id)->whereIn('disposition', [Disposition::Active, Disposition::Rejected])
                 ->update(['pipeline_stage_id' => $to->id, 'disposition' => Disposition::Active, 'rejection_reason_id' => null, 'disposed_at' => null, 'disposed_by_user_id' => null]);
 
@@ -54,13 +55,13 @@ final readonly class MoveApplication
 
             StageTransition::query()->create([
                 'tenant_id' => $application->tenant_id, 'vacancy_id' => $application->vacancy_id, 'application_id' => $application->id,
-                'from_type' => $from, 'to_type' => $to->type, 'source_id' => $application->source_id, 'actor_key' => "user:{$by}", 'occurred_at' => $now,
+                'from_type' => $from->type, 'to_type' => $to->type, 'source_id' => $application->source_id, 'actor_key' => "user:{$by}", 'occurred_at' => $now,
             ]);
 
-            return $application->pipeline_stage_id !== $to->id;
+            return $to->position > $from->position;
         });
 
-        if ($moved && $to->notify_candidate) {
+        if ($forward && $to->notify_candidate) {
             SendStageChanged::dispatch($application->tenant_id, $application->id);
         }
 
