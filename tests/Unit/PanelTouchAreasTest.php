@@ -10,8 +10,9 @@ declare(strict_types=1);
 dataset('secondary controls', [
     // «Quitar {centro}» in the chip of a chosen work center: 24 px to the eye.
     'disclosure/center-picker.tsx' => ['disclosure/center-picker.tsx', 'touch-hit'],
-    // The tabs of the participation per group: 38 px to the eye from sm, 44 with the area CountTabs gives.
-    'engagement/cut-participation.tsx' => ['engagement/cut-participation.tsx', 'before:-inset-y-[3px]'],
+    // The tabs of the participation per group (and of every view, links or buttons): 38 px to the eye, 44 with the area
+    // CountTabs gives, now that the participation draws them with it.
+    'humetria/count-tabs.tsx' => ['humetria/count-tabs.tsx', 'before:-inset-y-[3px]'],
     // The checkbox rows of the channels: as tall as their text.
     'tenancy/company-channels-form.tsx' => ['tenancy/company-channels-form.tsx', 'flex min-h-11 items-center gap-3'],
     'tenancy/whatsapp-channel-row.tsx' => ['tenancy/whatsapp-channel-row.tsx', 'flex min-h-11 items-center gap-3'],

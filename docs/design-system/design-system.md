@@ -255,7 +255,7 @@ Las pantallas completas son las de la app (las maquetas de `pantallas/` se retir
 | Encabezado de página | `PageHeader` | Toda página del panel: caption opcional, título `h1` con su estado (`Badge`), una frase en `lead` o una fila de datos con íconos, acciones a la derecha con la primaria al final. |
 | Indicador clave | `KpiCard` | Etiqueta en `caption`, cifra en `kpi` y una nota que dice qué hacer con ella; máximo 3 por pantalla (ver `componentes/KpiCard.md`). |
 | Migas | `AppBreadcrumbs` (`components/`) | Las pone el marco; la página solo pasa `breadcrumbs`. |
-| Vistas de una lista con conteo | `CountTabs` | «Pendientes 42 · Contestaron 18 · Todas 60»; cada una es un enlace y el servidor pagina. |
+| Vistas de una lista con conteo | `CountTabs` | «Pendientes 42 · Contestaron 18 · Todas 60»; cada una es un enlace y el servidor pagina, o, con `views`, botones de una `tablist` con su panel cuando la vista cambia dentro de la página (ver `componentes/Tabs.md`). |
 | Partes de un reporte largo | `SectionTabs` | Pestañas fijas arriba que saltan a cada parte. |
 | Buscar y filtrar una lista | `SearchField`, `ListToolbar` (`components/`), `Pagination` | Toda lista se pagina y busca en el servidor. |
 | Tabla | `Table` (`components/ui/`) con cabecera `muted`; `StackedTable` si en el celular cada fila debe volverse tarjeta | Muchas entidades que se comparan (ver `componentes/Table.md`). |

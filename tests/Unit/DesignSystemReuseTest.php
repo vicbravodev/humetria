@@ -75,11 +75,8 @@ it('says the state of something with Badge, not a pill of its own', function ():
 });
 
 it('switches the views of a list with CountTabs, not a track of its own', function (): void {
-    // These two switch a view inside the page without an address; CountTabs are links, so they wait for a piece of their own.
-    expect(array_values(array_diff(
-        filesCopying('/rounded-\[10px\] border bg-muted p-\[3px\]/'),
-        ['cut-participation.tsx', 'record-tabs.tsx'],
-    )))->toBe([]);
+    // Links when the view lives in the address; buttons with their panel (`views`) when it switches inside the page.
+    expect(filesCopying('/rounded-(?:\[10px\]|lg) border bg-muted p-\[3px\]|role="tablist"/'))->toBe([]);
 });
 
 it('draws progress against a target with ProgressBar, not a bar of its own', function (): void {

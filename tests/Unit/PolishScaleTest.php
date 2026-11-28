@@ -18,7 +18,6 @@ it('writes every screen with the radii, paddings and depth of the design system'
     expect(polishSource($path))->not->toContain($byHand);
 })->with([
     'count tabs radius of 10 by hand' => ['humetria/count-tabs.tsx', 'rounded-[10px]'],
-    'record tabs radius of 10 by hand' => ['leave/record-tabs.tsx', 'rounded-[10px]'],
     'group participation radius of 10 by hand' => ['engagement/cut-participation.tsx', 'rounded-[10px]'],
     'employee form note radius of 10 by hand' => ['organization/employee-form-fields.tsx', 'rounded-[10px]'],
     'Humi invitation radius of 10 by hand' => ['assistant/humi-invitation.tsx', 'rounded-[10px]'],

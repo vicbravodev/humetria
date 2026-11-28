@@ -69,6 +69,22 @@ it('shows RH the record of a person: periods, ledger, requests and statements', 
         ->assertNoJavaScriptErrors();
 })->with($looks);
 
+// The parts of the record are a tablist (CountTabs with views): the arrows move along it and open the part they reach,
+// Home and End go to its ends, and only the open tab is in the tab order.
+it('moves along the parts of the record with the arrows', function (): void {
+    visitPage('leave/employee', leaveEmployeePanel()['url'])
+        ->click('[role=tab]:has-text("Movimientos")')
+        ->keys('[role=tab]:has-text("Movimientos")', 'ArrowRight')
+        ->assertScript('() => document.activeElement.textContent.startsWith("Solicitudes") && document.activeElement.getAttribute("aria-selected") === "true"', true)
+        ->assertSee('2 días laborables')
+        ->keys('[role=tab]:has-text("Solicitudes")', 'End')
+        ->assertScript('() => document.activeElement.textContent.startsWith("Periodos")', true)
+        ->keys('[role=tab]:has-text("Periodos")', 'ArrowRight')
+        ->assertScript('() => document.activeElement.textContent.startsWith("Movimientos")', true)
+        ->assertScript('() => [...document.querySelectorAll("[role=tab]")].filter((tab) => tab.tabIndex === 0).length', 1)
+        ->assertScript('() => document.getElementById(document.querySelector("[role=tab][aria-selected=true]").getAttribute("aria-controls")).getAttribute("role")', 'tabpanel');
+});
+
 // The percentage inside a large arch is a KPI figure: text-kpi (32/40), like the figures other pages put in it.
 it('writes the percentage inside the arch of the period as a KPI figure', function (): void {
     visitPage('leave/employee', leaveEmployeePanel()['url'])
