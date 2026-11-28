@@ -580,7 +580,7 @@ function SidebarMenuBadge({
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        "bg-accent text-primary pointer-events-none absolute right-2.5 flex h-5 min-w-5 items-center justify-center rounded-full px-[7px] text-xs font-semibold tabular-nums select-none",
+        "bg-accent text-primary pointer-events-none absolute right-2.5 flex pill-5 pill-pad-1.75 min-w-5 items-center justify-center text-xs font-semibold tabular-nums select-none",
         "peer-data-[size=sm]/menu-button:top-1",
         "peer-data-[size=default]/menu-button:top-3",
         "peer-data-[size=lg]/menu-button:top-2.5",

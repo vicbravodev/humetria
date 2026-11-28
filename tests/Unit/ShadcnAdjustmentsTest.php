@@ -189,6 +189,12 @@ it('draws the hand-made pills with text with the pill utility', function (string
     'roadmap filters, 44 px' => ['components/landing/roadmap-filters.tsx', 'pill-11 pill-pad-4', 'min-h-11 shrink-0 items-center gap-2 rounded-full border px-4'],
     'article tool, 44 px' => ['components/blog/article-header.tsx', 'pill-11 pill-pad-3.5 whitespace-nowrap', 'min-h-11 items-center rounded-full bg-family-soft px-3.5'],
     'blog pages, 44 px' => ['components/blog/blog-pagination.tsx', 'pill-11 pill-pad-5', 'min-h-11 items-center rounded-full border px-5'],
+    'count of a tab, 20 px' => ['components/humetria/count-tabs.tsx', 'pill-5 pill-pad-1.75', 'rounded-full px-[7px]'],
+    'count of a sidebar item, 20 px' => ['components/ui/sidebar.tsx', 'pill-5 pill-pad-1.75', 'rounded-full px-[7px]'],
+    'count of a sidebar subitem, 20 px' => ['components/nav-submenu.tsx', 'pill-5 pill-pad-1.75', 'rounded-full bg-sidebar-accent px-[7px]'],
+    'count of a sidebar family, 20 px' => ['components/nav-group.tsx', 'pill-5 pill-pad-1.75', 'rounded-full bg-sidebar-accent px-[7px]'],
+    'count of a company tab, 20 px' => ['components/tenancy/company-tabs.tsx', 'pill-5 pill-pad-1.75', 'rounded-full px-[7px]'],
+    'count of a leave tab, 20 px' => ['components/leave/record-tabs.tsx', 'pill-5 pill-pad-1.75', 'rounded-full px-[7px]'],
 ]);
 
 it('styles the dialog as Dialog.md requires', function (): void {

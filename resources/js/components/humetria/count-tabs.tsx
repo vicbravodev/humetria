@@ -59,7 +59,7 @@ export default function CountTabs({
                     {tab.count !== undefined && (
                         <span
                             className={cn(
-                                'rounded-full px-[7px] text-xs leading-5 tabular-nums',
+                                'pill-5 text-xs leading-5 tabular-nums pill-pad-1.75',
                                 tab.active
                                     ? 'bg-accent text-primary'
                                     : 'bg-track text-muted-foreground',
