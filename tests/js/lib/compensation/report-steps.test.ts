@@ -50,7 +50,9 @@ describe('reportSteps of an average payroll', () => {
             'integral',
             'total',
         ]);
-        expect(steps[0]?.result.value).toBe('$15,900.00\u00A0MXN (+$900.00\u00A0MXN)');
+        expect(steps[0]?.result.value).toBe(
+            '$15,900.00\u00A0MXN (+$900.00\u00A0MXN)',
+        );
         expect(steps[1]?.lines.map((line) => line.label)).toEqual([
             'Aguinaldo, 15 días',
             'Prima vacacional, 12 días al 25 %',
@@ -173,7 +175,9 @@ describe('reportSteps of the roster', () => {
         expect(steps[0]?.result.value).toBe('+$8.00\u00A0MXN al año');
         expect(steps[1]?.result.value).toBe('+$0.80\u00A0MXN al año');
         expect(steps[2]?.result.value).toBe('+$0.50\u00A0MXN al año');
-        expect(steps[3]?.result.value).toBe('$812.00\u00A0MXN al mes (90 personas)');
+        expect(steps[3]?.result.value).toBe(
+            '$812.00\u00A0MXN al mes (90 personas)',
+        );
         expect(steps.at(-1)?.result.value).toBe('$1,023,675.92\u00A0MXN');
     });
 });

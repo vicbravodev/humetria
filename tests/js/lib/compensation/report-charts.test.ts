@@ -229,21 +229,22 @@ describe('yearColumns', () => {
             {
                 key: '1',
                 label: '2027',
-                valueText: '$1,023,676.00\u00A0MXN',
-                tooltip: '2027: $1,023,676.00\u00A0MXN · incluye el retroactivo',
+                valueText: '$1,023,676.00',
+                tooltip:
+                    '2027: $1,023,676.00\u00A0MXN · incluye el retroactivo',
                 percent: 98.8,
             },
             {
                 key: '2',
                 label: '2028',
-                valueText: '$953,518.00\u00A0MXN',
+                valueText: '$953,518.00',
                 tooltip: '2028: $953,518.00\u00A0MXN',
                 percent: 92,
             },
             {
                 key: '3',
                 label: '2029',
-                valueText: '$1,036,426.00\u00A0MXN',
+                valueText: '$1,036,426.00',
                 tooltip: '2029: $1,036,426.00\u00A0MXN',
                 percent: 100,
             },

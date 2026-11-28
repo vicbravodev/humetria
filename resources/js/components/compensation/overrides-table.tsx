@@ -23,7 +23,7 @@ export default function OverridesTable({ people }: { people: OverrideRow[] }) {
             <TableHeader>
                 <TableRow>
                     <TableHead>Persona</TableHead>
-                    <TableHead>Salario diario hoy</TableHead>
+                    <TableHead>Salario diario hoy (MXN)</TableHead>
                     <TableHead>Nota</TableHead>
                     <TableHead>Vigencias</TableHead>
                     <TableHead>

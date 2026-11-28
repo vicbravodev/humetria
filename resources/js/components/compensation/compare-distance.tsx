@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -24,16 +25,22 @@ export default function CompareDistance({
     const tenantSlug = useTenantSlug();
     const { create } = useScenarioRoutes();
     const lines = [
-        ['1 punto a sindicalizados', `≈ ${moves.unionized_point_text} al año`],
+        [
+            '1 punto a sindicalizados',
+            `≈ ${withMxnCode(moves.unionized_point_text)} al año`,
+        ],
         ...(moves.trusted_point_text === null
             ? []
             : [
                   [
                       '1 punto a confianza',
-                      `≈ ${moves.trusted_point_text} al año`,
+                      `≈ ${withMxnCode(moves.trusted_point_text)} al año`,
                   ],
               ]),
-        ['1 mes de retroactivo', `≈ ${moves.retroactive_month_text}`],
+        [
+            '1 mes de retroactivo',
+            `≈ ${withMxnCode(moves.retroactive_month_text)}`,
+        ],
     ];
 
     return (
@@ -50,10 +57,11 @@ export default function CompareDistance({
                     className="text-xl leading-7 font-semibold text-balance"
                 >
                     Entre «{distance.from}» y «{distance.to}» hay{' '}
-                    {distance.first_year_text} el primer año
+                    {withMxnCode(distance.first_year_text)} el primer año
                 </h2>
                 <p className="text-muted-foreground">
-                    Y {distance.recurring_text} al año, al arranque.
+                    Y {withMxnCode(distance.recurring_text)} al año, al
+                    arranque.
                     {distance.mostly === null
                         ? ''
                         : ` La mayor parte viene de ${distance.mostly}.`}

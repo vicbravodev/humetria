@@ -1,4 +1,4 @@
-import { mxnWithCode } from '@/lib/mxn';
+import { mxnText, mxnWithCode } from '@/lib/mxn';
 import { cascade, niceCeiling, percentOf } from '@/lib/chart';
 import { amountText, percentText } from '@/lib/compensation/money';
 import { countOf } from '@/lib/plural';
@@ -246,7 +246,8 @@ export function yearColumns(report: ScenarioReport): {
             return {
                 key: String(year.year),
                 label,
-                valueText: value,
+                // Above a narrow column, like a table cell: the chart's label says the currency.
+                valueText: mxnText(year.cost_cents),
                 tooltip: `${label}: ${value}${year.retroactive_text === null ? '' : ' · incluye el retroactivo'}`,
                 percent: percentOf(year.cost_cents, dearest),
             };

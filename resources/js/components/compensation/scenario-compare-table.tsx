@@ -38,7 +38,7 @@ export default function ScenarioCompareTable({
                 </TableCaption>
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="pl-6">Concepto</TableHead>
+                        <TableHead className="pl-6">Concepto (MXN)</TableHead>
                         {scenarios.map((scenario) => (
                             <TableHead
                                 key={scenario.id}
@@ -48,7 +48,7 @@ export default function ScenarioCompareTable({
                             </TableHead>
                         ))}
                         <TableHead className="pr-6 text-right whitespace-normal">
-                            Diferencia
+                            Diferencia (MXN)
                             <span className="sr-only">
                                 {' '}
                                 entre «{last}» y «{before}»

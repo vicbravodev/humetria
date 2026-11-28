@@ -312,8 +312,8 @@ it('compares two ticked scenarios by concept', function (bool $dark, bool $mobil
         ->click('Comparar 2')
         ->assertPathBeginsWith("{$url}/compensation/scenarios/compare")
         ->assertSee('Comparar escenarios')
-        ->assertSee('$9,125')
-        ->assertSee('$10,950')
+        ->assertSee('$9,125.00')
+        ->assertSee('$10,950.00')
         ->assertSee('IMSS: invalidez y vida')
         ->assertNoJavaScriptErrors();
 
@@ -349,12 +349,15 @@ it('shows the report of a scenario with its analysis, one notice of accuracy and
     visitPage('compensation/report', "{$url}/compensation/scenarios/{$scenario->id}/report", $dark, $mobile)
         ->assertSee('Revisión 2027')
         ->assertSee('Lo que cuesta este aumento')
-        ->assertSee('Cada $1 de aumento cuesta')
+        ->assertSee("Cada \$1.00\u{A0}MXN de aumento cuesta")
         ->assertSee('1. De dónde sale el costo')
         ->assertSee('2. El cálculo paso a paso')
         ->assertSee('3. Quién recibe el aumento')
         ->assertSee('Operador · A')
         ->assertSee('4. Frente a otros niveles de aumento')
+        // The header of «Frente a otros niveles» says the currency; on a phone the table turns into cards without it, so each amount says it itself.
+        ->assertScript('() => document.querySelector("#frente thead").textContent.includes("Primer año (MXN)")', true)
+        ->assertScript('() => document.querySelector("#frente tbody tr").innerText.split("\u00a0MXN").length - 1', $mobile ? 2 : 0)
         ->assertSee('5. Los próximos años')
         ->assertSee('6. Qué más evaluar')
         ->assertSee('7. Supuestos y salvedades')

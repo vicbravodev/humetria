@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -44,7 +45,7 @@ export default function ScenarioStartRow({
                         Primer año
                     </span>
                     <span className="text-xl font-semibold tabular-nums">
-                        {scenario.first_year_text}
+                        {withMxnCode(scenario.first_year_text)}
                     </span>
                     <span className="text-sm text-muted-foreground">
                         +{scenario.over_today_text} % sobre hoy
@@ -55,7 +56,7 @@ export default function ScenarioStartRow({
                         Al año, al arranque
                     </span>
                     <span className="font-semibold tabular-nums">
-                        {scenario.recurring_text}
+                        {withMxnCode(scenario.recurring_text)}
                     </span>
                 </span>
                 <ChevronRight

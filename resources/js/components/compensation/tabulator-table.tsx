@@ -31,7 +31,7 @@ export default function TabulatorTable({
                     <TableRow>
                         <TableHead className="pl-4">Categoría</TableHead>
                         <TableHead>Nivel</TableHead>
-                        <TableHead>Salario diario hoy</TableHead>
+                        <TableHead>Salario diario hoy (MXN)</TableHead>
                         <TableHead>Desde</TableHead>
                         <TableHead className="text-right">Personas</TableHead>
                         <TableHead>

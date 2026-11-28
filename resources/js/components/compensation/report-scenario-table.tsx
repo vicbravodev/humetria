@@ -1,4 +1,5 @@
 import BarMeter from '@/components/humetria/bar-meter';
+import StackedMxn from '@/components/humetria/stacked-mxn';
 import StackedTable from '@/components/humetria/stacked-table';
 import {
     TableBody,
@@ -31,13 +32,13 @@ export default function ReportScenarioTable({
                         Escenario
                     </TableHead>
                     <TableHead className="w-[38%] whitespace-nowrap">
-                        Primer año
+                        Primer año (MXN)
                     </TableHead>
                     <TableHead className="w-[18%] text-right whitespace-nowrap">
                         Nómina sube
                     </TableHead>
                     <TableHead className="w-[24%] text-right whitespace-nowrap">
-                        Por persona al mes
+                        Por persona al mes (MXN)
                     </TableHead>
                 </TableRow>
             </TableHeader>
@@ -65,6 +66,7 @@ export default function ReportScenarioTable({
                             <span className="flex flex-col gap-1.5">
                                 <span className="font-semibold tabular-nums">
                                     {row.costText}
+                                    <StackedMxn />
                                 </span>
                                 <BarMeter
                                     percent={row.percent}
@@ -79,6 +81,7 @@ export default function ReportScenarioTable({
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
                             {row.perPersonText}
+                            <StackedMxn />
                         </TableCell>
                     </TableRow>
                 ))}

@@ -51,7 +51,9 @@ describe('summaryFigures', () => {
         report.impact = { ...report.impact, payroll_growth_bp: 500 };
         const figures = summaryFigures(report, true);
 
-        expect(figures[0]?.note).toBe('$877,468.86\u00A0MXN al año sin retroactivo');
+        expect(figures[0]?.note).toBe(
+            '$877,468.86\u00A0MXN al año sin retroactivo',
+        );
         expect(figures[1]?.note).toBe(
             'El salario sube 5 %; las cuotas y prestaciones suben con él',
         );
