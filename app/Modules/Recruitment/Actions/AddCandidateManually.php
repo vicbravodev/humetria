@@ -29,8 +29,8 @@ use Throwable;
 /**
  * RH adds a candidate to the first stage of a vacancy that is not closed: a referral, someone from a job fair, a CV that
  * came by email. Where they came from is always said; an employee of the company comes in as internal, with the internal
- * source. A person already in this vacancy's process is a field error; one known to the company keeps their name. The CV,
- * if any, is stored first and read in the queue.
+ * source. A person already in this vacancy's process is a field error; one known to the company keeps their name, and one
+ * blocked is unblocked as Apply does. The CV, if any, is stored first and read in the queue.
  */
 final readonly class AddCandidateManually
 {
@@ -106,6 +106,11 @@ final readonly class AddCandidateManually
         $candidate = Candidate::query()->createOrFirst(['email' => mb_strtolower(trim($data->email))], [
             'tenant_id' => $vacancy->tenant_id, 'name' => $data->name, 'mobile' => $data->mobile, 'employee_id' => $data->employeeId,
         ]);
+
+        // A person whose data was blocked comes back as Apply brings them back: unblocked, the retention clock started again.
+        if ($candidate->blocked_at !== null) {
+            $candidate->update(['blocked_at' => null, 'retention_starts_at' => $now]);
+        }
 
         if (Application::query()->where('vacancy_id', $vacancy->id)->where('candidate_id', $candidate->id)->exists()) {
             throw ValidationException::withMessages(['email' => 'Esta persona ya está en el proceso de esta vacante.']);

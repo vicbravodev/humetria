@@ -519,3 +519,14 @@ it('a closed vacancy takes no one by hand', function (): void {
     $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), ['name' => 'Brenda Castillo', 'email' => 'brenda@example.com', 'source_id' => Source::query()->firstOrFail()->id])
         ->assertSessionHasErrors(['vacancy' => 'Esta vacante está cerrada: ya no recibe candidatos.']);
 });
+
+it('a blocked person added by hand is unblocked, with the retention clock started again, and shows on the board', function (): void {
+    $candidate = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Brenda Castillo', 'email' => 'brenda@example.com', 'blocked_at' => now()->subMonth()]);
+
+    $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), ['name' => 'Brenda Castillo', 'email' => 'brenda@example.com', 'source_id' => Source::query()->whereNull('system_key')->firstOrFail()->id])
+        ->assertSessionHasNoErrors();
+
+    expect($candidate->refresh()->blocked_at)->toBeNull()
+        ->and($candidate->retention_starts_at?->toIso8601String())->toBe(CarbonImmutable::now()->toIso8601String());
+    board($this)->assertInertia(fn (Assert $page) => $page->where('lanes.0.cards.0.name', 'Brenda Castillo'));
+});
