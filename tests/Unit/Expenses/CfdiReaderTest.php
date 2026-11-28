@@ -188,3 +188,10 @@ it('reads as zero the amount of a concept that is not a number', function (strin
 
     expect(CfdiReader::read($xml)->concepts[1])->toBe(['key' => '90101501', 'amount' => 0]);
 })->with(['empty' => [''], 'words' => ['mil'], 'seven decimals' => ['1.1234567'], 'negative' => ['-5']]);
+
+it('reads the name of the issuer, trimmed, and none when the invoice does not say it', function (): void {
+    expect(CfdiReader::read(cfdiFixture('cfdi40-income'))->issuerName)->toBe('HOTEL DE PRUEBA')
+        ->and(CfdiReader::read(str_replace('Nombre="GASOLINERA DE PRUEBA"', 'Nombre="  GASOLINERA DE PRUEBA "', cfdiFixture('cfdi33-income')))->issuerName)->toBe('GASOLINERA DE PRUEBA')
+        ->and(CfdiReader::read(str_replace(' Nombre="HOTEL DE PRUEBA"', '', cfdiFixture('cfdi40-income')))->issuerName)->toBeNull()
+        ->and(CfdiReader::read(str_replace('Nombre="HOTEL DE PRUEBA"', 'Nombre="  "', cfdiFixture('cfdi40-income')))->issuerName)->toBeNull();
+});

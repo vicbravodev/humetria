@@ -70,7 +70,9 @@ final class CfdiReader
 
         $keys = self::values($path, '/c:Comprobante/c:Conceptos/c:Concepto/@ClaveProdServ');
 
-        return new CfdiFacts($uuid, $issuer, $receiver, $total, CarbonImmutable::parse($date), $keys, self::concepts($path));
+        $name = $value('/c:Comprobante/c:Emisor/@Nombre');
+
+        return new CfdiFacts($uuid, $issuer, $receiver, $total, CarbonImmutable::parse($date), $keys, self::concepts($path), $name === '' ? null : $name);
     }
 
     /**

@@ -59,13 +59,13 @@ final readonly class PortalPages
      * whose money was given (with the categories to choose and today, the last day what was spent can say), send that
      * proof once it has something, and cancel it while it waits or once a receipt was rejected; and what is to be returned.
      *
-     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null}>, canAddProof: bool, canSubmitProof: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>}
+     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, canAddProof: bool, canSubmitProof: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>}
      */
     public function request(string $employeeId, string $requestId): array
     {
         $request = ExpenseRequest::query()->where('employee_id', $employeeId)->findOrFail($requestId);
         $project = $request->project_id === null ? null : ExpenseProject::query()->whereKey($request->project_id)->value('name');
-        $lines = self::linesOf([$request->id], withSat: false)[$request->id] ?? [];
+        $lines = self::linesOf([$request->id], withInvoice: true)[$request->id] ?? [];
         $proving = $request->kind === RequestKind::Advance && $request->status === RequestStatus::Released;
         $rejected = $request->status === RequestStatus::InReview && array_any($lines, fn (array $line): bool => $line['status'] === LineStatus::Rejected->value);
 
@@ -112,13 +112,13 @@ final readonly class PortalPages
     /**
      * The lines of these requests, in two queries whatever their number, by request: estimated or spent, what accounting
      * said of it (and why it rejected it). A line says what proves it (a PDF, a photo), never where its files are, and, for
-     * whoever decides, what the SAT said of its invoice and the invoice's total when the line claims only part of it
-     * (criterio C-09).
+     * every reader, what the SAT said of its invoice and the invoice's total when the line claims only part of it
+     * (criterio C-09); for the person, also what was read of the invoice (`withInvoice`).
      *
      * @param  list<string>  $requestIds
-     * @return array<string, list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat?: string|null, invoiceTotal?: string|null}>>
+     * @return array<string, list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>>
      */
-    public static function linesOf(array $requestIds, bool $withSat = true): array
+    public static function linesOf(array $requestIds, bool $withInvoice = false): array
     {
         $lines = ExpenseLine::query()->whereIn('request_id', $requestIds)->orderBy('created_at')->orderBy('id')->get();
         $categories = ExpenseCategory::query()->whereKey($lines->pluck('category_id')->unique()->values())->get(['id', 'name'])->mapWithKeys(fn (ExpenseCategory $category): array => [$category->id => $category->name]);
@@ -137,13 +137,26 @@ final readonly class PortalPages
                 'description' => $line->description,
                 'receipts' => array_values(array_filter([$line->xml_path === null ? null : 'xml', $line->pdf_path === null ? null : 'pdf', $line->photo_path === null ? null : 'photo'])),
                 'deductible' => $line->deductible,
-                ...($withSat ? [
-                    'sat' => $line->sat_status?->value,
-                    'invoiceTotal' => $line->cfdi_total_cents !== null && $line->amount_cents < $line->cfdi_total_cents ? Pesos::fromCents($line->cfdi_total_cents) : null,
-                ] : []),
+                'sat' => $line->sat_status?->value,
+                'invoiceTotal' => $line->cfdi_total_cents !== null && $line->amount_cents < $line->cfdi_total_cents ? Pesos::fromCents($line->cfdi_total_cents) : null,
+                ...($withInvoice ? ['invoice' => self::invoiceOf($line)] : []),
             ];
         }
 
         return $rows;
+    }
+
+    /**
+     * What was read of the invoice of a line, for the person: who issued it, its RFC, its folio fiscal and its total.
+     *
+     * @return array{issuer: string|null, rfc: string, uuid: string, total: string}|null
+     */
+    private static function invoiceOf(ExpenseLine $line): ?array
+    {
+        if ($line->cfdi_uuid === null || $line->issuer_rfc === null || $line->cfdi_total_cents === null) {
+            return null;
+        }
+
+        return ['issuer' => $line->issuer_name, 'rfc' => $line->issuer_rfc, 'uuid' => mb_strtoupper($line->cfdi_uuid), 'total' => Pesos::fromCents($line->cfdi_total_cents)];
     }
 }

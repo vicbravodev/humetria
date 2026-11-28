@@ -139,6 +139,7 @@ final readonly class AttachReceipt
                     // A receipt that replaces an invoice keeps nothing of it.
                     'cfdi_uuid' => $invoice?->uuid,
                     'issuer_rfc' => $invoice?->issuerRfc,
+                    'issuer_name' => $invoice?->issuerName,
                     'receiver_rfc' => $invoice?->receiverRfc,
                     'cfdi_total_cents' => $invoice?->totalCents,
                     'sat_status' => $invoice !== null && $asksSat ? SatStatus::Pending : null,

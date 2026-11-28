@@ -107,10 +107,20 @@ export type PortalExpenseLine = {
     description: string | null;
     receipts: ('xml' | 'pdf' | 'photo')[];
     deductible: boolean;
-    /** What the SAT said of its invoice: only whoever decides reads it; null without an invoice or before asking. */
-    sat?: ExpenseSatStatus | null;
-    /** The total of its invoice when the line claims only part of it: only whoever decides reads it. */
-    invoiceTotal?: string | null;
+    /** What the SAT said of its invoice; null without an invoice or before asking. */
+    sat: ExpenseSatStatus | null;
+    /** The total of its invoice when the line claims only part of it. */
+    invoiceTotal: string | null;
+    /** What was read of its invoice, for the person in their portal; null without one. */
+    invoice?: ExpenseLineInvoice | null;
+};
+
+/** What was read of the CFDI of a line: who issued it (a CFDI 3.3 may not say its name), its RFC, folio fiscal and total. */
+export type ExpenseLineInvoice = {
+    issuer: string | null;
+    rfc: string;
+    uuid: string;
+    total: string;
 };
 
 /** What the SAT said of the CFDI of a line. */

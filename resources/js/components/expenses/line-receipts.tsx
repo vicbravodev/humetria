@@ -56,7 +56,7 @@ export default function LineReceipts({
             {!line.deductible && (
                 <Badge variant="secondary">No deducible</Badge>
             )}
-            {line.sat !== undefined && line.sat !== null && (
+            {line.sat !== null && (
                 <Badge variant={satWarns(line.sat) ? 'destructive' : 'outline'}>
                     {satLabel(line.sat)}
                 </Badge>

@@ -36,6 +36,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $deductible
  * @property string|null $cfdi_uuid
  * @property string|null $issuer_rfc
+ * @property string|null $issuer_name
  * @property string|null $receiver_rfc
  * @property int|null $cfdi_total_cents
  * @property string|null $xml_path
@@ -47,7 +48,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'spent_on', 'description', 'status', 'rejection_reason', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'receiver_rfc', 'cfdi_total_cents', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at', 'voided_at'])]
+#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'spent_on', 'description', 'status', 'rejection_reason', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'issuer_name', 'receiver_rfc', 'cfdi_total_cents', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at', 'voided_at'])]
 #[UseFactory(ExpenseLineFactory::class)]
 final class ExpenseLine extends Model
 {

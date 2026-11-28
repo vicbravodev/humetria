@@ -178,9 +178,10 @@ it('keeps a stamped CFDI to the company with its PDF as a deductible line, with 
 
     $line = resolve(AttachReceipt::class)->handle($this->line->id, $xml, receiptFixture('policy.pdf'), null);
 
-    expect($line->fresh()?->only(['cfdi_uuid', 'issuer_rfc', 'receiver_rfc', 'cfdi_total_cents', 'deductible']))->toBe([
+    expect($line->fresh()?->only(['cfdi_uuid', 'issuer_rfc', 'issuer_name', 'receiver_rfc', 'cfdi_total_cents', 'deductible']))->toBe([
         'cfdi_uuid' => '5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b', // a uuid column: Postgres gives it back in lowercase
         'issuer_rfc' => 'AAA010101AAA',
+        'issuer_name' => 'HOTEL DE PRUEBA',
         'receiver_rfc' => 'XAXX010101000',
         'cfdi_total_cents' => 10_403_20,
         'deductible' => true,
@@ -435,8 +436,8 @@ it('replaces an invoice with a photo, and the line keeps nothing of the invoice'
 
     $line = resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, null, receiptFixture('photo.jpg'))->fresh();
 
-    expect($line?->only(['cfdi_uuid', 'issuer_rfc', 'receiver_rfc', 'cfdi_total_cents', 'xml_path', 'sat_status', 'sat_checked_at', 'deductible']))->toBe([
-        'cfdi_uuid' => null, 'issuer_rfc' => null, 'receiver_rfc' => null, 'cfdi_total_cents' => null, 'xml_path' => null, 'sat_status' => null, 'sat_checked_at' => null, 'deductible' => false,
+    expect($line?->only(['cfdi_uuid', 'issuer_rfc', 'issuer_name', 'receiver_rfc', 'cfdi_total_cents', 'xml_path', 'sat_status', 'sat_checked_at', 'deductible']))->toBe([
+        'cfdi_uuid' => null, 'issuer_rfc' => null, 'issuer_name' => null, 'receiver_rfc' => null, 'cfdi_total_cents' => null, 'xml_path' => null, 'sat_status' => null, 'sat_checked_at' => null, 'deductible' => false,
     ])->and(receiptDisk()->allFiles())->toBe([$line?->photo_path]);
 });
 

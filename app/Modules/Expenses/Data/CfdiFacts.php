@@ -22,5 +22,7 @@ final readonly class CfdiFacts
         public CarbonImmutable $issuedOn,
         public array $productKeys,
         public array $concepts = [],
+        /** The name the invoice gives its issuer; a CFDI 3.3 may leave it out. */
+        public ?string $issuerName = null,
     ) {}
 }

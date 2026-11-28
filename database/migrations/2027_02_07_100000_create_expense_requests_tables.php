@@ -86,6 +86,7 @@ return new class extends Migration
             $table->boolean('deductible')->default(false);
             $table->uuid('cfdi_uuid')->nullable();
             $table->string('issuer_rfc', 13)->nullable();
+            $table->text('issuer_name')->nullable();
             $table->string('receiver_rfc', 13)->nullable();
             $table->bigInteger('cfdi_total_cents')->nullable();
             $table->string('xml_path')->nullable();

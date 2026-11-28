@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import LineInvoice from '@/components/expenses/line-invoice';
 import LineReceipts from '@/components/expenses/line-receipts';
 import type { ReceiptKind } from '@/components/expenses/line-receipts';
 import LineVerdict from '@/components/expenses/line-verdict';
@@ -10,8 +11,8 @@ import type { PortalExpenseLine } from '@/types';
 /**
  * A line of a request: category and amount, marked above the cap of the person's policy; what was spent also says its
  * day, what it was and what proves it, that without an invoice it is not deductible, and what accounting said of it (why
- * it rejected it). Whoever decides also reads what the SAT said of its invoice, and its total when the line claims only
- * part of it. Its receipts are files to download where `href` says. What can be done with it goes under it.
+ * it rejected it), what the SAT said of its invoice, and its total when the line claims only part of it; the person also
+ * reads what was read of the invoice (who issued it, its folio fiscal). Its receipts are files to download where `href` says. What can be done with it goes under it.
  */
 export default function PortalRequestLine({
     line,
@@ -44,10 +45,14 @@ export default function PortalRequestLine({
                     {line.description !== null && ` · ${line.description}`}
                 </span>
             )}
-            {line.invoiceTotal !== undefined && line.invoiceTotal !== null && (
-                <span className="text-sm text-muted-foreground">
-                    De una factura por {pesosText(line.invoiceTotal)}
-                </span>
+            {line.invoice !== undefined && line.invoice !== null ? (
+                <LineInvoice invoice={line.invoice} />
+            ) : (
+                line.invoiceTotal !== null && (
+                    <span className="text-sm text-muted-foreground">
+                        De una factura por {pesosText(line.invoiceTotal)}
+                    </span>
+                )
             )}
             <LineReceipts line={line} href={href} />
             {rejected && line.rejectionReason !== null && (

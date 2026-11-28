@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
 use App\Modules\Expenses\Models\ExpenseLine;
@@ -76,6 +77,20 @@ it('shows a request with its lines and who has it', function (bool $dark, bool $
         ->assertSee('Visita a la planta de Monterrey')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Hospedaje')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Excede la política')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('shows the person what the SAT said of an invoice and what was read of it', function (bool $dark, bool $mobile): void {
+    $portal = expensesPortal('Hospedaje');
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $portal['ana']->tenant_id, 'employee_id' => $portal['ana']->id, 'amount_cents' => 8_000_00]);
+    ExpenseLine::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 8_000_00, 'issuer_name' => 'HOTEL DE PRUEBA', 'sat_status' => SatStatus::Valid]);
+
+    visitPage('expenses/portal-request', "{$portal['url']}/requests/{$request->id}", $dark, $mobile, $portal['enter'])
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Vigente en el SAT')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'HOTEL DE PRUEBA · RFC AAA010101AAA')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', '5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', '$10,403.20')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);

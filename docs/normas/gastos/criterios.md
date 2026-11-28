@@ -137,11 +137,13 @@ no se acepta. Toda partida es mayor que cero.
 ### C-10. El estado ante el SAT informa, nunca bloquea · Humetría
 
 **Qué hacemos.** Después de aceptar el XML, en segundo plano, se consulta el servicio público del SAT con el UUID, el RFC
-emisor, el RFC receptor y el total [SAT-Verifica]. Quien aprueba y contabilidad ven en la partida una marca: «Consultando
+emisor, el RFC receptor y el total [SAT-Verifica]. Quien aprueba, contabilidad y la persona en su portal ven en la
+partida una marca: «Consultando
 al SAT» mientras espera respuesta, «Vigente en el SAT», «Cancelada en el SAT», «No está en el SAT» o «El SAT no respondió».
 Si el SAT no contesta, se vuelve a intentar sola durante dos días y después se queda en «El SAT no respondió». Si el XML
 guardado falta o está dañado, queda en «El SAT no respondió» sin reintentar, porque volver a preguntar no lo arreglaría.
-Mientras la consulta al SAT está apagada (o una factura nunca se consultó), la partida no muestra ninguna marca. El tablero
+Mientras la consulta al SAT está apagada (o una factura nunca se consultó), la partida no muestra ninguna marca. La
+persona ve además lo que se leyó de su factura: el emisor y su RFC, el folio fiscal y el total. El tablero
 cuenta las facturas canceladas o no encontradas. La marca **nunca impide** comprobar ni aprobar.
 
 **Por qué.** El SAT puede estar caído o tardar en registrar una factura recién emitida: bloquear por eso detendría a la gente

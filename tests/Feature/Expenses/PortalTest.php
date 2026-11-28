@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
@@ -185,7 +186,18 @@ it('shows a request of the person with its lines and who has it', function (): v
                 'approver' => 'Beto Ruiz',
                 'returned' => null,
             ])
-            ->where('lines', [['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '3000.00', 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'receipts' => [], 'deductible' => false]]));
+            ->where('lines', [['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '3000.00', 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'receipts' => [], 'deductible' => false, 'sat' => null, 'invoiceTotal' => null, 'invoice' => null]]));
+});
+
+it('shows the person what the SAT said of the invoice of a line and what was read of it', function (): void {
+    $request = expensePortalRequest($this->ana, ['kind' => 'reimbursement', 'status' => RequestStatus::InReview, 'approver_employee_id' => null]);
+    $line = ExpenseLine::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->hotel->id, 'amount_cents' => 8_000_00, 'issuer_name' => 'HOTEL DE PRUEBA', 'sat_status' => SatStatus::Valid]);
+
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $request->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('lines.0.sat', 'valid')
+            ->where('lines.0.invoiceTotal', '10403.20')
+            ->where('lines.0.invoice', ['issuer' => 'HOTEL DE PRUEBA', 'rfc' => 'AAA010101AAA', 'uuid' => '5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B', 'total' => '10403.20']));
 });
 
 it('says no manager has a request that went on to accounting', function (): void {
