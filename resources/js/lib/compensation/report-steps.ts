@@ -1,4 +1,5 @@
-import { exactPesos, wholePesos } from '@/lib/compensation/money';
+import { mxnWithCode } from '@/lib/mxn';
+
 import { countOf } from '@/lib/plural';
 import type { ReportConcept, ReportExample, ScenarioReport } from '@/types';
 
@@ -32,25 +33,25 @@ function total(report: ScenarioReport, title: string): ReportStep {
             { label: 'Personas', value: String(headline.people) },
             {
                 label: 'Costo integral al año',
-                value: wholePesos(headline.recurring_cents),
+                value: mxnWithCode(headline.recurring_cents),
             },
             ...(months > 0
                 ? [
                       {
                           label: `Retroactivo de ${countOf(months, 'mes', 'meses')}`,
-                          value: wholePesos(headline.retroactive_cents),
+                          value: mxnWithCode(headline.retroactive_cents),
                       },
                   ]
                 : []),
         ],
         result: {
             label: 'Costo del primer año',
-            value: wholePesos(headline.first_year_cents),
+            value: mxnWithCode(headline.first_year_cents),
         },
     };
 }
 
-const perYear = (cents: number): string => `+${exactPesos(cents)} al año`;
+const perYear = (cents: number): string => `+${mxnWithCode(cents)} al año`;
 
 const TAX_LABEL = 'Impuesto sobre nómina del estado';
 
@@ -80,7 +81,7 @@ function quotasStep(example: ReportExample): ReportStep {
         ],
         result: {
             label: 'Cuotas del SBC, sin impuesto sobre nómina',
-            value: `+${exactPesos(Math.round(example.contributions_extra_year_cents / 12))} al mes`,
+            value: `+${mxnWithCode(Math.round(example.contributions_extra_year_cents / 12))} al mes`,
         },
     };
 }
@@ -104,7 +105,7 @@ function integralStep(example: ReportExample, benefits: number): ReportStep {
         ],
         result: {
             label: 'Por persona',
-            value: `${perYear(example.total_extra_year_cents)} (${exactPesos(example.total_extra_month_cents)} al mes)`,
+            value: `${perYear(example.total_extra_year_cents)} (${mxnWithCode(example.total_extra_month_cents)} al mes)`,
         },
     };
 }
@@ -123,12 +124,12 @@ function exampleSteps(
             key: 'raise',
             title: 'Aumento salarial',
             lines: [
-                { label: 'Salario mensual', value: wholePesos(monthly) },
+                { label: 'Salario mensual', value: mxnWithCode(monthly) },
                 { label: 'Aumento', value: report.scenario.raise_text },
             ],
             result: {
                 label: 'Nuevo salario mensual',
-                value: `${wholePesos(monthly + example.monthly_raise_cents)} (+${wholePesos(example.monthly_raise_cents)})`,
+                value: `${mxnWithCode(monthly + example.monthly_raise_cents)} (+${mxnWithCode(example.monthly_raise_cents)})`,
             },
         },
         {
@@ -137,16 +138,16 @@ function exampleSteps(
             lines: [
                 {
                     label: `Aguinaldo, ${example.aguinaldo_days} días`,
-                    value: `+${wholePesos(example.bonus_extra_year_cents)} al año`,
+                    value: `+${mxnWithCode(example.bonus_extra_year_cents)} al año`,
                 },
                 {
                     label: `Prima vacacional, ${example.vacation_days} días al ${example.vacation_premium_percent} %`,
-                    value: `+${wholePesos(example.premium_extra_year_cents)} al año`,
+                    value: `+${mxnWithCode(example.premium_extra_year_cents)} al año`,
                 },
             ],
             result: {
                 label: 'Prestaciones',
-                value: `+${wholePesos(benefits)} al año`,
+                value: `+${mxnWithCode(benefits)} al año`,
             },
         },
         {
@@ -156,12 +157,12 @@ function exampleSteps(
                 { label: 'Factor de integración', value: example.factor },
                 {
                     label: 'SBC diario antes',
-                    value: exactPesos(example.sbc_before_cents),
+                    value: mxnWithCode(example.sbc_before_cents),
                 },
             ],
             result: {
                 label: 'SBC diario nuevo',
-                value: `${exactPesos(example.sbc_after_cents)} (+${exactPesos(example.sbc_after_cents - example.sbc_before_cents)})`,
+                value: `${mxnWithCode(example.sbc_after_cents)} (+${mxnWithCode(example.sbc_after_cents - example.sbc_before_cents)})`,
             },
         },
         quotasStep(example),
@@ -176,7 +177,7 @@ function rosterSteps(report: ScenarioReport): ReportStep[] {
     const salary = recurring(concepts, 'salary');
     const benefits = recurring(concepts, 'benefit');
     const quotas = recurring(concepts, 'contribution');
-    const year = (cents: number): string => `+${wholePesos(cents)} al año`;
+    const year = (cents: number): string => `+${mxnWithCode(cents)} al año`;
 
     return [
         {
@@ -217,7 +218,7 @@ function rosterSteps(report: ScenarioReport): ReportStep[] {
             ],
             result: {
                 label: 'Por persona',
-                value: `${wholePesos(impact.per_person_month_cents)} al mes (${countOf(headline.people, 'persona', 'personas')})`,
+                value: `${mxnWithCode(impact.per_person_month_cents)} al mes (${countOf(headline.people, 'persona', 'personas')})`,
             },
         },
         total(report, 'Total de la plantilla'),
@@ -241,11 +242,11 @@ export function baseFacts(report: ScenarioReport): StepLine[] | null {
               { label: 'Trabajadores', value: String(example.workers) },
               {
                   label: 'Nómina mensual',
-                  value: wholePesos(example.monthly_payroll_cents),
+                  value: mxnWithCode(example.monthly_payroll_cents),
               },
               {
                   label: 'Salario promedio',
-                  value: wholePesos(example.monthly_salary_cents),
+                  value: mxnWithCode(example.monthly_salary_cents),
               },
               { label: 'Aumento propuesto', value: report.scenario.raise_text },
               {

@@ -109,7 +109,7 @@ describe('unchangedNote', () => {
         ];
 
         expect(unchangedNote(report)).toBe(
-            'No sube con el aumento: la cuota fija del IMSS, $4,212,200 al año, porque se calcula con la UMA y no con el salario.',
+            'No sube con el aumento: la cuota fija del IMSS, $4,212,200.00\u00A0MXN al año, porque se calcula con la UMA y no con el salario.',
         );
         expect(unchangedNote(boardReport())).toBeNull();
     });
@@ -144,20 +144,20 @@ describe('scenario rows', () => {
                 key: '4 %',
                 name: '4 %',
                 raiseText: '4 %',
-                costText: '$300,000',
+                costText: '$300,000.00',
                 percent: 50,
                 growthText: '+3.82 %',
-                perPersonText: '$800',
+                perPersonText: '$800.00',
                 current: false,
             },
             {
                 key: '6 %',
                 name: '6 % (esta)',
                 raiseText: '6 %',
-                costText: '$600,000',
+                costText: '$600,000.00',
                 percent: 100,
                 growthText: '+5.82 %',
-                perPersonText: '$1,143',
+                perPersonText: '$1,143.00',
                 current: true,
             },
         ]);
@@ -169,12 +169,12 @@ describe('scenario rows', () => {
         expect(
             rows.map((row) => [row.name, row.costText, row.current]),
         ).toEqual([
-            ['Revisión 2027 · 4 %', '$710,062', false],
-            ['Revisión 2027 · 5 % (esta)', '$1,023,676', true],
+            ['Revisión 2027 · 4 %', '$710,062.00', false],
+            ['Revisión 2027 · 5 % (esta)', '$1,023,675.92', true],
         ]);
         expect(rows[1]).toMatchObject({
             growthText: '+4.57 %',
-            perPersonText: '$812',
+            perPersonText: '$812.00',
             percent: 100,
         });
         expect(rows[0]?.raiseText).toBe('4 % sindicalizados · 2 % confianza');
@@ -188,7 +188,7 @@ describe('scenario rows', () => {
         };
 
         expect(pointNote(report)).toBe(
-            'Cada punto de aumento al salario cuesta $1,171,275 en el primer año, con las cuotas incluidas.',
+            'Cada punto de aumento al salario cuesta $1,171,275.00\u00A0MXN en el primer año, con las cuotas incluidas.',
         );
     });
 });

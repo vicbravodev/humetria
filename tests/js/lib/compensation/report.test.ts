@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import {
-    amountText,
-    bpText,
-    exactPesos,
-    percentText,
-    wholePesos,
-} from '@/lib/compensation/money';
+import { amountText, bpText, percentText } from '@/lib/compensation/money';
 import {
     annexNote,
     reportAccuracy,
@@ -15,29 +9,20 @@ import {
 } from '@/lib/compensation/report-notes';
 import { boardReport } from '../../support/compensation-report';
 
-describe('wholePesos', () => {
-    it('writes cents as whole pesos, a half going up', () => {
-        expect(wholePesos(102_367_592)).toBe('$1,023,676');
-        expect(wholePesos(50)).toBe('$1');
-        expect(wholePesos(-100_000)).toBe('-$1,000');
-    });
-});
-
-describe('bpText and exactPesos', () => {
-    it('writes basis points with the decimals they have and a figure of one person to the cent', () => {
+describe('bpText', () => {
+    it('writes basis points with the decimals they have', () => {
         expect(bpText(582)).toBe('5.82');
         expect(bpText(600)).toBe('6');
         expect(bpText(194)).toBe('1.94');
-        expect(exactPesos(52_465)).toBe('$524.65');
     });
 });
 
 describe('amountText', () => {
-    it('writes an amount as typed, with cents only when it has them', () => {
-        expect(amountText('608')).toBe('$608');
-        expect(amountText('608.5')).toBe('$608.50');
-        expect(amountText('608.25')).toBe('$608.25');
-        expect(amountText('nada')).toBe('$0');
+    it('writes an amount as typed as a loose figure, always with its two decimals', () => {
+        expect(amountText('608')).toBe('$608.00\u00A0MXN');
+        expect(amountText('608.5')).toBe('$608.50\u00A0MXN');
+        expect(amountText('608.25')).toBe('$608.25\u00A0MXN');
+        expect(amountText('nada')).toBe('$0.00\u00A0MXN');
     });
 });
 
@@ -188,7 +173,7 @@ describe('reportSubtitle', () => {
 describe('reportSubtitle of an average payroll', () => {
     const average = {
         workers: 500,
-        monthly_salary_text: '$15,000.00',
+        monthly_salary_text: '$15,000.00\u00A0MXN',
         tenure_years: 1,
         group: 'Sindicalizados',
     };
@@ -204,10 +189,10 @@ describe('reportSubtitle of an average payroll', () => {
 
     it('says what the payroll is made of right after whose it is', () => {
         expect(reportSubtitle(report(500), 'Autopartes Demo')).toBe(
-            'Autopartes Demo · plantilla promedio de 500 personas a $15,000.00 al mes · desde el 1 de enero de 2027 · 5 % sindicalizados · 3 % confianza · sin retroactivo',
+            'Autopartes Demo · plantilla promedio de 500 personas a $15,000.00\u00A0MXN al mes · desde el 1 de enero de 2027 · 5 % sindicalizados · 3 % confianza · sin retroactivo',
         );
         expect(reportSubtitle(report(1), null)).toContain(
-            'plantilla promedio de 1 persona a $15,000.00 al mes',
+            'plantilla promedio de 1 persona a $15,000.00\u00A0MXN al mes',
         );
     });
 });
@@ -225,7 +210,7 @@ describe('reportAccuracy of an average payroll', () => {
             source: 'average',
             average: {
                 workers: 91,
-                monthly_salary_text: '$15,000.00',
+                monthly_salary_text: '$15,000.00\u00A0MXN',
                 tenure_years: 1,
                 group: 'Sindicalizados',
             },

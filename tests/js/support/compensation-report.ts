@@ -240,7 +240,7 @@ export function boardReport(): ScenarioReport {
                 id: 'scenario-0',
                 name: 'Revisión 2027 · 4 %',
                 first_year_cents: 71_006_200,
-                first_year_text: '$710,062',
+                first_year_text: '$710,062.00',
                 raise_text: '4 % sindicalizados · 2 % confianza',
                 payroll_growth_bp: 365,
                 per_person_month_cents: 65_000,
@@ -264,7 +264,7 @@ export function boardReport(): ScenarioReport {
         ladder: [],
         example: null,
         sensitivity: {
-            one_point_text: '$210,000',
+            one_point_text: '$210,000.00',
             base_text: '',
             minus_text: '',
             plus_text: '',
