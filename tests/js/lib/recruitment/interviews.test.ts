@@ -56,4 +56,13 @@ describe('the interview sheet', () => {
         expect(nextInterview([HELD], SCHEDULING)).toBeNull();
         expect(nextInterview([HELD, COMING], null)).toBeNull();
     });
+
+    it('never moves one that someone already scored', () => {
+        const scored: ProfileInterview = {
+            ...COMING,
+            interviewers: [{ name: 'Laura Garza', status: 'hidden' }],
+        };
+
+        expect(nextInterview([scored], SCHEDULING)).toBeNull();
+    });
 });

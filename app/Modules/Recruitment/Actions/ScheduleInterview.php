@@ -25,6 +25,9 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class ScheduleInterview
 {
+    /** Why an interview may not be set, or moved, for this application. */
+    public const string NOT_SCHEDULABLE = 'Elige una etapa de entrevista de una postulación en proceso.';
+
     public function __construct(private VacancyTeam $team) {}
 
     /**
@@ -35,7 +38,7 @@ final readonly class ScheduleInterview
         $stage = PipelineStage::query()->where('vacancy_id', $application->vacancy_id)->where('type', StageType::Interview)->find($data->stageId);
 
         if ($stage === null || $application->disposition !== Disposition::Active) {
-            throw ValidationException::withMessages(['stage_id' => 'Elige una etapa de entrevista de una postulación en proceso.']);
+            throw ValidationException::withMessages(['stage_id' => self::NOT_SCHEDULABLE]);
         }
 
         $keys = array_values(array_unique($data->interviewerKeys));

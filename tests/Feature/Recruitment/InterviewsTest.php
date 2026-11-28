@@ -559,3 +559,18 @@ it('the board reads the evaluations in and the next interview from what was sche
                 'score' => ['label' => 'Evaluaciones', 'met' => 1, 'of' => 2],
             ]));
 });
+
+it('does not move an interview of an application no longer in the process, nor one that already has a scorecard sent', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+    $move = fn (): TestResponse => $this->from('/')->put(route('tenant.recruitment.applications.interviews.update', [$this->a, $interview->id]), ['date' => '2026-12-02', 'starts' => '09:00', 'ends' => '10:00', 'location' => 'Planta']);
+
+    $this->application->update(['disposition' => Disposition::Rejected, 'disposed_at' => now()]);
+    $move()->assertSessionHasErrors(['date' => ScheduleInterview::NOT_SCHEDULABLE]);
+
+    $this->application->update(['disposition' => Disposition::Active, 'disposed_at' => null]);
+    resolve(SubmitScorecard::class)->handle($interview, "employee:{$this->boss->id}", new ScorecardData([$first->id => 4, $second->id => 3], Recommendation::Yes, null));
+    $move()->assertSessionHasErrors(['date' => 'Esta entrevista ya tiene evaluaciones enviadas: ya ocurrió y no se puede mover.']);
+
+    expect($interview->refresh()->sequence)->toBe(0);
+    Notification::assertSentOnDemandTimes(InterviewScheduled::class, 3);
+});

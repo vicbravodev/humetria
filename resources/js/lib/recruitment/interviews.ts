@@ -21,12 +21,21 @@ export function interviewFieldValues(interview: ProfileInterview | null): {
     };
 }
 
-/** The interview «Cambiar fecha» moves: the next one still to come, while the application is in the process. */
+/**
+ * The interview «Cambiar fecha» moves: the next one still to come that nobody scored yet, while the application is in
+ * the process (the server refuses the rest).
+ */
 export function nextInterview(
     interviews: ProfileInterview[],
     scheduling: ProfileScheduling | null,
 ): ProfileInterview | null {
     return scheduling === null
         ? null
-        : (interviews.find((interview) => interview.upcoming) ?? null);
+        : (interviews.find(
+              (interview) =>
+                  interview.upcoming &&
+                  interview.interviewers.every(
+                      (person) => person.status === 'pending',
+                  ),
+          ) ?? null);
 }
