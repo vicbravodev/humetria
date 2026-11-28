@@ -103,7 +103,7 @@ Se maneja desde la **sala de demostración**, `/admin/demo` («Sala de demostrac
 
 - **Correo:** ninguno. Todas las personas de la demo usan `@demo.humetria.test` y un listener cancela todo mensaje cuyos
   destinatarios son todos de ese dominio (`demo.mail_blocked`, nivel debug: no llega a PostHog con
-  `LOG_POSTHOG_LEVEL=info`). Cada preparación encola y cancela del orden de 1 455 avisos.
+  `LOG_POSTHOG_LEVEL=info`). Cada preparación encola y cancela más de mil avisos (el número cambia con cada historia que se suma).
 - La demo no cuenta en cobros, métricas ni conteos de la consola, y los resúmenes y recordatorios programados se la
   saltan.
 - Toda página de la demo lleva la marca **DEMO**.
