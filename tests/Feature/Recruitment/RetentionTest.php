@@ -105,6 +105,15 @@ it('runs from the last disposition: a later rejection, or a return that unblocke
     expect($returned->refresh()->blocked_at)->not->toBeNull();
 });
 
+it('counts from the disposition even when the person\'s row is newer, as after a merge', function (): void {
+    $merged = Candidate::factory()->create(['tenant_id' => $this->a->id]);
+    Application::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $merged->id, 'disposition' => Disposition::Rejected, 'disposed_at' => now()->subMonths(6)]);
+
+    retentionRun(BlockExpiredCandidates::class);
+
+    expect($merged->refresh()->blocked_at)->not->toBeNull();
+});
+
 it('hired candidates are never blocked, nor anyone still in a process', function (): void {
     $hired = Candidate::factory()->create(['tenant_id' => $this->a->id]);
     Application::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $hired->id, 'disposition' => Disposition::Hired, 'disposed_at' => now()]);

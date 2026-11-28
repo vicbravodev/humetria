@@ -22,7 +22,7 @@ use Throwable;
  *
  * - The base clock starts at the person's last disposition (the latest `disposed_at` of their applications), or later when a
  *   return unblocked them (`retention_starts_at`, set by Apply, AddCandidateManually and ApplyInternally), or when they were
- *   added if they never had an application; it runs `retention_months`.
+ *   added if no application of theirs ended; it runs `retention_months`.
  * - A valid consent to the talent pool runs `talent_pool_months` from its latest giving (a renewal is a new row). It never
  *   ends the data before the base clock does: the later of the two blocks the person.
  * - Once blocked, `block_days` later they are erased.
@@ -31,8 +31,11 @@ use Throwable;
  */
 final readonly class Retention
 {
-    /** When the base clock starts, for a row of `candidates`. Postgres' GREATEST skips the nulls. */
-    private const string BASE = 'GREATEST(candidates.retention_starts_at, (SELECT max(applications.disposed_at) FROM applications WHERE applications.candidate_id = candidates.id), candidates.created_at)';
+    /**
+     * When the base clock starts, for a row of `candidates`. Postgres' GREATEST skips the nulls. When they were added counts
+     * only without any disposition: a merged person (MergeCandidates) may hold dispositions older than their row.
+     */
+    private const string BASE = 'GREATEST(candidates.retention_starts_at, COALESCE((SELECT max(applications.disposed_at) FROM applications WHERE applications.candidate_id = candidates.id), candidates.created_at))';
 
     /** The latest valid consent to the talent pool, for a row of `candidates`; null without one. */
     private const string POOL = "(SELECT max(candidate_consents.given_at) FROM candidate_consents WHERE candidate_consents.candidate_id = candidates.id AND candidate_consents.purpose = 'talent_pool' AND candidate_consents.revoked_at IS NULL)";
