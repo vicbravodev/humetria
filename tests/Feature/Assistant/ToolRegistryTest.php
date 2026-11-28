@@ -89,6 +89,15 @@ it('does not offer a tool of a module the company does not have, and offers it a
     expect($offered())->toBe([GetComplianceOverview::class, ListPendingActions::class, SearchRegulations::class, GetFirstSteps::class, OfferChoices::class]);
 });
 
+it('offers the compliance overview to a company with only Reclutamiento or only Ingresos, with the line of each', function (string $module): void {
+    resolve(CompanyModules::class)->syncPlan($this->a->id, [$module], CarbonImmutable::now(config('app.display_timezone')));
+
+    $offered = array_map(fn (Tool $tool): string => $tool::class, resolve(ToolRegistry::class)->for($this->scope));
+
+    expect($offered)->toBe([GetComplianceOverview::class, SearchRegulations::class, GetFirstSteps::class, OfferChoices::class, GetRecruitmentStatus::class])
+        ->and(array_column(toolCard(GetComplianceOverview::class, $this->scope)['rows'], 'key'))->toContain($module);
+})->with(['recruitment', 'onboarding']);
+
 it('tells only the norms the company has in the compliance overview and the pending actions', function (): void {
     resolve(CompanyModules::class)->syncPlan($this->a->id, ['nom037'], CarbonImmutable::now(config('app.display_timezone')));
     $overview = toolCard(GetComplianceOverview::class, $this->scope);
