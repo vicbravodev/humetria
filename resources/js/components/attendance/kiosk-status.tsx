@@ -9,7 +9,7 @@ export default function KioskStatus({ online }: { online: boolean }) {
                 'flex items-center gap-2 text-base',
                 online
                     ? 'text-muted-foreground'
-                    : 'h-[26px] rounded-full bg-risk-alto-bg px-3 text-caption font-medium text-risk-alto-fg',
+                    : 'pill-[26px] bg-risk-alto-bg pill-lead-2.5 text-caption font-medium text-risk-alto-fg pill-pad-3',
             )}
         >
             <span

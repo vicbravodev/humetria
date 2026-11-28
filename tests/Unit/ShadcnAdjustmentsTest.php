@@ -120,18 +120,63 @@ it('never puts a hand-made loading spinner inside a Button', function (): void {
     expect(array_values(array_unique($offenders)))->toBe([]);
 });
 
+// The pill (DESIGN.md, «Badges»; auditoria-ui-ux.md, §2.1): one utility in app.css holds the formula. pill-{h} fixes the
+// height and the round ends and adds to the text's padding the strip the curve hides, (1 − π/4)·r; pill-pad-{n} sets that
+// base padding; pill-lead-{size} puts a dot or icon at the start concentric with the curve, its center r from the edge.
+it('keeps the formula of the pill in one utility of app.css', function (): void {
+    $css = (string) file_get_contents(__DIR__.'/../../resources/css/app.css');
+
+    expect($css)
+        ->toContain('@utility pill-* {')
+        ->toContain('--pill-h: --value([length]);')
+        ->toContain('--pill-h: calc(var(--spacing) * --value(number));')
+        ->toContain('border-radius: calc(var(--pill-h) / 2);')
+        ->toMatch('/padding-inline: calc\(\s*var\(--pill-pad, 0\.625rem\) \+ \(1 - pi \/ 4\) \* var\(--pill-h\) \/ 2\s*\);/')
+        ->toContain('@utility pill-pad-* {')
+        ->toContain('@utility pill-lead-* {')
+        ->toMatch('/padding-inline-start: calc\(\s*\(var\(--pill-h\) - var\(--spacing\) \* --value\(number\)\) \/ 2\s*\);/');
+});
+
 it('gives the text of a pill back the strip its round end hides: (1 − π/4) of the radius', function (): void {
-    // The dot sits concentric in the start's curve (10 px + 3 px = r = 13 px); the text side adds the strip.
+    // The dot sits concentric in the start's curve ((26 − 6) / 2 = 10 px); the text side adds the strip.
     expect(uiComponent('badge'))
-        ->toContain('h-[26px]')
-        ->toContain('ps-2.5 pe-[calc(0.625rem+(1-pi/4)*13px)]')
+        ->toContain('pill-[26px] pill-lead-1.5')
         ->toContain('before:size-1.5')
-        ->not->toContain(' px-2.5 ');
+        ->not->toContain('rounded-full border px-')
+        ->not->toContain('pe-[calc(');
 
     expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/topic-chips.tsx'))
-        ->toContain('h-[30px]')
-        ->toContain('px-[calc(0.625rem+(1-pi/4)*15px)]');
+        ->toContain('pill-[30px]')
+        ->not->toContain('px-[calc(');
 });
+
+// Hand-made pills with text, by height (auditoria-ui-ux.md, §2.1): each takes the utility instead of rounded-full + px-*.
+it('draws the hand-made pills with text with the pill utility', function (string $file, string $classes, string $before): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/'.$file))
+        ->toContain(...explode(' ', $classes))
+        ->not->toContain($before);
+})->with([
+    'more people, 32 px' => ['components/campaigns/chosen-people-field.tsx', 'pill-8', 'h-8 items-center rounded-full bg-accent px-2.5'],
+    'Humi suggestions, 44 px and 36 px from xl' => ['components/assistant/humi-suggestions.tsx', 'pill-11 xl:pill-9 pill-pad-3', 'rounded-full border border-input bg-card px-3'],
+    'risk label, 36 px' => ['components/humetria/risk-level.tsx', 'pill-9 pill-pad-3.5', 'min-h-9 items-center rounded-full px-3.5'],
+    'kiosk offline, 26 px with its dot' => ['components/attendance/kiosk-status.tsx', 'pill-[26px] pill-pad-3 pill-lead-2.5', 'rounded-full bg-risk-alto-bg px-3'],
+    'survey intro, 36 px with its icon' => ['components/campaigns/survey/intro-chip.tsx', 'pill-9 pill-pad-3 pill-lead-4', 'rounded-full bg-muted px-3'],
+    'engagement intro, 36 px with its icon' => ['components/engagement/survey/intro-chip.tsx', 'pill-9 pill-pad-3 pill-lead-4', 'rounded-full bg-muted px-3'],
+    'centers of a guide, 26 px with its icon' => ['components/campaigns/guide-sizes.tsx', 'pill-[26px] pill-lead-3.5', 'rounded-full bg-accent px-2.5'],
+    'areas, 26 px' => ['components/tenancy/work-center-areas.tsx', 'pill-[26px]', 'rounded-full bg-secondary px-2.5'],
+    'sidebar warning, 26 px' => ['components/app-sidebar.tsx', 'pill-[26px]', 'rounded-full bg-warning px-2.5'],
+    'week status, 32 px' => ['components/attendance/week-heading.tsx', 'pill-8 pill-pad-3', 'rounded-full px-3'],
+    'org chart filter, 24 px with its dot' => ['components/organization/org-chart-header.tsx', 'pill-6 pill-lead-1.5', 'rounded-full bg-accent px-2.5'],
+    'Humi link, 24 px' => ['components/assistant/humi-markdown-inlines.tsx', 'pill-6', 'rounded-full bg-accent px-2.5'],
+    'seating task, 24 px' => ['components/seating/portal-task-card.tsx', 'pill-6', 'rounded-full bg-primary px-2.5'],
+    'worker home, 24 px' => ['components/worker-access/home-sections.tsx', 'pill-6', 'rounded-full bg-primary px-2.5'],
+    'onboarding tag, 24 px' => ['components/tenancy/onboarding-tag.tsx', 'pill-6', 'rounded-full px-2.5'],
+    'telework settings, 22 px' => ['components/telework/settings-form.tsx', 'pill-[22px]', 'rounded-full bg-muted px-2.5'],
+    'committee, 22 px' => ['components/telework/register-committee-form.tsx', 'pill-[22px]', 'rounded-full bg-muted px-2.5'],
+    'privacy, 22 px' => ['pages/tenancy/privacy.tsx', 'pill-[22px]', 'rounded-full bg-muted px-2.5'],
+    'screened row, 22 px' => ['components/results/screened-row.tsx', 'pill-[22px]', 'rounded-full px-2.5'],
+    'report hint, 22 px with its icon' => ['components/compensation/report-part.tsx', 'pill-[22px] pill-lead-3.5', 'rounded-full border bg-muted px-2.5'],
+]);
 
 it('styles the dialog as Dialog.md requires', function (): void {
     expect(uiComponent('dialog'))

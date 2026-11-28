@@ -79,7 +79,7 @@ export function AppSidebar() {
                         <CompanyMark className="h-16" humetriaClassName="h-7" />
                         {/* Humetría staff outside any company: the platform console (pantalla Consola-Empresas). */}
                         {auth.isStaff && tenant === null && (
-                            <span className="inline-flex h-[26px] items-center rounded-full bg-warning px-2.5 text-caption font-medium text-warning-foreground">
+                            <span className="inline-flex pill-[26px] items-center bg-warning text-caption font-medium text-warning-foreground">
                                 Consola
                             </span>
                         )}

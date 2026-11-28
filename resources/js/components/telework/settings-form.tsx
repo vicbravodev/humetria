@@ -46,7 +46,7 @@ export default function SettingsForm({
                         icon={FileText}
                         title="Consentimiento"
                         status={
-                            <span className="rounded-full bg-muted px-2.5 py-0.5 text-caption text-muted-foreground">
+                            <span className="inline-flex pill-[22px] items-center bg-muted text-caption text-muted-foreground">
                                 Versión {consent.version}
                             </span>
                         }

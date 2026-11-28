@@ -12,7 +12,7 @@ export default function OnboardingTag({ tag }: { tag: Tag }) {
     return (
         <span
             className={cn(
-                'inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-sm font-medium',
+                'inline-flex pill-6 shrink-0 items-center text-sm font-medium',
                 TONES[tag.tone],
             )}
         >

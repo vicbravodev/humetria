@@ -31,7 +31,7 @@ export default function Privacy({
                         icon={ShieldCheck}
                         title="Mínimo de personas por grupo"
                         status={
-                            <span className="rounded-full bg-muted px-2.5 py-0.5 text-caption text-muted-foreground">
+                            <span className="inline-flex pill-[22px] items-center bg-muted text-caption text-muted-foreground">
                                 {chosen === null
                                     ? 'Valor recomendado'
                                     : 'Elegido por tu empresa'}

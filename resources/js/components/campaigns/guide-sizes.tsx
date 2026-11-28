@@ -56,7 +56,7 @@ export default function GuideSizes({
                                 {here.map((center) => (
                                     <li
                                         key={center.id}
-                                        className="inline-flex h-[26px] items-center gap-1.5 rounded-full bg-accent px-2.5 text-caption font-medium text-primary"
+                                        className="inline-flex pill-[26px] items-center gap-1.5 bg-accent pill-lead-3.5 text-caption font-medium text-primary"
                                     >
                                         <Building2
                                             aria-hidden

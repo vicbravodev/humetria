@@ -42,7 +42,7 @@ export default function ReportPart({
                     )}
                 </div>
                 {hint !== undefined && (
-                    <span className="hidden items-center gap-1.5 rounded-full border bg-muted px-2.5 py-0.5 text-caption text-muted-foreground sm:inline-flex print:hidden">
+                    <span className="hidden pill-[22px] items-center gap-1.5 border bg-muted pill-lead-3.5 text-caption text-muted-foreground sm:inline-flex print:hidden">
                         <Info aria-hidden className="size-3.5" />
                         {hint}
                     </span>

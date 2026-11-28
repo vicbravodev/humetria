@@ -27,7 +27,7 @@ export default function WeekHeading({ week }: { week: WeekView }) {
                 </h1>
                 <span
                     className={cn(
-                        'inline-flex min-h-8 shrink-0 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap',
+                        'inline-flex pill-8 shrink-0 items-center text-sm font-medium whitespace-nowrap pill-pad-3',
                         CHIPS[week.status] ?? CHIPS['open'],
                     )}
                 >

@@ -47,7 +47,7 @@ export default function RegisterCommitteeForm({
                         icon={FileText}
                         title="Acta en PDF"
                         status={
-                            <span className="rounded-full bg-muted px-2.5 py-0.5 text-caption text-muted-foreground">
+                            <span className="inline-flex pill-[22px] items-center bg-muted text-caption text-muted-foreground">
                                 Opcional
                             </span>
                         }

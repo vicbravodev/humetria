@@ -41,7 +41,7 @@ export default function PortalTaskCard({
                     )}
                 </span>
                 {task.waiting === true && (
-                    <span className="rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground">
+                    <span className="inline-flex pill-6 items-center bg-primary text-sm font-semibold text-primary-foreground">
                         1<span className="sr-only"> pendiente</span>
                     </span>
                 )}

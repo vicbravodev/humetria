@@ -49,7 +49,7 @@ export default function RiskLevel({
             {large ? (
                 <span
                     className={cn(
-                        'inline-flex min-h-9 items-center rounded-full px-3.5 text-lg font-semibold',
+                        'inline-flex pill-9 items-center text-lg font-semibold whitespace-nowrap pill-pad-3.5',
                         riskLabel(level),
                     )}
                 >

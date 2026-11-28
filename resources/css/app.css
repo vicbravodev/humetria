@@ -292,6 +292,32 @@ li[data-sonner-toast] {
 }
 
 /*
+ * The pill (DESIGN.md, «Badges»): a fixed height with round ends. A round end hides on average (1 − π/4) of its radius
+ * (≈ 0.215·r), so the text beside it adds that strip to its padding and reads as wide as the base. `pill-{h}` takes the
+ * height (`pill-8`, `pill-[26px]`); `pill-pad-{n}` the base padding (10 px by default); `pill-lead-{size}` puts a dot or
+ * icon of that size at the start concentric with the curve, its center a radius from the edge, with no strip on that side.
+ */
+@utility pill-* {
+    --pill-h: --value([length]);
+    --pill-h: calc(var(--spacing) * --value(number));
+    height: var(--pill-h);
+    border-radius: calc(var(--pill-h) / 2);
+    padding-inline: calc(
+        var(--pill-pad, 0.625rem) + (1 - pi / 4) * var(--pill-h) / 2
+    );
+}
+
+@utility pill-pad-* {
+    --pill-pad: calc(var(--spacing) * --value(number));
+}
+
+@utility pill-lead-* {
+    padding-inline-start: calc(
+        (var(--pill-h) - var(--spacing) * --value(number)) / 2
+    );
+}
+
+/*
  * A small link or control that stands alone ("Ver centros de trabajo", "Salir") keeps its look but takes a touch
  * 44 px tall: an invisible area grows around it (WCAG 2.5.5). Inside a sentence a link needs none.
  */

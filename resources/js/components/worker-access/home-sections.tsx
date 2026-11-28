@@ -40,7 +40,7 @@ export default function HomeSections({
                             </span>
                             {section.pending !== null &&
                                 section.pending > 0 && (
-                                    <span className="rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground">
+                                    <span className="inline-flex pill-6 items-center bg-primary text-sm font-semibold text-primary-foreground">
                                         {section.pending}
                                         <span className="sr-only">
                                             {section.pending === 1

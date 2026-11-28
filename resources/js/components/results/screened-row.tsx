@@ -39,7 +39,7 @@ export default function ScreenedRow({
                 </span>
                 <span
                     className={cn(
-                        'rounded-full px-2.5 py-0.5 text-caption font-medium whitespace-nowrap',
+                        'inline-flex pill-[22px] items-center text-caption font-medium whitespace-nowrap',
                         chip.tone === 'pending'
                             ? 'bg-risk-medio-bg text-risk-medio-fg'
                             : 'bg-accent text-primary',
