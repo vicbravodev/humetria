@@ -46,15 +46,15 @@ export default function PortalFeedback({
                             Lo que dijo su equipo
                         </h1>
                         <ul className="flex flex-col gap-1.5 text-muted-foreground">
-                            <li className="flex items-center gap-2">
+                            <li className="flex items-start gap-2">
                                 <ClipboardCheck
                                     aria-hidden
-                                    className="size-5 shrink-0"
+                                    className="mt-0.5 size-5 shrink-0"
                                 />
                                 Solo se muestran resultados de grupo
                             </li>
-                            <li className="flex items-center gap-2">
-                                <Users aria-hidden className="size-5 shrink-0" />
+                            <li className="flex items-start gap-2">
+                                <Users aria-hidden className="mt-0.5 size-5 shrink-0" />
                                 {feedback.line
                                     ? 'Resultado de su equipo completo'
                                     : 'Resultado de quienes le reportan directamente'}

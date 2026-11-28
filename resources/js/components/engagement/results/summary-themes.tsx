@@ -47,11 +47,17 @@ export default function SummaryThemes({
                 <>
                     <p
                         className={cn(
-                            'flex items-center gap-1.5 text-muted-foreground',
+                            'flex items-start gap-1.5 text-muted-foreground',
                             portal ? 'text-base' : 'text-sm',
                         )}
                     >
-                        <Info aria-hidden className="size-4 shrink-0" />
+                        <Info
+                            aria-hidden
+                            className={cn(
+                                'size-4 shrink-0',
+                                portal ? 'mt-1' : 'mt-0.5',
+                            )}
+                        />
                         Resumen hecho con IA al cerrar la encuesta. Son temas,
                         no comentarios de nadie.
                     </p>
