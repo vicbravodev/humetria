@@ -187,3 +187,31 @@ it('says a person with no start date has no period, with the way to capture it',
         ->assertSee('Capturar la fecha')
         ->assertNoJavaScriptErrors();
 });
+
+// An empty part of the record gives its next step to whoever manages (EmptyState.md, «La acción»): a person with no
+// period yet goes to load the initial balances, and one with no request yet to «Registrar ausencia»; a viewer only reads.
+it('gives RH the way on from an empty record, and only reading to a viewer', function (bool $viewer): void {
+    $record = leaveEmployeePanel();
+    $caro = EmployeeFactory::new()->create(['tenant_id' => $record['tenant']->id, 'name' => 'Caro Luz', 'hired_on' => '2026-06-01']);
+
+    if ($viewer) {
+        test()->actingAs(memberOf($record['tenant'], App\Modules\Tenancy\Enums\TenantRole::Viewer));
+    }
+
+    $page = visitPage('leave/employee', str_replace($record['ana']->id, $caro->id, $record['url']))
+        ->assertSee('Aún no tiene periodos')
+        ->click('[role=tab]:has-text("Solicitudes")')
+        ->assertSee('Sin solicitudes');
+
+    if ($viewer) {
+        $page->assertDontSee('Cargar saldos iniciales')->assertDontSee('Registrar ausencia');
+
+        return;
+    }
+
+    $page->assertSee('Cargar saldos iniciales')
+        ->assertCount('[role=tabpanel] button:has-text("Registrar ausencia")', 1)
+        ->click('[role=tabpanel] button:has-text("Registrar ausencia")')
+        ->assertSee('Registrar a nombre de alguien')
+        ->assertNoJavaScriptErrors();
+})->with(['RH' => [false], 'viewer' => [true]]);

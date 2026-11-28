@@ -122,6 +122,9 @@ export default function LeaveEmployee({
                     requests={requests}
                     statements={statements}
                     onAdjust={setAdjusting}
+                    person={person}
+                    types={types}
+                    balance={balance}
                 />
             </div>
         </>

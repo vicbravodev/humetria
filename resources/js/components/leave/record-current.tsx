@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { openStatement } from '@/lib/leave/record';
 import { index as employees } from '@/routes/tenant/employees';
+import { show as importBalances } from '@/routes/tenant/vacations/import';
 import type {
     LeaveRecordPeriod,
     LeaveRecordPerson,
@@ -45,7 +46,21 @@ export default function RecordCurrent({
 
     if (person.startedOn !== null) {
         return (
-            <EmptyState icon={CalendarCheck} title="Aún no tiene periodos">
+            <EmptyState
+                icon={CalendarCheck}
+                title="Aún no tiene periodos"
+                {...(canManage
+                    ? {
+                          action: (
+                              <Button asChild variant="outline">
+                                  <Link href={importBalances.url(tenantSlug)}>
+                                      Cargar saldos iniciales
+                                  </Link>
+                              </Button>
+                          ),
+                      }
+                    : {})}
+            >
                 El primero se otorga en su primer aniversario, o al cargar sus
                 saldos iniciales.
             </EmptyState>

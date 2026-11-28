@@ -87,6 +87,26 @@ it('lists the actions of the Programa with what is overdue', function (bool $dar
         ->assertSee('Campaña de sensibilización');
 })->with($looks);
 
+// A Programa with no actions yet takes whoever manages it to its rows, where each one adds its actions from its menu; a
+// filter that leaves none gives the way back without it (EmptyState.md, «La acción»).
+it('leads from a Programa without actions to its rows, and out of a filter that leaves none', function (): void {
+    [$url, $campaign] = programEvaluation();
+    resolve(CreateProgram::class)->handle($campaign, null);
+
+    visit("{$url}/campaigns/{$campaign}/program?tab=actions")
+        ->assertSee('Sin acciones todavía')
+        ->click('a:has-text("Ir a las filas")')
+        ->assertSee('Calificación final')
+        ->assertQueryStringMissing('tab');
+
+    visit("{$url}/campaigns/{$campaign}/program?tab=actions&status=done")
+        ->assertSee('Ninguna acción coincide')
+        ->click('a:has-text("Quitar filtros")')
+        ->assertSee('Sin acciones todavía')
+        ->assertQueryStringMissing('status')
+        ->assertNoJavaScriptErrors();
+});
+
 it('keeps the options of an action inside a phone screen, without scrolling the table', function (): void {
     [$url, $campaign] = programEvaluation();
     programWithActions($campaign);

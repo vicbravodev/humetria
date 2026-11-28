@@ -32,3 +32,11 @@ Lo que quien mira puede hacer para que la lista tenga algo, en tres casos:
   necesita), los compromisos de clima que la persona lee en su portal (los escribe la empresa) y, en los acuses de una
   política, «Nadie tiene pendiente confirmar» y «Aún nadie confirma» (cada persona confirma desde su enlace). «Aún no hay
   a quién pedirle que la lea» no es de espera: lleva a Empleados, para registrar a las personas en sus centros.
+
+  En vacaciones, compensación, asistencia e intervenciones son de espera: los días que la persona aún no tiene en su
+  portal (se otorgan en su aniversario, no se piden), quién falta hoy o esta semana, una vista de saldos sin nadie
+  (nadie debe días ni prescribe), «Nada archivado» de prestaciones y escenarios (se archiva desde cada uno), el reporte
+  de asistencia que espera el centro que se elige justo arriba y las acciones del Programa para quien solo lo lee. No
+  son de espera: el expediente de una persona sin periodos lleva a cargar sus saldos iniciales y sin solicitudes a
+  «Registrar ausencia», y un Programa sin acciones lleva a sus filas, donde cada una agrega las suyas; los tres solo para
+  quien gestiona.

@@ -1,9 +1,6 @@
 import { FilePen } from 'lucide-react';
-import { useState } from 'react';
 import RowMenu from '@/components/humetria/row-menu';
-import RecordLeaveForm from '@/components/leave/record-leave-form';
-import { balanceHint } from '@/lib/leave/balances';
-import { Button } from '@/components/ui/button';
+import RecordLeaveButton from '@/components/leave/record-leave-button';
 import type {
     LeaveRecordPeriod,
     LeaveRecordPerson,
@@ -24,8 +21,6 @@ export default function RecordActions({
     balance: { available: number; waiting: number };
     onAdjust: (period: LeaveRecordPeriod) => void;
 }) {
-    const [recording, setRecording] = useState(false);
-
     return (
         <>
             {current !== undefined && (
@@ -40,22 +35,11 @@ export default function RecordActions({
                     ]}
                 />
             )}
-            <Button
-                type="button"
-                onClick={() => setRecording(true)}
-                className="max-sm:h-11 max-sm:flex-1"
-            >
-                Registrar ausencia
-            </Button>
-            <RecordLeaveForm
-                open={recording}
-                onOpenChange={setRecording}
+            <RecordLeaveButton
+                person={person}
                 types={types}
-                person={{
-                    value: person.id,
-                    label: person.name,
-                    hint: balanceHint(balance.available, balance.waiting),
-                }}
+                balance={balance}
+                className="max-sm:h-11 max-sm:flex-1"
             />
         </>
     );

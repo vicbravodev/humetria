@@ -1,3 +1,4 @@
+import RecordLeaveButton from '@/components/leave/record-leave-button';
 import RecordRequests from '@/components/leave/record-requests';
 import RecordStatements from '@/components/leave/record-statements';
 import CountTabs from '@/components/humetria/count-tabs';
@@ -8,8 +9,10 @@ import { tabCounts } from '@/lib/leave/record';
 import type {
     LeaveLedgerEntry,
     LeaveRecordPeriod,
+    LeaveRecordPerson,
     LeaveRecordRequest,
     LeaveRecordStatement,
+    LeaveTypeOption,
     Paginated,
 } from '@/types';
 
@@ -37,6 +40,9 @@ export default function RecordBody({
     requests,
     statements,
     onAdjust,
+    person,
+    types,
+    balance,
 }: {
     canManage: boolean;
     periods: LeaveRecordPeriod[];
@@ -44,6 +50,10 @@ export default function RecordBody({
     requests: Paginated<LeaveRecordRequest>;
     statements: LeaveRecordStatement[];
     onAdjust: (period: LeaveRecordPeriod) => void;
+    /** Whose record it is, for «Registrar ausencia»: the next step of the requests while there is none, to whoever manages. */
+    person: LeaveRecordPerson;
+    types: LeaveTypeOption[];
+    balance: { available: number; waiting: number };
 }) {
     const [tab, setTab] = useHashTab<RecordTab>('movements', KEYS, '');
     const counts = tabCounts({
@@ -67,7 +77,22 @@ export default function RecordBody({
                 onSelect={setTab}
             >
                 {tab === 'movements' && <LedgerTable entries={entries} />}
-                {tab === 'requests' && <RecordRequests requests={requests} />}
+                {tab === 'requests' && (
+                    <RecordRequests
+                        requests={requests}
+                        {...(canManage
+                            ? {
+                                  record: (
+                                      <RecordLeaveButton
+                                          person={person}
+                                          types={types}
+                                          balance={balance}
+                                      />
+                                  ),
+                              }
+                            : {})}
+                    />
+                )}
                 {tab === 'statements' && (
                     <RecordStatements statements={statements} />
                 )}

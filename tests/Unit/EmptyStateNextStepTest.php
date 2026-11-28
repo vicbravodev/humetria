@@ -34,6 +34,8 @@ dataset('empty lists with a next step', [
     'pages/tenancy/users.tsx',
     'pages/telework/index.tsx',
     'pages/seating/index.tsx',
+    'components/leave/record-current.tsx',
+    'components/leave/record-requests.tsx',
 ]);
 
 /** How many actions a file gives its empty states: as a prop, or spread behind a permission. */
@@ -55,8 +57,7 @@ it('gives every empty state of these lists its next step', function (string $fil
  */
 const WAITING_EMPTY_STATES = [
     'components/leave/portal-balance.tsx' => [1, 'The person waits for their anniversary: the days are granted, not asked for.'],
-    'components/leave/record-current.tsx' => [1, 'The first period comes with the anniversary or the initial balances, loaded from Saldos, not from the record.'],
-    'components/leave/record-requests.tsx' => [1, 'The person asks for their days from the portal; RH does not ask for them.'],
+    'components/interventions/program-actions-empty.tsx' => [1, 'Whoever only reads the Programa waits for RH to record its actions; a filter and whoever manages have their way on.'],
     'components/leave/summary-details.tsx' => [1, 'Who is out today or this week: nothing to do about who is not.'],
     'components/leave/balances-empty.tsx' => [1, 'A view of the balances with nobody in it (no one owes days, no one prescribes): nothing to do about it.'],
     'components/seating/reports-table.tsx' => [1, 'A report comes from the people\'s page when a seat breaks.'],
