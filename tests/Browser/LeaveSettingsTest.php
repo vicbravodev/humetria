@@ -66,6 +66,32 @@ it('adds and changes a leave type and adds a holiday in the side panel, the whol
     assertFormSheet($open('?tab=holidays')->press('Nuevo día festivo'), $mobile);
 })->with(['desktop' => false, 'mobile' => true]);
 
+// Closing a form with changes asks first (decisiones.md, «Acabado fino y movimiento»): Escape, the X or «Cancelar» show
+// «¿Descartar los cambios?» with the focus on «Seguir editando», which keeps what was written. A change made only in a
+// date picker counts too. Without changes the panel closes at once (assertFormSheet).
+it('asks before closing a side panel with changes, and keeps them when the person goes on', function (): void {
+
+    visit(leaveSettingsBrowserSetup().'?tab=holidays')
+        ->press('Nuevo día festivo')
+        ->type('#holiday-name', 'Día de la fundación')
+        ->keys('#holiday-name', 'Escape')
+        ->assertSee('¿Descartar los cambios?')
+        ->assertPresent(FORM_SHEET)
+        ->assertScript('() => document.activeElement?.textContent', 'Seguir editando')
+        ->keys(':focus', 'Escape')
+        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(document.querySelector(\'[data-slot="dialog-content"]\') === null && document.querySelector("#holiday-name")?.value), 400))', 'Día de la fundación')
+        ->click(FORM_SHEET.' button:has-text("Cancelar")')
+        ->assertSee('¿Descartar los cambios?')
+        ->click('[data-slot="dialog-content"] button:has-text("Descartar")')
+        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(document.querySelector(\'[data-slot="sheet-content"]\') === null), 500))', true)
+        ->press('Nuevo día festivo')
+        ->type('#holiday-date', '24122026')
+        ->keys('#holiday-date', 'Tab')
+        ->keys(':focus', 'Escape')
+        ->assertSee('¿Descartar los cambios?')
+        ->assertNoJavaScriptErrors();
+});
+
 it('adds a leave type from its dialog', function (): void {
     visitPage('leave/settings', leaveSettingsBrowserSetup())
         ->press('Nuevo tipo de permiso')

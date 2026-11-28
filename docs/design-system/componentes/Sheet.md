@@ -16,6 +16,10 @@ Confirmar, destruir o una acción de uno o dos campos → modal centrado (`Dialo
   (Cancelar en `outline` y la acción) queda fijo abajo, bajo un divisor.
 - Se cierra cuando el servidor acepta el formulario y la página conserva su scroll; con errores se queda abierto.
 - El foco entra al panel al abrirlo, `Escape` lo cierra y el foco regresa al botón que lo abrió.
+- **Con cambios, pregunta antes de cerrar:** `Escape`, el clic afuera, la X o «Cancelar» abren «¿Descartar los cambios?»
+  (`DiscardChangesDialog`) con «Seguir editando» en `outline` y con el foco, y «Descartar»; sin cambios cierra directo.
+  «Cambios» es lo que el formulario mandaría frente a lo que tenía al abrirse, así que cuenta también un `Combobox` o un
+  `DatePicker`, que no avisan al escribir (`hooks/use-discard-guard.ts`). `FormDialog` hace lo mismo.
 - Lo usan: empleados, compensación, acciones e hileras del programa de intervención, centros de trabajo, días
   festivos y tipos de permiso, compromisos y pulso de clima, y los registros de teletrabajo. Una prueba
   (`tests/Unit/FormSheetArchitectureTest.php`) impide que esos formularios regresen a un diálogo.
