@@ -71,3 +71,15 @@ it('lists the centers of NOM-037 and Ley Silla in StackedTable, not a grid that 
         ->and(teleworkSeatingSource("{$module}/center-route-row.tsx"))->toContain('<TableRow')
         ->and(teleworkSeatingSource("{$module}/center-route-row.tsx"))->not->toContain('<li');
 })->with(['telework', 'seating']);
+
+// Where a question flow goes is FlowProgress (design-system.md, «Una pregunta tras otra»), at 16 px in the portal: the two
+// questions of «¿Te aplica?» and the two health questions of Ley Silla drew their dots by hand.
+it('says where a flow of NOM-037 and Ley Silla goes with FlowProgress, not dots of its own', function (string $path): void {
+    expect(teleworkSeatingSource($path))->toContain('<FlowProgress')
+        ->and(teleworkSeatingSource($path))->not->toMatch("/'h-1\\.5 (?:w-\\d+ )?rounded-full/");
+})->with(['telework/applies-question.tsx', 'seating/portal-question.tsx']);
+
+it('reads the progress of the Ley Silla questions at the portal\'s 16 px', function (): void {
+    expect(teleworkSeatingSource('seating/portal-question.tsx'))->toContain('size="portal"')
+        ->and(teleworkSeatingSource('humetria/flow-progress.tsx'))->toContain("portal: 'text-base'");
+});

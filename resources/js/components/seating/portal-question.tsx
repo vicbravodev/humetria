@@ -1,6 +1,6 @@
+import FlowProgress from '@/components/humetria/flow-progress';
 import InputError from '@/components/humetria/input-error';
 import OptionCard from '@/components/humetria/option-card';
-import { cn } from '@/lib/utils';
 import type { PortalCondition } from '@/types';
 
 /**
@@ -26,20 +26,13 @@ export default function PortalQuestion({
 }) {
     return (
         <fieldset hidden={hidden} className="flex flex-col gap-4">
-            <p className="text-base text-muted-foreground">
-                Pregunta {number} de 2
-            </p>
-            <div aria-hidden className="grid grid-cols-2 gap-1.5">
-                {[1, 2].map((step) => (
-                    <span
-                        key={step}
-                        className={cn(
-                            'h-1.5 rounded-full',
-                            step <= number ? 'bg-primary' : 'bg-muted',
-                        )}
-                    />
-                ))}
-            </div>
+            <FlowProgress
+                label={`Pregunta ${number} de 2`}
+                left={null}
+                value={number}
+                max={2}
+                size="portal"
+            />
             <legend className="sr-only">{question}</legend>
             <h1 className="text-question">{question}</h1>
             <div className="grid gap-2.5">

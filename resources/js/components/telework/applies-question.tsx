@@ -1,8 +1,8 @@
 import { ChevronLeft } from 'lucide-react';
+import FlowProgress from '@/components/humetria/flow-progress';
 import ChoiceField from '@/components/humetria/choice-field';
 import { Button } from '@/components/ui/button';
 import type { AppliesAnswer, QUESTIONS } from '@/lib/telework/applies';
-import { cn } from '@/lib/utils';
 
 /**
  * One question of «¿Te aplica la NOM-037?» (board V2-Aplica): where it goes, the choices as rows, and «Siguiente», which
@@ -38,20 +38,14 @@ export default function AppliesQuestion({
                 >
                     <ChevronLeft aria-hidden className="size-5" />
                 </Button>
-                <div aria-hidden className="flex gap-1.5">
-                    {[1, 2].map((dot) => (
-                        <span
-                            key={dot}
-                            className={cn(
-                                'h-1.5 w-7 rounded-full',
-                                dot <= number ? 'bg-primary' : 'bg-track',
-                            )}
-                        />
-                    ))}
+                <div className="flex-1">
+                    <FlowProgress
+                        label={`Pregunta ${number} de 2`}
+                        left={null}
+                        value={number}
+                        max={2}
+                    />
                 </div>
-                <span className="text-sm text-muted-foreground">
-                    Pregunta {number} de 2
-                </span>
             </div>
             <ChoiceField
                 name={question.key}
