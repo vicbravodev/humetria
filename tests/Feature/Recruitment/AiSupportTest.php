@@ -566,3 +566,16 @@ it('keeps a finding whose phrase is not in the vacancy, without the phrase, so i
     'cut from inside a word' => ['uscamos hombre'],
     'only digits' => ['25'],
 ]);
+
+it('finds a flagged phrase of the vacancy whatever its case, and warns for it', function (string $written, string $flagged): void {
+    $this->vacancy->update(['description' => "Requisito: {$written} para el turno de noche."]);
+    VacancyAnalyst::fake(fn (): array => ['findings' => [['phrase' => $flagged, 'message' => 'Discrimina por sexo (LFT, art. 133, fr. I).']]]);
+
+    resolve(AnalyzeVacancy::class)->handle($this->vacancy);
+
+    expect(array_column($this->vacancy->refresh()->ai_analysis['findings'] ?? [], 'phrase'))->toBe([$flagged])
+        ->and(resolve(App\Modules\Recruitment\Support\VacancyText::class)->unaddressed($this->vacancy))->toBe(1);
+})->with([
+    'lowercase phrase, mixed-case text' => ['Solo HOMBRES', 'solo hombres'],
+    'uppercase phrase, lowercase text' => ['solo hombres', 'SOLO HOMBRES'],
+]);
