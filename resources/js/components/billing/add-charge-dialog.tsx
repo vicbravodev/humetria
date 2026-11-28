@@ -64,9 +64,7 @@ export default function AddChargeDialog({
                             idPrefix="charge"
                             name="amount"
                             label="Importe sin IVA"
-                            prefix="$"
-                            inputMode="decimal"
-                            autoComplete="off"
+                            pesos
                             error={errors['amount']}
                         />
                         <div className="grid items-start gap-4 sm:grid-cols-2">

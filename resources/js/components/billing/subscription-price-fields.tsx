@@ -36,8 +36,7 @@ export default function SubscriptionPriceFields({
                     idPrefix="plan"
                     name="negotiated_price"
                     label="Precio negociado (opcional)"
-                    inputMode="decimal"
-                    prefix="$"
+                    pesos
                     defaultValue={price}
                     error={errors['negotiated_price']}
                 />

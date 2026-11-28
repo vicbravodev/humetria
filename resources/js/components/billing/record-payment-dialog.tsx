@@ -39,9 +39,7 @@ export default function RecordPaymentDialog({
                             idPrefix="payment"
                             name="amount"
                             label="Importe recibido"
-                            prefix="$"
-                            inputMode="decimal"
-                            autoComplete="off"
+                            pesos
                             error={errors['amount']}
                         />
                         <div className="grid gap-2">

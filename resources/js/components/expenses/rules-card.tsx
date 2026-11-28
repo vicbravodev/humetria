@@ -1,9 +1,9 @@
+import PesosInput from '@/components/humetria/pesos-input';
 import { Form } from '@inertiajs/react';
 import InputError from '@/components/humetria/input-error';
 import RulesNumberField from '@/components/expenses/rules-number-field';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -43,10 +43,9 @@ export default function RulesCard({
                                 <Label htmlFor="expenses-threshold">
                                     Umbral para un nivel más (pesos)
                                 </Label>
-                                <Input
+                                <PesosInput
                                     id="expenses-threshold"
                                     name="threshold"
-                                    inputMode="decimal"
                                     placeholder="Sin umbral"
                                     defaultValue={setting.threshold ?? ''}
                                     aria-describedby="expenses-threshold-hint"

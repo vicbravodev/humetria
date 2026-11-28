@@ -37,3 +37,7 @@ it('draws a card with the card utility of app.css, as pantallas does with .card'
 it('holds a form in a dialog with the FormDialog of the design system, not a copy of it', function (): void {
     expect(filesCopying('/export default function FormDialog\\b/'))->toBe([]);
 });
+
+it('writes a field for pesos with PesosInput: «$» before the number and «MXN» after it', function (): void {
+    expect(filesCopying('/<InputGroupText[^>]*>\$<\/InputGroupText>/'))->toBe([]);
+});

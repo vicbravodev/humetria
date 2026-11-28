@@ -1,10 +1,6 @@
 import { useState } from 'react';
 import InputError from '@/components/humetria/input-error';
-import {
-    InputGroup,
-    InputGroupInput,
-    InputGroupText,
-} from '@/components/ui/input-group';
+import PesosInput from '@/components/humetria/pesos-input';
 import { Label } from '@/components/ui/label';
 import { formatPesos, rawPesos } from '@/lib/pesos-input';
 
@@ -37,27 +33,20 @@ export default function PesosField({
     return (
         <div className="grid gap-2">
             <Label htmlFor={id}>{label}</Label>
-            <InputGroup>
-                <InputGroupText>$</InputGroupText>
-                <InputGroupInput
-                    id={id}
-                    value={text}
-                    inputMode="decimal"
-                    autoComplete="off"
-                    {...(placeholder === undefined ? {} : { placeholder })}
-                    aria-invalid={error === undefined ? undefined : true}
-                    aria-describedby={error === undefined ? undefined : errorId}
-                    onChange={(event) => setText(event.target.value)}
-                    onFocus={() => setText((current) => rawPesos(current))}
-                    onBlur={() =>
-                        setText(
-                            (current) =>
-                                formatPesos(rawPesos(current)) ?? current,
-                        )
-                    }
-                />
-                <InputGroupText className="pr-4">MXN</InputGroupText>
-            </InputGroup>
+            <PesosInput
+                id={id}
+                value={text}
+                {...(placeholder === undefined ? {} : { placeholder })}
+                aria-invalid={error === undefined ? undefined : true}
+                aria-describedby={error === undefined ? undefined : errorId}
+                onChange={(event) => setText(event.target.value)}
+                onFocus={() => setText((current) => rawPesos(current))}
+                onBlur={() =>
+                    setText(
+                        (current) => formatPesos(rawPesos(current)) ?? current,
+                    )
+                }
+            />
             <input type="hidden" name={name} value={rawPesos(text)} />
             <InputError id={errorId} message={error} />
         </div>

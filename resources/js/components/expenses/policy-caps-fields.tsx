@@ -1,5 +1,5 @@
+import PesosInput from '@/components/humetria/pesos-input';
 import InputError from '@/components/humetria/input-error';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ExpensePolicyCategory, ExpensePolicyRow } from '@/types';
 
@@ -33,10 +33,9 @@ export default function PolicyCapsFields({
                             <Label htmlFor={id} className="font-normal">
                                 {category.name}
                             </Label>
-                            <Input
+                            <PesosInput
                                 id={id}
                                 name={`caps[${category.id}]`}
-                                inputMode="decimal"
                                 placeholder="Sin tope"
                                 defaultValue={policy?.caps[category.id] ?? ''}
                                 aria-invalid={error !== undefined || undefined}

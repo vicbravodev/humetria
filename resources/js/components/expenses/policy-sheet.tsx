@@ -1,3 +1,4 @@
+import PesosInput from '@/components/humetria/pesos-input';
 import PolicyCapsFields from '@/components/expenses/policy-caps-fields';
 import PolicyTargetFields from '@/components/expenses/policy-target-fields';
 import FormSheet from '@/components/humetria/form-sheet';
@@ -59,10 +60,9 @@ export default function PolicySheet({
                         <Label htmlFor="policy-no-invoice">
                             Tope sin factura (pesos)
                         </Label>
-                        <Input
+                        <PesosInput
                             id="policy-no-invoice"
                             name="no_invoice_cap"
-                            inputMode="decimal"
                             placeholder="Sin tope"
                             defaultValue={policy?.noInvoiceCap ?? ''}
                             aria-describedby="policy-no-invoice-hint"

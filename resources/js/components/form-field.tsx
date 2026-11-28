@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import InputError from '@/components/humetria/input-error';
+import PesosInput from '@/components/humetria/pesos-input';
 import { Input } from '@/components/ui/input';
 import {
     InputGroup,
@@ -15,6 +16,8 @@ export type FormFieldProps = Omit<ComponentProps<'input'>, 'id' | 'name'> & {
     idPrefix?: string;
     /** Text shown before the input, like the /admin/ of an address. */
     prefix?: string;
+    /** An amount in Mexican pesos: «$» before it and «MXN» after it (PesosInput). */
+    pesos?: boolean;
     error?: string | undefined;
 };
 
@@ -24,6 +27,7 @@ export default function FormField({
     label,
     idPrefix = 'field',
     prefix,
+    pesos = false,
     error,
     ...input
 }: FormFieldProps) {
@@ -40,7 +44,9 @@ export default function FormField({
     return (
         <div className="grid gap-2">
             <Label htmlFor={id}>{label}</Label>
-            {prefix === undefined ? (
+            {pesos ? (
+                <PesosInput {...control} />
+            ) : prefix === undefined ? (
                 <Input {...control} />
             ) : (
                 // The prefix sits inside the box, as part of the address being typed.
