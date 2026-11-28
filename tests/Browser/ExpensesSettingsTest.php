@@ -110,9 +110,12 @@ it('lists the centers with Gastos on or off and who approves for a person', func
         ->assertDontSee('Desactivar')
         ->assertNoJavaScriptErrors();
 
+    // Like the rules: the title of the section outside its card, a row per person with who approves and its actions.
     visitPage('expenses/settings', "{$url}/settings?tab=approvers")
+        ->assertPresent('section[aria-label="Aprobadores por persona"] > header h2')
         ->assertSee('Ana Asesora')
         ->assertSee('Beto Regional')
+        ->assertPresent('li:has-text("Ana Asesora") button:has-text("Cambiar")')
         ->assertNoJavaScriptErrors();
 });
 
