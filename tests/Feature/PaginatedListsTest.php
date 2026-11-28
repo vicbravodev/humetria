@@ -272,6 +272,13 @@ it('sends each list of records as a paginator', function (string $component, Clo
 
         return route('portal.internal-jobs.index', asPerson($person->id));
     }, ['vacancies']],
+    'the internal vacancies and own applications in the portal' => ['recruitment/portal/internal-vacancies', function () {
+        [$tenant] = listsCompany();
+        workIn($tenant);
+        $person = Database\Factories\Organization\EmployeeFactory::new()->create(['tenant_id' => $tenant->id]);
+
+        return route('portal.internal-jobs.mine', asPerson($person->id));
+    }, ['vacancies']],
     'the centers of the careers page' => ['recruitment/settings', fn () => route('tenant.recruitment.settings.show', [listsCompany()[0], 'tab' => 'careers']), ['careersLocations']],
     'the vacations calendar' => ['leave/calendar', fn () => route('tenant.vacations.calendar', listsCompany()[0]), ['people']],
     'the vacations calendar with everybody' => ['leave/calendar', fn () => route('tenant.vacations.calendar', [listsCompany()[0], 'with_absence' => '0']), ['people']],

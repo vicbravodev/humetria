@@ -39,14 +39,21 @@ final readonly class InternalVacancies
         return Vacancy::query()->where('status', VacancyStatus::Open)->whereIn('audience', [VacancyAudience::Internal, VacancyAudience::Both]);
     }
 
-    /** @return array{vacancies: LengthAwarePaginator<int, Card>, privacyNotice: string|null} */
-    public function page(string $employeeId): array
+    /**
+     * With `$withApplications` (after a recent proof) also the person's applications and how each stands; without it only the
+     * open vacancies, none marked as applied: how their applications went is theirs to see once they proved it is them.
+     *
+     * @return array{vacancies: LengthAwarePaginator<int, Card>, privacyNotice: string|null, mine: bool}
+     */
+    public function page(string $employeeId, bool $withApplications): array
     {
         $mine = self::applications($employeeId);
-        $page = Vacancy::query()->where(fn (Builder $shown) => $shown->whereIn('id', self::open()->select('id'))->orWhereIn('id', Vacancy::query()->select('id')->whereIn('audience', [VacancyAudience::Internal, VacancyAudience::Both])->whereIn('id', (clone $mine)->select('vacancy_id'))))
-            ->orderByRaw('case when status = ? then 0 else 1 end', [VacancyStatus::Open->value])->orderByDesc('published_at')->orderBy('id')
+        $shown = $withApplications
+            ? Vacancy::query()->where(fn (Builder $shown) => $shown->whereIn('id', self::open()->select('id'))->orWhereIn('id', Vacancy::query()->select('id')->whereIn('audience', [VacancyAudience::Internal, VacancyAudience::Both])->whereIn('id', (clone $mine)->select('vacancy_id'))))
+            : self::open();
+        $page = $shown->orderByRaw('case when status = ? then 0 else 1 end', [VacancyStatus::Open->value])->orderByRaw('published_at desc nulls last')->orderBy('id')
             ->paginate(10)->withQueryString();
-        $applied = (clone $mine)->whereIn('vacancy_id', $page->getCollection()->pluck('id'))->get(['vacancy_id', 'disposition', 'applied_at'])->keyBy('vacancy_id');
+        $applied = (clone $mine)->whereIn('vacancy_id', $withApplications ? $page->getCollection()->pluck('id')->all() : [])->get(['vacancy_id', 'disposition', 'applied_at'])->keyBy('vacancy_id');
         $company = $this->companies->current();
         $usesAi = RecruitmentSetting::query()->value('ai_enabled') === true;
         $reachable = $this->roster->find($employeeId)?->email !== null;
@@ -78,6 +85,7 @@ final readonly class InternalVacancies
                 ];
             }),
             'privacyNotice' => CareersBoard::privacyNotice(),
+            'mine' => $withApplications,
         ];
     }
 

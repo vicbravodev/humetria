@@ -49,7 +49,7 @@ function internalVacanciesForBrowser(?string $email = 'pedro@acme.mx'): string
 }
 
 // Board «Portal · Vacantes internas».
-it('shows the person the vacancies for the company\'s people and their own application', function (bool $dark, bool $mobile): void {
+it('shows the person the vacancies for the company\'s people', function (bool $dark, bool $mobile): void {
     $pedro = internalVacanciesForBrowser();
 
     visitPage('recruitment/portal/internal-vacancies', '/me/acme/jobs', $dark, $mobile, enteringTo($pedro, 'Puestos abiertos para la gente de Aceros del Norte'))
@@ -60,8 +60,21 @@ it('shows the person the vacancies for the company\'s people and their own appli
         ->assertSee('$24,000 a $28,000 al mes')
         // Before any click: the notice of the AI is recorded with the application.
         ->assertSee('Puede oponerse desde el enlace que le enviaremos por correo.')
-        ->assertSee('Se postuló el 27 de noviembre de 2026. Recursos Humanos le avisará cuando avance.')
+        // How their applications stand shows only after a recent proof.
+        ->assertDontSee('Se postuló el')
+        ->assertSee('Ver mis postulaciones')
         ->assertSee('Su postulación la ve Recursos Humanos y quien entrevista para ese puesto.')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('shows the person their own applications after proving it is them', function (bool $dark, bool $mobile): void {
+    $pedro = internalVacanciesForBrowser();
+    $enter = enteringProvedTo($pedro, 'Puestos abiertos para la gente de Aceros del Norte');
+
+    visitPage('recruitment/portal/internal-vacancies', '/me/acme/jobs', $dark, $mobile, fn ($pending) => openPath($enter($pending), '/me/acme/jobs/mine')->waitForText('Se postuló el'))
+        ->assertSee('Se postuló el 27 de noviembre de 2026. Recursos Humanos le avisará cuando avance.')
+        ->assertDontSee('Ver mis postulaciones')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);

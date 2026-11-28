@@ -33,9 +33,10 @@ Route::middleware([ResolveWorkerTenant::class, RequirePortalTool::class.':recrui
     Route::post('interviews/{interview}/scorecard', [HiringController::class, 'scorecard'])->whereUuid('interview')->middleware(['throttle:portal-actions', 'worker.proof'])->name('portal.hiring.scorecards.store');
 });
 
-// The open vacancies for the company's own people, and the person's applications to them: their own only, so the list takes
-// no proof. Applying does (worker.proof).
+// The open vacancies for the company's own people take no proof; the person's applications and how each stands, and
+// applying, do (worker.proof).
 Route::middleware([ResolveWorkerTenant::class, RequirePortalTool::class.':recruitment', RequireWorkerSession::class])->prefix('me/{tenant:slug}/jobs')->group(function (): void {
     Route::get('/', [InternalVacanciesController::class, 'index'])->middleware('throttle:portal-views')->name('portal.internal-jobs.index');
+    Route::get('mine', [InternalVacanciesController::class, 'mine'])->middleware(['throttle:portal-views', 'worker.proof'])->name('portal.internal-jobs.mine');
     Route::post('{vacancy}/apply', [InternalVacanciesController::class, 'apply'])->whereUuid('vacancy')->middleware(['throttle:portal-actions', 'worker.proof'])->name('portal.internal-jobs.apply');
 });

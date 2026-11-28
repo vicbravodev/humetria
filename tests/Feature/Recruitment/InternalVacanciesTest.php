@@ -136,7 +136,7 @@ section('the list in the portal', function (): void {
             ->has('privacyNotice'));
     });
 
-    it('shows the person their own applications and how each stands, also once the vacancy stopped taking them', function (): void {
+    it('shows the person their own applications and how each stands, also once the vacancy stopped taking them, behind a recent proof', function (): void {
         $open = internalVacancy($this->a, 'Supervisor de turno nocturno');
         $closed = internalVacancy($this->a, 'Jefe de almacén', ['status' => 'closed', 'closed_at' => now()]);
         resolve(ApplyInternally::class)->handle($open, $this->pedro->id);
@@ -148,7 +148,7 @@ section('the list in the portal', function (): void {
         $ana = Employee::factory()->create(['tenant_id' => $this->a->id]);
         resolve(ApplyInternally::class)->handle(internalVacancy($this->a, 'Electricista'), $ana->id);
 
-        $this->get(route('portal.internal-jobs.index', asPerson($this->pedro->id)))->assertInertia(fn (Assert $page) => $page
+        $this->get(route('portal.internal-jobs.mine', asPerson($this->pedro->id)))->assertInertia(fn (Assert $page) => $page
             ->where('vacancies.total', 3)
             ->where('vacancies.data.0.title', 'Supervisor de turno nocturno')
             ->where('vacancies.data.0.applied', ['on' => '2026-11-27', 'note' => 'Recursos Humanos le avisará cuando avance.'])
@@ -158,6 +158,23 @@ section('the list in the portal', function (): void {
             ->where('vacancies.data.2.open', false)
             ->where('vacancies.data.2.kind', 'Ya no recibe postulaciones')
             ->where('vacancies.data.2.applied', ['on' => '2026-11-27', 'note' => 'Esta vez el proceso no siguió con usted.']));
+    });
+
+    it('without a recent proof the list shows the open vacancies only, never how their applications stand', function (): void {
+        $open = internalVacancy($this->a, 'Supervisor de turno nocturno');
+        $closed = internalVacancy($this->a, 'Jefe de almacén');
+        resolve(ApplyInternally::class)->handle($open, $this->pedro->id);
+        resolve(ApplyInternally::class)->handle($closed, $this->pedro->id)->update(['disposition' => Disposition::Rejected, 'disposed_at' => now()]);
+        $closed->update(['status' => 'closed']);
+        enteredAs($this->pedro->id, EntryVia::RequestedLink);
+
+        $page = $this->get(route('portal.internal-jobs.index', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('mine', false)
+            ->where('vacancies.total', 1)
+            ->where('vacancies.data.0.title', 'Supervisor de turno nocturno')
+            ->where('vacancies.data.0.applied', null));
+        expect($page->getContent())->not->toContain('Esta vez el proceso no siguió con usted')->not->toContain('Jefe de almacén');
+        $this->get(route('portal.internal-jobs.mine', 'acme'))->assertRedirect(route('worker.proof.show', 'acme'));
     });
 
     it('the section shows in the start only while an internal vacancy is open, and never without Reclutamiento', function (): void {
@@ -185,7 +202,7 @@ section('applying with one click', function (): void {
         $slug = asPerson($this->pedro->id);
         $logs = internalLogs();
 
-        $this->post(route('portal.internal-jobs.apply', [$slug, $vacancy->id]))->assertRedirect(route('portal.internal-jobs.index', $slug));
+        $this->post(route('portal.internal-jobs.apply', [$slug, $vacancy->id]))->assertRedirect(route('portal.internal-jobs.mine', $slug));
 
         $candidate = Candidate::query()->sole();
         $application = Application::query()->sole();
@@ -204,7 +221,7 @@ section('applying with one click', function (): void {
             ->toBe([['recruitment.internal_application_received', ['application_id' => $application->id, 'vacancy_id' => $vacancy->id, 'repeated' => false]]]);
         Queue::assertPushed(ApplicationReceived::class, fn (ApplicationReceived $job): bool => $job->applicationId === $application->id);
 
-        $this->get(route('portal.internal-jobs.index', $slug))->assertInertia(fn (Assert $page) => $page->where('vacancies.data.0.applied.on', '2026-11-27'));
+        $this->get(route('portal.internal-jobs.mine', $slug))->assertInertia(fn (Assert $page) => $page->where('vacancies.data.0.applied.on', '2026-11-27'));
     });
 
     it('the employee gets the confirmation in usted with their personal link, and nobody else hears of it', function (): void {
@@ -270,7 +287,7 @@ section('applying with one click', function (): void {
             'pipeline_stage_id' => PipelineStage::query()->where('vacancy_id', $external->id)->where('type', StageType::Applied)->value('id'),
         ]);
 
-        $this->get(route('portal.internal-jobs.index', asPerson($this->pedro->id)))->assertInertia(fn (Assert $page) => $page->where('vacancies.total', 0));
+        $this->get(route('portal.internal-jobs.mine', asPerson($this->pedro->id)))->assertInertia(fn (Assert $page) => $page->where('vacancies.total', 0));
     });
 
     it('reuses the candidate of the employee, and links one with their email without changing their name or phone', function (): void {
