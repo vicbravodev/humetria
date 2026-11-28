@@ -365,13 +365,15 @@ it('a candidate without an email is owed until RH records a delivery by other me
     $deliver([])->assertSessionHasErrors(['note', 'delivered_on']);
     $deliver(['note' => 'En mano', 'delivered_on' => '2026-11-28'])->assertSessionHasErrors('delivered_on');
     $deliver(['note' => str_repeat('a', 501), 'delivered_on' => '2026-11-27'])->assertSessionHasErrors('note');
-    $deliver(['note' => 'Se la entregamos en una memoria USB en recepción.', 'delivered_on' => '2026-11-26'])->assertSessionHasNoErrors()->assertRedirect();
+    // Never before it was answered (today).
+    $deliver(['note' => 'En mano', 'delivered_on' => '2026-11-26'])->assertSessionHasErrors('delivered_on');
+    $deliver(['note' => 'Se la entregamos en una memoria USB en recepción.', 'delivered_on' => '2026-11-27'])->assertSessionHasNoErrors()->assertRedirect();
 
     expect($request->refresh()->only(['delivery_note']))->toBe(['delivery_note' => 'Se la entregamos en una memoria USB en recepción.'])
-        ->and($request->delivered_at?->setTimezone('America/Mexico_City')->toDateString())->toBe('2026-11-26')
+        ->and($request->delivered_at?->setTimezone('America/Mexico_City')->toDateString())->toBe('2026-11-27')
         ->and(resolve(RecruitmentStanding::class)->current()->dataRequestsDueSoon)->toBe(0)
         ->and(AuditEntry::query()->where('event', 'recruitment.data_request_delivered')->sole()->only(['subject_id', 'actor_id', 'metadata']))
-        ->toEqual(['subject_id' => $request->id, 'actor_id' => $this->owner->id, 'metadata' => ['kind' => 'access', 'date' => '2026-11-26']]);
+        ->toEqual(['subject_id' => $request->id, 'actor_id' => $this->owner->id, 'metadata' => ['kind' => 'access', 'date' => '2026-11-27']]);
     $this->actingAs(memberOf($this->a, TenantRole::Recruiter))->post(route('tenant.recruitment.privacy.deliver', ['acme', $request->id]), ['note' => 'x', 'delivered_on' => '2026-11-26'])->assertForbidden();
 });
 

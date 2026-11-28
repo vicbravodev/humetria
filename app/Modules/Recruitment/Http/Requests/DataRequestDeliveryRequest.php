@@ -10,7 +10,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * «Registrar entrega por otro medio»: whoever attends the privacy of candidates, of an answered request whose answer has not
- * reached the person (another company's, or one not answered yet, is a 404). How, and the day, no later than today.
+ * reached the person (another company's, or one not answered yet, is a 404). How, and the day: from the day it was answered
+ * to today.
  */
 final class DataRequestDeliveryRequest extends FormRequest
 {
@@ -33,9 +34,13 @@ final class DataRequestDeliveryRequest extends FormRequest
      */
     public function rules(): array
     {
+        $zone = config()->string('app.display_timezone');
+        // Never before it was answered: the day of the answer in Mexico (authorize() found the request).
+        $answered = ($this->dataRequest->answered_at ?? CarbonImmutable::now())->setTimezone($zone)->toDateString();
+
         return [
             'note' => ['required', 'string', 'max:500'],
-            'delivered_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString()],
+            'delivered_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.CarbonImmutable::now($zone)->toDateString(), 'after_or_equal:'.$answered],
         ];
     }
 
