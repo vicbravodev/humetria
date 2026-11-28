@@ -352,3 +352,9 @@ it('turns the pages of a list of the portal with Pagination portal', function ()
     expect(portalFiles())->toContain('pages/leave/portal-team.tsx', 'components/complaints-public/follow-up-thread.tsx')
         ->and(array_values(array_unique($offenders)))->toBe([]);
 });
+
+it('shows how far a flow went with FlowProgress, not segments of its own', function (): void {
+    // The sections of a NOM-035 survey drew one segment each, by hand, beside the bar every other flow draws.
+    expect(filesCopying('/^(?=[^\n]*(?<![\w:-])flex-1(?![\w-]))(?=[^\n]*(?<![\w:-])rounded-full(?![\w-]))(?=[^\n]*(?<![\w:-])h-(?:1|1\.5|2)(?![\w.-]))/m'))->toBe([])
+        ->and((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/campaigns/survey/section-progress.tsx'))->toContain('<FlowProgress');
+});
