@@ -253,27 +253,30 @@ it('refuses a range whose top is under its bottom', function (): void {
 });
 
 it('the range is prefilled from GradeSalaries when Compensation is on and editable when it is off', function (): void {
+    $this->actingAs(memberOf($this->a, TenantRole::Recruiter));
     $grade = JobGrade::factory()->create(['tenant_id' => $this->a->id, 'category' => 'Técnico', 'level' => 'B']);
     GradeSalary::factory()->create(['tenant_id' => $this->a->id, 'job_grade_id' => $grade->id, 'daily_salary_cents' => 65_000, 'effective_from' => '2026-01-01']);
 
-    $prefilled = createVacancy($this, ['job_grade_id' => $grade->id]);
+    // The editor offers the tabulator's figure with each grade, so RH sees it and decides whether to use it.
+    $this->getJson(route('tenant.recruitment.options.grades', [$this->a, 'q' => 'tecn']))->assertOk()
+        ->assertExactJson([['value' => $grade->id, 'label' => 'Técnico · B', 'dailySalary' => 650, 'hint' => 'El tabulador da $650.00 al día.']]);
 
-    expect($prefilled->only(['job_category', 'job_level', 'salary_min_cents', 'salary_max_cents', 'salary_unit']))
-        ->toBe(['job_category' => 'Técnico', 'job_level' => 'B', 'salary_min_cents' => 65_000, 'salary_max_cents' => 65_000, 'salary_unit' => 'DAY']);
-    $this->get(route('tenant.recruitment.vacancies.edit', [$this->a, $prefilled->id]))->assertInertia(fn (Assert $page) => $page
+    // Nothing is written that RH did not send.
+    $untyped = createVacancy($this, ['job_grade_id' => $grade->id]);
+    expect([$untyped->salary_min_cents, $untyped->salary_max_cents, $untyped->salary_unit])->toBe([null, null, null]);
+    $this->get(route('tenant.recruitment.vacancies.edit', [$this->a, $untyped->id]))->assertInertia(fn (Assert $page) => $page
         ->component('recruitment/vacancy-edit')
         ->where('tabulator', ['dailySalary' => 650, 'grade' => 'Técnico · B']));
 
-    $typed = createVacancy($this, ['job_grade_id' => $grade->id, 'salary_min' => '700', 'salary_max' => '800', 'salary_unit' => 'DAY']);
-    expect([$typed->salary_min_cents, $typed->salary_max_cents])->toBe([70_000, 80_000]);
+    $typed = createVacancy($this, ['job_grade_id' => $grade->id, 'salary_min' => '650', 'salary_max' => '800', 'salary_unit' => 'DAY']);
+    expect([$typed->salary_min_cents, $typed->salary_max_cents])->toBe([65_000, 80_000]);
 
     resolve(CompanyModules::class)->syncPlan($this->a->id, ['recruitment'], CarbonImmutable::now(config()->string('app.display_timezone')));
-    $manual = createVacancy($this, ['job_grade_id' => $grade->id]);
 
-    expect([$manual->salary_min_cents, $manual->salary_max_cents, $manual->salary_unit])->toBe([null, null, null]);
-    $this->get(route('tenant.recruitment.vacancies.edit', [$this->a, $manual->id]))->assertInertia(fn (Assert $page) => $page->where('tabulator', null));
-    $this->put(route('tenant.recruitment.vacancies.update', [$this->a, $manual->id]), vacancyForm($this, ['salary_min' => '15000', 'salary_max' => '17000', 'salary_unit' => 'MONTH']))->assertSessionHasNoErrors();
-    expect($manual->refresh()->salary_min_cents)->toBe(1_500_000);
+    $this->getJson(route('tenant.recruitment.options.grades', [$this->a, 'q' => 'tecn']))->assertExactJson([['value' => $grade->id, 'label' => 'Técnico · B', 'dailySalary' => null]]);
+    $this->get(route('tenant.recruitment.vacancies.edit', [$this->a, $untyped->id]))->assertInertia(fn (Assert $page) => $page->where('tabulator', null));
+    $this->put(route('tenant.recruitment.vacancies.update', [$this->a, $untyped->id]), vacancyForm($this, ['salary_min' => '15000', 'salary_max' => '17000', 'salary_unit' => 'MONTH']))->assertSessionHasNoErrors();
+    expect($untyped->refresh()->salary_min_cents)->toBe(1_500_000);
 });
 
 it('a vacancy from an approved requisition cannot change level, openings or range', function (): void {
@@ -470,6 +473,6 @@ it('offers the centers, the grades and the areas of the company to whoever recru
     App\Modules\Organization\Models\Area::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Mantenimiento']);
 
     $this->getJson(route('tenant.recruitment.options.centers', [$this->a, 'q' => 'cedis']))->assertOk()->assertExactJson([['value' => $this->center->id, 'label' => 'CEDIS Escobedo']]);
-    $this->getJson(route('tenant.recruitment.options.grades', [$this->a, 'q' => 'tecn']))->assertOk()->assertJsonPath('0.label', 'Técnico · B');
+    $this->getJson(route('tenant.recruitment.options.grades', [$this->a, 'q' => 'tecn']))->assertOk()->assertJsonPath('0.label', 'Técnico · B')->assertJsonPath('0.dailySalary', null);
     $this->getJson(route('tenant.recruitment.options.areas', [$this->a, 'q' => 'mant']))->assertOk()->assertExactJson([['value' => 'Mantenimiento', 'label' => 'Mantenimiento']]);
 });

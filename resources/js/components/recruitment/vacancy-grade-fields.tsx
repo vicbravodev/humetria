@@ -3,7 +3,8 @@ import VacancyField from '@/components/recruitment/vacancy-field';
 import VacancyFixedValue from '@/components/recruitment/vacancy-fixed-value';
 import { Input } from '@/components/ui/input';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { invalid } from '@/lib/recruitment/vacancy-form';
+import { invalid, suggestionOf } from '@/lib/recruitment/vacancy-form';
+import type { TabulatorSuggestion } from '@/lib/recruitment/vacancy-form';
 import { serverSource } from '@/lib/server-options';
 import { grades } from '@/routes/tenant/recruitment/options';
 import type { VacancyEditing } from '@/types';
@@ -14,9 +15,12 @@ type Errors = Partial<Record<string, string>>;
 export default function VacancyGradeFields({
     vacancy,
     errors,
+    onGrade,
 }: {
     vacancy: VacancyEditing;
     errors: Errors;
+    /** Called with the tabulator's figure of each grade chosen (null when it has none). */
+    onGrade: (suggestion: TabulatorSuggestion | null) => void;
 }) {
     const tenantSlug = useTenantSlug();
 
@@ -51,6 +55,7 @@ export default function VacancyGradeFields({
                     defaultValue={vacancy.jobGrade ?? undefined}
                     placeholder="Elige un nivel"
                     invalid={errors['job_grade_id'] !== undefined}
+                    onChange={(option) => onGrade(suggestionOf(option))}
                 />
             </VacancyField>
             <VacancyField

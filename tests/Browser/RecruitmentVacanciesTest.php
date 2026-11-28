@@ -110,3 +110,22 @@ it('creates a draft from the empty editor', function (): void {
         ->assertValue('#title', 'Operador de montacargas')
         ->assertNoJavaScriptErrors();
 });
+
+it('offers the tabulator of the chosen grade and fills the range only when asked', function (): void {
+    signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    $grade = App\Modules\Organization\Models\JobGrade::factory()->create(['tenant_id' => $tenant->id, 'category' => 'Técnico', 'level' => 'B']);
+    App\Modules\Compensation\Models\GradeSalary::factory()->create(['tenant_id' => $tenant->id, 'job_grade_id' => $grade->id, 'daily_salary_cents' => 65_000, 'effective_from' => '2026-01-01']);
+
+    visitPage('recruitment/vacancy-edit', '/admin/acme/recruitment/vacancies/create')
+        ->click('#job_grade_id')
+        ->click('Técnico · B')
+        ->assertSee('El tabulador de Compensación da')
+        ->assertValue('#salary_min', '')
+        ->assertSee('Usar el tabulador: $650.00 al día')
+        ->click('button:has-text("Usar el tabulador")')
+        ->assertValue('#salary_min', '650')
+        ->assertValue('#salary_max', '650')
+        ->assertSee('al día')
+        ->assertNoJavaScriptErrors();
+});

@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { useState } from 'react';
 import VacancyJobSection from '@/components/recruitment/vacancy-job-section';
 import VacancyProfileSection from '@/components/recruitment/vacancy-profile-section';
 import VacancyPublicationSection from '@/components/recruitment/vacancy-publication-section';
@@ -18,6 +19,8 @@ export default function VacancyForm({ page }: { page: VacancyEditorProps }) {
     const tenantSlug = useTenantSlug();
     const vacancy = page.vacancy;
     const fields = vacancy ?? BLANK_VACANCY;
+    // The tabulator's figure for the grade: the saved one first, then that of each grade chosen.
+    const [suggestion, setSuggestion] = useState(page.tabulator);
     const form =
         vacancy === null
             ? store.form(tenantSlug)
@@ -32,10 +35,14 @@ export default function VacancyForm({ page }: { page: VacancyEditorProps }) {
         >
             {({ errors, processing }) => (
                 <>
-                    <VacancyJobSection vacancy={fields} errors={errors} />
+                    <VacancyJobSection
+                        vacancy={fields}
+                        errors={errors}
+                        onGrade={setSuggestion}
+                    />
                     <VacancySalarySection
                         vacancy={fields}
-                        tabulator={page.tabulator}
+                        suggestion={suggestion}
                         errors={errors}
                     />
                     <VacancyProfileSection

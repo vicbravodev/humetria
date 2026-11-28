@@ -51,3 +51,16 @@ export function optionOf<O extends { value: string }>(
 ): O | undefined {
     return list.find((option) => option.value === value);
 }
+
+/** What the tabulator pays a grade a day, as the editor offers it. */
+export type TabulatorSuggestion = { dailySalary: number; grade: string };
+
+/** The tabulator's figure a chosen grade option brings, when the company has Compensación and the grade a salary. */
+export function suggestionOf(option: {
+    value: string;
+    label: string;
+}): TabulatorSuggestion | null {
+    return 'dailySalary' in option && typeof option.dailySalary === 'number'
+        ? { dailySalary: option.dailySalary, grade: option.label }
+        : null;
+}

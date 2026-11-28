@@ -11,6 +11,7 @@ import { WORK_MODES } from '@/lib/recruitment/vacancies';
 import { initialText, invalid } from '@/lib/recruitment/vacancy-form';
 import { serverSource } from '@/lib/server-options';
 import { areas, centers } from '@/routes/tenant/recruitment/options';
+import type { TabulatorSuggestion } from '@/lib/recruitment/vacancy-form';
 import type { VacancyEditing } from '@/types';
 
 type Errors = Partial<Record<string, string>>;
@@ -19,9 +20,11 @@ type Errors = Partial<Record<string, string>>;
 export default function VacancyJobSection({
     vacancy,
     errors,
+    onGrade,
 }: {
     vacancy: VacancyEditing;
     errors: Errors;
+    onGrade: (suggestion: TabulatorSuggestion | null) => void;
 }) {
     const tenantSlug = useTenantSlug();
     const [mode, setMode] = useState(initialText(vacancy.workMode));
@@ -46,7 +49,11 @@ export default function VacancyJobSection({
                 />
             </VacancyField>
             <div className="grid gap-5 sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]">
-                <VacancyGradeFields vacancy={vacancy} errors={errors} />
+                <VacancyGradeFields
+                    vacancy={vacancy}
+                    errors={errors}
+                    onGrade={onGrade}
+                />
                 <VacancyField
                     id="work_center_id"
                     label="Centro de trabajo"
