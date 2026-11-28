@@ -35,8 +35,14 @@ export default function TrainingCoverage({
                     className="flex flex-wrap gap-2"
                 >
                     {uncovered.map((topic) => (
-                        <li key={topic.value}>
-                            <Badge variant="warning">{topic.label}</Badge>
+                        <li key={topic.value} className="max-w-full">
+                            {/* A long topic wraps inside the card on a phone: the pill grows in height (Badge.md). */}
+                            <Badge
+                                variant="warning"
+                                className="h-auto min-h-[26px] max-w-full py-1 whitespace-normal"
+                            >
+                                {topic.label}
+                            </Badge>
                         </li>
                     ))}
                 </ul>
