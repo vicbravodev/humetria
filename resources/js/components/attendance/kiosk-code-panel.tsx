@@ -1,5 +1,6 @@
 import KioskCountdown from '@/components/attendance/kiosk-countdown';
 import type { KioskCode } from '@/lib/attendance/kiosk';
+import StepNumber from '@/components/humetria/step-number';
 
 const STEPS = [
     'Apunte la cámara de su teléfono al código.',
@@ -33,12 +34,7 @@ export default function KioskCodePanel({
                             key={step}
                             className="flex items-center gap-4 text-xl sm:text-2xl"
                         >
-                            <span
-                                aria-hidden
-                                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-lg font-semibold text-primary"
-                            >
-                                {index + 1}
-                            </span>
+                            <StepNumber number={index + 1} size="lg" />
                             {step}
                         </li>
                     ))}

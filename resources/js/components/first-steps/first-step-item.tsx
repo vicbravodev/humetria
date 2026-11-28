@@ -2,6 +2,7 @@ import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { stepCopy } from '@/lib/first-steps/steps';
 import type { FirstStep } from '@/types/first-steps';
+import StepNumber from '@/components/humetria/step-number';
 
 /** One step of the list: a check when it is done, its number when it is not, and the button that guides the owner through it. */
 export default function FirstStepItem({
@@ -23,12 +24,7 @@ export default function FirstStepItem({
                     <span className="sr-only">Hecho:</span>
                 </span>
             ) : (
-                <span
-                    aria-hidden
-                    className="flex size-6 shrink-0 items-center justify-center rounded-full border text-caption text-muted-foreground"
-                >
-                    {index + 1}
-                </span>
+                <StepNumber number={index + 1} tone="pending" size="sm" />
             )}
             <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{title}</p>

@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useDismissed } from '@/hooks/use-dismissed';
+import StepNumber from '@/components/humetria/step-number';
 
 const STEPS = [
     'Tus empleados ya están cargados',
@@ -26,13 +27,8 @@ export default function OrgQualityHelp() {
             <ol className="mt-3 grid gap-3 md:grid-cols-3">
                 {STEPS.map((step, index) => (
                     <li key={step} className="flex items-start gap-3 text-sm">
-                        <span
-                            aria-hidden
-                            className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-primary"
-                        >
-                            {index + 1}
-                        </span>
-                        <span className="pt-1">{step}</span>
+                        <StepNumber number={index + 1} />
+                        <span className="pt-1.5">{step}</span>
                     </li>
                 ))}
             </ol>

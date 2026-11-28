@@ -5,6 +5,7 @@ import PageHeader from '@/components/humetria/page-header';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { index } from '@/routes/tenant/complaints';
+import StepNumber from '@/components/humetria/step-number';
 
 const RULES = [
     'Solo ves los casos que te asignaron, y nunca una queja contra tu propio rol.',
@@ -86,13 +87,8 @@ export default function Procedure({
                     <ol className="flex flex-col gap-3">
                         {RULES.map((rule, position) => (
                             <li key={rule} className="flex items-start gap-3">
-                                <span
-                                    aria-hidden
-                                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-primary text-sm font-semibold text-primary"
-                                >
-                                    {position + 1}
-                                </span>
-                                <span className="pt-0.5">{rule}</span>
+                                <StepNumber number={position + 1} />
+                                <span className="pt-1">{rule}</span>
                             </li>
                         ))}
                     </ol>

@@ -1,6 +1,7 @@
 import ReportPart from '@/components/compensation/report-part';
 import { baseFacts, reportSteps } from '@/lib/compensation/report-steps';
 import type { ScenarioReport } from '@/types';
+import StepNumber from '@/components/humetria/step-number';
 
 /** «El cálculo paso a paso»: from the raise to the cost of the first year, each step with what goes in and what comes out. */
 export default function ReportSteps({
@@ -48,13 +49,8 @@ export default function ReportSteps({
                         className="grid break-inside-avoid gap-x-6 gap-y-3 p-5 md:grid-cols-[13rem_minmax(0,1fr)] print:gap-y-2 print:px-4 print:py-3"
                     >
                         <div className="flex items-start gap-3">
-                            <span
-                                aria-hidden
-                                className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground tabular-nums"
-                            >
-                                {index + 1}
-                            </span>
-                            <h3 className="font-semibold">{step.title}</h3>
+                            <StepNumber number={index + 1} />
+                            <h3 className="pt-1 font-semibold">{step.title}</h3>
                         </div>
                         <div className="flex flex-col gap-3">
                             <dl className="grid gap-1.5 text-sm">

@@ -113,6 +113,23 @@ it('rounds the top of every sheet from the bottom with radius-xl, the largest of
         ->and((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/humetria/bottom-sheet.tsx'))->toContain('rounded-t-xl');
 });
 
+it('numbers a step with StepNumber, not a circle of its own', function (): void {
+    // A number in its circle or square, the place of a step in a list (`{index + 1}`); a source cited by Humi is a plain
+    // number inside its chip, not a step.
+    expect(array_values(array_filter(
+        filesCopying('/<span\b[^>]*(?:justify-center|place-items-center)[^>]*>\s*\{\w+ \+ 1\}\s*<\/span>/'),
+        fn (string $file): bool => ! in_array($file, ['demo-next-steps.tsx', 'film-chapters.tsx', 'how-it-works-step.tsx', 'privacy-notice-article.tsx', 'tool-page-step.tsx', 'steps-diagram.tsx'], true),
+    )))->toBe([]);
+});
+
+it('keeps the look of a step number inside StepNumber and EmptyState', function (): void {
+    expect(filesCopying("~from '@/lib/step-number'~"))->toBe([]);
+});
+
+it('draws the first steps of an empty tool with the steps of EmptyState, not a dashed box of its own', function (): void {
+    expect(filesCopying('/border-dashed bg-card/'))->toBe([]);
+});
+
 it('frames a public page (survey, channel, a link that does not open) with PublicFrame, not a frame of its own', function (): void {
     // A whole page with Humetría's seal at its foot is a frame. Besides PublicFrame, only these draw one: the person's portal
     // (PersonFrame), Marcar with no network, where there is no Inertia (OfflineFrame), and the QR screen of a tablet on a wall.

@@ -265,7 +265,8 @@ Las pantallas completas son las de la app (las maquetas de `pantallas/` se retir
 | Avance | `ArcMeter` (el arco de la «h»), `ProgressBar`, `StageBar` | Siempre junto a la cifra escrita. |
 | El siguiente paso | `NextStepCard`, `UrgencyList` | Una sola acción recomendada; lo que no puede esperar, cada uno con su acción. |
 | Algo que revisar, sin alarma | `Notice` | El dato en negritas primero y la acción a la derecha. `ReadOnlyNotice` cuando el rol no puede cambiar nada; `PlanLimitNotice` para el límite del plan. |
-| Lista vacía | `EmptyState` | Ícono, título, qué la llena y el botón al siguiente paso. |
+| Lista vacía | `EmptyState` | Ícono, título, qué la llena y el botón al siguiente paso; con `steps`, los pasos numerados a lo primero de una herramienta que empieza vacía (ver `componentes/EmptyState.md`). |
+| El número de un paso | `StepNumber` | Un círculo con la cifra: `accent`; `current` el paso que sigue y `pending` los de después; `risk`/`ok` un hallazgo. `lg` en una pantalla que se lee de lejos (el kiosco), `sm` dentro de una fila densa. |
 | Pantalla de error o bloqueo | `StatusMessage` | 403, 404, enlace vencido, sin acceso. |
 | Un ajuste | `SettingRow` | Ícono en cuadro suave, nombre con estado, una frase y su acción a la derecha. |
 | Elegir de una lista corta | `OptionCardGroup` (tarjetas de un formulario del servidor, radio o casilla, con `name`), `OptionCard` (una tarjeta suelta), `ChoiceField` (tarjetas controladas), `OptionRows` (filas de 52 px de un flujo), `PillChoice` (Sí / No en fila) | No se rehace el estilo de tarjeta elegida: se usa una de estas (`DesignSystemReuseTest`). |
