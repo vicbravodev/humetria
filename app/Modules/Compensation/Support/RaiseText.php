@@ -8,7 +8,7 @@ use App\Modules\Compensation\Enums\PayGroup;
 use App\Modules\Compensation\Enums\RaiseUnit;
 use App\Modules\Compensation\Enums\ScenarioSource;
 use App\Modules\Compensation\Models\Scenario;
-use App\Modules\Compensation\Support\Calculation\Money;
+use App\Support\Mxn;
 
 /**
  * What a scenario raises, in words: "4 % sindicalizados · 2.5 % confianza", or one raise for both when the trusted copy it. An
@@ -47,6 +47,6 @@ final class RaiseText
     /** "4 %" or "$608 al mes". */
     private static function value(Scenario $scenario, int $value): string
     {
-        return $scenario->raise_unit === RaiseUnit::Amount ? Money::pesos($value).' al mes' : PercentBasisPoints::format($value).' %';
+        return $scenario->raise_unit === RaiseUnit::Amount ? Mxn::text($value).' al mes' : PercentBasisPoints::format($value).' %';
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Compensation\Support;
 
-use App\Modules\Compensation\Support\Calculation\Money;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 
 /**
@@ -36,7 +36,7 @@ final class SalaryRules
         return match (true) {
             $cents === null => 'El salario diario debe ser un monto en pesos como 524.65, sin signos ni comas de miles.',
             $cents <= 0 => 'El salario diario debe ser mayor que cero.',
-            $cents > self::MAX_DAILY_CENTS => 'El salario diario no puede pasar de '.Money::format(self::MAX_DAILY_CENTS).'.',
+            $cents > self::MAX_DAILY_CENTS => 'El salario diario no puede pasar de '.Mxn::withCode(self::MAX_DAILY_CENTS).'.',
             default => null,
         };
     }
@@ -46,7 +46,7 @@ final class SalaryRules
      */
     public static function salaryWarning(int $cents, int $minimumCents, int $borderCents): ?string
     {
-        return $cents >= $minimumCents ? null : 'Está por debajo del salario mínimo general ('.Money::format($minimumCents).' diarios; '.Money::format($borderCents).' en la zona libre de la frontera norte). Revísalo si la jornada es completa.';
+        return $cents >= $minimumCents ? null : 'Está por debajo del salario mínimo general ('.Mxn::withCode($minimumCents).' diarios; '.Mxn::withCode($borderCents).' en la zona libre de la frontera norte). Revísalo si la jornada es completa.';
     }
 
     /**

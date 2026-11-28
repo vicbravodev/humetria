@@ -14,6 +14,7 @@ use App\Modules\Compensation\Models\Scenario;
 use App\Modules\Compensation\Support\Calculation\Money;
 use App\Modules\Compensation\Support\Calculation\ScenarioCost;
 use App\Modules\Compensation\Support\Calculation\Sensitivity;
+use App\Support\Mxn;
 
 /**
  * Two to four scenarios side by side (board V4-Comp-Comparar), from the cheapest: what each costs in its first year and each
@@ -48,14 +49,14 @@ final readonly class ScenarioComparison
                 'raise_text' => RaiseText::of($entry['scenario']),
                 'retroactive_months' => $entry['scenario']->retroactive_months,
                 'people' => $entry['cost']->people,
-                'first_year_text' => Money::pesos($entry['cost']->firstYearCents()),
-                'recurring_text' => Money::pesos($entry['cost']->recurringCents),
+                'first_year_text' => Mxn::text($entry['cost']->firstYearCents()),
+                'recurring_text' => Mxn::text($entry['cost']->recurringCents),
                 'above_lowest_text' => $entry['cost']->firstYearCents() === $lowest ? null : self::signed($entry['cost']->firstYearCents() - $lowest),
             ], $entries),
             'rows' => $this->rows($costs),
             'totals' => [
-                'first_year' => array_map(fn (CostBreakdown $cost): string => Money::pesos($cost->firstYearCents()), $costs),
-                'recurring' => array_map(fn (CostBreakdown $cost): string => Money::pesos($cost->recurringCents), $costs),
+                'first_year' => array_map(fn (CostBreakdown $cost): string => Mxn::text($cost->firstYearCents()), $costs),
+                'recurring' => array_map(fn (CostBreakdown $cost): string => Mxn::text($cost->recurringCents), $costs),
                 'first_year_difference' => self::signed($costs[$last]->firstYearCents() - $costs[$last - 1]->firstYearCents()),
                 'recurring_difference' => self::signed($costs[$last]->recurringCents - $costs[$last - 1]->recurringCents),
             ],
@@ -96,7 +97,7 @@ final readonly class ScenarioComparison
                 'type' => $concept->type->value,
                 'key' => $concept->key,
                 'label' => $this->labels->label($concept->type, $concept->key, $names),
-                'cells' => array_map(Money::pesos(...), $cents),
+                'cells' => array_map(Mxn::text(...), $cents),
                 'difference_text' => self::signed($cents[count($cents) - 1] - $cents[count($cents) - 2]),
             ];
         }
@@ -127,8 +128,8 @@ final readonly class ScenarioComparison
         return [
             'from' => $lower['scenario']->name,
             'to' => $higher['scenario']->name,
-            'first_year_text' => Money::pesos(abs($higher['cost']->firstYearCents() - $lower['cost']->firstYearCents())),
-            'recurring_text' => Money::pesos(abs($higher['cost']->recurringCents - $lower['cost']->recurringCents)),
+            'first_year_text' => Mxn::text(abs($higher['cost']->firstYearCents() - $lower['cost']->firstYearCents())),
+            'recurring_text' => Mxn::text(abs($higher['cost']->recurringCents - $lower['cost']->recurringCents)),
             'mostly' => $largest === null ? null : mb_strtolower($this->labels->label($largest->type, $largest->key, $this->labels->benefitNames())),
         ];
     }
@@ -183,7 +184,7 @@ final readonly class ScenarioComparison
     /** "+$1,825", "-$1,825" or "$0". */
     private static function signed(int $cents): string
     {
-        return $cents > 0 ? '+'.Money::pesos($cents) : Money::pesos($cents);
+        return $cents > 0 ? '+'.Mxn::text($cents) : Mxn::text($cents);
     }
 
     private static function rank(CostConcept $type): int

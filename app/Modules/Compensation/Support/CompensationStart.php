@@ -9,6 +9,7 @@ use App\Modules\Compensation\Models\Scenario;
 use App\Modules\Compensation\Support\Calculation\Money;
 use App\Modules\Compensation\Support\Calculation\ScenarioCost;
 use App\Modules\Compensation\Support\Calculation\Sensitivity;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 
 /**
@@ -32,7 +33,7 @@ final readonly class CompensationStart
         $trusted = Sensitivity::pointFor($input, PayGroup::Trusted);
 
         return [
-            'today' => ['people' => $cost->people, 'cost_text' => Money::pesos($cost->beforeCents)],
+            'today' => ['people' => $cost->people, 'cost_text' => Mxn::text($cost->beforeCents)],
             'negotiation' => [
                 'unionized_point_text' => Money::about(Sensitivity::pointFor($input, PayGroup::Unionized)),
                 'trusted_point_text' => $trusted === 0 ? null : Money::about($trusted),

@@ -280,7 +280,7 @@ it('refuses an average payroll that cannot be costed, by field', function (array
     'no workers' => [['averageWorkers' => 0], 'average_workers'],
     'a million and one workers' => [['averageWorkers' => 1_000_001], 'average_workers'],
     'a salary of zero' => [['averageMonthlySalaryCents' => 0], 'average_monthly_salary'],
-    'a salary over $10,000,000 a month' => [['averageMonthlySalaryCents' => 1_000_000_001], 'average_monthly_salary'],
+    'a salary over $10,000,000.00 a month' => [['averageMonthlySalaryCents' => 1_000_000_001], 'average_monthly_salary'],
     'negative years of service' => [['averageTenureYears' => -1], 'average_tenure_years'],
     'sixty-one years of service' => [['averageTenureYears' => 61], 'average_tenure_years'],
     'no group' => [['averageGroup' => null], 'average_group'],

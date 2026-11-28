@@ -6,10 +6,10 @@ namespace App\Modules\Compensation\Actions;
 
 use App\Modules\Compensation\Models\SalaryOverride;
 use App\Modules\Compensation\Support\BenefitValue;
-use App\Modules\Compensation\Support\Calculation\Money;
 use App\Modules\Compensation\Support\MinimumWageCheck;
 use App\Modules\Organization\Contracts\CompensationRoster;
 use App\Modules\Organization\Contracts\JobGrades;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -78,7 +78,7 @@ final readonly class ListSalaryOverrides
     {
         return [
             'daily_salary' => BenefitValue::decimal($override->daily_salary_cents),
-            'daily_salary_text' => Money::format($override->daily_salary_cents),
+            'daily_salary_text' => Mxn::text($override->daily_salary_cents),
             'effective_from' => $override->effective_from->toDateString(),
             'note' => $override->note,
             'below_minimum' => $inForceOn === null

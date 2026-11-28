@@ -200,7 +200,7 @@ it('says what the scenario raises in words, a fixed amount a month too (decision
     $amount = Scenario::factory()->create(['tenant_id' => $this->tenant->id, 'raise_unit' => 'amount', 'group_changes' => ['unionized' => 60_800, 'trusted' => 30_000]]);
 
     $this->get(reportUrl($this->tenant, $amount))
-        ->assertInertia(fn (Assert $page) => $page->where('scenario.raise_text', '$608 al mes a sindicalizados · $300 al mes a confianza'));
+        ->assertInertia(fn (Assert $page) => $page->where('scenario.raise_text', '$608.00 al mes a sindicalizados · $300.00 al mes a confianza'));
 });
 
 it('sends the numbers its charts draw in cents, adding up to the first year (board V4-Comp-Reporte)', function (): void {
@@ -249,7 +249,7 @@ it('weighs the scenario against the other active ones of the account only, never
             ->has('others', 1)
             ->where('others.0.name', 'Revisión 2027 · 4 %')
             ->where('others.0.first_year_cents', fn (int $cents): bool => $cents > 0)
-            ->where('others.0.first_year_text', fn (string $text): bool => preg_match('/\A\$[\d,]+\z/', $text) === 1)
+            ->where('others.0.first_year_text', fn (string $text): bool => preg_match('/\A\$[\d,]+\.\d\d\z/', $text) === 1)
             // What the table of scenarios side by side reads: the raise, how much the payroll really grows and a person a month.
             ->where('others.0.raise_text', fn (string $text): bool => str_contains($text, '4 %'))
             ->where('others.0.payroll_growth_bp', fn (int $bp): bool => $bp > 0)
