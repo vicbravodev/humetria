@@ -74,7 +74,8 @@ final readonly class AccountingStep
             'decided_at' => now(),
         ]);
 
-        $metadata = ['employee_id' => $request->employee_id, 'kind' => $request->kind->value, 'amount_cents' => $request->amount_cents];
+        // What was approved, and of a release what was given of it (accounting may give less).
+        $metadata = ['employee_id' => $request->employee_id, 'kind' => $request->kind->value, 'amount_cents' => $request->amount_cents, ...($released ? ['released_cents' => $request->released_cents] : [])];
         $by->isOwner
             ? $this->audit->handle('expenses.decided_by_owner', $request, [...$metadata, 'released' => $released, ...$this->own($request, $by)])
             : $this->audit->handle($released ? 'expenses.advance_released' : 'expenses.advance_rejected', $request, $metadata);

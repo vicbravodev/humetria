@@ -183,7 +183,7 @@ it('keeps the owner deciding in place of accounting in the audit trail, never wi
     $entry = AuditEntry::query()->sole();
     expect($entry->event)->toBe('expenses.decided_by_owner')
         ->and($entry->subject_id)->toBe($request->id)
-        ->and($entry->metadata)->toEqual(['employee_id' => $this->ana->id, 'kind' => 'advance', 'amount_cents' => 4_200_00, 'released' => $releases])
+        ->and($entry->metadata)->toEqual(['employee_id' => $this->ana->id, 'kind' => 'advance', 'amount_cents' => 4_200_00, ...($releases ? ['released_cents' => 4_200_00] : []), 'released' => $releases])
         ->and(json_encode($entry->metadata))->not->toContain('personal');
 })->with(['released' => [true], 'rejected' => [false]]);
 
@@ -257,10 +257,20 @@ it('keeps what accounting decided in the audit trail', function (bool $releases,
 
     $entry = AuditEntry::query()->sole();
     expect($entry->only(['event', 'subject_id']))->toBe(['event' => $event, 'subject_id' => $request->id])
-        ->and($entry->metadata)->toEqual(['employee_id' => $this->ana->id, 'kind' => 'advance', 'amount_cents' => 4_200_00]);
+        ->and($entry->metadata)->toEqual(['employee_id' => $this->ana->id, 'kind' => 'advance', 'amount_cents' => 4_200_00, ...($releases ? ['released_cents' => 4_200_00] : [])]);
 })->with([
     'released' => [true, 'expenses.advance_released'],
     'rejected' => [false, 'expenses.advance_rejected'],
+]);
+
+it('keeps in the audit trail what was given of an advance released for less than was approved', function (Closure $by, string $event): void {
+    release(toRelease(), $by(), 3_000_00);
+
+    expect(AuditEntry::query()->sole()->only(['event', 'metadata']))->toMatchArray(['event' => $event])
+        ->and(AuditEntry::query()->sole()->metadata)->toMatchArray(['amount_cents' => 4_200_00, 'released_cents' => 3_000_00]);
+})->with([
+    'accounting' => [fn () => Decider::accountant(test()->carla->id), 'expenses.advance_released'],
+    'the owner in its place' => [fn () => Decider::owner(test()->owner->id), 'expenses.decided_by_owner'],
 ]);
 
 it('lets nobody of another company decide it', function (): void {
