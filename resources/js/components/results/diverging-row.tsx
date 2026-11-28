@@ -34,9 +34,7 @@ export default function DivergingRow({
             <span
                 className={cn(
                     'col-span-full pr-4 pb-1.5 md:col-span-1 md:pb-0',
-                    category
-                        ? 'leading-[22px] font-semibold'
-                        : 'pl-5 text-meta leading-5',
+                    category ? 'text-base font-semibold' : 'pl-5 text-meta',
                 )}
             >
                 {group.label}

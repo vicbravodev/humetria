@@ -50,6 +50,11 @@ it('writes the listening screens with the scale of the design system', function 
     // Alert.md: no side stripe of color; the icon or a Badge says it.
     'before the channel side stripe' => ['components/complaints/before-card.tsx', 'border-l-4'],
     // 14 px reads in 14/20 (text-sm); the phone title of the report in h1, not 36/44 by hand.
+    'report incises leading of 22' => ['components/results/report-incises.tsx', 'leading-[22px]'],
+    'risk scale leading of 22' => ['components/results/risk-scale.tsx', 'leading-[22px]'],
+    'diverging row leading of 22' => ['components/results/diverging-row.tsx', 'leading-[22px]'],
+    'report title on the phone in 36 px' => ['components/results/report-header.tsx', 'max-md:text-4xl'],
+    'report title on the phone leading of 44' => ['components/results/report-header.tsx', 'max-md:leading-[44px]'],
     // The columns of a page stand 32 px apart (gap-8), as the panel, the route and the console; cards of a grid, 16 px.
 ]);
 
@@ -62,6 +67,7 @@ it('says the state of a norm in Humi with Badge and ticks a box with Checkbox', 
     ['components/disclosure/publish-results-button.tsx', '<Checkbox'],
     ['components/disclosure/share-includes.tsx', '<Checkbox'],
     ['components/results/referral-record-fields.tsx', '<Checkbox'],
+    ['components/results/report-header.tsx', 'max-md:text-h1'],
 ]);
 
 it('titles the climate survey screens in title-portal', function (string $path): void {

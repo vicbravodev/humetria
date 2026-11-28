@@ -206,7 +206,8 @@ function pageTitlesOfTheirOwn(string $module): array
 
         foreach (frontendSourceFiles($directory) as $file) {
             // Not a panel page, so not PageHeader: the setup flow (SetupFrame) and its verdicts, the dossier that is
-            // printed for an inspection with its several lines of data, the statement of a person's leave printed whole, and «Todo al día», a state with its own seal.
+            // printed for an inspection with its several lines of data, the statement of a person's leave printed whole, the
+            // cover of the NOM-035 report (report-title, h1 on a phone), and «Todo al día», a state with its own seal.
             $notAPanelPage = [
                 'components/telework/applies-intro.tsx',
                 'components/telework/applies-no.tsx',
@@ -219,6 +220,7 @@ function pageTitlesOfTheirOwn(string $module): array
                 'pages/tenancy/applies.tsx',
                 'pages/tenancy/nom035-dossier.tsx',
                 'components/leave/statement-sheet.tsx',
+                'components/results/report-header.tsx',
                 'pages/tenancy/onboarding.tsx',
             ];
 

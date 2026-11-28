@@ -13,7 +13,7 @@ export default function RiskScale({ levels }: { levels: RiskLevelInfo[] }) {
                     <dt>
                         <RiskLevel level={level.value} label={level.label} />
                     </dt>
-                    <dd className="text-sm leading-[22px]">{level.action}</dd>
+                    <dd className="text-sm">{level.action}</dd>
                 </div>
             ))}
         </dl>
