@@ -507,6 +507,17 @@ function signInToPanel(?User $user = null): string
 }
 
 /**
+ * Whether the toast on screen covers none of what `$selector` finds (the fixed «Nueva solicitud» on a phone, a table on a
+ * desktop): true only when there is a toast, there is something to cover, and their boxes do not meet.
+ */
+function toastClearOf(string $selector): string
+{
+    $selector = json_encode($selector, JSON_THROW_ON_ERROR);
+
+    return "() => { const toasts = [...document.querySelectorAll('[data-sonner-toast]')].map((toast) => toast.getBoundingClientRect()); const covered = [...document.querySelectorAll({$selector})].map((element) => element.getBoundingClientRect()); const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; return toasts.length > 0 && covered.length > 0 && toasts.every((toast) => covered.every((element) => !meet(toast, element))); }";
+}
+
+/**
  * A browser script that lists every Content-Security-Policy violation of the page so far, as JSON.
  * Use it as `->assertScript(cspViolations(), '[]')`. The Reporting API buffers the reports raised
  * before the observer existed, so violations during page load are caught too.

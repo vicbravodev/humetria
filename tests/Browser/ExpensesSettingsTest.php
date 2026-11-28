@@ -155,6 +155,8 @@ it('deletes the policy of a staff group after asking, and offers no delete for t
         ->assertSee('Su gente sigue la política de toda la empresa desde ahora.')
         ->click('[role=dialog] button[type=submit]')
         ->assertSee('Política borrada.')
+        // On a desktop the toast stays clear of the table and its amounts.
+        ->assertScript(toastClearOf('main table'), true)
         ->assertNoJavaScriptErrors();
 
     expect(ExpensePolicy::query()->pluck('name')->all())->toBe(['General']);

@@ -118,6 +118,8 @@ it('lets a person ask for an advance from the phone and see it with their manage
         ->type('[id="expense-line-1-lines[1][amount]"]', '1200.50')
         ->press('Enviar solicitud')
         ->assertSee('Enviamos su solicitud. Le avisaremos cuando la respondan.')
+        // The toast never covers «Nueva solicitud», stuck to the foot of the phone.
+        ->assertScript(toastClearOf('div.sticky.bottom-0 button'), true)
         ->assertMissing('[role="dialog"]')
         ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Anticipo de $4,200.50')
         ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Con su jefe')
