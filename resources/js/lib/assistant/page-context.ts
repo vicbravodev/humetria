@@ -28,6 +28,8 @@ const INVITING: ReadonlyArray<[RegExp, string]> = [
     [new RegExp(`^/admin/[^/]+/campaigns/${UUID}/results/?$`, 'i'), 'results'],
     [/^\/admin\/[^/]+\/work-centers\/?$/, 'work_centers'],
     [/^\/admin\/[^/]+\/programs\/?$/, 'interventions'],
+    [/^\/admin\/[^/]+\/recruitment\/vacancies\/?$/, 'recruitment'],
+    [/^\/admin\/[^/]+\/onboarding\/?$/, 'onboarding'],
     [
         new RegExp(`^/admin/[^/]+/campaigns/${UUID}/program/?$`, 'i'),
         'interventions',
@@ -35,8 +37,8 @@ const INVITING: ReadonlyArray<[RegExp, string]> = [
 ];
 
 /**
- * The page where the closed bubble may invite, read from its address: campaigns, results, work centers or the Programas
- * de intervención; null on any other. Its message is the fact `invite.{page}` of the server.
+ * The page where the closed bubble may invite, read from its address: campaigns, results, work centers, the Programas
+ * de intervención, the vacancies or Ingresos; null on any other. Its message is the fact `invite.{page}` of the server.
  */
 export function invitationPageOf(path: string): string | null {
     const clean = path.split(/[?#]/)[0] ?? '';
@@ -49,6 +51,8 @@ const INVITATION_QUESTIONS: Readonly<Record<string, string>> = {
     results: '¿Dónde está el riesgo más alto?',
     work_centers: '¿Qué le falta a mis centros en la NOM-037?',
     interventions: '¿Qué pendientes tengo primero?',
+    recruitment: '¿Qué tengo pendiente en reclutamiento?',
+    onboarding: '¿Qué ingresos tienen documentos pendientes?',
 };
 
 /** The question «Preguntarle a Humi» leaves written in the box, by the page that invited: never sent by itself. */
