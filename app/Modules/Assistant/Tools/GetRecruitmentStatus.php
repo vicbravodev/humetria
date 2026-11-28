@@ -52,7 +52,7 @@ final readonly class GetRecruitmentStatus implements TellsLiveFacts, Tool
             note: $items === [] ? 'Nada espera en reclutamiento ni en ingresos por ahora.' : null,
             next: match (true) {
                 $first === null => null,
-                $first['key'] === 'recruitment.vacancies_without_range' && $this->scope->canSee('manage-vacancies') => ['label' => 'Analizar con IA', 'link' => $first['link']],
+                $first['key'] === 'recruitment.vacancies_without_range' && $this->scope->canSee('manage-vacancies') => ['label' => 'Completar la vacante', 'link' => $first['link']],
                 default => ['label' => 'Ir al primer pendiente', 'link' => $first['link']],
             },
         ))->toJson();

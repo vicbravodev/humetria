@@ -111,7 +111,7 @@ it('invites to the vacancies with the most urgent fact of recruitment it has: th
     expect(recruitmentFactsOf($scope)['invite.recruitment'] ?? null)->toBe('1 solicitud de datos por vencer. ¿La revisamos?');
 });
 
-it('lists each fact where it is acted on, and leads to the vacancy to analyze with AI', function (): void {
+it('lists each fact where it is acted on, and leads to the vacancy to complete it', function (): void {
     recruitmentWork($this->a);
     $scope = assistantScopeIn($this->a, TenantRole::Owner);
     $vacancy = App\Modules\Recruitment\Models\Vacancy::query()->where('status', VacancyStatus::Draft)->sole();
@@ -119,7 +119,7 @@ it('lists each fact where it is acted on, and leads to the vacancy to analyze wi
     $base = "/admin/{$this->a->slug}";
 
     expect($card['rows'][0])->toBe(['title' => '1 vacante sin rango salarial', 'link' => "{$base}/recruitment/vacancies/{$vacancy->id}/edit"])
-        ->and($card)->toMatchArray(['render' => 'list', 'title' => 'Reclutamiento e ingresos', 'next' => ['label' => 'Analizar con IA', 'link' => "{$base}/recruitment/vacancies/{$vacancy->id}/edit"]])
+        ->and($card)->toMatchArray(['render' => 'list', 'title' => 'Reclutamiento e ingresos', 'next' => ['label' => 'Completar la vacante', 'link' => "{$base}/recruitment/vacancies/{$vacancy->id}/edit"]])
         ->and(array_map(fn (array $row): array => [$row['title'], $row['link']], $card['rows']))->toBe([
             ['1 vacante sin rango salarial', "{$base}/recruitment/vacancies/{$vacancy->id}/edit"],
             ['1 postulación sin revisar desde hace más de 5 días', "{$base}/recruitment/vacancies"],
