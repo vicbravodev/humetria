@@ -85,11 +85,13 @@ final readonly class VacancyEditorPage
             return null;
         }
 
+        $written = $this->text->written($vacancy);
+
         return [
             'analyzedAt' => CarbonImmutable::parse($vacancy->ai_analysis['analyzed_at'])->setTimezone(config()->string('app.display_timezone'))->translatedFormat('j \\d\\e F \\d\\e Y, H:i'),
             'findings' => array_map(fn (array $finding): array => [
                 'phrase' => $finding['phrase'], 'message' => $finding['message'],
-                'addressed' => $finding['phrase'] !== null && ! $this->text->present($vacancy, $finding['phrase']),
+                'addressed' => $finding['phrase'] !== null && ! LiteralText::found($written, $finding['phrase'], caseless: true),
             ], $vacancy->ai_analysis['findings']),
         ];
     }

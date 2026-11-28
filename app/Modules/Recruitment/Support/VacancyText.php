@@ -70,25 +70,11 @@ final readonly class VacancyText
     {
         $text = $this->written($vacancy);
 
-        return count(array_filter($vacancy->ai_analysis['findings'] ?? [], fn (array $finding): bool => $finding['phrase'] !== null && self::contains($text, $finding['phrase'])));
+        return count(array_filter($vacancy->ai_analysis['findings'] ?? [], fn (array $finding): bool => $finding['phrase'] !== null && LiteralText::found($text, $finding['phrase'], caseless: true)));
     }
 
-    /** Whether a flagged phrase is still in what HR wrote. */
-    public function present(Vacancy $vacancy, string $phrase): bool
-    {
-        return self::contains($this->written($vacancy), $phrase);
-    }
-
-    /** Whether `$phrase` is in `$text`, regardless of case and of how the blanks between words run. */
-    private static function contains(string $text, string $phrase): bool
-    {
-        $phrase = self::normal($phrase);
-
-        return $phrase !== '' && str_contains(self::normal($text), $phrase);
-    }
-
-    /** What HR wrote that the analysis reads: the profile, the criteria, the application questions and the kit. */
-    private function written(Vacancy $vacancy): string
+    /** What HR wrote that the analysis reads, where a flagged phrase is looked for: the profile, the criteria, the application questions and the kit. */
+    public function written(Vacancy $vacancy): string
     {
         return implode("\n", [
             $this->profile($vacancy),
@@ -104,10 +90,5 @@ final readonly class VacancyText
         $stages = PipelineStage::query()->select('id')->where('vacancy_id', $vacancy->id);
 
         return KitQuestion::query()->whereIn('interview_kit_id', InterviewKit::query()->select('id')->whereIn('pipeline_stage_id', $stages))->orderBy('position')->get(['job_criterion_id', 'text']);
-    }
-
-    private static function normal(string $text): string
-    {
-        return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $text) ?? $text));
     }
 }

@@ -14,6 +14,7 @@ use App\Modules\Recruitment\Models\CandidateFile;
 use App\Modules\Recruitment\Models\JobCriterion;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Support\CandidateTextCleaner;
+use App\Modules\Recruitment\Support\LiteralText;
 use App\Modules\Recruitment\Support\RecruitmentAi;
 use App\Modules\Recruitment\Support\VacancyText;
 use Illuminate\Support\Collection;
@@ -24,7 +25,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * «Evaluar con IA», asked by a person of HR, never on its own: the latest CV of the candidate, cleaned (CandidateTextCleaner),
  * read against each criterion of the vacancy. Each verdict keeps a quote of the CV only if it is literally in the text the
- * AI read (blanks between words aside): a verdict without one is `no_data`, since the AI made up its evidence. «Cumple N de
+ * AI read, whole words with twelve letters or more (LiteralText): a verdict without one is `no_data`, since the AI made up its evidence. «Cumple N de
  * M» counts only `meets`. It never moves a stage nor decides an application; every assessment goes to the audit trail.
  */
 final readonly class AssessCandidate
@@ -125,17 +126,9 @@ final readonly class AssessCandidate
             $verdict = CriterionVerdict::tryFrom(RecruitmentAi::text($row['verdict'] ?? null));
             $quote = RecruitmentAi::text($row['quote'] ?? null);
 
-            return $verdict === null || $verdict === CriterionVerdict::NoData || ! self::quotes($text, $quote)
+            return $verdict === null || $verdict === CriterionVerdict::NoData || ! LiteralText::found($text, $quote, caseless: false)
                 ? ['criterion_id' => $criterion->id, 'verdict' => CriterionVerdict::NoData->value, 'quote' => null]
                 : ['criterion_id' => $criterion->id, 'verdict' => $verdict->value, 'quote' => $quote];
         })->all());
-    }
-
-    /** Whether the quote is literally in the text, case and accents as written, with every run of blanks read as one space. */
-    private static function quotes(string $text, string $quote): bool
-    {
-        $normal = fn (string $value): string => trim(preg_replace('/\s+/u', ' ', $value) ?? '');
-
-        return $normal($quote) !== '' && str_contains($normal($text), $normal($quote));
     }
 }

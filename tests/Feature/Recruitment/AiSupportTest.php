@@ -518,3 +518,37 @@ it('keeps no assessment when its audit entry cannot be written', function (): vo
 
     expect(AiAssessment::query()->count())->toBe(0);
 });
+
+it('takes as evidence only a quote of twelve letters or more, whole words, that is not a mark of the cleaner', function (string $quote, string $verdict): void {
+    CandidateFile::query()->sole()->update(['extracted_text' => AI_CV."\nFecha: 3 de mayo de 2020."]);
+    CandidateAssessor::fake(fn (): array => ['verdicts' => [['criterion' => 1, 'verdict' => 'meets', 'quote' => $quote]]]);
+
+    $assessment = resolve(AssessCandidate::class)->handle($this->application, $this->owner->id);
+
+    expect($assessment->verdicts[0]['verdict'])->toBe($verdict);
+})->with([
+    'a dot' => ['.', 'no_data'],
+    'a short word' => ['de', 'no_data'],
+    'one word under twelve letters' => ['Experiencia', 'no_data'],
+    'a mark of the cleaner' => ['[fecha]', 'no_data'],
+    'marks with a short word' => ['[nombre] [fecha] de [edad]', 'no_data'],
+    'the middle of a word' => ['onstancia DC-3 vigente a 202', 'no_data'],
+    'a real quote' => ['Constancia DC-3 vigente a 2027.', 'meets'],
+]);
+
+it('drops a flagged phrase too short, that is only a mark, or cut from inside a word, and does not warn for it', function (): void {
+    $this->vacancy->update(['description' => 'Buscamos hombre de 25 a 35 años para la planta [fecha].']);
+    VacancyAnalyst::fake(fn (): array => ['findings' => [
+        ['phrase' => 'de', 'message' => 'Corta.'],
+        ['phrase' => '[fecha]', 'message' => 'Marca.'],
+        ['phrase' => 'uscamos hombre de 25 a 35', 'message' => 'Dentro de una palabra.'],
+        ['phrase' => 'hombre de 25 a 35 años', 'message' => 'Discrimina por sexo y edad.'],
+    ]]);
+
+    resolve(AnalyzeVacancy::class)->handle($this->vacancy);
+
+    expect(array_column($this->vacancy->refresh()->ai_analysis['findings'] ?? [], 'phrase'))->toBe(['hombre de 25 a 35 años']);
+
+    $this->vacancy->update(['ai_analysis' => ['analyzed_at' => now()->toIso8601String(), 'findings' => [['phrase' => 'la', 'message' => 'Corta.'], ['phrase' => 'hombre de 25 a 35 años', 'message' => 'Discrimina.']]]]);
+    expect(resolve(App\Modules\Recruitment\Support\VacancyText::class)->unaddressed($this->vacancy))->toBe(1);
+});

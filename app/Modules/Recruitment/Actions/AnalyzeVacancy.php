@@ -6,6 +6,7 @@ namespace App\Modules\Recruitment\Actions;
 
 use App\Modules\Recruitment\Agents\VacancyAnalyst;
 use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Recruitment\Support\LiteralText;
 use App\Modules\Recruitment\Support\RecruitmentAi;
 use App\Modules\Recruitment\Support\VacancyText;
 use Carbon\CarbonImmutable;
@@ -27,13 +28,14 @@ final readonly class AnalyzeVacancy
         $this->ai->ensureOn($vacancy);
         $sent = $this->ai->redact($this->text->forAnalysis($vacancy));
         $answer = $this->ai->ask(VacancyAnalyst::make(), 'recruitment_vacancy_analyst', $sent)['answer'];
+        $written = $this->text->written($vacancy);
         $findings = [];
 
         foreach (RecruitmentAi::rows($answer['findings'] ?? null) as $row) {
             $phrase = RecruitmentAi::text($row['phrase'] ?? null);
             $message = RecruitmentAi::text($row['message'] ?? null);
 
-            if ($message !== '' && ($phrase === '' || $this->text->present($vacancy, $phrase))) {
+            if ($message !== '' && ($phrase === '' || LiteralText::found($written, $phrase, caseless: true))) {
                 $findings[] = ['phrase' => $phrase === '' ? null : $phrase, 'message' => $message];
             }
         }
