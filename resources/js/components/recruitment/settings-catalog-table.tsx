@@ -70,7 +70,7 @@ export default function SettingsCatalogTable({
                 <TableHeader>
                     <TableRow>
                         <TableHead>Nombre</TableHead>
-                        <TableHead>Estado</TableHead>
+                        <TableHead className="w-32">Estado</TableHead>
                         <TableHead className="w-0">
                             <span className="sr-only">Acciones</span>
                         </TableHead>

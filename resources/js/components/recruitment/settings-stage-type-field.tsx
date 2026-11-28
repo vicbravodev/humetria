@@ -1,5 +1,4 @@
 import InputError from '@/components/humetria/input-error';
-import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -32,42 +31,52 @@ export default function SettingsStageTypeField({
 
     return (
         <div className="grid gap-2">
-            <Label htmlFor={id}>Tipo</Label>
             {field.fixed ? (
-                <Badge
-                    id={id}
-                    variant="outline"
-                    className="h-11 justify-start px-3"
-                >
-                    {label}
-                </Badge>
+                <>
+                    <span id={`${id}-label`} className="text-sm font-medium">
+                        Tipo
+                    </span>
+                    <p
+                        id={id}
+                        aria-labelledby={`${id}-label ${id}`}
+                        className="flex h-11 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground"
+                    >
+                        {label}, fija
+                    </p>
+                </>
             ) : (
-                <Select
-                    value={value}
-                    onValueChange={(next) => {
-                        const type = field.types.find(
-                            (option) => option.value === next,
-                        );
-                        if (type !== undefined) field.onChange(type.value);
-                    }}
-                >
-                    <SelectTrigger id={id}>
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {field.types
-                            .filter(
-                                (type) =>
-                                    type.value !== 'applied' &&
-                                    type.value !== 'hired',
-                            )
-                            .map((type) => (
-                                <SelectItem key={type.value} value={type.value}>
-                                    {type.label}
-                                </SelectItem>
-                            ))}
-                    </SelectContent>
-                </Select>
+                <>
+                    <Label htmlFor={id}>Tipo</Label>
+                    <Select
+                        value={value}
+                        onValueChange={(next) => {
+                            const type = field.types.find(
+                                (option) => option.value === next,
+                            );
+                            if (type !== undefined) field.onChange(type.value);
+                        }}
+                    >
+                        <SelectTrigger id={id} className="w-full">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {field.types
+                                .filter(
+                                    (type) =>
+                                        type.value !== 'applied' &&
+                                        type.value !== 'hired',
+                                )
+                                .map((type) => (
+                                    <SelectItem
+                                        key={type.value}
+                                        value={type.value}
+                                    >
+                                        {type.label}
+                                    </SelectItem>
+                                ))}
+                        </SelectContent>
+                    </Select>
+                </>
             )}
             <InputError message={field.error} />
         </div>

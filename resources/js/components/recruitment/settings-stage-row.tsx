@@ -33,7 +33,7 @@ export default function SettingsStageRow({
     const place = `etapa ${index + 1}`;
 
     return (
-        <li className="grid gap-3 rounded-xl border p-4 sm:grid-cols-[minmax(0,1fr)_200px_auto] sm:items-end">
+        <li className="grid gap-3 rounded-xl border p-4 lg:grid-cols-[minmax(0,1fr)_200px_auto] lg:items-end">
             <div className="grid gap-2">
                 <Label htmlFor={`${id}-name`}>Etapa {index + 1}</Label>
                 <Input
@@ -77,7 +77,7 @@ export default function SettingsStageRow({
                 }}
                 on={{ move: tools.onMove, remove: tools.onRemove }}
             />
-            <div className="flex items-center gap-3 sm:col-span-3">
+            <div className="flex items-center gap-3 lg:col-span-3">
                 <Checkbox
                     id={`${id}-notify`}
                     checked={stage.notifyCandidate}
