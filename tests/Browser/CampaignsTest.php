@@ -204,7 +204,7 @@ it('keeps the notice of who has no contact readable on a phone', function (): vo
     $campaign = Campaign::query()->withoutGlobalScopes()->sole();
 
     visitPage('campaigns/show', "/admin/acme/campaigns/{$campaign->id}", mobile: true)
-        ->assertScript('() => document.querySelector(\'[data-slot="notice"] p\').getBoundingClientRect().width >= 200', true);
+        ->assertScript('() => document.querySelector(\'[data-slot="notice-text"]\').getBoundingClientRect().width >= 200', true);
 });
 
 // With WhatsApp on, the draft and the launch dialog say through which channel each person is reached, never «correo» for all.

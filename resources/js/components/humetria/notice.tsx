@@ -43,7 +43,10 @@ export default function Notice({
                 aria-hidden
                 className={cn('size-5 shrink-0', portal && 'mt-0.5')}
             />
-            <div className="min-w-0 flex-[1_1_12rem] space-y-2 [&_strong]:font-semibold">
+            <div
+                data-slot="notice-text"
+                className="min-w-0 flex-[1_1_12rem] space-y-2 [&_strong]:font-semibold"
+            >
                 {children}
             </div>
             {action}
