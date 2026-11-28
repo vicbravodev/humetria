@@ -74,6 +74,7 @@ it('refuses a viewer before validating what they sent', function (string $method
     'move applications on the board' => ['post', 'tenant.recruitment.applications.move', ['vacancy' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'reject applications with a reason' => ['post', 'tenant.recruitment.applications.reject', ['vacancy' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'add a candidate by hand' => ['post', 'tenant.recruitment.applications.store', ['vacancy' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'change the kit of an interview stage' => ['put', 'tenant.recruitment.vacancies.kits.update', ['vacancy' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c', 'stage' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'mark a candidate as an employee' => ['post', 'tenant.recruitment.candidates.internal', ['candidate' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
 ]);
 

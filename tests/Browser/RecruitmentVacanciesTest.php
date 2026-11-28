@@ -129,3 +129,25 @@ it('offers the tabulator of the chosen grade and fills the range only when asked
         ->assertSee('al día')
         ->assertNoJavaScriptErrors();
 });
+
+it('writes the kit of an interview stage, each question with its criterion and the anchors it starts with', function (bool $dark, bool $mobile): void {
+    $vacancy = openVacancyForBrowser();
+    PipelineStageFactory::new()->createOne(['tenant_id' => $vacancy->tenant_id, 'vacancy_id' => $vacancy->id, 'pipeline_template_id' => null, 'name' => 'Entrevista con el área', 'type' => StageType::Interview, 'position' => 5]);
+
+    visitPage('recruitment/vacancy-edit', "/admin/acme/recruitment/vacancies/{$vacancy->id}/edit", $dark, $mobile)
+        ->assertSee('Kits de entrevista')
+        ->assertSee('Sin preguntas')
+        ->press('Armar kit')
+        ->press('Agregar pregunta al kit')
+        ->click('#kit-question-0-criterion')
+        ->click('[role="option"]:has-text("Constancia DC-3 vigente")')
+        ->fill('#kit-question-0-text', '¿Qué pasos sigue antes de abrir un tablero energizado?')
+        ->assertValue('[name="questions[0][anchors][3]"]', 'Lo enseña a otros')
+        ->press('Guardar kit')
+        ->assertSee('Kit de entrevista guardado.')
+        ->assertSee('1 pregunta')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect(App\Modules\Recruitment\Models\KitQuestion::query()->sole()->anchors)->toBe(['No lo demuestra', 'Lo hace con ayuda', 'Lo hace solo', 'Lo enseña a otros']);
+})->with(['light' => [false, false], 'dark, phone' => [true, true]]);

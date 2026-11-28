@@ -7,8 +7,13 @@ namespace App\Modules\Recruitment\Support;
 use App\Modules\Assistant\Contracts\AiAccess;
 use App\Modules\Compensation\Contracts\GradeSalaries;
 use App\Modules\Organization\Contracts\JobGrades;
+use App\Modules\Recruitment\Actions\SaveInterviewKit;
+use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\VacancyOrigin;
+use App\Modules\Recruitment\Models\InterviewKit;
 use App\Modules\Recruitment\Models\JobCriterion;
+use App\Modules\Recruitment\Models\KitQuestion;
+use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\PipelineTemplate;
 use App\Modules\Recruitment\Models\RecruitmentSetting;
 use App\Modules\Recruitment\Models\Vacancy;
@@ -21,7 +26,8 @@ use App\Modules\Tenancy\Contracts\WorkCenters;
 
 /**
  * The editor of a vacancy, new or being changed: what it has, the pipelines to start from, who may be on its team, the
- * statement every ad carries and, with Compensación on, what the tabulator pays its grade.
+ * statement every ad carries, the kit of each of its interview stages and, with Compensación on, what the tabulator pays
+ * its grade.
  */
 final readonly class VacancyEditorPage
 {
@@ -59,7 +65,29 @@ final readonly class VacancyEditorPage
             'careersUrl' => url("empleos/{$company->slug}"),
             'tabulator' => $vacancy === null ? null : $this->tabulator($vacancy, $company->id),
             'aiAvailable' => $setting->ai_enabled && $this->ai->available(),
+            'kits' => $vacancy === null ? [] : $this->kits($vacancy),
+            'defaultAnchors' => SaveInterviewKit::DEFAULT_ANCHORS,
         ];
+    }
+
+    /**
+     * Each interview stage of the vacancy, in order, with the questions of its kit (none until RH writes them).
+     *
+     * @return list<array{stageId: string, stage: string, questions: list<array{id: string, criterionId: string, text: string, anchors: list<string>}>}>
+     */
+    private function kits(Vacancy $vacancy): array
+    {
+        $stages = PipelineStage::query()->where('vacancy_id', $vacancy->id)->where('type', StageType::Interview)->orderBy('position')->get(['id', 'name']);
+        $kits = InterviewKit::query()->whereIn('pipeline_stage_id', $stages->pluck('id')->all())->get(['id', 'pipeline_stage_id']);
+        $questions = KitQuestion::query()->whereIn('interview_kit_id', $kits->pluck('id')->all())->orderBy('position')->get(['id', 'interview_kit_id', 'job_criterion_id', 'text', 'anchors']);
+
+        return array_values($stages->map(fn (PipelineStage $stage): array => [
+            'stageId' => $stage->id,
+            'stage' => $stage->name,
+            'questions' => array_values($questions->where('interview_kit_id', $kits->firstWhere('pipeline_stage_id', $stage->id)?->id)->map(fn (KitQuestion $question): array => [
+                'id' => $question->id, 'criterionId' => $question->job_criterion_id, 'text' => $question->text, 'anchors' => $question->anchors,
+            ])->all()),
+        ])->all());
     }
 
     /**

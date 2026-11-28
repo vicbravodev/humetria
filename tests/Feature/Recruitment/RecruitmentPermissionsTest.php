@@ -82,6 +82,7 @@ it('asks each recruitment route for its permission, the exact names before the c
     ['tenant.recruitment.vacancies.store', 'manage-vacancies'],
     ['tenant.recruitment.requisitions.store', 'manage-vacancies'],
     ['tenant.recruitment.offers.store', 'manage-vacancies'],
+    ['tenant.recruitment.vacancies.kits.update', 'manage-vacancies'],
 ]);
 
 it('a union account cannot be granted recruitment permissions', function (): void {

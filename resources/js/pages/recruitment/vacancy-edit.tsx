@@ -1,5 +1,6 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import PageHeader from '@/components/humetria/page-header';
+import InterviewKitSection from '@/components/recruitment/interview-kit-section';
 import VacancyForm from '@/components/recruitment/vacancy-form';
 import { Badge } from '@/components/ui/badge';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -44,6 +45,14 @@ export default function RecruitmentVacancyEdit(props: VacancyEditorProps) {
                         description="Lo que captures aquí arma el anuncio, el kit de entrevista y lo que la IA revisa en cada CV."
                     />
                     <VacancyForm page={props} />
+                    {vacancy !== null && (
+                        <InterviewKitSection
+                            vacancyId={vacancy.id}
+                            kits={props.kits}
+                            criteria={props.criteria}
+                            defaultAnchors={props.defaultAnchors}
+                        />
+                    )}
                 </div>
             </div>
         </>

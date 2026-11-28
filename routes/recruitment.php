@@ -47,6 +47,8 @@ Route::get('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/edit', [VacancyC
 Route::put('admin/{tenant:slug}/recruitment/vacancies/{vacancy}', [VacancyController::class, 'update'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.update');
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/open', [VacancyController::class, 'open'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.open');
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/pause', [VacancyController::class, 'pause'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.pause');
+// The kit of an interview stage of the vacancy, saved apart from the rest: its questions point at saved criteria.
+Route::put('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/kits/{stage}', [VacancyController::class, 'kit'])->where('tenant', $notReserved)->whereUuid('vacancy')->whereUuid('stage')->name('tenant.recruitment.vacancies.kits.update');
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/close', [VacancyController::class, 'close'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.close');
 
 // The process of a vacancy: its board for whoever sees recruitment; moving, rejecting and adding candidates for whoever

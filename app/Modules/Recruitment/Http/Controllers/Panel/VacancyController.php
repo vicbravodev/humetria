@@ -10,11 +10,13 @@ use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
 use App\Modules\Recruitment\Actions\OpenVacancy;
 use App\Modules\Recruitment\Actions\PauseVacancy;
 use App\Modules\Recruitment\Actions\SaveCriteria;
+use App\Modules\Recruitment\Actions\SaveInterviewKit;
 use App\Modules\Recruitment\Actions\SaveVacancyQuestions;
 use App\Modules\Recruitment\Actions\UpdateVacancy;
 use App\Modules\Recruitment\Enums\VacancyAudience;
 use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Http\Requests\CloseVacancyRequest;
+use App\Modules\Recruitment\Http\Requests\InterviewKitRequest;
 use App\Modules\Recruitment\Http\Requests\VacancyRequest;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Support\JobAd;
@@ -122,6 +124,14 @@ final readonly class VacancyController
         $close->handle(Vacancy::query()->findOrFail($vacancy), $request->reason(), $this->userId($request));
 
         return $this->done('Vacante cerrada.');
+    }
+
+    /** The kit of one of its interview stages, saved on its own: its questions point at criteria already saved. */
+    public function kit(InterviewKitRequest $request, SaveInterviewKit $save): RedirectResponse
+    {
+        $save->handle($request->stage(), $request->questions());
+
+        return $this->done('Kit de entrevista guardado.');
     }
 
     /**

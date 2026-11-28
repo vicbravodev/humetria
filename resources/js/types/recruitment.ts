@@ -207,6 +207,23 @@ export type VacancyEditorProps = {
     careersUrl: string;
     tabulator: { dailySalary: number; grade: string } | null;
     aiAvailable: boolean;
+    kits: InterviewKitStage[];
+    defaultAnchors: string[];
+};
+
+/** A question of an interview kit: the criterion of the profile it scores and what each of the four levels means. */
+export type KitQuestion = {
+    id: string | null;
+    criterionId: string;
+    text: string;
+    anchors: string[];
+};
+
+/** An interview stage of the vacancy with the questions of its kit, in their fixed order. */
+export type InterviewKitStage = {
+    stageId: string;
+    stage: string;
+    questions: KitQuestion[];
 };
 
 export type RequisitionStatus =
