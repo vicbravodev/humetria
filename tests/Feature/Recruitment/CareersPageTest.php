@@ -185,7 +185,7 @@ it('empty sections are not rendered and no placeholder ever reaches the public p
     }
 });
 
-it('a closed, paused or draft vacancy answers 410 with a friendly page', function (VacancyStatus $status): void {
+it('a closed or paused vacancy answers 410 with a friendly page', function (VacancyStatus $status): void {
     careersVacancy($this->tenant, ['status' => $status]);
 
     $this->get(careersUrl(vacancy: 'tecnico-de-mantenimiento-electrico'))
@@ -195,7 +195,15 @@ it('a closed, paused or draft vacancy answers 410 with a friendly page', functio
             ->where('company', 'Acme Industrial')
             ->where('title', 'Técnico de mantenimiento eléctrico')
             ->where('boardUrl', url('/empleos/acme')));
-})->with([VacancyStatus::Closed, VacancyStatus::Paused, VacancyStatus::Draft]);
+})->with([VacancyStatus::Closed, VacancyStatus::Paused]);
+
+it('a draft never published answers 404 and says nothing of it: its title was never public', function (): void {
+    careersVacancy($this->tenant, ['status' => VacancyStatus::Draft, 'published_at' => null, 'title' => 'Gerente secreto']);
+
+    $response = $this->get(careersUrl(vacancy: 'tecnico-de-mantenimiento-electrico'))->assertNotFound();
+
+    expect((string) $response->getContent())->not->toContain('Gerente secreto');
+});
 
 it('answers 404 for a vacancy that is only internal, unknown or of another company', function (string $case): void {
     $other = Tenant::factory()->create(['slug' => 'otra']);

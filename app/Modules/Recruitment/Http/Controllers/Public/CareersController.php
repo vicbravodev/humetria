@@ -32,13 +32,14 @@ final class CareersController extends Controller
         return Inertia::render('recruitment/public/careers', $board->show(ResolveCareersTenant::company($request), $filters))->toResponse($request);
     }
 
-    /** A vacancy that no longer takes applications says so with 410 (Gone): Google drops it from its results. */
+    /** A vacancy that was public and no longer takes applications says so with 410 (Gone): Google drops it from its results. */
     public function show(Request $request, string $company, string $vacancy, PublicVacancies $vacancies, PublicVacancyPage $page): Response
     {
         $summary = ResolveCareersTenant::company($request);
         $found = $vacancies->find($vacancy);
 
-        abort_if($found === null, 404);
+        // A draft never published never had a public page: nothing of it, not even its title, is said.
+        abort_if($found === null || $found->published_at === null, 404);
 
         if ($found->status !== VacancyStatus::Open) {
             return Inertia::render('recruitment/public/closed', [
