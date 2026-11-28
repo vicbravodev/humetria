@@ -139,13 +139,19 @@ it('reads its sections, questions, fields and a question by key', function (): v
         ->and($definition->question('q_missing1'))->toBeNull();
 });
 
-it('trims what people write', function (): void {
+it('trims what people write, as resources/js/lib/survey-definition-raw.ts does', function (): void {
     $raw = array_replace_recursive(surveyDefinitionRaw('valid', 'anonymous-training'), [
-        'sections' => [0 => ['questions' => [2 => ['title' => "  ¿Cuál prefiere?\n", 'options' => [0 => ' Presencial ']]]]],
-        'fields' => [0 => ['label' => ' Curso ']],
+        'sections' => [0 => ['questions' => [2 => ['title' => "  ¿Cuál prefiere?\n", 'options' => [0 => " Presencial\x0B"]]]]],
+        'fields' => [0 => ['label' => "\0Curso\t"]],
     ]);
 
     expect(SurveyDefinition::fromArray($raw, SurveyMode::Anonymous)->toArray())->toBe(surveyDefinitionRaw('valid', 'anonymous-training'));
+});
+
+it('keeps the spaces trim() does not remove', function (): void {
+    $raw = array_replace_recursive(surveyDefinitionRaw('valid', 'anonymous-training'), ['fields' => [0 => ['label' => "Curso\u{00A0}"]]]);
+
+    expect(SurveyDefinition::fromArray($raw, SurveyMode::Anonymous)->fields()[0]->label)->toBe("Curso\u{00A0}");
 });
 
 it('rejects what is not a definition at all', function (array $raw, string $path): void {
