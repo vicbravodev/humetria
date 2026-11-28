@@ -8,6 +8,7 @@ use App\Modules\Recruitment\Enums\ConsentPurpose;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\SystemSource;
+use App\Modules\Recruitment\Enums\TransitionEvent;
 use App\Modules\Recruitment\Jobs\ApplicationReceived;
 use App\Modules\Recruitment\Jobs\ExtractFileText;
 use App\Modules\Recruitment\Models\Application;
@@ -108,8 +109,8 @@ final readonly class Apply
             }
 
             StageTransition::query()->create([
-                'tenant_id' => $vacancy->tenant_id, 'vacancy_id' => $vacancy->id, 'application_id' => $application->id, 'from_type' => null,
-                'to_type' => StageType::Applied, 'source_id' => $sourceId, 'actor_key' => 'candidate', 'occurred_at' => $now,
+                'tenant_id' => $vacancy->tenant_id, 'vacancy_id' => $vacancy->id, 'application_id' => $application->id, 'event' => TransitionEvent::Applied, 'from_type' => null,
+                'to_type' => StageType::Applied, 'to_stage_id' => $application->pipeline_stage_id, 'source_id' => $sourceId, 'actor_key' => 'candidate', 'occurred_at' => $now,
             ]);
         }
 

@@ -6,6 +6,7 @@ namespace App\Modules\Recruitment\Actions;
 
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Enums\TransitionEvent;
 use App\Modules\Recruitment\Jobs\SendStageChanged;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\PipelineStage;
@@ -43,23 +44,36 @@ final readonly class MoveApplication
             return;
         }
 
-        $forward = DB::transaction(function () use ($application, $to, $by): bool {
+        $forward = DB::transaction(function () use ($application, $to, $by): ?bool {
             $now = CarbonImmutable::now();
-            $from = PipelineStage::query()->findOrFail($application->pipeline_stage_id, ['id', 'type', 'position']);
-            $updated = Application::query()->whereKey($application->id)->whereIn('disposition', [Disposition::Active, Disposition::Rejected])
-                ->update(['pipeline_stage_id' => $to->id, 'disposition' => Disposition::Active, 'rejection_reason_id' => null, 'disposed_at' => null, 'disposed_by_user_id' => null]);
+            // Read as the row stands, locked: where it comes from and whether it was rejected decide what the history says.
+            $current = Application::query()->whereKey($application->id)->lockForUpdate()->first(['id', 'pipeline_stage_id', 'disposition']);
 
-            if ($updated !== 1) {
+            if ($current === null || ! in_array($current->disposition, [Disposition::Active, Disposition::Rejected], true)) {
                 throw ValidationException::withMessages(['application_ids' => 'Una postulación retirada por el candidato o ya contratada no se mueve.']);
             }
 
+            // Already there by the time the lock came: nothing happened, nothing to record.
+            if ($current->pipeline_stage_id === $to->id && $current->disposition === Disposition::Active) {
+                return null;
+            }
+
+            $from = PipelineStage::query()->findOrFail($current->pipeline_stage_id, ['id', 'type', 'position']);
+            Application::query()->whereKey($application->id)
+                ->update(['pipeline_stage_id' => $to->id, 'disposition' => Disposition::Active, 'rejection_reason_id' => null, 'disposed_at' => null, 'disposed_by_user_id' => null]);
+
             StageTransition::query()->create([
                 'tenant_id' => $application->tenant_id, 'vacancy_id' => $application->vacancy_id, 'application_id' => $application->id,
-                'from_type' => $from->type, 'to_type' => $to->type, 'source_id' => $application->source_id, 'actor_key' => "user:{$by}", 'occurred_at' => $now,
+                'event' => $current->disposition === Disposition::Rejected ? TransitionEvent::Restored : TransitionEvent::Moved,
+                'from_type' => $from->type, 'to_type' => $to->type, 'from_stage_id' => $from->id, 'to_stage_id' => $to->id, 'source_id' => $application->source_id, 'actor_key' => "user:{$by}", 'occurred_at' => $now,
             ]);
 
             return $to->position > $from->position;
         });
+
+        if ($forward === null) {
+            return;
+        }
 
         if ($forward && $to->notify_candidate) {
             SendStageChanged::dispatch($application->tenant_id, $application->id);

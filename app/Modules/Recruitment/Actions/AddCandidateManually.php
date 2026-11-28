@@ -8,6 +8,7 @@ use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\SystemSource;
+use App\Modules\Recruitment\Enums\TransitionEvent;
 use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Jobs\ExtractFileText;
 use App\Modules\Recruitment\Jobs\SendPrivacyNotice;
@@ -127,8 +128,8 @@ final readonly class AddCandidateManually
             'source_id' => $sourceId, 'employee_id' => $data->employeeId, 'answers' => [], 'disposition' => Disposition::Active, 'applied_at' => $now,
         ]);
         StageTransition::query()->create([
-            'tenant_id' => $vacancy->tenant_id, 'vacancy_id' => $vacancy->id, 'application_id' => $application->id, 'from_type' => null,
-            'to_type' => StageType::Applied, 'source_id' => $sourceId, 'actor_key' => "user:{$by}", 'occurred_at' => $now,
+            'tenant_id' => $vacancy->tenant_id, 'vacancy_id' => $vacancy->id, 'application_id' => $application->id, 'event' => TransitionEvent::Applied, 'from_type' => null,
+            'to_type' => StageType::Applied, 'to_stage_id' => $application->pipeline_stage_id, 'source_id' => $sourceId, 'actor_key' => "user:{$by}", 'occurred_at' => $now,
         ]);
 
         $file = $cv === null ? null : CandidateFile::query()->create([

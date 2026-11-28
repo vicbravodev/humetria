@@ -11,6 +11,7 @@ use App\Modules\Recruitment\Enums\CriterionVerdict;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\QuestionType;
 use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Enums\TransitionEvent;
 use App\Modules\Recruitment\Models\AiAssessment;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
@@ -69,12 +70,15 @@ final readonly class CandidateProfile
         $titles = Vacancy::query()->whereIn('id', $applications->pluck('vacancy_id')->all())->pluck('title', 'id');
         $stages = PipelineStage::query()->whereIn('vacancy_id', $applications->pluck('vacancy_id')->all())->orderBy('position')->get(['id', 'vacancy_id', 'name', 'type', 'position']);
 
+        $source = $focus === null ? '' : self::text(Source::query()->whereKey($focus->source_id)->value('name'));
+        $focusStages = $focus === null ? new Collection : $stages->where('vacancy_id', $focus->vacancy_id)->values();
+
         return [
             'candidate' => [
                 'id' => $candidate->id, 'name' => $candidate->name, 'email' => $candidate->email, 'mobile' => $candidate->mobile,
                 'linkedinUrl' => $candidate->linkedin_url, 'internal' => $candidate->employee_id !== null,
             ],
-            'focus' => $focus === null ? null : $this->focused($focus, $titles->get($focus->vacancy_id), $stages->where('vacancy_id', $focus->vacancy_id)->values()),
+            'focus' => $focus === null ? null : $this->focused($focus, $titles->get($focus->vacancy_id), $focusStages, $source),
             'applications' => $applications->map(fn (Application $application): array => [
                 'id' => $application->id,
                 'vacancyTitle' => self::text($titles->get($application->vacancy_id)),
@@ -83,7 +87,7 @@ final readonly class CandidateProfile
                 'appliedOn' => self::day($application->applied_at),
                 'current' => $application->id === $focus?->id,
             ])->values()->all(),
-            'history' => $focus === null ? [] : $this->history($focus, $stages->where('vacancy_id', $focus->vacancy_id)->values()),
+            'history' => $focus === null ? [] : $this->history($focus, $focusStages, $source),
             'answers' => $focus === null ? [] : $this->answers($focus),
             'cvs' => CandidateFile::query()->where('candidate_id', $candidate->id)->where('kind', 'cv')->orderByDesc('created_at')->orderByDesc('id')
                 ->get(['id', 'original_name', 'bytes', 'text_status', 'created_at'])
@@ -100,7 +104,7 @@ final readonly class CandidateProfile
      * @param  Collection<int, PipelineStage>  $stages  of its vacancy, in order
      * @return array<string, mixed>
      */
-    private function focused(Application $focus, mixed $title, Collection $stages): array
+    private function focused(Application $focus, mixed $title, Collection $stages, string $source): array
     {
         $current = $stages->firstWhere('id', $focus->pipeline_stage_id);
         // The next stage a person may move it to from here: never the offer nor the hire, which have their own steps.
@@ -115,44 +119,36 @@ final readonly class CandidateProfile
             'stageType' => $current?->type->value,
             'disposition' => $focus->disposition->value,
             'appliedOn' => self::day($focus->applied_at),
-            'source' => self::text(Source::query()->whereKey($focus->source_id)->value('name')),
+            'source' => $source,
             'nextStage' => $next === null ? null : ['id' => $next->id, 'name' => $next->name],
         ];
     }
 
     /**
-     * What happened to the application, the newest first: each move with who made it, and each reading of the AI.
-     * Transitions keep stage types: a rejection and a withdrawal stay in the stage (from = to), the candidate withdraws, a
-     * person rejects and brings back by turns.
+     * What happened to the application, the newest first: each step as its event says, in the stage it went to, with who
+     * did it; and each reading of the AI.
      *
      * @param  Collection<int, PipelineStage>  $stages
      * @return list<array{when: string, what: string, who: string}>
      */
-    private function history(Application $focus, Collection $stages): array
+    private function history(Application $focus, Collection $stages, string $source): array
     {
-        $transitions = StageTransition::query()->where('application_id', $focus->id)->orderBy('occurred_at')->orderBy('created_at')->get(['from_type', 'to_type', 'actor_key', 'occurred_at']);
+        $transitions = StageTransition::query()->where('application_id', $focus->id)->orderBy('occurred_at')->orderBy('created_at')->get(['event', 'to_type', 'to_stage_id', 'actor_key', 'occurred_at']);
         $readings = AiAssessment::query()->where('application_id', $focus->id)->get(['met_count', 'criteria_count', 'requested_by_user_id', 'created_at']);
         $names = $this->names([...$transitions->pluck('actor_key')->filter()->all(), ...$readings->map(fn (AiAssessment $ai): string => "user:{$ai->requested_by_user_id}")->all()]);
-        $source = self::text(Source::query()->whereKey($focus->source_id)->value('name'));
         $moments = [];
-        $rejected = false;
 
         foreach ($transitions as $transition) {
-            $stage = $this->stageName($stages, $transition->to_type);
+            $stage = $stages->firstWhere('id', $transition->to_stage_id)->name ?? $this->stageName($stages, $transition->to_type);
             $actor = $transition->actor_key ?? '';
             $who = $actor === 'candidate' ? 'La persona candidata' : ($names[$actor] ?? 'Alguien del equipo');
-
-            if ($transition->from_type === null) {
-                $moments[] = ['at' => $transition->occurred_at, 'what' => $actor === 'candidate' ? 'Se postuló' : 'Lo agregaron al proceso', 'who' => $actor === 'candidate' ? $source : $who];
-            } elseif ($transition->from_type === $transition->to_type && $actor === 'candidate') {
-                $moments[] = ['at' => $transition->occurred_at, 'what' => 'Se retiró del proceso', 'who' => $who];
-            } elseif ($transition->from_type === $transition->to_type) {
-                $rejected = ! $rejected;
-                $moments[] = ['at' => $transition->occurred_at, 'what' => ($rejected ? 'Rechazada en ' : 'Volvió al proceso en ').$stage, 'who' => $who];
-            } else {
-                $rejected = false;
-                $moments[] = ['at' => $transition->occurred_at, 'what' => "Pasó a {$stage}", 'who' => $who];
-            }
+            $moments[] = ['at' => $transition->occurred_at, ...match ($transition->event) {
+                TransitionEvent::Applied => $actor === 'candidate' ? ['what' => 'Se postuló', 'who' => $source] : ['what' => 'Lo agregaron al proceso', 'who' => $who],
+                TransitionEvent::Moved => ['what' => "Pasó a {$stage}", 'who' => $who],
+                TransitionEvent::Rejected => ['what' => "Rechazada en {$stage}", 'who' => $who],
+                TransitionEvent::Restored => ['what' => "Volvió al proceso en {$stage}", 'who' => $who],
+                TransitionEvent::Withdrawn => ['what' => 'Se retiró del proceso', 'who' => $who],
+            }];
         }
 
         foreach ($readings as $reading) {

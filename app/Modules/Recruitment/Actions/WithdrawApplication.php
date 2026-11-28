@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Actions;
 
 use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Enums\TransitionEvent;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\StageTransition;
@@ -33,7 +34,8 @@ final readonly class WithdrawApplication
 
             StageTransition::query()->create([
                 'tenant_id' => $application->tenant_id, 'vacancy_id' => $application->vacancy_id, 'application_id' => $application->id,
-                'from_type' => $type, 'to_type' => $type, 'source_id' => $application->source_id, 'actor_key' => 'candidate', 'occurred_at' => $now,
+                'event' => TransitionEvent::Withdrawn, 'from_type' => $type, 'to_type' => $type,
+                'from_stage_id' => $application->pipeline_stage_id, 'to_stage_id' => $application->pipeline_stage_id, 'source_id' => $application->source_id, 'actor_key' => 'candidate', 'occurred_at' => $now,
             ]);
 
             return true;

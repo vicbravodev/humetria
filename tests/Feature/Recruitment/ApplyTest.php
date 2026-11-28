@@ -11,6 +11,7 @@ use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\QuestionType;
 use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\SystemSource;
+use App\Modules\Recruitment\Enums\TransitionEvent;
 use App\Modules\Recruitment\Enums\VacancyAudience;
 use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Http\Middleware\GuardApplication;
@@ -153,8 +154,8 @@ it('a valid application creates candidate, application, consents and CV and emai
         ->and(Storage::disk(config()->string('filesystems.recruitment_files'))->exists($cv->path))->toBeTrue()
         ->and(CandidateConsent::query()->withoutGlobalScopes()->orderBy('purpose')->get()->map(fn (CandidateConsent $consent): array => [$consent->purpose, $consent->notice_version, $consent->revoked_at])->all())
         ->toBe([[ConsentPurpose::Process, 3, null], [ConsentPurpose::TalentPool, 3, null]])
-        ->and(StageTransition::query()->withoutGlobalScopes()->get()->map(fn (StageTransition $move): array => $move->only(['vacancy_id', 'application_id', 'from_type', 'to_type', 'source_id', 'actor_key']))->all())
-        ->toBe([['vacancy_id' => $this->vacancy->id, 'application_id' => $application->id, 'from_type' => null, 'to_type' => StageType::Applied, 'source_id' => $careersPage->id, 'actor_key' => 'candidate']]);
+        ->and(StageTransition::query()->withoutGlobalScopes()->get()->map(fn (StageTransition $move): array => $move->only(['vacancy_id', 'application_id', 'event', 'from_type', 'to_type', 'from_stage_id', 'to_stage_id', 'source_id', 'actor_key']))->all())
+        ->toBe([['vacancy_id' => $this->vacancy->id, 'application_id' => $application->id, 'event' => TransitionEvent::Applied, 'from_type' => null, 'to_type' => StageType::Applied, 'from_stage_id' => null, 'to_stage_id' => $application->pipeline_stage_id, 'source_id' => $careersPage->id, 'actor_key' => 'candidate']]);
 
     Notification::assertSentOnDemandTimes(ApplicationReceived::class, 1);
     Notification::assertSentOnDemand(ApplicationReceived::class, function (ApplicationReceived $mail, array $channels, AnonymousNotifiable $to): bool {

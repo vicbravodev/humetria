@@ -7,6 +7,9 @@ use App\Models\User;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
 use App\Modules\Recruitment\Actions\MarkCandidateInternal;
+use App\Modules\Recruitment\Actions\MoveApplication;
+use App\Modules\Recruitment\Actions\RejectApplications;
+use App\Modules\Recruitment\Actions\WithdrawApplication;
 use App\Modules\Recruitment\Enums\ConsentPurpose;
 use App\Modules\Recruitment\Enums\CriterionKind;
 use App\Modules\Recruitment\Enums\DataRequestType;
@@ -15,6 +18,7 @@ use App\Modules\Recruitment\Enums\OfferStatus;
 use App\Modules\Recruitment\Enums\QuestionType;
 use App\Modules\Recruitment\Enums\Recommendation;
 use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Enums\TransitionEvent;
 use App\Modules\Recruitment\Http\Controllers\Panel\CandidateController;
 use App\Modules\Recruitment\Models\AiAssessment;
 use App\Modules\Recruitment\Models\Application;
@@ -26,6 +30,7 @@ use App\Modules\Recruitment\Models\Interview;
 use App\Modules\Recruitment\Models\JobCriterion;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Models\PipelineStage;
+use App\Modules\Recruitment\Models\RejectionReason;
 use App\Modules\Recruitment\Models\Scorecard;
 use App\Modules\Recruitment\Models\Source;
 use App\Modules\Recruitment\Models\StageTransition;
@@ -206,15 +211,18 @@ it('lists every application of the person and focuses the one asked for, else th
 it('tells the history of the application in focus: who moved it and when, the newest first', function (): void {
     $mover = User::factory()->create(['name' => 'Laura Garza']);
     $boss = Employee::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Jesús Treviño']);
-    $add = fn (?StageType $from, StageType $to, string $actor, string $at) => StageTransition::factory()->create([
-        'tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'application_id' => $this->application->id, 'from_type' => $from,
-        'to_type' => $to, 'source_id' => $this->application->source_id, 'actor_key' => $actor, 'occurred_at' => CarbonImmutable::parse($at),
+    $screening = profileStage($this->vacancy, StageType::Screening);
+    $interview = profileStage($this->vacancy, StageType::Interview);
+    $add = fn (TransitionEvent $event, PipelineStage $from, PipelineStage $to, string $actor, string $at) => StageTransition::factory()->create([
+        'tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'application_id' => $this->application->id, 'event' => $event,
+        'from_type' => $from->type, 'to_type' => $to->type, 'from_stage_id' => $from->id, 'to_stage_id' => $to->id,
+        'source_id' => $this->application->source_id, 'actor_key' => $actor, 'occurred_at' => CarbonImmutable::parse($at),
     ]);
-    $add(StageType::Applied, StageType::Screening, "user:{$mover->id}", '2026-11-20 15:14:00');
-    $add(StageType::Screening, StageType::Interview, "employee:{$boss->id}", '2026-11-21 16:00:00');
-    $add(StageType::Interview, StageType::Interview, "user:{$mover->id}", '2026-11-22 16:00:00');
-    $add(StageType::Interview, StageType::Interview, "user:{$mover->id}", '2026-11-23 16:00:00');
-    $add(StageType::Interview, StageType::Interview, 'candidate', '2026-11-24 16:00:00');
+    $add(TransitionEvent::Moved, profileStage($this->vacancy, StageType::Applied), $screening, "user:{$mover->id}", '2026-11-20 15:14:00');
+    $add(TransitionEvent::Moved, $screening, $interview, "employee:{$boss->id}", '2026-11-21 16:00:00');
+    $add(TransitionEvent::Rejected, $interview, $interview, "user:{$mover->id}", '2026-11-22 16:00:00');
+    $add(TransitionEvent::Restored, $interview, $interview, "user:{$mover->id}", '2026-11-23 16:00:00');
+    $add(TransitionEvent::Withdrawn, $interview, $interview, 'candidate', '2026-11-24 16:00:00');
     AiAssessment::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $this->application->id, 'requested_by_user_id' => $mover->id, 'met_count' => 2, 'criteria_count' => 5, 'created_at' => CarbonImmutable::parse('2026-11-19 14:02:00')]);
 
     profilePage($this)->assertInertia(fn (Assert $page) => $page->where('history', [
@@ -224,6 +232,42 @@ it('tells the history of the application in focus: who moved it and when, the ne
         ['when' => '21 nov, 10:00', 'what' => 'Pasó a Entrevista', 'who' => 'Jesús Treviño'],
         ['when' => '20 nov, 9:14', 'what' => 'Pasó a Filtro', 'who' => 'Laura Garza'],
         ['when' => '19 nov, 8:02', 'what' => 'Evaluación de la IA: cumple 2 de 5', 'who' => 'La pidió Laura Garza'],
+        ['when' => '18 nov, 12:00', 'what' => 'Se postuló', 'who' => 'Página de empleos'],
+    ]));
+});
+
+it('names each step by what happened and the real stage, even between two interview stages', function (): void {
+    $first = profileStage($this->vacancy, StageType::Interview);
+    $first->update(['name' => 'Entrevista con RH']);
+    $second = PipelineStage::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'pipeline_template_id' => null, 'name' => 'Entrevista técnica', 'type' => StageType::Interview, 'position' => 20]);
+    $reason = RejectionReason::query()->whereNull('archived_at')->firstOrFail();
+    $move = resolve(MoveApplication::class);
+
+    $this->travelTo('2026-11-28 16:00:00');
+    $move->handle($this->application->refresh(), $first, $this->owner->id);
+    $this->travelTo('2026-11-28 17:00:00');
+    $move->handle($this->application->refresh(), $second, $this->owner->id);
+    $this->travelTo('2026-11-28 18:00:00');
+    resolve(RejectApplications::class)->handle($this->vacancy, [$this->application->id], $reason->id, $this->owner->id);
+    $this->travelTo('2026-11-28 19:00:00');
+    $move->handle($this->application->refresh(), $second, $this->owner->id);
+    $this->travelTo('2026-11-28 20:00:00');
+    resolve(WithdrawApplication::class)->handle($this->application->refresh());
+
+    expect(StageTransition::query()->where('application_id', $this->application->id)->orderBy('occurred_at')->get()->map(fn (StageTransition $step): array => [$step->event, $step->to_stage_id])->all())->toBe([
+        [TransitionEvent::Applied, null],
+        [TransitionEvent::Moved, $first->id],
+        [TransitionEvent::Moved, $second->id],
+        [TransitionEvent::Rejected, $second->id],
+        [TransitionEvent::Restored, $second->id],
+        [TransitionEvent::Withdrawn, $second->id],
+    ]);
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('history', [
+        ['when' => '28 nov, 14:00', 'what' => 'Se retiró del proceso', 'who' => 'La persona candidata'],
+        ['when' => '28 nov, 13:00', 'what' => 'Volvió al proceso en Entrevista técnica', 'who' => $this->owner->name],
+        ['when' => '28 nov, 12:00', 'what' => 'Rechazada en Entrevista técnica', 'who' => $this->owner->name],
+        ['when' => '28 nov, 11:00', 'what' => 'Pasó a Entrevista técnica', 'who' => $this->owner->name],
+        ['when' => '28 nov, 10:00', 'what' => 'Pasó a Entrevista con RH', 'who' => $this->owner->name],
         ['when' => '18 nov, 12:00', 'what' => 'Se postuló', 'who' => 'Página de empleos'],
     ]));
 });

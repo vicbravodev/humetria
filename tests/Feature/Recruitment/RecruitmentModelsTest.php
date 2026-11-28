@@ -45,6 +45,8 @@ it('keeps the history of a stage: stage_transitions rejects delete and any updat
 
     expect(fn () => DB::transaction(fn () => $table()->delete()))->toThrow(QueryException::class, 'stage_transitions is append-only')
         ->and(fn () => DB::transaction(fn () => $table()->update(['to_type' => StageType::Hired->value])))->toThrow(QueryException::class, 'stage_transitions is append-only')
+        ->and(fn () => DB::transaction(fn () => $table()->update(['event' => 'rejected'])))->toThrow(QueryException::class, 'stage_transitions is append-only')
+        ->and(fn () => DB::transaction(fn () => $table()->update(['to_stage_id' => null])))->toThrow(QueryException::class, 'stage_transitions is append-only')
         ->and(fn () => DB::transaction(fn () => $table()->update(['application_id' => $other->id])))->toThrow(QueryException::class, 'stage_transitions is append-only')
         ->and(fn () => DB::transaction(fn () => $table()->update(['application_id' => null, 'actor_key' => 'user:1'])))->toThrow(QueryException::class, 'stage_transitions is append-only')
         ->and(fn () => DB::transaction(fn () => DB::statement('TRUNCATE stage_transitions')))->toThrow(QueryException::class, 'stage_transitions is append-only');

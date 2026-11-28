@@ -13,6 +13,7 @@ use App\Modules\Recruitment\Actions\RejectApplications;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\SystemSource;
+use App\Modules\Recruitment\Enums\TransitionEvent;
 use App\Modules\Recruitment\Jobs\ExtractFileText;
 use App\Modules\Recruitment\Jobs\NotifyClosedApplications;
 use App\Modules\Recruitment\Jobs\SendPrivacyNotice;
@@ -122,6 +123,9 @@ it('moving writes a transition with who and when', function (): void {
     expect($transition->only(['vacancy_id', 'source_id', 'actor_key']))->toBe(['vacancy_id' => $this->vacancy->id, 'source_id' => $application->source_id, 'actor_key' => "user:{$this->owner->id}"])
         ->and($transition->from_type)->toBe(StageType::Applied)
         ->and($transition->to_type)->toBe(StageType::Interview)
+        ->and($transition->event)->toBe(TransitionEvent::Moved)
+        ->and($transition->from_stage_id)->toBe(laneOf($this->vacancy, StageType::Applied)->id)
+        ->and($transition->to_stage_id)->toBe(laneOf($this->vacancy, StageType::Interview)->id)
         ->and($transition->occurred_at->toIso8601String())->toBe(CarbonImmutable::now()->toIso8601String());
 });
 
@@ -496,7 +500,8 @@ it('adds a candidate by hand with their source, in the first stage, reading the 
     $application = Application::query()->sole();
     expect($application->only(['vacancy_id', 'source_id', 'pipeline_stage_id', 'employee_id']))->toBe(['vacancy_id' => $this->vacancy->id, 'source_id' => $source->id, 'pipeline_stage_id' => laneOf($this->vacancy, StageType::Applied)->id, 'employee_id' => null])
         ->and(Candidate::query()->sole()->email)->toBe('brenda@example.com')
-        ->and(StageTransition::query()->where('application_id', $application->id)->sole()->actor_key)->toBe("user:{$this->owner->id}");
+        ->and(StageTransition::query()->where('application_id', $application->id)->sole()->only(['event', 'actor_key', 'from_stage_id', 'to_stage_id']))
+        ->toBe(['event' => TransitionEvent::Applied, 'actor_key' => "user:{$this->owner->id}", 'from_stage_id' => null, 'to_stage_id' => laneOf($this->vacancy, StageType::Applied)->id]);
     $file = CandidateFile::query()->sole();
     expect($file->kind)->toBe('cv')->and($file->application_id)->toBe($application->id);
     Storage::disk(config()->string('filesystems.recruitment_files'))->assertExists($file->path);

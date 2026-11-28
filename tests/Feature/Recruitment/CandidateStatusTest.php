@@ -10,6 +10,7 @@ use App\Modules\Recruitment\Enums\ConsentPurpose;
 use App\Modules\Recruitment\Enums\DataRequestType;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Enums\TransitionEvent;
 use App\Modules\Recruitment\Http\Controllers\Public\CandidateStatusController;
 use App\Modules\Recruitment\Jobs\ApplicationReceived as ApplicationReceivedJob;
 use App\Modules\Recruitment\Models\Application;
@@ -269,9 +270,10 @@ it('withdraw sets disposition withdrawn and writes a stage transition', function
     expect($application?->disposition)->toBe(Disposition::Withdrawn)
         ->and($application?->disposed_at?->toIso8601String())->toBe(now()->toIso8601String())
         ->and($application?->disposed_by_user_id)->toBeNull()
-        ->and(StageTransition::query()->withoutGlobalScopes()->sole()->only(['vacancy_id', 'application_id', 'from_type', 'to_type', 'source_id', 'actor_key']))->toBe([
-            'vacancy_id' => $this->vacancy->id, 'application_id' => $this->application->id, 'from_type' => StageType::Screening,
-            'to_type' => StageType::Screening, 'source_id' => $this->application->source_id, 'actor_key' => 'candidate',
+        ->and(StageTransition::query()->withoutGlobalScopes()->sole()->only(['vacancy_id', 'application_id', 'event', 'from_type', 'to_type', 'from_stage_id', 'to_stage_id', 'source_id', 'actor_key']))->toBe([
+            'vacancy_id' => $this->vacancy->id, 'application_id' => $this->application->id, 'event' => TransitionEvent::Withdrawn, 'from_type' => StageType::Screening,
+            'to_type' => StageType::Screening, 'from_stage_id' => $this->application->pipeline_stage_id, 'to_stage_id' => $this->application->pipeline_stage_id,
+            'source_id' => $this->application->source_id, 'actor_key' => 'candidate',
         ]);
 
     statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('applications.0.state', 'withdrawn')->where('applications.0.withdrawUrl', null)

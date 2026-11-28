@@ -6,6 +6,7 @@ namespace App\Modules\Recruitment\Actions;
 
 use App\Actions\RecordAudit;
 use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Enums\TransitionEvent;
 use App\Modules\Recruitment\Jobs\SendRejection;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\PipelineStage;
@@ -55,7 +56,8 @@ final readonly class RejectApplications
                 $type = $types[$application->pipeline_stage_id];
                 StageTransition::query()->create([
                     'tenant_id' => $vacancy->tenant_id, 'vacancy_id' => $vacancy->id, 'application_id' => $application->id,
-                    'from_type' => $type, 'to_type' => $type, 'source_id' => $application->source_id, 'actor_key' => "user:{$by}", 'occurred_at' => $now,
+                    'event' => TransitionEvent::Rejected, 'from_type' => $type, 'to_type' => $type,
+                    'from_stage_id' => $application->pipeline_stage_id, 'to_stage_id' => $application->pipeline_stage_id, 'source_id' => $application->source_id, 'actor_key' => "user:{$by}", 'occurred_at' => $now,
                 ]);
             }
 
