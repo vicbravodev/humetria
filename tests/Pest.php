@@ -522,6 +522,18 @@ function toastClearOf(string $selector): string
  * Use it as `->assertScript(cspViolations(), '[]')`. The Reporting API buffers the reports raised
  * before the observer existed, so violations during page load are caught too.
  */
+/**
+ * A script that says whether the amount column of the table in `$within` (the last header that says «(MXN)») reads to the
+ * right, 24 px from its edge, with every cell centered in its row: on a desktop, where the table is a table.
+ */
+function amountColumnAligned(string $within = 'main'): string
+{
+    return '() => { const table = document.querySelector('.json_encode("{$within} table").'); const heads = [...table.querySelectorAll("thead th")]; '
+        .'const column = heads.findLastIndex((head) => head.textContent.includes("(MXN)")); '
+        .'const right = (cell) => { const style = getComputedStyle(cell); return style.textAlign === "right" && style.paddingRight === "24px" && style.verticalAlign === "middle"; }; '
+        .'return column >= 0 && right(heads[column]) && [...table.querySelectorAll("tbody tr")].every((row) => right(row.children[column])); }';
+}
+
 function cspViolations(): string
 {
     return '() => new Promise((resolve) => {

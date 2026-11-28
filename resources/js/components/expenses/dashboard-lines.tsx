@@ -57,8 +57,10 @@ export default function DashboardLines({
                                 <TableHead>Fecha</TableHead>
                                 <TableHead>Persona</TableHead>
                                 <TableHead>Categoría</TableHead>
-                                <TableHead>Monto (MXN)</TableHead>
                                 <TableHead>Estado</TableHead>
+                                <TableHead className="pr-6 text-right">
+                                    Monto (MXN)
+                                </TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>

@@ -27,11 +27,7 @@ export default function RequestRow({ request }: { request: ExpenseQueueRow }) {
                 </Link>
             </TableCell>
             <TableCell className="whitespace-normal">
-                {request.kindLabel} de{' '}
-                <span className="whitespace-nowrap tabular-nums">
-                    {pesosText(request.amount)}
-                    <StackedMxn />
-                </span>
+                {request.kindLabel}
             </TableCell>
             <TableCell className="text-muted-foreground">
                 {shortSpan(request.startsOn, request.endsOn)}
@@ -50,6 +46,10 @@ export default function RequestRow({ request }: { request: ExpenseQueueRow }) {
                 >
                     {request.statusLabel}
                 </Badge>
+            </TableCell>
+            <TableCell className="pr-6 text-right tabular-nums">
+                {pesosText(request.amount)}
+                <StackedMxn />
             </TableCell>
         </TableRow>
     );

@@ -38,7 +38,9 @@ export default function PoliciesTable({
                                 <TableHead>Política</TableHead>
                                 <TableHead>Aplica a</TableHead>
                                 <TableHead>Topes por partida (MXN)</TableHead>
-                                <TableHead>Sin factura (MXN)</TableHead>
+                                <TableHead className="pr-6 text-right">
+                                    Sin factura (MXN)
+                                </TableHead>
                                 <TableHead className="w-0">
                                     <span className="sr-only">Acciones</span>
                                 </TableHead>

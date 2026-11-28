@@ -34,7 +34,7 @@ export default function PolicyRow({
                 <span className="md:hidden">Por partida (MXN): </span>
                 {caps.length === 0 ? 'Sin topes' : caps.join(' · ')}
             </TableCell>
-            <TableCell className="text-muted-foreground">
+            <TableCell className="pr-6 text-right text-muted-foreground tabular-nums">
                 <span className="md:hidden">Sin factura (MXN): </span>
                 {policy.noInvoiceCap === null
                     ? 'Sin tope'

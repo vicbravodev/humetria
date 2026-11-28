@@ -48,10 +48,6 @@ export default function DashboardLineRow({
                     </span>
                 )}
             </TableCell>
-            <TableCell className="tabular-nums">
-                {pesosText(line.amount)}
-                <StackedMxn />
-            </TableCell>
             <TableCell className="whitespace-normal">
                 <span className="flex flex-wrap gap-1.5">
                     <Badge variant={TONE[line.status]}>
@@ -69,6 +65,10 @@ export default function DashboardLineRow({
                         </Badge>
                     )}
                 </span>
+            </TableCell>
+            <TableCell className="pr-6 text-right tabular-nums">
+                {pesosText(line.amount)}
+                <StackedMxn />
             </TableCell>
         </TableRow>
     );

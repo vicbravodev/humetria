@@ -59,6 +59,20 @@ it('shows what was approved and proven in the month, where, and line by line', f
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
 
+it('reads the amounts of the lines to the right, 24 px from the edge, in the last column', function (): void {
+    $this->travelTo('2026-11-20 18:00:00');
+    Queue::fake();
+    $url = signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->sole();
+    workIn($tenant);
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $tenant->id, 'created_at' => '2026-11-10 18:00:00']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $tenant->id, 'request_id' => $request->id, 'amount_cents' => 4_200_50, 'spent_on' => '2026-11-10', 'status' => LineStatus::Accepted]);
+
+    resizeTo(visitPage('expenses/index', "{$url}/expenses"), 1350)
+        ->assertScript(amountColumnAligned('section[aria-labelledby=expenses-lines]'), true)
+        ->assertScript('() => [...document.querySelectorAll("section[aria-labelledby=expenses-lines] thead th")].at(-1).textContent', 'Monto (MXN)');
+});
+
 it('keeps a total in the millions inside its card, at every width', function (int $width): void {
     $this->travelTo('2026-11-20 18:00:00');
     Queue::fake();

@@ -138,6 +138,14 @@ it('shows the policies with whom they go to and their caps', function (bool $dar
     }
 })->with($looks);
 
+it('reads the amount without an invoice of each policy to the right, 24 px from the edge', function (): void {
+    [$tenant, $url] = expensesBrowserCompany();
+    ExpensePolicy::factory()->create(['tenant_id' => $tenant->id, 'name' => 'General', 'no_invoice_cap_cents' => 30_000]);
+
+    resizeTo(visitPage('expenses/policies', "{$url}/policies"), 1350)
+        ->assertScript(amountColumnAligned(), true);
+});
+
 it('deletes the policy of a staff group after asking, and offers no delete for the general one alone', function (): void {
     [$tenant, $url] = expensesBrowserCompany();
     ExpensePolicy::factory()->create(['tenant_id' => $tenant->id, 'name' => 'General']);

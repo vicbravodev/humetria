@@ -39,10 +39,13 @@ export default function RequestsTable({
                 <TableHeader>
                     <TableRow>
                         <TableHead>Persona</TableHead>
-                        <TableHead>Solicitud (MXN)</TableHead>
+                        <TableHead>Solicitud</TableHead>
                         <TableHead>Fechas del gasto</TableHead>
                         <TableHead>Fecha</TableHead>
                         <TableHead>Estado</TableHead>
+                        <TableHead className="pr-6 text-right">
+                            Monto (MXN)
+                        </TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>

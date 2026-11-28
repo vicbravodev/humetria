@@ -52,9 +52,10 @@ it('lists what waits to be released, with how many each tab holds', function (bo
         ->assertSeeIn('nav[aria-label="Estado de las solicitudes"]', 'Por liberar')
         ->assertSeeIn('nav[aria-label="Estado de las solicitudes"]', 'Vencidos')
         ->assertSee('Ana Solís')
-        ->assertSee('Anticipo de $4,200.00')
+        ->assertSee('Anticipo')
+        ->assertSee('$4,200.00')
         // The header says the currency; on a phone the table turns into cards without it, so the amount says it itself.
-        ->assertScript('() => document.querySelector("thead").textContent.includes("Solicitud (MXN)")', true)
+        ->assertScript('() => document.querySelector("thead").textContent.includes("Monto (MXN)")', true)
         ->assertScript('() => document.querySelector("tbody").innerText.includes("$4,200.00\u00a0MXN")', $mobile)
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
@@ -64,7 +65,15 @@ it('writes the days and the amount of a request short, each on one line, so the 
     $panel = expenseRequestsPanel();
 
     resizeTo(visit($panel['url'])->assertSee('Ana Solís'), 1350, 900)
-        ->assertScript('() => { const lines = (cell) => { const range = document.createRange(); range.selectNodeContents(cell); return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size; }; const days = document.querySelector("tbody tr td:nth-child(3)"); const amount = document.querySelector("tbody tr td:nth-child(2) .tabular-nums"); return lines(days) === 1 && !/ de /.test(days.textContent) && lines(amount) === 1; }', true);
+        ->assertScript('() => { const lines = (cell) => { const range = document.createRange(); range.selectNodeContents(cell); return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size; }; const days = document.querySelector("tbody tr td:nth-child(3)"); const amount = document.querySelector("tbody tr td:last-child"); return lines(days) === 1 && !/ de /.test(days.textContent) && lines(amount) === 1; }', true);
+});
+
+it('reads the amount of each request to the right, 24 px from the edge, in the last column', function (): void {
+    $panel = expenseRequestsPanel();
+
+    resizeTo(visit($panel['url'])->assertSee('Ana Solís'), 1350)
+        ->assertScript(amountColumnAligned(), true)
+        ->assertScript('() => [...document.querySelectorAll("thead th")].at(-1).textContent', 'Monto (MXN)');
 });
 
 it('tells an empty tab that nothing waits', function (): void {
