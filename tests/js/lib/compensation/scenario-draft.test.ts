@@ -21,13 +21,13 @@ const preview = {
     groups: { unionized: 68, trusted: 22 },
     left_out: 1,
     first_year_cents: 123_965_100,
-    first_year_text: '$1,239,651',
-    retroactive_text: '$87,050',
-    retroactive_month_text: '$87,050',
-    recurring_text: '$1,152,601',
-    per_person_month_text: '$1,067',
+    first_year_text: '$1,239,651.00',
+    retroactive_text: '$87,050.00',
+    retroactive_month_text: '$87,050.00',
+    recurring_text: '$1,152,601.00',
+    per_person_month_text: '$1,067.00',
     over_today_text: '6.4',
-    benefits: [{ benefit_id: 'b1', yearly_text: '$108,000' }],
+    benefits: [{ benefit_id: 'b1', yearly_text: '$108,000.00' }],
 };
 
 describe('stepRaise', () => {
@@ -112,8 +112,8 @@ describe('parsePreviewErrors', () => {
 
 describe('signedYearly', () => {
     it('signs what a benefit adds or saves a year', () => {
-        expect(signedYearly('$108,000')).toBe('+$108,000 al año');
-        expect(signedYearly('-$5,000')).toBe('-$5,000 al año');
+        expect(signedYearly('$108,000.00')).toBe('+$108,000.00 al año');
+        expect(signedYearly('-$5,000.00')).toBe('-$5,000.00 al año');
     });
 });
 
@@ -232,9 +232,9 @@ describe('headlineTexts', () => {
             perPerson: '—',
         });
         expect(headlineTexts(preview)).toEqual({
-            first: '$1,239,651',
-            recurring: '$1,152,601',
-            perPerson: '$1,067',
+            first: '$1,239,651.00\u00A0MXN',
+            recurring: '$1,152,601.00\u00A0MXN',
+            perPerson: '$1,067.00\u00A0MXN',
         });
     });
 });

@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import { countOf } from '@/lib/plural';
 import type { AssumptionField } from '@/types';
 
@@ -240,8 +241,8 @@ export function headlineTexts(preview: ScenarioPreview | null): {
     return preview === null
         ? { first: '—', recurring: '—', perPerson: '—' }
         : {
-              first: preview.first_year_text,
-              recurring: preview.recurring_text,
-              perPerson: preview.per_person_month_text,
+              first: withMxnCode(preview.first_year_text),
+              recurring: withMxnCode(preview.recurring_text),
+              perPerson: withMxnCode(preview.per_person_month_text),
           };
 }
