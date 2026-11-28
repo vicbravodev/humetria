@@ -244,8 +244,8 @@ it('finds the person searched: the page opens on their way down, the others dimm
         ->assertPresent(orgCard('Ana López'))
         // Only the way down to her: the rest of Gerardo's team waits behind «Ver 1 más».
         ->assertSee('Ver 1 más')
-        // Sofía is not on her way: her card is dimmed.
-        ->assertScript('() => getComputedStyle(document.querySelector(\'[aria-label^="Sofía Luna,"]\')).opacity', '0.45')
+        // Sofía is not on her way: her card is dimmed in muted, in solid tokens (no opacity that drops her name under 4.5:1).
+        ->assertScript('() => { const probe = document.createElement("span"); probe.style.background = "var(--muted)"; document.body.append(probe); const muted = getComputedStyle(probe).backgroundColor; probe.remove(); const sofia = getComputedStyle(document.querySelector(\'[aria-label^="Sofía Luna,"]\')); return sofia.backgroundColor === muted && sofia.opacity === "1"; }', true)
         ->assertScript('() => getComputedStyle(document.querySelector(\'[aria-label^="Ana López,"]\').closest("[data-slot=org-node]") ?? document.querySelector(\'[aria-label^="Ana López,"]\')).opacity', '1'), 1)
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');

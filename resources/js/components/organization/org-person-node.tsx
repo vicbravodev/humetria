@@ -50,7 +50,7 @@ export default function OrgPersonNode({ data }: NodeProps<PersonFlowNode>) {
                 <Initials name={node.name} className="size-9" />
                 <OrgPersonLines
                     node={node}
-                    amber={attention && tone !== 'selected'}
+                    amber={attention && tone === 'normal'}
                 />
             </button>
             {open !== undefined && (
