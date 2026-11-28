@@ -207,3 +207,22 @@ it('puts a draft of the AI in the description only when HR uses it', function ()
 
     expect($vacancy->refresh()->description)->toBe('Texto anterior.');
 });
+
+it('adds the questions the AI proposes to the kit being edited, and saves nothing until «Guardar kit»', function (): void {
+    $vacancy = openVacancyForBrowser();
+    $vacancy->update(['ai_enabled' => true]);
+    PipelineStageFactory::new()->createOne(['tenant_id' => $vacancy->tenant_id, 'vacancy_id' => $vacancy->id, 'pipeline_template_id' => null, 'name' => 'Entrevista con el área', 'type' => StageType::Interview, 'position' => 5]);
+    App\Modules\Recruitment\Agents\QuestionProposer::fake(fn (): array => ['questions' => [
+        ['criterion' => 1, 'text' => '¿Qué trabajos hizo con su constancia DC-3?', 'anchors' => ['No la tiene', 'Vencida', 'Vigente', 'Vigente y la aplica']],
+    ]]);
+
+    visitPage('recruitment/vacancy-edit', "/admin/acme/recruitment/vacancies/{$vacancy->id}/edit")
+        ->press('Armar kit')
+        ->press('Proponer preguntas con IA')
+        ->assertValue('#kit-question-0-text', '¿Qué trabajos hizo con su constancia DC-3?')
+        ->assertValue('[name="questions[0][anchors][3]"]', 'Vigente y la aplica')
+        ->assertSee('Guardar kit')
+        ->assertNoJavaScriptErrors();
+
+    expect(App\Modules\Recruitment\Models\KitQuestion::query()->count())->toBe(0);
+});

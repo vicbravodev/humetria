@@ -14,8 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * «Analizar vacante»: the saved vacancy read for its gaps and for the phrases that discriminate (LFT 133, NMX-R-025
- * §5.3.3.2.2), each with its reason. A flagged phrase that is not in the vacancy is dropped: the AI cannot point at what is
- * not there. The last analysis stays on the vacancy, so publishing can tell whether its phrases were addressed (R5).
+ * §5.3.3.2.2), each with its reason. A flagged phrase that is not in what HR wrote is dropped: the AI cannot point at what
+ * is not there, nor at the labels the code adds («sin rango»). The last analysis stays on the vacancy, so publishing can tell whether its phrases were addressed (R5).
  */
 final readonly class AnalyzeVacancy
 {
@@ -33,7 +33,7 @@ final readonly class AnalyzeVacancy
             $phrase = RecruitmentAi::text($row['phrase'] ?? null);
             $message = RecruitmentAi::text($row['message'] ?? null);
 
-            if ($message !== '' && ($phrase === '' || VacancyText::contains($sent, $phrase))) {
+            if ($message !== '' && ($phrase === '' || $this->text->present($vacancy, $phrase))) {
                 $findings[] = ['phrase' => $phrase === '' ? null : $phrase, 'message' => $message];
             }
         }

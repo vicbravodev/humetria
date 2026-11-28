@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
 /**
  * A saved vacancy as the AI reads it: what HR wrote of the job, its criteria by number (1, 2…: a number the model cannot
  * garble the way it can a UUID) and, for the analysis, whether it has a range and what its kit asks. Never a candidate.
- * A phrase the analysis flagged counts as addressed once it is no longer in what HR wrote.
+ * A phrase the analysis flagged is kept only while it is in what HR wrote, and counts as addressed once it is gone.
  */
 final readonly class VacancyText
 {
@@ -53,8 +53,7 @@ final readonly class VacancyText
     {
         $criteria = $this->criteria($vacancy);
         $numbers = $criteria->values()->mapWithKeys(fn (JobCriterion $criterion, int $index): array => [$criterion->id => $index + 1]);
-        $stages = PipelineStage::query()->where('vacancy_id', $vacancy->id)->pluck('id')->all();
-        $kit = KitQuestion::query()->whereIn('interview_kit_id', InterviewKit::query()->select('id')->whereIn('pipeline_stage_id', $stages))->orderBy('position')->get(['job_criterion_id', 'text']);
+        $kit = $this->kit($vacancy);
         $questions = VacancyQuestion::query()->where('vacancy_id', $vacancy->id)->orderBy('position')->get(['text'])->map(fn (VacancyQuestion $question): string => $question->text)->all();
 
         return implode("\n\n", [
@@ -81,16 +80,30 @@ final readonly class VacancyText
     }
 
     /** Whether `$phrase` is in `$text`, regardless of case and of how the blanks between words run. */
-    public static function contains(string $text, string $phrase): bool
+    private static function contains(string $text, string $phrase): bool
     {
         $phrase = self::normal($phrase);
 
         return $phrase !== '' && str_contains(self::normal($text), $phrase);
     }
 
+    /** What HR wrote that the analysis reads: the profile, the criteria, the application questions and the kit. */
     private function written(Vacancy $vacancy): string
     {
-        return $this->profile($vacancy)."\n".$this->criteria($vacancy)->pluck('text')->implode("\n")."\n".VacancyQuestion::query()->where('vacancy_id', $vacancy->id)->pluck('text')->implode("\n");
+        return implode("\n", [
+            $this->profile($vacancy),
+            $this->criteria($vacancy)->pluck('text')->implode("\n"),
+            VacancyQuestion::query()->where('vacancy_id', $vacancy->id)->pluck('text')->implode("\n"),
+            $this->kit($vacancy)->pluck('text')->implode("\n"),
+        ]);
+    }
+
+    /** @return Collection<int, KitQuestion> the questions of the kits of its interview stages, in order */
+    private function kit(Vacancy $vacancy): Collection
+    {
+        $stages = PipelineStage::query()->select('id')->where('vacancy_id', $vacancy->id);
+
+        return KitQuestion::query()->whereIn('interview_kit_id', InterviewKit::query()->select('id')->whereIn('pipeline_stage_id', $stages))->orderBy('position')->get(['job_criterion_id', 'text']);
     }
 
     private static function normal(string $text): string

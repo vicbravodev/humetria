@@ -9,7 +9,7 @@ import type { ProfileAiAssess } from '@/types';
 const WHY_NOT: Record<Exclude<ProfileAiAssess, 'ready'>, string> = {
     off: 'La IA está apagada para esta vacante o para la empresa.',
     opposed: 'Se opuso a la evaluación con IA: su CV no se evalúa.',
-    notice: 'La IA espera a que le llegue el aviso de privacidad que la menciona.',
+    notice: 'La IA espera a que la persona reciba por correo el aviso de privacidad que la menciona; sin correo, no se evalúa con IA.',
     unreadable: 'El CV no tiene texto legible: la IA no lo puede evaluar.',
 };
 

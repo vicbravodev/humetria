@@ -434,3 +434,78 @@ it('tells PostHog only the numbers of every recruitment agent, never the CV, the
     $body = json_encode($sent, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
     expect($body)->not->toContain('DC-3')->not->toContain('montacargas')->not->toContain('secreto')->not->toContain('Técnico de mantenimiento');
 });
+
+it('refuses to assess against a vacancy without criteria, and keeps the first verdict the AI gave for a number', function (): void {
+    CandidateAssessor::fake(fn (): array => ['verdicts' => [
+        ['criterion' => 1, 'verdict' => 'partial', 'quote' => 'Constancia DC-3 vigente a 2027.'],
+        ['criterion' => 1, 'verdict' => 'meets', 'quote' => 'Constancia DC-3 vigente a 2027.'],
+    ]]);
+
+    $assessment = resolve(AssessCandidate::class)->handle($this->application, $this->owner->id);
+    expect($assessment->verdicts[0]['verdict'])->toBe('partial')->and($assessment->met_count)->toBe(0);
+
+    JobCriterion::query()->delete();
+    $this->post(assessUrl($this->application))->assertSessionHasErrors(['ai' => 'La vacante no tiene criterios: agrégalos para evaluar con IA.']);
+    CandidateAssessor::assertPromptedTimes(1);
+});
+
+it('drops from the analysis a finding without a message and a phrase that is only a label of the code, and keeps one of the kit', function (): void {
+    $stage = PipelineStage::query()->where('vacancy_id', $this->vacancy->id)->where('type', StageType::Interview)->sole();
+    $kit = InterviewKit::factory()->create(['tenant_id' => $this->a->id, 'pipeline_stage_id' => $stage->id]);
+    KitQuestion::factory()->create(['tenant_id' => $this->a->id, 'interview_kit_id' => $kit->id, 'job_criterion_id' => $this->criteria[0]->id, 'text' => '¿Está casado o piensa tener hijos?']);
+    VacancyAnalyst::fake(fn (): array => ['findings' => [
+        ['phrase' => 'casado o piensa tener hijos', 'message' => 'Pregunta por estado civil y familia.'],
+        ['phrase' => 'sin rango', 'message' => 'Una etiqueta del código.'],
+        ['phrase' => null, 'message' => '  '],
+    ]]);
+
+    resolve(AnalyzeVacancy::class)->handle($this->vacancy);
+
+    $this->get(route('tenant.recruitment.vacancies.edit', ['tenant' => 'acme', 'vacancy' => $this->vacancy->id]))
+        ->assertInertia(fn (Assert $page) => $page->has('analysis.findings', 1)
+            ->where('analysis.findings.0', ['phrase' => 'casado o piensa tener hijos', 'message' => 'Pregunta por estado civil y familia.', 'addressed' => false]));
+});
+
+it('refuses an empty ad draft and cuts a long one to what the description takes', function (): void {
+    AdWriter::fake([['ad' => '   '], ['ad' => str_repeat('a', 5100)]]);
+
+    $this->post(route('tenant.recruitment.vacancies.ai.ad', ['tenant' => 'acme', 'vacancy' => $this->vacancy->id]))
+        ->assertSessionHasErrors(['ai' => 'La IA no propuso un anuncio. Intenta de nuevo.']);
+
+    expect(mb_strlen(resolve(DraftAd::class)->handle($this->vacancy)))->toBe(5000);
+});
+
+it('falls back to the starting anchors when one is empty or too long, cuts a long question and refuses without criteria', function (): void {
+    QuestionProposer::fake(fn (): array => ['questions' => [
+        ['criterion' => 1, 'text' => str_repeat('p', 600), 'anchors' => ['Uno', '', 'Tres', 'Cuatro']],
+        ['criterion' => 2, 'text' => 'Otra pregunta.', 'anchors' => ['Uno', 'Dos', 'Tres', str_repeat('x', 121)]],
+        ['criterion' => 3, 'text' => '  ', 'anchors' => []],
+    ]]);
+
+    $proposed = resolve(ProposeQuestions::class)->handle($this->vacancy);
+
+    expect($proposed)->toHaveCount(2)
+        ->and(mb_strlen($proposed[0]['text']))->toBe(500)
+        ->and($proposed[0]['anchors'])->toBe(SaveInterviewKit::DEFAULT_ANCHORS)
+        ->and($proposed[1]['anchors'])->toBe(SaveInterviewKit::DEFAULT_ANCHORS);
+
+    JobCriterion::query()->delete();
+    expect(fn () => resolve(ProposeQuestions::class)->handle($this->vacancy))->toThrow(Illuminate\Validation\ValidationException::class, 'Guarda primero los criterios del perfil: cada pregunta evalúa uno.');
+});
+
+it('counts for the opportunities only scorecards sent and questions of the kit, and keeps five findings at most', function (): void {
+    $this->vacancy->update(['status' => VacancyStatus::Closed, 'closed_at' => now()]);
+    $stage = PipelineStage::query()->where('vacancy_id', $this->vacancy->id)->where('type', StageType::Interview)->sole();
+    $kit = InterviewKit::factory()->create(['tenant_id' => $this->a->id, 'pipeline_stage_id' => $stage->id]);
+    $question = KitQuestion::factory()->create(['tenant_id' => $this->a->id, 'interview_kit_id' => $kit->id, 'job_criterion_id' => $this->criteria[0]->id]);
+    $interview = Interview::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $this->application->id, 'pipeline_stage_id' => $stage->id]);
+    Scorecard::factory()->create(['tenant_id' => $this->a->id, 'interview_id' => $interview->id, 'scores' => [$question->id => 3, 'a355a586-0000-4000-8000-000000000000' => 2]]);
+    Scorecard::factory()->create(['tenant_id' => $this->a->id, 'interview_id' => $interview->id, 'scores' => [$question->id => 4], 'submitted_at' => null]);
+    OpportunityAnalyst::fake(fn (): array => ['findings' => ['1', '2', '3', '4', '5', '6']]);
+
+    $found = resolve(FindOpportunities::class)->handle($this->vacancy);
+
+    expect($found)->toBe(['1', '2', '3', '4', '5']);
+    OpportunityAnalyst::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, '{"criterio":"Constancia DC-3 vigente","calificaciones":1}')
+        && str_contains($prompt->prompt, '{"criterio":"Cinco años programando PLC","calificaciones":0}'));
+});

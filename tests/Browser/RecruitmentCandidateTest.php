@@ -216,3 +216,19 @@ it('offers «Evaluar de nuevo» where the AI may read the CV', function (): void
         ->assertSee('Evaluar de nuevo')
         ->assertNoJavaScriptErrors();
 });
+
+it('assesses the CV when RH presses «Evaluar con IA», as a starting point', function (): void {
+    $candidate = candidateForBrowser();
+    AiAssessment::query()->delete();
+    Vacancy::query()->where('title', 'Técnico de mantenimiento eléctrico')->update(['ai_enabled' => true]);
+    CandidateFile::query()->where('original_name', 'CV-Oscar-Medina.pdf')->sole()->update(['extracted_text' => 'Técnico electricista. Constancia DC-3 vigente a 2027.']);
+    App\Modules\Recruitment\Agents\CandidateAssessor::fake(fn (): array => ['verdicts' => [['criterion' => 1, 'verdict' => 'meets', 'quote' => 'Constancia DC-3 vigente a 2027.']]]);
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->press('Evaluar con IA')
+        ->assertSee('Cumple 1 de 1')
+        ->assertSee('«Constancia DC-3 vigente a 2027.»')
+        ->assertSee('Punto de partida. La decisión es de quien entrevista.')
+        ->assertSee('Evaluar de nuevo')
+        ->assertNoJavaScriptErrors();
+});
