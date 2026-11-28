@@ -44,6 +44,8 @@ it('writes the listening screens with the scale of the design system', function 
     'share includes native checkbox' => ['components/disclosure/share-includes.tsx', 'accent-primary'],
     'referral record native checkbox' => ['components/results/referral-record-fields.tsx', 'accent-primary'],
     // The chosen option is the border of 2 px in primary, the accent and 500, not a solid primary button pressed.
+    'campaign deadline pressed in solid primary' => ['components/campaigns/deadline-step.tsx', 'aria-pressed'],
+    'survey deadline pressed in solid primary' => ['components/engagement/deadline-step.tsx', 'aria-pressed'],
     'Humi choice pressed in solid primary' => ['components/assistant/humi-choices-card.tsx', 'aria-pressed'],
     // Alert.md: no side stripe of color; the icon or a Badge says it.
     // 14 px reads in 14/20 (text-sm); the phone title of the report in h1, not 36/44 by hand.

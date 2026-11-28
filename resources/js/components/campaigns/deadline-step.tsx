@@ -1,7 +1,7 @@
 import ReviewStep from '@/components/campaigns/review-step';
 import DatePicker from '@/components/humetria/date-picker';
 import InputError from '@/components/humetria/input-error';
-import { Button } from '@/components/ui/button';
+import OptionCard from '@/components/humetria/option-card';
 import { Label } from '@/components/ui/label';
 import { weekChoices } from '@/lib/evaluation';
 
@@ -21,20 +21,22 @@ export default function DeadlineStep({
         <ReviewStep number={3} title="Último día para contestar">
             <div
                 className="flex flex-wrap gap-2"
-                role="group"
+                role="radiogroup"
                 aria-label="Plazo"
             >
                 {weekChoices(limits.suggested).map((choice) => (
-                    <Button
+                    <OptionCard
                         key={choice.date}
-                        type="button"
-                        size="sm"
-                        variant={choice.date === value ? 'default' : 'outline'}
-                        aria-pressed={choice.date === value}
-                        onClick={() => onChange(choice.date)}
+                        name="campaign-weeks"
+                        value={choice.date}
+                        checked={choice.date === value}
+                        onChange={() => onChange(choice.date)}
+                        hideInput
+                        compact
+                        className="inline-flex"
                     >
                         {choice.label}
-                    </Button>
+                    </OptionCard>
                 ))}
             </div>
             <div className="grid max-w-80 gap-2">
