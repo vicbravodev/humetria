@@ -55,7 +55,7 @@ final readonly class EnsureRecruitmentDefaults
 
         $now = now();
         RejectionReason::query()->insert($this->catalog($company->id, RecruitmentDefaults::REJECTION_REASONS));
-        Source::query()->insert($this->catalog($company->id, RecruitmentDefaults::SOURCES));
+        Source::query()->insert(array_map(fn (array $row): array => [...$row, 'system_key' => (RecruitmentDefaults::SYSTEM_SOURCES[$row['name']] ?? null)?->value], $this->catalog($company->id, RecruitmentDefaults::SOURCES)));
 
         $template = PipelineTemplate::query()->create(['tenant_id' => $company->id, 'name' => RecruitmentDefaults::PIPELINE, 'is_default' => true]);
         PipelineStage::query()->insert(array_map(fn (array $stage, int $position): array => [
@@ -70,7 +70,7 @@ final readonly class EnsureRecruitmentDefaults
 
     /**
      * @param  list<string>  $names
-     * @return list<array<string, mixed>>
+     * @return list<array{id: string, tenant_id: string, name: string, position: int, created_at: \Carbon\CarbonImmutable, updated_at: \Carbon\CarbonImmutable}>
      */
     private function catalog(string $tenantId, array $names): array
     {

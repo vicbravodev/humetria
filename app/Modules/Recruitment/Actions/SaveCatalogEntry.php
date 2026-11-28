@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * A rejection reason or a source of the company: added at the end of its catalog (entries are never deleted, so the count is the next place), or renamed. Two entries of a catalog never
- * share a name, whatever its case. The name is never logged.
+ * share a name, whatever its case, and the sources the platform records on its own keep theirs. The name is never logged.
  */
 final readonly class SaveCatalogEntry
 {
@@ -28,6 +28,7 @@ final readonly class SaveCatalogEntry
         $name = trim($name);
 
         $error = match (true) {
+            $entry instanceof Source && $entry->system_key !== null => "«{$entry->name}» la usa Humetría para registrar de dónde llega cada postulación: no se cambia.",
             $name === '' => 'Escribe el nombre.',
             mb_strlen($name) > 120 => 'El nombre no puede pasar de 120 caracteres.',
             $catalog->query()->whereRaw('lower(name) = lower(?)', [$name])->when($entry !== null, fn ($query) => $query->whereKeyNot($entry?->id))->exists() => "Ya existe «{$name}».",

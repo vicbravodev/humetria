@@ -18,7 +18,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * What the company adjusts of Reclutamiento, by tab: the settings, the two catalogs (in use first, archived last), the texts
  * of its emails and the stages of its default pipeline. The tabs count what is in use, whichever is open.
  *
- * @phpstan-type EntryRow array{id: string, name: string, archived: bool}
+ * @phpstan-type EntryRow array{id: string, name: string, archived: bool, system: bool}
  */
 final readonly class SettingsPage
 {
@@ -70,7 +70,7 @@ final readonly class SettingsPage
     private function entries(Catalog $catalog, string $pageName): LengthAwarePaginator
     {
         return $catalog->query()->orderByRaw('archived_at is not null')->orderBy('position')->paginate(self::PER_PAGE, pageName: $pageName)->withQueryString()
-            ->through(fn (RejectionReason|Source $entry): array => ['id' => $entry->id, 'name' => $entry->name, 'archived' => $entry->archived_at !== null]);
+            ->through(fn (RejectionReason|Source $entry): array => ['id' => $entry->id, 'name' => $entry->name, 'archived' => $entry->archived_at !== null, 'system' => $entry instanceof Source && $entry->system_key !== null]);
     }
 
     private static function stageLabel(StageType $type): string

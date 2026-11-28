@@ -6,6 +6,7 @@ namespace App\Modules\Recruitment\Support;
 
 use App\Modules\Recruitment\Enums\EmailTemplate;
 use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Enums\SystemSource;
 
 /**
  * What a company starts recruiting with, before it changes anything: the periods of its candidates' data, the catalogs of
@@ -47,6 +48,12 @@ final class RecruitmentDefaults
         'Candidato interno',
         'Agencia',
         'Otra',
+    ];
+
+    /** The sources of SOURCES that the platform records on its own, by name. */
+    public const array SYSTEM_SOURCES = [
+        'Página de empleos' => SystemSource::CareersPage,
+        'Candidato interno' => SystemSource::InternalCandidate,
     ];
 
     public const string PIPELINE = 'Estándar';

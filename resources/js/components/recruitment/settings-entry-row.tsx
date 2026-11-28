@@ -25,16 +25,26 @@ export default function SettingsEntryRow({
 
     return (
         <TableRow>
-            <TableCell className="font-medium whitespace-normal max-md:w-full">
-                {entry.name}
+            <TableCell className="whitespace-normal max-md:w-full">
+                <span className="font-medium">{entry.name}</span>
+                {entry.system && (
+                    <span className="block text-sm text-muted-foreground">
+                        Humetría la usa para registrar de dónde llega cada
+                        postulación: no se cambia ni se archiva.
+                    </span>
+                )}
             </TableCell>
             <TableCell>
-                <Badge variant={entry.archived ? 'secondary' : 'success'}>
-                    {entry.archived ? 'Archivado' : 'En uso'}
-                </Badge>
+                {entry.system ? (
+                    <Badge variant="outline">Fija</Badge>
+                ) : (
+                    <Badge variant={entry.archived ? 'secondary' : 'success'}>
+                        {entry.archived ? 'Archivado' : 'En uso'}
+                    </Badge>
+                )}
             </TableCell>
             <TableCell className="text-right">
-                {canManage && !entry.archived && (
+                {canManage && !entry.archived && !entry.system && (
                     <>
                         <RowMenu
                             label={`Acciones de ${entry.name}`}

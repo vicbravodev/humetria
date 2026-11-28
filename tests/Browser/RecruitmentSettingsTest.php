@@ -72,3 +72,12 @@ it('says which new stage lacks its name', function (): void {
         ->assertSee('Escribe el nombre de la etapa.')
         ->assertNoJavaScriptErrors();
 });
+
+it('says why the sources of the platform cannot be renamed nor archived', function (): void {
+    visitPage('recruitment/settings', recruitmentSettingsBrowserSetup().'?tab=catalogs')
+        ->assertSee('Humetría la usa para registrar de dónde llega cada postulación')
+        ->assertMissing('[aria-label="Acciones de Página de empleos"]')
+        ->assertMissing('[aria-label="Acciones de Candidato interno"]')
+        ->assertPresent('[aria-label="Acciones de OCC Mundial"]')
+        ->assertNoJavaScriptErrors();
+});

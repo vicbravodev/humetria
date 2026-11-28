@@ -27,6 +27,8 @@ export type RecruitmentCatalogEntry = {
     id: string;
     name: string;
     archived: boolean;
+    /** A source the platform records on its own (careers page, internal): never renamed nor archived. */
+    system: boolean;
 };
 
 export type RecruitmentEmailType =

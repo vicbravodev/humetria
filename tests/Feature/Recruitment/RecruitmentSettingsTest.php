@@ -9,6 +9,7 @@ use App\Modules\Recruitment\Actions\SaveCatalogEntry;
 use App\Modules\Recruitment\Actions\SavePipelineTemplate;
 use App\Modules\Recruitment\Actions\UpdateRecruitmentSettings;
 use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Enums\SystemSource;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\PipelineTemplate;
@@ -203,6 +204,50 @@ it('archiving a reason in use keeps history', function (): void {
 
     expect($reason->refresh()->archived_at)->not->toBeNull()
         ->and(Application::query()->findOrFail($application->id)->rejection_reason_id)->toBe($reason->id);
+});
+
+it('marks the sources the platform looks up, whatever their name', function (): void {
+    openRecruitmentSettings($this);
+    workIn($this->a);
+
+    expect(Source::system(SystemSource::CareersPage)->name)->toBe('Página de empleos')
+        ->and(Source::system(SystemSource::InternalCandidate)->name)->toBe('Candidato interno')
+        ->and(Source::query()->whereNotNull('system_key')->count())->toBe(2);
+});
+
+it('never renames a system source', function (): void {
+    openRecruitmentSettings($this, 'catalogs');
+    workIn($this->a);
+    $careers = Source::system(SystemSource::CareersPage);
+
+    $this->put(route('tenant.recruitment.settings.catalogs.update', [$this->a, 'sources', $careers->id]), ['name' => 'Nuestra página'])->assertSessionHasErrors('name');
+
+    expect($careers->refresh()->name)->toBe('Página de empleos');
+});
+
+it('never archives a system source', function (): void {
+    openRecruitmentSettings($this, 'catalogs');
+    workIn($this->a);
+    $internal = Source::system(SystemSource::InternalCandidate);
+
+    $this->post(route('tenant.recruitment.settings.catalogs.archive', [$this->a, 'sources', $internal->id]))->assertSessionHasErrors('name');
+
+    expect($internal->refresh()->archived_at)->toBeNull();
+});
+
+it('keeps one system source of a kind per company in the database', function (): void {
+    openRecruitmentSettings($this);
+    workIn($this->a);
+
+    expect(fn () => Source::query()->create(['tenant_id' => $this->a->id, 'name' => 'Otra página', 'system_key' => SystemSource::CareersPage]))
+        ->toThrow(Illuminate\Database\UniqueConstraintViolationException::class);
+});
+
+it('tells the page which sources are fixed', function (): void {
+    openRecruitmentSettings($this, 'catalogs')->assertInertia(fn (Assert $page) => $page
+        ->where('sources.data.0.system', true)
+        ->where('sources.data.1.system', false)
+        ->where('reasons.data.0.system', false));
 });
 
 it('adds an entry at the end of its catalog and refuses a repeated name in any case', function (): void {
