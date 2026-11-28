@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Http\Controllers\Portal;
 
 use App\Modules\Recruitment\Actions\ApplyInternally;
+use App\Modules\Recruitment\Enums\VacancyAudience;
+use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Support\InternalVacancies;
 use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
@@ -14,7 +16,7 @@ use Inertia\Response;
 
 /**
  * «Vacantes internas» in the person's portal: the open vacancies for the company's own people and «Postularme». The session
- * says who they are; a vacancy that is not open for them is a 404.
+ * says who they are; a vacancy that is not for the company's people is a 404.
  */
 final readonly class InternalVacanciesController
 {
@@ -29,7 +31,8 @@ final readonly class InternalVacanciesController
 
     public function apply(string $tenant, string $vacancy, ApplyInternally $apply): RedirectResponse
     {
-        $apply->handle(InternalVacancies::open()->findOrFail($vacancy), $this->person()->employeeId);
+        // One for the company's people that stopped taking applications is the action's refusal, said on the card; any other is a 404.
+        $apply->handle(Vacancy::query()->whereIn('audience', [VacancyAudience::Internal, VacancyAudience::Both])->findOrFail($vacancy), $this->person()->employeeId);
 
         return to_route('portal.internal-jobs.index', $tenant);
     }

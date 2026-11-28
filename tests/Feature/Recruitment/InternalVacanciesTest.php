@@ -302,11 +302,10 @@ section('applying with one click', function (): void {
 
     it('takes only an open vacancy for the company\'s people, and only a recent proof', function (): void {
         $slug = asPerson($this->pedro->id);
-        foreach ([internalVacancy($this->a, 'Externa', ['audience' => 'external']), internalVacancy($this->a, 'Pausada', ['status' => 'paused']), internalVacancy(Tenant::factory()->create(), 'De otra empresa')] as $vacancy) {
+        foreach ([internalVacancy($this->a, 'Externa', ['audience' => 'external']), internalVacancy(Tenant::factory()->create(), 'De otra empresa')] as $vacancy) {
             $this->post(route('portal.internal-jobs.apply', [$slug, $vacancy->id]))->assertNotFound();
         }
         workIn($this->a);
-        expect(fn () => resolve(ApplyInternally::class)->handle(Vacancy::query()->where('title', 'Pausada')->firstOrFail(), $this->pedro->id))->toThrow(ValidationException::class);
 
         $vacancy = internalVacancy($this->a, 'Supervisor de turno nocturno');
         enteredAs($this->pedro->id, EntryVia::RequestedLink);
@@ -319,10 +318,39 @@ section('applying with one click', function (): void {
         $this->post(route('portal.internal-jobs.apply', ['otra', $vacancy->id]))->assertNotFound();
     });
 
-    it('a person who left the company cannot apply', function (): void {
+    it('says why, in usted, when the vacancy stopped taking applications a moment ago', function (): void {
+        $vacancy = internalVacancy($this->a, 'Supervisor de turno nocturno');
+        $slug = asPerson($this->pedro->id);
+        $vacancy->update(['status' => 'paused']);
+
+        $this->from(route('portal.internal-jobs.index', $slug))->post(route('portal.internal-jobs.apply', [$slug, $vacancy->id]))
+            ->assertRedirect(route('portal.internal-jobs.index', $slug))
+            ->assertSessionHasErrors(['vacancy' => 'Esta vacante ya no recibe postulaciones.']);
+        workIn($this->a);
+        expect(Application::query()->count())->toBe(0);
+    });
+
+    it('says why, in usted, when their email is with the candidate of someone else', function (): void {
+        $ana = Employee::factory()->create(['tenant_id' => $this->a->id]);
+        Candidate::factory()->create(['tenant_id' => $this->a->id, 'email' => 'pedro.salinas@acme.mx', 'employee_id' => $ana->id]);
+        $vacancy = internalVacancy($this->a, 'Supervisor de turno nocturno');
+        $slug = asPerson($this->pedro->id);
+
+        $this->from(route('portal.internal-jobs.index', $slug))->post(route('portal.internal-jobs.apply', [$slug, $vacancy->id]))
+            ->assertRedirect(route('portal.internal-jobs.index', $slug))
+            ->assertSessionHasErrors(['vacancy' => 'No pudimos registrar su postulación. Pida ayuda a Recursos Humanos.']);
+    });
+
+    it('a person who left the company cannot apply: their session ends, and the action says why', function (): void {
+        $vacancy = internalVacancy($this->a, 'Supervisor de turno nocturno');
+        $slug = asPerson($this->pedro->id);
         $this->pedro->update(['deactivated_at' => now(), 'terminated_on' => now()->toDateString()]);
 
-        expect(fn () => resolve(ApplyInternally::class)->handle(internalVacancy($this->a, 'Supervisor de turno nocturno'), $this->pedro->id))->toThrow(ValidationException::class);
+        $this->post(route('portal.internal-jobs.apply', [$slug, $vacancy->id]))->assertRedirect(route('worker.home', $slug));
+        workIn($this->a);
+        expect(fn () => resolve(ApplyInternally::class)->handle($vacancy, $this->pedro->id))
+            ->toThrow(fn (ValidationException $e) => expect($e->errors())->toBe(['vacancy' => ['Solo la gente de la empresa se postula aquí.']]))
+            ->and(Application::query()->count())->toBe(0);
     });
 });
 

@@ -78,6 +78,19 @@ it('reads the vacancy and applies with one click, after proving it is them', fun
         ->assertNoJavaScriptErrors();
 });
 
+it('says on the card why an application could not be taken', function (): void {
+    internalVacanciesForBrowser();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    // Luis's email is already with the candidate of someone else.
+    $luis = Employee::factory()->create(['tenant_id' => $tenant->id, 'email' => 'luis@acme.mx']);
+    App\Modules\Recruitment\Models\Candidate::factory()->create(['tenant_id' => $tenant->id, 'email' => 'luis@acme.mx', 'employee_id' => Employee::factory()->create(['tenant_id' => $tenant->id])->id]);
+
+    visitPage('recruitment/portal/internal-vacancies', '/me/acme/jobs', reach: enteringProvedTo($luis->id, 'Puestos abiertos para la gente de Aceros del Norte'))
+        ->click('article:first-of-type button[type="submit"]')
+        ->waitForText('No pudimos registrar su postulación. Pida ayuda a Recursos Humanos.')
+        ->assertNoJavaScriptErrors();
+});
+
 it('says so when there is no vacancy for the company\'s people', function (): void {
     test()->travelTo('2026-11-27 18:00:00');
     $tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Aceros del Norte']);

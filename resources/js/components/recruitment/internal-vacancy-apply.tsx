@@ -1,11 +1,12 @@
 import { Form } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import Notice from '@/components/humetria/notice';
 import { Button } from '@/components/ui/button';
 import { apply } from '@/routes/portal/internal-jobs';
 
 /**
  * «Postularme», one click, beside `read` («Ver el puesto»). When an AI helps in the vacancy the person reads it here,
- * above the button: the notice is recorded with the application.
+ * above the button: the notice is recorded with the application. When it cannot be taken, the reason shows here too.
  */
 export default function InternalVacancyApply({
     slug,
@@ -24,8 +25,11 @@ export default function InternalVacancyApply({
             options={{ preserveScroll: true }}
             className="flex flex-col gap-2.5"
         >
-            {({ processing }) => (
+            {({ processing, errors }) => (
                 <>
+                    {errors['vacancy'] !== undefined && (
+                        <Notice>{errors['vacancy']}</Notice>
+                    )}
                     {ai && (
                         <p className="text-muted-foreground">
                             En este puesto una herramienta de inteligencia
