@@ -1,4 +1,5 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
+import AiOpportunities from '@/components/recruitment/ai-opportunities';
 import PipelineBoard from '@/components/recruitment/pipeline-board';
 import PipelineHeader from '@/components/recruitment/pipeline-header';
 import PipelineKnockoutNotice from '@/components/recruitment/pipeline-knockout-notice';
@@ -32,6 +33,7 @@ export default function RecruitmentVacancy({
     sources,
     canReview,
     canManage,
+    aiOpportunities,
 }: {
     vacancy: PipelineVacancy;
     view: PipelineView;
@@ -45,6 +47,8 @@ export default function RecruitmentVacancy({
     sources: Option[];
     canReview: boolean;
     canManage: boolean;
+    /** «Áreas de oportunidad»: a closed vacancy, where the AI is on, for whoever manages vacancies. */
+    aiOpportunities: boolean;
 }) {
     const tenantSlug = useTenantSlug();
     const route = { tenant: tenantSlug, vacancy: vacancy.id };
@@ -66,6 +70,7 @@ export default function RecruitmentVacancy({
                     canManage={canManage}
                     sources={canReview ? sources : null}
                 />
+                {aiOpportunities && <AiOpportunities vacancyId={vacancy.id} />}
                 <PipelineToolbar
                     vacancyId={vacancy.id}
                     query={query}

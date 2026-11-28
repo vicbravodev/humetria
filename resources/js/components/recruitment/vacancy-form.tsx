@@ -15,7 +15,14 @@ import type { VacancyEditorProps } from '@/types';
  * The editor of a vacancy as one form, by sections (Puesto, Salario, Perfil y criterios, Preguntas, Equipo, Publicación):
  * everything is saved together, and «Publicar vacante» saves and then publishes.
  */
-export default function VacancyForm({ page }: { page: VacancyEditorProps }) {
+export default function VacancyForm({
+    page,
+    aiVacancyId,
+}: {
+    page: VacancyEditorProps;
+    /** The saved vacancy the AI may read; null when it may not. */
+    aiVacancyId: string | null;
+}) {
     const tenantSlug = useTenantSlug();
     const vacancy = page.vacancy;
     const fields = vacancy ?? BLANK_VACANCY;
@@ -49,6 +56,7 @@ export default function VacancyForm({ page }: { page: VacancyEditorProps }) {
                         vacancy={fields}
                         criteria={page.criteria}
                         errors={errors}
+                        aiVacancyId={aiVacancyId}
                     />
                     <VacancyQuestionsSection
                         initial={page.questions}

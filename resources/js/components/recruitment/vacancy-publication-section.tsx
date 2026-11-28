@@ -19,7 +19,10 @@ export default function VacancyPublicationSection({
 }: {
     /** The vacancy being changed; null for a new one. */
     vacancy: VacancyEditing | null;
-    page: Pick<VacancyEditorProps, 'statement' | 'careersUrl' | 'templates'>;
+    page: Pick<
+        VacancyEditorProps,
+        'statement' | 'careersUrl' | 'templates' | 'analysis'
+    >;
     form: { errors: Errors; processing: boolean };
 }) {
     const [audience, setAudience] = useState(
@@ -74,6 +77,12 @@ export default function VacancyPublicationSection({
             </div>
             <VacancySaveButtons
                 status={vacancy === null ? null : vacancy.status}
+                flagged={
+                    page.analysis?.findings.filter(
+                        (finding) =>
+                            finding.phrase !== null && !finding.addressed,
+                    ).length ?? 0
+                }
                 processing={form.processing}
                 error={errors['vacancy']}
             />

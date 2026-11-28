@@ -1,9 +1,12 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import PageHeader from '@/components/humetria/page-header';
+import AiAnalysisFindings from '@/components/recruitment/ai-analysis-findings';
+import AiAnalyzeButton from '@/components/recruitment/ai-analyze-button';
 import InterviewKitSection from '@/components/recruitment/interview-kit-section';
 import VacancyForm from '@/components/recruitment/vacancy-form';
 import { Badge } from '@/components/ui/badge';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { aiVacancyId } from '@/lib/recruitment/vacancy-form';
 import { VACANCY_STATUS } from '@/lib/recruitment/vacancies';
 import { recruitmentTrail } from '@/lib/recruitment/trail';
 import { index } from '@/routes/tenant/recruitment/vacancies';
@@ -15,6 +18,7 @@ export default function RecruitmentVacancyEdit(props: VacancyEditorProps) {
     const vacancy = props.vacancy;
     const title = vacancy === null ? 'Nueva vacante' : vacancy.title;
     const status = vacancy === null ? null : VACANCY_STATUS[vacancy.status];
+    const aiId = aiVacancyId(vacancy, props.aiAvailable);
 
     setLayoutProps({
         breadcrumbs: recruitmentTrail(
@@ -43,14 +47,20 @@ export default function RecruitmentVacancyEdit(props: VacancyEditorProps) {
                             )
                         }
                         description="Lo que captures aquí arma el anuncio, el kit de entrevista y lo que la IA revisa en cada CV."
-                    />
-                    <VacancyForm page={props} />
+                    >
+                        {aiId !== null && <AiAnalyzeButton vacancyId={aiId} />}
+                    </PageHeader>
+                    {props.analysis !== null && (
+                        <AiAnalysisFindings analysis={props.analysis} />
+                    )}
+                    <VacancyForm page={props} aiVacancyId={aiId} />
                     {vacancy !== null && (
                         <InterviewKitSection
                             vacancyId={vacancy.id}
                             kits={props.kits}
                             criteria={props.criteria}
                             defaultAnchors={props.defaultAnchors}
+                            aiVacancyId={aiId}
                         />
                     )}
                 </div>

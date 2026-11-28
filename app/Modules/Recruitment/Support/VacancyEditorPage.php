@@ -23,6 +23,7 @@ use App\Modules\Recruitment\Models\VacancyQuestion;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use Carbon\CarbonImmutable;
 
 /**
  * The editor of a vacancy, new or being changed: what it has, the pipelines to start from, who may be on its team, the
@@ -39,6 +40,7 @@ final readonly class VacancyEditorPage
         private WorkCenters $workCenters,
         private VacancyTeam $team,
         private AiAccess $ai,
+        private VacancyText $text,
     ) {}
 
     /**
@@ -65,8 +67,30 @@ final readonly class VacancyEditorPage
             'careersUrl' => url("empleos/{$company->slug}"),
             'tabulator' => $vacancy === null ? null : $this->tabulator($vacancy, $company->id),
             'aiAvailable' => $setting->ai_enabled && $this->ai->available(),
+            'analysis' => $vacancy === null ? null : $this->analysis($vacancy),
             'kits' => $vacancy === null ? [] : $this->kits($vacancy),
             'defaultAnchors' => SaveInterviewKit::DEFAULT_ANCHORS,
+        ];
+    }
+
+    /**
+     * The last «Analizar vacante»: when, in the company's clock, and each finding with whether its phrase is gone from
+     * the vacancy (a gap has no phrase, and stays until the next analysis).
+     *
+     * @return array{analyzedAt: string, findings: list<array{phrase: string|null, message: string, addressed: bool}>}|null
+     */
+    private function analysis(Vacancy $vacancy): ?array
+    {
+        if ($vacancy->ai_analysis === null) {
+            return null;
+        }
+
+        return [
+            'analyzedAt' => CarbonImmutable::parse($vacancy->ai_analysis['analyzed_at'])->setTimezone(config()->string('app.display_timezone'))->translatedFormat('j \\d\\e F \\d\\e Y, H:i'),
+            'findings' => array_map(fn (array $finding): array => [
+                'phrase' => $finding['phrase'], 'message' => $finding['message'],
+                'addressed' => $finding['phrase'] !== null && ! $this->text->present($vacancy, $finding['phrase']),
+            ], $vacancy->ai_analysis['findings']),
         ];
     }
 

@@ -22,6 +22,7 @@ use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Support\JobAd;
 use App\Modules\Recruitment\Support\VacanciesPage;
 use App\Modules\Recruitment\Support\VacancyEditorPage;
+use App\Modules\Recruitment\Support\VacancyText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,6 +42,7 @@ final readonly class VacancyController
         private SaveCriteria $criteria,
         private SaveVacancyQuestions $questions,
         private OpenVacancy $open,
+        private VacancyText $text,
     ) {}
 
     public function index(Request $request, VacanciesPage $page): Response
@@ -70,7 +72,7 @@ final readonly class VacancyController
 
             return $vacancy;
         });
-        Inertia::flash('toast', ['type' => 'success', 'message' => $request->publish() ? 'Vacante publicada.' : 'Borrador guardado.']);
+        Inertia::flash('toast', $request->publish() ? $this->published($vacancy) : ['type' => 'success', 'message' => 'Borrador guardado.']);
 
         return to_route('tenant.recruitment.vacancies.edit', ['tenant' => $request->route('tenant'), 'vacancy' => $vacancy->id]);
     }
@@ -91,15 +93,23 @@ final readonly class VacancyController
             $this->saveRest($request, $model);
         });
 
-        return $this->done($request->publish() ? 'Vacante publicada.' : 'Cambios guardados.');
+        if ($request->publish()) {
+            Inertia::flash('toast', $this->published($model));
+
+            return back();
+        }
+
+        return $this->done('Cambios guardados.');
     }
 
     public function open(mixed $tenant, string $vacancy): RedirectResponse
     {
         Gate::authorize('manage-vacancies');
-        $this->open->handle(Vacancy::query()->findOrFail($vacancy));
+        $model = Vacancy::query()->findOrFail($vacancy);
+        $this->open->handle($model);
+        Inertia::flash('toast', $this->published($model));
 
-        return $this->done('Vacante publicada.');
+        return back();
     }
 
     /** «Copiar anuncio»: the text for OCC, Computrabajo or Indeed. A vacancy only for the company's own people has none. */
@@ -149,6 +159,20 @@ final readonly class VacancyController
         } elseif (in_array($vacancy->status, [VacancyStatus::Open, VacancyStatus::Paused], true)) {
             $this->open->ensureComplete($vacancy);
         }
+    }
+
+    /**
+     * «Vacante publicada», with the warning of R5 when the last analysis flagged phrases still in it: it never blocks.
+     *
+     * @return array{type: string, message: string}
+     */
+    private function published(Vacancy $vacancy): array
+    {
+        $left = $this->text->unaddressed($vacancy);
+
+        return $left === 0
+            ? ['type' => 'success', 'message' => 'Vacante publicada.']
+            : ['type' => 'warning', 'message' => 'Vacante publicada. Revisa el lenguaje antes de publicar: el análisis marcó '.($left === 1 ? '1 frase que sigue' : "{$left} frases que siguen").' en la vacante.'];
     }
 
     private function userId(Request $request): int

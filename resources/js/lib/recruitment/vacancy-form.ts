@@ -64,3 +64,13 @@ export function suggestionOf(option: {
         ? { dailySalary: option.dailySalary, grade: option.label }
         : null;
 }
+
+/** The saved vacancy the AI may read (it reads what is saved): only where the company and the vacancy use it. */
+export function aiVacancyId(
+    vacancy: VacancyEditing | null,
+    aiAvailable: boolean,
+): string | null {
+    return vacancy !== null && aiAvailable && vacancy.aiEnabled
+        ? vacancy.id
+        : null;
+}

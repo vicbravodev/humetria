@@ -51,6 +51,8 @@ final class RecruitmentServiceProvider extends ServiceProvider
             Limit::perMinute(30)->by('link:'.AddressKey::for($request)),
             Limit::perMinute(10)->by('link-token:'.hash('sha256', is_string($token = $request->route('token')) ? $token : '')),
         ]);
+        // The AI of support, per person: each press is a call to the provider, paid by the company's budget of tokens.
+        RateLimiter::for('recruitment-ai', fn (Request $request): Limit => Limit::perHour(config()->integer('recruitment.rate_limits.ai_per_hour'))->by('recruitment-ai:'.($request->user()->id ?? AddressKey::for($request))));
         // Asking for a new link: per address and per email, whatever the address.
         RateLimiter::for('careers-link-request', function (Request $request): array {
             $email = $request->input('email');

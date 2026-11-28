@@ -24,6 +24,8 @@ return [
         // Asking for a new personal link: per address and per email (only its hash names the counter).
         'link_requests_per_hour' => 10,
         'link_requests_per_email_per_hour' => 5,
+        // The AI of support in the panel (analyze, draft, propose, assess), per person: a press HR makes, never automatic.
+        'ai_per_hour' => (int) env('RECRUITMENT_AI_PER_HOUR', 60),
     ],
 
     /*

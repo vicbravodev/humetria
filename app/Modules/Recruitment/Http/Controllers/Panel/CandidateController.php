@@ -8,13 +8,17 @@ use App\Actions\RecordAudit;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
+use App\Modules\Recruitment\Actions\AssessCandidate;
 use App\Modules\Recruitment\Actions\MarkCandidateInternal;
 use App\Modules\Recruitment\Actions\MergeCandidates;
 use App\Modules\Recruitment\Http\Requests\MarkCandidateInternalRequest;
 use App\Modules\Recruitment\Http\Requests\MergeCandidatesRequest;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\CandidateFile;
+use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Support\CandidateProfile;
+use App\Modules\Recruitment\Support\CandidateTextCleaner;
+use App\Modules\Recruitment\Support\RecruitmentAi;
 use App\Modules\Recruitment\Support\RecruitmentFiles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,7 +35,7 @@ final readonly class CandidateController
 {
     public const int EMPLOYEES = 20;
 
-    public function show(Request $request, mixed $tenant, string $candidate, CandidateProfile $profile, RecordAudit $audit): Response
+    public function show(Request $request, mixed $tenant, string $candidate, CandidateProfile $profile, RecordAudit $audit, RecruitmentAi $ai, CandidateTextCleaner $cleaner): Response
     {
         Gate::authorize('review-candidates');
         $model = $this->candidate($candidate);
@@ -46,6 +50,8 @@ final readonly class CandidateController
             // «Hacer oferta», for whoever makes offers.
             'canOffer' => Gate::allows('manage-vacancies'),
             'today' => now(config()->string('app.display_timezone'))->toDateString(),
+            // «Evaluar con IA» of the application in focus: `ready`, or why not (`off`, `opposed`, `notice`, `unreadable`).
+            'aiAssess' => $focus === null ? null : ($ai->on(Vacancy::query()->findOrFail($focus->vacancy_id)) ? AssessCandidate::reading($model, $cleaner)['state'] : 'off'),
         ]);
     }
 

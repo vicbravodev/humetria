@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import AiAdDraft from '@/components/recruitment/ai-ad-draft';
 import VacancyCriteria from '@/components/recruitment/vacancy-criteria';
 import VacancyField from '@/components/recruitment/vacancy-field';
 import VacancySection from '@/components/recruitment/vacancy-section';
@@ -14,11 +16,18 @@ export default function VacancyProfileSection({
     vacancy,
     criteria,
     errors,
+    aiVacancyId,
 }: {
     vacancy: VacancyEditing;
     criteria: VacancyCriterion[];
     errors: Errors;
+    aiVacancyId: string | null;
 }) {
+    // Held here so a draft of the AI that RH uses lands in it, to edit and save as usual.
+    const [description, setDescription] = useState(
+        initialText(vacancy.description),
+    );
+
     return (
         <VacancySection
             id="vacancy-profile"
@@ -35,7 +44,8 @@ export default function VacancyProfileSection({
                     name="description"
                     rows={5}
                     maxLength={5000}
-                    defaultValue={initialText(vacancy.description)}
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
                 />
             </VacancyField>
             <VacancyTextList
@@ -90,6 +100,9 @@ export default function VacancyProfileSection({
                 </VacancyField>
             </div>
             <VacancyCriteria initial={criteria} errors={errors} />
+            {aiVacancyId !== null && (
+                <AiAdDraft vacancyId={aiVacancyId} onUse={setDescription} />
+            )}
         </VacancySection>
     );
 }

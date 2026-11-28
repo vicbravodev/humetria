@@ -204,3 +204,15 @@ it('marking as internal an employee who already has their candidate offers to se
         ->assertScript('() => window.location.pathname', "/admin/acme/recruitment/candidates/{$theirs->id}")
         ->assertNoJavaScriptErrors();
 });
+
+it('offers «Evaluar de nuevo» where the AI may read the CV', function (): void {
+    $candidate = candidateForBrowser();
+    Vacancy::query()->where('title', 'Técnico de mantenimiento eléctrico')->update(['ai_enabled' => true]);
+    CandidateFile::query()->where('original_name', 'CV-Oscar-Medina.pdf')->sole()->update(['extracted_text' => 'Técnico electricista. Constancia DC-3 vigente a 2027.']);
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->assertSee('Cumple 1 de 1')
+        ->assertSee('Punto de partida. La decisión es de quien entrevista.')
+        ->assertSee('Evaluar de nuevo')
+        ->assertNoJavaScriptErrors();
+});

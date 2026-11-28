@@ -220,8 +220,22 @@ export type VacancyEditorProps = {
     careersUrl: string;
     tabulator: { dailySalary: number; grade: string } | null;
     aiAvailable: boolean;
+    /** The last «Analizar vacante» of the saved vacancy; null until it is analyzed. */
+    analysis: VacancyAnalysis | null;
     kits: InterviewKitStage[];
     defaultAnchors: string[];
+};
+
+/** What «Analizar vacante» found: a phrase of the vacancy with its reason (gone once HR changed it), or a gap. */
+export type VacancyFinding = {
+    phrase: string | null;
+    message: string;
+    addressed: boolean;
+};
+
+export type VacancyAnalysis = {
+    analyzedAt: string;
+    findings: VacancyFinding[];
 };
 
 /** A question of an interview kit: the criterion of the profile it scores and what each of the four levels means. */

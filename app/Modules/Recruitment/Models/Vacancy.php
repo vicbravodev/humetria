@@ -55,10 +55,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $reports_to
  * @property int|null $team_size
  * @property list<array{title: string, time: string}> $extra_steps
+ * @property array{analyzed_at: string, findings: list<array{phrase: string|null, message: string}>}|null $ai_analysis the last «Analizar vacante»
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'title', 'slug', 'job_category', 'job_level', 'work_center_id', 'area', 'work_mode', 'employment_type', 'salary_min_cents', 'salary_max_cents', 'salary_unit', 'description', 'audience', 'status', 'origin', 'requisition_id', 'hiring_manager_employee_id', 'ai_enabled', 'published_at', 'closed_at', 'close_reason', 'schedule', 'contract_type', 'probation_days', 'daily_tasks', 'benefits', 'reports_to', 'team_size', 'extra_steps'])]
+#[Fillable(['tenant_id', 'title', 'slug', 'job_category', 'job_level', 'work_center_id', 'area', 'work_mode', 'employment_type', 'salary_min_cents', 'salary_max_cents', 'salary_unit', 'description', 'audience', 'status', 'origin', 'requisition_id', 'hiring_manager_employee_id', 'ai_enabled', 'published_at', 'closed_at', 'close_reason', 'schedule', 'contract_type', 'probation_days', 'daily_tasks', 'benefits', 'reports_to', 'team_size', 'extra_steps', 'ai_analysis'])]
 #[Table('vacancies')]
 #[UseFactory(VacancyFactory::class)]
 final class Vacancy extends Model
@@ -87,6 +88,7 @@ final class Vacancy extends Model
             'benefits' => 'array',
             'team_size' => 'integer',
             'extra_steps' => 'array',
+            'ai_analysis' => 'array',
         ];
     }
 }

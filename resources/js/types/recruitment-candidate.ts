@@ -51,6 +51,14 @@ export type ProfileCv = {
     readable: boolean;
 };
 
+/** Whether «Evaluar con IA» can run for the application in focus, or why not. */
+export type ProfileAiAssess =
+    | 'ready'
+    | 'off'
+    | 'opposed'
+    | 'notice'
+    | 'unreadable';
+
 export type ProfileVerdict = 'meets' | 'partial' | 'does_not_meet' | 'no_data';
 
 /** The latest reading of the AI, criterion by criterion: a starting point, never a decision. */

@@ -14,12 +14,14 @@ export default function InterviewKitSheet({
     kit,
     criteria,
     defaultAnchors,
+    aiVacancyId,
     onClose,
 }: {
     vacancyId: string;
     kit: InterviewKitStage | null;
     criteria: Option[];
     defaultAnchors: string[];
+    aiVacancyId: string | null;
     onClose: () => void;
 }) {
     const tenantSlug = useTenantSlug();
@@ -44,6 +46,7 @@ export default function InterviewKitSheet({
                         initial={kit.questions}
                         criteria={criteria}
                         defaultAnchors={defaultAnchors}
+                        aiVacancyId={aiVacancyId}
                         errors={errors}
                     />
                 )

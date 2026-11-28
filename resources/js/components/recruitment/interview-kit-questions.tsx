@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import AiKitProposals from '@/components/recruitment/ai-kit-proposals';
 import InterviewKitQuestion from '@/components/recruitment/interview-kit-question';
 import { Button } from '@/components/ui/button';
 import type { Option } from '@/lib/option-search';
@@ -7,31 +8,41 @@ import type { KitQuestion } from '@/types';
 
 type Listed = KitQuestion & { key: number };
 
-/** The questions of a kit as the sheet edits them: in order, removable, a new one with the anchors it starts with. */
+/**
+ * The questions of a kit as the sheet edits them: in order, removable, a new one with the anchors it starts with; those the
+ * AI proposes are added at the end, to keep, change or remove before saving.
+ */
 export default function InterviewKitQuestions({
     initial,
     criteria,
     defaultAnchors,
+    aiVacancyId,
     errors,
 }: {
     initial: KitQuestion[];
     criteria: Option[];
     defaultAnchors: string[];
+    aiVacancyId: string | null;
     errors: Partial<Record<string, string>>;
 }) {
     const [questions, setQuestions] = useState<Listed[]>(() =>
         initial.map((question, key) => ({ ...question, key })),
     );
+    const append = (added: KitQuestion[]) =>
+        setQuestions((current) => {
+            const next = Math.max(-1, ...current.map((other) => other.key)) + 1;
+
+            return [
+                ...current,
+                ...added.map((question, index) => ({
+                    ...question,
+                    key: next + index,
+                })),
+            ];
+        });
     const add = () =>
-        setQuestions([
-            ...questions,
-            {
-                key: Math.max(-1, ...questions.map((other) => other.key)) + 1,
-                id: null,
-                criterionId: '',
-                text: '',
-                anchors: defaultAnchors,
-            },
+        append([
+            { id: null, criterionId: '', text: '', anchors: defaultAnchors },
         ]);
 
     return (
@@ -66,6 +77,9 @@ export default function InterviewKitQuestions({
                 <Plus aria-hidden />
                 Agregar pregunta al kit
             </Button>
+            {aiVacancyId !== null && (
+                <AiKitProposals vacancyId={aiVacancyId} onProposed={append} />
+            )}
         </>
     );
 }

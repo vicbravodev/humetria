@@ -14,6 +14,7 @@ import { recruitmentTrail } from '@/lib/recruitment/trail';
 import { index, show } from '@/routes/tenant/recruitment/vacancies';
 import type {
     ProfileAi,
+    ProfileAiAssess,
     ProfileAnswer,
     ProfileApplication,
     ProfileCandidate,
@@ -47,6 +48,7 @@ export default function RecruitmentCandidate({
     evaluation,
     privacy,
     reasons,
+    aiAssess,
     ...offerSection
 }: ProfileOfferSection & {
     candidate: ProfileCandidate;
@@ -62,6 +64,7 @@ export default function RecruitmentCandidate({
     evaluation: ProfileEvaluation | null;
     privacy: ProfilePrivacy;
     reasons: Option[];
+    aiAssess: ProfileAiAssess | null;
 }) {
     const tenantSlug = useTenantSlug();
 
@@ -95,7 +98,12 @@ export default function RecruitmentCandidate({
                 />
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
                     <div className="flex min-w-0 flex-col gap-6">
-                        <CandidateProfileAi ai={ai} privacy={privacy.ai} />
+                        <CandidateProfileAi
+                            ai={ai}
+                            privacy={privacy.ai}
+                            assess={aiAssess}
+                            applicationId={focus?.id ?? null}
+                        />
                         <CandidateProfileScorecards
                             scorecards={scorecards}
                             interviews={interviews}

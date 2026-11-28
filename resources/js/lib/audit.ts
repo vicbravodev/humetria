@@ -79,6 +79,7 @@ const LABELS: Record<string, string> = {
     'recruitment.candidate_viewed': 'Ficha de un candidato consultada',
     'recruitment.candidates_merged': 'Candidaturas unidas',
     'recruitment.cv_downloaded': 'CV de un candidato descargado',
+    'recruitment.candidate_assessed': 'CV de un candidato evaluado con IA',
     'recruitment.attachment_downloaded':
         'Archivo adjunto de un candidato descargado',
     'recruitment.requisition_approved': 'Requisición aprobada',

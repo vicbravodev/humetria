@@ -1,19 +1,36 @@
+import AiAssessButton from '@/components/recruitment/ai-assess-button';
 import CandidateProfileSection from '@/components/recruitment/candidate-profile-section';
-import { Badge } from '@/components/ui/badge';
-import { aiBreakdown, verdictTag } from '@/lib/recruitment/candidate';
-import type { ProfileAi, ProfilePrivacy } from '@/types';
+import CandidateProfileAiCriteria from '@/components/recruitment/candidate-profile-ai-criteria';
+import { aiBreakdown } from '@/lib/recruitment/candidate';
+import type { ProfileAi, ProfileAiAssess, ProfilePrivacy } from '@/types';
 
 /**
  * What the AI read of the CV against each requirement, with its quote and «Cumple N de M»: a starting point, the decision
- * is the interviewer's. Someone who opposed is never assessed. Task 22 adds «Evaluar de nuevo».
+ * is the interviewer's. Someone who opposed is never assessed. RH asks for it («Evaluar con IA», «Evaluar de nuevo»);
+ * when it may not run, the section says why.
  */
 export default function CandidateProfileAi({
     ai,
     privacy,
+    assess,
+    applicationId,
 }: {
     ai: ProfileAi | null;
     privacy: ProfilePrivacy['ai'];
+    /** Whether the AI may assess the application in focus, or why not; null without one. */
+    assess: ProfileAiAssess | null;
+    applicationId: string | null;
 }) {
+    const button = (again: boolean) =>
+        assess !== null &&
+        applicationId !== null && (
+            <AiAssessButton
+                applicationId={applicationId}
+                state={assess}
+                again={again}
+            />
+        );
+
     if (privacy === 'opposed') {
         return (
             <CandidateProfileSection id="ai" title="Evaluación de la IA">
@@ -25,7 +42,18 @@ export default function CandidateProfileAi({
     }
 
     if (ai === null) {
-        return null;
+        return (
+            assess !== null && (
+                <CandidateProfileSection id="ai" title="Evaluación de la IA">
+                    <p className="max-w-[620px] text-sm text-muted-foreground">
+                        La IA lee el CV sin nombre, foto, edad, sexo ni datos de
+                        contacto contra cada criterio de la vacante, con una
+                        cita textual. No mueve ni rechaza postulaciones.
+                    </p>
+                    {button(false)}
+                </CandidateProfileSection>
+            )
+        );
     }
 
     const rest = aiBreakdown(ai);
@@ -59,36 +87,13 @@ export default function CandidateProfileAi({
             <p className="rounded-lg bg-accent px-4 py-3 font-medium">
                 Punto de partida. La decisión es de quien entrevista.
             </p>
-            <ul className="flex flex-col">
-                {ai.criteria.map((criterion) => {
-                    const tag = verdictTag(criterion.verdict);
-
-                    return (
-                        <li
-                            key={criterion.text}
-                            className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-t py-3.5"
-                        >
-                            <span className="font-medium">
-                                {criterion.text}
-                            </span>
-                            <Badge variant={tag.variant}>{tag.label}</Badge>
-                            <span className="col-span-2 text-sm text-muted-foreground">
-                                {criterion.kind === 'required'
-                                    ? 'Indispensable'
-                                    : 'Deseable'}{' '}
-                                ·{' '}
-                                {criterion.quote === null
-                                    ? 'El CV no lo menciona.'
-                                    : `«${criterion.quote}»`}
-                            </span>
-                        </li>
-                    );
-                })}
-            </ul>
+            <CandidateProfileAiCriteria criteria={ai.criteria} />
             <p className="max-w-[620px] text-sm text-muted-foreground">
                 La IA leyó el CV sin nombre, foto, edad, sexo ni datos de
-                contacto, y no mueve ni rechaza postulaciones.
+                contacto, y no mueve ni rechaza postulaciones. «Cumple» cuenta
+                solo lo que cumple: un parcial no suma.
             </p>
+            {button(true)}
         </section>
     );
 }

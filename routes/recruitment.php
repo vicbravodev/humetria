@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Modules\Recruitment\Enums\Catalog;
 use App\Modules\Recruitment\Enums\EmailTemplate;
+use App\Modules\Recruitment\Http\Controllers\Panel\AiController;
 use App\Modules\Recruitment\Http\Controllers\Panel\CandidateController;
 use App\Modules\Recruitment\Http\Controllers\Panel\CareersPageController;
 use App\Modules\Recruitment\Http\Controllers\Panel\HireController;
@@ -59,6 +60,14 @@ Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/pause', [Vacanc
 // The kit of an interview stage of the vacancy, saved apart from the rest: its questions point at saved criteria.
 Route::put('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/kits/{stage}', [VacancyController::class, 'kit'])->where('tenant', $notReserved)->whereUuid('vacancy')->whereUuid('stage')->name('tenant.recruitment.vacancies.kits.update');
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/close', [VacancyController::class, 'close'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.close');
+
+// The AI of support (design §6.7), each a button HR presses, throttled per person: on a saved vacancy for whoever manages
+// vacancies, on an application for whoever reviews candidates. It never moves a stage nor decides an application.
+Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/ai/analysis', [AiController::class, 'analyze'])->where('tenant', $notReserved)->whereUuid('vacancy')->middleware('throttle:recruitment-ai')->name('tenant.recruitment.vacancies.ai.analysis');
+Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/ai/ad', [AiController::class, 'ad'])->where('tenant', $notReserved)->whereUuid('vacancy')->middleware('throttle:recruitment-ai')->name('tenant.recruitment.vacancies.ai.ad');
+Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/ai/questions', [AiController::class, 'questions'])->where('tenant', $notReserved)->whereUuid('vacancy')->middleware('throttle:recruitment-ai')->name('tenant.recruitment.vacancies.ai.questions');
+Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/ai/opportunities', [AiController::class, 'opportunities'])->where('tenant', $notReserved)->whereUuid('vacancy')->middleware('throttle:recruitment-ai')->name('tenant.recruitment.vacancies.ai.opportunities');
+Route::post('admin/{tenant:slug}/recruitment/applications/{application}/ai-assessment', [AiController::class, 'assess'])->where('tenant', $notReserved)->whereUuid('application')->middleware('throttle:recruitment-ai')->name('tenant.recruitment.applications.assess');
 
 // The process of a vacancy: its board for whoever sees recruitment; moving, rejecting and adding candidates for whoever
 // reviews them.

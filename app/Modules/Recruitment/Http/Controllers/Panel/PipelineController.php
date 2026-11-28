@@ -8,6 +8,7 @@ use App\Modules\Recruitment\Actions\AddCandidateManually;
 use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
 use App\Modules\Recruitment\Actions\MoveApplication;
 use App\Modules\Recruitment\Actions\RejectApplications;
+use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Http\Requests\AddCandidateRequest;
 use App\Modules\Recruitment\Http\Requests\MoveApplicationsRequest;
 use App\Modules\Recruitment\Http\Requests\RejectApplicationsRequest;
@@ -16,6 +17,7 @@ use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Support\PipelineBoard;
+use App\Modules\Recruitment\Support\RecruitmentAi;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +33,7 @@ use Inertia\Response;
  */
 final readonly class PipelineController
 {
-    public function show(Request $request, mixed $tenant, string $vacancy, PipelineBoard $board, EnsureRecruitmentDefaults $defaults): Response
+    public function show(Request $request, mixed $tenant, string $vacancy, PipelineBoard $board, EnsureRecruitmentDefaults $defaults, RecruitmentAi $ai): Response
     {
         Gate::authorize('view-recruitment');
         $defaults->handle();
@@ -49,6 +51,8 @@ final readonly class PipelineController
             ),
             'canReview' => Gate::allows('review-candidates'),
             'canManage' => Gate::allows('manage-vacancies'),
+            // «Áreas de oportunidad», once the vacancy is closed, for whoever manages vacancies where the AI is on.
+            'aiOpportunities' => $model->status === VacancyStatus::Closed && Gate::allows('manage-vacancies') && $ai->on($model),
         ]);
     }
 

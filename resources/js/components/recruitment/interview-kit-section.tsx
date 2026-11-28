@@ -15,11 +15,14 @@ export default function InterviewKitSection({
     kits,
     criteria,
     defaultAnchors,
+    aiVacancyId,
 }: {
     vacancyId: string;
     kits: InterviewKitStage[];
     criteria: VacancyCriterion[];
     defaultAnchors: string[];
+    /** The vacancy whose criteria the AI may read to propose questions; null when it may not. */
+    aiVacancyId: string | null;
 }) {
     const [editing, setEditing] = useState<InterviewKitStage | null>(null);
     const [viewing, setViewing] = useState<InterviewKitStage | null>(null);
@@ -86,6 +89,7 @@ export default function InterviewKitSection({
                 kit={editing}
                 criteria={saved}
                 defaultAnchors={defaultAnchors}
+                aiVacancyId={aiVacancyId}
                 onClose={() => setEditing(null)}
             />
         </VacancySection>

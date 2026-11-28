@@ -170,3 +170,40 @@ it('shows a kit fixed by a scorecard already sent as read-only, saying why', fun
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 });
+
+it('shows what the analysis found and warns before publishing a phrase still in the vacancy', function (bool $dark, bool $mobile): void {
+    $vacancy = openVacancyForBrowser();
+    $vacancy->update([
+        'status' => App\Modules\Recruitment\Enums\VacancyStatus::Paused, 'ai_enabled' => true, 'description' => 'Buscamos hombre de 25 a 35 años.',
+        'ai_analysis' => ['analyzed_at' => '2026-11-26T16:42:00+00:00', 'findings' => [
+            ['phrase' => 'Buscamos hombre de 25 a 35 años', 'message' => 'Discrimina por sexo y edad (LFT, art. 133, fr. I).'],
+            ['phrase' => null, 'message' => 'Ninguna pregunta del kit evalúa «Constancia DC-3 vigente».'],
+        ]],
+    ]);
+
+    visitPage('recruitment/vacancy-edit', "/admin/acme/recruitment/vacancies/{$vacancy->id}/edit", $dark, $mobile)
+        ->assertSee('Analizar vacante')
+        ->assertSee('Lo que encontró el análisis')
+        ->assertSee('«Buscamos hombre de 25 a 35 años»')
+        ->assertSee('Ninguna pregunta del kit evalúa')
+        ->assertSee('Revisa el lenguaje antes de publicar.')
+        ->assertSee('Redactar anuncio con IA')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('puts a draft of the AI in the description only when HR uses it', function (): void {
+    $vacancy = openVacancyForBrowser();
+    $vacancy->update(['ai_enabled' => true, 'description' => 'Texto anterior.']);
+    App\Modules\Recruitment\Agents\AdWriter::fake(fn (): array => ['ad' => 'Únase al equipo de mantenimiento del CEDIS.']);
+
+    visitPage('recruitment/vacancy-edit', "/admin/acme/recruitment/vacancies/{$vacancy->id}/edit")
+        ->press('Redactar anuncio con IA')
+        ->assertSee('Únase al equipo de mantenimiento del CEDIS.')
+        ->assertValue('#description', 'Texto anterior.')
+        ->press('Usar como descripción')
+        ->assertValue('#description', 'Únase al equipo de mantenimiento del CEDIS.')
+        ->assertNoJavaScriptErrors();
+
+    expect($vacancy->refresh()->description)->toBe('Texto anterior.');
+});
