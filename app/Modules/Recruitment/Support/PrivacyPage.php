@@ -44,7 +44,7 @@ final readonly class PrivacyPage
             ],
             'filters' => ['q' => $search],
             'requests' => $this->requests($tab, $search),
-            'blocked' => $tab === 'blocked' ? $this->blocked() : [],
+            'blocked' => $tab === 'blocked' ? $this->erasures() : [],
             'today' => CarbonImmutable::now($zone)->toDateString(),
             'dataRequestDays' => config()->integer('recruitment.data_request_days'),
         ];
@@ -97,7 +97,7 @@ final readonly class PrivacyPage
      *
      * @return list<array{deletesOn: string, count: int}>
      */
-    private function blocked(): array
+    private function erasures(): array
     {
         $days = RecruitmentSetting::query()->value('block_days');
         $rows = Candidate::query()->whereNotNull('blocked_at')->toBase()
