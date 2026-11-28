@@ -119,13 +119,10 @@ it('creates a draft that copies the stages of the chosen pipeline and one row pe
 });
 
 it('gives a repeated title the next free number in its address', function (): void {
-    createVacancy($this);
-    createVacancy($this);
-    $third = createVacancy($this, ['title' => 'Técnico de Mantenimiento  Eléctrico']);
+    // Each one as it was made: created in the same second, their order in the table is not theirs.
+    $slugs = [createVacancy($this)->slug, createVacancy($this)->slug, createVacancy($this, ['title' => 'Técnico de Mantenimiento  Eléctrico'])->slug];
 
-    expect(Vacancy::query()->orderBy('created_at')->pluck('slug')->all())
-        ->toBe(['tecnico-de-mantenimiento-electrico', 'tecnico-de-mantenimiento-electrico-2', 'tecnico-de-mantenimiento-electrico-3'])
-        ->and($third->slug)->toBe('tecnico-de-mantenimiento-electrico-3');
+    expect($slugs)->toBe(['tecnico-de-mantenimiento-electrico', 'tecnico-de-mantenimiento-electrico-2', 'tecnico-de-mantenimiento-electrico-3']);
 });
 
 it('never gives a vacancy the address the candidate\'s follow-up page keeps (seguimiento)', function (): void {
