@@ -432,6 +432,19 @@ it('records the notice of the AI and whether the person opposed it, only when th
     'not shown' => [false, '1', null],
 ]);
 
+it('lets the AI assess a public applicant only when the form showed its notice and they did not oppose', function (bool $shown, ?string $opposes, bool $allowed): void {
+    RecruitmentSetting::query()->withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->update(['ai_enabled' => true]);
+    $this->vacancy->update(['ai_enabled' => $shown]);
+
+    applyTo(applicationForm($this->vacancy, $opposes === null ? [] : ['opposes_ai' => $opposes]))->assertCreated();
+
+    expect(Candidate::query()->withoutGlobalScopes()->sole()->aiAllowed())->toBe($allowed);
+})->with([
+    'shown, not opposed' => [true, null, true],
+    'shown, opposed' => [true, '1', false],
+    'not shown' => [false, null, false],
+]);
+
 it('honeypot returns a fake success and stores nothing', function (): void {
     // The same answer a real application gets (the first test asserts it), so the bot learns nothing.
     applyTo(applicationForm($this->vacancy, ['website' => 'https://spam.example']))->assertCreated()->assertExactJson(['received' => true]);
