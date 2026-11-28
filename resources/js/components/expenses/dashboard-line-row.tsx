@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { lineStatusLabel } from '@/lib/expenses/dashboard';
+import StackedMxn from '@/components/humetria/stacked-mxn';
 import { pesosText } from '@/lib/expenses/pesos';
 import { satLabel, satWarns } from '@/lib/expenses/sat';
 import { shortDate } from '@/lib/leave/format';
@@ -49,6 +50,7 @@ export default function DashboardLineRow({
             </TableCell>
             <TableCell className="tabular-nums">
                 {pesosText(line.amount)}
+                <StackedMxn />
             </TableCell>
             <TableCell className="whitespace-normal">
                 <span className="flex flex-wrap gap-1.5">

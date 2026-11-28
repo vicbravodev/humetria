@@ -134,7 +134,7 @@ it('shows the policies with whom they go to and their caps', function (bool $dar
 
     // On a phone the row stacks: each amount says what it caps, as the header does on a desktop.
     if ($mobile) {
-        $page->assertSee('Sin factura: $300.00');
+        $page->assertSee('Sin factura (MXN): $300.00');
     }
 })->with($looks);
 

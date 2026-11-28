@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
+import StackedMxn from '@/components/humetria/stacked-mxn';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { pesosText } from '@/lib/expenses/pesos';
@@ -29,6 +30,7 @@ export default function RequestRow({ request }: { request: ExpenseQueueRow }) {
                 {request.kindLabel} de{' '}
                 <span className="whitespace-nowrap tabular-nums">
                     {pesosText(request.amount)}
+                    <StackedMxn />
                 </span>
             </TableCell>
             <TableCell className="text-muted-foreground">

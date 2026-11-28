@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/badge';
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { expenseStatusTone, withWhom } from '@/lib/expenses/status';
 import { dateSpan, shortDate } from '@/lib/leave/format';
 import type { PortalExpenseDetail } from '@/types';
@@ -27,7 +27,7 @@ export default function PortalRequestSummary({
                 >
                     {request.kindLabel} de{' '}
                     <span className="tabular-nums">
-                        {pesosText(request.amount)}
+                        {pesosWithCode(request.amount)}
                     </span>
                 </h1>
                 <Badge
@@ -55,7 +55,7 @@ export default function PortalRequestSummary({
                     <div className="grid gap-0.5">
                         <dt className="text-muted-foreground">Entregado</dt>
                         <dd className="font-semibold tabular-nums">
-                            {pesosText(request.released)}
+                            {pesosWithCode(request.released)}
                         </dd>
                     </div>
                 )}
@@ -71,7 +71,7 @@ export default function PortalRequestSummary({
                     <div className="grid gap-0.5">
                         <dt className="text-muted-foreground">Debe devolver</dt>
                         <dd className="font-semibold tabular-nums">
-                            {pesosText(request.returned)}
+                            {pesosWithCode(request.returned)}
                         </dd>
                     </div>
                 )}

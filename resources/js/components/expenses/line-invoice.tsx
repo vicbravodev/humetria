@@ -1,4 +1,4 @@
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import type { ExpenseLineInvoice } from '@/types';
 
 /** What was read of the invoice of a line: who issued it and its RFC, its folio fiscal and its total. */
@@ -20,7 +20,7 @@ export default function LineInvoice({
             </dd>
             <dt>Total de la factura</dt>
             <dd className="text-foreground tabular-nums">
-                {pesosText(invoice.total)}
+                {pesosWithCode(invoice.total)}
             </dd>
         </dl>
     );

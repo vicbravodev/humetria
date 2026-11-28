@@ -1,7 +1,7 @@
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { paid } from '@/routes/tenant/expenses/requests';
 import type { ExpenseRequestDetail } from '@/types';
 
@@ -20,7 +20,7 @@ export default function RequestPay({
                     Marcar como pagado
                 </Button>
             }
-            title={`¿Marcar como pagados ${pesosText(request.amount)} a ${request.name}?`}
+            title={`¿Marcar como pagados ${pesosWithCode(request.amount)} a ${request.name}?`}
             description="Registra que se le pagó el reembolso. La plataforma no mueve dinero."
             confirmLabel="Sí, marcar pagado"
             dismissLabel="Volver"

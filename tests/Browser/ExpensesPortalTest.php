@@ -52,7 +52,7 @@ it('shows a person what they asked for', function (bool $dark, bool $mobile): vo
     visitPage('expenses/portal', $portal['url'], $dark, $mobile, $portal['enter'])
         ->assertSee('Mis gastos')
         ->assertNotPresent('[data-sidebar="sidebar"]')
-        ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Anticipo de $4,200.50')
+        ->assertSeeIn('section[aria-labelledby="expense-requests"]', "Anticipo de \$4,200.50\u{A0}MXN")
         ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Con su jefe')
         ->assertSeeIn('section[aria-labelledby="expense-requests"]', '9 al 11 de noviembre de 2026')
         ->assertSee('Nueva solicitud')
@@ -72,7 +72,7 @@ it('shows a request with its lines and who has it', function (bool $dark, bool $
     ExpenseLine::factory()->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 4_200_00, 'exceeds_policy' => true]);
 
     visitPage('expenses/portal-request', "{$portal['url']}/requests/{$request->id}", $dark, $mobile, $portal['enter'])
-        ->assertSee('Anticipo de $4,200.00')
+        ->assertSee("Anticipo de \$4,200.00\u{A0}MXN")
         ->assertSee('La tiene Beto Ruiz.')
         ->assertSee('Visita a la planta de Monterrey')
         ->assertSeeIn('section[aria-labelledby="expense-lines"] h2', 'Conceptos estimados')
@@ -91,7 +91,7 @@ it('shows the person what the SAT said of an invoice and what was read of it', f
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Vigente en el SAT')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'HOTEL DE PRUEBA · RFC AAA010101AAA')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', '5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')
-        ->assertSeeIn('section[aria-labelledby="expense-lines"]', '$10,403.20')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', "\$10,403.20\u{A0}MXN")
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
@@ -121,7 +121,7 @@ it('lets a person ask for an advance from the phone and see it with their manage
         // The toast never covers «Nueva solicitud», stuck to the foot of the phone.
         ->assertScript(toastClearOf('div.sticky.bottom-0 button'), true)
         ->assertMissing('[role="dialog"]')
-        ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Anticipo de $4,200.50')
+        ->assertSeeIn('section[aria-labelledby="expense-requests"]', "Anticipo de \$4,200.50\u{A0}MXN")
         ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Con su jefe')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
@@ -161,7 +161,7 @@ it('lets a person ask for a reimbursement from the phone with the receipt of wha
         ->assertSee('policy.pdf')
         ->press('Enviar solicitud')
         ->assertSee('Enviamos su solicitud. Le avisaremos cuando la respondan.')
-        ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Reembolso de $350.00')
+        ->assertSeeIn('section[aria-labelledby="expense-requests"]', "Reembolso de \$350.00\u{A0}MXN")
         ->click('section[aria-labelledby="expense-requests"] a')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Taxi del aeropuerto')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'PDF')
@@ -266,7 +266,7 @@ it('lets a person prove their advance from the phone and send it to accounting',
         ->attach('#expense-line-0-receipt', __DIR__.'/../Fixtures/policy.pdf')
         ->click('[role=dialog] button[type=submit]')
         ->assertSee('Agregamos el gasto. Envíe la comprobación cuando tenga todos.')
-        ->assertSeeIn('section[aria-labelledby="expense-proof"]', '$3,900.00')
+        ->assertSeeIn('section[aria-labelledby="expense-proof"]', "\$3,900.00\u{A0}MXN")
         ->press('Enviar comprobación')
         ->click('[role=alertdialog] button[type=submit], [role=dialog] button[type=submit]')
         ->assertSee('Enviamos su comprobación. Contabilidad revisará cada comprobante.')
@@ -285,7 +285,7 @@ it('tells the person what was given of their advance and the day to prove it, an
 
     $page = visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", $dark, true, $portal['enter'])
         ->assertSeeIn('section[aria-labelledby="expense-request"] dl', 'Entregado')
-        ->assertSeeIn('section[aria-labelledby="expense-request"]', '$3,000.00')
+        ->assertSeeIn('section[aria-labelledby="expense-request"]', "\$3,000.00\u{A0}MXN")
         ->assertSeeIn('section[aria-labelledby="expense-request"]', 'Comprobar a más tardar')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
@@ -360,7 +360,7 @@ it('tells the person how much of their advance they owe', function (bool $dark, 
     visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", $dark, $mobile, $portal['enter'])
         ->assertSee('Por devolver')
         ->assertSee('Debe devolver')
-        ->assertSee('$800.00')
+        ->assertSee("\$800.00\u{A0}MXN")
         ->assertDontSee('Cancelar solicitud')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');

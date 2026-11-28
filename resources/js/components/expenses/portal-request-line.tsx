@@ -4,7 +4,7 @@ import LineReceipts from '@/components/expenses/line-receipts';
 import type { ReceiptKind } from '@/components/expenses/line-receipts';
 import LineVerdict from '@/components/expenses/line-verdict';
 import { Badge } from '@/components/ui/badge';
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { shortDate } from '@/lib/leave/format';
 import type { PortalExpenseLine } from '@/types';
 
@@ -36,7 +36,7 @@ export default function PortalRequestLine({
                     <LineVerdict line={line} />
                 </span>
                 <span className="font-semibold tabular-nums">
-                    {pesosText(line.amount)}
+                    {pesosWithCode(line.amount)}
                 </span>
             </span>
             {line.spentOn !== null && (
@@ -50,7 +50,7 @@ export default function PortalRequestLine({
             ) : (
                 line.invoiceTotal !== null && (
                     <span className="text-sm text-muted-foreground">
-                        De una factura por {pesosText(line.invoiceTotal)}
+                        De una factura por {pesosWithCode(line.invoiceTotal)}
                     </span>
                 )
             )}

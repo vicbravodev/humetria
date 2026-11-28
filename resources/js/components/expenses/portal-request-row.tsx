@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { expenseStatusTone } from '@/lib/expenses/status';
 import { dateSpan } from '@/lib/leave/format';
 import { show } from '@/routes/portal/expenses/requests';
@@ -26,7 +26,7 @@ export default function PortalRequestRow({
                         <span className="text-base font-semibold">
                             {request.kindLabel} de{' '}
                             <span className="tabular-nums">
-                                {pesosText(request.amount)}
+                                {pesosWithCode(request.amount)}
                             </span>
                         </span>
                         <Badge

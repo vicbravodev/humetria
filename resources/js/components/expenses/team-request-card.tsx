@@ -4,7 +4,7 @@ import TeamRejectDialog from '@/components/expenses/team-reject-dialog';
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import Initials from '@/components/humetria/initials';
 import { Button } from '@/components/ui/button';
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { dateSpan } from '@/lib/leave/format';
 import { approve, file } from '@/routes/portal/expenses/team';
 import type { TeamExpenseRequest } from '@/types';
@@ -21,7 +21,7 @@ export default function TeamRequestCard({
     request: TeamExpenseRequest;
 }) {
     const [rejecting, setRejecting] = useState(false);
-    const what = `${request.kindLabel} de ${pesosText(request.amount)}`;
+    const what = `${request.kindLabel} de ${pesosWithCode(request.amount)}`;
     const span = dateSpan(request.startsOn, request.endsOn);
 
     return (

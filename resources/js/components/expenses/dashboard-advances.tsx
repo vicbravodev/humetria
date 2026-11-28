@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { AlarmClock, HandCoins, Undo2 } from 'lucide-react';
 import DashboardStat from '@/components/expenses/dashboard-stat';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { countOf } from '@/lib/plural';
 import { index as requests } from '@/routes/tenant/expenses/requests';
 import type { ExpenseDashboardSummary } from '@/types';
@@ -32,7 +32,7 @@ export default function DashboardAdvances({
                 <DashboardStat
                     icon={HandCoins}
                     title="Abiertos"
-                    value={pesosText(summary.open.amount)}
+                    value={pesosWithCode(summary.open.amount)}
                 >
                     {countOf(
                         summary.open.count,
@@ -44,7 +44,7 @@ export default function DashboardAdvances({
                 <DashboardStat
                     icon={Undo2}
                     title="Por devolver"
-                    value={pesosText(summary.toReturn.amount)}
+                    value={pesosWithCode(summary.toReturn.amount)}
                 >
                     <Link
                         href={tab('pay')}
@@ -61,7 +61,7 @@ export default function DashboardAdvances({
                 <DashboardStat
                     icon={AlarmClock}
                     title="Vencidos"
-                    value={pesosText(summary.overdue.amount)}
+                    value={pesosWithCode(summary.overdue.amount)}
                 >
                     <Link
                         href={tab('overdue')}

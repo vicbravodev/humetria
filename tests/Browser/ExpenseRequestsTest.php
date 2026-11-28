@@ -53,6 +53,9 @@ it('lists what waits to be released, with how many each tab holds', function (bo
         ->assertSeeIn('nav[aria-label="Estado de las solicitudes"]', 'Vencidos')
         ->assertSee('Ana Solís')
         ->assertSee('Anticipo de $4,200.00')
+        // The header says the currency; on a phone the table turns into cards without it, so the amount says it itself.
+        ->assertScript('() => document.querySelector("thead").textContent.includes("Solicitud (MXN)")', true)
+        ->assertScript('() => document.querySelector("tbody").innerText.includes("$4,200.00\u00a0MXN")', $mobile)
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
@@ -77,13 +80,13 @@ it('opens a request with its approvals, its lines and what the SAT said', functi
     ExpenseLine::factory()->create(['tenant_id' => $panel['line']->tenant_id, 'request_id' => $panel['request']->id, 'category_id' => $panel['line']->category_id, 'amount_cents' => 4_200_00]);
 
     visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}", $dark, $mobile)
-        ->assertSee('Anticipo de $4,200.00')
+        ->assertSee("Anticipo de \$4,200.00\u{A0}MXN")
         ->assertSee('Con contabilidad')
         ->assertSeeIn('section[aria-labelledby="expense-approvals"]', 'Nivel 1 · Beto Ruiz')
         ->assertSeeIn('#expense-estimates', 'Conceptos estimados')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Excede la política')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'No está en el SAT')
-        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'De una factura por $10,403.20')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"]', "De una factura por \$10,403.20\u{A0}MXN")
         ->assertAttribute('section[aria-labelledby="expense-lines"] a[aria-label="Descargar Factura (XML)"]', 'href', "/admin/acme/expenses/requests/{$panel['request']->id}/lines/{$panel['line']->id}/xml")
         ->assertSee('Liberar anticipo')
         ->assertNoJavaScriptErrors()
@@ -171,7 +174,7 @@ it('marks an approved reimbursement paid', function (): void {
 
     visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}")
         ->click('Marcar como pagado')
-        ->assertSee('¿Marcar como pagados $3,350.00 a Ana Solís?')
+        ->assertSee("¿Marcar como pagados \$3,350.00\u{A0}MXN a Ana Solís?")
         ->click('[role=dialog] button[type=submit]')
         ->assertSee('Reembolso marcado como pagado.')
         ->assertSee('Liquidada')
@@ -192,7 +195,7 @@ it('confirms the return of what was left over of an advance', function (bool $da
         ->assertSee('$800.00')
         ->assertDontSee('Marcar como pagado')
         ->click('Confirmar devolución')
-        ->assertSee('¿Ana Solís devolvió $800.00?')
+        ->assertSee("¿Ana Solís devolvió \$800.00\u{A0}MXN?")
         ->click('[role=dialog] button[type=submit]')
         ->assertSee('Devolución confirmada.')
         ->assertSee('Liquidada')
@@ -211,7 +214,7 @@ it('resolves an overdue advance with the payroll', function (bool $dark, bool $m
     visitPage('expenses/request', "{$panel['url']}/{$advance->id}", $dark, $mobile)
         ->assertSee('Vencido')
         ->click('Resolver vencido')
-        ->assertSee('Ana Solís no comprobó a tiempo su anticipo de $4,200.00.')
+        ->assertSee("Ana Solís no comprobó a tiempo su anticipo de \$4,200.00\u{A0}MXN.")
         ->click('[role=dialog] label:has-text("Descuento por nómina")')
         ->click('[role=dialog] button[type=submit]')
         ->assertSee('Anticipo vencido resuelto.')

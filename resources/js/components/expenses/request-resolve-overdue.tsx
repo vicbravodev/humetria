@@ -3,7 +3,7 @@ import ChoiceField from '@/components/humetria/choice-field';
 import FormDialog from '@/components/humetria/form-dialog';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { overdue } from '@/routes/tenant/expenses/requests';
 import type { ExpenseRequestDetail } from '@/types';
 
@@ -38,7 +38,7 @@ export default function RequestResolveOverdue({
                 open={open}
                 onOpenChange={setOpen}
                 title="Resolver anticipo vencido"
-                description={`${request.name} no comprobó a tiempo su anticipo de ${pesosText(request.released ?? request.amount)}. Registra qué se hizo; la plataforma no mueve dinero.`}
+                description={`${request.name} no comprobó a tiempo su anticipo de ${pesosWithCode(request.released ?? request.amount)}. Registra qué se hizo; la plataforma no mueve dinero.`}
                 form={overdue.form({
                     tenant: tenantSlug,
                     expenseRequest: request.id,

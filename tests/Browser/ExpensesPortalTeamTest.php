@@ -52,12 +52,12 @@ it('shows a manager what waits for them, with its lines, what the SAT said and t
 
     visitPage('expenses/portal-team', $team['url'], $dark, $mobile, enteringTo($team['boss'], 'Gastos de mi equipo'))
         ->assertNotPresent('[data-sidebar="sidebar"]')
-        ->assertSeeIn('li:has-text("Ana Solís")', 'Anticipo de $4,200.00')
+        ->assertSeeIn('li:has-text("Ana Solís")', "Anticipo de \$4,200.00\u{A0}MXN")
         ->assertSeeIn('li:has-text("Ana Solís")', 'Visita a la planta de Monterrey')
         ->assertSeeIn('li:has-text("Ana Solís")', 'Excede la política')
-        ->assertSeeIn('li:has-text("Caro Luz")', 'Reembolso de $850.00')
+        ->assertSeeIn('li:has-text("Caro Luz")', "Reembolso de \$850.00\u{A0}MXN")
         ->assertSeeIn('li:has-text("Caro Luz")', 'Cancelada en el SAT')
-        ->assertSeeIn('li:has-text("Caro Luz")', 'De una factura por $10,403.20')
+        ->assertSeeIn('li:has-text("Caro Luz")', "De una factura por \$10,403.20\u{A0}MXN")
         ->assertAttribute('li:has-text("Caro Luz") a[aria-label="Descargar Factura (XML)"]', 'href', "/me/acme/expenses/team/{$team['taxi']->id}/lines/{$team['taxiLine']->id}/file?kind=xml")
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');

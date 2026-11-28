@@ -50,6 +50,9 @@ it('shows what was approved and proven in the month, where, and line by line', f
         ->assertSee('Ana Solís')
         ->assertSee('Hospedaje')
         ->assertSee('Exportar CSV')
+        // The header of the lines says the currency; on a phone the table turns into cards without it, so the amount says it itself.
+        ->assertScript('() => document.querySelector("section[aria-labelledby=expenses-lines] thead").textContent.includes("Monto (MXN)")', true)
+        ->assertScript('() => document.querySelector("section[aria-labelledby=expenses-lines] tbody").innerText.includes("$4,200.50\u00a0MXN")', $mobile)
         // Every card of «Dónde se comprobó más» fits in the screen: a long name wraps, it never pushes the amount out.
         ->assertScript('() => [...document.querySelectorAll("section[aria-labelledby=expenses-groups] li")].every((row) => row.getBoundingClientRect().right <= document.querySelector("main").getBoundingClientRect().right)')
         ->assertNoJavaScriptErrors()
@@ -69,7 +72,7 @@ it('keeps a total in the millions inside its card, at every width', function (in
 
     visitPage('expenses/index', "{$url}/expenses")
         ->resize($width, 900)
-        ->assertSee('$4,951,473.56')
+        ->assertSee("\$4,951,473.56\u{A0}MXN")
         ->assertScript('() => [...document.querySelectorAll("section[aria-labelledby=expenses-spend] .card")].every((card) => card.scrollWidth <= card.clientWidth)')
         ->assertNoJavaScriptErrors();
 })->with([375, 768, 1024, 1350, 2000]);

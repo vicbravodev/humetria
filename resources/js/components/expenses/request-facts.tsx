@@ -1,5 +1,5 @@
 import RequestFact from '@/components/expenses/request-fact';
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { dateSpan, shortDate } from '@/lib/leave/format';
 import type { ExpenseRequestDetail } from '@/types';
 
@@ -25,7 +25,7 @@ export default function RequestFacts({
         ['La tiene', request.approver],
         [
             'Liberado',
-            request.released === null ? null : pesosText(request.released),
+            request.released === null ? null : pesosWithCode(request.released),
         ],
         [
             'Comprobar a más tardar',
@@ -33,15 +33,15 @@ export default function RequestFacts({
         ],
         [
             'Comprobado',
-            request.proven === null ? null : pesosText(request.proven),
+            request.proven === null ? null : pesosWithCode(request.proven),
         ],
         [
             'Por devolver',
-            request.owed === null ? null : pesosText(request.owed),
+            request.owed === null ? null : pesosWithCode(request.owed),
         ],
         [
             'Devuelto',
-            request.returned === null ? null : pesosText(request.returned),
+            request.returned === null ? null : pesosWithCode(request.returned),
         ],
         ['Vencido, se resolvió con', request.overdueResolution],
     ];

@@ -1,9 +1,9 @@
+import PesosInput from '@/components/humetria/pesos-input';
 import FormDialog from '@/components/humetria/form-dialog';
 import InputError from '@/components/humetria/input-error';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { release } from '@/routes/tenant/expenses/requests';
 import type { ExpenseRequestDetail } from '@/types';
 
@@ -35,10 +35,9 @@ export default function RequestReleaseForm({
             {(errors) => (
                 <div className="grid gap-2">
                     <Label htmlFor={id}>Monto entregado (pesos)</Label>
-                    <Input
+                    <PesosInput
                         id={id}
                         name="amount"
-                        inputMode="decimal"
                         defaultValue={request.amount}
                         aria-describedby={`${id}-hint`}
                         aria-invalid={
@@ -49,8 +48,8 @@ export default function RequestReleaseForm({
                         id={`${id}-hint`}
                         className="text-caption text-muted-foreground"
                     >
-                        Aprobado: {pesosText(request.amount)}. Puedes entregar
-                        menos, nunca más.
+                        Aprobado: {pesosWithCode(request.amount)}. Puedes
+                        entregar menos, nunca más.
                     </p>
                     <InputError message={errors['amount']} />
                 </div>

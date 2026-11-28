@@ -57,7 +57,7 @@ export default function DashboardLines({
                                 <TableHead>Fecha</TableHead>
                                 <TableHead>Persona</TableHead>
                                 <TableHead>Categoría</TableHead>
-                                <TableHead>Monto</TableHead>
+                                <TableHead>Monto (MXN)</TableHead>
                                 <TableHead>Estado</TableHead>
                             </TableRow>
                         </TableHeader>

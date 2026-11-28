@@ -39,7 +39,7 @@ export default function RequestsTable({
                 <TableHeader>
                     <TableRow>
                         <TableHead>Persona</TableHead>
-                        <TableHead>Solicitud</TableHead>
+                        <TableHead>Solicitud (MXN)</TableHead>
                         <TableHead>Fechas del gasto</TableHead>
                         <TableHead>Fecha</TableHead>
                         <TableHead>Estado</TableHead>

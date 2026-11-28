@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import DashboardStat from '@/components/expenses/dashboard-stat';
 import { nonDeductibleText } from '@/lib/expenses/dashboard';
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { countOf } from '@/lib/plural';
 import type { ExpenseDashboardSummary } from '@/types';
 
@@ -31,7 +31,7 @@ export default function DashboardSpend({
                 <DashboardStat
                     icon={BadgeCheck}
                     title="Aprobado"
-                    value={pesosText(summary.approved.amount)}
+                    value={pesosWithCode(summary.approved.amount)}
                     lead
                 >
                     {countOf(
@@ -44,7 +44,7 @@ export default function DashboardSpend({
                 <DashboardStat
                     icon={ReceiptText}
                     title="Comprobado"
-                    value={pesosText(summary.proven.amount)}
+                    value={pesosWithCode(summary.proven.amount)}
                     lead
                 >
                     {countOf(

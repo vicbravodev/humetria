@@ -1,7 +1,7 @@
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { returned } from '@/routes/tenant/expenses/requests';
 import type { ExpenseRequestDetail } from '@/types';
 
@@ -12,7 +12,7 @@ export default function RequestConfirmReturn({
     request: ExpenseRequestDetail;
 }) {
     const tenantSlug = useTenantSlug();
-    const owed = pesosText(request.owed ?? '0');
+    const owed = pesosWithCode(request.owed ?? '0');
 
     return (
         <ConfirmDialog

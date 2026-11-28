@@ -2,7 +2,7 @@ import { useState } from 'react';
 import PortalReceiptDialog from '@/components/expenses/portal-receipt-dialog';
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import { Button } from '@/components/ui/button';
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { remove } from '@/routes/portal/expenses/lines';
 import type { PortalExpenseLine } from '@/types';
 
@@ -41,7 +41,7 @@ export default function PortalLineFix({
                         Quitar
                     </Button>
                 }
-                title={`¿Quitar ${line.category} por ${pesosText(line.amount)}?`}
+                title={`¿Quitar ${line.category} por ${pesosWithCode(line.amount)}?`}
                 description="Se borra con su comprobante. No cuenta como comprobado."
                 confirmLabel="Sí, quitar"
                 dismissLabel="Volver"

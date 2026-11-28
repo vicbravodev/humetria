@@ -12,7 +12,7 @@ import Notice from '@/components/humetria/notice';
 import PageHeader from '@/components/humetria/page-header';
 import { Badge } from '@/components/ui/badge';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { expenseStatusTone } from '@/lib/expenses/status';
 import { index as expensesIndex } from '@/routes/tenant/expenses';
 import { file } from '@/routes/tenant/expenses/lines';
@@ -53,7 +53,7 @@ export default function ExpenseRequestPage({
     ownRequest: boolean;
 }) {
     const tenantSlug = useTenantSlug();
-    const title = `${request.kindLabel} de ${pesosText(request.amount)}`;
+    const title = `${request.kindLabel} de ${pesosWithCode(request.amount)}`;
 
     setLayoutProps({
         breadcrumbs: [

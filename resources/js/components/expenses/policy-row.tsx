@@ -31,11 +31,11 @@ export default function PolicyRow({
             </TableCell>
             <TableCell className="whitespace-normal">{policy.target}</TableCell>
             <TableCell className="whitespace-normal text-muted-foreground">
-                <span className="md:hidden">Por partida: </span>
+                <span className="md:hidden">Por partida (MXN): </span>
                 {caps.length === 0 ? 'Sin topes' : caps.join(' · ')}
             </TableCell>
             <TableCell className="text-muted-foreground">
-                <span className="md:hidden">Sin factura: </span>
+                <span className="md:hidden">Sin factura (MXN): </span>
                 {policy.noInvoiceCap === null
                     ? 'Sin tope'
                     : pesosText(policy.noInvoiceCap)}

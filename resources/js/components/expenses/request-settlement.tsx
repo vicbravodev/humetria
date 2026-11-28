@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import Notice from '@/components/humetria/notice';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { show } from '@/routes/tenant/expenses/requests';
 import type { ExpenseRequestDetail } from '@/types';
 
@@ -27,7 +27,9 @@ export default function RequestSettlement({
     if (request.shortfall !== null) {
         return (
             <Notice action={link(request.shortfall.id, 'Ver el reembolso')}>
-                <strong>Faltaron {pesosText(request.shortfall.amount)}.</strong>{' '}
+                <strong>
+                    Faltaron {pesosWithCode(request.shortfall.amount)}.
+                </strong>{' '}
                 Se pidieron como un reembolso que pasa por sus jefes.
             </Notice>
         );

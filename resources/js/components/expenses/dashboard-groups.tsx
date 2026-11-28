@@ -1,4 +1,4 @@
-import { pesosText } from '@/lib/expenses/pesos';
+import { pesosWithCode } from '@/lib/expenses/pesos';
 import { countOf } from '@/lib/plural';
 import type { ExpenseDashboardGroup } from '@/types';
 
@@ -51,7 +51,7 @@ export default function DashboardGroups({
                                                 </span>
                                             </span>
                                             <span className="shrink-0 font-medium whitespace-nowrap tabular-nums">
-                                                {pesosText(row.amount)}
+                                                {pesosWithCode(row.amount)}
                                             </span>
                                         </li>
                                     ))}
