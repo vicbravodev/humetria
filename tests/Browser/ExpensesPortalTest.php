@@ -276,6 +276,23 @@ it('lets a person prove their advance from the phone and send it to accounting',
     expect($advance->refresh()->status)->toBe(RequestStatus::InReview);
 })->with(['light' => [false], 'dark' => [true]]);
 
+it('tells the person what was given of their advance and the day to prove it, and what to do once that day went by', function (bool $overdue, bool $dark): void {
+    $portal = expensesPortal('Hospedaje');
+    $advance = releasedAdvance($portal);
+    $advance->forceFill(['released_cents' => 3_000_00, 'overdue_at' => $overdue ? now() : null])->save();
+
+    $page = visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", $dark, true, $portal['enter'])
+        ->assertSeeIn('section[aria-labelledby="expense-request"] dl', 'Entregado')
+        ->assertSeeIn('section[aria-labelledby="expense-request"]', '$3,000.00')
+        ->assertSeeIn('section[aria-labelledby="expense-request"]', 'Comprobar a más tardar')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    $overdue
+        ? $page->assertSee('Vencido')->assertSee('Su anticipo venció sin comprobar')->assertSee('o hable con contabilidad para resolverlo')->assertDontSee('Compruebe su anticipo')
+        : $page->assertSee('Compruebe su anticipo')->assertDontSee('Su anticipo venció');
+})->with(['given' => [false], 'overdue' => [true]])->with(['light' => [false], 'dark' => [true]]);
+
 it('lets a person say they spent nothing of their advance, after confirming it', function (): void {
     $portal = expensesPortal('Hospedaje');
     $advance = releasedAdvance($portal);

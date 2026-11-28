@@ -59,7 +59,7 @@ final readonly class PortalPages
      * whose money was given (with the categories to choose and today, the last day what was spent can say), send that
      * proof once it has something, and cancel it while it waits or once a receipt was rejected; and what is to be returned.
      *
-     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, canAddProof: bool, canSubmitProof: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>}
+     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null, released: string|null, proofDueOn: string|null, overdue: bool}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, canAddProof: bool, canSubmitProof: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>}
      */
     public function request(string $employeeId, string $requestId): array
     {
@@ -83,6 +83,10 @@ final readonly class PortalPages
                 'amount' => Pesos::fromCents($request->amount_cents),
                 'approver' => $request->approver_employee_id === null ? null : $this->roster->find($request->approver_employee_id)?->name,
                 'returned' => RequestPages::owed($request),
+                // Of an advance given: how much, the day to prove it, and whether it went past that day unresolved.
+                'released' => $request->released_cents === null ? null : Pesos::fromCents($request->released_cents),
+                'proofDueOn' => $request->proof_due_on?->toDateString(),
+                'overdue' => $request->isOverdue(),
             ],
             'lines' => $lines,
             'canAddProof' => $proving,

@@ -185,6 +185,9 @@ it('shows a request of the person with its lines and who has it', function (): v
                 'amount' => '4200.00',
                 'approver' => 'Beto Ruiz',
                 'returned' => null,
+                'released' => null,
+                'proofDueOn' => null,
+                'overdue' => false,
             ])
             ->where('lines', [['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '3000.00', 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'receipts' => [], 'deductible' => false, 'sat' => null, 'invoiceTotal' => null, 'invoice' => null]]));
 });
@@ -199,6 +202,17 @@ it('shows the person what the SAT said of the invoice of a line and what was rea
             ->where('lines.0.invoiceTotal', '10403.20')
             ->where('lines.0.invoice', ['issuer' => 'HOTEL DE PRUEBA', 'rfc' => 'AAA010101AAA', 'uuid' => '5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B', 'total' => '10403.20']));
 });
+
+it('tells the person what was given of their advance, the day to prove it, and when it went past that day', function (array $attributes, array $expected): void {
+    $request = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'amount_cents' => 4_200_00, 'released_cents' => 3_000_00, ...$attributes]);
+
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $request->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.released', '3000.00')->where('request.proofDueOn', '2026-11-25')->where('request.overdue', $expected['overdue'])->where('request.statusLabel', $expected['label']));
+})->with([
+    'given' => [[], ['overdue' => false, 'label' => 'Entregado']],
+    'overdue' => [['overdue_at' => '2026-11-26 12:00:00'], ['overdue' => true, 'label' => 'Vencido']],
+    'overdue and resolved' => [['overdue_at' => '2026-11-26 12:00:00', 'overdue_resolution' => 'payroll'], ['overdue' => false, 'label' => 'Entregado']],
+]);
 
 it('says no manager has a request that went on to accounting', function (): void {
     $request = expensePortalRequest($this->ana, ['status' => RequestStatus::AwaitingAccounting, 'approver_employee_id' => null]);

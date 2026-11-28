@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import PortalCancel from '@/components/expenses/portal-cancel';
 import PortalLineFix from '@/components/expenses/portal-line-fix';
+import PortalOverdueNotice from '@/components/expenses/portal-overdue-notice';
 import PortalProofActions from '@/components/expenses/portal-proof-actions';
 import PortalRequestError from '@/components/expenses/portal-request-error';
 import PortalRequestLines from '@/components/expenses/portal-request-lines';
@@ -48,6 +49,9 @@ export default function ExpensesPortalRequest({
         <WorkerFrame company={company} back={show.url(slug)}>
             <Head title={`${request.kindLabel} · Mis gastos`} />
             <PortalRequestSummary request={request} />
+            {request.overdue && !canAddProof && request.proofDueOn !== null && (
+                <PortalOverdueNotice dueOn={request.proofDueOn} />
+            )}
             <PortalRequestError />
             <PortalRequestLines
                 lines={lines.filter((line) => line.phase === 'estimate')}
@@ -81,6 +85,7 @@ export default function ExpensesPortalRequest({
                     today={today}
                     categories={categories}
                     canSubmit={canSubmitProof}
+                    overdueSince={request.overdue ? request.proofDueOn : null}
                 />
             )}
             {canCancel && (

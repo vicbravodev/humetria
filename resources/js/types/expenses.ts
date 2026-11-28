@@ -86,6 +86,11 @@ export type PortalExpenseDetail = PortalExpenseRequest & {
     approver: string | null;
     /** What the person is to return of an advance waiting for it, or cancelled after its money was given. */
     returned: string | null;
+    /** What was given of an advance, and the day to prove it by; null before its money was given. */
+    released: string | null;
+    proofDueOn: string | null;
+    /** Past its day without its proof (or with a rejected receipt not replaced), and nobody resolved it yet. */
+    overdue: boolean;
 };
 
 /**
