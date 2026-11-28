@@ -21,3 +21,9 @@ Lo que quien mira puede hacer para que la lista tenga algo, en tres casos:
   tiempo): sin acción; el texto dice qué lo llenará. Cada uno se nombra con su razón en
   `tests/Unit/EmptyStateNextStepTest.php`, que además exige que todo `EmptyState` de la app tenga su acción o esté
   nombrado ahí.
+
+  En NOM-037 y Ley Silla son de espera: «Todo al día» y «Nada te espera» de lo que revisa la Comisión (su bandeja y las
+  listas por revisar), los avisos que manda la persona desde su portal, quién falta de confirmar un documento, quién
+  llega a una capacitación (sale del padrón) y los reportes de asientos dañados (salen del portal). Las personas que
+  evaluar de Ley Silla llegan al asignarlas en cada puesto, y la Comisión sin registrar solo espera para quien no la
+  gestiona. Sin centros de trabajo no es de espera: lleva a Centros de trabajo, como en NOM-035.
