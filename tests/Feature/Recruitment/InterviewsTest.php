@@ -212,7 +212,7 @@ it('the editor shows each interview stage with its kit', function (): void {
 
     $this->get(route('tenant.recruitment.vacancies.edit', [$this->a, $this->vacancy->id]))->assertInertia(fn (Assert $page) => $page
         ->where('kits', [[
-            'stageId' => interviewStage($this->vacancy)->id, 'stage' => 'Entrevista',
+            'stageId' => interviewStage($this->vacancy)->id, 'stage' => 'Entrevista', 'locked' => false,
             'questions' => [['id' => $question->id, 'criterionId' => $this->dc3->id, 'text' => '¿Qué pasos sigue antes de abrir un tablero energizado?', 'anchors' => SaveInterviewKit::DEFAULT_ANCHORS]],
         ]])
         ->where('defaultAnchors', SaveInterviewKit::DEFAULT_ANCHORS));
@@ -573,4 +573,28 @@ it('does not move an interview of an application no longer in the process, nor o
 
     expect($interview->refresh()->sequence)->toBe(0);
     Notification::assertSentOnDemandTimes(InterviewScheduled::class, 3);
+});
+
+it('locks the kit of a stage once a scorecard against it was sent, and the editor says so', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+    // While nothing was sent, the kit still changes.
+    saveKit($this, [['id' => $first->id, 'job_criterion_id' => $this->dc3->id, 'text' => 'Primera, mejor dicha'], ['id' => $second->id, 'job_criterion_id' => $this->plc->id, 'text' => 'Segunda']])->assertSessionHasNoErrors();
+    $this->get(route('tenant.recruitment.vacancies.edit', [$this->a, $this->vacancy->id]))->assertInertia(fn (Assert $page) => $page->where('kits.0.locked', false));
+
+    resolve(SubmitScorecard::class)->handle($interview, "employee:{$this->boss->id}", new ScorecardData([$first->id => 4, $second->id => 3], Recommendation::Yes, null));
+
+    foreach ([
+        [['id' => $first->id, 'job_criterion_id' => $this->dc3->id, 'text' => 'Otra redacción'], ['id' => $second->id, 'job_criterion_id' => $this->plc->id, 'text' => 'Segunda']],
+        [['id' => $second->id, 'job_criterion_id' => $this->plc->id, 'text' => 'Segunda'], ['id' => $first->id, 'job_criterion_id' => $this->dc3->id, 'text' => 'Primera, mejor dicha']],
+        [['id' => $first->id, 'job_criterion_id' => $this->dc3->id, 'text' => 'Primera, mejor dicha', 'anchors' => ['a', 'b', 'c', 'd']], ['id' => $second->id, 'job_criterion_id' => $this->plc->id, 'text' => 'Segunda']],
+        [['id' => $first->id, 'job_criterion_id' => $this->dc3->id, 'text' => 'Primera, mejor dicha']],
+        [],
+    ] as $questions) {
+        saveKit($this, $questions)->assertSessionHasErrors(['questions' => SaveInterviewKit::LOCKED]);
+    }
+
+    expect(array_column(kitOf(interviewStage($this->vacancy)), 'text'))->toBe(['Primera, mejor dicha', 'Segunda'])
+        ->and(kitOf(interviewStage($this->vacancy))[0]['anchors'])->toBe(SaveInterviewKit::DEFAULT_ANCHORS)
+        ->and(SaveInterviewKit::LOCKED)->toContain('evaluaciones enviadas');
+    $this->get(route('tenant.recruitment.vacancies.edit', [$this->a, $this->vacancy->id]))->assertInertia(fn (Assert $page) => $page->where('kits.0.locked', true));
 });

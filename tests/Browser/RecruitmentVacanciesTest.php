@@ -151,3 +151,22 @@ it('writes the kit of an interview stage, each question with its criterion and t
 
     expect(App\Modules\Recruitment\Models\KitQuestion::query()->sole()->anchors)->toBe(['No lo demuestra', 'Lo hace con ayuda', 'Lo hace solo', 'Lo enseña a otros']);
 })->with(['light' => [false, false], 'dark, phone' => [true, true]]);
+
+it('shows a kit fixed by a scorecard already sent as read-only, saying why', function (): void {
+    $vacancy = openVacancyForBrowser();
+    $stage = PipelineStageFactory::new()->createOne(['tenant_id' => $vacancy->tenant_id, 'vacancy_id' => $vacancy->id, 'pipeline_template_id' => null, 'name' => 'Entrevista con el área', 'type' => StageType::Interview, 'position' => 5]);
+    $kit = Database\Factories\Recruitment\InterviewKitFactory::new()->createOne(['tenant_id' => $vacancy->tenant_id, 'pipeline_stage_id' => $stage->id]);
+    Database\Factories\Recruitment\KitQuestionFactory::new()->createOne(['tenant_id' => $vacancy->tenant_id, 'interview_kit_id' => $kit->id, 'job_criterion_id' => App\Modules\Recruitment\Models\JobCriterion::query()->where('vacancy_id', $vacancy->id)->valueOrFail('id'), 'text' => '¿Qué pasos sigue antes de abrir un tablero energizado?']);
+    $interview = Database\Factories\Recruitment\InterviewFactory::new()->createOne(['tenant_id' => $vacancy->tenant_id, 'application_id' => App\Modules\Recruitment\Models\Application::query()->where('vacancy_id', $vacancy->id)->valueOrFail('id'), 'pipeline_stage_id' => $stage->id]);
+    Database\Factories\Recruitment\ScorecardFactory::new()->createOne(['tenant_id' => $vacancy->tenant_id, 'interview_id' => $interview->id]);
+
+    visitPage('recruitment/vacancy-edit', "/admin/acme/recruitment/vacancies/{$vacancy->id}/edit", true, true)
+        ->assertSee('1 pregunta · fijo: ya tiene evaluaciones')
+        ->press('Ver kit')
+        ->assertSee('Este kit ya tiene evaluaciones enviadas y no se puede cambiar')
+        ->assertSee('Constancia DC-3 vigente')
+        ->assertSee('3 · Ejemplo claro')
+        ->assertDontSee('Guardar kit')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});

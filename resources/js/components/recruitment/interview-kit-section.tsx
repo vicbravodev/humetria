@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import InterviewKitSheet from '@/components/recruitment/interview-kit-sheet';
+import InterviewKitView from '@/components/recruitment/interview-kit-view';
 import VacancySection from '@/components/recruitment/vacancy-section';
 import { Button } from '@/components/ui/button';
+import { kitAction, kitLine } from '@/lib/recruitment/interviews';
 import type { InterviewKitStage, VacancyCriterion } from '@/types';
 
 /**
@@ -20,6 +22,7 @@ export default function InterviewKitSection({
     defaultAnchors: string[];
 }) {
     const [editing, setEditing] = useState<InterviewKitStage | null>(null);
+    const [viewing, setViewing] = useState<InterviewKitStage | null>(null);
     const saved = criteria.flatMap((criterion) =>
         criterion.id === null
             ? []
@@ -54,27 +57,30 @@ export default function InterviewKitSection({
                             <span className="flex min-w-0 flex-1 flex-col">
                                 <span className="font-medium">{kit.stage}</span>
                                 <span className="text-sm text-muted-foreground">
-                                    {kit.questions.length === 0
-                                        ? 'Sin preguntas'
-                                        : kit.questions.length === 1
-                                          ? '1 pregunta'
-                                          : `${kit.questions.length} preguntas`}
+                                    {kitLine(kit)}
                                 </span>
                             </span>
                             <Button
                                 type="button"
                                 variant="outline"
-                                aria-label={`Editar el kit de ${kit.stage}`}
-                                onClick={() => setEditing(kit)}
+                                aria-label={`${kitAction(kit)} de ${kit.stage}`}
+                                onClick={() =>
+                                    kit.locked
+                                        ? setViewing(kit)
+                                        : setEditing(kit)
+                                }
                             >
-                                {kit.questions.length === 0
-                                    ? 'Armar kit'
-                                    : 'Editar kit'}
+                                {kitAction(kit)}
                             </Button>
                         </li>
                     ))}
                 </ul>
             )}
+            <InterviewKitView
+                kit={viewing}
+                criteria={criteria}
+                onClose={() => setViewing(null)}
+            />
             <InterviewKitSheet
                 vacancyId={vacancyId}
                 kit={editing}

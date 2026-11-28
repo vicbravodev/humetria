@@ -71,9 +71,10 @@ final readonly class VacancyEditorPage
     }
 
     /**
-     * Each interview stage of the vacancy, in order, with the questions of its kit (none until RH writes them).
+     * Each interview stage of the vacancy, in order, with the questions of its kit (none until RH writes them) and whether
+     * it is fixed by a scorecard already sent.
      *
-     * @return list<array{stageId: string, stage: string, questions: list<array{id: string, criterionId: string, text: string, anchors: list<string>}>}>
+     * @return list<array{stageId: string, stage: string, locked: bool, questions: list<array{id: string, criterionId: string, text: string, anchors: list<string>}>}>
      */
     private function kits(Vacancy $vacancy): array
     {
@@ -84,6 +85,7 @@ final readonly class VacancyEditorPage
         return array_values($stages->map(fn (PipelineStage $stage): array => [
             'stageId' => $stage->id,
             'stage' => $stage->name,
+            'locked' => SaveInterviewKit::locked($stage->id),
             'questions' => array_values($questions->where('interview_kit_id', $kits->firstWhere('pipeline_stage_id', $stage->id)?->id)->map(fn (KitQuestion $question): array => [
                 'id' => $question->id, 'criterionId' => $question->job_criterion_id, 'text' => $question->text, 'anchors' => $question->anchors,
             ])->all()),

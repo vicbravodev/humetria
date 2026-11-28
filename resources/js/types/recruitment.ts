@@ -223,6 +223,8 @@ export type KitQuestion = {
 export type InterviewKitStage = {
     stageId: string;
     stage: string;
+    /** Fixed once a scorecard of the stage was sent: everyone scores the same questions. */
+    locked: boolean;
     questions: KitQuestion[];
 };
 

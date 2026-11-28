@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
     interviewFieldValues,
+    kitAction,
+    kitLine,
     nextInterview,
 } from '@/lib/recruitment/interviews';
 import type { ProfileInterview, ProfileScheduling } from '@/types';
@@ -64,5 +66,33 @@ describe('the interview sheet', () => {
         };
 
         expect(nextInterview([scored], SCHEDULING)).toBeNull();
+    });
+});
+
+describe('the kits of the vacancy', () => {
+    const kit = (count: number, locked: boolean) => ({
+        stageId: 's',
+        stage: 'Entrevista',
+        locked,
+        questions: Array.from({ length: count }, (_, index) => ({
+            id: `q${index}`,
+            criterionId: 'c',
+            text: 'Pregunta',
+            anchors: ['1', '2', '3', '4'],
+        })),
+    });
+
+    it('counts the questions and says when the kit is fixed', () => {
+        expect(kitLine(kit(0, false))).toBe('Sin preguntas');
+        expect(kitLine(kit(1, false))).toBe('1 pregunta');
+        expect(kitLine(kit(3, true))).toBe(
+            '3 preguntas · fijo: ya tiene evaluaciones',
+        );
+    });
+
+    it('writes an open kit and only reads a fixed one', () => {
+        expect(kitAction(kit(0, false))).toBe('Armar kit');
+        expect(kitAction(kit(2, false))).toBe('Editar kit');
+        expect(kitAction(kit(2, true))).toBe('Ver kit');
     });
 });
