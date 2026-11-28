@@ -44,11 +44,11 @@ final readonly class ProofClosing
         $this->settle($request);
     }
 
-    /** What accounting accepted of what was spent: a rejected receipt never counts. */
+    /** What accounting accepted of what was spent, each receipt for what it recognized of it: a rejected one never counts. */
     public static function proven(string $requestId): int
     {
-        return array_sum(ExpenseLine::query()->where('request_id', $requestId)->where('phase', LinePhase::Actual)->where('status', LineStatus::Accepted)->get(['amount_cents'])
-            ->map(fn (ExpenseLine $line): int => $line->amount_cents)->all());
+        return array_sum(ExpenseLine::query()->where('request_id', $requestId)->where('phase', LinePhase::Actual)->where('status', LineStatus::Accepted)->get(['amount_cents', 'accepted_cents'])
+            ->map(fn (ExpenseLine $line): int => $line->recognizedCents())->all());
     }
 
     /**

@@ -167,3 +167,42 @@ it('answers 422 from the panel when the policy turned it off', function (): void
     $this->actingAs($this->carla)->post(route('tenant.expenses.lines.accept-up-to-cap', [$this->tenant, $request->id, firstLine($request)->id]), [], ['Accept' => 'application/json'])
         ->assertUnprocessable();
 });
+
+/** An advance of Ana given for `$released`, its proof in review with one line of meals of each amount. */
+function provenOverCap(int $released, int ...$cents): ExpenseRequest
+{
+    $advance = ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'amount_cents' => $released, 'released_cents' => $released]);
+
+    foreach ($cents as $amount) {
+        ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'category_id' => test()->meals->id, 'amount_cents' => $amount, 'photo_path' => 'receipts/ticket.jpg']);
+    }
+
+    return $advance;
+}
+
+it('sets what was recognized against what was given: of $1,500 given, $1,245 accepted for $1,000 and $300 leave $200 to return', function (): void {
+    $advance = provenOverCap(1_500_00, 1_245_00, 300_00);
+    acceptUpToCap(firstLine($advance));
+    resolve(App\Modules\Expenses\Actions\ReviewLine::class)->handle(ExpenseLine::query()->where('request_id', $advance->id)->where('amount_cents', 300_00)->sole()->id, true, Decider::accountant($this->carla->id), null);
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::Approved)
+        ->and(App\Modules\Expenses\Support\ProofClosing::proven($advance->id))->toBe(1_300_00)
+        ->and(App\Modules\Expenses\Support\ProofClosing::owed($advance))->toBe(200_00);
+});
+
+it('asks for no shortfall when what was recognized covers only what was given', function (): void {
+    $advance = provenOverCap(1_000_00, 1_245_00);
+
+    acceptUpToCap(firstLine($advance));
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::Settled)
+        ->and(ExpenseRequest::query()->where('parent_request_id', $advance->id)->exists())->toBeFalse();
+});
+
+it('asks for the shortfall of what was recognized, never of what was claimed', function (): void {
+    $advance = provenOverCap(500_00, 1_245_00);
+
+    acceptUpToCap(firstLine($advance));
+
+    expect(ExpenseRequest::query()->where('parent_request_id', $advance->id)->sole()->amount_cents)->toBe(500_00);
+});
