@@ -138,8 +138,9 @@ it('export contains everything and is audited', function (): void {
             'recomendacion' => 'Sí', 'notas' => 'Explica con claridad.', 'enviada' => '2026-11-27T18:00:00+00:00',
         ]])
         ->and($data['postulaciones'][0]['evaluaciones_ia'][0]['veredictos'])->toBe([['criterio' => 'Lee planos eléctricos', 'veredicto' => 'meets', 'cita' => 'Leí planos de la subestación']])
-        ->and($data['postulaciones'][0]['ofertas'][0]['estado'])->toBe('sent')
+        ->and($data['postulaciones'][0]['ofertas'][0]['estado'])->toBe('Enviada')
         ->and(array_column($data['consentimientos'], 'finalidad'))->toBe(['Bolsa de talento'])
+        ->and(array_column($data['archivos'], 'tipo'))->toEqualCanonicalizing(['CV', 'CV', 'Adjunto'])
         ->and($data['solicitudes'][0]['tipo'])->toBe('Acceso a sus datos')
         ->and(array_column($data['archivos'], 'archivo'))->toEqualCanonicalizing(['archivos/cv.pdf', 'archivos/cv (2).pdf', 'archivos/licencia.pdf']);
     // Who else took part is theirs, not the candidate's: no interviewer nor user of the company.

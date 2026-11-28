@@ -41,6 +41,13 @@ final readonly class CandidateArchive
 
     private const array RECOMMENDATIONS = ['strong_no' => 'Definitivamente no', 'no' => 'No', 'yes' => 'Sí', 'strong_yes' => 'Definitivamente sí'];
 
+    private const array KINDS = ['cv' => 'CV', 'attachment' => 'Adjunto', 'offer_letter' => 'Carta de oferta firmada'];
+
+    private const array OFFER_STATES = [
+        'draft' => 'Borrador', 'pending_approval' => 'Por aprobar', 'approved' => 'Aprobada', 'sent' => 'Enviada', 'accepted' => 'Aceptada',
+        'declined' => 'Declinada', 'withdrawn' => 'Retirada', 'superseded' => 'Reemplazada',
+    ];
+
     private const array PURPOSES = ['process' => 'Proceso de selección', 'talent_pool' => 'Bolsa de talento', 'ai_assessment_notice' => 'Aviso de revisión con IA'];
 
     public function __construct(private Companies $companies, private RecruitmentFiles $files, private CandidateProfile $profile) {}
@@ -130,7 +137,7 @@ final readonly class CandidateArchive
                 'vence' => $request->due_on->toDateString(), 'respondida' => $request->answered_at?->toIso8601String(),
             ])->values()->all(),
             'archivos' => array_map(fn (CandidateFile $file): array => [
-                'archivo' => $names[$file->id], 'tipo' => $file->kind, 'nombre_original' => $file->original_name, 'recibido' => $file->created_at->toIso8601String(),
+                'archivo' => $names[$file->id], 'tipo' => self::KINDS[$file->kind] ?? $file->kind, 'nombre_original' => $file->original_name, 'recibido' => $file->created_at->toIso8601String(),
             ], $files),
         ];
     }
@@ -159,7 +166,7 @@ final readonly class CandidateArchive
                 'evaluaciones_ia' => array_map(fn (AiAssessment $assessment): array => $this->assessment($assessment, $application->vacancy_id),
                     array_values(AiAssessment::query()->where('application_id', $application->id)->orderBy('created_at')->get()->all())),
                 'ofertas' => array_map(fn (Offer $offer): array => [
-                    'version' => $offer->version, 'estado' => $offer->status->value, 'enviada' => $offer->sent_at?->toIso8601String(), 'respondida' => $offer->answered_at?->toIso8601String(),
+                    'version' => $offer->version, 'estado' => self::OFFER_STATES[$offer->status->value], 'enviada' => $offer->sent_at?->toIso8601String(), 'respondida' => $offer->answered_at?->toIso8601String(),
                     'condiciones' => OfferWording::terms($offer, $vacancy?->schedule),
                 ], array_values(Offer::query()->where('application_id', $application->id)->orderBy('version')->get()->all())),
             ];
