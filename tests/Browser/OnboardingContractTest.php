@@ -88,7 +88,10 @@ it('lets the person read their contract in «Mi ingreso» and says what the ackn
         ->assertSee('Le falta el acuse de su contrato.')
         ->assertSee('Por tiempo indeterminado')
         ->assertSee('Este acuse confirma que recibió y leyó su contrato; no sustituye su firma en papel.')
-        ->assertSee('Firmar acuse con mi llave')
+        // Entered with a code, without a key: where to create one before signing.
+        ->assertSee('Para firmar el acuse necesita su llave de acceso.')
+        ->assertPresent('a[href$="/me/acme/key"]')
+        ->assertDontSee('Firmar acuse con mi llave')
         ->assertDontSee('Mantenimiento preventivo de montacargas.')
         ->press('Leer mi contrato')
         ->assertSee('Técnico de mantenimiento: Mantenimiento preventivo de montacargas.');

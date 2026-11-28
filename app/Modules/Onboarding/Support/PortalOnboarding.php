@@ -13,6 +13,7 @@ use App\Modules\Onboarding\Models\OnboardingFile;
 use App\Modules\Organization\Contracts\IdentityDocuments;
 use App\Modules\Organization\Contracts\Newcomers;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
 
 /**
@@ -21,7 +22,7 @@ use App\Modules\WorkerAccess\Data\WorkerIdentity;
  */
 final readonly class PortalOnboarding
 {
-    public function __construct(private Newcomers $people, private WorkCenters $centers, private IdentityDocuments $identity, private ContractSheet $sheet) {}
+    public function __construct(private Newcomers $people, private WorkCenters $centers, private IdentityDocuments $identity, private ContractSheet $sheet, private WorkerCredentials $keys) {}
 
     /** The person's file in progress; null once it is complete or when they have none. */
     public static function openFile(string $employeeId): ?OnboardingFile
@@ -72,6 +73,9 @@ final readonly class PortalOnboarding
                 'acknowledged' => $contract?->acknowledgement()['state'] === 'signed',
                 'optionsUrl' => route('portal.onboarding.contract.options', $slug),
                 'acknowledgeUrl' => route('portal.onboarding.contract.acknowledge', $slug),
+                // The acknowledgement takes a key: without one in use, where to create it.
+                'hasKey' => ($this->keys->countsByEmployee([$person->employeeId])[$person->employeeId]->active ?? 0) > 0,
+                'keyUrl' => route('worker.key.show', $slug),
             ],
             'maritalStatuses' => array_map(fn (MaritalStatus $status): array => ['value' => $status->value, 'label' => $status->label()], MaritalStatus::cases()),
         ];

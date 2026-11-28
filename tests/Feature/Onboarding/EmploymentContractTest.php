@@ -523,3 +523,16 @@ it('has the key sign the exact text shown: a signature over another hash is refu
 
     $this->postJson(route('portal.onboarding.contract.options', 'acme'), ['sha256' => 'no es una huella'])->assertUnprocessable();
 });
+
+it('points a person without a key to create one, since the acknowledgement needs it', function (): void {
+    resolve(FillContract::class)->handle($this->file, new ContractTerms(payDay: 'Por quincena', payPlace: 'por transferencia'));
+    enteredAs($this->person->id);
+    resolve(WorkerSessionStore::class)->prove();
+
+    $this->get(route('portal.onboarding.show', 'acme'))
+        ->assertInertia(fn (Assert $page) => $page->where('contractSheet.hasKey', false)->where('contractSheet.keyUrl', route('worker.key.show', 'acme'))->etc());
+
+    signingPerson($this);
+    $this->get(route('portal.onboarding.show', 'acme'))
+        ->assertInertia(fn (Assert $page) => $page->where('contractSheet.hasKey', true)->etc());
+});

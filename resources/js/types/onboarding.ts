@@ -113,6 +113,10 @@ export type MyContractSheet = {
     acknowledged: boolean;
     optionsUrl: string;
     acknowledgeUrl: string;
+    /** Whether the person has a key in use: the acknowledgement takes one. */
+    hasKey: boolean;
+    /** Where the person creates their key. */
+    keyUrl: string;
 };
 
 /** A fraction of the contract of art. 25 LFT: its text, or what it misses (then no text). */

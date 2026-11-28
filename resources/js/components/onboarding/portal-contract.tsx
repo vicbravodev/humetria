@@ -1,15 +1,13 @@
-import { FileText, KeyRound } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import IconTile from '@/components/humetria/icon-tile';
 import ContractDocument from '@/components/onboarding/contract-document';
-import { Badge } from '@/components/ui/badge';
+import PortalContractSign from '@/components/onboarding/portal-contract-sign';
 import { Button } from '@/components/ui/button';
 import {
     Collapsible,
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { useContractAcknowledgement } from '@/hooks/use-contract-acknowledgement';
-import { proofKeyMessage } from '@/lib/worker-access/proof';
 import type { MyContractSheet } from '@/types';
 
 /**
@@ -17,8 +15,6 @@ import type { MyContractSheet } from '@/types';
  * signs with their key that they received and read it. The acknowledgement does not stand for their signature on paper.
  */
 export default function PortalContract({ sheet }: { sheet: MyContractSheet }) {
-    const { working, failure, sign } = useContractAcknowledgement(sheet);
-
     return (
         <section aria-labelledby="my-contract" className="flex flex-col gap-3">
             <h2 id="my-contract" className="text-xl font-semibold">
@@ -59,26 +55,7 @@ export default function PortalContract({ sheet }: { sheet: MyContractSheet }) {
                         Este acuse confirma que recibió y leyó su contrato; no
                         sustituye su firma en papel.
                     </p>
-                    {sheet.acknowledged ? (
-                        <p className="flex min-h-12 flex-wrap items-center gap-2">
-                            <Badge variant="success">Acuse firmado</Badge>
-                            Ya firmó el acuse de este contrato.
-                        </p>
-                    ) : (
-                        <Button
-                            className="h-14 w-full text-lg font-semibold"
-                            disabled={working}
-                            onClick={() => void sign()}
-                        >
-                            <KeyRound aria-hidden="true" />
-                            Firmar acuse con mi llave
-                        </Button>
-                    )}
-                    {failure !== null && (
-                        <p role="alert" className="text-destructive">
-                            {proofKeyMessage(failure)}
-                        </p>
-                    )}
+                    <PortalContractSign sheet={sheet} />
                 </article>
             ) : (
                 <p className="card p-4 text-muted-foreground">
