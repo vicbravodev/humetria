@@ -55,13 +55,13 @@ it('searches the requests by name, company or email, and clears the search from 
     DemoRequest::factory()->create(['name' => 'Ana Ruiz', 'company' => 'Textiles Sur']);
 
     visitPage('demos/index', '/admin/demo-requests')
-        ->type('[aria-label="Buscar por nombre, empresa o correo"]', 'aceros')
+        ->type('[aria-label="Buscar empresa o contacto"]', 'aceros')
         ->assertQueryStringHas('q', 'aceros')
         ->assertSee('José Pérez')
         ->assertDontSee('Ana Ruiz')
-        ->type('[aria-label="Buscar por nombre, empresa o correo"]', 'nadie parecido')
+        ->type('[aria-label="Buscar empresa o contacto"]', 'nadie parecido')
         ->waitForText('Ninguna solicitud coincide')
-        ->click('Quitar búsqueda')
+        ->click('Quitar filtros')
         ->waitForText('Ana Ruiz')
         ->assertSee('José Pérez')
         ->assertNoJavaScriptErrors();
