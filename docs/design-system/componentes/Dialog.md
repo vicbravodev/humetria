@@ -15,8 +15,9 @@ decidido por el dueño el 2026-11-27: esta regla no lo toca hasta entonces.
 
 `FormDialog` sostiene un formulario de uno o dos campos con «Cancelar» y la acción principal al pie, y se cierra cuando
 el servidor lo acepta. Con `keepOpen` se queda abierto para mostrar lo que el servidor devolvió (el enlace temporal de
-un informe, que se ve una sola vez), y con `cancel` la acción segura dice «Cerrar». Extender la fecha de una evaluación
-y compartir el informe ya lo usan (`FormDialogArchitectureTest`). Cuando lo abre su propio botón, ese botón va en `trigger` (como en
+un informe, que se ve una sola vez), y con `cancel` la acción segura dice «Cerrar». Extender la fecha de una evaluación,
+compartir el informe de NOM-035 o el reporte de compensación y cambiar la política de vacaciones de un grupo ya lo usan
+(`FormDialogArchitectureTest`); elegir en el campo no guarda: lo hace la acción del pie. Cuando lo abre su propio botón, ese botón va en `trigger` (como en
 `ConfirmDialog`): al cerrar, el foco vuelve a él y no se pierde en la página.
 
 - El título pregunta lo que va a pasar (“¿Cerrar la campaña Planta Apodaca?”) y la descripción dice la consecuencia con datos.
