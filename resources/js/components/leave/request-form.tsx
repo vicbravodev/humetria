@@ -43,7 +43,7 @@ export default function RequestForm({
         <Form
             {...store.form(slug)}
             options={{ preserveScroll: true }}
-            className="flex flex-col gap-5 px-4 pb-6"
+            className="flex flex-col gap-5"
         >
             {({ processing, errors }) => (
                 <>

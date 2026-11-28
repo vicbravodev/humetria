@@ -100,6 +100,19 @@ it('draws progress against a target with ProgressBar, not a bar of its own', fun
     )))->toBe([]);
 });
 
+it('raises what a portal task asks for with BottomSheet, not a sheet from the bottom of its own', function (): void {
+    expect(array_values(array_diff(filesCopying('/<SheetContent\s+side="bottom"/'), [
+        // Not a portal task: the panel's decision on a request, on a phone, whose DecisionPanel brings its own title and
+        // reads in the panel's sizes, not the portal's 16 px.
+        'requests-workspace.tsx',
+    ])))->toBe([]);
+});
+
+it('rounds the top of every sheet from the bottom with radius-xl, the largest of the scale', function (): void {
+    expect(filesCopying('/rounded-t-(?:2xl|3xl)/'))->toBe([])
+        ->and((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/humetria/bottom-sheet.tsx'))->toContain('rounded-t-xl');
+});
+
 it('frames a public page (survey, channel, a link that does not open) with PublicFrame, not a frame of its own', function (): void {
     // A whole page with Humetría's seal at its foot is a frame. Besides PublicFrame, only these draw one: the person's portal
     // (PersonFrame), Marcar with no network, where there is no Inertia (OfflineFrame), and the QR screen of a tablet on a wall.

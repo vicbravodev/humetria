@@ -14,7 +14,7 @@ documento, limpiar la selección de la lista) y los campos como `children(errors
 
 - Un solo panel: fondo `popover`, a todo lo ancho en el celular (`w-full`) y de 520 px desde la tableta, separado
   8 px del borde, con radio `radius-xl` y `shadow-float`. No se copia su clase en otro archivo: se usa `FormSheet`.
-- Encabezado con título en 18/26 y descripción bajo un divisor; los campos se desplazan dentro del panel; el pie
+- Encabezado con título en `h2` (24/32, `text-2xl`) y descripción bajo un divisor; los campos se desplazan dentro del panel; el pie
   (Cancelar en `outline` y la acción) queda fijo abajo, bajo un divisor. Los campos pueden ir en secciones
   (`SettingRow`): la primera pierde su divisor de arriba.
 - Se cierra cuando el servidor acepta el formulario y la página conserva su scroll; con errores se queda abierto.
@@ -39,11 +39,14 @@ centrado: `BottomSheet` (`components/humetria/bottom-sheet.tsx`), sobre `Sheet` 
 **Recibe:** `title`, `description`, `open` y `onOpenChange`, `trigger` opcional (un `SheetTrigger`) y los campos como
 `children`.
 
-- A todo lo ancho, pegada abajo, con radio `rounded-t-2xl`, fondo `popover` y alto máximo de 92 dvh; lo que no cabe se
+- A todo lo ancho, pegada abajo, con radio `rounded-t-xl` (`radius-xl`, 14 px, el mayor de la escala), fondo `popover` y alto máximo de 92 dvh; lo que no cabe se
   desplaza dentro de la hoja.
 - Título en 24 px y descripción en 16 px; las etiquetas de los campos también en 16 px, el tamaño del portal. La acción
   ocupa el ancho y mide 48 px (`h-12`), por arriba de los 44 px del área táctil.
 - Se cierra cuando el servidor acepta el formulario; con errores se queda abierta. `Escape` y la ✕ la cierran.
-- La usan los avisos por escrito de NOM-037 (`telework/portal/portal-notice-dialog.tsx`). Las hojas de asistencia y
-  vacaciones (`correction-sheet`, `week-dispute-sheet`, `punch-offline-sheet`, `request-sheet`) son anteriores y aún
-  repiten sus clases; al tocarlas, pasan a `BottomSheet`.
+- La usan los avisos por escrito de NOM-037 (`telework/portal/portal-notice-dialog.tsx`), la corrección de una marca
+  (`correction-sheet`), «No estoy de acuerdo» con la semana (`week-dispute-sheet`), la marca sin internet
+  (`punch-offline-sheet`) y «Pedir días» (`request-sheet`). Una hoja desde abajo de otro archivo es una copia
+  (`DesignSystemReuseTest`), salvo la decisión de una solicitud de vacaciones en el celular del panel
+  (`leave/requests-workspace`): no es una tarea del portal y su `DecisionPanel` trae su propio título en los tamaños del
+  panel.

@@ -32,7 +32,7 @@ export default function BottomSheet({
             {trigger}
             <SheetContent
                 side="bottom"
-                className="max-h-[92dvh] gap-4 overflow-y-auto rounded-t-2xl bg-popover px-4 pt-5 pb-7 text-base [&_[data-slot=label]]:text-base"
+                className="max-h-[92dvh] gap-4 overflow-y-auto rounded-t-xl bg-popover px-4 pt-5 pb-7 text-base [&_[data-slot=label]]:text-base"
             >
                 <SheetHeader className="gap-1 p-0 pr-12">
                     <SheetTitle className="text-2xl">{title}</SheetTitle>
