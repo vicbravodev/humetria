@@ -106,6 +106,7 @@ function publicRouteNames(): array
         'careers.status.withdraw', // guest: el candidato de la cookie retira una postulación activa suya; una ajena o ya cerrada da 404; desde este sitio
         'careers.status.data', // guest: el candidato de la cookie pide sus datos (ARCO); una abierta no se repite; desde este sitio
         'careers.status.ai', // guest: el candidato de la cookie se opone a la revisión con IA; desde este sitio
+        'careers.status.pool', // guest: el candidato de la cookie renueva su permiso de la bolsa de talento (un consentimiento nuevo); sin bolsa vigente no hace nada; desde este sitio
         'careers.status.offers.accept', // guest: el candidato de la cookie acepta la oferta vigente de una postulación suya (versión, hora UTC, IP y navegador como constancia); una ajena da 404; desde este sitio
         'careers.status.offers.decline', // guest: el candidato de la cookie declina esa oferta, sin motivo; una ajena da 404; desde este sitio
         'careers.status.link', // guest: pedir un enlace nuevo por correo: la misma respuesta exista o no el correo; throttled por dirección y por correo; desde este sitio
@@ -182,7 +183,7 @@ test('the sessionless routes take no session, cookies nor forgery check', functi
         ->and($middleware)->not->toContain(Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class)
         ->and($middleware)->not->toContain(Illuminate\View\Middleware\ShareErrorsFromSession::class)
         ->and($middleware)->not->toContain(Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
-})->with(['worker.app.manifest', 'worker.app.sw', 'worker.app.offline', 'careers.index', 'careers.show', 'careers.apply', 'careers.status.enter', 'careers.status.open', 'careers.status.show', 'careers.status.withdraw', 'careers.status.data', 'careers.status.ai', 'careers.status.offers.accept', 'careers.status.offers.decline', 'careers.status.link']);
+})->with(['worker.app.manifest', 'worker.app.sw', 'worker.app.offline', 'careers.index', 'careers.show', 'careers.apply', 'careers.status.enter', 'careers.status.open', 'careers.status.show', 'careers.status.withdraw', 'careers.status.data', 'careers.status.ai', 'careers.status.pool', 'careers.status.offers.accept', 'careers.status.offers.decline', 'careers.status.link']);
 
 test('the person\'s pages that take their session also enter the company of their address first', function () {
     $pages = collect(appRoutes())->filter(fn (LaravelRoute $route): bool => in_array(RequireWorkerSession::class, Route::gatherRouteMiddleware($route), true));
@@ -253,6 +254,7 @@ function credentialAddresses(): array
         'careers.status.withdraw' => 'no es credencial: el slug de la empresa y el id de la postulación; la credencial es la cookie firmada',
         'careers.status.data' => 'no es credencial: el slug público de la empresa; la credencial es la cookie firmada',
         'careers.status.ai' => 'no es credencial: el slug público de la empresa; la credencial es la cookie firmada',
+        'careers.status.pool' => 'no es credencial: el slug público de la empresa; la credencial es la cookie firmada',
         'careers.status.offers.accept' => 'no es credencial: el slug de la empresa y el id de la oferta; la credencial es la cookie firmada',
         'careers.status.offers.decline' => 'no es credencial: el slug de la empresa y el id de la oferta; la credencial es la cookie firmada',
         'careers.status.link' => 'no es credencial: el slug público de la empresa; el correo va en el cuerpo',

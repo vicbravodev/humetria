@@ -7,6 +7,7 @@ namespace App\Modules\Recruitment\Http\Controllers\Public;
 use App\Modules\Recruitment\Actions\AnswerOffer;
 use App\Modules\Recruitment\Actions\FileDataRequest;
 use App\Modules\Recruitment\Actions\OpposeAi;
+use App\Modules\Recruitment\Actions\RenewTalentPool;
 use App\Modules\Recruitment\Actions\WithdrawApplication;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Http\Middleware\ResolveCareersTenant;
@@ -97,6 +98,12 @@ final readonly class CandidateStatusController
     public function opposeAi(Request $request, string $company, OpposeAi $oppose): RedirectResponse
     {
         return $this->asCandidate($request, $company, $oppose->handle(...));
+    }
+
+    /** «Renovar mi permiso» of the talent pool, from the email that asks for it 30 days before it ends. */
+    public function renewTalentPool(Request $request, string $company, RenewTalentPool $renew): RedirectResponse
+    {
+        return $this->asCandidate($request, $company, $renew->handle(...));
     }
 
     /** The same answer whether the email is a candidate's or not: the link, if any, leaves by the queue. */

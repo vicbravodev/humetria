@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Support;
 
+use App\Modules\Recruitment\Enums\ConsentPurpose;
 use App\Modules\Recruitment\Enums\DataRequestType;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\OfferStatus;
 use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\CandidateConsent;
 use App\Modules\Recruitment\Models\DataRequest;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Models\PipelineStage;
+use App\Modules\Recruitment\Models\RecruitmentSetting;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Tenancy\Data\CompanySummary;
 use Carbon\CarbonImmutable;
@@ -70,9 +73,28 @@ final class CandidateStatusPage
             })->values()->all(),
             'dataRequest' => $request === null ? null : ['receivedOn' => self::day($request->received_at), 'dueOn' => self::date($request->due_on)],
             'opposesAi' => $candidate->opposesAi(),
+            'talentPool' => $this->talentPool($candidate, $company),
             'dataRequestDays' => config()->integer('recruitment.data_request_days'),
             'urls' => ['data' => route('careers.status.data', $company->slug), 'ai' => route('careers.status.ai', $company->slug)],
         ];
+    }
+
+    /**
+     * Until when the company keeps their data in its talent pool (their latest valid consent), and where they renew it; null
+     * when they never joined it or revoked it.
+     *
+     * @return array{until: string, renewUrl: string}|null
+     */
+    private function talentPool(Candidate $candidate, CompanySummary $company): ?array
+    {
+        $given = CandidateConsent::query()->where('candidate_id', $candidate->id)->where('purpose', ConsentPurpose::TalentPool)->whereNull('revoked_at')->max('given_at');
+        $months = RecruitmentSetting::query()->value('talent_pool_months');
+
+        if (! is_string($given) || ! is_int($months)) {
+            return null;
+        }
+
+        return ['until' => self::day(CarbonImmutable::parse($given)->addMonthsNoOverflow($months)), 'renewUrl' => route('careers.status.pool', $company->slug)];
     }
 
     private function state(Disposition $disposition): string

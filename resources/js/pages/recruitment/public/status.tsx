@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import CandidateApplicationCard from '@/components/recruitment/candidate-application-card';
 import CandidatePrivacyActions from '@/components/recruitment/candidate-privacy-actions';
+import CandidateTalentPool from '@/components/recruitment/candidate-talent-pool';
 import CareersShell from '@/components/recruitment/careers-shell';
 import type { CandidateStatusProps } from '@/types';
 
@@ -8,6 +9,7 @@ import type { CandidateStatusProps } from '@/types';
 export default function CandidateStatus({
     company,
     applications,
+    talentPool,
     ...privacy
 }: CandidateStatusProps) {
     const title =
@@ -29,6 +31,9 @@ export default function CandidateStatus({
                         application={application}
                     />
                 ))}
+                {talentPool !== null && (
+                    <CandidateTalentPool talentPool={talentPool} />
+                )}
                 <CandidatePrivacyActions {...privacy} />
                 <p className="text-base text-muted-foreground">
                     Este enlace es solo para usted. Si lo pierde o se vence,

@@ -114,6 +114,7 @@ it('the status addresses resolve to the status routes, not to the vacancy page',
     ['POST', '/empleos/acme/seguimiento/'.str_repeat('a1', 32), 'careers.status.open'],
     ['POST', '/empleos/acme/seguimiento/datos', 'careers.status.data'],
     ['POST', '/empleos/acme/seguimiento/ia', 'careers.status.ai'],
+    ['POST', '/empleos/acme/seguimiento/bolsa', 'careers.status.pool'],
     ['POST', '/empleos/acme/seguimiento/ofertas/0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b/aceptar', 'careers.status.offers.accept'],
     ['POST', '/empleos/acme/seguimiento/ofertas/0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b/declinar', 'careers.status.offers.decline'],
     ['POST', '/empleos/acme/seguimiento/nuevo-enlace', 'careers.status.link'],
@@ -131,6 +132,7 @@ it('a company without Reclutamiento answers 404 on every status address', functi
     ['GET', '/empleos/acme/seguimiento'],
     ['POST', '/empleos/acme/seguimiento/datos'],
     ['POST', '/empleos/acme/seguimiento/ia'],
+    ['POST', '/empleos/acme/seguimiento/bolsa'],
     ['POST', '/empleos/acme/seguimiento/ofertas/0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b/aceptar'],
     ['POST', '/empleos/acme/seguimiento/0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b/retirar'],
     ['POST', '/empleos/acme/seguimiento/nuevo-enlace'],
@@ -412,6 +414,42 @@ it('opposing AI blocks assessments for that candidate', function (): void {
 
     // Opposing again adds nothing.
     statusPost('/empleos/acme/seguimiento/ia', $cookie);
+    expect(CandidateConsent::query()->withoutGlobalScopes()->count())->toBe(1);
+});
+
+it('renews the talent pool from the link: a new consent of the current notice, and its clock starts again', function (): void {
+    App\Modules\Recruitment\Models\RecruitmentSetting::query()->update(['privacy_notice_version' => 3]);
+    CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'purpose' => ConsentPurpose::TalentPool, 'given_at' => now()->subMonths(23)]);
+    $cookie = signedIn($this->candidate);
+    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('talentPool', ['until' => '27 de diciembre de 2026', 'renewUrl' => route('careers.status.pool', 'acme')]));
+
+    statusPost('/empleos/acme/seguimiento/bolsa', $cookie)->assertRedirect('/empleos/acme/seguimiento');
+
+    $renewal = CandidateConsent::query()->withoutGlobalScopes()->latest('given_at')->first();
+    expect(CandidateConsent::query()->withoutGlobalScopes()->count())->toBe(2)
+        ->and($renewal?->only(['purpose', 'notice_version', 'revoked_at', 'renewal_reminded_at']))->toBe(['purpose' => ConsentPurpose::TalentPool, 'notice_version' => 3, 'revoked_at' => null, 'renewal_reminded_at' => null])
+        ->and($renewal?->given_at->toIso8601String())->toBe(now()->toIso8601String());
+    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('talentPool.until', '27 de noviembre de 2028'));
+});
+
+it('offers no renewal to whom never joined the talent pool or revoked it, and renews nothing for them', function (string $case): void {
+    if ($case === 'revoked') {
+        CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'purpose' => ConsentPurpose::TalentPool, 'given_at' => now()->subYear(), 'revoked_at' => now()->subMonth()]);
+    }
+
+    $cookie = signedIn($this->candidate);
+    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('talentPool', null));
+    statusPost('/empleos/acme/seguimiento/bolsa', $cookie)->assertRedirect('/empleos/acme/seguimiento');
+    statusPost('/empleos/acme/seguimiento/bolsa', null)->assertRedirect('/empleos/acme/seguimiento');
+
+    expect(CandidateConsent::query()->withoutGlobalScopes()->where('purpose', ConsentPurpose::TalentPool)->whereNull('revoked_at')->count())->toBe(0);
+})->with(['never', 'revoked']);
+
+it('renews only from this site', function (): void {
+    CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'purpose' => ConsentPurpose::TalentPool, 'given_at' => now()->subMonths(23)]);
+
+    statusPost('/empleos/acme/seguimiento/bolsa', signedIn($this->candidate), site: 'cross-site')->assertForbidden();
+
     expect(CandidateConsent::query()->withoutGlobalScopes()->count())->toBe(1);
 });
 
