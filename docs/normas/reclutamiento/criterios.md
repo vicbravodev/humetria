@@ -29,9 +29,9 @@ recoge lo que dice cada artículo con sus palabras, no el texto literal. Por eso
 artículo y nombra su fuente; ninguna frase va entre comillas como si fuera la ley. El cotejo con el texto oficial está
 **pendiente de verificar** (ver [`fuentes/`](fuentes/README.md)), y estas dudas siguen abiertas:
 
-- si los 20 días del derecho ARCO son naturales o hábiles, y si ya se publicó el reglamento de la LFPDPPP 2025 (C-08);
+- si los 20 días del derecho ARCO son naturales o hábiles, y si ya se publicó el reglamento de la LFPDPPP 2025 (C-09);
 - si las duraciones del periodo de prueba están en el artículo 39-A o en el 39-B (C-12);
-- el texto de las sentencias de la SCJN, que no se descargó (C-01, C-05).
+- el texto de las sentencias de la SCJN, que no se descargó (C-01, C-02).
 
 Las firmas de abogados, los blogs y la prensa no se usan como fuente.
 
@@ -66,8 +66,8 @@ sensibles [LFPDPPP, art. 8], y la SCJN señaló que una plataforma no debe incit
 ADR 1956/2020].
 
 **Lo que es nuestro.** No ofrecer esos campos en lugar de pedir el consentimiento expreso: el puesto no los necesita, y
-un dato que no se recaba no se puede usar mal. La edad, el sexo y el estado civil se piden solo a la persona ya
-contratada, para su contrato (C-13).
+un dato que no se recaba no se puede usar mal. El estado civil se pide solo a la persona ya contratada, para su
+contrato, y el sexo y la edad salen de su CURP (C-13).
 
 **Prueba obligatoria.** `tests/Feature/Recruitment/ApplyTest.php`: «forbidden fields are ignored and never stored».
 
@@ -163,7 +163,7 @@ clock».
 
 ## C. La IA de apoyo
 
-### C-10. La IA nunca decide: una persona mueve cada etapa · Ley
+### C-10. La IA nunca decide: una persona mueve cada etapa · Ley + Nuestro
 
 **Qué hacemos.** La IA analiza la vacante, redacta un borrador, propone preguntas y lee el CV criterio por criterio con
 la cita que lo respalda. Nunca cambia una etapa ni una disposición: cada movimiento lo hace una persona y queda en el
@@ -171,6 +171,9 @@ historial. La pantalla dice «Punto de partida. La decisión es de quien entrevi
 
 **Qué dice la ley.** La persona puede oponerse a un tratamiento automatizado, sin intervención humana, que evalúe su
 rendimiento profesional [LFPDPPP, art. 26 fr. II].
+
+**Lo que es nuestro.** Que la IA nunca mueva a nadie, ni siquiera con revisión posterior: la ley da el derecho a
+oponerse, no prohíbe apoyar la decisión. Las funciones de la IA y la leyenda de la pantalla son nuestras.
 
 **Prueba obligatoria.** `tests/Feature/Recruitment/AiSupportTest.php`: «never changes the stage nor the disposition of
 the application».
@@ -210,8 +213,9 @@ en el 39-B está **pendiente de verificar**.
 
 **Qué hacemos.** La oferta guarda salario, inicio, tipo de relación y periodo de prueba; al aceptarse se registra su
 versión exacta, la fecha y hora en UTC, la dirección IP y el navegador. Con ella el módulo Ingreso arma el contrato, y
-a la persona ya contratada le pide los datos que faltan (CURP, RFC, estado civil, nacionalidad, domicilio,
-beneficiarios). Las pruebas del contrato llegan con Ingreso.
+a la persona ya contratada le pide los datos que faltan: CURP, RFC, NSS y beneficiarios, y para la fracción I el estado
+civil, la nacionalidad y el domicilio. El sexo y la edad no se preguntan: salen de la CURP, y la persona confirma el
+sexo. Las pruebas del contrato llegan con Ingreso.
 
 **Qué dice la ley.** El contrato escrito lleva los datos de las partes (CURP y RFC), el tipo de relación y el periodo de
 prueba, los servicios, el lugar, la jornada, el salario y el día de pago, la capacitación, los descansos y vacaciones, y

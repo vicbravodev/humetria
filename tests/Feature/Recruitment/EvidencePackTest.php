@@ -100,8 +100,9 @@ it('the pack has every section for a 12-month window', function (): void {
         'anuncios/2026-03-10-'.$this->vacancy->slug.'.html', 'declaracion.txt', 'puestos.csv', 'kits/'.$this->vacancy->slug.'-2.txt', 'procedimiento.md',
     ])
         ->and($response->headers->get('Content-Disposition'))->toContain('attachment')->toContain('evidencia-nmx-r-025-2025-12-01-a-2026-11-30.zip')
-        // The ad as it went out: its date, its range, its text escaped, its statement; and what the analysis flagged.
-        ->and($ad)->toContain('Técnico electricista')->toContain('Publicada el 10 de marzo de 2026')->toContain('$18,000 a $22,000 al mes')
+        // The ad with its date of publication and its text as it stands when downloaded (no copy of each version is kept):
+        // its range, its text escaped, its statement; and what the analysis flagged.
+        ->and($ad)->toContain('Técnico electricista')->toContain('Publicada el 10 de marzo de 2026')->toContain('Texto vigente al descargar, con su fecha de publicación.')->toContain('Postúlese en: http')->toContain('$18,000 a $22,000 al mes')
         ->toContain('Mantenimiento de la línea de ensamble.')->not->toContain('<b>')
         ->toContain('Nunca pedimos certificado de no embarazo ni prueba de VIH.')
         ->toContain('«joven dinámico»')->toContain('Pide una edad: la LFT 133 &lt;art. 133&gt; lo prohíbe.')->not->toContain('<art. 133>')
@@ -140,6 +141,15 @@ it('only vacancies published in the window', function (): void {
     $last = evidenceEntries(evidenceExport('2025')->assertOk()->streamedContent());
     expect(array_filter(array_keys($last), fn (string $name): bool => str_starts_with($name, 'anuncios/')))->toHaveCount(2)
         ->and(implode('', $last))->toContain('Chofer')->toContain('Almacenista')->not->toContain('Técnico electricista');
+});
+
+it('an ad for the company\'s own people goes without the public link to apply', function (): void {
+    $internal = evidenceVacancy($this->a, 'Supervisora de turno', '2026-06-01 18:00:00', ['audience' => VacancyAudience::Internal]);
+
+    $ad = evidenceEntries(evidenceExport()->assertOk()->streamedContent())['anuncios/2026-06-01-'.$internal->slug.'.html'] ?? '';
+
+    expect($ad)->toContain('Supervisora de turno')->toContain('Nunca pedimos certificado de no embarazo ni prueba de VIH.')
+        ->not->toContain('Postúlese en')->not->toContain('/empleos/');
 });
 
 it('no candidate data inside', function (): void {

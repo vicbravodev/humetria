@@ -256,7 +256,7 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 
 ## Normas y documentos
 
-- `docs/normas/` (`nom-035`, `nom-037`, `ley-silla`, `jornada`, `vacaciones`, `compensation`; `permisos`, de la plataforma):
+- `docs/normas/` (`nom-035`, `nom-037`, `ley-silla`, `jornada`, `vacaciones`, `compensation`, `reclutamiento`, `nmx-r-025`; `permisos`, de la plataforma):
   criterios con su fuente y texto de referencia. **Mandan**: si el código los contradice, se corrige el código o se actualiza el criterio con su justificación.
   Las pruebas de los instrumentos se escriben contra el texto de referencia.
 - NOM-035 aplica **por centro de trabajo**: hasta 15 trabajadores → solo Guía I; 16 a 50 → Guías I y II; más de 50 →

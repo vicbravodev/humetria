@@ -7,6 +7,7 @@ namespace App\Modules\Recruitment\Support;
 use App\Modules\Compensation\Contracts\GradeSalaries;
 use App\Modules\Organization\Contracts\JobGrades;
 use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Enums\VacancyAudience;
 use App\Modules\Recruitment\Models\InterviewKit;
 use App\Modules\Recruitment\Models\JobCriterion;
 use App\Modules\Recruitment\Models\KitQuestion;
@@ -23,7 +24,8 @@ use ZipArchive;
 
 /**
  * The evidence of the recruitment requirement of the NMX-R-025 (design §6.10, R26) for a period: a ZIP with each ad
- * published in it as it went out (`anuncios/`, with what «Analizar vacante» flagged), the fixed statement
+ * published in it with its date of publication (`anuncios/`, its text as it stands when downloaded, since an open vacancy
+ * may be edited and no copy of each version is kept, with what «Analizar vacante» flagged), the fixed statement
  * (`declaracion.txt`), the catalog of grades with the tabulator when the company has Compensación (`puestos.csv`), the
  * interview kits of those vacancies (`kits/`) and how the company recruits (`procedimiento.md`). Nothing of any candidate.
  * Evidence for the company to review: no text promises it passes the norm.
@@ -81,7 +83,11 @@ final readonly class EvidencePack
         }
     }
 
-    /** The ad as the boards got it («Copiar anuncio»), every field escaped, with its date and the last analysis. */
+    /**
+     * The ad as «Copiar anuncio» gives it today (its text when downloaded, not a copy of what went out), every field
+     * escaped, with its date of publication and the last analysis. An ad for the company's own people has no public page:
+     * it goes without the link to apply.
+     */
     private function ad(Vacancy $vacancy): string
     {
         $html = fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -93,7 +99,15 @@ final readonly class EvidencePack
 
         return "<!doctype html>\n<html lang=\"es-MX\">\n<head><meta charset=\"utf-8\"><title>{$html($vacancy->title)}</title></head>\n<body>\n"
             ."<h1>{$html($vacancy->title)}</h1>\n<p>Publicada el ".self::date(self::day($vacancy->published_at))."</p>\n"
-            .'<pre style="white-space: pre-wrap; font-family: inherit">'.$html($this->ads->text($vacancy))."</pre>\n{$review}</body>\n</html>\n";
+            ."<p>Texto vigente al descargar, con su fecha de publicación.</p>\n"
+            .'<pre style="white-space: pre-wrap; font-family: inherit">'.$html($this->text($vacancy))."</pre>\n{$review}</body>\n</html>\n";
+    }
+
+    private function text(Vacancy $vacancy): string
+    {
+        $text = $this->ads->text($vacancy);
+
+        return $vacancy->audience === VacancyAudience::Internal ? (preg_replace('/\n\nPostúlese en: \S+$/u', '', $text) ?? $text) : $text;
     }
 
     /**
@@ -172,7 +186,7 @@ final readonly class EvidencePack
             '',
             '## Qué contiene',
             '',
-            "- `anuncios/`: {$ads} ".($ads === 1 ? 'vacante publicada' : 'vacantes publicadas').' en el periodo, cada una como salió, con su fecha, su rango salarial, la declaración y lo que marcó la revisión del anuncio.',
+            "- `anuncios/`: {$ads} ".($ads === 1 ? 'vacante publicada' : 'vacantes publicadas').' en el periodo, con su fecha de publicación y su texto vigente al descargar: su rango salarial, la declaración y lo que marcó la revisión del anuncio.',
             '- `declaracion.txt`: la declaración de no discriminación que lleva todo anuncio.',
             '- `puestos.csv`: el catálogo de puestos por categoría y nivel'.($this->modules->enabled($company->id, 'compensation') ? ', con el salario diario vigente del tabulador.' : '.'),
             '- `kits/`: los kits de entrevista estructurada de esas vacantes: mismas preguntas, mismo orden, escala de 1 a 4 con anclas.',

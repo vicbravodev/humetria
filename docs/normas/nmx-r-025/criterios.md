@@ -130,7 +130,8 @@ external-only».
 **Qué hacemos.** En «Métricas», «Descargar evidencia NMX-R-025» baja un ZIP del periodo elegido (los últimos 12 meses,
 el año en curso, el anterior o el trimestre; ninguno pasa de 12 meses):
 
-- `anuncios/`: cada vacante publicada en el periodo, como salió, con su fecha, su rango y lo que marcó su revisión;
+- `anuncios/`: cada vacante publicada en el periodo, con su fecha de publicación y su texto vigente al descargar (una
+  vacante abierta se puede editar y no se guarda cada versión), su rango y lo que marcó su revisión;
 - `declaracion.txt`: la declaración de no discriminación;
 - `puestos.csv`: el catálogo de puestos, con el tabulador si la empresa tiene Compensación;
 - `kits/`: los kits de entrevista de esas vacantes;
