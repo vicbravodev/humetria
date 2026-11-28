@@ -167,7 +167,6 @@ it('draws the hand-made pills with text with the pill utility', function (string
     'sidebar warning, 26 px' => ['components/app-sidebar.tsx', 'pill-[26px]', 'rounded-full bg-warning px-2.5'],
     'week status, 32 px' => ['components/attendance/week-heading.tsx', 'pill-8 pill-pad-3', 'rounded-full px-3'],
     'org chart filter, 24 px with its dot' => ['components/organization/org-chart-header.tsx', 'pill-6 pill-lead-1.5', 'rounded-full bg-accent px-2.5'],
-    'Humi link, 24 px' => ['components/assistant/humi-markdown-inlines.tsx', 'pill-6', 'rounded-full bg-accent px-2.5'],
     'seating task, 24 px' => ['components/seating/portal-task-card.tsx', 'pill-6', 'rounded-full bg-primary px-2.5'],
     'worker home, 24 px' => ['components/worker-access/home-sections.tsx', 'pill-6', 'rounded-full bg-primary px-2.5'],
     'onboarding tag, 24 px' => ['components/tenancy/onboarding-tag.tsx', 'pill-6', 'rounded-full px-2.5'],

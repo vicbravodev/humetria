@@ -25,7 +25,7 @@ function renderInline(node: Inline, key: number) {
                 <Link
                     key={key}
                     href={node.href}
-                    className="inline-flex pill-6 items-center bg-accent text-sm font-medium text-primary hover:underline"
+                    className="inline-flex items-center rounded-full bg-accent px-2.5 py-0.5 text-sm font-medium text-primary hover:underline"
                 >
                     {node.text}
                 </Link>

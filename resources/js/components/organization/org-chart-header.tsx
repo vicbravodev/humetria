@@ -28,7 +28,7 @@ export default function OrgChartHeader({
             title="Organigrama"
             status={
                 edit?.editing === true ? (
-                    <span className="inline-flex pill-6 items-center gap-1.5 bg-accent pill-lead-1.5 text-sm font-medium text-accent-foreground">
+                    <span className="inline-flex pill-6 items-center gap-1.5 bg-accent pill-lead-1.5 text-sm font-medium whitespace-nowrap text-accent-foreground">
                         <span
                             aria-hidden
                             className="size-1.5 rounded-full bg-primary"

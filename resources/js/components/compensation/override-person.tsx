@@ -8,7 +8,10 @@ export default function OverridePerson({ person }: { person: OverrideRow }) {
             <p className="flex flex-wrap items-center gap-2 font-medium">
                 {person.employee_number}
                 {!person.active && (
-                    <Badge variant="warning" className="h-5 px-2 text-xs">
+                    <Badge
+                        variant="warning"
+                        className="pill-5 text-xs pill-pad-2"
+                    >
                         Sin persona que costear
                     </Badge>
                 )}

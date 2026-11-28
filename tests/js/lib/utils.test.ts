@@ -31,6 +31,15 @@ describe('cn', () => {
         expect(cn('text-meta', 'text-caption')).toBe('text-caption');
     });
 
+    it('lets a later pill height or padding replace the base one, as h-* and px-* did', () => {
+        expect(cn('pill-[26px] pill-lead-1.5', 'pill-5 pill-pad-2')).toBe(
+            'pill-lead-1.5 pill-5 pill-pad-2',
+        );
+        expect(cn('pill-pad-3', 'pill-pad-2')).toBe('pill-pad-2');
+        expect(cn('pill-lead-1.5', 'pill-lead-4')).toBe('pill-lead-4');
+        expect(cn('pill-11', 'xl:pill-9')).toBe('pill-11 xl:pill-9');
+    });
+
     it('keeps non-conflicting Tailwind classes', () => {
         expect(cn('px-2', 'py-4')).toBe('px-2 py-4');
     });
