@@ -32,7 +32,7 @@ export default function MeasureColumn({
                     aria-hidden
                     className={cn('size-3.5 rounded-full', DOT[column.status])}
                 />
-                <h3 id={id} className="flex-1 font-semibold">
+                <h3 id={id} className="flex-1 text-card-title">
                     {column.title}
                 </h3>
                 <Badge variant="count-muted">{column.measures.length}</Badge>

@@ -23,9 +23,7 @@ export default function PortalLinkPanel({
             <div className="flex items-center gap-3">
                 <IconTile icon={hasEmail ? Mail : Link2} />
                 <div>
-                    <h2 className="text-base font-semibold">
-                        Acceso a su portal
-                    </h2>
+                    <h2 className="text-card-title">Acceso a su portal</h2>
                     <p className="text-meta text-muted-foreground">
                         {hasEmail
                             ? 'Se le avisó por correo al registrar a esta persona.'

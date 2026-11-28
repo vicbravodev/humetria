@@ -24,7 +24,7 @@ export default function RouteBefore({
             aria-labelledby={titleOf(index)}
             className="flex flex-col gap-3 rounded-xl bg-risk-alto-bg p-6 text-risk-alto-fg"
         >
-            <h2 id={titleOf(index)} className="text-sm font-semibold">
+            <h2 id={titleOf(index)} className="text-card-title">
                 Antes de seguir
             </h2>
             <p className="text-foreground">{accidentsLine(each)}</p>

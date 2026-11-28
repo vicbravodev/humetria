@@ -31,7 +31,7 @@ export default function FigureOneResult({
             aria-live="polite"
             className="flex flex-col gap-3 self-start"
         >
-            <h3 id="figure-one-result" className="text-sm font-semibold">
+            <h3 id="figure-one-result" className="text-card-title">
                 Resultado
             </h3>
             {RESULTS.map((each) => {

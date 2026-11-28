@@ -8,7 +8,7 @@ export default function RouteInputsCard({ inputs }: { inputs: PeopleInputs }) {
             aria-labelledby="inputs"
             className="flex flex-col gap-3 rounded-xl bg-accent p-6"
         >
-            <h2 id="inputs" className="text-sm font-semibold">
+            <h2 id="inputs" className="text-card-title">
                 Las personas también participan
             </h2>
             <p className="text-sm">{inputsLine(inputs)}</p>

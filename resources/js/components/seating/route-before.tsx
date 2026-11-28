@@ -10,7 +10,7 @@ export default function RouteBefore({ reports }: { reports: LateReports }) {
             aria-labelledby="before"
             className="flex flex-col gap-3 rounded-xl bg-risk-alto-bg p-6 text-risk-alto-fg"
         >
-            <h2 id="before" className="text-sm font-semibold">
+            <h2 id="before" className="text-card-title">
                 Antes de seguir
             </h2>
             <p className="text-foreground">{reportsLine(reports)}</p>

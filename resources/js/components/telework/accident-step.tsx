@@ -29,7 +29,7 @@ export default function AccidentStep({
             />
             <div className="flex min-w-0 flex-col gap-3.5">
                 <div>
-                    <h2 className="font-semibold">{title}</h2>
+                    <h2 className="text-card-title">{title}</h2>
                     <p className="text-sm text-muted-foreground">{text}</p>
                 </div>
                 {children}

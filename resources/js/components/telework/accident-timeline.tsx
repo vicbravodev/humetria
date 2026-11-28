@@ -13,7 +13,7 @@ export default function AccidentTimeline({
             aria-labelledby="accident-timeline"
             className="flex flex-col gap-4 card p-5"
         >
-            <h2 id="accident-timeline" className="font-semibold">
+            <h2 id="accident-timeline" className="text-card-title">
                 Línea de tiempo
             </h2>
             <ol className="flex flex-col">

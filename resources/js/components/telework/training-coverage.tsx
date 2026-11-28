@@ -17,7 +17,7 @@ export default function TrainingCoverage({
             <div className="flex items-center gap-3">
                 <IconTile icon={ListChecks} />
                 <div>
-                    <h2 id="coverage-title" className="text-base font-semibold">
+                    <h2 id="coverage-title" className="text-card-title">
                         Temas del 8.1 sin cubrir
                     </h2>
                     <p className="text-meta text-muted-foreground">

@@ -9,7 +9,7 @@ export default function RosterEnded({
 }) {
     return (
         <section className="grid gap-1 card p-5" aria-labelledby="roster-title">
-            <h2 id="roster-title" className="text-base font-semibold">
+            <h2 id="roster-title" className="text-card-title">
                 Teletrabajo terminado
             </h2>
             <p className="text-meta text-muted-foreground">

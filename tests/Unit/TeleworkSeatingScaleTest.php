@@ -162,3 +162,25 @@ it('draws no mark of NOM-037 and Ley Silla by hand', function (): void {
 
     expect($offenders)->toBe([]);
 });
+
+// The title of a card or of a block inside it is card-title (design-system.md, «Tipografía»), not 14 or 16 px in 600.
+// The written document keeps the hierarchy of the paper it shows: its sections read as the document's own.
+it('titles the cards and blocks of NOM-037 and Ley Silla in card-title', function (): void {
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $offenders = [];
+
+    foreach (['components/telework', 'components/seating', 'pages/telework', 'pages/seating'] as $folder) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$folder}")) as $file) {
+            $path = substr((string) $file, strlen($root) + 1);
+
+            if (str_ends_with($path, '.tsx') && $path !== 'components/telework/written-sheet.tsx'
+                && preg_match('/<h[2-6]\b[^>]*className="(?:flex-1 )?(?:text-(?:sm|base) )?font-semibold"/', (string) file_get_contents((string) $file)) === 1) {
+                $offenders[] = $path;
+            }
+        }
+    }
+
+    sort($offenders);
+
+    expect($offenders)->toBe([]);
+});

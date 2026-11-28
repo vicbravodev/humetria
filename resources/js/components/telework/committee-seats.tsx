@@ -9,7 +9,7 @@ export default function CommitteeSeats({ seats }: { seats: CommitteeSeat[] }) {
                 aria-labelledby="sees"
                 className="flex flex-col gap-1.5 rounded-xl bg-accent p-6"
             >
-                <h2 id="sees" className="font-semibold">
+                <h2 id="sees" className="text-card-title">
                     Qué puedes ver aquí
                 </h2>
                 <p className="text-sm">
@@ -23,7 +23,9 @@ export default function CommitteeSeats({ seats }: { seats: CommitteeSeat[] }) {
                     aria-label={`Integrantes de ${seat.name}`}
                     className="flex flex-col gap-2 card p-5"
                 >
-                    <h2 className="font-semibold">Integrantes · {seat.name}</h2>
+                    <h2 className="text-card-title">
+                        Integrantes · {seat.name}
+                    </h2>
                     <ul className="text-sm">
                         {seat.members.map((member) => (
                             <li key={member}>{member}</li>

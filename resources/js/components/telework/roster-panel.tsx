@@ -30,7 +30,7 @@ export default function RosterPanel({
             <div className="flex items-center gap-3">
                 <IconTile icon={Icon} />
                 <div>
-                    <h2 id="roster-title" className="text-base font-semibold">
+                    <h2 id="roster-title" className="text-card-title">
                         {aspirant
                             ? 'Aún no está en el padrón'
                             : 'En el padrón de teletrabajo'}

@@ -19,7 +19,7 @@ export default function AssessmentScoreCard({
             aria-labelledby="score"
             className="flex flex-col gap-3 card p-6"
         >
-            <h2 id="score" className="text-sm font-semibold">
+            <h2 id="score" className="text-card-title">
                 Puntaje
             </h2>
             <p className="flex items-baseline gap-2">
