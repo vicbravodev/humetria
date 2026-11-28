@@ -28,7 +28,7 @@ export function NavUser() {
                             data-test="sidebar-menu-button"
                         >
                             <Initials name={auth.user.name} />
-                            <span className="grid min-w-0 flex-1 leading-tight">
+                            <span className="grid min-w-0 flex-1">
                                 <span className="truncate">
                                     {auth.user.name}
                                 </span>

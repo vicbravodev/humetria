@@ -17,6 +17,10 @@ function adminPortalSource(string $path): string
 it('writes the administration, console and portal screens with the scale of the design system', function (string $path, string $byHand): void {
     expect(adminPortalSource($path))->not->toContain($byHand);
 })->with([
+    // A name and an email in the sidebar read in the leading of their step (text-sm 20 px, caption 18 px), not 17.5 px.
+    'user info leading tight' => ['user-info.tsx', 'leading-tight'],
+    'nav user leading tight' => ['nav-user.tsx', 'leading-tight'],
+    'tenant name leading tight' => ['tenant-name.tsx', 'leading-tight'],
     'portal greeting tracked −0.025em' => ['worker-access/home-greeting.tsx', 'tracking-tight'],
     'portal state message tracked −0.025em' => ['worker-access/state-message.tsx', 'tracking-tight'],
     'portal state message radius of 16' => ['worker-access/state-message.tsx', 'rounded-2xl'],
@@ -197,3 +201,4 @@ it('marks the chosen level of access as the chosen option, with its focus outsid
         ->not->toContain('overflow-hidden')
         ->not->toContain('-outline-offset-2');
 });
+
