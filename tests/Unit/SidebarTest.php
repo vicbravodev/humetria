@@ -12,10 +12,12 @@ function sidebarSource(string $path): string
     return (string) file_get_contents(__DIR__.'/../../resources/js/'.$path);
 }
 
+// Caption carries its own 500 and 0.02em (tokens.json): nothing written next to it.
 it('labels a group in caption, not 13 px by hand', function (): void {
     expect(sidebarSource('components/ui/sidebar.tsx'))
         ->not->toContain('text-[13px]')
-        ->toContain('text-caption font-medium tracking-[0.02em] uppercase');
+        ->not->toContain('text-caption font-medium')
+        ->toContain('text-caption uppercase');
 });
 
 it('hovers every row in secondary, an open parent too', function (): void {
