@@ -55,15 +55,16 @@
                     @endforeach
                 </tbody>
                 <tfoot>
-                    <tr><td>Subtotal</td><td class="amount">{{ $statement['subtotal'] }}</td></tr>
-                    <tr><td>IVA {{ $statement['vat_percent'] }}%</td><td class="amount">{{ $statement['vat'] }}</td></tr>
-                    <tr><td>Total</td><td class="amount">{{ $statement['total'] }}</td></tr>
+                    <tr><td>Subtotal</td><td class="amount">{{ $statement['subtotal']."\u{A0}MXN" }}</td></tr>
+                    <tr><td>IVA {{ $statement['vat_percent'] }}%</td><td class="amount">{{ $statement['vat']."\u{A0}MXN" }}</td></tr>
+                    <tr><td>Total</td><td class="amount">{{ $statement['total']."\u{A0}MXN" }}</td></tr>
                     @if ($statement['paid'] !== null)
-                        <tr><td>Pagado</td><td class="amount">{{ $statement['paid'] }}</td></tr>
-                        <tr><td>Saldo</td><td class="amount">{{ $statement['balance'] }}</td></tr>
+                        <tr><td>Pagado</td><td class="amount">{{ $statement['paid']."\u{A0}MXN" }}</td></tr>
+                        <tr><td>Saldo</td><td class="amount">{{ $statement['balance']."\u{A0}MXN" }}</td></tr>
                     @endif
                 </tfoot>
             </table>
+            <p class="muted">Importes en pesos mexicanos (MXN).</p>
             @if ($statement['reason'])
                 <p>Motivo del ajuste: {{ $statement['reason'] }}</p>
             @endif
