@@ -48,7 +48,7 @@ export default function ReviewBalance({
                     segments={balanceSegments(balance)}
                 />
             </div>
-            <dl className="mt-1.5 grid gap-px border-t bg-border @md:grid-cols-2">
+            <dl className="mt-1.5 grid gap-px border-t bg-border @xl:grid-cols-2">
                 {cells.map(([label, amount, tone]) => (
                     <div
                         key={label}
