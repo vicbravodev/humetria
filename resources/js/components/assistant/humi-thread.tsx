@@ -81,7 +81,7 @@ export default function HumiThread({
                 <button
                     type="button"
                     onClick={scrollToEnd}
-                    className="humi-enter absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-sm shadow-float focus-visible:outline-2 focus-visible:outline-ring"
+                    className="humi-enter absolute bottom-3 left-1/2 flex pill-[34px] -translate-x-1/2 items-center gap-1.5 border bg-card pill-lead-4 text-sm shadow-float pill-pad-3 focus-visible:outline-2 focus-visible:outline-ring"
                 >
                     <ArrowDown aria-hidden className="size-4" />
                     Ir al final

@@ -37,7 +37,7 @@ export default function PortalFrame({
                 {back !== undefined && (
                     <p
                         data-test="portal-privacy"
-                        className="flex items-center gap-1.5 self-start rounded-full bg-accent px-3 py-1 text-sm font-medium text-accent-foreground"
+                        className="flex pill-7 items-center gap-1.5 self-start bg-accent pill-lead-4 text-sm font-medium text-accent-foreground pill-pad-3"
                     >
                         <area.icon aria-hidden className="size-4" />
                         {area.label}

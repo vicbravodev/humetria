@@ -76,7 +76,7 @@ export default function ToolPageStepStage({
                     </m.div>
                 </AnimatePresence>
             </WhenMounted>
-            <span className="absolute top-3 left-3 z-10 rounded-full bg-family px-2.5 py-1 text-caption font-semibold text-background sm:top-4 sm:left-4">
+            <span className="absolute top-3 left-3 z-10 flex pill-[26px] items-center bg-family text-caption font-semibold text-background sm:top-4 sm:left-4">
                 Paso {index + 1}
             </span>
         </div>

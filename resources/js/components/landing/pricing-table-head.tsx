@@ -29,7 +29,7 @@ export default function PricingTableHead() {
                         )}
                     >
                         {plan.featured ? (
-                            <span className="mb-1.5 block w-fit rounded-full bg-primary px-3 py-0.5 text-xs font-medium text-primary-foreground">
+                            <span className="mb-1.5 flex pill-5 w-fit items-center bg-primary text-xs font-medium whitespace-nowrap text-primary-foreground pill-pad-3">
                                 El más completo
                             </span>
                         ) : null}

@@ -34,7 +34,7 @@ export default function MeasureColumn({
                 <h3 id={id} className="flex-1 font-semibold">
                     {column.title}
                 </h3>
-                <span className="rounded-full bg-card px-2 text-sm text-muted-foreground">
+                <span className="pill-5 bg-card text-sm text-muted-foreground pill-pad-2">
                     {column.measures.length}
                 </span>
             </div>

@@ -50,7 +50,7 @@ export default function RoadmapCard({
                 <p className="leading-6 text-pretty text-muted-foreground">
                     {item.text}
                 </p>
-                <span className="mt-auto w-fit rounded-full border px-2.5 py-0.5 text-meta text-muted-foreground">
+                <span className="mt-auto flex pill-7 w-fit items-center border text-meta text-muted-foreground">
                     {AREA_LABELS[item.area]}
                 </span>
             </div>

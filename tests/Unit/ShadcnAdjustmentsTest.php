@@ -195,6 +195,20 @@ it('draws the hand-made pills with text with the pill utility', function (string
     'count of a sidebar family, 20 px' => ['components/nav-group.tsx', 'pill-5 pill-pad-1.75', 'rounded-full bg-sidebar-accent px-[7px]'],
     'count of a company tab, 20 px' => ['components/tenancy/company-tabs.tsx', 'pill-5 pill-pad-1.75', 'rounded-full px-[7px]'],
     'count of a leave tab, 20 px' => ['components/leave/record-tabs.tsx', 'pill-5 pill-pad-1.75', 'rounded-full px-[7px]'],
+    'inspection line, 20 px' => ['components/landing/inspection-line.tsx', 'pill-5 pill-pad-2 leading-5', 'rounded-full px-2 py-1'],
+    'file ready, 38 px with its icon' => ['components/landing/results-visual.tsx', 'pill-[38px] pill-pad-3.5 pill-lead-4', 'rounded-full bg-risk-bajo-bg px-3.5 py-2'],
+    'next milestone, 22 px' => ['components/landing/legal-calendar.tsx', 'pill-[22px] pill-pad-2', 'rounded-full bg-family px-2 py-0.5'],
+    'most complete plan, 20 px' => ['components/landing/pricing-table-head.tsx', 'pill-5 pill-pad-3', 'rounded-full bg-primary px-3 py-0.5'],
+    'roadmap area, 28 px' => ['components/landing/roadmap-card.tsx', 'pill-7', 'rounded-full border px-2.5 py-0.5'],
+    'tool page step, 26 px' => ['components/landing/tool-page-step-stage.tsx', 'pill-[26px]', 'rounded-full bg-family px-2.5 py-1'],
+    'guides by center, 26 px' => ['components/blog/diagrams/nom035-guias-por-centro.tsx', 'pill-[26px] pill-pad-3', 'rounded-full bg-family px-3 py-1'],
+    'blog card tool, 22 px' => ['components/blog/blog-card.tsx', 'pill-[22px]', 'rounded-full bg-family-soft px-2.5 py-0.5'],
+    'measures of a column, 20 px' => ['components/seating/measure-column.tsx', 'pill-5 pill-pad-2', 'rounded-full bg-card px-2'],
+    'seating portal privacy, 28 px with its icon' => ['components/seating/portal-frame.tsx', 'pill-7 pill-pad-3 pill-lead-4', 'rounded-full bg-accent px-3 py-1'],
+    'direct reports, 16 px' => ['components/organization/org-person-lines.tsx', 'pill-4 pill-pad-1.5', 'rounded-full bg-secondary px-1.5'],
+    'Humi to the end, 34 px with its icon' => ['components/assistant/humi-thread.tsx', 'pill-[34px] pill-pad-3 pill-lead-4', 'rounded-full border bg-card px-3 py-1.5'],
+    'portal tab count, 20 px' => ['components/worker-access/portal-tab-content.tsx', 'pill-5 pill-pad-1.5', 'rounded-full px-1.5'],
+    'leave statements count, 24 px' => ['components/leave/portal-statements.tsx', 'pill-6 pill-pad-2', 'rounded-full bg-primary px-2'],
 ]);
 
 it('styles the dialog as Dialog.md requires', function (): void {

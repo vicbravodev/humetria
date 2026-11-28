@@ -30,7 +30,7 @@ export default function OrgPersonLines({
                 {node.direct_reports > 0 && (
                     <span
                         aria-hidden
-                        className="shrink-0 rounded-full bg-secondary px-1.5 text-caption leading-4 text-secondary-foreground"
+                        className="pill-4 shrink-0 bg-secondary text-caption leading-4 text-secondary-foreground pill-pad-1.5"
                     >
                         {countOf(node.direct_reports, 'directo', 'directos')}
                     </span>

@@ -23,7 +23,7 @@ export default function PortalStatements({
                 className="flex items-center gap-2 text-xl font-semibold"
             >
                 Espera su confirmación
-                <span className="min-w-6 rounded-full bg-primary px-2 text-center text-sm leading-6 font-semibold text-primary-foreground">
+                <span className="pill-6 min-w-6 bg-primary text-center text-sm leading-6 font-semibold text-primary-foreground pill-pad-2">
                     {statements.length}
                 </span>
             </h2>

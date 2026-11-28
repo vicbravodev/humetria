@@ -43,7 +43,7 @@ export default function BlogCard({
                 )}
             >
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
-                    <span className="rounded-full bg-family-soft px-2.5 py-0.5 font-medium text-family">
+                    <span className="inline-flex pill-[22px] items-center bg-family-soft font-medium whitespace-nowrap text-family">
                         {article.toolName}
                     </span>
                     <span>
