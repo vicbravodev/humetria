@@ -8,8 +8,8 @@ declare(strict_types=1);
  */
 
 dataset('secondary controls', [
-    // «Quitar {centro}» in the chip of a chosen work center: 24 px to the eye.
-    'disclosure/center-picker.tsx' => ['disclosure/center-picker.tsx', 'touch-hit'],
+    // «Quitar {centro}» in the chip of a chosen work center (and of every chosen thing, ChosenChip): 24 px to the eye.
+    'humetria/chosen-chip.tsx' => ['humetria/chosen-chip.tsx', 'touch-hit'],
     // The tabs of the participation per group (and of every view, links or buttons): 38 px to the eye, 44 with the area
     // CountTabs gives, now that the participation draws them with it.
     'humetria/count-tabs.tsx' => ['humetria/count-tabs.tsx', 'before:-inset-y-[3px]'],

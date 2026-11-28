@@ -1,8 +1,7 @@
-import { Building2, X } from 'lucide-react';
+import { Building2 } from 'lucide-react';
 import { useState } from 'react';
 import Combobox from '@/components/humetria/combobox';
 import InputError from '@/components/humetria/input-error';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -10,6 +9,7 @@ import { addCenter, removeCenter } from '@/lib/disclosure';
 import type { Option } from '@/lib/option-search';
 import { serverSource } from '@/lib/server-options';
 import { options } from '@/routes/tenant/work-centers';
+import ChosenChip from '@/components/humetria/chosen-chip';
 
 /**
  * The work centers a text is published to: every one in use, or the ones searched on the server and added one by one
@@ -66,31 +66,22 @@ export default function CenterPicker({
                         className="flex flex-wrap gap-2"
                     >
                         {chosen.map((center) => (
-                            <li
+                            <ChosenChip
                                 key={center.value}
-                                className="inline-flex items-center gap-1 rounded-full bg-accent py-1 pr-1 pl-3 text-sm text-primary"
+                                label={center.label}
+                                removeLabel={`Quitar ${center.label}`}
+                                onRemove={() =>
+                                    setChosen((current) =>
+                                        removeCenter(current, center.value),
+                                    )
+                                }
                             >
                                 <input
                                     type="hidden"
                                     name="work_center_ids[]"
                                     value={center.value}
                                 />
-                                {center.label}
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="touch-hit size-6"
-                                    aria-label={`Quitar ${center.label}`}
-                                    onClick={() =>
-                                        setChosen((current) =>
-                                            removeCenter(current, center.value),
-                                        )
-                                    }
-                                >
-                                    <X aria-hidden />
-                                </Button>
-                            </li>
+                            </ChosenChip>
                         ))}
                     </ul>
                 </>

@@ -1,6 +1,7 @@
 import { Building2, Info } from 'lucide-react';
 import { centerSize, SIZES } from '@/lib/evaluation-centers';
 import type { CentersBySize, WorkCenterEvaluation } from '@/types';
+import ChosenChip from '@/components/humetria/chosen-chip';
 
 /**
  * Which guide applies by the size of the work center (num. 2), with the centers of this page in each size and how many
@@ -54,19 +55,14 @@ export default function GuideSizes({
                             )}
                             <ul className="flex flex-wrap gap-1.5 empty:hidden">
                                 {here.map((center) => (
-                                    <li
+                                    <ChosenChip
                                         key={center.id}
-                                        className="inline-flex h-[26px] items-center gap-1.5 rounded-full bg-accent px-2.5 text-caption text-primary"
-                                    >
-                                        <Building2
-                                            aria-hidden
-                                            className="size-3.5"
-                                        />
-                                        {center.name}
-                                    </li>
+                                        label={center.name}
+                                        leading={<Building2 aria-hidden />}
+                                    />
                                 ))}
                                 {more > 0 && (
-                                    <li className="inline-flex h-[26px] items-center text-caption text-muted-foreground">
+                                    <li className="inline-flex h-8 items-center text-caption text-muted-foreground">
                                         y {more} más
                                     </li>
                                 )}

@@ -117,6 +117,10 @@ it('turns the pages of a list with Pagination, also when its pages have no addre
     expect(filesCopying('/aria-label="Páginas de/'))->toBe([]);
 });
 
+it('shows what was chosen, with its «Quitar», as ChosenChip, not a chip of its own', function (): void {
+    expect(filesCopying('/<li\b[^>]*rounded-full bg-accent/'))->toBe([]);
+});
+
 it('frames a public page (survey, channel, a link that does not open) with PublicFrame, not a frame of its own', function (): void {
     // A whole page with Humetría's seal at its foot is a frame. Besides PublicFrame, only these draw one: the person's portal
     // (PersonFrame), Marcar with no network, where there is no Inertia (OfflineFrame), and the QR screen of a tablet on a wall.
