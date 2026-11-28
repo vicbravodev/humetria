@@ -7,7 +7,9 @@ declare(strict_types=1);
 
 use App\Modules\Recruitment\Enums\Catalog;
 use App\Modules\Recruitment\Enums\EmailTemplate;
+use App\Modules\Recruitment\Http\Controllers\Panel\OptionsController;
 use App\Modules\Recruitment\Http\Controllers\Panel\SettingsController;
+use App\Modules\Recruitment\Http\Controllers\Panel\VacancyController;
 use Illuminate\Support\Facades\Route;
 
 /** @var string $notReserved */
@@ -20,3 +22,18 @@ Route::post('admin/{tenant:slug}/recruitment/settings/catalogs/{catalog}', [Sett
 Route::put('admin/{tenant:slug}/recruitment/settings/catalogs/{catalog}/{entry}', [SettingsController::class, 'updateEntry'])->where('tenant', $notReserved)->whereIn('catalog', array_column(Catalog::cases(), 'value'))->whereUuid('entry')->name('tenant.recruitment.settings.catalogs.update');
 Route::post('admin/{tenant:slug}/recruitment/settings/catalogs/{catalog}/{entry}/archive', [SettingsController::class, 'archiveEntry'])->where('tenant', $notReserved)->whereIn('catalog', array_column(Catalog::cases(), 'value'))->whereUuid('entry')->name('tenant.recruitment.settings.catalogs.archive');
 Route::put('admin/{tenant:slug}/recruitment/settings/pipelines/{template}', [SettingsController::class, 'updatePipeline'])->where('tenant', $notReserved)->whereUuid('template')->name('tenant.recruitment.settings.pipelines.update');
+
+// The vacancies: the list for whoever sees recruitment; writing, publishing, pausing and closing for whoever manages them.
+Route::get('admin/{tenant:slug}/recruitment/vacancies', [VacancyController::class, 'index'])->where('tenant', $notReserved)->name('tenant.recruitment.vacancies.index');
+Route::get('admin/{tenant:slug}/recruitment/vacancies/create', [VacancyController::class, 'create'])->where('tenant', $notReserved)->name('tenant.recruitment.vacancies.create');
+Route::post('admin/{tenant:slug}/recruitment/vacancies', [VacancyController::class, 'store'])->where('tenant', $notReserved)->name('tenant.recruitment.vacancies.store');
+Route::get('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/edit', [VacancyController::class, 'edit'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.edit');
+Route::put('admin/{tenant:slug}/recruitment/vacancies/{vacancy}', [VacancyController::class, 'update'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.update');
+Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/open', [VacancyController::class, 'open'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.open');
+Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/pause', [VacancyController::class, 'pause'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.pause');
+Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/close', [VacancyController::class, 'close'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.close');
+
+// The option lists of the fields of a vacancy, from the contracts of the organization (whoever recruits may not see its pages).
+Route::get('admin/{tenant:slug}/recruitment/options/centers', [OptionsController::class, 'centers'])->where('tenant', $notReserved)->name('tenant.recruitment.options.centers');
+Route::get('admin/{tenant:slug}/recruitment/options/grades', [OptionsController::class, 'grades'])->where('tenant', $notReserved)->name('tenant.recruitment.options.grades');
+Route::get('admin/{tenant:slug}/recruitment/options/areas', [OptionsController::class, 'areas'])->where('tenant', $notReserved)->name('tenant.recruitment.options.areas');

@@ -69,7 +69,7 @@ describe('operationsNavItems', () => {
             ['Vacaciones', '/admin/acme/vacations'],
             ['Organigrama', '/admin/acme/org-chart'],
             ['Compensación', '/admin/acme/compensation'],
-            ['Reclutamiento', '/admin/acme/recruitment/settings'],
+            ['Reclutamiento', '/admin/acme/recruitment/vacancies'],
         ]);
     });
 

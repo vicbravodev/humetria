@@ -1,0 +1,53 @@
+import type { VacancyEditing } from '@/types';
+
+/** A new vacancy as the editor fills its fields: the values it starts with. */
+export const BLANK_VACANCY: VacancyEditing = {
+    id: '',
+    title: '',
+    slug: '',
+    status: 'draft',
+    locked: false,
+    jobGrade: null,
+    workCenter: null,
+    area: null,
+    workMode: 'onsite',
+    employmentType: 'FULL_TIME',
+    openingsCount: 1,
+    salaryMin: null,
+    salaryMax: null,
+    salaryUnit: 'MONTH',
+    description: null,
+    audience: 'external',
+    aiEnabled: false,
+    hiringManagerEmployeeId: null,
+    interviewers: [],
+    schedule: null,
+    contractType: null,
+    probationDays: null,
+    dailyTasks: [],
+    benefits: [],
+    reportsTo: null,
+    teamSize: null,
+    extraSteps: [],
+};
+
+/** What a field starts with: an empty one for nothing. */
+export function initialText(value: string | number | null): string {
+    return value === null ? '' : String(value);
+}
+
+/** `aria-invalid` of a field with an error, or nothing. */
+export function invalid(
+    errors: Partial<Record<string, string>>,
+    key: string,
+): true | undefined {
+    return errors[key] === undefined ? undefined : true;
+}
+
+/** The option of a list with that value, or nothing. */
+export function optionOf<O extends { value: string }>(
+    list: O[],
+    value: string | null,
+): O | undefined {
+    return list.find((option) => option.value === value);
+}

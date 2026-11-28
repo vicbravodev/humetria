@@ -1,0 +1,68 @@
+import { Form } from '@inertiajs/react';
+import VacancyJobSection from '@/components/recruitment/vacancy-job-section';
+import VacancyProfileSection from '@/components/recruitment/vacancy-profile-section';
+import VacancyPublicationSection from '@/components/recruitment/vacancy-publication-section';
+import VacancyQuestionsSection from '@/components/recruitment/vacancy-questions-section';
+import VacancySalarySection from '@/components/recruitment/vacancy-salary-section';
+import VacancyTeamSection from '@/components/recruitment/vacancy-team-section';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { BLANK_VACANCY } from '@/lib/recruitment/vacancy-form';
+import { store, update } from '@/routes/tenant/recruitment/vacancies';
+import type { VacancyEditorProps } from '@/types';
+
+/**
+ * The editor of a vacancy as one form, by sections (Puesto, Salario, Perfil y criterios, Preguntas, Equipo, Publicación):
+ * everything is saved together, and «Publicar vacante» saves and then publishes.
+ */
+export default function VacancyForm({ page }: { page: VacancyEditorProps }) {
+    const tenantSlug = useTenantSlug();
+    const vacancy = page.vacancy;
+    const fields = vacancy ?? BLANK_VACANCY;
+    const form =
+        vacancy === null
+            ? store.form(tenantSlug)
+            : update.form({ tenant: tenantSlug, vacancy: vacancy.id });
+
+    return (
+        <Form
+            {...form}
+            options={{ preserveScroll: true }}
+            noValidate
+            className="flex flex-col gap-8"
+        >
+            {({ errors, processing }) => (
+                <>
+                    <VacancyJobSection vacancy={fields} errors={errors} />
+                    <VacancySalarySection
+                        vacancy={fields}
+                        tabulator={page.tabulator}
+                        errors={errors}
+                    />
+                    <VacancyProfileSection
+                        vacancy={fields}
+                        criteria={page.criteria}
+                        errors={errors}
+                    />
+                    <VacancyQuestionsSection
+                        initial={page.questions}
+                        errors={errors}
+                    />
+                    <VacancyTeamSection
+                        vacancy={fields}
+                        people={{
+                            hiringManagers: page.hiringManagers,
+                            interviewers: page.interviewers,
+                            aiAvailable: page.aiAvailable,
+                        }}
+                        errors={errors}
+                    />
+                    <VacancyPublicationSection
+                        vacancy={vacancy}
+                        page={page}
+                        form={{ errors, processing }}
+                    />
+                </>
+            )}
+        </Form>
+    );
+}

@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Recruitment\Actions;
+
+use App\Actions\RecordAudit;
+use App\Modules\Recruitment\Enums\VacancyStatus;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Recruitment\Models\VacancyOpening;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Closes a vacancy for good, with its reason: the openings still open are cancelled (the filled ones stay) and it goes to
+ * the audit trail.
+ */
+final readonly class CloseVacancy
+{
+    public function __construct(private RecordAudit $audit) {}
+
+    public function handle(Vacancy $vacancy, string $reason, int $by): void
+    {
+        if ($vacancy->status === VacancyStatus::Closed) {
+            throw ValidationException::withMessages(['vacancy' => 'Esta vacante ya está cerrada.']);
+        }
+
+        DB::transaction(function () use ($vacancy, $reason): void {
+            $now = now();
+            $vacancy->update(['status' => VacancyStatus::Closed, 'closed_at' => $now, 'close_reason' => $reason]);
+            VacancyOpening::query()->where('vacancy_id', $vacancy->id)->where('status', 'open')->update(['status' => 'cancelled', 'closed_at' => $now]);
+            $this->audit->handle('recruitment.vacancy_closed', $vacancy, ['reason' => $reason]);
+        });
+
+        // Seam: Task 15 dispatches NotifyClosedApplications (the closing email to the active applications) and Task 12 calls
+        // JobIndex::removed (the Google Indexing API) here, once those classes exist.
+
+        Log::info('recruitment.vacancy_closed', ['vacancy_id' => $vacancy->id, 'by' => $by]);
+    }
+}

@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Recruitment\Support;
+
+use App\Modules\Assistant\Contracts\AiAccess;
+use App\Modules\Compensation\Contracts\GradeSalaries;
+use App\Modules\Organization\Contracts\JobGrades;
+use App\Modules\Recruitment\Enums\VacancyOrigin;
+use App\Modules\Recruitment\Models\JobCriterion;
+use App\Modules\Recruitment\Models\PipelineTemplate;
+use App\Modules\Recruitment\Models\RecruitmentSetting;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Recruitment\Models\VacancyInterviewer;
+use App\Modules\Recruitment\Models\VacancyOpening;
+use App\Modules\Recruitment\Models\VacancyQuestion;
+use App\Modules\Tenancy\Contracts\Companies;
+use App\Modules\Tenancy\Contracts\CompanyModules;
+use App\Modules\Tenancy\Contracts\WorkCenters;
+
+/**
+ * The editor of a vacancy, new or being changed: what it has, the pipelines to start from, who may be on its team, the
+ * statement every ad carries and, with Compensación on, what the tabulator pays its grade.
+ */
+final readonly class VacancyEditorPage
+{
+    public function __construct(
+        private Companies $companies,
+        private CompanyModules $modules,
+        private GradeSalaries $salaries,
+        private JobGrades $grades,
+        private WorkCenters $workCenters,
+        private VacancyTeam $team,
+        private AiAccess $ai,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function show(?Vacancy $vacancy, RecruitmentSetting $setting): array
+    {
+        $company = $this->companies->current();
+
+        return [
+            'vacancy' => $vacancy === null ? null : $this->vacancy($vacancy),
+            'criteria' => $vacancy === null ? [] : JobCriterion::query()->where('vacancy_id', $vacancy->id)->orderBy('position')->get()
+                ->map(fn (JobCriterion $criterion): array => ['id' => $criterion->id, 'text' => $criterion->text, 'kind' => $criterion->kind->value])->all(),
+            'questions' => $vacancy === null ? [] : VacancyQuestion::query()->where('vacancy_id', $vacancy->id)->orderBy('position')->get()
+                ->map(fn (VacancyQuestion $question): array => [
+                    'id' => $question->id, 'text' => $question->text, 'type' => $question->type->value, 'options' => $question->options ?? [],
+                    'knockout' => $question->knockout, 'knockoutAnswer' => is_array($question->knockout_answer) ? array_values(array_filter($question->knockout_answer, is_string(...))) : [],
+                ])->all(),
+            'templates' => PipelineTemplate::query()->orderByDesc('is_default')->orderBy('name')->get()
+                ->map(fn (PipelineTemplate $template): array => ['value' => $template->id, 'label' => $template->name])->all(),
+            'hiringManagers' => $this->team->hiringManagers(),
+            'interviewers' => $this->team->interviewers(),
+            'statement' => $setting->non_discrimination_statement,
+            'careersUrl' => url("empleos/{$company->slug}"),
+            'tabulator' => $vacancy === null ? null : $this->tabulator($vacancy, $company->id),
+            'aiAvailable' => $setting->ai_enabled && $this->ai->available(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function vacancy(Vacancy $vacancy): array
+    {
+        $grade = $vacancy->job_category === null || $vacancy->job_level === null ? null : $this->grades->findByName($vacancy->job_category, $vacancy->job_level);
+        $center = $vacancy->work_center_id === null ? null : $this->workCenters->findActive($vacancy->work_center_id);
+
+        return [
+            'id' => $vacancy->id,
+            'title' => $vacancy->title,
+            'slug' => $vacancy->slug,
+            'status' => $vacancy->status->value,
+            'locked' => $vacancy->origin === VacancyOrigin::Requisition,
+            'jobGrade' => $grade === null ? null : ['value' => $grade->id, 'label' => "{$grade->category} · {$grade->level}"],
+            'workCenter' => $center === null ? null : ['value' => $center->id, 'label' => $center->name],
+            'area' => $vacancy->area,
+            'workMode' => $vacancy->work_mode?->value,
+            'employmentType' => $vacancy->employment_type?->value,
+            'openingsCount' => VacancyOpening::query()->where('vacancy_id', $vacancy->id)->where('status', '!=', 'cancelled')->count(),
+            'salaryMin' => $vacancy->salary_min_cents === null ? null : $vacancy->salary_min_cents / 100,
+            'salaryMax' => $vacancy->salary_max_cents === null ? null : $vacancy->salary_max_cents / 100,
+            'salaryUnit' => $vacancy->salary_unit,
+            'description' => $vacancy->description,
+            'audience' => $vacancy->audience->value,
+            'aiEnabled' => $vacancy->ai_enabled,
+            'hiringManagerEmployeeId' => $vacancy->hiring_manager_employee_id,
+            'interviewers' => VacancyInterviewer::query()->where('vacancy_id', $vacancy->id)->orderBy('created_at')->pluck('interviewer_key')->all(),
+            'schedule' => $vacancy->schedule,
+            'contractType' => $vacancy->contract_type,
+            'probationDays' => $vacancy->probation_days,
+            'dailyTasks' => $vacancy->daily_tasks,
+            'benefits' => $vacancy->benefits,
+            'reportsTo' => $vacancy->reports_to,
+            'teamSize' => $vacancy->team_size,
+            'extraSteps' => $vacancy->extra_steps,
+        ];
+    }
+
+    /**
+     * What the tabulator pays the grade of the vacancy a day, with Compensación on; null otherwise.
+     *
+     * @return array{dailySalary: int|float, grade: string}|null
+     */
+    private function tabulator(Vacancy $vacancy, string $tenantId): ?array
+    {
+        if ($vacancy->job_category === null || $vacancy->job_level === null || ! $this->modules->enabled($tenantId, 'compensation')) {
+            return null;
+        }
+
+        $salary = $this->salaries->current($vacancy->job_category, $vacancy->job_level);
+
+        return $salary === null ? null : ['dailySalary' => $salary->dailySalaryCents / 100, 'grade' => "{$vacancy->job_category} · {$vacancy->job_level}"];
+    }
+}

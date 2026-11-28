@@ -68,3 +68,97 @@ export type RecruitmentPipeline = {
     name: string;
     stages: RecruitmentStage[];
 };
+
+export type VacancyStatus = 'draft' | 'open' | 'paused' | 'closed';
+
+/** The tabs of the list: open ones (paused included), drafts and closed. */
+export type VacancyTab = 'open' | 'draft' | 'closed';
+
+/** A vacancy in the list: where it is, its openings, its active applications by type of stage and what it waits for. */
+export type VacancyRow = {
+    id: string;
+    title: string;
+    status: VacancyStatus;
+    where: string;
+    seats: { filled: number; total: number };
+    stages: Record<RecruitmentStageType, number>;
+    todo: string | null;
+    publishedOn: string | null;
+    closedOn: string | null;
+};
+
+/** How the list is narrowed, as the server sends it back: a chosen center comes with its name. */
+export type VacancyListFilters = {
+    q: string;
+    center: { value: string; label: string } | null;
+};
+
+export type VacancyCriterionKind = 'required' | 'preferred';
+
+export type VacancyCriterion = {
+    id: string | null;
+    text: string;
+    kind: VacancyCriterionKind;
+};
+
+export type VacancyQuestionType = 'text' | 'yes_no' | 'choice' | 'file';
+
+/** A question of the vacancy; a knockout one carries the answers that pass. */
+export type VacancyQuestion = {
+    id: string | null;
+    text: string;
+    type: VacancyQuestionType;
+    options: string[];
+    knockout: boolean;
+    knockoutAnswer: string[];
+};
+
+export type VacancyExtraStep = { title: string; time: string };
+
+/** A vacancy as the editor opens it. One from a requisition is locked: its grade, openings and range are fixed. */
+export type VacancyEditing = {
+    id: string;
+    title: string;
+    slug: string;
+    status: VacancyStatus;
+    locked: boolean;
+    jobGrade: { value: string; label: string } | null;
+    workCenter: { value: string; label: string } | null;
+    area: string | null;
+    workMode: string | null;
+    employmentType: string | null;
+    openingsCount: number;
+    salaryMin: number | null;
+    salaryMax: number | null;
+    salaryUnit: string | null;
+    description: string | null;
+    audience: string;
+    aiEnabled: boolean;
+    hiringManagerEmployeeId: string | null;
+    interviewers: string[];
+    schedule: string | null;
+    contractType: string | null;
+    probationDays: number | null;
+    dailyTasks: string[];
+    benefits: string[];
+    reportsTo: string | null;
+    teamSize: number | null;
+    extraSteps: VacancyExtraStep[];
+};
+
+/** Who may be on the team: a hiring manager, or an interviewer of the panel or the portal. */
+export type VacancyPerson = { value: string; label: string; hint?: string };
+
+/** Everything the editor of a vacancy receives. */
+export type VacancyEditorProps = {
+    vacancy: VacancyEditing | null;
+    criteria: VacancyCriterion[];
+    questions: VacancyQuestion[];
+    templates: { value: string; label: string }[];
+    hiringManagers: VacancyPerson[];
+    interviewers: VacancyPerson[];
+    statement: string;
+    careersUrl: string;
+    tabulator: { dailySalary: number; grade: string } | null;
+    aiAvailable: boolean;
+};

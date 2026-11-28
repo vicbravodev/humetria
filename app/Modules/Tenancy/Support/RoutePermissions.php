@@ -159,6 +159,8 @@ final class RoutePermissions
         // managing vacancies.
         'tenant.recruitment.vacancies.index' => 'view-recruitment',
         'tenant.recruitment.vacancies.show' => 'view-recruitment',
+        // The list filters by center.
+        'tenant.recruitment.options.centers' => 'view-recruitment',
         'tenant.recruitment.metrics' => 'view-recruitment',
         // The settings are read by whoever sees recruitment, like those of Vacaciones; changing them is configuring it.
         'tenant.recruitment.settings.show' => 'view-recruitment',

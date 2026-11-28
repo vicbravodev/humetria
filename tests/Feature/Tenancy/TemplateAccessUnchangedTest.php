@@ -76,7 +76,8 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.vacations.index', 'tenant.vacations.policies.edit', 'tenant.vacations.policies.index',
         'tenant.vacations.requests.index', 'tenant.vacations.settings.show', 'tenant.vacations.statements.show',
         'tenant.work-centers.index', 'tenant.work-centers.options', 'tenant.work-centers.route',
-        'tenant.worker-access.index', 'tenant.recruitment.settings.show',
+        'tenant.worker-access.index', 'tenant.recruitment.settings.show', 'tenant.recruitment.vacancies.index',
+        'tenant.recruitment.options.centers',
     ]],
     // Comisión: inside its three tools, what its Gates let it do; the panel only to be sent on to NOM-037.
     'committee' => ['committee', [
@@ -118,8 +119,13 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.complaints.cases.share', 'tenant.complaints.cases.show', 'tenant.complaints.centers.options',
         'tenant.complaints.index', 'tenant.complaints.procedure', 'tenant.dashboard',
     ]],
-    // Reclutamiento: only its own tool. For now its one page is the settings, which it reads.
-    'recruiter' => ['recruiter', ['tenant.recruitment.settings.show']],
+    // Reclutamiento: only its own tool: the vacancies, which it writes, and the settings, which it reads.
+    'recruiter' => ['recruiter', [
+        'tenant.recruitment.settings.show', 'tenant.recruitment.vacancies.index', 'tenant.recruitment.vacancies.create',
+        'tenant.recruitment.vacancies.store', 'tenant.recruitment.vacancies.edit', 'tenant.recruitment.vacancies.update',
+        'tenant.recruitment.vacancies.open', 'tenant.recruitment.vacancies.pause', 'tenant.recruitment.vacancies.close',
+        'tenant.recruitment.options.centers', 'tenant.recruitment.options.grades', 'tenant.recruitment.options.areas',
+    ]],
 ]);
 
 it('keeps the Comisión, the handlers of complaints and the recruiter inside the tools they were limited to', function (string $template, array $allowed): void {

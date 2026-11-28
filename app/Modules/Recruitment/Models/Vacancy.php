@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Models;
 
 use App\Concerns\BelongsToCurrentTenant;
+use App\Concerns\SearchesText;
 use App\Modules\Recruitment\Enums\EmploymentType;
 use App\Modules\Recruitment\Enums\VacancyAudience;
 use App\Modules\Recruitment\Enums\VacancyOrigin;
@@ -46,16 +47,24 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable|null $published_at
  * @property CarbonImmutable|null $closed_at
  * @property string|null $close_reason
+ * @property string|null $schedule
+ * @property string|null $contract_type
+ * @property int|null $probation_days
+ * @property list<string> $daily_tasks
+ * @property list<string> $benefits
+ * @property string|null $reports_to
+ * @property int|null $team_size
+ * @property list<array{title: string, time: string}> $extra_steps
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'title', 'slug', 'job_category', 'job_level', 'work_center_id', 'area', 'work_mode', 'employment_type', 'salary_min_cents', 'salary_max_cents', 'salary_unit', 'description', 'audience', 'status', 'origin', 'requisition_id', 'hiring_manager_employee_id', 'ai_enabled', 'published_at', 'closed_at', 'close_reason'])]
+#[Fillable(['tenant_id', 'title', 'slug', 'job_category', 'job_level', 'work_center_id', 'area', 'work_mode', 'employment_type', 'salary_min_cents', 'salary_max_cents', 'salary_unit', 'description', 'audience', 'status', 'origin', 'requisition_id', 'hiring_manager_employee_id', 'ai_enabled', 'published_at', 'closed_at', 'close_reason', 'schedule', 'contract_type', 'probation_days', 'daily_tasks', 'benefits', 'reports_to', 'team_size', 'extra_steps'])]
 #[Table('vacancies')]
 #[UseFactory(VacancyFactory::class)]
 final class Vacancy extends Model
 {
     /** @use HasFactory<VacancyFactory> */
-    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids, SearchesText;
 
     /**
      * @return array<string, string>
@@ -73,6 +82,11 @@ final class Vacancy extends Model
             'ai_enabled' => 'boolean',
             'published_at' => 'immutable_datetime',
             'closed_at' => 'immutable_datetime',
+            'probation_days' => 'integer',
+            'daily_tasks' => 'array',
+            'benefits' => 'array',
+            'team_size' => 'integer',
+            'extra_steps' => 'array',
         ];
     }
 }

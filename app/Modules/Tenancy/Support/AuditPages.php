@@ -57,6 +57,7 @@ final class AuditPages
         'sso' => 'Inicio de sesión único',
         'tenancy' => 'Canales de comunicación',
         'messaging' => 'WhatsApp',
+        'recruitment' => 'Reclutamiento',
     ];
 
     /**

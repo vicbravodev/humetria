@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Recruitment\Enums\CriterionKind;
+use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Enums\WorkMode;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use Database\Factories\Recruitment\ApplicationFactory;
+use Database\Factories\Recruitment\JobCriterionFactory;
+use Database\Factories\Recruitment\PipelineStageFactory;
+use Database\Factories\Recruitment\VacancyFactory;
+use Database\Factories\Recruitment\VacancyOpeningFactory;
+
+// Light and dark, on a desktop and on a phone.
+$looks = [
+    'light' => [false, false],
+    'dark' => [true, false],
+    'light, phone' => [false, true],
+    'dark, phone' => [true, true],
+];
+
+/** The company has one open vacancy with two openings, its criteria and three applications waiting; returns it. */
+function openVacancyForBrowser(): Vacancy
+{
+    signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    workIn($tenant);
+    $center = WorkCenter::factory()->create(['tenant_id' => $tenant->id, 'name' => 'CEDIS Escobedo']);
+    $vacancy = VacancyFactory::new()->open()->createOne([
+        'tenant_id' => $tenant->id, 'title' => 'Técnico de mantenimiento eléctrico', 'slug' => 'tecnico-de-mantenimiento-electrico',
+        'work_center_id' => $center->id, 'work_mode' => WorkMode::Onsite,
+        'salary_min_cents' => 1_800_000, 'salary_max_cents' => 2_200_000, 'salary_unit' => 'MONTH',
+        'daily_tasks' => ['Revisar tableros eléctricos'], 'benefits' => ['Vales de despensa'],
+    ]);
+    VacancyOpeningFactory::new()->count(2)->create(['tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id]);
+    JobCriterionFactory::new()->create(['tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id, 'text' => 'Constancia DC-3 vigente', 'kind' => CriterionKind::Required]);
+    $applied = PipelineStageFactory::new()->createOne(['tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id, 'pipeline_template_id' => null, 'name' => 'Postulación', 'type' => StageType::Applied, 'position' => 0]);
+    PipelineStageFactory::new()->createOne(['tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id, 'pipeline_template_id' => null, 'name' => 'Contratado', 'type' => StageType::Hired, 'position' => 1]);
+    ApplicationFactory::new()->count(3)->create(['tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id, 'pipeline_stage_id' => $applied->id]);
+
+    return $vacancy;
+}
+
+it('lists the vacancies with their openings and their applications by stage', function (bool $dark, bool $mobile): void {
+    openVacancyForBrowser();
+
+    visitPage('recruitment/vacancies', '/admin/acme/recruitment/vacancies', $dark, $mobile)
+        ->assertSee('Técnico de mantenimiento eléctrico')
+        ->assertSee('1 abierta con 2 plazas por cubrir.')
+        ->assertSee('0 de 2 plazas cubiertas')
+        ->assertSee('3 por revisar')
+        ->assertSee('Postulados')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('says what to do when there are no vacancies yet', function (): void {
+    signInToPanel();
+
+    visitPage('recruitment/vacancies', '/admin/acme/recruitment/vacancies')
+        ->assertSee('Aún no tienes vacantes abiertas')
+        ->assertSee('Crear vacante')
+        ->assertNoJavaScriptErrors();
+});
+
+it('edits a vacancy by sections', function (bool $dark, bool $mobile): void {
+    $vacancy = openVacancyForBrowser();
+
+    visitPage('recruitment/vacancy-edit', "/admin/acme/recruitment/vacancies/{$vacancy->id}/edit", $dark, $mobile)
+        ->assertSee('Puesto')
+        ->assertSee('Salario')
+        ->assertSee('Perfil y criterios')
+        ->assertSee('Constancia DC-3 vigente')
+        ->assertSee('Preguntas al postularse')
+        ->assertSee('Equipo')
+        ->assertSee('Publicación')
+        ->assertSee('Nunca pedimos certificado de no embarazo ni prueba de VIH')
+        ->assertValue('#salary_min', '18000')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('adds a knockout question and saves it with the vacancy', function (): void {
+    $vacancy = openVacancyForBrowser();
+
+    visitPage('recruitment/vacancy-edit', "/admin/acme/recruitment/vacancies/{$vacancy->id}/edit")
+        ->press('Agregar pregunta')
+        ->fill('#question-text', '¿Cuenta con constancia DC-3 vigente?')
+        ->click('#question-knockout')
+        ->click('#pass-yes')
+        ->press('Guardar pregunta')
+        ->assertSee('Eliminatoria si responde «No»')
+        ->press('Guardar cambios')
+        ->assertSee('Cambios guardados.')
+        ->assertNoJavaScriptErrors();
+
+    expect(App\Modules\Recruitment\Models\VacancyQuestion::query()->where('vacancy_id', $vacancy->id)->sole()->knockout_answer)->toBe(['yes']);
+});
+
+it('creates a draft from the empty editor', function (): void {
+    signInToPanel();
+
+    visitPage('recruitment/vacancy-edit', '/admin/acme/recruitment/vacancies/create')
+        ->fill('#title', 'Operador de montacargas')
+        ->press('Guardar borrador')
+        ->assertSee('Borrador guardado.')
+        ->assertValue('#title', 'Operador de montacargas')
+        ->assertNoJavaScriptErrors();
+});

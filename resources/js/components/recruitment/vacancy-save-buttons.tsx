@@ -1,0 +1,50 @@
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
+import type { VacancyStatus } from '@/types';
+
+/** The end of the editor: save it as it is and, while it is not out, save and publish it. */
+export default function VacancySaveButtons({
+    status,
+    processing,
+    error,
+}: {
+    /** The state of the vacancy; null for a new one. */
+    status: VacancyStatus | null;
+    processing: boolean;
+    error?: string | undefined;
+}) {
+    const draft = status === null || status === 'draft';
+    const publishable = draft || status === 'paused';
+
+    return (
+        <>
+            {error !== undefined && (
+                <p role="alert" className="text-sm text-destructive">
+                    {error}
+                </p>
+            )}
+            <div className="flex flex-wrap justify-end gap-3 border-t pt-2">
+                <Button
+                    type="submit"
+                    variant={publishable ? 'outline' : 'default'}
+                    disabled={processing}
+                    className="max-sm:h-11 max-sm:w-full"
+                >
+                    {draft ? 'Guardar borrador' : 'Guardar cambios'}
+                </Button>
+                {publishable && (
+                    <Button
+                        type="submit"
+                        name="publish"
+                        value="1"
+                        disabled={processing}
+                        className="max-sm:h-11 max-sm:w-full"
+                    >
+                        {processing && <Spinner />}
+                        Publicar vacante
+                    </Button>
+                )}
+            </div>
+        </>
+    );
+}

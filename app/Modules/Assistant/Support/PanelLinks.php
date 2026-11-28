@@ -107,10 +107,10 @@ final readonly class PanelLinks
         return $this->path('tenant.compensation.quick.index');
     }
 
-    /** Reclutamiento's settings: its only screen until the list of vacancies arrives; whoever sees recruitment opens it. */
+    /** Reclutamiento's vacancies, which whoever sees recruitment opens. */
     public function recruitment(): string
     {
-        return $this->path('tenant.recruitment.settings.show');
+        return $this->path('tenant.recruitment.vacancies.index');
     }
 
     public function policy(): string

@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Recruitment\Http\Controllers\Panel;
+
+use App\Modules\Recruitment\Actions\CloseVacancy;
+use App\Modules\Recruitment\Actions\CreateVacancy;
+use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
+use App\Modules\Recruitment\Actions\OpenVacancy;
+use App\Modules\Recruitment\Actions\PauseVacancy;
+use App\Modules\Recruitment\Actions\SaveCriteria;
+use App\Modules\Recruitment\Actions\SaveVacancyQuestions;
+use App\Modules\Recruitment\Actions\UpdateVacancy;
+use App\Modules\Recruitment\Http\Requests\CloseVacancyRequest;
+use App\Modules\Recruitment\Http\Requests\VacancyRequest;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Recruitment\Support\VacanciesPage;
+use App\Modules\Recruitment\Support\VacancyEditorPage;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * The vacancies of the company: whoever sees recruitment reads the list; whoever manages vacancies writes them, with their
+ * criteria, questions and team in one save, and publishes, pauses or closes them. One of another company is a 404.
+ */
+final readonly class VacancyController
+{
+    public function __construct(
+        private EnsureRecruitmentDefaults $defaults,
+        private SaveCriteria $criteria,
+        private SaveVacancyQuestions $questions,
+        private OpenVacancy $open,
+    ) {}
+
+    public function index(Request $request, VacanciesPage $page): Response
+    {
+        Gate::authorize('view-recruitment');
+        $this->defaults->handle();
+
+        return Inertia::render('recruitment/vacancies', [
+            ...$page->show($request->string('tab')->toString(), $request->string('q')->trim()->limit(100, '')->toString(), $request->string('center')->toString()),
+            'canManage' => Gate::allows('manage-vacancies'),
+        ]);
+    }
+
+    public function create(VacancyEditorPage $page): Response
+    {
+        Gate::authorize('manage-vacancies');
+
+        return Inertia::render('recruitment/vacancy-edit', $page->show(null, $this->defaults->handle()));
+    }
+
+    public function store(VacancyRequest $request, CreateVacancy $create): RedirectResponse
+    {
+        $this->defaults->handle();
+        $vacancy = DB::transaction(function () use ($request, $create): Vacancy {
+            $vacancy = $create->handle($request->vacancy(), $this->userId($request));
+            $this->saveRest($request, $vacancy);
+
+            return $vacancy;
+        });
+        Inertia::flash('toast', ['type' => 'success', 'message' => $request->publish() ? 'Vacante publicada.' : 'Borrador guardado.']);
+
+        return to_route('tenant.recruitment.vacancies.edit', ['tenant' => $request->route('tenant'), 'vacancy' => $vacancy->id]);
+    }
+
+    public function edit(mixed $tenant, string $vacancy, VacancyEditorPage $page): Response
+    {
+        Gate::authorize('manage-vacancies');
+        $setting = $this->defaults->handle();
+
+        return Inertia::render('recruitment/vacancy-edit', $page->show(Vacancy::query()->findOrFail($vacancy), $setting));
+    }
+
+    public function update(VacancyRequest $request, mixed $tenant, string $vacancy, UpdateVacancy $update): RedirectResponse
+    {
+        $model = Vacancy::query()->findOrFail($vacancy);
+        DB::transaction(function () use ($request, $model, $update): void {
+            $update->handle($model, $request->vacancy(), $this->userId($request));
+            $this->saveRest($request, $model);
+        });
+
+        return $this->done($request->publish() ? 'Vacante publicada.' : 'Cambios guardados.');
+    }
+
+    public function open(mixed $tenant, string $vacancy): RedirectResponse
+    {
+        Gate::authorize('manage-vacancies');
+        $this->open->handle(Vacancy::query()->findOrFail($vacancy));
+
+        return $this->done('Vacante publicada.');
+    }
+
+    public function pause(mixed $tenant, string $vacancy, PauseVacancy $pause): RedirectResponse
+    {
+        Gate::authorize('manage-vacancies');
+        $pause->handle(Vacancy::query()->findOrFail($vacancy));
+
+        return $this->done('Publicación en pausa. El proceso sigue y puedes publicarla de nuevo.');
+    }
+
+    public function close(CloseVacancyRequest $request, mixed $tenant, string $vacancy, CloseVacancy $close): RedirectResponse
+    {
+        $close->handle(Vacancy::query()->findOrFail($vacancy), $request->reason(), $this->userId($request));
+
+        return $this->done('Vacante cerrada.');
+    }
+
+    /** The criteria and the questions go with the vacancy; publishing, when asked, checks the vacancy as saved. */
+    private function saveRest(VacancyRequest $request, Vacancy $vacancy): void
+    {
+        $this->criteria->handle($vacancy, $request->criteria());
+        $this->questions->handle($vacancy, $request->questions());
+
+        if ($request->publish()) {
+            $this->open->handle($vacancy->refresh());
+        }
+    }
+
+    private function userId(Request $request): int
+    {
+        return $request->user()->id ?? abort(403);
+    }
+
+    private function done(string $message): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return back();
+    }
+}
