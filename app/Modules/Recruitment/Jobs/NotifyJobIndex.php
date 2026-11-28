@@ -7,6 +7,7 @@ namespace App\Modules\Recruitment\Jobs;
 use App\Modules\Recruitment\Enums\VacancyAudience;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Support\JobIndex;
+use App\Modules\Recruitment\Support\PublicVacancies;
 use App\Modules\Tenancy\Contracts\Companies;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
@@ -41,9 +42,7 @@ final class NotifyJobIndex implements ShouldQueue, ShouldQueueAfterCommit
             return;
         }
 
-        $url = route('careers.show', [resolve(Companies::class)->current()->slug, $vacancy->slug]);
-
-        dispatch(new self($url, $published ? 'URL_UPDATED' : 'URL_DELETED'));
+        dispatch(new self(PublicVacancies::url(resolve(Companies::class)->current(), $vacancy), $published ? 'URL_UPDATED' : 'URL_DELETED'));
     }
 
     public function handle(JobIndex $index): void
