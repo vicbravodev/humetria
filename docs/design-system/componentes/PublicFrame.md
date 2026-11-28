@@ -9,7 +9,7 @@ Marco de toda página que se abre sin cuenta (`components/public-frame.tsx`): la
 - `centered`: la pantalla es un estado y va centrada en el espacio libre.
 - `children`: el contenido; la encuesta pone dentro el progreso por sección, la instrucción y una o más `SurveyQuestion`.
 
-**Medidas:** encabezado de 60 px (crece si el texto va al 200 %), pegado arriba; `CompanyMark` a 32 px de alto (`h-8`); candado y «Confidencial» en `primary`; al pie el sello «hecho con humetría» a 16 px.
+**Medidas:** encabezado de 60 px (crece si el texto va al 200 %), pegado arriba; `CompanyMark` a 40 px de alto (`h-10`): a 32 px un logo real se leía muy chico en el celular; candado y «Confidencial» en `primary`; al pie el sello «hecho con humetría» a 16 px.
 
 En la encuesta:
 
