@@ -266,11 +266,25 @@ iniciales son:
 ### C-19. Se activa por empresa y por centro de trabajo · Humetría
 
 **Qué hacemos.** Gastos viene en el plan Integral. Dentro de la empresa se elige en qué centros de trabajo está activo: solo
-la gente de esos centros lo ve en su portal. Un centro nuevo no lo trae activo. Si se apaga para un centro (o la persona
-cambia a un centro sin Gastos), solo se bloquea pedir algo nuevo: la persona sigue viendo, comprobando, corrigiendo y
-cancelando en su portal lo que ya pidió. Si se apaga para la empresa, las solicitudes abiertas se terminan desde el panel.
+la gente de esos centros lo ve en su portal. Un centro nuevo no lo trae activo. Un centro con solicitudes abiertas no se
+apaga (C-22). Si la persona cambia a un centro sin Gastos, solo se bloquea pedir algo nuevo: sigue viendo, comprobando,
+corrigiendo y cancelando en su portal lo que ya pidió. Si se apaga para la empresa, las solicitudes abiertas se terminan
+desde el panel.
 
 **Por qué.** No toda la plantilla viaja o gasta por la empresa (oficinas sí, operación no, por ejemplo).
+
+### C-22. Un centro con solicitudes abiertas no se apaga · Humetría
+
+**Qué hacemos.** Gastos no se apaga en un centro mientras alguna solicitud de su gente siga abierta: con su jefe o con
+contabilidad (por aprobar o por entregar), entregada y por comprobar, en revisión, o aprobada y por devolver o por pagar.
+Liquidadas, rechazadas y canceladas no cuentan. El servidor lo rechaza aunque se intente fuera de la pantalla y dice
+cuántas hay («tiene 3 solicitudes abiertas. Ciérralas primero.»). En Ajustes, el interruptor de ese centro no se puede
+mover: dice cuántas hay y lleva a Solicitudes filtradas por ese centro. Cuentan las solicitudes de quien está hoy en el
+centro, también si ya se dio de baja; quien se cambió de centro cuenta en el nuevo, porque una solicitud no guarda centro.
+Un centro archivado que sigue activo tampoco se apaga con algo abierto.
+
+**Por qué.** Apagar un centro con dinero entregado o un reembolso por pagar deja procesos a medias que nadie ve desde los
+ajustes; primero se cierran (decisión de Victor, 2026-11-28).
 
 ### C-21. Aceptar hasta el tope: la diferencia la cubre la persona · Humetría
 
@@ -310,3 +324,5 @@ puede ver gastos: nunca nombres, motivos, RFC ni folios.
 - Versión 1 (2026-11-27): primera versión, con el módulo.
 - Versión 2 (2026-11-28): C-21, aceptar hasta el tope, configurable por política (decisión de Victor); C-12, C-15 y C-20
   cuentan lo reconocido.
+- Versión 3 (2026-11-28): C-22, un centro con solicitudes abiertas no se apaga (decisión de Victor); C-19 ya no dice que
+  apagar un centro deja terminar lo abierto.
