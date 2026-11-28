@@ -1,28 +1,28 @@
-import { Head, Link, setLayoutProps } from "@inertiajs/react";
-import { Building2 } from "lucide-react";
-import EmptyState from "@/components/humetria/empty-state";
-import PageHeader from "@/components/humetria/page-header";
-import StackedTable from "@/components/humetria/stacked-table";
-import Pagination from "@/components/humetria/pagination";
-import CenterRouteRow from "@/components/telework/center-route-row";
-import CentersCompany from "@/components/telework/centers-company";
-import { Button } from "@/components/ui/button";
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
+import { Building2 } from 'lucide-react';
+import EmptyState from '@/components/humetria/empty-state';
+import PageHeader from '@/components/humetria/page-header';
+import StackedTable from '@/components/humetria/stacked-table';
+import Pagination from '@/components/humetria/pagination';
+import CenterRouteRow from '@/components/telework/center-route-row';
+import CentersCompany from '@/components/telework/centers-company';
+import { Button } from '@/components/ui/button';
 import {
     TableBody,
     TableHead,
     TableHeader,
     TableRow,
-} from "@/components/ui/table";
-import { useTenantSlug } from "@/hooks/use-tenant-slug";
-import { centersIntro } from "@/lib/telework/centers";
-import { dashboard } from "@/routes/tenant";
-import { onboarding } from "@/routes/tenant/work-centers";
+} from '@/components/ui/table';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { centersIntro } from '@/lib/telework/centers';
+import { dashboard } from '@/routes/tenant';
+import { index as workCenters, onboarding } from '@/routes/tenant/work-centers';
 import type {
     CenterCard as Card,
     Paginated,
     TeleworkCompany,
     TeleworkSummary,
-} from "@/types";
+} from '@/types';
 
 /** Board V2-Centros-N037: NOM-037 in every center, what is done once for the company, and the route of each center. */
 export default function TeleworkIndex({
@@ -39,8 +39,8 @@ export default function TeleworkIndex({
     const tenantSlug = useTenantSlug();
     setLayoutProps({
         breadcrumbs: [
-            { title: "Panel", href: dashboard(tenantSlug) },
-            { title: "NOM-037" },
+            { title: 'Panel', href: dashboard(tenantSlug) },
+            { title: 'NOM-037' },
         ],
     });
 
@@ -77,9 +77,24 @@ export default function TeleworkIndex({
                         <EmptyState
                             icon={Building2}
                             title="Sin centros de trabajo"
+                            {...(canManage
+                                ? {
+                                      action: (
+                                          <Button asChild>
+                                              <Link
+                                                  href={workCenters.url(
+                                                      tenantSlug,
+                                                  )}
+                                              >
+                                                  Ir a centros de trabajo
+                                              </Link>
+                                          </Button>
+                                      ),
+                                  }
+                                : {})}
                         >
-                            NOM-037 se lleva por centro de trabajo. Cuando haya
-                            uno a tu cargo, aparecerá aquí.
+                            NOM-037 se lleva por centro de trabajo. Da de alta
+                            el primero para empezar.
                         </EmptyState>
                     ) : (
                         <StackedTable>

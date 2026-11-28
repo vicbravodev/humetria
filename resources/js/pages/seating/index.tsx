@@ -1,22 +1,22 @@
-import { Head, Link, setLayoutProps } from "@inertiajs/react";
-import { Building2 } from "lucide-react";
-import EmptyState from "@/components/humetria/empty-state";
-import PageHeader from "@/components/humetria/page-header";
-import StackedTable from "@/components/humetria/stacked-table";
-import Pagination from "@/components/humetria/pagination";
-import CenterRouteRow from "@/components/seating/center-route-row";
-import { Button } from "@/components/ui/button";
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
+import { Building2 } from 'lucide-react';
+import EmptyState from '@/components/humetria/empty-state';
+import PageHeader from '@/components/humetria/page-header';
+import StackedTable from '@/components/humetria/stacked-table';
+import Pagination from '@/components/humetria/pagination';
+import CenterRouteRow from '@/components/seating/center-route-row';
+import { Button } from '@/components/ui/button';
 import {
     TableBody,
     TableHead,
     TableHeader,
     TableRow,
-} from "@/components/ui/table";
-import { useTenantSlug } from "@/hooks/use-tenant-slug";
-import { centersIntro } from "@/lib/seating/centers";
-import { dashboard } from "@/routes/tenant";
-import { onboarding } from "@/routes/tenant/work-centers";
-import type { Paginated, SeatingCenterCard, SeatingSummary } from "@/types";
+} from '@/components/ui/table';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { centersIntro } from '@/lib/seating/centers';
+import { dashboard } from '@/routes/tenant';
+import { index as workCenters, onboarding } from '@/routes/tenant/work-centers';
+import type { Paginated, SeatingCenterCard, SeatingSummary } from '@/types';
 
 /** Ley Silla in every center (the pattern of board V2-Centros-N037): who works standing, and the route of each center. */
 export default function SeatingIndex({
@@ -31,8 +31,8 @@ export default function SeatingIndex({
     const tenantSlug = useTenantSlug();
     setLayoutProps({
         breadcrumbs: [
-            { title: "Panel", href: dashboard(tenantSlug) },
-            { title: "Ley Silla" },
+            { title: 'Panel', href: dashboard(tenantSlug) },
+            { title: 'Ley Silla' },
         ],
     });
 
@@ -66,9 +66,24 @@ export default function SeatingIndex({
                         <EmptyState
                             icon={Building2}
                             title="Sin centros de trabajo"
+                            {...(canManage
+                                ? {
+                                      action: (
+                                          <Button asChild>
+                                              <Link
+                                                  href={workCenters.url(
+                                                      tenantSlug,
+                                                  )}
+                                              >
+                                                  Ir a centros de trabajo
+                                              </Link>
+                                          </Button>
+                                      ),
+                                  }
+                                : {})}
                         >
-                            Ley Silla se lleva por centro de trabajo. Cuando
-                            haya uno a tu cargo, aparecerá aquí.
+                            Ley Silla se lleva por centro de trabajo. Da de alta
+                            el primero para empezar.
                         </EmptyState>
                     ) : (
                         <StackedTable>

@@ -32,6 +32,8 @@ dataset('empty lists with a next step', [
     'components/billing/account-companies-empty.tsx',
     'pages/tenancy/nom035-dossier.tsx',
     'pages/tenancy/users.tsx',
+    'pages/telework/index.tsx',
+    'pages/seating/index.tsx',
 ]);
 
 /** How many actions a file gives its empty states: as a prop, or spread behind a permission. */
@@ -70,8 +72,6 @@ const WAITING_EMPTY_STATES = [
     'components/demos/demo-requests-empty.tsx' => [1, 'No request in this view yet: requests come from the landing, not from the console.'],
     'components/seating/position-people.tsx' => [1, 'The form that assigns a person sits right above the empty list, in view.'],
     'pages/results/screenings.tsx' => [1, 'Someone appears only when they answer Guía I and need it.'],
-    'pages/seating/index.tsx' => [1, 'The centers in charge come from Centros; this list only reads them.'],
-    'pages/telework/index.tsx' => [1, 'The centers in charge come from Centros; this list only reads them.'],
     'pages/telework/queue.tsx' => [1, 'What waits comes from the teleworkers: nothing waits, so nothing to do.'],
     'pages/telework/reviews.tsx' => [1, 'A checklist to review comes from the teleworker: all is up to date.'],
     'pages/engagement/portal-climate.tsx' => [1, 'The person reads the commitments the company makes; they do not write them.'],
