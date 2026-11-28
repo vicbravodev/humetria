@@ -215,3 +215,15 @@ it('gives RH the way on from an empty record, and only reading to a viewer', fun
         ->assertSee('Registrar a nombre de alguien')
         ->assertNoJavaScriptErrors();
 })->with(['RH' => [false], 'viewer' => [true]]);
+
+// Capturing the start date is for whoever manages: a viewer reads why there is no period, without the button.
+it('does not offer a viewer to capture a missing start date', function (): void {
+    $record = leaveEmployeePanel();
+    $caro = EmployeeFactory::new()->create(['tenant_id' => $record['tenant']->id, 'name' => 'Caro Luz', 'hired_on' => null]);
+    test()->actingAs(memberOf($record['tenant'], App\Modules\Tenancy\Enums\TenantRole::Viewer));
+
+    visitPage('leave/employee', str_replace($record['ana']->id, $caro->id, $record['url']))
+        ->assertSee('Falta su fecha de ingreso')
+        ->assertDontSee('Capturar la fecha')
+        ->assertNoJavaScriptErrors();
+});

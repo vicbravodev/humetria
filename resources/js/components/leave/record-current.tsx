@@ -71,17 +71,21 @@ export default function RecordCurrent({
         <EmptyState
             icon={CalendarCheck}
             title="Falta su fecha de ingreso"
-            action={
-                <Button asChild variant="outline">
-                    <Link
-                        href={employees.url(tenantSlug, {
-                            query: { q: person.name },
-                        })}
-                    >
-                        Capturar la fecha
-                    </Link>
-                </Button>
-            }
+            {...(canManage
+                ? {
+                      action: (
+                          <Button asChild variant="outline">
+                              <Link
+                                  href={employees.url(tenantSlug, {
+                                      query: { q: person.name },
+                                  })}
+                              >
+                                  Capturar la fecha
+                              </Link>
+                          </Button>
+                      ),
+                  }
+                : {})}
         >
             Sin ella no se le otorgan días de vacaciones.
         </EmptyState>
