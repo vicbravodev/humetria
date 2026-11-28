@@ -251,7 +251,7 @@ it('writes the values of the detail as a person reads them: states, dates in Mex
             'Perfil de precio' => 'Directo',
             'Estado' => 'Activa',
             'Estado anterior' => 'Solo lectura',
-            'Precio negociado' => '$12,345.50',
+            'Precio negociado' => "\$12,345.50\u{A0}MXN",
             'Activa hasta' => '26 nov 2026',
             'Empieza el' => '26 nov 2026',
             'Motivo' => '—',

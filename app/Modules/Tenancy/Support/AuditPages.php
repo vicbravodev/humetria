@@ -7,6 +7,7 @@ namespace App\Modules\Tenancy\Support;
 use App\Models\AuditEntry;
 use App\Models\User;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -538,7 +539,7 @@ final class AuditPages
             is_array($value) && array_is_list($value) => implode(', ', array_map(fn (mixed $item): string => $this->value($key, $item, $roles), $value)),
             is_array($value) => implode(', ', array_map(fn (mixed $item, int|string $name): string => (self::KEYS[$name] ?? ucfirst(str_replace('_', ' ', (string) $name))).': '.$this->value((string) $name, $item, $roles), $value, array_keys($value))),
             ! is_scalar($value) => '',
-            str_ends_with($key, '_cents') && is_numeric($value) => '$'.number_format((int) $value / 100, 2),
+            str_ends_with($key, '_cents') && is_numeric($value) => Mxn::withCode((int) $value),
             is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2}))?$/', $value) === 1 => $this->date($value),
             is_string($value) => self::VALUES[$value] ?? $roles[$value] ?? $value,
             default => (string) $value,
