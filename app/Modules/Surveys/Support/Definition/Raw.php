@@ -47,7 +47,7 @@ final class Raw
     /** Whether the value is a key: its prefix and 8 characters in [a-z0-9]. */
     public static function isKey(mixed $value, string $prefix): bool
     {
-        return is_string($value) && preg_match('/^'.$prefix.'_[a-z0-9]{8}$/', $value) === 1;
+        return is_string($value) && preg_match('/^'.$prefix.'_[a-z0-9]{8}\z/', $value) === 1;
     }
 
     /**
