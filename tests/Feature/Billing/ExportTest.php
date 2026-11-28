@@ -59,7 +59,7 @@ it('lists the portfolio: every company an account pays with its plan, status, si
 
     $rows = exportRows($this, 'portfolio');
 
-    expect($rows[0])->toBe(['Cuenta', 'RFC de la cuenta', 'Tipo', 'Empresa', 'RFC de la empresa', 'Plan', 'Perfil', 'Estado', 'Personas', 'Centros', 'Importe mensual sin IVA', 'Próxima renovación'])
+    expect($rows[0])->toBe(['Cuenta', 'RFC de la cuenta', 'Tipo', 'Empresa', 'RFC de la empresa', 'Plan', 'Perfil', 'Estado', 'Personas', 'Centros', 'Importe mensual sin IVA (MXN)', 'Próxima renovación'])
         ->and($rows)->toHaveCount(3);
     $mine = collect($rows)->firstWhere(3, $tenant->trade_name);
     expect($mine[0])->toBe($account->legal_name)->and($mine[5])->toBe('Cumplimiento')->and($mine[8])->toBe('100')->and($mine[9])->toBe('2')->and($mine[10])->toBe('4900.00');
@@ -77,7 +77,7 @@ it('lists the balances: each account with what it owes, what is past due and its
 
     $rows = exportRows($this, 'balances');
 
-    expect($rows[0])->toBe(['Cuenta', 'RFC', 'Estados con saldo', 'Saldo por cobrar', 'Saldo vencido', 'Emitido el más antiguo'])
+    expect($rows[0])->toBe(['Cuenta', 'RFC', 'Estados con saldo', 'Saldo por cobrar (MXN)', 'Saldo vencido (MXN)', 'Emitido el más antiguo'])
         ->and($rows)->toHaveCount(2)
         ->and(array_slice($rows[1], 2))->toBe(['1', '5684.00', '5684.00', '2026-11-11']);
 });
@@ -89,7 +89,7 @@ it('lists the renewals by date: each company that pays, its renewal and what the
 
     $rows = exportRows($this, 'renewals');
 
-    expect($rows[0])->toBe(['Empresa', 'Cuenta', 'Plan', 'Estado', 'Renovación', 'Total del siguiente estado con IVA'])
+    expect($rows[0])->toBe(['Empresa', 'Cuenta', 'Plan', 'Estado', 'Renovación', 'Total del siguiente estado con IVA (MXN)'])
         ->and(array_column(array_slice($rows, 1), 0))->toBe([$sooner->trade_name, $later->trade_name])
         ->and($rows[1][4])->toBe('2026-12-01')->and($rows[1][5])->toBe('5684.00');
 });
