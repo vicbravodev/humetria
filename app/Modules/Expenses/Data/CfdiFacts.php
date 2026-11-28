@@ -10,7 +10,6 @@ use Carbon\CarbonImmutable;
 final readonly class CfdiFacts
 {
     /**
-     * @param  list<string>  $productKeys  The ClaveProdServ of each concept, in the order of the invoice.
      * @param  list<array{key: string, amount: int}>  $concepts  Each concept's ClaveProdServ with its Importe in millionths of
      *                                                           a peso (a CFDI writes up to six decimals), in the order of the invoice.
      */
@@ -20,8 +19,7 @@ final readonly class CfdiFacts
         public string $receiverRfc,
         public int $totalCents,
         public CarbonImmutable $issuedOn,
-        public array $productKeys,
-        public array $concepts = [],
+        public array $concepts,
         /** The name the invoice gives its issuer; a CFDI 3.3 may leave it out. */
         public ?string $issuerName = null,
     ) {}

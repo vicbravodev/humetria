@@ -28,7 +28,7 @@ function satAnswer(string $name): string
 
 function satFacts(string $issuer = 'AAA010101AAA', int $totalCents = 10_403_20): CfdiFacts
 {
-    return new CfdiFacts('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B', $issuer, 'XAXX010101000', $totalCents, CarbonImmutable::parse('2026-11-20'), ['90111800']);
+    return new CfdiFacts('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B', $issuer, 'XAXX010101000', $totalCents, CarbonImmutable::parse('2026-11-20'), [['key' => '90111800', 'amount' => 1_000_000]]);
 }
 
 it('maps each state the SAT answers', function (string $answer, string $state): void {

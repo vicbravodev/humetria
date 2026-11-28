@@ -21,7 +21,7 @@ function suggestionFor(array $concepts): ?string
 {
     $concepts = array_map(fn (array $concept): array => ['key' => $concept[0], 'amount' => $concept[1]], $concepts);
 
-    return CategorySuggestion::for(new CfdiFacts('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B', 'AAA010101AAA', 'XAXX010101000', 1_00, CarbonImmutable::parse('2026-11-20'), array_column($concepts, 'key'), $concepts));
+    return CategorySuggestion::for(new CfdiFacts('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B', 'AAA010101AAA', 'XAXX010101000', 1_00, CarbonImmutable::parse('2026-11-20'), $concepts));
 }
 
 it('suggests the category of the concept of the largest amount, not the first by name', function (): void {

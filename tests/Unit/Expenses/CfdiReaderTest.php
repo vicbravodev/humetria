@@ -36,7 +36,7 @@ it('reads a stamped CFDI 4.0 of income', function (): void {
         ->and($facts->totalCents)->toBe(1040320)
         ->and($facts->issuedOn->toDateString())->toBe('2026-11-20')
         ->and($facts->issuedOn->format('H:i:s'))->toBe('00:00:00')
-        ->and($facts->productKeys)->toBe(['90111800', '90101501']);
+        ->and($facts->concepts)->toBe([['key' => '90111800', 'amount' => 7_968_280_000], ['key' => '90101501', 'amount' => 1_000_000_000]]);
 });
 
 it('reads a stamped CFDI 3.3 of income', function (): void {
@@ -47,7 +47,7 @@ it('reads a stamped CFDI 3.3 of income', function (): void {
         ->and($facts->receiverRfc)->toBe('XAXX010101000')
         ->and($facts->totalCents)->toBe(58000)
         ->and($facts->issuedOn->toDateString())->toBe('2021-06-15')
-        ->and($facts->productKeys)->toBe(['15101514']);
+        ->and($facts->concepts)->toBe([['key' => '15101514', 'amount' => 500_000_000]]);
 });
 
 it('reads the RFC of a person, with Ñ and &, of 13 characters', function (): void {

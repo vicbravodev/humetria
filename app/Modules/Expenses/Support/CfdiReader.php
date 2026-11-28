@@ -68,11 +68,9 @@ final class CfdiReader
             throw new UnreadableCfdi('not_cfdi');
         }
 
-        $keys = self::values($path, '/c:Comprobante/c:Conceptos/c:Concepto/@ClaveProdServ');
-
         $name = $value('/c:Comprobante/c:Emisor/@Nombre');
 
-        return new CfdiFacts($uuid, $issuer, $receiver, $total, CarbonImmutable::parse($date), $keys, self::concepts($path), $name === '' ? null : $name);
+        return new CfdiFacts($uuid, $issuer, $receiver, $total, CarbonImmutable::parse($date), self::concepts($path), $name === '' ? null : $name);
     }
 
     /**
