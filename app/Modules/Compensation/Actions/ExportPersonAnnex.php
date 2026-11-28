@@ -18,7 +18,7 @@ final readonly class ExportPersonAnnex
 {
     private const int DAYS_IN_YEAR = 365;
 
-    public const array HEADER = ['id_de_la_empresa', 'categoria', 'nivel', 'grupo', 'fecha_de_ingreso', 'sueldo_individual', 'salario_diario_actual', 'salario_diario_propuesto', 'cambio_anual_en_salario'];
+    public const array HEADER = ['id_de_la_empresa', 'categoria', 'nivel', 'grupo', 'fecha_de_ingreso', 'sueldo_individual', 'salario_diario_actual_mxn', 'salario_diario_propuesto_mxn', 'cambio_anual_en_salario_mxn'];
 
     public function __construct(private ScenarioInputBuilder $inputs, private CompensationRoster $roster, private JobGrades $jobGrades, private RecordAudit $audit) {}
 
