@@ -13,3 +13,11 @@ Barra de avance de respuestas contra la muestra requerida; equivale a `Progress`
 los documentos que se escriben con preguntas, el canal de quejas, «¿Te aplica?» de NOM-037 y las dos preguntas de salud de
 Ley Silla del portal. `size="portal"` lee la etiqueta a 16 px, como el resto del portal; en el panel va en `small`. Ningún
 flujo dibuja sus puntos o segmentos a mano (`TeleworkSeatingScaleTest`).
+
+### Las etapas de una ruta o de un caso (`StageBar`)
+
+`components/humetria/stage-bar.tsx`: un segmento por etapa, lleno en `primary` si ya se dio, con contorno donde va
+(`current`) y en `track` lo que sigue; `aria-hidden`, porque el texto de al lado lo dice. Por omisión mide 112 px con las
+seis etapas de una ruta (el panel de inicio, NOM-037, Ley Silla). Con `wide` llena su fila con una columna por etapa y
+el nombre de cada una debajo: las cuatro etapas de una queja (`complaints/case-steps`). Ninguna pantalla dibuja sus
+segmentos a mano (`DesignSystemReuseTest`).

@@ -246,3 +246,9 @@ it('says who may see something confidential with Notice in its confidential tone
         ->and((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/complaints/confidential-banner.tsx'))->toContain('tone="confidential"')
         ->and((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/results/confidential-banner.tsx'))->toContain('tone="confidential"');
 });
+
+it('draws the stages of a complaint with StageBar, not segments of its own', function (): void {
+    expect((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/complaints/case-steps.tsx'))
+        ->toContain("from '@/components/humetria/stage-bar'")
+        ->not->toContain("'bg-primary' : 'bg-track'");
+});

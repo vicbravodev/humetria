@@ -9,14 +9,26 @@ const TONES: Record<StageState, string> = {
 
 /**
  * The six stages of a route as a short bar (board V2-Panel): filled when done, outlined where the center is, empty
- * ahead. The line beside it says the same in words, so the bar is not read aloud.
+ * ahead. The line beside it says the same in words, so the bar is not read aloud. `wide` fills its row, one segment
+ * per stage over the name of each (the four stages of a complaint).
  */
-export default function StageBar({ states }: { states: StageState[] }) {
+export default function StageBar({
+    states,
+    wide = false,
+}: {
+    states: StageState[];
+    wide?: boolean;
+}) {
     return (
         <div
             aria-hidden
             data-slot="stage-bar"
-            className="grid w-28 grid-cols-6 gap-[3px]"
+            className={cn(
+                'grid',
+                wide
+                    ? 'w-full auto-cols-fr grid-flow-col gap-2'
+                    : 'w-28 grid-cols-6 gap-[3px]',
+            )}
         >
             {states.map((state, index) => (
                 <span
