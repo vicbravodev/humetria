@@ -17,7 +17,7 @@ export default function LinkProblem({
             company={company}
             centered
             actions={
-                <Button asChild className="h-14 w-full text-lg font-semibold">
+                <Button asChild className="h-14 w-full text-lead font-semibold">
                     <Link href={homeUrl}>Pedir un enlace nuevo</Link>
                 </Button>
             }

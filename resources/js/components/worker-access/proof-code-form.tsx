@@ -33,7 +33,7 @@ export default function ProofCodeForm({
                     Le enviaremos un código de seis números a su correo.
                 </p>
                 <Button
-                    className="h-14 w-full text-lg font-semibold"
+                    className="h-14 w-full text-lead font-semibold"
                     disabled={proof.working}
                     onClick={() => void proof.askCode()}
                 >
@@ -62,7 +62,7 @@ export default function ProofCodeForm({
             />
             <Button
                 type="submit"
-                className="h-14 w-full text-lg font-semibold"
+                className="h-14 w-full text-lead font-semibold"
                 disabled={proof.working}
             >
                 {proof.working && <Spinner className="size-6" />}

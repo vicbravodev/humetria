@@ -26,7 +26,7 @@ export default function HomeGreeting({
 
     return (
         <div className="flex flex-col gap-1">
-            <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em] text-balance">
+            <h1 className="text-title-portal text-balance">
                 {greeting(new Date(now).getHours())}, {firstName(name)}
             </h1>
             <p className="text-muted-foreground">

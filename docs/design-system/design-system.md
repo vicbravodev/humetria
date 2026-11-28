@@ -250,7 +250,11 @@ Sin sidebar ni migas: una columna para el celular. Lo pinta `PersonFrame` (`comp
 - **Texto a 16 px:** nada del portal baja de `body` (ni `small`, `meta` ni `caption`) y su título nunca es el `h1` de
   `PageHeader`; una lista se pagina con `Pagination` `portal` y una pieza del panel que el portal muestra (lo que dijo el
   equipo de una jefa) recibe su `portal`. Lo fija `ListeningScaleTest` en NOM-035, clima y difusión, y `OperationScaleTest`
-  en Marcar, «Mi semana», las vacaciones del portal y el equipo de una jefa, sin mayúsculas en sus etiquetas.
+  en Marcar, «Mi semana», las vacaciones del portal y el equipo de una jefa, sin mayúsculas en sus etiquetas, y
+  `AdminPortalScaleTest` en el inicio del portal y en las pantallas para entrar (llave, enlace, código, «No soy yo»): sus
+  etiquetas van en `body` 500. Solo `PortalTabBar` nombra sus pestañas bajo su ícono en `caption`, como la barra de
+  pestañas que dibuja el teléfono, donde el ícono y la cápsula dicen el lugar; el conteo de Pendientes va en `caption`
+  como todo contador.
 - **Tareas** (vacaciones, Ley Silla, políticas…): «Atrás» arriba y una acción fija abajo, sin barra; lo que pide datos sube como hoja desde abajo (`BottomSheet`, ver `componentes/Sheet.md`). Las pantallas de estado usan `StateMessage` centrado.
 - **Pantallas anónimas** (encuestas, canal de denuncias, la página de las personas de cada centro) no llevan barra, nombre ni enlace al portal: un solo marco, `PublicFrame` (`components/public-frame.tsx`), también para el enlace que no abre.
 - El portal trata de «usted», como la encuesta.

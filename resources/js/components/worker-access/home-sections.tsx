@@ -20,7 +20,7 @@ export default function HomeSections({
 
     return (
         <section className="flex flex-col gap-2">
-            <h2 className="text-caption text-muted-foreground uppercase">
+            <h2 className="text-base font-medium text-muted-foreground">
                 {label}
             </h2>
             <ul className="flex flex-col gap-3">

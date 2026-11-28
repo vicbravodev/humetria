@@ -40,3 +40,87 @@ it('writes the administration, console and portal screens with the scale of the 
 it('writes the proof code of the portal in font-mono, which needs no tracking of its own', function (): void {
     expect(adminPortalSource('worker-access/proof-code-form.tsx'))->toContain('font-mono');
 });
+
+/**
+ * What the screens of the person's identity render (entering, the key, the link, «No soy yo», the recent proof and the
+ * home of the portal): each component of worker-access they import, and what those import in turn.
+ *
+ * @return list<string>
+ */
+function workerAccessPortalComponents(): array
+{
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $pending = array_map(fn (string $page): string => "pages/worker-access/{$page}.tsx", ['enter', 'home', 'key', 'link', 'not-me', 'proof']);
+    $seen = [];
+
+    while ($pending !== []) {
+        $path = array_pop($pending);
+
+        if (isset($seen[$path]) || ! is_file($root.'/'.$path)) {
+            continue;
+        }
+
+        $seen[$path] = true;
+        preg_match_all("#from '@/(components/worker-access/[\w/-]+)'#", (string) file_get_contents($root.'/'.$path), $imports);
+
+        foreach ($imports[1] as $import) {
+            $pending[] = $import.'.tsx';
+        }
+    }
+
+    $found = array_keys($seen);
+    sort($found);
+
+    return $found;
+}
+
+// The portal reads at 16 px (design-system.md, «Portal de la persona trabajadora»): nothing of its home or of entering it
+// goes in small, meta or caption, nor in capitals. Only the bar at the foot names its tabs under their icons in caption,
+// as the tab bar a phone draws, with the count of Pendientes in caption as every counter.
+const PORTAL_BAR = ['components/worker-access/portal-tab-bar.tsx', 'components/worker-access/portal-tab-content.tsx'];
+
+it('reads the home of the portal and the screens to enter it at 16 px', function (): void {
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $offenders = [];
+
+    foreach (workerAccessPortalComponents() as $path) {
+        if (! in_array($path, PORTAL_BAR, true)
+            && preg_match('/(?<![\w:-])(?:[a-z]+:)?(?:text-(?:xs|sm|meta|caption)|uppercase)(?![\w-])/', (string) file_get_contents($root.'/'.$path)) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect(workerAccessPortalComponents())->toContain('components/worker-access/home-account.tsx', ...PORTAL_BAR)
+        ->and($offenders)->toBe([]);
+});
+
+it('titles every screen of the portal\'s identity in title-portal, the greeting of its home too', function (): void {
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $offenders = [];
+
+    foreach (workerAccessPortalComponents() as $path) {
+        preg_match_all('/<h1\b[^>]*className="([^"]*)"/', (string) file_get_contents($root.'/'.$path), $titles);
+
+        foreach ($titles[1] as $class) {
+            if (! str_contains($class, 'text-title-portal') || str_contains($class, 'tracking-')) {
+                $offenders[] = $path.': '.$class;
+            }
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
+// The text of a large button of the portal (48 to 56 px) is lead, as «Marcar entrada» (design-system.md, «Tipografía»).
+it('writes the large buttons of the portal\'s identity in lead', function (): void {
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $offenders = [];
+
+    foreach (workerAccessPortalComponents() as $path) {
+        if (str_contains((string) file_get_contents($root.'/'.$path), 'h-14 w-full text-lg')) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});

@@ -33,7 +33,7 @@ export default function LinkContinue({
             centered={!firstUse}
             actions={
                 <Button
-                    className="h-14 w-full text-lg font-semibold"
+                    className="h-14 w-full text-lead font-semibold"
                     disabled={working}
                     onClick={open}
                 >
