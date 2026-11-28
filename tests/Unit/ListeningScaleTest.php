@@ -63,3 +63,16 @@ it('gives the full Humi page its breadcrumb', function (): void {
 it('titles the full Humi page with an h1', function (): void {
     expect(listeningSource('pages/assistant/index.tsx'))->toContain('<h1 className="sr-only">Humi</h1>');
 });
+
+// small, meta and caption are not used in the climate survey: an eyebrow or a hint reads in body, without capitals.
+it('reads the climate survey at 16 px or more', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles('components/engagement/survey') as $file) {
+        if (preg_match('/(?<![\w:-])text-(?:xs|sm|meta|caption)(?![\w-])/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $file->getFilename();
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
