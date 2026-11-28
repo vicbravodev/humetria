@@ -41,7 +41,7 @@ export default function Dissemination(props: DisseminationProps) {
                     title="Cómo pruebas que lo difundiste"
                     lead="En una inspección te pedirán evidencia de que tus personas conocen la política y los resultados. Aquí se junta sola: confirmaciones, medios físicos y lo que publicaste."
                 />
-                <div className="grid items-start gap-6 min-[1240px]:grid-cols-2">
+                <div className="grid items-start gap-6 wide:grid-cols-2">
                     {version === null || progress === null ? (
                         <EmptyState
                             icon={FileText}

@@ -18,7 +18,7 @@ export default function BenefitCostAside({
         <aside
             aria-label="Lo que cuesta hoy"
             aria-busy={loading}
-            className="grid content-start gap-4 card p-6 min-[1240px]:sticky min-[1240px]:top-6"
+            className="grid content-start gap-4 card p-6 wide:sticky wide:top-6"
         >
             <div className="grid gap-1" aria-live="polite">
                 <p className="text-muted-foreground">Hoy cuesta</p>

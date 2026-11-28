@@ -70,7 +70,7 @@ export default function ScenarioEditor({
                             defaultValue={scenario?.name ?? defaults.name}
                             error={shown['name']}
                         />
-                        <div className="grid items-start gap-7 min-[1240px]:grid-cols-[minmax(0,1fr)_400px]">
+                        <div className="grid items-start gap-7 wide:grid-cols-[minmax(0,1fr)_400px]">
                             <ScenarioFormCards
                                 source={source}
                                 scenario={scenario}

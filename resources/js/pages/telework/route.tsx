@@ -56,15 +56,15 @@ export default function TeleworkRoute({
                         {routeIntro(workCenter.name, teleworkers, route)}
                     </p>
                 </header>
-                <div className="grid gap-8 min-[1240px]:grid-cols-[minmax(0,1fr)_360px] min-[1240px]:grid-rows-[auto_1fr]">
+                <div className="grid gap-8 wide:grid-cols-[minmax(0,1fr)_360px] wide:grid-rows-[auto_1fr]">
                     {accidents.length > 0 && (
-                        <div className="flex flex-col gap-4 min-[1240px]:col-start-2 min-[1240px]:row-start-1">
+                        <div className="flex flex-col gap-4 wide:col-start-2 wide:row-start-1">
                             <RouteBefore accidents={accidents} />
                         </div>
                     )}
                     <ol
                         aria-label="Etapas de la NOM-037"
-                        className="flex min-w-0 flex-col min-[1240px]:col-start-1 min-[1240px]:row-span-2 min-[1240px]:row-start-1"
+                        className="flex min-w-0 flex-col wide:col-start-1 wide:row-span-2 wide:row-start-1"
                     >
                         {stages.map((stage) => (
                             <RouteStage
@@ -96,7 +96,7 @@ export default function TeleworkRoute({
                             </RouteStage>
                         ))}
                     </ol>
-                    <aside className="flex flex-col gap-4 min-[1240px]:col-start-2 min-[1240px]:row-start-2">
+                    <aside className="flex flex-col gap-4 wide:col-start-2 wide:row-start-2">
                         <RouteInspectionCard
                             {...reach}
                             stage={current?.number ?? null}

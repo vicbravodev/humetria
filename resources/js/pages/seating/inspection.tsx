@@ -44,7 +44,7 @@ export default function SeatingInspection({
                         expediente; lo que falta tiene su botón para resolverlo.
                     </p>
                 </header>
-                <div className="grid gap-6 min-[1240px]:grid-cols-[minmax(0,1fr)_360px]">
+                <div className="grid gap-6 wide:grid-cols-[minmax(0,1fr)_360px]">
                     <div className="flex min-w-0 flex-col gap-6">
                         <InspectionList
                             id="missing"

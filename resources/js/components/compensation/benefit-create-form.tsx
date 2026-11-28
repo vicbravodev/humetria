@@ -53,7 +53,7 @@ export default function BenefitCreateForm({
                 return (
                     <div
                         ref={live.anchorRef}
-                        className="grid items-start gap-7 min-[1240px]:grid-cols-[minmax(0,1fr)_360px]"
+                        className="grid items-start gap-7 wide:grid-cols-[minmax(0,1fr)_360px]"
                     >
                         <div className="grid gap-7 card p-6 md:p-7">
                             <FormField

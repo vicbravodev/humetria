@@ -313,3 +313,18 @@ it('puts an alert icon before the message of a field error', function (): void {
         ->toContain('mt-0.5 size-4 shrink-0')
         ->toContain('flex items-start gap-1.5');
 });
+
+// 1240 px is where a page's side column drops under its content: a named breakpoint (`wide:`, --breakpoint-wide in
+// app.css), never a loose `min-[1240px]` that drifts from the others (decisiones.md, «Acabado fino y movimiento»).
+it('breaks at 1240 px only through the named wide breakpoint', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        if (preg_match('/(?:min|max)-\[124[01]px\]/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $file->getFilename();
+        }
+    }
+
+    expect($offenders)->toBe([])
+        ->and((string) file_get_contents(__DIR__.'/../../resources/css/app.css'))->toContain('--breakpoint-wide: 77.5rem;');
+});

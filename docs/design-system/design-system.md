@@ -83,6 +83,8 @@ Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomad
     contenido en una fila (`componentes/Card.md`). Nunca una columna vacía «para equilibrar».
   - Dos columnas solo cuando las dos tienen contenido propio y se leen juntas (resumen y detalle, lista y su panel). Una
     columna lateral nunca existe solo para el título de una tarjeta.
+  - La columna lateral (resumen, lo que leerá la persona) se pone junto al contenido desde 1240 px, el punto de corte
+    `wide:` (`--breakpoint-wide` en `app.css`); debajo baja tras el contenido. Nunca un `min-[1240px]` suelto.
   - Listas y tableros llenan el marco hasta 1440 px; formularios y lectura van a 880 px a la izquierda. Una tabla de
     tres columnas no se estira a 1440 px: se reduce el contenedor o se agregan datos que sirvan.
   - Con pocos datos, el estado vacío (`EmptyState`) con su siguiente paso ocupa el lugar, en vez de una tabla casi vacía.

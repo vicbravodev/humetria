@@ -161,6 +161,11 @@
 }
 
 @theme {
+    /* 1240 px: a page's side column drops under its content below it (`wide:`). In rem, like Tailwind's own, so they sort. */
+    --breakpoint-wide: 77.5rem;
+}
+
+@theme {
     /* Strong curves: Tailwind's ease-out / ease-in-out read as these everywhere. */
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);

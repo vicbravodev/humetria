@@ -53,7 +53,7 @@ export default function RouteDone({
                     )}
                 </div>
             </header>
-            <div className="grid items-start gap-8 min-[1240px]:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="grid items-start gap-8 wide:grid-cols-[minmax(0,1fr)_380px]">
                 <RouteLive items={LIVE[norm.key]} />
                 {until !== null && <RouteCycle until={until} />}
             </div>
