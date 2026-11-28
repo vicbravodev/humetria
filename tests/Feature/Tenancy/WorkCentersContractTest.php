@@ -57,6 +57,9 @@ it('describes a work center for a report, archived ones included, and no other c
         rfc: 'AAC010101AB1',
         address: 'Av. 5 de Febrero 1200, col. Zona Industrial Benito Juárez, C.P. 76120, Querétaro, Querétaro',
         mainActivity: 'Manufactura de autopartes',
+        municipality: 'Querétaro',
+        state: 'Querétaro',
+        postalCode: '76120',
     ))->and(resolve(WorkCenters::class)->profile($other->id))->toBeNull();
 });
 
