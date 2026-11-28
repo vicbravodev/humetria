@@ -3,7 +3,6 @@ import { ClipboardCheck, Hourglass, Users } from 'lucide-react';
 import HighlightsCard from '@/components/engagement/results/highlights-card';
 import ManagerItems from '@/components/engagement/results/manager-items';
 import SummaryThemes from '@/components/engagement/results/summary-themes';
-import PageHeader from '@/components/humetria/page-header';
 import StateMessage from '@/components/worker-access/state-message';
 import WorkerFrame from '@/components/worker-frame';
 import { home } from '@/routes/worker';
@@ -41,30 +40,36 @@ export default function PortalFeedback({
                 </StateMessage>
             ) : (
                 <>
-                    <PageHeader
-                        caption={survey.name}
-                        title="Lo que dijo su equipo"
-                        facts={[
-                            {
-                                icon: ClipboardCheck,
-                                text: 'Solo se muestran resultados de grupo',
-                            },
-                            {
-                                icon: Users,
-                                text: feedback.line
+                    <div className="flex flex-col gap-2">
+                        <p className="font-medium text-primary">{survey.name}</p>
+                        <h1 className="text-title-portal">
+                            Lo que dijo su equipo
+                        </h1>
+                        <ul className="flex flex-col gap-1.5 text-muted-foreground">
+                            <li className="flex items-center gap-2">
+                                <ClipboardCheck
+                                    aria-hidden
+                                    className="size-5 shrink-0"
+                                />
+                                Solo se muestran resultados de grupo
+                            </li>
+                            <li className="flex items-center gap-2">
+                                <Users aria-hidden className="size-5 shrink-0" />
+                                {feedback.line
                                     ? 'Resultado de su equipo completo'
-                                    : 'Resultado de quienes le reportan directamente',
-                            },
-                        ]}
-                    />
-                    <ManagerItems items={feedback.items} />
+                                    : 'Resultado de quienes le reportan directamente'}
+                            </li>
+                        </ul>
+                    </div>
+                    <ManagerItems portal items={feedback.items} />
                     <HighlightsCard
+                        portal
                         strengths={feedback.strengths}
                         opportunities={feedback.opportunities}
                         minGroup={feedback.minGroup}
                     />
                     {feedback.summary !== null && (
-                        <SummaryThemes summary={feedback.summary} />
+                        <SummaryThemes portal summary={feedback.summary} />
                     )}
                 </>
             )}

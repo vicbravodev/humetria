@@ -116,3 +116,52 @@ it('sets every focus outline of the listening screens 2 px apart or inward', fun
 
     expect(array_values(array_unique($offenders)))->toBe([]);
 });
+
+/** @return list<string> the portal screens of NOM-035, climate and disclosure, and the components only they draw */
+function listeningPortalScreens(): array
+{
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $files = [];
+
+    foreach (['pages/results', 'pages/disclosure', 'pages/engagement', 'components/disclosure', 'components/engagement/portal'] as $directory) {
+        foreach (frontendSourceFiles($directory) as $file) {
+            $path = substr((string) $file, strlen($root) + 1);
+
+            if (str_starts_with($file->getFilename(), 'portal-') || str_starts_with($path, 'components/engagement/portal/')) {
+                $files[] = $path;
+            }
+        }
+    }
+
+    sort($files);
+
+    return $files;
+}
+
+// The person's portal reads at 16 px (design-system.md, «Portal de la persona trabajadora»): no small, meta or caption,
+// its title in title-portal and not the h1 of PageHeader, its pages of a list with Pagination `portal` and its big
+// buttons in lead. A panel piece it borrows reads at the portal's size with its `portal` flag.
+it('reads the portal screens of NOM-035, climate and disclosure at 16 px', function (): void {
+    $offenders = [];
+
+    foreach (listeningPortalScreens() as $path) {
+        $source = listeningSource($path);
+
+        if (preg_match('/(?<![\w-])text-(?:xs|sm|meta|caption)(?![\w-])/', $source) === 1
+            || str_contains($source, '<PageHeader')
+            || str_contains($source, 'text-lg font-semibold')
+            || substr_count($source, '<Pagination') !== preg_match_all('/<Pagination\b[^>]*\bportal\b/', $source)) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
+it('reads the panel pieces the manager\'s feedback borrows at the portal\'s size', function (): void {
+    expect(listeningSource('pages/engagement/portal-feedback.tsx'))
+        ->toMatch('/<ManagerItems\s+portal\b/')
+        ->toMatch('/<HighlightsCard\s+portal\b/')
+        ->toMatch('/<SummaryThemes\s+portal\b/')
+        ->toContain('text-title-portal');
+});

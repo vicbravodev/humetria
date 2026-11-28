@@ -22,24 +22,24 @@ export default function PortalSupport({
     message: string;
 }) {
     return (
-        <WorkerFrame company={company} back={home.url(slug)}>
+        <WorkerFrame
+            company={company}
+            back={home.url(slug)}
+            privacy={{ icon: Lock, label: 'Confidencial' }}
+        >
             <Head title="Un mensaje de su empresa" />
-            <p className="flex items-center gap-1.5 self-start rounded-full bg-accent px-3 py-1 text-sm font-medium text-accent-foreground">
-                <Lock aria-hidden className="size-4" />
-                Confidencial
-            </p>
             <section
                 aria-labelledby="support-title"
                 className="flex flex-col gap-4"
             >
-                <p className="text-sm text-muted-foreground">{on}</p>
+                <p className="text-muted-foreground">{on}</p>
                 <h1 id="support-title" className="text-title-portal">
                     Hola, {name}
                 </h1>
-                <p className="rounded-xl bg-accent px-4 py-4 text-lg leading-7">
+                <p className="rounded-xl bg-accent p-4 text-lg">
                     {message}
                 </p>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-muted-foreground">
                     Solo usted ve este mensaje, en su portal.
                 </p>
             </section>

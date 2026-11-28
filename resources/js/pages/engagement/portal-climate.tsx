@@ -62,6 +62,7 @@ export default function PortalClimatePage({
                     page={commitments}
                     label="Páginas de compromisos"
                     pinned={false}
+                    portal
                 />
             </div>
         </WorkerFrame>

@@ -1,5 +1,6 @@
 import TopicBar from '@/components/engagement/results/topic-bar';
 import { hiddenQuestionsText } from '@/lib/engagement/results';
+import { cn } from '@/lib/utils';
 import type { EngagementItem } from '@/types';
 
 /** The questions answered best and worst: where the group is strong and where there is room to act, side by side. */
@@ -8,6 +9,7 @@ export default function HighlightsCard({
     opportunities,
     reference = null,
     minGroup,
+    portal = false,
 }: {
     strengths: EngagementItem[];
     opportunities: EngagementItem[];
@@ -15,7 +17,10 @@ export default function HighlightsCard({
     minGroup: number;
     /** The company's engagement, as the mark of every bar. */
     reference?: number | null;
+    /** In the manager's portal, its text reads at 16 px. */
+    portal?: boolean;
 }) {
+    const small = portal ? 'text-base' : 'text-sm';
     const columns = [
         { title: 'Fortalezas', items: strengths },
         { title: 'Oportunidades', items: opportunities },
@@ -27,7 +32,7 @@ export default function HighlightsCard({
                 <h2 id="highlights" className="text-xl font-semibold">
                     Fortalezas y oportunidades
                 </h2>
-                <p className="text-sm text-muted-foreground">
+                <p className={cn('text-muted-foreground', small)}>
                     Las tres preguntas mejor y peor calificadas.
                 </p>
             </div>
@@ -39,7 +44,7 @@ export default function HighlightsCard({
                     >
                         <h3 className="text-card-title">{column.title}</h3>
                         {column.items.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
+                            <p className={cn('text-muted-foreground', small)}>
                                 {hiddenQuestionsText(minGroup)}
                             </p>
                         ) : (
@@ -50,6 +55,7 @@ export default function HighlightsCard({
                                     favorable={item.favorable}
                                     reference={reference}
                                     index={index}
+                                    portal={portal}
                                 />
                             ))
                         )}

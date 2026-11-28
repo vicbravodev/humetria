@@ -1,12 +1,22 @@
 import { pointsText } from '@/lib/engagement/format';
 import { dumbbellRows } from '@/lib/engagement/manager';
+import { cn } from '@/lib/utils';
 import type { FeedbackItem } from '@/types';
 
 /**
  * Every question about the manager that reached the minimum as a dumbbell (pantalla Clima · Jefe): the company as a
  * hollow dot and the group as a solid one on a rule of 0 to 100 %, the difference at the right, ordered by it.
  */
-export default function ManagerItems({ items }: { items: FeedbackItem[] }) {
+export default function ManagerItems({
+    items,
+    portal = false,
+}: {
+    items: FeedbackItem[];
+    /** In the manager's portal, its text reads at 16 px. */
+    portal?: boolean;
+}) {
+    const small = portal ? 'text-base' : 'text-sm';
+
     return (
         <section
             aria-labelledby="manager-items"
@@ -16,7 +26,7 @@ export default function ManagerItems({ items }: { items: FeedbackItem[] }) {
                 <h2 id="manager-items" className="text-xl font-semibold">
                     Pregunta por pregunta
                 </h2>
-                <ul className="flex gap-4 text-sm text-muted-foreground">
+                <ul className={cn('flex gap-4 text-muted-foreground', small)}>
                     <li className="flex items-center gap-1.5">
                         <span
                             aria-hidden
@@ -43,7 +53,7 @@ export default function ManagerItems({ items }: { items: FeedbackItem[] }) {
                             key={row.key}
                             className="grid gap-2 py-4 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_80px] md:items-center md:gap-6"
                         >
-                            <p className="text-sm text-pretty">{row.text}</p>
+                            <p className={cn('text-pretty', small)}>{row.text}</p>
                             <div
                                 role="img"
                                 aria-label={`Su grupo ${row.group} %${row.company === null ? '' : `, la empresa ${row.company} %`}`}
@@ -68,7 +78,7 @@ export default function ManagerItems({ items }: { items: FeedbackItem[] }) {
                                     style={{ left: `${row.group}%` }}
                                 />
                             </div>
-                            <p className="text-sm tabular-nums md:text-right">
+                            <p className={cn('tabular-nums md:text-right', small)}>
                                 <strong className="font-semibold">
                                     {row.group} %
                                 </strong>
