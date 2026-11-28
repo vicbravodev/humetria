@@ -44,7 +44,7 @@ it('shows a statement with its lines, explanations and totals', function (bool $
     visitPage('billing/statement', "/admin/billing/statements/{$statement->id}", $dark, $mobile)
         ->assertSee('Cliente Uno · dic 2026')
         ->assertSee('Emitido')
-        ->assertSee('Conceptos')
+        ->assertSee('Conceptos (MXN)')
         ->assertSee('100 personas × $49.00 = $4,900.00')
         ->assertSee("\$5,684.00\u{A0}MXN")
         ->assertSee('Saldo')

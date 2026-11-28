@@ -18,7 +18,7 @@ export default function StatementLines({
                 id="statement-lines"
                 className="text-xl font-semibold tracking-[-0.01em]"
             >
-                Conceptos
+                Conceptos (MXN)
             </h2>
             <ul className="grid gap-3">
                 {lines

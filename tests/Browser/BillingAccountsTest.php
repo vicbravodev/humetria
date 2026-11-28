@@ -255,6 +255,8 @@ it('shows the next amount before saving a plan, and saves it', function (): void
         ->assertSee('Banda de canal hasta 50 personas: $2,490.00')
         ->fill('seats', '100')
         ->assertSee('Banda de canal hasta 100 personas: $3,990.00')
+        // The lines of the quote are not a table: the block says once which currency they are in.
+        ->assertSee('Importes en pesos mexicanos (MXN).')
         ->assertSee('IVA')
         ->press('Asignar y quitar 5 herramientas')
         ->assertSee('Plan asignado.')
