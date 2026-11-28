@@ -6,6 +6,7 @@ namespace App\Modules\Onboarding\Support;
 
 use App\Modules\Onboarding\Enums\DocumentStatus;
 use App\Modules\Onboarding\Enums\FileStatus;
+use App\Modules\Onboarding\Models\EmploymentContract;
 use App\Modules\Onboarding\Models\OnboardingDocument;
 use App\Modules\Onboarding\Models\OnboardingFile;
 use App\Modules\Organization\Contracts\Newcomers;
@@ -80,6 +81,8 @@ final readonly class FilePages
                 'uploadedAt' => $document->uploaded_at?->toIso8601String(),
                 'rejection' => $document->rejection_reason === null ? null : ['reason' => $document->rejection_reason->label(), 'note' => $document->rejection_note],
             ])->values()->all(),
+            // Only whether the person said the gender of their CURP is wrong: RH corrects it with them. Never the gender.
+            'genderDisputed' => EmploymentContract::query()->where('onboarding_file_id', $file->id)->where('gender_confirmed', false)->exists(),
         ];
     }
 

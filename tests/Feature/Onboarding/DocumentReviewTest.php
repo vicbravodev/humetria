@@ -189,6 +189,19 @@ it('shows the file with its documents and progress, never what a document holds'
     expect($response->getContent())->not->toContain('recibo de luz')->not->toContain((string) $this->uploaded->path);
 });
 
+it('tells RH when the person says the gender of their CURP is wrong, and only then', function (?bool $confirmed, bool $disputed): void {
+    if ($confirmed !== null) {
+        App\Modules\Onboarding\Models\EmploymentContract::factory()->create(['tenant_id' => $this->a->id, 'onboarding_file_id' => $this->file->id, 'gender_confirmed' => $confirmed]);
+    }
+
+    $this->get(route('tenant.onboarding.files.show', [$this->a, $this->file->id]))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('genderDisputed', $disputed)->etc());
+})->with([
+    'said no' => [false, true],
+    'said yes' => [true, false],
+    'not answered' => [null, false],
+]);
+
 it('list paginated with progress and missing counts in fixed queries', function (): void {
     $this->get(route('tenant.onboarding.index', $this->a))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('onboarding/index')

@@ -1,5 +1,6 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import { Briefcase, Building2, CalendarDays } from 'lucide-react';
+import Notice from '@/components/humetria/notice';
 import PageHeader from '@/components/humetria/page-header';
 import DocumentTable from '@/components/onboarding/document-table';
 import FileProgress from '@/components/onboarding/file-progress';
@@ -20,10 +21,13 @@ export default function OnboardingFile({
     file,
     documents,
     canReview,
+    genderDisputed,
 }: {
     file: OnboardingFileHeader;
     documents: OnboardingDocumentRow[];
     canReview: boolean;
+    /** The person said the gender their CURP gives is wrong. */
+    genderDisputed: boolean;
 }) {
     const tenantSlug = useTenantSlug();
     const status = FILE_STATUS[file.status];
@@ -69,6 +73,15 @@ export default function OnboardingFile({
                         }
                         facts={facts}
                     />
+                    {genderDisputed && (
+                        <Notice>
+                            <strong>
+                                {file.person.name} dice que el sexo que da su
+                                CURP no es correcto.
+                            </strong>{' '}
+                            Corrígelo con la persona en Empleados.
+                        </Notice>
+                    )}
                     <FileProgress progress={file.progress} />
                     <section
                         aria-labelledby="documents"
