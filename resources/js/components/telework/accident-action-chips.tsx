@@ -1,3 +1,4 @@
+import SteadyText from '@/components/humetria/steady-text';
 import { cn } from '@/lib/utils';
 import type { Choice } from '@/types';
 
@@ -43,7 +44,7 @@ export default function AccidentActionChips({
                             }
                             className="size-4 shrink-0 accent-primary"
                         />
-                        {choice.label}
+                        <SteadyText text={choice.label} weight="medium" />
                     </label>
                 ))}
             </div>

@@ -1,3 +1,4 @@
+import SteadyText from '@/components/humetria/steady-text';
 import { cn } from '@/lib/utils';
 
 /**
@@ -38,13 +39,7 @@ export default function PillChoice<V extends string>({
                             onChange={() => onChange(option.value)}
                             className="sr-only"
                         />
-                        {/* An invisible copy in 500 holds the width, so choosing a pill does not push the next one. */}
-                        <span
-                            data-label={option.label}
-                            className="inline-grid after:invisible after:h-0 after:font-medium after:content-[attr(data-label)]"
-                        >
-                            {option.label}
-                        </span>
+                        <SteadyText text={option.label} weight="medium" />
                     </label>
                 ))}
             </div>

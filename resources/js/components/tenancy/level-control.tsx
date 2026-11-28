@@ -1,3 +1,4 @@
+import SteadyText from '@/components/humetria/steady-text';
 import { cn } from '@/lib/utils';
 
 /**
@@ -59,7 +60,7 @@ export default function LevelControl({
                                 onChange={() => onChange?.(level.key)}
                                 className="sr-only"
                             />
-                            {level.label}
+                            <SteadyText text={level.label} weight="semibold" />
                             {own && index > 0 && (
                                 <span className="ml-1 font-normal">
                                     · su rol

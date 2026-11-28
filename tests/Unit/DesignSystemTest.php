@@ -213,9 +213,25 @@ it('fades everything disabled to the same 50 %', function (): void {
 it('keeps a pill as wide when it is chosen', function (): void {
     expect(humetriaComponent('pill-choice'))
         ->toContain('has-checked:font-medium')
-        ->toContain('data-label={option.label}')
-        ->toContain('inline-grid after:invisible after:h-0 after:font-medium after:content-[attr(data-label)]');
+        ->toContain('<SteadyText text={option.label} weight="medium" />');
+
+    expect(humetriaComponent('steady-text'))
+        ->toContain('data-label={text}')
+        ->toContain('inline-grid after:invisible after:h-0 after:content-[attr(data-label)]')
+        ->toContain("medium: 'after:font-medium'")
+        ->toContain("semibold: 'after:font-semibold'");
 });
+
+// Chips of free width side by side widened when chosen and pushed the next ones: each holds its chosen width with SteadyText.
+// The gender field and the 0 to 10 scale sit in equal grid columns, so a heavier weight there moves nothing.
+it('keeps sibling chips as wide when one is chosen', function (string $file, string $weight): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/'.$file))
+        ->toContain('has-checked:font-'.$weight)
+        ->toMatch('/<SteadyText\s+text=\{\w+\.label\}\s+weight="'.$weight.'"/');
+})->with([
+    'accident actions' => ['telework/accident-action-chips.tsx', 'medium'],
+    'access level' => ['tenancy/level-control.tsx', 'semibold'],
+]);
 
 // WCAG 2.4.11 (C43): the document scrolls under fixed bars, so a focused control or a section a link jumps to stops clear
 // of them. Each rule hangs off the bar it clears; the landing and the blog, without them, keep their own scroll-margin.

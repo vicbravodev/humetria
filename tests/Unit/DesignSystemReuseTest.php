@@ -37,3 +37,7 @@ it('draws a card with the card utility of app.css, as pantallas does with .card'
 it('holds a form in a dialog with the FormDialog of the design system, not a copy of it', function (): void {
     expect(filesCopying('/export default function FormDialog\\b/'))->toBe([]);
 });
+
+it('holds the width of a chosen label with SteadyText, not a copy of its invisible twin', function (): void {
+    expect(filesCopying('/after:content-\\[attr\\(data-label\\)\\]/'))->toBe([]);
+});
