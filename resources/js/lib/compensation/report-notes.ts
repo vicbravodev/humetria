@@ -1,3 +1,4 @@
+import { withMxnAfterAmounts, withMxnCode } from '@/lib/mxn';
 import { describeDate } from '@/lib/calendar-date';
 import { retroText } from '@/lib/compensation/start';
 import { countOf } from '@/lib/plural';
@@ -58,13 +59,13 @@ export function reportAccuracy(
     };
 }
 
-/** "plantilla promedio de 500 personas a $15,000.00 al mes": what an average payroll is made of; null for a scenario of the roster. */
+/** "plantilla promedio de 500 personas a $15,000.00 MXN al mes": what an average payroll is made of; null for a scenario of the roster. */
 function averageText(
     average: ScenarioReport['scenario']['average'],
 ): string | null {
     return average === null
         ? null
-        : `plantilla promedio de ${countOf(average.workers, 'persona', 'personas')} a ${average.monthly_salary_text} al mes`;
+        : `plantilla promedio de ${countOf(average.workers, 'persona', 'personas')} a ${withMxnCode(average.monthly_salary_text)} al mes`;
 }
 
 /** The notice of an estimate made with the work risk premium of class I, because the company has not captured its own; null otherwise. */
@@ -194,7 +195,7 @@ export function reportSubtitle(
         company,
         averageText(scenario.average),
         since === undefined ? null : `desde el ${since}`,
-        scenario.raise_text,
+        withMxnAfterAmounts(scenario.raise_text),
         retroText(scenario.retroactive_months),
     ]
         .filter((part) => part !== null)

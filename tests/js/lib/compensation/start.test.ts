@@ -146,10 +146,10 @@ describe('the list of scenarios', () => {
         expect(
             todaySentence({ people: 90, cost_text: '$19,221,648.00' }, false),
         ).toBe(
-            'Hoy pagas $19,221,648.00 al año en nómina y cargas de 90 personas.',
+            'Hoy pagas $19,221,648.00\u00A0MXN al año en nómina y cargas de 90 personas.',
         );
         expect(todaySentence({ people: 1, cost_text: '$1.00' }, true)).toBe(
-            'Hoy la empresa paga $1.00 al año en nómina y cargas de 1 agremiado.',
+            'Hoy la empresa paga $1.00\u00A0MXN al año en nómina y cargas de 1 agremiado.',
         );
     });
 });

@@ -1,4 +1,4 @@
-import { mxnWithCode } from '@/lib/mxn';
+import { mxnWithCode, withMxnAfterAmounts } from '@/lib/mxn';
 
 import { countOf } from '@/lib/plural';
 import type { ReportConcept, ReportExample, ScenarioReport } from '@/types';
@@ -125,7 +125,10 @@ function exampleSteps(
             title: 'Aumento salarial',
             lines: [
                 { label: 'Salario mensual', value: mxnWithCode(monthly) },
-                { label: 'Aumento', value: report.scenario.raise_text },
+                {
+                    label: 'Aumento',
+                    value: withMxnAfterAmounts(report.scenario.raise_text),
+                },
             ],
             result: {
                 label: 'Nuevo salario mensual',
@@ -183,7 +186,12 @@ function rosterSteps(report: ScenarioReport): ReportStep[] {
         {
             key: 'raise',
             title: 'Aumento salarial',
-            lines: [{ label: 'Aumento', value: report.scenario.raise_text }],
+            lines: [
+                {
+                    label: 'Aumento',
+                    value: withMxnAfterAmounts(report.scenario.raise_text),
+                },
+            ],
             result: { label: 'Salario de la plantilla', value: year(salary) },
         },
         {
@@ -248,7 +256,10 @@ export function baseFacts(report: ScenarioReport): StepLine[] | null {
                   label: 'Salario promedio',
                   value: mxnWithCode(example.monthly_salary_cents),
               },
-              { label: 'Aumento propuesto', value: report.scenario.raise_text },
+              {
+                  label: 'Aumento propuesto',
+                  value: withMxnAfterAmounts(report.scenario.raise_text),
+              },
               {
                   label: 'Aguinaldo',
                   value: `${example.aguinaldo_days} días`,

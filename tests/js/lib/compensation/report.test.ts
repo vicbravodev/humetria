@@ -175,10 +175,21 @@ describe('reportSubtitle', () => {
     });
 });
 
+describe('reportSubtitle of a raise in pesos', () => {
+    it('says MXN after the amount of the raise', () => {
+        const report = boardReport();
+        report.scenario = { ...report.scenario, raise_text: '$608.00 al mes' };
+
+        expect(reportSubtitle(report, null)).toContain(
+            '$608.00\u00A0MXN al mes',
+        );
+    });
+});
+
 describe('reportSubtitle of an average payroll', () => {
     const average = {
         workers: 500,
-        monthly_salary_text: '$15,000.00\u00A0MXN',
+        monthly_salary_text: '$15,000.00',
         tenure_years: 1,
         group: 'Sindicalizados',
     };
@@ -215,7 +226,7 @@ describe('reportAccuracy of an average payroll', () => {
             source: 'average',
             average: {
                 workers: 91,
-                monthly_salary_text: '$15,000.00\u00A0MXN',
+                monthly_salary_text: '$15,000.00',
                 tenure_years: 1,
                 group: 'Sindicalizados',
             },

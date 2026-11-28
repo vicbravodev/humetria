@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import ScenarioSection from '@/components/compensation/scenario-section';
 import { countOf } from '@/lib/plural';
 import type { ScenarioReport } from '@/types';
@@ -10,15 +11,15 @@ export default function ReportLiability({
 }) {
     const { seniority, sensitivity } = report;
     const premium = [
-        ['Antes', seniority.before_text],
-        ['Después', seniority.after_text],
-        ['Cambio', seniority.delta_text],
+        ['Antes', withMxnCode(seniority.before_text)],
+        ['Después', withMxnCode(seniority.after_text)],
+        ['Cambio', withMxnCode(seniority.delta_text)],
     ] as const;
     const points = [
-        ['Un punto de salario', sensitivity.one_point_text],
-        ['La propuesta un punto abajo', sensitivity.minus_text],
-        ['La propuesta', sensitivity.base_text],
-        ['La propuesta un punto arriba', sensitivity.plus_text],
+        ['Un punto de salario', withMxnCode(sensitivity.one_point_text)],
+        ['La propuesta un punto abajo', withMxnCode(sensitivity.minus_text)],
+        ['La propuesta', withMxnCode(sensitivity.base_text)],
+        ['La propuesta un punto arriba', withMxnCode(sensitivity.plus_text)],
     ] as const;
 
     return (

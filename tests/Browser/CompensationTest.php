@@ -370,6 +370,8 @@ it('shows the report of a scenario with its analysis, one notice of accuracy and
         ->click('[data-test="report-detail"]')
         ->assertSee('E-900')
         ->assertSee('Prima de antigüedad')
+        // Its figures are cards, not table cells: each says MXN.
+        ->assertScript('() => [...[...document.querySelectorAll("section h2")].find((title) => title.textContent === "Prima de antigüedad").closest("section").querySelectorAll("dd")].every((figure) => figure.innerText.endsWith("\u00a0MXN"))', true)
         ->assertDontSee('Valor para la persona y costo para la empresa');
 })->with($looks);
 
@@ -739,6 +741,8 @@ it('saves a raise of a fixed amount a month from the editor', function (): void 
         ->fill('unionized_raise', '608')
         ->press('Guardar y ver reporte')
         ->waitForText('Escenario guardado.')
+        // Outside of a table, the raise says its currency.
+        ->assertSee("\$608.00\u{A0}MXN al mes")
         ->assertNoJavaScriptErrors();
 
     $scenario = Scenario::query()->withoutGlobalScopes()->sole();
@@ -850,7 +854,9 @@ it('shows a new benefit with what it costs today as it is answered (board V4-Com
         ->assertSee('Nueva prestación')
         ->click('Monto fijo')
         ->type('[name="value"]', '100')
-        ->assertSee('al año, a 1 persona, con sus cuotas'))
+        ->assertSee('al año, a 1 persona, con sus cuotas')
+        // What it costs says MXN.
+        ->assertScript('() => document.querySelector("aside[aria-label=\'Lo que cuesta hoy\']").innerText.split("\u00a0MXN").length - 1', 2))
         ->assertSee('¿Cuenta para las cuotas del IMSS?')
         ->assertSee('Al guardar, tus 2 escenarios se recalculan solos');
 })->with($looks);
@@ -931,7 +937,7 @@ it('shows the report of an average payroll with the notice of the premium of cla
 
     visitPage('compensation/report', "{$url}/compensation/quick/{$scenario->id}/report", $dark, $mobile)
         ->assertSee('Reporte de impacto')
-        ->assertSee('plantilla promedio de 500 personas a $15,000.00 al mes')
+        ->assertSee("plantilla promedio de 500 personas a \$15,000.00\u{A0}MXN al mes")
         ->assertSee('Riesgo de trabajo con la prima media de clase I.')
         ->assertSee('Capturar mi prima')
         // The step by step of one average worker and the ladder of raises, from the engine; no «Quién recibe» for one row.

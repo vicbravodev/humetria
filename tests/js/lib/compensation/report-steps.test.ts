@@ -143,6 +143,23 @@ describe('reportSteps of an average payroll', () => {
     });
 });
 
+describe('the raise of the walk', () => {
+    it('says MXN after a raise in pesos, outside of a table', () => {
+        const report = average();
+        report.scenario = { ...report.scenario, raise_text: '$500.00 al mes' };
+
+        expect(reportSteps(report)[0]?.lines[1]).toEqual({
+            label: 'Aumento',
+            value: '$500.00\u00A0MXN al mes',
+        });
+        expect(
+            baseFacts(report)?.find(
+                (fact) => fact.label === 'Aumento propuesto',
+            )?.value,
+        ).toBe('$500.00\u00A0MXN al mes');
+    });
+});
+
 describe('reportSteps of the roster', () => {
     it('has no worker to stand for them all: the steps are the sums of what each concept adds', () => {
         const report = boardReport();

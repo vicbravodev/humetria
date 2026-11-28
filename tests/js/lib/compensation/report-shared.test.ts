@@ -11,7 +11,7 @@ describe('sharedNotice', () => {
             source: 'average' as const,
             average: {
                 workers: 500,
-                monthly_salary_text: '$15,000.00\u00A0MXN',
+                monthly_salary_text: '$15,000.00',
                 tenure_years: 1,
                 group: 'Sindicalizados',
             },

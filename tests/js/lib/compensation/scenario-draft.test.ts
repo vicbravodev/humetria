@@ -112,8 +112,10 @@ describe('parsePreviewErrors', () => {
 
 describe('signedYearly', () => {
     it('signs what a benefit adds or saves a year', () => {
-        expect(signedYearly('$108,000.00')).toBe('+$108,000.00 al año');
-        expect(signedYearly('-$5,000.00')).toBe('-$5,000.00 al año');
+        expect(signedYearly('$108,000.00')).toBe(
+            '+$108,000.00\u00A0MXN al año',
+        );
+        expect(signedYearly('-$5,000.00')).toBe('-$5,000.00\u00A0MXN al año');
     });
 });
 

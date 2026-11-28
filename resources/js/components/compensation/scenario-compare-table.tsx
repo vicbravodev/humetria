@@ -29,7 +29,7 @@ export default function ScenarioCompareTable({
                 id="compare-concepts"
                 className="px-6 pt-6 pb-4 text-lg font-semibold"
             >
-                Primer año por concepto
+                Primer año por concepto (MXN)
             </h2>
             <Table>
                 <TableCaption className="sr-only">
@@ -38,7 +38,7 @@ export default function ScenarioCompareTable({
                 </TableCaption>
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="pl-6">Concepto (MXN)</TableHead>
+                        <TableHead className="pl-6">Concepto</TableHead>
                         {scenarios.map((scenario) => (
                             <TableHead
                                 key={scenario.id}
