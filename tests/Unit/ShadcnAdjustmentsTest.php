@@ -189,3 +189,15 @@ it('writes caption in the primitives that label something small', function (stri
 it('rounds the arrow of a tooltip as a mark', function (): void {
     expect(uiComponent('tooltip'))->toContain('rounded-mark');
 });
+
+// Iconografía (design-system.md, componentes/Icon.md): an icon inside a button or an item of a menu draws at 16 px, unless
+// it sets its own size; 20 px is the navigation, 24 px an icon on its own.
+it('draws the icon of a button and of a menu item at 16 px', function (string $component): void {
+    expect(uiComponent($component))->toContain("[&_svg:not([class*='size-'])]:size-4");
+})->with(['button', 'dropdown-menu']);
+
+it('documents the icon of a button at 16 px', function (string $doc): void {
+    expect((string) file_get_contents(__DIR__."/../../{$doc}"))
+        ->toContain('16 px dentro de un botón o de un elemento de menú')
+        ->not->toContain('20 px en botones');
+})->with(['docs/design-system/design-system.md', 'docs/design-system/componentes/Icon.md']);

@@ -206,7 +206,7 @@ El movimiento confirma lo que la persona hizo o muestra qué cambió; nunca deco
 
 ## Iconografía
 
-- Lucide (`lucide-react`), el set por defecto de shadcn: trazo 1.75 px, remates redondos, 20 px en botones y navegación, 24 px sueltos.
+- Lucide (`lucide-react`), el set por defecto de shadcn: trazo 1.75 px, remates redondos; 16 px dentro de un botón o de un elemento de menú (lo pone `Button` y `DropdownMenu` cuando el ícono no trae su tamaño), 20 px en la navegación, 24 px sueltos.
 - Los íconos acompañan al texto; solo los botones de ícono van solos, con `aria-label`.
 - Color: `currentColor`. En navegación inactiva, `muted-foreground`; activa, `sidebar-primary`. El candado de confidencialidad va en `primary`.
 - Sin emoji ni ilustraciones decorativas.

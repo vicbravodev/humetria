@@ -29,6 +29,10 @@ while IFS= read -r path || [ -n "$path" ]; do
         docs/design-system/og/*) code=true ;;
         # The type steps: tests/Unit/DesignTokensOnlyTest.php checks app.css against them.
         docs/design-system/tokens.json) code=true ;;
+        # The rules and pieces of the design system: tests/Unit/ShadcnAdjustmentsTest.php and DesignSystemReuseTest.php check
+        # the code against what they say.
+        docs/design-system/design-system.md) code=true ;;
+        docs/design-system/componentes/*) code=true ;;
         docs/*) ;;
         # Anything else inside a directory is code, a README next to the code included.
         */*) code=true ;;
