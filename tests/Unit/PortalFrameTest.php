@@ -42,6 +42,7 @@ it('keeps no frame of its own for the portal', function (string $frame): void {
     'organization/portal-shell.tsx',
     'disclosure/person-shell.tsx',
     'seating/portal-frame.tsx',
+    'attendance/person-frame.tsx',
 ]);
 
 /*
@@ -70,4 +71,22 @@ it('says who sees what a screen of the portal collects at the portal\'s 16 px', 
 
     expect($frame)->toContain('data-test="portal-privacy"')
         ->and($frame)->not->toMatch('/data-test="portal-privacy"[^>]*text-sm/');
+});
+
+/*
+ * Marcar and «Mi semana» are pages of the portal too: they render WorkerFrame from the component of each screen, with the
+ * area «Registro de jornada» in place of «Mi portal». Only the screens that open with no network keep OfflineFrame, which
+ * has no Inertia in it, so it works in the shell of the installed app where there is no page of the server.
+ */
+it('renders each screen of Marcar and «Mi semana» in WorkerFrame', function (string $screen): void {
+    $source = (string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/attendance/'.$screen.'.tsx');
+
+    expect(substr_count($source, '<WorkerFrame'))->toBe(1)
+        ->and($source)->toContain('area={TIME_RECORD}')
+        ->and($source)->not->toContain('PersonFrame');
+})->with(['punch-agreement', 'punch-ready', 'punch-progress', 'punch-done', 'punch-problem-view', 'week-screen']);
+
+it('keeps the frame of Marcar with no network free of Inertia', function (): void {
+    expect((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/attendance/offline-frame.tsx'))
+        ->not->toContain('@inertiajs/react');
 });

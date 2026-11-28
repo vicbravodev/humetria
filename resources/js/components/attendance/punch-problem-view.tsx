@@ -1,4 +1,5 @@
-import PersonFrame from '@/components/attendance/person-frame';
+import WorkerFrame from '@/components/worker-frame';
+import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import PersonProblem from '@/components/attendance/person-problem';
 import PunchCorrection from '@/components/attendance/punch-correction';
 import PunchProblemActions from '@/components/attendance/punch-problem-actions';
@@ -38,8 +39,9 @@ export default function PunchProblemView({
     });
 
     return (
-        <PersonFrame
+        <WorkerFrame
             company={company}
+            area={TIME_RECORD}
             actions={
                 <PunchProblemActions actions={problem.actions} onAction={run} />
             }
@@ -65,6 +67,6 @@ export default function PunchProblemView({
                     onClose={close}
                 />
             </div>
-        </PersonFrame>
+        </WorkerFrame>
     );
 }

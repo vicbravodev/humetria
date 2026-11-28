@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
-import PersonFrame from '@/components/attendance/person-frame';
+import WorkerFrame from '@/components/worker-frame';
+import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import { phaseRows } from '@/lib/attendance/punch-phase';
 import type { PhaseRow, PunchPhase } from '@/lib/attendance/punch-phase';
 import { cn } from '@/lib/utils';
@@ -26,7 +27,7 @@ export default function PunchProgress({
     phase: PunchPhase;
 }) {
     return (
-        <PersonFrame company={company} centered>
+        <WorkerFrame company={company} area={TIME_RECORD} centered>
             <div
                 role="status"
                 className="flex w-full max-w-md flex-col items-center gap-4 text-center"
@@ -93,6 +94,6 @@ export default function PunchProgress({
                     ))}
                 </ol>
             </div>
-        </PersonFrame>
+        </WorkerFrame>
     );
 }

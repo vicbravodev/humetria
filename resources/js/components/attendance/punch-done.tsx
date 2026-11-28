@@ -1,11 +1,11 @@
 import { Link } from '@inertiajs/react';
 import { CircleCheck, TriangleAlert } from 'lucide-react';
 import DayMarks from '@/components/attendance/day-marks';
-import PersonFrame from '@/components/attendance/person-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { Button } from '@/components/ui/button';
 import { flagNotice } from '@/lib/attendance/punch';
 import type { DayMark } from '@/lib/attendance/punch';
-import { doneTitle, markClock, markHow } from '@/lib/attendance/punch-view';
+import { doneTitle, markClock, markHow, TIME_RECORD } from '@/lib/attendance/punch-view';
 import { dayTitle } from '@/lib/attendance/week-text';
 import Notice from '@/components/humetria/notice';
 import ToneTile from '@/components/humetria/tone-tile';
@@ -36,8 +36,9 @@ export default function PunchDone({
     const notice = flagNotice(flag);
 
     return (
-        <PersonFrame
+        <WorkerFrame
             company={company}
+            area={TIME_RECORD}
             actions={
                 <>
                     <Button
@@ -96,6 +97,6 @@ export default function PunchDone({
                     .
                 </p>
             </div>
-        </PersonFrame>
+        </WorkerFrame>
     );
 }

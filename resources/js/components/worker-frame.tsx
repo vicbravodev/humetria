@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils';
 const AREA = { icon: UserRound, label: 'Mi portal' };
 
 /**
- * The frame of the person's own pages (enter, start, a link, a key): their company, «Mi portal», the actions at the foot.
+ * The frame of the person's own pages (enter, start, a link, a key, Marcar): their company, what the pages are («Mi portal»,
+ * or the `area` of Marcar), the actions at the foot.
  * A screen that collects something (the Ley Silla questions, a seat report) says who sees it with `privacy`: in the
  * header in place of «Mi portal», or, on a task screen whose header carries «Atrás», over its content at 16 px.
  */
@@ -17,6 +18,7 @@ export default function WorkerFrame({
     centered = false,
     back,
     bar,
+    area = AREA,
     privacy,
     children,
 }: {
@@ -26,6 +28,8 @@ export default function WorkerFrame({
     centered?: boolean;
     back?: string;
     bar?: ReactNode;
+    /** What these pages are, beside the company: «Mi portal», or «Registro de jornada» in Marcar and «Mi semana». */
+    area?: { icon: LucideIcon; label: string };
     /** Who sees what this screen collects: «Solo RH y la Comisión», «Anónimo». */
     privacy?: { icon: LucideIcon; label: string };
     children: ReactNode;
@@ -33,7 +37,7 @@ export default function WorkerFrame({
     return (
         <PersonFrame
             company={company}
-            area={privacy ?? AREA}
+            area={privacy ?? area}
             actions={actions}
             centered={centered}
             back={back}

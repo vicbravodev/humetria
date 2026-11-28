@@ -1,5 +1,6 @@
 import AgreementCard from '@/components/attendance/agreement-card';
-import PersonFrame from '@/components/attendance/person-frame';
+import WorkerFrame from '@/components/worker-frame';
+import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import { Button } from '@/components/ui/button';
 import { markName } from '@/lib/attendance/next-step';
 import type { MarkType } from '@/lib/attendance/next-step';
@@ -27,8 +28,9 @@ export default function PunchAgreement({
     const accept = `Acepto y marcar ${markName(step).toLowerCase()}`;
 
     return (
-        <PersonFrame
+        <WorkerFrame
             company={company}
+            area={TIME_RECORD}
             actions={
                 <>
                     <Button
@@ -63,6 +65,6 @@ export default function PunchAgreement({
                 </div>
                 <AgreementCard body={agreement.body} />
             </div>
-        </PersonFrame>
+        </WorkerFrame>
     );
 }
