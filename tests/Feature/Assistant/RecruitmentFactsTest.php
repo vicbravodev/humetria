@@ -66,7 +66,7 @@ it('tells each fact with its count, and nothing of what is at zero', function ()
     recruitmentWork($this->a);
 
     expect(recruitmentFactsOf($scope))->toBe([
-        'recruitment.vacancies_without_range' => '1 vacante abierta sin rango salarial',
+        'recruitment.vacancies_without_range' => '1 vacante sin rango salarial',
         'recruitment.applications_awaiting_review' => '1 postulación sin revisar desde hace más de 5 días',
         'recruitment.offers_unanswered' => '1 oferta sin respuesta',
         'recruitment.data_requests_due' => '1 solicitud de datos por vencer',
@@ -80,7 +80,7 @@ it('says many as many', function (): void {
     recruitmentWork($this->a, 2);
 
     expect(recruitmentFactsOf(assistantScopeIn($this->a)))->toMatchArray([
-        'recruitment.vacancies_without_range' => '2 vacantes abiertas sin rango salarial',
+        'recruitment.vacancies_without_range' => '2 vacantes sin rango salarial',
         'recruitment.applications_awaiting_review' => '2 postulaciones sin revisar desde hace más de 5 días',
         'recruitment.offers_unanswered' => '2 ofertas sin respuesta',
         'recruitment.data_requests_due' => '2 solicitudes de datos por vencer',
@@ -104,7 +104,7 @@ it('invites to the vacancies with the most urgent fact of recruitment it has: th
 
     VacancyFactory::new()->createOne(['tenant_id' => $this->a->id]);
 
-    expect(recruitmentFactsOf($scope)['invite.recruitment'] ?? null)->toBe('1 vacante abierta sin rango salarial. ¿La revisamos?');
+    expect(recruitmentFactsOf($scope)['invite.recruitment'] ?? null)->toBe('1 vacante sin rango salarial. ¿La revisamos?');
 
     DataRequestFactory::new()->createOne(['tenant_id' => $this->a->id, 'due_on' => '2026-11-29']);
 
@@ -118,10 +118,10 @@ it('lists each fact where it is acted on, and leads to the vacancy to analyze wi
     $card = toolCard(GetRecruitmentStatus::class, $scope);
     $base = "/admin/{$this->a->slug}";
 
-    expect($card['rows'][0])->toBe(['title' => '1 vacante abierta sin rango salarial', 'link' => "{$base}/recruitment/vacancies/{$vacancy->id}/edit"])
+    expect($card['rows'][0])->toBe(['title' => '1 vacante sin rango salarial', 'link' => "{$base}/recruitment/vacancies/{$vacancy->id}/edit"])
         ->and($card)->toMatchArray(['render' => 'list', 'title' => 'Reclutamiento e ingresos', 'next' => ['label' => 'Analizar con IA', 'link' => "{$base}/recruitment/vacancies/{$vacancy->id}/edit"]])
         ->and(array_map(fn (array $row): array => [$row['title'], $row['link']], $card['rows']))->toBe([
-            ['1 vacante abierta sin rango salarial', "{$base}/recruitment/vacancies/{$vacancy->id}/edit"],
+            ['1 vacante sin rango salarial', "{$base}/recruitment/vacancies/{$vacancy->id}/edit"],
             ['1 postulación sin revisar desde hace más de 5 días', "{$base}/recruitment/vacancies"],
             ['1 oferta sin respuesta', "{$base}/recruitment/offers"],
             ['1 solicitud de datos por vencer', "{$base}/recruitment/privacy"],

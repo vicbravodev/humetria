@@ -97,7 +97,7 @@ final readonly class GetRecruitmentStatus implements TellsLiveFacts, Tool
             $vacancies = $this->links->recruitment();
             $vacancy = $standing->vacancyWithoutRangeId;
             $items = [
-                ['recruitment.vacancies_without_range', 1, 'La', $standing->vacanciesWithoutRange, '{1} :count vacante abierta sin rango salarial|[2,*] :count vacantes abiertas sin rango salarial', $vacancy !== null && $this->scope->canSee('manage-vacancies') ? $this->links->vacancyEdit($vacancy) : $vacancies],
+                ['recruitment.vacancies_without_range', 1, 'La', $standing->vacanciesWithoutRange, '{1} :count vacante sin rango salarial|[2,*] :count vacantes sin rango salarial', $vacancy !== null && $this->scope->canSee('manage-vacancies') ? $this->links->vacancyEdit($vacancy) : $vacancies],
                 ['recruitment.applications_awaiting_review', 2, 'La', $standing->applicationsAwaitingReview, '{1} :count postulación sin revisar desde hace más de 5 días|[2,*] :count postulaciones sin revisar desde hace más de 5 días', $vacancies],
                 ['recruitment.offers_unanswered', 3, 'La', $standing->offersAwaitingAnswer, '{1} :count oferta sin respuesta|[2,*] :count ofertas sin respuesta', $this->links->recruitmentOffers()],
                 ['recruitment.data_requests_due', 0, 'La', $standing->dataRequestsDueSoon, '{1} :count solicitud de datos por vencer|[2,*] :count solicitudes de datos por vencer', $this->scope->canSee('manage-candidate-privacy') ? $this->links->recruitmentPrivacy() : $vacancies],
