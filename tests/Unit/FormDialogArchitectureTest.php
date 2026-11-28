@@ -18,6 +18,7 @@ dataset('short forms', [
     'tenancy/humi-settings-dialog.tsx',
     'campaigns/extend-dialog.tsx',
     'results/share-dialog.tsx',
+    'compensation/share-dialog.tsx',
 ]);
 
 it('keeps a short form in FormDialog', function (string $file): void {
@@ -31,4 +32,4 @@ it('keeps a short form in FormDialog', function (string $file): void {
 // only sets `open` leaves a keyboard user at the top of the page.
 it('opens a short form from its own button through the trigger of FormDialog', function (string $file): void {
     expect(file_get_contents(__DIR__.'/../../resources/js/components/'.$file))->toContain('trigger={');
-})->with(['campaigns/extend-dialog.tsx', 'results/share-dialog.tsx']);
+})->with(['campaigns/extend-dialog.tsx', 'results/share-dialog.tsx', 'compensation/share-dialog.tsx']);
