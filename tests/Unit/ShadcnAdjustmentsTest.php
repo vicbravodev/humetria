@@ -62,6 +62,17 @@ it('sizes buttons as Button.md requires', function (string $size, string $classe
     'icon 44x44' => ['icon', 'size-11'],
 ]);
 
+// The icon of a button is 16 px in default and sm and 20 px in lg (decisiones.md, «Acabado fino y movimiento»): the base
+// sets 16 px on any icon without a size of its own, and lg raises it; cn keeps the later one.
+it('sizes the icon of a button to 16 px and to 20 px in lg', function (): void {
+    $button = uiComponent('button');
+    $sizes = explode('size: {', $button, 2)[1] ?? '';
+    preg_match('/\blg:\s*"([^"]*)"/', $sizes, $lg);
+
+    expect(explode('size: {', $button, 2)[0])->toContain("[&_svg:not([class*='size-'])]:size-4")
+        ->and(explode(' ', $lg[1] ?? ''))->toContain("[&_svg:not([class*='size-'])]:size-5");
+});
+
 it('trims only the side of a button that holds its icon, at either end', function (string $size, string $classes): void {
     $sizes = explode('size: {', uiComponent('button'), 2)[1] ?? '';
     preg_match('/\b'.$size.':\s*"([^"]*)"/', $sizes, $match);

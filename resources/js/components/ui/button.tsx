@@ -24,7 +24,7 @@ const buttonVariants = cva(
       size: {
         default: "h-11 px-4 py-2 has-[>svg:first-child]:ps-3 has-[>svg:last-child]:pe-3 has-[>svg+[data-slot=button-spinner]]:pe-3",
         sm: "h-9 relative before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] rounded-md px-3 has-[>svg:first-child]:ps-2.5 has-[>svg:last-child]:pe-2.5 has-[>svg+[data-slot=button-spinner]]:pe-2.5",
-        lg: "h-13 rounded-md px-6 has-[>svg:first-child]:ps-4 has-[>svg:last-child]:pe-4 has-[>svg+[data-slot=button-spinner]]:pe-4",
+        lg: "h-13 rounded-md px-6 [&_svg:not([class*='size-'])]:size-5 has-[>svg:first-child]:ps-4 has-[>svg:last-child]:pe-4 has-[>svg+[data-slot=button-spinner]]:pe-4",
         icon: "size-11",
       },
     },

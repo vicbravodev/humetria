@@ -8,7 +8,8 @@ Botón de acción; mapea 1:1 al `Button` de shadcn/ui con las variantes `default
 - Botón de solo ícono: siempre con `aria-label`.
 - Nada de sombras ni degradados; en `default` y `destructive` el hover aclara el fondo un 7 % (`brightness-[1.07]`).
 - Con ícono, solo el lado del ícono reduce su padding (`has-[>svg:first-child]:ps-*`, `has-[>svg:last-child]:pe-*`): el ícono
-  puede ir al inicio o al final y el lado del texto conserva el suyo. El ícono va como hijo directo, sin envolverlo.
+  puede ir al inicio o al final y el lado del texto conserva el suyo. El ícono va como hijo directo, sin envolverlo. Mide 16 px en `default` y `sm` y 20 px en `lg`;
+  un `size-*` propio del ícono manda sobre ambos.
 - Un botón en píldora (los del encabezado del sitio público) no escribe `rounded-full px-*`: lleva `pill-{alto}` y
   `pill-pad-{n}` (`pill-9 pill-pad-4 max-sm:pill-11`), que en `cn` reemplazan su `h-*`, `rounded-md` y `px-*`.
 - Mientras guarda, `loading`: el botón queda deshabilitado y con `aria-busy`, el spinner gira encima y el contenido sigue en
