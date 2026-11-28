@@ -175,6 +175,14 @@ it('shows a saved position with its result and its people', function (bool $dark
         ->assertSee('Quitar');
 })->with($looks);
 
+// Two fields side by side start at the same line, though only one carries a hint under it.
+it('lines up the minutes and the people of a position though only the minutes carry a hint', function (): void {
+    [$url, $center] = seatingCenter();
+
+    visit("{$url}/seating/centers/{$center->id}/positions/create")
+        ->assertScript('() => Math.abs(document.querySelector("#position-minutes").getBoundingClientRect().top - document.querySelector("#position-people").getBoundingClientRect().top) < 1', true);
+});
+
 it('shows what a new position still misses instead of moving on', function (): void {
     [$url, $center] = seatingCenter();
 
