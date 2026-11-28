@@ -80,8 +80,8 @@ Fuera del set de shadcn, pero necesarias para el sistema. Se agregan al mismo `:
 | `display` | 36 / 44 | 600 | Bienvenida, portada de reporte. Una por pantalla. |
 | `h1` | 30 / 38 | 600 | Título de página. |
 | `h2` | 24 / 32 | 600 | Sección; título de sección en la encuesta. |
-| `h3` | 20 / 28 | 600 | Diálogo, estado vacío, etapa de la ruta. |
-| `card-title` | 18 / 26 | 600 | Título de tarjeta y de sección. |
+| `h3` | 20 / 28 | 600 | Diálogo, estado vacío, etapa de la ruta, sección de página. |
+| `card-title` | 18 / 26 | 600 | Título de tarjeta y de un bloque dentro de ella. |
 | `title-portal` | 26 / 34 | 600 | Título de una pantalla del portal y de la encuesta. |
 | `h4` | 18 / 26 | 500 | Subtítulo en tarjeta. |
 | `question` | 20 / 30 | 500 | Enunciado de pregunta de la encuesta. |
