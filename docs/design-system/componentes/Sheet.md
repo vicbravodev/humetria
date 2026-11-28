@@ -8,7 +8,7 @@ Confirmar, destruir o una acción de uno o dos campos → modal centrado (`Dialo
 `trigger` opcional (un `SheetTrigger`) y los campos como `children(errors)`.
 
 - Un solo panel: fondo `popover`, a todo lo ancho en el celular (`w-full`) y de 520 px desde la tableta, separado
-  8 px del borde, con radio `radius-xl` y `shadow-float`. No se copia su clase en otro archivo: se usa `FormSheet`.
+  8 px del borde, con radio `radius-xl` y `shadow-float`, sobre un velo oscuro con la página desenfocada 4 px (`backdrop-blur-[4px]`). No se copia su clase en otro archivo: se usa `FormSheet`.
 - Encabezado con título en 18/26 y descripción bajo un divisor; los campos se desplazan dentro del panel; el pie
   (Cancelar en `outline` y la acción) queda fijo abajo, bajo un divisor.
 - Se cierra cuando el servidor acepta el formulario y la página conserva su scroll; con errores se queda abierto.

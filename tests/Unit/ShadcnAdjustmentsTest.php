@@ -71,6 +71,13 @@ it('styles the dialog as Dialog.md requires', function (): void {
         ->not->toContain('focus:ring-2');
 });
 
+it('blurs the page lightly behind every modal, on top of the dark veil', function (string $component, string $veil): void {
+    expect(uiComponent($component))->toContain("{$veil} backdrop-blur-[4px]");
+})->with([
+    'dialog' => ['dialog', 'bg-black/48'],
+    'sheet' => ['sheet', 'dark:bg-black/55'],
+]);
+
 it('puts the safe action of a confirmation dialog in an outline button', function (string $component): void {
     $source = (string) file_get_contents(__DIR__."/../../resources/js/components/{$component}.tsx");
 

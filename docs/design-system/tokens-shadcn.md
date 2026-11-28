@@ -283,10 +283,11 @@ Figtree se carga desde Google Fonts (`wght@400;500;600`) o con `next/font/google
 
 ## Ajustes a los componentes de shadcn
 
-Cinco cambios en el código que genera `npx shadcn add`. Sin ellos, los tokens no bastan para cumplir el contraste:
+Seis cambios en el código que genera `npx shadcn add`. Sin ellos, los tokens no bastan para cumplir el contraste:
 
 1. **Foco:** reemplaza `focus-visible:ring-[3px] focus-visible:ring-ring/50` por `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`. Un anillo al 50 % no llega a 3:1.
 2. **Botón `destructive`:** `bg-destructive text-on-destructive` en los dos modos; elimina `dark:bg-destructive/60`.
 3. **Bordes de controles:** `Input`, `SelectTrigger`, `Checkbox`, `RadioGroupItem` y el botón `outline` usan `border-input`, no `border-border`. Quita `dark:bg-input/30` (el fondo es `bg-card`).
 4. **Tamaño:** controles en `h-11` (44 px), `px-4`, y `text-base` también en `md:`. Elimina `md:text-sm`.
 5. **Sombras y movimiento:** elimina `shadow-xs`/`shadow-sm` de botones, inputs y tarjetas. Lo que flota (`Popover`, `Select` abierto, `Dialog`, `Tooltip`, `Sonner`) usa `shadow-float`; el panel de la página, `shadow-raised`. Las transiciones usan `ease-out` (que el tema redefine como curva fuerte), nunca `ease-linear`; el `Button` lleva `active:scale-[0.97]`, y `Select`, `DropdownMenu` y `Popover` crecen desde su disparador. `Calendar` (react-day-picker) no se genera con shadcn: vive en `components/ui/calendar.tsx` con los tokens del design system.
+6. **Velo de los modales:** `DialogOverlay` y `SheetOverlay` llevan, además del oscuro, un desenfoque ligero de la página (`backdrop-blur-[4px]`), en toda la plataforma (decisión del 2026-11-28).
