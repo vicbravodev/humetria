@@ -343,6 +343,13 @@ it('never writes a weight above 600', function (): void {
     expect($offenders)->toBe([]);
 });
 
+// An unclassed <b> or <strong> takes the browser's `bolder`, 700 over body text, and Tailwind's preflight leaves it: the
+// base of app.css sets them at 600, the heaviest Figtree the system uses.
+it('sets b and strong at 600 in the base of app.css', function (): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/css/app.css'))
+        ->toMatch('/^\\s*b,\\s*strong\\s*\\{\\s*@apply font-semibold;/m');
+});
+
 // The title of every portal screen is title-portal (26/34, 600, −0.01em), the person's own screens too (PersonHeading:
 // the entry, the key, the proof, the account, Marcar with no network), with nothing beside it that changes its look.
 it('titles the person\'s screens in title-portal', function (): void {

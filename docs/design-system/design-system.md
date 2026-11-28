@@ -61,7 +61,8 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
 
 ## Tipografía
 
-- Una familia: **Figtree** 400, 500 y 600 (`--font-sans`). Nada de cursivas ni pesos 700+.
+- Una familia: **Figtree** 400, 500 y 600 (`--font-sans`). Nada de cursivas ni pesos 700+. Un `b` o `strong` sin clase
+  va en 600, no en el `bolder` del navegador: lo fija la base de `app.css` (`DesignTokensOnlyTest`).
   La única otra es `font-mono`, y solo para lo que la persona copia o dicta carácter por carácter: la referencia y la
   clave de una queja (en el canal público, en su recibo y en el caso del panel), una dirección, un identificador de
   soporte, un dominio y los códigos de recuperación. Ahí cada carácter ocupa lo mismo y la clave se lee en grupos de

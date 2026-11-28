@@ -285,6 +285,12 @@ li[data-sonner-toast] {
         line-height: 24px;
     }
 
+    /* An unclassed b or strong reads at 600, the heaviest weight of the system, not the browser's bolder (700). */
+    b,
+    strong {
+        @apply font-semibold;
+    }
+
     /* Every Lucide icon draws at 1.75 px (Icon.md), over its own default of 2 and any strokeWidth it was given. */
     svg.lucide {
         stroke-width: 1.75;
