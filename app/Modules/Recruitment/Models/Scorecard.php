@@ -50,6 +50,16 @@ final class Scorecard extends Model
     }
 
     /**
+     * Its notes for RH, as ruling R21 lets `$viewer` read them: always to whoever wrote them; to a member of the panel who
+     * is not on the interview (RH, the hiring team); never to a co-interviewer, who reads only the scores and the call,
+     * and never to a manager of the portal (`employee:`) but their own.
+     */
+    public function notesFor(string $viewer, bool $viewerOnInterview): ?string
+    {
+        return $viewer === $this->interviewer_key || (! $viewerOnInterview && str_starts_with($viewer, 'user:')) ? $this->notes : null;
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

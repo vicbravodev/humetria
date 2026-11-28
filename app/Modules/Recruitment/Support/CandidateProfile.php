@@ -41,8 +41,8 @@ use Illuminate\Support\Str;
  * The page of one candidate as RH reads it: who they are and how to reach them, every CV they sent (the latest is the
  * current one), each application, and for the one in focus its history, answers, scorecards sent, the latest reading of the
  * AI and the latest offer; then what they consented to and their open ARCO requests. Never the text read from a CV, the
- * path of a file nor the notes of a scorecard; of an employee, only the name. Whoever looks is `$viewer` (`user:{id}`):
- * on an interview they have not scored yet they see who sent theirs, never what it says.
+ * path of a file; of an employee, only the name. Whoever looks is `$viewer` (`user:{id}`): on an interview they have not
+ * scored yet they see who sent theirs, never what it says; the notes of a scorecard follow ruling R21 (Scorecard::notesFor).
  *
  * @phpstan-type Moment array{at: CarbonImmutable, what: string, who: string}
  */
@@ -247,17 +247,18 @@ final readonly class CandidateProfile
 
     /**
      * The scorecards sent of its interviews that the viewer may read: who, at which stage, their overall call and their
-     * average. RH reads them all, except on an interview where they interview and have not sent theirs (Scorecard::visibleTo).
-     * Never the notes.
+     * average, and the notes when the viewer may read them (R21: their own, or every one of an interview they are not on).
+     * RH reads them all, except on an interview where they interview and have not sent theirs (Scorecard::visibleTo).
      *
-     * @return list<array{who: string, stage: string, recommendation: string, average: float|null}>
+     * @return list<array{who: string, stage: string, recommendation: string, average: float|null, notes: string|null}>
      */
     private function scorecards(Application $focus, string $viewer): array
     {
         $interviews = Interview::query()->where('application_id', $focus->id)->pluck('pipeline_stage_id', 'id');
         $cards = $this->readable(array_values(array_map(self::text(...), $interviews->keys()->all())), $viewer)->orderBy('submitted_at')
-            ->get(['id', 'interview_id', 'interviewer_key', 'scores', 'recommendation', 'submitted_at']);
+            ->get(['id', 'interview_id', 'interviewer_key', 'scores', 'recommendation', 'notes', 'submitted_at']);
         $stages = PipelineStage::query()->whereIn('id', $interviews->values()->all())->pluck('name', 'id');
+        $mine = InterviewInterviewer::query()->where('interviewer_key', $viewer)->whereIn('interview_id', $interviews->keys()->all())->pluck('interview_id')->all();
         $names = $this->names($cards->pluck('interviewer_key')->all());
 
         return array_values($cards->map(fn (Scorecard $card): array => [
@@ -265,6 +266,7 @@ final readonly class CandidateProfile
             'stage' => self::text($stages->get(self::text($interviews->get($card->interview_id)))),
             'recommendation' => $card->recommendation->value,
             'average' => $card->scores === [] ? null : round(array_sum($card->scores) / count($card->scores), 2),
+            'notes' => $card->notesFor($viewer, in_array($card->interview_id, $mine, true)),
         ])->all());
     }
 

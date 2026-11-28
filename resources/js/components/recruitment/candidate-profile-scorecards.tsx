@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import Initials from '@/components/humetria/initials';
 import CandidateProfileSection from '@/components/recruitment/candidate-profile-section';
 import CandidateScorecardSheet from '@/components/recruitment/candidate-scorecard-sheet';
@@ -59,27 +59,46 @@ export default function CandidateProfileScorecards({
                     </TableHeader>
                     <TableBody>
                         {rows.map((row) => (
-                            <TableRow key={row.key}>
-                                <TableCell>
-                                    <span className="flex items-center gap-2.5">
-                                        <Initials name={row.who} />
-                                        <span className="font-medium">
-                                            {row.who}
+                            <Fragment key={row.key}>
+                                <TableRow
+                                    className={
+                                        row.notes === null
+                                            ? undefined
+                                            : 'border-b-0'
+                                    }
+                                >
+                                    <TableCell>
+                                        <span className="flex items-center gap-2.5">
+                                            <Initials name={row.who} />
+                                            <span className="font-medium">
+                                                {row.who}
+                                            </span>
                                         </span>
-                                    </span>
-                                </TableCell>
-                                <TableCell className="text-muted-foreground">
-                                    {row.stage}
-                                </TableCell>
-                                <TableCell>
-                                    <Badge variant={row.tag.variant}>
-                                        {row.tag.label}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell className="text-right tabular-nums">
-                                    {row.score}
-                                </TableCell>
-                            </TableRow>
+                                    </TableCell>
+                                    <TableCell className="text-muted-foreground">
+                                        {row.stage}
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge variant={row.tag.variant}>
+                                            {row.tag.label}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell className="text-right tabular-nums">
+                                        {row.score}
+                                    </TableCell>
+                                </TableRow>
+                                {row.notes !== null && (
+                                    <TableRow>
+                                        <TableCell
+                                            colSpan={4}
+                                            className="pt-0 text-sm whitespace-normal text-muted-foreground"
+                                        >
+                                            Notas para Recursos Humanos:{' '}
+                                            {row.notes}
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </Fragment>
                         ))}
                     </TableBody>
                 </Table>

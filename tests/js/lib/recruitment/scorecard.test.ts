@@ -61,6 +61,7 @@ describe('the rows of the scorecards', () => {
                         stage: 'Entrevista',
                         recommendation: 'yes',
                         average: 3.25,
+                        notes: 'Explica con orden.',
                     },
                 ],
                 [INTERVIEW],
@@ -72,6 +73,7 @@ describe('the rows of the scorecards', () => {
                 stage: 'Entrevista',
                 tag: { label: 'Sí', variant: 'success' },
                 score: '3.3 de 4',
+                notes: 'Explica con orden.',
             },
             {
                 key: 'i1-0',
@@ -79,6 +81,7 @@ describe('the rows of the scorecards', () => {
                 stage: 'Entrevista · lun 1 dic, 12:00',
                 tag: { label: 'Por enviar', variant: 'secondary' },
                 score: '—',
+                notes: null,
             },
             {
                 key: 'i1-1',
@@ -86,6 +89,7 @@ describe('the rows of the scorecards', () => {
                 stage: 'Entrevista · lun 1 dic, 12:00',
                 tag: { label: 'Enviada', variant: 'secondary' },
                 score: '—',
+                notes: null,
             },
         ]);
     });

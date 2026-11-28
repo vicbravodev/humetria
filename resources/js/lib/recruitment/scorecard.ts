@@ -30,6 +30,7 @@ export type ScorecardRow = {
     stage: string;
     tag: { label: string; variant: BadgeTone };
     score: string;
+    notes: string | null;
 };
 
 /**
@@ -46,6 +47,7 @@ export function scorecardRows(
         stage: card.stage,
         tag: recommendationTag(card.recommendation),
         score: averageText(card.average),
+        notes: card.notes,
     }));
     const waiting = interviews.flatMap((interview) =>
         interview.interviewers
@@ -56,6 +58,7 @@ export function scorecardRows(
                 stage: `${interview.stage} · ${interview.when}`,
                 tag: person.status === 'pending' ? WAITING : SENT,
                 score: '—',
+                notes: null,
             })),
     );
 

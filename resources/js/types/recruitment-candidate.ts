@@ -75,6 +75,8 @@ export type ProfileScorecard = {
     stage: string;
     recommendation: 'strong_no' | 'no' | 'yes' | 'strong_yes';
     average: number | null;
+    /** For RH: only to its author and to whoever is not on the interview (ruling R21). */
+    notes: string | null;
 };
 
 export type ProfileOffer = {

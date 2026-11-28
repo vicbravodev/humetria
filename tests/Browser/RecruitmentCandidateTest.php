@@ -177,6 +177,7 @@ it('gives my scorecard: each question with its anchors, the recommendation with 
         ->press('Enviar mi evaluación')
         ->assertSee('Evaluación enviada.')
         ->assertSee('Definitivamente sí')
+        ->assertSee('Notas para Recursos Humanos: Conoce el bloqueo y etiquetado.')
         ->assertDontSee('Dar mi evaluación')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');

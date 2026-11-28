@@ -314,11 +314,10 @@ it('shows the scorecards sent and the latest offer, once they exist', function (
     Offer::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $this->application->id, 'version' => 1, 'status' => OfferStatus::Superseded]);
     Offer::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $this->application->id, 'version' => 2, 'status' => OfferStatus::Sent, 'salary_cents' => 1_850_000, 'salary_unit' => 'MONTH', 'start_on' => '2026-12-07']);
 
-    $props = profilePage($this)->assertInertia(fn (Assert $page) => $page
-        ->where('scorecards', [['who' => 'Jesús Treviño', 'stage' => 'Entrevista', 'recommendation' => 'yes', 'average' => 3.25]])
-        ->where('offer', ['version' => 2, 'status' => 'sent', 'salaryCents' => 1_850_000, 'salaryUnit' => 'MONTH', 'startOn' => '2026-12-07']))->inertiaProps();
-
-    expect(json_encode($props))->not->toContain('Notas privadas');
+    profilePage($this)->assertInertia(fn (Assert $page) => $page
+        // Ruling R21: RH not on the interview reads the notes for RH.
+        ->where('scorecards', [['who' => 'Jesús Treviño', 'stage' => 'Entrevista', 'recommendation' => 'yes', 'average' => 3.25, 'notes' => 'Notas privadas']])
+        ->where('offer', ['version' => 2, 'status' => 'sent', 'salaryCents' => 1_850_000, 'salaryUnit' => 'MONTH', 'startOn' => '2026-12-07']));
 });
 
 it('says what the person consented to, whether the AI may read their CV, and their open ARCO requests', function (): void {

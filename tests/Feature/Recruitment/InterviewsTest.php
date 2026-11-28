@@ -525,7 +525,7 @@ it('an interviewer cannot see others before submitting', function (): void {
 
     // The owner, not on the interview, reads every scorecard sent.
     $this->actingAs($this->owner)->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->assertInertia(fn (Assert $page) => $page
-        ->where('scorecards', [['who' => 'Jesús Treviño', 'stage' => 'Entrevista', 'recommendation' => 'strong_yes', 'average' => 3.5]])
+        ->where('scorecards', [['who' => 'Jesús Treviño', 'stage' => 'Entrevista', 'recommendation' => 'strong_yes', 'average' => 3.5, 'notes' => 'Muy bien.']])
         ->where('interviews.0.interviewers', [['name' => 'Jesús Treviño', 'status' => 'shown'], ['name' => 'Laura Garza', 'status' => 'pending']])
         ->where('evaluation', null));
 
@@ -538,13 +538,32 @@ it('an interviewer cannot see others before submitting', function (): void {
         ->where('evaluation', null));
 });
 
-it('never sends the notes of a scorecard to the page', function (): void {
+// Ruling R21: whoever wrote the notes reads them; RH not on the interview reads every one; a co-interviewer reads the
+// scores and the call of the others, never their notes; a manager of the portal never reads anyone else's.
+it('shows the notes of a scorecard to its author and to RH not on the interview, never to a co-interviewer', function (): void {
     [$interview, $first, $second] = interviewWithKit($this);
-    resolve(SubmitScorecard::class)->handle($interview, "employee:{$this->boss->id}", new ScorecardData([$first->id => 4, $second->id => 3], Recommendation::Yes, 'Nota confidencial de Jesús'));
+    resolve(SubmitScorecard::class)->handle($interview, "employee:{$this->boss->id}", new ScorecardData([$first->id => 4, $second->id => 3], Recommendation::Yes, 'Nota de Jesús'));
+    scoreAs($this, $this->laura, $interview, ['scores' => [$first->id => 2, $second->id => 2], 'recommendation' => 'no', 'notes' => 'Nota de Laura'])->assertSessionHasNoErrors();
+    $notes = fn (User $viewer): array => collect($this->actingAs($viewer)->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->inertiaProps('scorecards'))->pluck('notes', 'who')->all();
 
-    $props = $this->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->inertiaProps();
+    expect($notes($this->owner))->toBe(['Jesús Treviño' => 'Nota de Jesús', 'Laura Garza' => 'Nota de Laura'])
+        ->and($notes($this->laura))->toBe(['Jesús Treviño' => null, 'Laura Garza' => 'Nota de Laura'])
+        ->and(json_encode($this->actingAs($this->laura)->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->inertiaProps()))->not->toContain('Nota de Jesús');
+});
 
-    expect(json_encode($props))->not->toContain('Nota confidencial');
+it('gives a manager of the portal their own notes only, the way Task 18 reads them', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+    resolve(SubmitScorecard::class)->handle($interview, "employee:{$this->boss->id}", new ScorecardData([$first->id => 4, $second->id => 3], Recommendation::Yes, 'Nota de Jesús'));
+    scoreAs($this, $this->laura, $interview, ['scores' => [$first->id => 2, $second->id => 2], 'recommendation' => 'no', 'notes' => 'Nota de Laura']);
+    $boss = "employee:{$this->boss->id}";
+    $outsider = 'employee:9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c';
+    $read = fn (string $viewer, bool $onInterview): array => Scorecard::query()->orderBy('interviewer_key')->get()
+        ->map(fn (Scorecard $card): ?string => $card->notesFor($viewer, $onInterview))->all();
+
+    expect($read($boss, true))->toBe(['Nota de Jesús', null])
+        ->and($read($outsider, false))->toBe([null, null])
+        ->and($read("user:{$this->laura->id}", true))->toBe([null, 'Nota de Laura'])
+        ->and($read("user:{$this->owner->id}", false))->toBe(['Nota de Jesús', 'Nota de Laura']);
 });
 
 it('the board reads the evaluations in and the next interview from what was scheduled and sent', function (): void {
