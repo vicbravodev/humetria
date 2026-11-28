@@ -139,7 +139,7 @@ tests/Fixtures/surveys/definitions/*.json   (casos compartidos por Pest y Vitest
 
 ---
 
-### Tarea 1: Esqueleto, módulo de empresa, permisos y Humi mínimo
+### Task 1: Esqueleto, módulo de empresa, permisos y Humi mínimo
 
 **Archivos:**
 - **Crear:**
@@ -193,7 +193,7 @@ tests/Fixtures/surveys/definitions/*.json   (casos compartidos por Pest y Vitest
   `ArchitectureTest`.
 - [ ] **Paso 5: commit:** «Encuestas personalizadas: módulo de empresa fuera de todo plan, permisos y lector de Humi».
 
-### Tarea 2: Esquema y modelos
+### Task 2: Esquema y modelos
 
 **Archivos:**
 - **Crear:**
@@ -263,7 +263,7 @@ tests/Fixtures/surveys/definitions/*.json   (casos compartidos por Pest y Vitest
 - [ ] **Paso 4:** pasan el filtro, `TenantScopedModelsTest` y `ArchitectureTest`.
 - [ ] **Paso 5: commit:** «Encuestas personalizadas: tablas, con lo anónimo sin llaves ni hora».
 
-### Tarea 3: La definición de una versión
+### Task 3: La definición de una versión
 
 **Archivos:**
 - **Crear:**
@@ -314,7 +314,7 @@ tests/Fixtures/surveys/definitions/*.json   (casos compartidos por Pest y Vitest
 - [ ] **Paso 4:** pasan el filtro y `npx vitest run tests/js/survey-definition.test.ts`.
 - [ ] **Paso 5: commit:** «Encuestas personalizadas: definición de una versión y revisión de respuestas».
 
-### Tarea 4: Crear, editar, versionar, duplicar, compartir (backend)
+### Task 4: Crear, editar, versionar, duplicar, compartir (backend)
 
 **Archivos:**
 - **Crear:**
@@ -373,7 +373,7 @@ tests/Fixtures/surveys/definitions/*.json   (casos compartidos por Pest y Vitest
 - [ ] **Paso 5: commits**, uno por comportamiento: crear y plantillas; guardar y congelar; versiones, duplicar y
   modo; compartir y acceso.
 
-### Tarea 5: Lista, detalle y constructor (UI)
+### Task 5: Lista, detalle y constructor (UI)
 
 **Archivos:**
 - **Crear:**
@@ -414,7 +414,7 @@ tests/Fixtures/surveys/definitions/*.json   (casos compartidos por Pest y Vitest
   capturas.
 - [ ] **Paso 5: commits** por pantalla.
 
-### Tarea 6: Aplicaciones: crear, lanzar, abrir, extender, cerrar (backend)
+### Task 6: Aplicaciones: crear, lanzar, abrir, extender, cerrar (backend)
 
 **Archivos:**
 - **Crear:**
@@ -470,7 +470,7 @@ tests/Fixtures/surveys/definitions/*.json   (casos compartidos por Pest y Vitest
     `surveys.application_extended` y `surveys.application_closed`.
 - [ ] **Paso 2–4:** fallan → implementar → pasan. **Paso 5: commits** por comportamiento.
 
-### Tarea 7: Enlace abierto y QR (backend + respuesta)
+### Task 7: Enlace abierto y QR (backend + respuesta)
 
 **Archivos:**
 - **Crear:**
@@ -518,7 +518,7 @@ tests/Fixtures/surveys/definitions/*.json   (casos compartidos por Pest y Vitest
   - **Privacidad:** ningún log, bitácora ni prop lleva respuestas (copia de `ResponseLogPrivacyTest`).
 - [ ] **Paso 2–4:** fallan → implementar → pasan. **Paso 5: commit** junto con la Tarea 8.
 
-### Tarea 8: Pantallas para contestar
+### Task 8: Pantallas para contestar
 
 **Archivos:**
 - **Crear:** el artifact de diseño de las pantallas de contestar; `pages/surveys/respond.tsx` y
@@ -548,7 +548,7 @@ tests/Fixtures/surveys/definitions/*.json   (casos compartidos por Pest y Vitest
 - [ ] **Paso 2–4:** fallan → implementar → pasan. Revisión a cinco anchos.
 - [ ] **Paso 5: commit:** «Encuestas personalizadas: contestar por enlace abierto».
 
-### Tarea 9: Aplicaciones por plantilla: invitaciones y correo
+### Task 9: Aplicaciones por plantilla: invitaciones y correo
 
 **Archivos:**
 - **Crear:**
@@ -588,7 +588,7 @@ tests/Fixtures/surveys/definitions/*.json   (casos compartidos por Pest y Vitest
   - **Abrir a tiempo:** una aplicación `scheduled` encola al abrir y no antes.
 - [ ] **Paso 2–4:** fallan → implementar → pasan. **Paso 5: commits** por comportamiento.
 
-### Tarea 10: Contestar por enlace personal
+### Task 10: Contestar por enlace personal
 
 **Archivos:**
 - **Crear:** `Http/Controllers/RespondController.php`.
@@ -611,7 +611,7 @@ tests/Fixtures/surveys/definitions/*.json   (casos compartidos por Pest y Vitest
   - **Cierre:** «Cerrada» durante la carrera con `CloseApplication` (enfoque 3).
 - [ ] **Paso 2–4:** fallan → implementar → pasan. **Paso 5: commit.**
 
-### Tarea 11: WhatsApp y respaldo por correo
+### Task 11: WhatsApp y respaldo por correo
 
 **Archivos:**
 - **Crear:**
@@ -646,7 +646,7 @@ tests/Fixtures/surveys/definitions/*.json   (casos compartidos por Pest y Vitest
   - **Tablas de respuestas:** no tienen ninguna columna hacia Messaging.
 - [ ] **Paso 2–4:** fallan → implementar → pasan. **Paso 5: commits.**
 
-### Tarea 12: Tarjeta en el portal de la persona
+### Task 12: Tarjeta en el portal de la persona
 
 **Archivos:**
 - **Crear:** la implementación de `WorkerAccess\Contracts\WorkerSection`, con la clave `custom_surveys`, nunca
@@ -664,7 +664,7 @@ primera invitación pendiente (rotándolo si hace falta, como Engagement en su p
   - no muestra el nombre de la encuesta.
 - [ ] **Paso 2–4:** fallan → implementar → pasan. **Paso 5: commit.**
 
-### Tarea 13: Modo tableta
+### Task 13: Modo tableta
 
 **Archivos:**
 - **Crear:**
@@ -701,7 +701,7 @@ primera invitación pendiente (rotándolo si hace falta, como Engagement en su p
     - sin `localStorage` ni `sessionStorage`, y nada en la URL.
 - [ ] **Paso 2–4:** fallan → implementar → pasan. **Paso 5: commits.**
 
-### Tarea 14: Página de la aplicación (UI)
+### Task 14: Página de la aplicación (UI)
 
 **Archivos:**
 - **Crear:**
@@ -729,7 +729,7 @@ primera invitación pendiente (rotándolo si hace falta, como Engagement en su p
   - humo.
 - [ ] **Paso 2–4:** fallan → implementar → pasan. **Paso 5: commits.**
 
-### Tarea 15: Resultados (backend)
+### Task 15: Resultados (backend)
 
 **Archivos:**
 - **Crear:** `Enums/CutAttribute.php` (`WorkCenter`, `Area`, `TenureBand`) y `Support/Results/{Thresholds,QuestionResult,ResultsBuilder,ApplicationPool}.php`.
@@ -770,7 +770,7 @@ primera invitación pendiente (rotándolo si hace falta, como Engagement en su p
   - **Aislamiento:** las consultas anónimas nunca tocan `survey_identified_responses` (contar consultas por tabla).
 - [ ] **Paso 2–4:** fallan → implementar → pasan. **Paso 5: commits.**
 
-### Tarea 16: Resultados y vista por persona (UI)
+### Task 16: Resultados y vista por persona (UI)
 
 **Archivos:**
 - **Crear:**
@@ -807,7 +807,7 @@ primera invitación pendiente (rotándolo si hace falta, como Engagement en su p
   - **Humo:** de las dos páginas.
 - [ ] **Paso 2–4:** fallan → implementar → pasan. Revisión a cinco anchos. **Paso 5: commits.**
 
-### Tarea 17: Exportación CSV
+### Task 17: Exportación CSV
 
 **Archivos:**
 - **Crear:** `Support/Results/ResultsCsv.php`, que copia la protección contra fórmulas del de Engagement sin
@@ -829,7 +829,7 @@ primera invitación pendiente (rotándolo si hace falta, como Engagement en su p
   - sin acceso da 404.
 - [ ] **Paso 2–4:** fallan → implementar → pasan. **Paso 5: commit.**
 
-### Tarea 18: Humi con conteos reales
+### Task 18: Humi con conteos reales
 
 **Archivos:** `Support/SurveysStandingReader.php`; test `tests/Feature/Surveys/SurveysStandingTest.php`.
 
@@ -843,7 +843,7 @@ Nunca nombres de encuestas, preguntas, respuestas ni personas.
   - `ArchitectureTest` le prohíbe a `Assistant` todo lo del módulo fuera del contrato.
 - [ ] **Paso 2–4:** fallan → implementar → pasan. **Paso 5: commit.**
 
-### Tarea 19 (condicional): Aviso push
+### Task 19 (condicional): Aviso push
 
 Solo si `Notifications\Enums\PushKind` ya está en `main` al llegar aquí (hoy está sin commit en otra rama). Si no, se
 omite y se anota en el PR.
@@ -862,7 +862,7 @@ omite y se anota en el PR.
   - no se manda para la empresa demo ni para alguien sin suscripción.
 - [ ] **Paso 2–4:** fallan → implementar → pasan. **Paso 5: commit.**
 
-### Tarea 20: Cierre
+### Task 20: Cierre
 
 **Archivos:**
 - `CLAUDE.md`:
