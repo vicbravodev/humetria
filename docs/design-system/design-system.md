@@ -133,6 +133,12 @@ Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomad
   Un mismo valor para lo mismo: no se inventa un `gap-9` para una sola página.
 - **Dentro de una tarjeta:** padding de 24 px (`p-6`); encabezado (título y una frase) arriba, el contenido a todo lo
   ancho, la acción al pie. Entre tarjetas de una rejilla, 16 px (`gap-4`). Entre campos de un formulario, 16 a 24 px.
+- **Bloque interno:** lo que se agrupa dentro de una tarjeta, un panel lateral, un diálogo o un formulario (una casilla
+  con su explicación, un grupo de campos, una cifra con su etiqueta, un enlace para copiar) va en `rounded-lg border p-4`:
+  10 px de radio y 16 px de relleno, menos que los 14 y 24 px de la tarjeta, para que se lea como parte de ella y no como
+  una tarjeta dentro de otra. Su fondo es `bg-card`; `bg-muted` si se lee aparte (una vista previa, un formulario propio) y
+  `bg-accent` si es un enlace para compartir. El borde toma otro token solo para decir algo (`border-destructive` en lo que
+  se pierde al cerrar). Una caja que no vive dentro de otra es una tarjeta, con sus 24 px. Lo fija `DesignSystemReuseTest`.
 - **Ritmo, no monotonía:** lo relacionado va junto (8 a 12 px), lo distinto se separa (32 a 48 px). Si todo tiene el
   mismo espacio, nada se lee como grupo.
 - **Sin huecos muertos.**

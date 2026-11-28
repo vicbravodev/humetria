@@ -35,7 +35,7 @@ export default function TenantLogoSlot({
             {current !== null && (
                 <div
                     className={cn(
-                        'flex items-center justify-between gap-4 rounded-lg border p-4',
+                        'flex items-center justify-between gap-4 rounded-lg border bg-card p-4',
                         // The dark version is shown on a dark surface whatever the theme: that is where it will be read.
                         onDark && 'dark bg-background text-foreground',
                     )}

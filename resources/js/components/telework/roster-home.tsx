@@ -21,7 +21,7 @@ export default function RosterHome({
     const [sameAsWork, setSameAsWork] = useState(home !== null);
 
     return (
-        <fieldset className="grid gap-4 rounded-xl border p-4">
+        <fieldset className="grid gap-4 rounded-lg border bg-card p-4">
             <legend className="px-1 font-medium">
                 Domicilio de la persona
             </legend>

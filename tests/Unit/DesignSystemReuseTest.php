@@ -394,3 +394,57 @@ it('marks what is done or missing with StepNumber, CircleCheck and CircleDashed,
             ],
         )))->toBe([]);
 });
+
+// A block inside a card, a side panel, a dialog or a form (a box with its check and its explanation, a group of fields, a
+// figure with its label, a link to copy) is one shape (design-system.md, «Dentro de una tarjeta»): `rounded-lg border p-4`,
+// 10 px and 16 px, less than the card's 14 px and 24 px, so it reads as part of it and not as a card inside a card, on
+// `bg-card`, `bg-muted` (what is read apart: a preview, a form of its own) or `bg-accent` (a link to share). By hand it came
+// in 10 and 14 px, 12, 16 and 20 px and with no fill.
+const INNER_BLOCK_EXCEPTIONS = [
+    // Not a block of a card: the card at the foot of the sidebar, on the sidebar's surface and 232 px wide.
+    'components/next-obligation-card.tsx',
+    // A node of the org chart, a fixed 216 × 72 px drawn on the canvas of the chart.
+    'components/organization/org-company-node.tsx',
+    // What floats over the page, fixed at its top: not inside anything.
+    'components/humetria/new-version-banner.tsx',
+    // The previews of a subscription and of a transfer wait for the redesign of the console (design-system.md, «Los cobros
+    // de la consola»), by decision of the owner of 2026-11-27.
+    'components/billing/subscription-preview-panel.tsx',
+    'components/billing/transfer-preview-panel.tsx',
+];
+
+it('draws every block inside a card, a panel or a form in one shape', function (): void {
+    $root = (string) realpath(dirname(__DIR__, 2).'/resources/js');
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen($root) + 1);
+
+        if (str_starts_with($path, 'components/ui/') || str_starts_with($path, 'components/landing/') || str_starts_with($path, 'components/blog/')
+            || in_array($path, INNER_BLOCK_EXCEPTIONS, true)) {
+            continue;
+        }
+
+        preg_match_all('/^(?=[^\n]*(?<![\w:-])rounded-(?:lg|xl)(?![\w-]))(?=[^\n]*(?<![\w:-])border(?![\w-]))(?=[^\n]*(?<![\w:-])p-(?:3|3\.5|4|5)(?![\w.-]))[^\n]*$/m', (string) file_get_contents((string) $file), $lines);
+
+        foreach ($lines[0] as $line) {
+            if (preg_match('/(?<![\w:-])rounded-lg(?![\w-])/', $line) !== 1
+                || preg_match('/(?<![\w:-])p-4(?![\w.-])/', $line) !== 1
+                || preg_match('/(?<![\w:-])bg-(?:card|muted|accent)(?![\w\/-])/', $line) !== 1) {
+                $offenders[] = $path.': '.trim($line);
+            }
+        }
+    }
+
+    expect($offenders)->toBe([])
+        ->and((string) file_get_contents(dirname(__DIR__, 2).'/docs/design-system/design-system.md'))->toContain('**Bloque interno:**');
+});
+
+it('keeps only inner block exceptions that still draw a box of their own', function (string $path): void {
+    expect((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/'.$path))->toMatch('/rounded-(?:lg|xl)[^"\'\n]*border/');
+})->with(INNER_BLOCK_EXCEPTIONS);
+
+it('pads a card at 24 px, also the figures of the verdict of a raise and the person the phone is centered on', function (string $path): void {
+    expect((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/'.$path))->toContain('p-6')
+        ->not->toMatch('/(?<![\w:-])p-[45](?![\w.-])/');
+})->with(['compensation/report-figure.tsx', 'organization/org-mobile-person.tsx', 'compensation/report-fixed-tip.tsx']);

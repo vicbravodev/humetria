@@ -21,7 +21,7 @@ export default function ReportFixedTip({
     return (
         <aside
             aria-labelledby="report-fixed-tip"
-            className="flex break-inside-avoid flex-col gap-2 self-start rounded-xl border bg-muted p-5"
+            className="flex break-inside-avoid flex-col gap-2 self-start rounded-xl border bg-muted p-6"
         >
             <p className="text-caption text-primary uppercase">
                 Para la negociación

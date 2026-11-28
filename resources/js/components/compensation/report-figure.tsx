@@ -18,7 +18,7 @@ export default function ReportFigure({
     return (
         <div
             className={cn(
-                'flex break-inside-avoid flex-col gap-1.5 bg-card p-5 motion-safe:animate-report-rise',
+                'flex break-inside-avoid flex-col gap-1.5 bg-card p-6 motion-safe:animate-report-rise',
                 growDelay(index),
             )}
         >
