@@ -11,7 +11,7 @@ import EmptyState from '@/components/humetria/empty-state';
 import PageHeader from '@/components/humetria/page-header';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { dashboardQuery } from '@/lib/expenses/dashboard';
+import { dashboardQuery, summaryDescription } from '@/lib/expenses/dashboard';
 import { exportMethod } from '@/routes/tenant/expenses';
 import { show as settings } from '@/routes/tenant/expenses/settings';
 import type {
@@ -64,8 +64,9 @@ export default function ExpensesIndex({
             <Head title="Gastos" />
             <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
                 <PageHeader
-                    title="Gastos"
-                    description="Anticipos y reembolsos de tu gente: lo aprobado y lo comprobado en el periodo, y los anticipos como están hoy."
+                    caption="Gastos"
+                    title="Resumen"
+                    description={summaryDescription(hasRequests, filters)}
                 >
                     {canManage && hasRequests && (
                         <Button

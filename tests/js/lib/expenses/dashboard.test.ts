@@ -5,6 +5,8 @@ import {
     dashboardQuery,
     lineStatusLabel,
     monthShort,
+    periodText,
+    summaryDescription,
     provenText,
 } from '@/lib/expenses/dashboard';
 
@@ -86,5 +88,40 @@ describe('provenText', () => {
             '40 % de lo aprobado · Nada comprobado aún',
         );
         expect(provenText(null, null)).toBe('Nada comprobado aún');
+    });
+});
+
+describe('the period of the dashboard, in words', () => {
+    it('says a whole month by its name, and any other span by its days', () => {
+        expect(periodText('2026-11-01', '2026-11-30')).toBe(
+            'en noviembre de 2026',
+        );
+        expect(periodText('2027-02-01', '2027-02-28')).toBe(
+            'en febrero de 2027',
+        );
+        expect(periodText('2026-11-01', '2026-11-15')).toBe(
+            'del 1 al 15 de noviembre de 2026',
+        );
+        expect(periodText('2026-10-15', '2026-11-14')).toBe(
+            'del 15 de octubre al 14 de noviembre de 2026',
+        );
+        expect(periodText('2026-11-03', '2026-11-03')).toBe(
+            'el 3 de noviembre de 2026',
+        );
+    });
+});
+
+describe('the header of the Resumen', () => {
+    it('says the period once there is something to show', () => {
+        expect(
+            summaryDescription(true, { from: '2026-11-01', to: '2026-11-30' }),
+        ).toBe(
+            'Lo que se aprobó y se comprobó en noviembre de 2026, por centro, área, persona, categoría y proyecto.',
+        );
+        expect(
+            summaryDescription(false, { from: '2026-11-01', to: '2026-11-30' }),
+        ).toBe(
+            'Lo que se aprobó y se comprobó, por centro, área, persona, categoría y proyecto.',
+        );
     });
 });

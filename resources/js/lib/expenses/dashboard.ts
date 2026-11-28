@@ -1,3 +1,5 @@
+import { fromCalendarDate, toCalendarDate } from '@/lib/calendar-date';
+import { dateSpan } from '@/lib/leave/format';
 import type { ExpenseDashboardFilters, ExpenseDashboardLine } from '@/types';
 
 /** The query of the dashboard: the period always, and only the filters chosen. */
@@ -94,4 +96,42 @@ export function changeText(
     }
 
     return `${change > 0 ? '↑' : '↓'} ${Math.abs(change)}${unit === '' ? '' : ' %'} vs. ${month}`;
+}
+
+const monthAndYear = new Intl.DateTimeFormat('es-MX', {
+    month: 'long',
+    year: 'numeric',
+});
+
+/**
+ * The period of the dashboard as its description says it (lienzo Main): «en noviembre de 2026» for a whole month, «del 1
+ * al 15 de noviembre de 2026» for any other span, «el 3 de noviembre de 2026» for one day.
+ */
+export function periodText(from: string, to: string): string {
+    const first = fromCalendarDate(from);
+    const last = fromCalendarDate(to);
+
+    if (first === undefined || last === undefined) {
+        return '';
+    }
+
+    const monthEnd = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+
+    if (first.getDate() === 1 && toCalendarDate(monthEnd) === to) {
+        return `en ${monthAndYear.format(first)}`;
+    }
+
+    return `${from === to ? 'el' : 'del'} ${dateSpan(from, to)}`;
+}
+
+/** What the header of the Resumen says (lienzo Main): what it shows and, once there is something, of which period. */
+export function summaryDescription(
+    hasRequests: boolean,
+    filters: { from: string; to: string },
+): string {
+    const period = hasRequests
+        ? ` ${periodText(filters.from, filters.to)}`
+        : '';
+
+    return `Lo que se aprobó y se comprobó${period}, por centro, área, persona, categoría y proyecto.`;
 }
