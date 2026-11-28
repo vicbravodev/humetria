@@ -17,6 +17,7 @@ use App\Modules\Recruitment\Support\CandidateTextCleaner;
 use App\Modules\Recruitment\Support\RecruitmentAi;
 use App\Modules\Recruitment\Support\VacancyText;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
@@ -56,12 +57,16 @@ final readonly class AssessCandidate
         $verdicts = self::verdicts($asked['answer'], $criteria, $text);
         $met = count(array_filter($verdicts, fn (array $verdict): bool => $verdict['verdict'] === CriterionVerdict::Meets->value));
 
-        $assessment = AiAssessment::query()->create([
-            'tenant_id' => $application->tenant_id, 'application_id' => $application->id, 'model' => $asked['model'], 'requested_by_user_id' => $by,
-            'verdicts' => $verdicts, 'met_count' => $met, 'criteria_count' => count($verdicts),
-        ]);
+        // The row and its audit entry together, after the call to the provider: never a transaction held across it.
+        $assessment = DB::transaction(function () use ($application, $asked, $by, $verdicts, $met): AiAssessment {
+            $assessment = AiAssessment::query()->create([
+                'tenant_id' => $application->tenant_id, 'application_id' => $application->id, 'model' => $asked['model'], 'requested_by_user_id' => $by,
+                'verdicts' => $verdicts, 'met_count' => $met, 'criteria_count' => count($verdicts),
+            ]);
+            $this->audit->handle('recruitment.candidate_assessed', $assessment, ['application_id' => $application->id]);
 
-        $this->audit->handle('recruitment.candidate_assessed', $assessment, ['application_id' => $application->id]);
+            return $assessment;
+        });
         Log::info('recruitment.candidate_assessed', ['application_id' => $application->id, 'assessment_id' => $assessment->id, 'met' => $met, 'criteria' => count($verdicts)]);
 
         return $assessment;

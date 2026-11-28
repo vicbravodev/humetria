@@ -509,3 +509,12 @@ it('counts for the opportunities only scorecards sent and questions of the kit, 
     OpportunityAnalyst::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, '{"criterio":"Constancia DC-3 vigente","calificaciones":1}')
         && str_contains($prompt->prompt, '{"criterio":"Cinco años programando PLC","calificaciones":0}'));
 });
+
+it('keeps no assessment when its audit entry cannot be written', function (): void {
+    CandidateAssessor::fake(fn (): array => assessorAnswer());
+    AuditEntry::creating(fn () => throw new RuntimeException('audit down'));
+
+    expect(fn () => resolve(AssessCandidate::class)->handle($this->application, $this->owner->id))->toThrow(RuntimeException::class, 'audit down');
+
+    expect(AiAssessment::query()->count())->toBe(0);
+});
