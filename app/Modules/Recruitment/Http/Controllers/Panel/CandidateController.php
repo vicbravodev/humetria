@@ -76,9 +76,13 @@ final readonly class CandidateController
     public function merge(MergeCandidatesRequest $request, mixed $tenant, string $candidate, MergeCandidates $merge): RedirectResponse
     {
         $target = Candidate::query()->findOrFail($request->into());
-        $merge->handle($this->candidate($candidate), $target, $request->user()->id ?? abort(403));
+        $source = Candidate::query()->whereNull('blocked_at')->find($candidate);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Se unieron las dos candidaturas.']);
+        // Already joined (a second click): its page now is the employee's.
+        if ($source !== null) {
+            $merge->handle($source, $target, $request->user()->id ?? abort(403));
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Se unieron las dos candidaturas.']);
+        }
 
         return to_route('tenant.recruitment.candidates.show', [$tenant, $target->id]);
     }

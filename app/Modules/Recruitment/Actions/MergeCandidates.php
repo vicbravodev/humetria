@@ -12,6 +12,7 @@ use App\Modules\Recruitment\Models\CandidateConsent;
 use App\Modules\Recruitment\Models\CandidateFile;
 use App\Modules\Recruitment\Models\DataRequest;
 use App\Modules\Recruitment\Models\Vacancy;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -40,8 +41,16 @@ final readonly class MergeCandidates
             throw ValidationException::withMessages(['into' => 'Solo se une una candidatura con la de la persona de la empresa que es.']);
         }
 
-        $moved = DB::transaction(function () use ($source, $target, $employeeId): int {
-            Candidate::query()->whereKey([$source->id, $target->id])->orderBy('id')->lockForUpdate()->get(['id']);
+        $moved = DB::transaction(function () use ($source, $target, $employeeId): ?int {
+            // Read again under the lock: a merge that ran a moment ago already deleted the source, and then nothing is left to do.
+            $rows = Candidate::query()->whereKey([$source->id, $target->id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $source = $rows->get($source->id);
+            $target = $rows->get($target->id) ?? throw new ModelNotFoundException;
+
+            if ($source === null) {
+                return null;
+            }
+
             $this->refuseConflicts($source, $target);
 
             $moved = Application::query()->where('candidate_id', $source->id)->update(['candidate_id' => $target->id, 'employee_id' => $employeeId]);
@@ -66,7 +75,9 @@ final readonly class MergeCandidates
             return $moved;
         });
 
-        Log::info('recruitment.candidates_merged', ['candidate_id' => $target->id, 'merged_candidate_id' => $source->id, 'applications' => $moved, 'by' => $by]);
+        if ($moved !== null) {
+            Log::info('recruitment.candidates_merged', ['candidate_id' => $target->id, 'merged_candidate_id' => $source->id, 'applications' => $moved, 'by' => $by]);
+        }
     }
 
     private function refuseConflicts(Candidate $source, Candidate $target): void

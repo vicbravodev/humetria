@@ -123,6 +123,33 @@ it('refuses when both applied to the same vacancy, naming it, and changes nothin
         ->and(AuditEntry::query()->where('event', 'recruitment.candidates_merged')->exists())->toBeFalse();
 });
 
+it('refuses when both have an open request of their data of one kind, and changes nothing', function (): void {
+    $theirs = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->target->id]);
+    $other = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->source->id]);
+    $public = mergeApplication($this->source, mergeVacancy($this->a, 'Analista de nómina'));
+
+    mergeInto($this)->assertSessionHasErrors(['into' => 'Las dos candidaturas tienen abierta una solicitud de datos del mismo tipo: respóndela antes de unirlas.']);
+    workIn($this->a);
+
+    expect(Candidate::query()->find($this->source->id))->not->toBeNull()
+        ->and($other->refresh()->candidate_id)->toBe($this->source->id)
+        ->and($theirs->refresh()->candidate_id)->toBe($this->target->id)
+        ->and($public->refresh()->candidate_id)->toBe($this->source->id)
+        ->and(AuditEntry::query()->where('event', 'recruitment.candidates_merged')->exists())->toBeFalse();
+});
+
+it('joining a candidate already joined does nothing more: one audit entry, and the page of the employee\'s', function (): void {
+    $stale = Candidate::query()->findOrFail($this->source->id);
+
+    mergeInto($this)->assertSessionHasNoErrors();
+    mergeInto($this)->assertSessionHasNoErrors()->assertRedirect(route('tenant.recruitment.candidates.show', [$this->a, $this->target->id]));
+    workIn($this->a);
+    // Two at once: the second read the source before the first deleted it.
+    resolve(MergeCandidates::class)->handle($stale, $this->target, $this->owner->id);
+
+    expect(AuditEntry::query()->where('event', 'recruitment.candidates_merged')->count())->toBe(1);
+});
+
 it('joins only into the candidate of an employee, and never one of another employee', function (): void {
     $stranger = Candidate::factory()->create(['tenant_id' => $this->a->id]);
     $other = Candidate::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => Employee::factory()->create(['tenant_id' => $this->a->id])->id]);
