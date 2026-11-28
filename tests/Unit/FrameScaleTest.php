@@ -83,3 +83,39 @@ it('builds the access screens with the steps, the skeleton, the borders and the 
         ->and(frameSource('components/passkeys/passkey-register.tsx'))->not->toContain('border-foreground/20')
         ->and(frameSource('pages/auth/two-factor-challenge.tsx'))->toContain('focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring');
 });
+
+// Focus (design-system.md, «Foco»): 2 px in ring with 2 px apart, except inside a box that clips what grows outside it,
+// where the outline goes inward. These are the only ones that draw it inward, each inside a box that clips.
+const INWARD_FOCUS = [
+    'components/attendance/correction-list-item.tsx' => 'A row that fills the card of the list of corrections.',
+    'components/attendance/offline-mark-list-item.tsx' => 'A row that fills the card of the marks taken with no network.',
+    'components/attendance/zone-place-search.tsx' => 'A result of the search of places, inside its scrolling list.',
+    'components/compensation/scenario-start-row.tsx' => 'A row that fills the card of the ways to start a scenario.',
+    'components/demos/demo-request-item.tsx' => 'A row that fills the card of the demo requests.',
+    'components/mobile-tab-control.tsx' => 'A tab of the floating bar of the phone, which clips its pills.',
+    'components/results/screened-row.tsx' => 'A row that fills the card of the people of Guía I.',
+    'components/telework/question-group.tsx' => 'A question of the checklist that fills its group, which clips its corners.',
+    'components/tenancy/company-row.tsx' => 'A row that fills the card of the companies of the console.',
+    'components/tenancy/level-control.tsx' => 'A level of access inside its segmented group, which clips what grows outside a level.',
+    'components/tenancy/overview-more.tsx' => 'A row under the KPIs of the overview, inside a card that clips its corners.',
+    'components/ui/picker.tsx' => 'An option of the picker inside its scrolling list.',
+    'components/worker-access/portal-tab-bar.tsx' => 'A tab of the floating bar of the portal, which clips its pills.',
+];
+
+it('draws the focus inward only inside a box that clips', function (): void {
+    $found = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (preg_match('/-outline-offset-2|outline-offset-\[-2px\]/', (string) file_get_contents((string) $file)) === 1) {
+            $found[] = $path;
+        }
+    }
+
+    sort($found);
+    $listed = array_keys(INWARD_FOCUS);
+    sort($listed);
+
+    expect($found)->toBe($listed);
+});
