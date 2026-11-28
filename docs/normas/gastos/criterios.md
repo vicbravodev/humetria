@@ -164,7 +164,8 @@ decide la deducción de la empresa.
 ### C-12. Contabilidad revisa comprobante por comprobante · Humetría
 
 **Qué hacemos.** En la comprobación, contabilidad acepta o rechaza **cada comprobante** (con motivo), nunca la solicitud
-entera: la solicitud sigue viva. Un comprobante rechazado regresa a la persona, que lo corrige, lo reemplaza o lo quita;
+entera: la solicitud sigue viva. Uno que se pasa del tope de su política lo puede aceptar **hasta el tope** si la política
+lo permite (C-21). Un comprobante rechazado regresa a la persona, que lo corrige, lo reemplaza o lo quita;
 cuando lo reemplaza, se le avisa a contabilidad que tiene algo que revisar de nuevo. Con
 un comprobante rechazado, la solicitud se puede cancelar. Cancelar un anticipo ya entregado que no quedó comprobado completo no
 lo cancela: queda **«por devolver»** con lo que no se aceptó, se le avisa a contabilidad y espera a que confirme la
@@ -209,7 +210,8 @@ ni dice si un descuento procede, y no mueve dinero.
 
 ### C-15. Cierre del anticipo: lo que sobra se devuelve, lo que falta se pide como reembolso · Humetría
 
-**Qué hacemos.** Cuando contabilidad acepta el último comprobante, lo comprobado se compara con lo entregado. Si coincide,
+**Qué hacemos.** Cuando contabilidad acepta el último comprobante, lo comprobado (cada comprobante por lo que se le
+reconoció: completo, o su tope si se aceptó hasta el tope, C-21) se compara con lo entregado. Si coincide,
 el anticipo se liquida. Si **sobra**, queda **«por devolver»** con lo que se debe hasta que contabilidad confirma la
 devolución (queda en la bitácora). Si **falta**, el faltante se pide como un reembolso ligado al anticipo, que pasa por los
 jefes (con el umbral del anticipo más el faltante, C-02) y queda aprobado para pagarse, con sus comprobantes ya aceptados.
@@ -270,6 +272,24 @@ cancelando en su portal lo que ya pidió. Si se apaga para la empresa, las solic
 
 **Por qué.** No toda la plantilla viaja o gasta por la empresa (oficinas sí, operación no, por ejemplo).
 
+### C-21. Aceptar hasta el tope: la diferencia la cubre la persona · Humetría
+
+**Qué hacemos.** Cuando un comprobante pasa del tope de su política, contabilidad puede **aceptarlo por el tope** en lugar
+de aceptarlo completo o rechazarlo: se reconoce el tope y la diferencia la cubre la persona. El tope es el de la política
+de la persona al revisarlo: el de su categoría y, si no trae factura, también el de gasto sin factura, el que sea menor. Es
+un ajuste de cada política («Al pasar el tope, permitir aceptar hasta el tope»), **encendido por omisión**; apagado, solo se
+acepta completo o se rechaza, y el servidor rechaza aceptar hasta el tope (422). Un comprobante que no pasa de su tope
+(igual al tope tampoco pasa) o sin tope no se acepta así. Se guarda lo reconocido y que fue parcial, queda en la bitácora
+(`partial` y lo reconocido) y en los registros. **Lo reconocido es lo que cuenta**: el cierre del anticipo (lo que sobra y
+lo que falta, C-15), lo que se paga de un reembolso, el resumen (comprobado, no deducible, grupos, reparto y tendencias),
+la columna «Aceptado (MXN)» del CSV y lo que sabe Humi. El correo a la persona dice cuánto se le aceptó de su reembolso.
+
+**Por qué.** Rechazar un gasto legítimo solo porque se pasó castiga a la persona y obliga a pedirlo de nuevo; aceptarlo
+completo rompe la política. Reconocer el tope deja claro qué paga la empresa.
+
+**Qué es nuestro.** La ley no dice nada de esto: es una regla de la empresa, como los topes (C-17). Si la política cambia
+después de capturar el gasto, cuenta la política vigente al revisarlo.
+
 ## E. Datos y privacidad
 
 ### C-20. Quién ve qué, y qué sabe Humi · Humetría
@@ -280,7 +300,7 @@ categorías, proyectos, centros y exportar a CSV) es de dueño y RH; aprobar com
 Los registros del sistema guardan ids y
 conteos, **nunca** el motivo, la descripción ni el motivo de rechazo; las decisiones de contabilidad, del dueño en su lugar,
 marcar pagado, resolver un vencido, exportar y descargar un comprobante desde el panel quedan en la bitácora. **Humi** solo sabe conteos y montos totales (qué espera,
-qué está vencido, lo comprobado del mes por categoría, facturas canceladas o no encontradas), y solo se lo dice a quien
+qué está vencido, lo comprobado del mes por categoría por lo reconocido de cada comprobante, facturas canceladas o no encontradas), y solo se lo dice a quien
 puede ver gastos: nunca nombres, motivos, RFC ni folios.
 
 **Por qué.** Lo que una persona gastó y por qué es información personal: la ve quien la necesita para decidir.
@@ -288,3 +308,5 @@ puede ver gastos: nunca nombres, motivos, RFC ni folios.
 ## Historial
 
 - Versión 1 (2026-11-27): primera versión, con el módulo.
+- Versión 2 (2026-11-28): C-21, aceptar hasta el tope, configurable por política (decisión de Victor); C-12, C-15 y C-20
+  cuentan lo reconocido.

@@ -12,6 +12,9 @@ su fuente: `docs/normas/gastos/criterios.md` (entran solos al buscador de Humi).
   devuelve y contabilidad lo confirma; si faltó, el faltante sale como un reembolso ligado al anticipo. Si no gastó nada,
   lo dice en su portal («No gasté nada») y el anticipo queda «Por devolver» completo.
 - **Reembolso:** se pide ya con comprobantes → jefes → revisión de contabilidad → **pagado**.
+- Un comprobante que pasa del tope de su política se puede **aceptar hasta el tope** (`AcceptUpToCap`, ajuste
+  `accept_up_to_cap` de la política, encendido por omisión): `accepted_cents` guarda lo reconocido y que fue parcial, y lo
+  reconocido es lo que cuenta en el cierre, lo que se paga, el resumen, el CSV («Aceptado (MXN)») y Humi (criterio C-21).
 - Un comprobante rechazado (con motivo) regresa a la persona, que lo corrige, lo reemplaza (y contabilidad recibe el aviso
   de que vuelve a revisión) o lo quita; contabilidad nunca
   rechaza la solicitud entera en la revisión. Con uno rechazado, la persona puede cancelar; un anticipo entregado que aún
@@ -39,14 +42,17 @@ esperando a la persona: un comprobante rechazado y ninguno por revisar) → `app
 - `view-expenses` (dueño, RH, lector, contabilidad) lee; `manage-expenses` (dueño, RH) configura y exporta el CSV.
 
 Niveles, umbral, días del plan B, plazo de comprobación y bloqueo de anticipos son **por empresa** (`expense_settings`);
-por nivel de puesto o grupo solo van los topes de la política (pasarse no bloquea: marca «excede la política»).
+por nivel de puesto o grupo solo van los topes de la política (pasarse no bloquea: marca «excede la política») y si se
+acepta hasta el tope.
 
 ## Comprobantes y CFDI
 
 El XML se lee al subirlo (`CfdiReader`, sin DTD ni entidades, con tamaño máximo): CFDI de ingreso timbrado, RFC receptor
 del perfil del centro de la persona (`Tenancy\Contracts\WorkCenters`), UUID sin usar en la empresa y total en centavos.
 Las partidas de una solicitud rechazada o cancelada quedan anuladas (`voided_at`) y su factura libre para otra.
-El estado ante el SAT se consulta en segundo plano (`VerifyCfdi`, contrato `CfdiVerifier`): es informativo y **nunca
+La revisión del panel muestra el PDF o la foto del comprobante abierto con `?inline=1` en la misma ruta autorizada de
+descarga: se sirve `inline`, enmarcable solo por su propio origen (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`)
+y auditado igual; el XML nunca se sirve para verse (se lee como texto). El estado ante el SAT se consulta en segundo plano (`VerifyCfdi`, contrato `CfdiVerifier`): es informativo y **nunca
 bloquea**. Sin factura: foto o PDF, la partida queda no deducible.
 
 ## Lo que lee de otros módulos
