@@ -2,16 +2,9 @@ import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { Building2 } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
 import PageHeader from '@/components/humetria/page-header';
-import StackedTable from '@/components/humetria/stacked-table';
 import Pagination from '@/components/humetria/pagination';
-import CenterRouteRow from '@/components/seating/center-route-row';
+import CentersTable from '@/components/seating/centers-table';
 import { Button } from '@/components/ui/button';
-import {
-    TableBody,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { centersIntro } from '@/lib/seating/centers';
 import { dashboard } from '@/routes/tenant';
@@ -86,26 +79,7 @@ export default function SeatingIndex({
                             el primero para empezar.
                         </EmptyState>
                     ) : (
-                        <StackedTable>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Centro</TableHead>
-                                    <TableHead>De pie</TableHead>
-                                    <TableHead>Dónde va</TableHead>
-                                    <TableHead>Lo siguiente</TableHead>
-                                    <TableHead>
-                                        <span className="sr-only">
-                                            Acciones
-                                        </span>
-                                    </TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {centers.data.map((card) => (
-                                    <CenterRouteRow key={card.id} card={card} />
-                                ))}
-                            </TableBody>
-                        </StackedTable>
+                        <CentersTable centers={centers.data} />
                     )}
                     <Pagination
                         page={centers}

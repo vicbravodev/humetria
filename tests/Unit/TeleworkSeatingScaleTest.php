@@ -66,8 +66,9 @@ it('names each route notice by useId', function (): void {
 it('lists the centers of NOM-037 and Ley Silla in StackedTable, not a grid that imitates a table', function (string $module): void {
     $page = (string) file_get_contents(__DIR__."/../../resources/js/pages/{$module}/index.tsx");
 
-    expect($page)->toContain('<StackedTable')
+    expect($page)->toContain('<CentersTable')
         ->and($page)->not->toContain('aria-hidden')
+        ->and(teleworkSeatingSource("{$module}/centers-table.tsx"))->toContain('<StackedTable')
         ->and(teleworkSeatingSource("{$module}/center-route-row.tsx"))->toContain('<TableRow')
         ->and(teleworkSeatingSource("{$module}/center-route-row.tsx"))->not->toContain('<li');
 })->with(['telework', 'seating']);
