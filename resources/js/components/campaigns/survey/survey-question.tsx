@@ -52,10 +52,7 @@ export default function SurveyQuestion({
                     )}
                     <span
                         className={cn(
-                            'font-medium',
-                            paired
-                                ? 'text-lg'
-                                : 'text-xl leading-[1.875rem] tracking-[-0.005em]',
+                            paired ? 'text-lg font-medium' : 'text-question',
                         )}
                     >
                         {text}

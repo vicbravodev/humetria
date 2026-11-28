@@ -41,7 +41,7 @@ export default function PortalQuestion({
                 ))}
             </div>
             <legend className="sr-only">{question}</legend>
-            <h1 className="text-[22px] leading-[30px] font-semibold">
+            <h1 className="text-question">
                 {question}
             </h1>
             <div className="grid gap-2.5">

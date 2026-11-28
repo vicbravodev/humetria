@@ -67,7 +67,7 @@ export default function ReceiptCard({
                     >
                         <Check className="size-6" />
                     </span>
-                    <h1 className="text-2xl leading-[30px] font-semibold">
+                    <h1 className="text-title-portal">
                         Recibimos su queja
                     </h1>
                     <p className="text-muted-foreground">

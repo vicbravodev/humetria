@@ -93,19 +93,19 @@ it('uses no raw colors in the frontend', function () {
 });
 
 // The type steps outside Tailwind's own scale go by their token (resources/css/app.css, docs/design-system/tokens-shadcn.md):
-// text-caption 13/18, text-meta 15/22, text-lead 17/24, text-title-portal 26/34 and text-report-title 44/52. Written by
-// hand they drift (13 px with a 16 px leading, 15 px with none, 17 px with 24, 26 or 28, 26 px with 32 or 34). 22 px is
-// no step at all: side panel titles go in h2 (text-2xl, 24/32) by the design system; the complaint form's step titles
-// and the verdict sentences were moved there too, as the nearest step.
+// text-caption 13/18, text-meta 15/22, text-lead 17/24, text-question 20/30, text-title-portal 26/34 and
+// text-report-title 44/52. Written by hand they drift (13 px with a 16 px leading, 15 px with none, 17 px with 24, 26 or
+// 28, 20 or 22 px with a 30 px leading, 26 px with 32 or 34). 22 and 19 px are no step at all: side panel titles go in h2
+// (text-2xl, 24/32) by the design system; the complaint form's step titles and the verdict sentences were moved there
+// too, as the nearest step. 11 and 12 px are below caption, the minimum of the system (tokens.json).
 // components/ui stays out, as above: the shadcn primitives keep their own spelling, pinned by ShadcnAdjustmentsTest.
-const HAND_WRITTEN_SIZE = '/text-\[(?:13|15|17|22|26|44)px\]/';
+const HAND_WRITTEN_SIZE = '/text-\[(?:11|12|13|15|17|19|22|26|44)px\]|leading-\[(?:30px|1\.875rem)\]/';
 
 /** A file that keeps a hand-written size, with the reason no step of the scale fits it. */
 const HAND_WRITTEN_SIZE_EXCEPTIONS = [
     'components/landing/tool-page-features.tsx' => 'The public site\'s responsive display title (26 → 32 px, tracking −0.025em): the app scale has no step for it.',
     'components/landing/landing-layout.ts' => 'The public site\'s hero title (44 → 56 px): the app scale has no step for it.',
     'components/landing/how-it-works-step.tsx' => 'The public site\'s step title (22 → 24 px, tracking −0.02em): the app scale has no step for it.',
-    'components/seating/portal-question.tsx' => 'A Ley Silla question: the design system asks for `question` (20/30, 500), which is not a token yet.',
 ];
 
 it('writes the type steps outside Tailwind\'s scale with their tokens', function (): void {
@@ -162,7 +162,7 @@ it('puts the type steps of tokens.json in app.css with their size and leading', 
     expect($css)
         ->toContain("--text-{$step}: ".$rem((string) data_get($styles->get($step), 'fontSize')).';')
         ->toContain("--text-{$step}--line-height: ".$rem((string) data_get($styles->get($step), 'lineHeight')).';');
-})->with(['caption', 'lead', 'title-portal', 'report-title', 'kpi']);
+})->with(['caption', 'lead', 'question', 'title-portal', 'report-title', 'kpi']);
 
 // Titles and figures take their weight and tracking from the token alone (no font-semibold next to text-title-portal), so
 // those two lines of app.css are what keeps every portal title at 600 and −0.01em.
@@ -174,6 +174,15 @@ it('gives the title and figure steps the weight and tracking of tokens.json', fu
         ->toContain("--text-{$step}--font-weight: ".data_get($style, 'fontWeight').';')
         ->toContain("--text-{$step}--letter-spacing: ".data_get($style, 'letterSpacing').';');
 })->with(['title-portal', 'report-title', 'kpi']);
+
+// The question of a survey (20/30, 500) has no tracking of its own in tokens.json: only its weight comes with the token.
+it('gives the question step the weight of tokens.json', function (): void {
+    $tokens = json_decode((string) file_get_contents(__DIR__.'/../../docs/design-system/tokens.json'), true, flags: JSON_THROW_ON_ERROR);
+    $style = collect(data_get($tokens, 'type.groups.*.styles'))->flatten(1)->firstWhere('name', 'question');
+
+    expect((string) file_get_contents(__DIR__.'/../../resources/css/app.css'))
+        ->toContain('--text-question--font-weight: '.data_get($style, 'fontWeight').';');
+});
 
 // A KPI figure goes in text-kpi (32/40, 600, −0.01em), inside KpiCard or by itself (design-system.md, «Tipografía»):
 // written by hand it drifts from 28 to 48 px. What gives one away is a class string with tabular figures and a size

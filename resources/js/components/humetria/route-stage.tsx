@@ -64,7 +64,7 @@ export default function RouteStage({
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <h2
                         className={cn(
-                            'text-[19px] leading-[26px] tracking-[-0.005em]',
+                            'text-xl leading-7',
                             stage.state === 'done'
                                 ? 'font-medium text-muted-foreground'
                                 : 'font-semibold',
