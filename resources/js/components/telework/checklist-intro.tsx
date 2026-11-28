@@ -12,7 +12,7 @@ export default function ChecklistIntro({
 }) {
     return (
         <header className="grid gap-3">
-            <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+            <h1 className="text-2xl leading-[34px] font-semibold tracking-[-0.01em]">
                 Lista de verificación de su lugar de trabajo
             </h1>
             <p className="text-base text-muted-foreground">{workplace}</p>

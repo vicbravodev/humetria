@@ -30,7 +30,7 @@ export default function CenterProgressCard({
                 max={progress.applicable}
                 label={`${progressText(progress)} cumplidos`}
             >
-                <span className="text-[44px] leading-[44px] font-semibold tabular-nums">
+                <span className="text-4xl leading-[44px] font-semibold tabular-nums">
                     {progress.done}
                 </span>
                 <span className="text-caption text-muted-foreground">

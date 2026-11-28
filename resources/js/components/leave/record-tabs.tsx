@@ -43,7 +43,7 @@ export default function RecordTabs({
                     {label}
                     <span
                         className={cn(
-                            'pill-5 text-xs leading-5 tabular-nums pill-pad-1.75',
+                            'pill-5 text-caption leading-5 tabular-nums pill-pad-1.75',
                             selected === key
                                 ? 'bg-accent text-primary'
                                 : 'bg-track text-muted-foreground',

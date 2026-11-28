@@ -46,7 +46,7 @@ export default function ScenarioCostAside({
         >
             <div className="grid gap-1.5" aria-live="polite">
                 <p className="text-muted-foreground">Costo del primer año</p>
-                <p className="text-[40px] leading-[48px] font-semibold tracking-[-0.02em] tabular-nums">
+                <p className="text-4xl leading-[48px] font-semibold tracking-[-0.02em] tabular-nums">
                     {texts.first}
                 </p>
                 {preview !== null && (

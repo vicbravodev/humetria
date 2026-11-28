@@ -47,7 +47,7 @@ export default function PortalBalance({
                         >
                             Días disponibles
                         </h2>
-                        <p className="text-[40px] leading-[44px] font-semibold tracking-[-0.02em] tabular-nums">
+                        <p className="text-4xl leading-[44px] font-semibold tracking-[-0.02em] tabular-nums">
                             {countOf(available, 'día', 'días')}
                         </p>
                         <PortalBalanceNote

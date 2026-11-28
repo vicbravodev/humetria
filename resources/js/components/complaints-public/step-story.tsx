@@ -22,7 +22,7 @@ export default function StoryStep({
 }) {
     return (
         <div className="flex flex-col gap-5">
-            <h2 className="text-[22px] leading-7 font-semibold">
+            <h2 className="text-xl leading-7 font-semibold">
                 Cuéntenos qué pasó
             </h2>
             <div className="grid gap-2">

@@ -23,7 +23,7 @@ export default function AssessmentScoreCard({
                 Puntaje
             </h2>
             <p className="flex items-baseline gap-2">
-                <span className="text-5xl font-semibold tracking-[-0.02em] tabular-nums">
+                <span className="text-4xl font-semibold tracking-[-0.02em] tabular-nums">
                     {total}
                 </span>
                 <span className="text-lg text-muted-foreground">de {max}</span>

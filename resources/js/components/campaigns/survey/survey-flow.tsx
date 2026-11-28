@@ -90,7 +90,7 @@ export default function SurveyFlow({
             <SurveyActions>
                 <Button
                     size="lg"
-                    className="h-14 w-full rounded-[10px] text-[1.0625rem]"
+                    className="h-14 w-full rounded-[10px] text-lg"
                     onClick={() => setView('guide')}
                 >
                     {sent.length > 0

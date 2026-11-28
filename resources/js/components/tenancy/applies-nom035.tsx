@@ -27,7 +27,7 @@ export default function AppliesNom035({
     return (
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-12">
             <div className="flex flex-col gap-3.5">
-                <p className="text-[17px] leading-[26px] text-muted-foreground">
+                <p className="text-lg leading-[26px] text-muted-foreground">
                     La NOM-035 aplica a todos los centros de trabajo. El número
                     de personas decide qué cuestionarios contestan.
                 </p>

@@ -18,7 +18,7 @@ export default function SurveyDone({ kind }: { kind: CampaignKind | null }) {
                     className="mb-1.5 size-10 text-primary"
                 />
             </SurveyArc>
-            <h1 className="text-[1.625rem] leading-[2.125rem] font-semibold tracking-[-0.01em]">
+            <h1 className="text-2xl leading-[2.125rem] font-semibold tracking-[-0.01em]">
                 Gracias, terminó
             </h1>
             <p>
@@ -27,7 +27,7 @@ export default function SurveyDone({ kind }: { kind: CampaignKind | null }) {
             </p>
             {kind?.startsWith('nom035') === true && (
                 // The same words for everyone: the screen never says whether anyone needs a clinical assessment.
-                <p className="rounded-xl bg-accent px-4 py-3.5 text-[1.0625rem] leading-[1.625rem] text-accent-foreground">
+                <p className="rounded-xl bg-accent px-4 py-3.5 text-lg leading-[1.625rem] text-accent-foreground">
                     Si algo de lo que contestó le sigue afectando, puede pedir
                     atención a Recursos Humanos o acudir a su clínica del IMSS.
                     Si sus respuestas indican que la necesita, Recursos Humanos

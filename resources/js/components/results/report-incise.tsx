@@ -20,9 +20,7 @@ export default function ReportIncise({
             </span>
             <div className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                    <h3 className="text-[17px] leading-6 font-semibold">
-                        {title}
-                    </h3>
+                    <h3 className="text-lg leading-6 font-semibold">{title}</h3>
                     {pending && (
                         <span className="rounded-md bg-risk-medio-bg px-2.5 py-[3px] text-caption font-medium text-risk-medio-fg">
                             Pendiente de capturar

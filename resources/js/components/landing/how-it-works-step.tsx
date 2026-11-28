@@ -30,7 +30,7 @@ export default function HowItWorksStep({
                 {index + 1}
             </span>
             <div className="grid gap-1.5">
-                <h3 className="pt-0.5 text-[22px] leading-tight font-semibold tracking-[-0.02em] lg:pt-0 lg:text-2xl">
+                <h3 className="pt-0.5 text-xl leading-tight font-semibold tracking-[-0.02em] lg:pt-0 lg:text-2xl">
                     {title}
                 </h3>
                 <p className="text-muted-foreground">{text}</p>

@@ -30,12 +30,12 @@ export default function GuideIntro({
             <p className="text-base font-medium text-muted-foreground">
                 {instrument.shortTitle}
             </p>
-            <h1 className="text-[1.625rem] leading-[2.125rem] font-semibold tracking-[-0.01em]">
+            <h1 className="text-2xl leading-[2.125rem] font-semibold tracking-[-0.01em]">
                 {instrument.title}
             </h1>
             <div
                 className={cn(
-                    'flex items-start gap-3 rounded-xl p-4 text-[1.0625rem] leading-[1.625rem]',
+                    'flex items-start gap-3 rounded-xl p-4 text-lg leading-[1.625rem]',
                     instrument.identified
                         ? 'bg-warning text-warning-foreground'
                         : 'bg-accent text-accent-foreground',
@@ -77,7 +77,7 @@ export default function GuideIntro({
                     <Button
                         variant="ghost"
                         size="lg"
-                        className="px-3 text-[1.0625rem]"
+                        className="px-3 text-lg"
                         onClick={onBack}
                     >
                         <ArrowLeft aria-hidden="true" />
@@ -85,7 +85,7 @@ export default function GuideIntro({
                     </Button>
                     <Button
                         size="lg"
-                        className="h-[3.25rem] max-w-full min-w-40 flex-1 rounded-[10px] text-[1.0625rem] md:h-10 md:flex-none"
+                        className="h-[3.25rem] max-w-full min-w-40 flex-1 rounded-[10px] text-lg md:h-10 md:flex-none"
                         onClick={onStart}
                     >
                         Empezar

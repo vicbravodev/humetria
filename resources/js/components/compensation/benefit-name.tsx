@@ -10,7 +10,7 @@ export default function BenefitName({ benefit }: { benefit: BenefitRow }) {
                 {benefit.is_base && (
                     <Badge
                         variant="secondary"
-                        className="pill-5 text-xs pill-pad-2"
+                        className="pill-5 text-caption pill-pad-2"
                     >
                         Base
                     </Badge>

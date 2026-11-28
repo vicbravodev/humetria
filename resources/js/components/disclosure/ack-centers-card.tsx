@@ -45,7 +45,7 @@ export default function AckCentersCard({
                 </p>
             </div>
             <p className="flex flex-wrap items-baseline gap-x-3">
-                <span className="text-5xl leading-none font-semibold tabular-nums">
+                <span className="text-4xl leading-none font-semibold tabular-nums">
                     {progress.percent}&nbsp;%
                 </span>
                 <span className="text-muted-foreground">

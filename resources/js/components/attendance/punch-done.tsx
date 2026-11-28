@@ -39,14 +39,14 @@ export default function PunchDone({
             actions={
                 <>
                     <Button
-                        className="h-14 w-full text-[17px] font-semibold"
+                        className="h-14 w-full text-lg font-semibold"
                         onClick={onDone}
                     >
                         Listo
                     </Button>
                     <Link
                         href={weekUrl}
-                        className="flex min-h-12 items-center justify-center rounded-md text-[17px] font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                        className="flex min-h-12 items-center justify-center rounded-md text-lg font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring"
                     >
                         Ver mi semana
                     </Link>
@@ -64,10 +64,10 @@ export default function PunchDone({
                     >
                         <CircleCheck className="size-7" />
                     </span>
-                    <h1 className="mt-2 text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+                    <h1 className="mt-2 text-2xl leading-[34px] font-semibold tracking-[-0.01em]">
                         {doneTitle(last?.type ?? '')}
                     </h1>
-                    <p className="text-5xl leading-[52px] font-semibold tracking-[-0.03em] tabular-nums">
+                    <p className="text-4xl leading-[44px] font-semibold tracking-[-0.03em] tabular-nums">
                         {last === undefined ? '' : markClock(last)}
                     </p>
                     {last?.date !== undefined && (

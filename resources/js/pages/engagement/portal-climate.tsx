@@ -26,7 +26,7 @@ export default function PortalClimatePage({
             <div className="flex w-full max-w-2xl flex-col gap-6">
                 <WorkerHomeLink slug={slug} />
                 <div className="flex flex-col gap-2">
-                    <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+                    <h1 className="text-2xl leading-[34px] font-semibold tracking-[-0.01em]">
                         Lo que dijeron y lo que haremos
                     </h1>
                     <p className="text-muted-foreground">

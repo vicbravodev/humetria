@@ -35,7 +35,7 @@ export default function FollowUpView({
                 <p className="font-mono text-sm font-semibold text-muted-foreground">
                     {reference}
                 </p>
-                <h1 className="text-[26px] leading-8 font-semibold tracking-[-0.01em]">
+                <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">
                     {followUpTitle(view.status)}
                 </h1>
                 <p className="text-muted-foreground">

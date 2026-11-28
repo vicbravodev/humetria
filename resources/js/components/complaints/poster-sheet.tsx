@@ -37,7 +37,7 @@ export default function PosterSheet({
                 <p className="text-caption font-semibold caps text-primary">
                     Quejas y denuncias
                 </p>
-                <h1 className="text-[40px] leading-[46px] font-semibold tracking-[-0.015em] text-balance">
+                <h1 className="text-4xl leading-[46px] font-semibold tracking-[-0.015em] text-balance">
                     ¿Algo no está bien en su trabajo?
                 </h1>
                 <p className="text-xl leading-8 text-muted-foreground">

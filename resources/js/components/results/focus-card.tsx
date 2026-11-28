@@ -50,7 +50,7 @@ export default function FocusCard({
                 </span>
             </div>
             <p className="flex items-baseline gap-2.5">
-                <span className="text-[40px] leading-[44px] font-semibold tracking-[-0.02em] text-risk-muy-alto-fg tabular-nums">
+                <span className="text-4xl leading-[44px] font-semibold tracking-[-0.02em] text-risk-muy-alto-fg tabular-nums">
                     {percentText(high, answered)}
                 </span>
                 <span className="text-sm text-muted-foreground">

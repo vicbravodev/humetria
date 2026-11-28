@@ -27,7 +27,7 @@ export default function SurveyIntro({
                 <p className="mb-1.5 text-caption font-medium caps text-primary">
                     {pulse ? 'Pulso' : 'Clima'} · {questions} preguntas
                 </p>
-                <h1 className="text-[1.625rem] leading-[2.125rem] font-semibold tracking-[-0.01em]">
+                <h1 className="text-2xl leading-[2.125rem] font-semibold tracking-[-0.01em]">
                     {pulse ? 'Encuesta de pulso' : 'Encuesta de clima'}
                 </h1>
                 <p className="mt-2 text-muted-foreground">

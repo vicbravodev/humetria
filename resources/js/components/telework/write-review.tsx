@@ -46,7 +46,7 @@ export default function WriteReview({
             >
                 <Check className="size-[26px]" strokeWidth={2.75} />
             </span>
-            <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.01em]">
+            <h1 className="text-3xl leading-[38px] font-semibold tracking-[-0.01em]">
                 {policy
                     ? 'Tu política cubre los 12 temas'
                     : 'Tu documento está listo'}

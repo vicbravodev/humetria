@@ -76,7 +76,7 @@ export default function WaterfallChart({
                             </TooltipTrigger>
                             <TooltipContent>{bar.tooltip}</TooltipContent>
                         </Tooltip>
-                        <span className="flex flex-col items-center text-center text-xs leading-4 sm:text-sm sm:leading-5">
+                        <span className="flex flex-col items-center text-center text-caption leading-4 sm:text-sm sm:leading-5">
                             <span
                                 className={cn(
                                     'text-pretty [overflow-wrap:anywhere]',

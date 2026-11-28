@@ -19,7 +19,7 @@ export default function OrgPersonLines({
             <span className="flex min-w-0 items-center gap-1.5">
                 <span
                     className={cn(
-                        'truncate text-xs leading-4',
+                        'truncate text-caption leading-4',
                         amber
                             ? 'text-warning-foreground'
                             : 'text-muted-foreground',

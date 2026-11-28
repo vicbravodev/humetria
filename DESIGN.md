@@ -223,7 +223,7 @@ Una paleta jade sobria: neutros con un tinte casi imperceptible y un solo acento
 
 **Display, Body y Label:** Figtree (con ui-sans-serif, system-ui, sans-serif). Una sola familia, la del logotipo.
 
-**Character:** geometría amable y moderna, sin pesos pesados que suenen a anuncio. La jerarquía sale del tamaño y de 400/500/600, con razón ≥ 1.25 entre pasos.
+**Character:** geometría amable y moderna, sin pesos pesados que suenen a anuncio. La jerarquía sale del tamaño y de 400/500/600, con razón ≥ 1.2 entre pasos de 16 px hacia arriba (16 → 20 → 24 → 30 → 36); abajo, 13, 14 y 15 separan rangos de lectura, no jerarquía.
 
 ### Hierarchy
 
@@ -240,6 +240,8 @@ Una paleta jade sobria: neutros con un tinte casi imperceptible y un solo acento
 - **KPI** (600, 32/40, cifras tabulares): el valor de un indicador.
 
 ### Named Rules
+
+**The Closed Scale Rule.** Solo los pasos de la jerarquía: 13, 14, 15, 16, 18, 20, 24, 30, 32 (KPI) y 36 px, por nombre (`text-caption`, `text-sm`, `text-meta`, `text-base`, `text-lg`, `text-xl`, `text-2xl`, `text-3xl`, `text-4xl`, `text-[32px]`). Nada de 12 (`text-xs` pasa a `text-caption`), 17, 19, 22, 26 ni 28: se pliegan al paso vecino; el 22 según su papel, 20 si titula un bloque y 24 si titula la página del portal. Solo el sitio público (landing y blog) pasa de 36 en sus titulares (`landing/landing-layout.ts`: 32 → 44 → 56 px, el hero hasta 60). Lo exige `DesignTokensOnlyTest`.
 
 **The Tabular Rule.** Cifras de KPI y de tablas llevan `font-variant-numeric: tabular-nums` y se alinean a la derecha.
 

@@ -54,7 +54,7 @@ export default function SurveyQuestion({
                         className={cn(
                             'font-medium',
                             paired
-                                ? 'text-[1.0625rem] leading-[1.625rem]'
+                                ? 'text-lg leading-[1.625rem]'
                                 : 'text-xl leading-[1.875rem] tracking-[-0.005em]',
                         )}
                     >

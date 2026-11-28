@@ -27,7 +27,7 @@ export default function SummaryKpis({ summary }: { summary: LeaveSummary }) {
                         <Inbox aria-hidden className="size-4" />
                         Esperan tu respuesta
                     </p>
-                    <p className="text-[40px] leading-[48px] font-semibold tracking-[-0.03em] tabular-nums">
+                    <p className="text-4xl leading-[48px] font-semibold tracking-[-0.03em] tabular-nums">
                         {summary.escalated}
                     </p>
                     <p className="text-meta text-muted-foreground">

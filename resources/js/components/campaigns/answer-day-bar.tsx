@@ -23,7 +23,7 @@ export default function AnswerDayBar({
             </span>
             <span
                 aria-hidden
-                className="text-xs text-muted-foreground tabular-nums"
+                className="text-caption text-muted-foreground tabular-nums"
             >
                 {dayOf(day.date)}
             </span>

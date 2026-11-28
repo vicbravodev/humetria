@@ -42,7 +42,7 @@ export default function ArticleHeader({
                     {article.toolName}
                 </a>
             </p>
-            <h1 className="mt-3 max-w-[820px] text-[34px] leading-[1.08] font-semibold tracking-[-0.03em] text-balance sm:text-5xl">
+            <h1 className="mt-3 max-w-[820px] text-4xl leading-[1.08] font-semibold tracking-[-0.03em] text-balance sm:text-5xl">
                 {article.title}
             </h1>
             <p className="mt-5 max-w-[820px] text-lg leading-7 text-pretty text-muted-foreground sm:text-xl sm:leading-8">

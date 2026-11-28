@@ -32,7 +32,7 @@ export default function WeekNav({
             >
                 <ChevronLeft aria-hidden className="size-5" />
             </Link>
-            <span className="text-[17px] font-semibold tabular-nums">
+            <span className="text-lg font-semibold tabular-nums">
                 {weekRange(start, end)}
             </span>
             {nextUrl === null ? (

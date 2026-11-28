@@ -27,7 +27,7 @@ export default function ReportFigure({
             </dt>
             <dd
                 className={cn(
-                    'text-[28px] leading-9 font-semibold tracking-[-0.015em] tabular-nums',
+                    'text-3xl leading-9 font-semibold tracking-[-0.015em] tabular-nums',
                     lead && 'text-primary',
                 )}
             >

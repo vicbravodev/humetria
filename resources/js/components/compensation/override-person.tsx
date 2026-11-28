@@ -10,7 +10,7 @@ export default function OverridePerson({ person }: { person: OverrideRow }) {
                 {!person.active && (
                     <Badge
                         variant="warning"
-                        className="pill-5 text-xs pill-pad-2"
+                        className="pill-5 text-caption pill-pad-2"
                     >
                         Sin persona que costear
                     </Badge>

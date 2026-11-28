@@ -16,7 +16,7 @@ const BOX: Record<Size, string> = {
 const FIGURE: Record<Size, string> = {
     sm: 'text-lg',
     md: 'text-[32px]',
-    lg: 'text-[40px]',
+    lg: 'text-4xl',
 };
 
 /**

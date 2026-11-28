@@ -24,7 +24,7 @@ export default function WeekTotal({ week }: { week: WeekView }) {
                     >
                         Total de la semana
                     </h2>
-                    <p className="text-[40px] leading-[44px] font-semibold tracking-[-0.02em] tabular-nums">
+                    <p className="text-4xl leading-[44px] font-semibold tracking-[-0.02em] tabular-nums">
                         {total}
                     </p>
                     {lines.map((line) => (

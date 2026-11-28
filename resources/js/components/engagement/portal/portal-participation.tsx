@@ -20,7 +20,7 @@ export default function PortalParticipation({
                 <p className="text-base text-muted-foreground">
                     Personas que contestaron
                 </p>
-                <p className="text-[26px] leading-[34px] font-semibold tabular-nums">
+                <p className="text-2xl leading-[34px] font-semibold tabular-nums">
                     {percent} %
                 </p>
                 <ProgressBar
@@ -34,7 +34,7 @@ export default function PortalParticipation({
                     <p className="text-base text-muted-foreground">
                         Compromiso con la empresa
                     </p>
-                    <p className="text-[26px] leading-[34px] font-semibold tabular-nums">
+                    <p className="text-2xl leading-[34px] font-semibold tabular-nums">
                         {index} %
                     </p>
                     <p className="text-base text-muted-foreground">

@@ -32,7 +32,7 @@ export default function EvaluationSteps({ current }: { current: number }) {
                         >
                             <span
                                 className={cn(
-                                    'inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                                    'inline-flex size-6 shrink-0 items-center justify-center rounded-full text-caption font-semibold',
                                     reached
                                         ? 'bg-primary text-primary-foreground'
                                         : 'border-[1.5px] border-input text-muted-foreground',

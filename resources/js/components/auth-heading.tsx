@@ -19,7 +19,7 @@ export default function AuthHeading({
                 </span>
             )}
             <div className="flex flex-col gap-2">
-                <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.01em]">
+                <h1 className="text-3xl leading-[38px] font-semibold tracking-[-0.01em]">
                     {title}
                 </h1>
                 {children !== undefined && (

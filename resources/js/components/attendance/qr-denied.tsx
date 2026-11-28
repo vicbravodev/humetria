@@ -21,7 +21,7 @@ export default function QrDenied({
                 >
                     <CameraOff className="size-11" />
                 </span>
-                <h2 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+                <h2 className="text-2xl leading-[34px] font-semibold tracking-[-0.01em]">
                     La cámara está apagada
                 </h2>
                 <p className="text-base text-pretty text-muted-foreground">

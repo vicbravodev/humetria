@@ -54,7 +54,7 @@ export default function PortalSeatReport({
                             name="description"
                             rows={6}
                             placeholder="Escriba aquí, con sus palabras"
-                            className="text-[17px] leading-[26px]"
+                            className="text-lg leading-[26px]"
                             aria-invalid={
                                 errors['description'] === undefined
                                     ? undefined

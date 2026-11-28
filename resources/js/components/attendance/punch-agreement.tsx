@@ -32,14 +32,14 @@ export default function PunchAgreement({
             actions={
                 <>
                     <Button
-                        className="h-14 w-full text-[17px] font-semibold"
+                        className="h-14 w-full text-lg font-semibold"
                         onClick={onAccept}
                     >
                         {accept}
                     </Button>
                     <Button
                         variant="outline"
-                        className="h-14 w-full text-[17px]"
+                        className="h-14 w-full text-lg"
                         onClick={onLater}
                     >
                         Ahora no
@@ -52,7 +52,7 @@ export default function PunchAgreement({
                     <p className="text-caption font-medium caps text-primary">
                         Acuerdo de registro · versión {agreement.version}
                     </p>
-                    <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] text-balance">
+                    <h1 className="text-2xl leading-[34px] font-semibold tracking-[-0.01em] text-balance">
                         Antes de marcar, acepte el acuerdo
                     </h1>
                     <p className="text-muted-foreground">

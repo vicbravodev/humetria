@@ -13,10 +13,10 @@ export default function WeekGate() {
             >
                 <CalendarDays className="size-10" />
             </span>
-            <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+            <h1 className="text-2xl leading-[34px] font-semibold tracking-[-0.01em]">
                 Mi semana
             </h1>
-            <p className="text-[17px] leading-[26px] text-muted-foreground">
+            <p className="text-lg leading-[26px] text-muted-foreground">
                 Para ver sus marcas y sus horas, confirme que es usted con su
                 huella, su rostro o su PIN. Nada de su semana se guarda en este
                 teléfono.

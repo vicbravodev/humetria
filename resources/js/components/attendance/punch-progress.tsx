@@ -53,10 +53,10 @@ export default function PunchProgress({
                         pathLength={100}
                     />
                 </svg>
-                <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+                <h1 className="text-2xl leading-[34px] font-semibold tracking-[-0.01em]">
                     Verificando
                 </h1>
-                <p className="max-w-xs text-[17px] leading-[26px] text-muted-foreground">
+                <p className="max-w-xs text-lg leading-[26px] text-muted-foreground">
                     Comprobamos el código y su ubicación. Con una conexión lenta
                     puede tardar unos segundos.
                 </p>
@@ -68,7 +68,7 @@ export default function PunchProgress({
                                 state === 'current' ? 'step' : undefined
                             }
                             className={cn(
-                                'flex items-center gap-3 text-[17px] leading-6',
+                                'flex items-center gap-3 text-lg leading-6',
                                 state === 'current' && 'font-medium',
                                 state === 'pending' && 'text-muted-foreground',
                             )}

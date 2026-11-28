@@ -46,7 +46,7 @@ export default function StatusMessage({
             <h1 className="text-[30px] leading-[38px] font-semibold tracking-[-0.01em] text-balance">
                 {title}
             </h1>
-            <p className="text-[17px] leading-[26px] text-pretty text-muted-foreground">
+            <p className="text-lg leading-[26px] text-pretty text-muted-foreground">
                 {children}
             </p>
             {actions !== undefined && (

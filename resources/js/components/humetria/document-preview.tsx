@@ -22,7 +22,7 @@ export default function DocumentPreview({
                 <p className="text-caption font-medium text-muted-foreground">
                     {owner}
                 </p>
-                <h2 className="text-[22px] leading-[30px] font-semibold">
+                <h2 className="text-xl leading-[30px] font-semibold">
                     {title}
                 </h2>
             </div>

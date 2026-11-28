@@ -11,7 +11,7 @@ export default function ChosenPersonChip({
 }) {
     return (
         <li className="inline-flex pill-8 items-center gap-1.5 bg-accent pill-lead-6 pill-trail-5.5 text-caption font-medium">
-            <Initials name={name} className="size-6 bg-card text-[11px]" />
+            <Initials name={name} className="size-6 bg-card text-caption" />
             {name}
             <button
                 type="button"

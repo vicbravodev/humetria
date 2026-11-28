@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, CornerDownLeft } from 'lucide-react';
 
 const KEY =
-    'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] border bg-muted px-1 text-xs text-muted-foreground';
+    'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] border bg-muted px-1 text-caption text-muted-foreground';
 
 /** The keys the palette answers to, under its results (pantalla Paleta). Hidden on a phone, which has no keyboard. */
 export function CommandPaletteFooter() {

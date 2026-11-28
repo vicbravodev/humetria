@@ -31,7 +31,7 @@ export default function ScenarioNameField({
                         ? 'scenario-name-lead'
                         : 'scenario-name-error'
                 }
-                className="min-h-14 w-full max-w-[560px] rounded-lg border border-input bg-card px-3.5 text-[28px] leading-9 font-semibold tracking-[-0.015em] placeholder:font-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive"
+                className="min-h-14 w-full max-w-[560px] rounded-lg border border-input bg-card px-3.5 text-3xl leading-9 font-semibold tracking-[-0.015em] placeholder:font-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive"
             />
             <InputError id="scenario-name-error" message={error} />
             <p

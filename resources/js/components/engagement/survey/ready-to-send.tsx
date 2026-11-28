@@ -36,11 +36,11 @@ export default function ReadyToSend({
             <h1
                 ref={focusOnMount}
                 tabIndex={-1}
-                className="text-[1.625rem] leading-[2.125rem] font-semibold tracking-[-0.01em] focus:outline-none"
+                className="text-2xl leading-[2.125rem] font-semibold tracking-[-0.01em] focus:outline-none"
             >
                 Listo para enviar
             </h1>
-            <p className="max-w-xs text-[17px] leading-[26px] text-muted-foreground">
+            <p className="max-w-xs text-lg leading-[26px] text-muted-foreground">
                 Contestó {answered} de {total} preguntas. Cuando envíe sus
                 respuestas ya no podrá cambiarlas.
             </p>

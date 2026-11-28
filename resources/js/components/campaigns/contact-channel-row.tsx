@@ -23,7 +23,7 @@ export default function ContactChannelRow({
             />
             <span className="flex flex-col">
                 <span className="text-sm font-medium">{label}</span>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-caption text-muted-foreground">
                     {peopleText(people)}
                 </span>
             </span>

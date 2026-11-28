@@ -47,7 +47,7 @@ export default function RecommendationCard({
                     ) : (
                         <>
                             <p className="flex flex-wrap items-baseline gap-x-3">
-                                <span className="text-[40px] leading-none font-semibold tracking-[-0.03em] tabular-nums">
+                                <span className="text-4xl leading-none font-semibold tracking-[-0.03em] tabular-nums">
                                     {signedText(index)}
                                 </span>
                                 <span className="text-sm text-muted-foreground">

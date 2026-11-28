@@ -25,7 +25,7 @@ export default function SurveyNavigation({
                 <Button
                     variant="ghost"
                     size="lg"
-                    className="px-3 text-[1.0625rem]"
+                    className="px-3 text-lg"
                     onClick={onBack}
                     disabled={sending}
                 >
@@ -35,7 +35,7 @@ export default function SurveyNavigation({
                 <Button
                     loading={sending}
                     size="lg"
-                    className="h-[3.25rem] min-w-40 flex-1 rounded-[10px] text-[1.0625rem] md:h-10 md:flex-none"
+                    className="h-[3.25rem] min-w-40 flex-1 rounded-[10px] text-lg md:h-10 md:flex-none"
                     onClick={onNext}
                     disabled={!canAdvance}
                 >

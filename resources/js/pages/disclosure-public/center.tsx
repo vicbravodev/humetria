@@ -49,7 +49,7 @@ export default function PublicCenter({
                     <p className="text-caption font-semibold caps text-primary">
                         Para las personas trabajadoras
                     </p>
-                    <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+                    <h1 className="text-2xl leading-[34px] font-semibold tracking-[-0.01em]">
                         {center.name}
                     </h1>
                     <p className="text-muted-foreground">

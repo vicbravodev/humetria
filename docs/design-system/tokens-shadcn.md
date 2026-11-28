@@ -90,6 +90,8 @@ Fuera del set de shadcn, pero necesarias para el sistema. Se agregan al mismo `:
 | `caption` | 13 / 18 | 500, MAYÚSCULAS con +0.06em (`caps`) | Encabezados de tabla y etiquetas de KPI. |
 | `kpi` | 32 / 40 | 600, cifras tabulares | Valor de KPI. |
 
+La escala es cerrada: ningún tamaño fuera de estos pasos (`text-xs`, 17, 22, 26 o 28 px se pliegan al vecino; `tests/Unit/DesignTokensOnlyTest.php`). La única excepción es el sitio público, cuyos titulares pasan de 36 px (`components/landing/landing-layout.ts`: 32, 44 y 56 px; el hero hasta 60).
+
 `caption` y `meta` son tokens de Tailwind (`text-caption`, `text-meta`, en `@theme` de `resources/css/app.css`): fijan tamaño e interlínea; el peso y las mayúsculas van aparte donde se usan. Escribirlos a mano (`text-[13px]`) lo rechaza `tests/Unit/DesignTokensOnlyTest.php`.
 
 Figtree se carga desde Google Fonts (`wght@400;500;600`) o con `next/font/google`. No se usan otros pesos.

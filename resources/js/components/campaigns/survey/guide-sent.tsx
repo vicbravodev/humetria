@@ -42,7 +42,7 @@ export default function GuideSent({
                         {done} de {total}
                     </span>
                 </SurveyArc>
-                <h1 className="text-[1.625rem] leading-[2.125rem] font-semibold tracking-[-0.01em]">
+                <h1 className="text-2xl leading-[2.125rem] font-semibold tracking-[-0.01em]">
                     {sent.shortTitle} enviada
                 </h1>
                 <p className="max-w-xs text-muted-foreground">
@@ -54,7 +54,7 @@ export default function GuideSent({
             <SurveyActions>
                 <Button
                     size="lg"
-                    className="h-14 w-full rounded-[10px] text-[1.0625rem]"
+                    className="h-14 w-full rounded-[10px] text-lg"
                     onClick={onContinue}
                 >
                     Continuar con la {next.shortTitle}
@@ -62,7 +62,7 @@ export default function GuideSent({
                 <Button
                     variant="ghost"
                     size="lg"
-                    className="h-12 w-full text-[1.0625rem] text-primary"
+                    className="h-12 w-full text-lg text-primary"
                     onClick={onLater}
                 >
                     Seguir después

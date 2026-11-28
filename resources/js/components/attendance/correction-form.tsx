@@ -77,7 +77,7 @@ export default function CorrectionForm({
             <div className="flex flex-col gap-2.5">
                 <Button
                     type="submit"
-                    className="h-14 w-full text-[17px] font-semibold"
+                    className="h-14 w-full text-lg font-semibold"
                     disabled={working}
                 >
                     Enviar solicitud
@@ -85,7 +85,7 @@ export default function CorrectionForm({
                 <Button
                     type="button"
                     variant="outline"
-                    className="h-14 w-full text-[17px]"
+                    className="h-14 w-full text-lg"
                     disabled={working}
                     onClick={onCancel}
                 >

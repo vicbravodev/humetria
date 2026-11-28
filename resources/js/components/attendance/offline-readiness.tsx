@@ -65,7 +65,7 @@ export default function OfflineReadiness({
             actions={
                 <Button
                     variant="outline"
-                    className="h-14 w-full text-[17px]"
+                    className="h-14 w-full text-lg"
                     onClick={onClose}
                 >
                     Volver

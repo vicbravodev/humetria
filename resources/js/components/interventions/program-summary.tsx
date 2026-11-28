@@ -27,7 +27,7 @@ export default function ProgramSummary({ program }: { program: ProgramData }) {
                         />
                     )}
                 </span>
-                <p className="max-w-[520px] text-[22px] leading-8 font-medium tracking-[-0.01em] text-pretty">
+                <p className="max-w-[520px] text-xl leading-8 font-medium tracking-[-0.01em] text-pretty">
                     <strong className="font-semibold">
                         {meterText(meter)}
                     </strong>{' '}
@@ -44,7 +44,7 @@ export default function ProgramSummary({ program }: { program: ProgramData }) {
                     label={`${percent} % de avance del Programa`}
                     size="lg"
                 >
-                    <span className="text-[40px] leading-none font-semibold tracking-[-0.03em] tabular-nums">
+                    <span className="text-4xl leading-none font-semibold tracking-[-0.03em] tabular-nums">
                         {percent}&nbsp;%
                     </span>
                     <span className="max-w-[100px] text-caption leading-4 text-muted-foreground">

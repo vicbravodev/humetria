@@ -15,7 +15,7 @@ export default function PortalHeading({
             <p className="text-caption font-medium caps text-primary">
                 {eyebrow}
             </p>
-            <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+            <h1 className="text-2xl leading-[34px] font-semibold tracking-[-0.01em]">
                 {title}
             </h1>
             {children !== undefined && (

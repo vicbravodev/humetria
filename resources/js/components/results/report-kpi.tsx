@@ -33,7 +33,7 @@ export default function ReportKpi({
             <ReportCaption>{caption}</ReportCaption>
             <p
                 className={cn(
-                    'text-[44px] leading-[48px] font-semibold tracking-[-0.02em] tabular-nums',
+                    'text-4xl leading-[48px] font-semibold tracking-[-0.02em] tabular-nums',
                     tone === 'alarm' && 'text-risk-muy-alto-fg',
                 )}
             >

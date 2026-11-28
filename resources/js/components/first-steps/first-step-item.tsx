@@ -25,7 +25,7 @@ export default function FirstStepItem({
             ) : (
                 <span
                     aria-hidden
-                    className="flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium text-muted-foreground"
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full border text-caption font-medium text-muted-foreground"
                 >
                     {index + 1}
                 </span>

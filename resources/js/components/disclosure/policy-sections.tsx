@@ -19,7 +19,7 @@ export default function PolicySections({
         <div
             className={cn(
                 'grid gap-5',
-                tone === 'person' && 'text-[17px] leading-7',
+                tone === 'person' && 'text-lg leading-7',
             )}
         >
             {sections

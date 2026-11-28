@@ -54,7 +54,7 @@ export default function SetupStepCard({
             <div className="flex flex-col gap-0.5">
                 <h3 className="font-semibold">{step.title}</h3>
                 <p className="flex items-baseline gap-2">
-                    <span className="text-[28px] leading-[34px] font-semibold tabular-nums">
+                    <span className="text-3xl leading-[34px] font-semibold tabular-nums">
                         {step.done}
                     </span>
                     <span className="text-muted-foreground">

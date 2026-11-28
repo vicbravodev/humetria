@@ -21,7 +21,7 @@ export default function IdentityStep({
 
     return (
         <fieldset className="flex flex-col gap-3">
-            <legend className="mb-1 text-[22px] leading-7 font-semibold">
+            <legend className="mb-1 text-xl leading-7 font-semibold">
                 ¿Cómo quiere darle seguimiento?
             </legend>
             <p className="text-base text-muted-foreground">

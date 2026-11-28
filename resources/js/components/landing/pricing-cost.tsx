@@ -53,7 +53,7 @@ export default function PricingCost({
                         <m.span
                             className={cn(
                                 'leading-none font-semibold tracking-[-0.03em] tabular-nums',
-                                compact ? 'text-[28px]' : 'text-[40px]',
+                                compact ? 'text-3xl' : 'text-[40px]',
                             )}
                         >
                             {text}

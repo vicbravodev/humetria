@@ -43,7 +43,7 @@ export default function ResultsOverview({
                 {results?.visible === true ? (
                     <RiskSummary results={results} levels={levels} />
                 ) : (
-                    <p className="max-w-[520px] text-[17px] leading-[26px] text-muted-foreground">
+                    <p className="max-w-[520px] text-lg leading-[26px] text-muted-foreground">
                         {results === null
                             ? `Los resultados de la ${guide.title} se muestran al cerrar la evaluación: mientras sigue abierta, cada respuesta nueva diría qué contestó quien acaba de contestar.`
                             : withheldText(
@@ -60,7 +60,7 @@ export default function ResultsOverview({
                     label={answered}
                     size="lg"
                 >
-                    <span className="text-[40px] leading-none font-semibold tracking-[-0.03em] tabular-nums">
+                    <span className="text-4xl leading-none font-semibold tracking-[-0.03em] tabular-nums">
                         {percentText(
                             participation.answered,
                             participation.invited,

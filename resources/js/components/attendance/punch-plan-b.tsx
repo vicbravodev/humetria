@@ -31,7 +31,7 @@ export default function PunchPlanB({
                 deviceKey ? (
                     <>
                         <Button
-                            className="h-14 w-full text-[17px] font-semibold"
+                            className="h-14 w-full text-lg font-semibold"
                             disabled={busy}
                             onClick={onMarkWithPhone}
                         >
@@ -49,7 +49,7 @@ export default function PunchPlanB({
                 ) : (
                     <Button
                         variant="outline"
-                        className="h-14 w-full text-[17px]"
+                        className="h-14 w-full text-lg"
                         onClick={onClose}
                     >
                         Entendido

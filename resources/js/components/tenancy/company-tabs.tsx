@@ -47,7 +47,7 @@ export default function CompanyTabs({
                             {count !== undefined && (
                                 <span
                                     className={cn(
-                                        'pill-5 text-xs leading-5 pill-pad-1.75',
+                                        'pill-5 text-caption leading-5 pill-pad-1.75',
                                         on
                                             ? 'bg-accent text-primary'
                                             : 'bg-secondary text-muted-foreground',
