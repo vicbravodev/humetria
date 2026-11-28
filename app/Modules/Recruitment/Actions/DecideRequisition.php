@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * RH answers a requisition in one step (design §6.3): approving it makes its vacancy as a draft, with the job, the
- * openings and the range the manager asked for (fixed in the editor). A
+ * openings and the range the manager asked for (fixed in the editor), and with whoever asked as its hiring manager. A
  * requisition without its whole range is approved only with the range RH gives it, kept on both. Rejecting needs the reason
  * the manager reads.
  * Only a waiting requisition is answered, once. Each answer goes to the audit trail and, by email, to whoever asked.
@@ -98,7 +98,7 @@ final readonly class DecideRequisition
             audience: VacancyAudience::External,
             openingsCount: $requisition->openings_count,
             pipelineTemplateId: null,
-            hiringManagerEmployeeId: null,
+            hiringManagerEmployeeId: $requisition->requested_by_employee_id,
             interviewerIds: [],
             aiEnabled: false,
         );

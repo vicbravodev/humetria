@@ -153,6 +153,14 @@ it('a requisition with its range is approved as it is, whatever range comes with
         ->and($requisition->refresh()->salary_min_cents)->toBe(1_050_000);
 });
 
+it('whoever asked for the requisition is the hiring manager of its vacancy', function (): void {
+    $requisition = askRequisition($this);
+
+    $vacancy = resolve(DecideRequisition::class)->handle($requisition, true, null, $this->owner->id);
+
+    expect($vacancy?->refresh()->hiring_manager_employee_id)->toBe($this->martha->id);
+});
+
 it('rejecting needs a note', function (): void {
     $requisition = askRequisition($this);
 
