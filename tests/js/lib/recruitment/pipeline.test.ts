@@ -12,6 +12,7 @@ import type { PipelineCard, PipelineLane } from '@/types';
 
 const card = (overrides: Partial<PipelineCard> = {}): PipelineCard => ({
     id: 'a1',
+    candidateId: 'c1',
     name: 'Rogelio Cantú',
     source: 'Página de empleos',
     stageId: 's-applied',

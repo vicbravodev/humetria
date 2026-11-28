@@ -29,10 +29,10 @@ use Illuminate\Support\Facades\DB;
  * The process of one vacancy as RH works it: a lane per stage with how many it holds and its first cards, the oldest first;
  * «Ver N más» brings five more of one lane. The views split the applications in process (the hired too), rejected and
  * withdrawn; a search by name and the filter of those who failed a knockout question narrow every lane. Each card carries
- * only what the board shows: the name, the source, the next step, a bar, the knockout flag and its days in the stage; never
+ * only what the board shows: the name (with the candidate it opens), the source, the next step, a bar, the knockout flag and its days in the stage; never
  * the CV, the answers nor the email. Whoever does not review candidates gets the counts alone. All of it in a fixed number of queries, however many applications there are.
  *
- * @phpstan-type Card array{id: string, name: string, source: string, stageId: string, next: array{text: string, icon: string}, score: array{label: string, met: int, of: int}|null, knockout: bool, days: int, late: bool}
+ * @phpstan-type Card array{id: string, candidateId: string, name: string, source: string, stageId: string, next: array{text: string, icon: string}, score: array{label: string, met: int, of: int}|null, knockout: bool, days: int, late: bool}
  */
 final readonly class PipelineBoard
 {
@@ -159,6 +159,7 @@ final readonly class PipelineBoard
 
             $lanes[$stageId][] = [
                 'id' => $id,
+                'candidateId' => self::text($row->candidate_id),
                 'name' => self::text($names[self::text($row->candidate_id)] ?? ''),
                 'source' => self::text($sources[self::text($row->source_id)] ?? ''),
                 'stageId' => $stageId,

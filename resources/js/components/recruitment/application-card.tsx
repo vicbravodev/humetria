@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import {
     CalendarDays,
     Check,
@@ -15,8 +16,10 @@ import RowMenu from '@/components/humetria/row-menu';
 import type { RowMenuItem } from '@/components/humetria/row-menu';
 import ApplicationScore from '@/components/recruitment/application-score';
 import { Badge } from '@/components/ui/badge';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { ageText } from '@/lib/recruitment/pipeline';
 import { cn } from '@/lib/utils';
+import { show } from '@/routes/tenant/recruitment/candidates';
 import type {
     PipelineCard,
     PipelineNextIcon,
@@ -43,7 +46,7 @@ export type CardActions = {
 };
 
 /**
- * One application in its lane: the name and where it came from, its next step, the bar of what the AI says it meets or of
+ * One application in its lane: the name, which opens the candidate's page, and where it came from, its next step, the bar of what the AI says it meets or of
  * the scorecards in, the warning when it failed a knockout question, and a foot with the tick to choose it, its days in the
  * stage (highlighted once late) and «Mover a…».
  */
@@ -56,6 +59,7 @@ export default function ApplicationCard({
     laneType: RecruitmentStageType;
     actions: CardActions;
 }) {
+    const tenantSlug = useTenantSlug();
     const NextIcon = ICONS[card.next.icon];
 
     return (
@@ -67,10 +71,15 @@ export default function ApplicationCard({
             )}
         >
             <div className="min-w-0">
-                {/* Seam: Task 16 links the name to the candidate's page. */}
-                <p className="text-[15px] leading-5 font-semibold [overflow-wrap:anywhere]">
+                <Link
+                    href={show.url(
+                        { tenant: tenantSlug, candidate: card.candidateId },
+                        { query: { application: card.id } },
+                    )}
+                    className="relative text-[15px] leading-5 font-semibold [overflow-wrap:anywhere] underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-3.5 after:content-[''] hover:underline"
+                >
                     {card.name}
-                </p>
+                </Link>
                 <p className="mt-0.5 text-[13px] leading-[18px] text-muted-foreground">
                     {card.source}
                 </p>

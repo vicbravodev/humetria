@@ -75,6 +75,18 @@ it('shows the page of a candidate', function (bool $dark, bool $mobile): void {
         ->assertScript(cspViolations(), '[]');
 })->with($candidateLooks);
 
+it('opens the page of a candidate from their card on the board', function (): void {
+    $candidate = candidateForBrowser();
+    $vacancy = Vacancy::query()->where('title', 'Técnico de mantenimiento eléctrico')->sole();
+
+    visitPage('recruitment/vacancy', "/admin/acme/recruitment/vacancies/{$vacancy->id}?stage=screening")
+        ->click('Óscar Medina Ruiz')
+        ->assertSee('Candidato · Técnico de mantenimiento eléctrico')
+        ->assertScript('() => window.history.state.page.component', 'recruitment/candidate')
+        ->assertScript('() => window.location.pathname', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->assertNoJavaScriptErrors();
+});
+
 it('moves the application in focus to its next stage', function (): void {
     $candidate = candidateForBrowser();
 

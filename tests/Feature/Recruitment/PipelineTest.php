@@ -385,7 +385,7 @@ it('each card says its source, its next step, its bars and how long it has waite
     Scorecard::factory()->create(['tenant_id' => $this->a->id, 'interview_id' => $interview->id]);
 
     board($this)->assertInertia(fn (Assert $page) => $page
-        ->where('lanes.0.cards.0', ['id' => $late->id, 'name' => 'Mariela Solís', 'source' => $source->name, 'stageId' => laneOf($this->vacancy, StageType::Applied)->id,
+        ->where('lanes.0.cards.0', ['id' => $late->id, 'candidateId' => $late->candidate_id, 'name' => 'Mariela Solís', 'source' => $source->name, 'stageId' => laneOf($this->vacancy, StageType::Applied)->id,
             'next' => ['text' => 'Por revisar', 'icon' => 'alert'], 'score' => ['label' => 'IA · requisitos', 'met' => 4, 'of' => 5], 'knockout' => false, 'days' => 5, 'late' => true])
         ->where('lanes.0.cards.1.id', $fresh->id)
         ->where('lanes.0.cards.1.late', false)
@@ -426,7 +426,7 @@ it('props carry no CV text and no answers', function (): void {
     expect($props)->not->toContain('Respuesta muy privada')
         ->not->toContain('Texto del CV muy privado')
         ->not->toContain('rogelio-cantu@example.com')
-        ->and(array_keys(board($this)->inertiaProps('lanes.0.cards.0')))->toBe(['id', 'name', 'source', 'stageId', 'next', 'score', 'knockout', 'days', 'late']);
+        ->and(array_keys(board($this)->inertiaProps('lanes.0.cards.0')))->toBe(['id', 'candidateId', 'name', 'source', 'stageId', 'next', 'score', 'knockout', 'days', 'late']);
 });
 
 it('audit on reject', function (): void {

@@ -18,6 +18,8 @@ export type PipelineNextIcon =
 /** One application on the board: never its CV, its answers nor the candidate's email. */
 export type PipelineCard = {
     id: string;
+    /** The candidate whose page the name opens. */
+    candidateId: string;
     name: string;
     source: string;
     stageId: string;
