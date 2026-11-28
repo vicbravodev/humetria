@@ -23,6 +23,33 @@ el código del repositorio. Sus correcciones ya están incorporadas.
 
 ## Veredicto
 
+> **Decisión de Victor (27-11-2026): sí se construye la nómina completa.** Hay una empresa piloto dispuesta a correrla en
+> paralelo con su sistema actual. El veredicto original («no ahora») se cambió por el de esta sección; el razonamiento de la
+> investigación sigue abajo porque explica el orden y los riesgos.
+
+**Humetría construye la nómina completa en dos tiempos.**
+
+- **Primer tiempo, la base:** la prenómina y el DISPMAG. Dan valor desde el primer día a quien conserva NOI o CONTPAQi, y
+  son la entrada del motor.
+- **Segundo tiempo, el cálculo:** el motor de cálculo, el CFDI timbrado por un proveedor y los archivos del banco.
+
+**Cómo se demuestra que está bien.** El cálculo es aritmética sobre la ley, así que se comprueba por tres vías:
+
+1. **Ejemplos trabajados a mano.** Cada concepto se calcula al centavo en `docs/normas/nomina/criterios.md` (ISR,
+   subsidio, cuotas obreras, aguinaldo, PTU, finiquito), como ya se hizo en `compensation/criterios.md` §5. El contador los
+   firma y los tests los afirman. El sistema y la operación manual deben dar lo mismo.
+2. **Validaciones del SAT.** Cada XML pasa el XSD y las reglas de la matriz de errores antes de timbrar.
+3. **Corrida en paralelo con el piloto.** Se compara cada percepción y deducción contra su nómina actual. Cada diferencia
+   se **explica**: o es un error de Humetría y se corrige con su test, o es un error o una interpretación distinta del
+   sistema actual y se documenta. No se copia el resultado del sistema actual a ciegas: NOI también puede equivocarse, por
+   ejemplo con la reforma de horas extra de 2026.
+
+La aritmética comprueba la fórmula, no la interpretación. Las interpretaciones (qué grava, cómo se prorratea, qué integra)
+salen del Reglamento de la LISR, la Resolución Miscelánea y la Guía de llenado del SAT, no solo de la ley. Por eso el
+contador las firma y el paralelo las pone a prueba.
+
+*Abajo queda el veredicto original de la investigación, para que se entienda el orden de las fases:*
+
 **Humetría debe llegar hasta la prenómina y los archivos que no requieren calcular la nómina, y no hacer la nómina completa por ahora.**
 
 1. **Primero (fase 1):** exportar la prenómina del periodo hacia CONTPAQi Nóminas y Aspel NOI, más un CSV/XLSX genérico.
@@ -47,9 +74,29 @@ el código del repositorio. Sus correcciones ya están incorporadas.
    - Si algún día se timbra, el CSD lo custodia el proveedor de timbrado (Facturapi, que no es PAC, o un PAC como
      SW Sapien), nunca Humetría.
 
-### Recomendación por fases
+### Fases de la nómina completa (vigente desde la decisión del 27-11-2026)
 
-Tamaños: **S** ≈ 1 semana · **M** 2 a 4 semanas · **L** 1 a 3 meses · **XL** más de 3 meses y mantenimiento anual permanente.
+Tamaños al ritmo de este proyecto: **S** unos días · **M** ≈ 1 semana · **L** 2 a 3 semanas. La validación con el piloto es
+tiempo de calendario, no de trabajo.
+
+| Fase | Qué entrega | Tamaño | Requisito previo |
+|---|---|---|---|
+| **0. Datos y periodos** | Periodos de pago, cierre y ajustes retroactivos. Datos fiscales de cada persona (RFC, CURP, NSS, apellidos, SBC, contrato, régimen, CLABE, crédito INFONAVIT), cifrados. Incapacidades IMSS | M | Decisiones 3, 4, 7 y 11 |
+| **1. Incidencias y prenómina** | Domingos, festivos y faltas calculados; contratos públicos de Asistencia y de Vacaciones y permisos; export a CSV, CONTPAQi y NOI | M | Criterio 2.9 cerrado; plantillas reales (las da el piloto) |
+| **2. DISPMAG** | Altas, bajas y modificaciones de salario | S | Fase 0 |
+| **3. Criterios de nómina** | `docs/normas/nomina/criterios.md` con fuente y ejemplos al centavo, **firmado por el contador** | M | Ninguno: puede ir en paralelo con las fases 0 y 1 |
+| **4. Motor de cálculo** | Por periodo: percepciones gravadas y exentas, ISR (art. 96), subsidio, cuotas obreras, INFONAVIT y FONACOT, aguinaldo, PTU, finiquito y liquidación, nómina extraordinaria, cálculo anual. Reusa `FiscalParameter` y lo patronal de Compensación | L | Fase 3 |
+| **5. CFDI de nómina** | XML 4.0 con Nómina 1.2 Rev. E, timbrado con el CSD en custodia del proveedor (Facturapi), cancelación y sustitución | M | Fase 4; contrato con el proveedor |
+| **6. Dispersión y SUA** | Layout bancario del banco del piloto, y modificaciones de salario variable (bimestrales) | M | Archivo real del banco del piloto |
+| **7. Paralelo con el piloto** | 2 o 3 periodos comparados al centavo contra su nómina actual, con cada diferencia explicada | 1 a 2 meses de calendario | Fases 4 y 5 |
+
+Construcción total, fases 0 a 6: **≈ 4 a 7 semanas de trabajo**. Hasta poder decir «deja NOI» con evidencia: **≈ 2 a 3
+meses de calendario**. Después, el mantenimiento anual (sección 9) es permanente.
+
+### Recomendación por fases (veredicto original, sustituido por la tabla anterior)
+
+Tamaños originales: **S** ≈ 1 semana · **M** 2 a 4 semanas · **L** 1 a 3 meses · **XL** más de 3 meses y mantenimiento anual
+permanente. Estaban calibrados para un equipo tradicional y sobrestimaban el ritmo de este proyecto.
 
 | Fase | Qué entrega | Rama | Tamaño | Requisito previo |
 |---|---|---|---|---|
@@ -564,29 +611,30 @@ a un mercado maduro con su margen más bajo.
 
 ---
 
-## 9. Cuándo reconsiderar la nómina completa (rama B)
+## 9. Condiciones de la nómina completa (rama B)
 
-Se reconsidera solo si se cumplen **dos o más** de estas señales:
+Decisión del 27-11-2026: se construye. Estas condiciones sostienen la decisión:
 
-- Varios clientes de pago piden explícitamente dejar NOI o CONTPAQi, y no solo dejar de capturar incidencias.
-- Hay un socio contable (despacho) dispuesto a responder por los cálculos y a revisarlos cada año.
-- La prenómina y el DISPMAG ya están en uso real, y los datos fiscales de las personas (RFC, CURP, NSS) están completos en
-  la mayoría de las empresas.
-- Hay capacidad para el mantenimiento anual: enero (ISR, subsidio, cesantía), febrero (UMA) y marzo (prima de riesgo),
-  además de las revisiones del CFDI.
+- **Empresa piloto** para correr en paralelo con su nómina actual. ✅ Confirmada por Victor.
+- **Contador que firme los criterios** (fase 3) y los revise cada año. *Por confirmar; puede ser el del piloto.*
+- **Calendario de mantenimiento anual**, como tarea fija con su test que falle si falta el valor del año:
+  - diciembre y enero: tarifa del ISR (Anexo 8 de la RMF), decreto del subsidio, cesantía y vejez, salario mínimo;
+  - enero: UMA, que rige desde febrero;
+  - marzo: prima de riesgo de cada empresa;
+  - cuando el SAT publique: revisiones del CFDI y de sus catálogos (la Rev. E salió en diciembre para aplicar en enero).
+- **Ninguna empresa sale del paralelo** sin al menos 2 periodos que cuadren al centavo, o con cada diferencia explicada.
 
-Aun entonces, el orden sería:
-
-1. el motor de cálculo, validado contra NOI o CONTPAQi con nóminas reales en paralelo;
-2. el CFDI, con el CSD bajo custodia del proveedor de timbrado (Facturapi, o un PAC como SW Sapien);
-3. al final, los layouts bancarios y los archivos del SUA.
+Lo que antes eran «señales para reconsiderar» queda cubierto por el piloto y por estas condiciones.
 
 ---
 
 ## 10. Lo que Victor o su contador deben decidir
 
-1. **Alcance:** ¿se aprueba detenerse en la prenómina y el DISPMAG (rama A) y dejar la nómina completa para cuando se
-   cumplan las señales de la sección 9? *Recomendación: sí.*
+1. **Alcance:** ✅ **Decidido el 27-11-2026: nómina completa**, en las fases de «Fases de la nómina completa», validada con
+   la empresa piloto. Pendientes de esta decisión:
+   - ¿Quién es el contador que firma `docs/normas/nomina/criterios.md`?
+   - ¿Qué sistema de nómina, qué periodicidad y qué banco usa el piloto? Eso fija el primer perfil de exportación y el
+     primer layout bancario.
 2. **Primer destino:** ¿CONTPAQi Nóminas, Aspel NOI o ambos desde el inicio? *Recomendación: el CSV genérico, luego
    CONTPAQi y luego NOI, validado con los primeros clientes.* ¿Quién consigue las plantillas reales (`Ejemplos` de NOI 11 y
    el CFG de CONTPAQi)?
