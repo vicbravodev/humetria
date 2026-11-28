@@ -120,8 +120,8 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
   `DesignTokensOnlyTest`, sin excepciones.
 - Profundidad en dos niveles. `shadow-raised`: el panel de la página, que se levanta sobre el marco del sidebar, las barras inferiores flotantes del celular y la pastilla activa de un control segmentado. `shadow-float`: lo que flota sobre la página (popover, select abierto, diálogo, tooltip, toast). Botones, inputs y tarjetas no llevan sombra: su borde basta. En oscuro la sombra no se ve, así que la profundidad sale de un filo superior iluminado y de un marco más oscuro que el panel.
 - Foco: contorno sólido de 2 px en `ring` con 2 px de separación, ≥ 3:1 sobre cualquier superficie. Dentro de una caja
-  que recorta lo que sale de ella (una fila que llena su tarjeta, una pestaña de la barra flotante, un nivel de un grupo
-  segmentado, una opción de una lista que se desplaza), el contorno va hacia dentro (`-outline-offset-2`), porque hacia
+  que recorta lo que sale de ella (una fila que llena su tarjeta, una pestaña de la barra flotante, una opción de una
+  lista que se desplaza), el contorno va hacia dentro (`-outline-offset-2`), porque hacia
   fuera se cortaría. Solo esos lo dibujan hacia dentro, cada uno con su razón en `tests/Unit/FrameScaleTest.php`.
 
 ## Composición y espacio

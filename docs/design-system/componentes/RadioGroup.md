@@ -16,6 +16,10 @@ tal cual.
 - **`OptionRows`**: filas de 52 px de una pregunta de un flujo (`FlowAnswer`), radio para una opción o casilla para varias.
 - **`ChoiceField`**: tarjetas controladas para una lista corta y fija; grande, su leyenda es la pregunta de la página.
 - **`PillChoice`**: pastillas en fila para una pregunta corta (Sí / No).
+- **`LevelControl`** (`components/tenancy/level-control.tsx`): el nivel de acceso de un área en un rol («Sin acceso · Ver
+  · Administrar»), columnas iguales en un grupo de 44 px. El nivel elegido, también «Sin acceso», es la opción elegida
+  de abajo (2 px en `primary` hacia dentro, `accent` y 500); el grupo no recorta, así su foco queda 2 px afuera y no se
+  confunde con ese borde.
 
 - La elegida cambia su borde a 2 px en `primary`, su fondo al acento y su texto a 500; el área táctil mide 44 px o más.
 - El estilo de la tarjeta elegida vive en `lib/option-card.ts` y solo lo usan `OptionCard` y `OptionCardGroup`. Fuera de

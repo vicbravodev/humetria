@@ -177,3 +177,17 @@ it('marks a first step already taken with StepNumber', function (): void {
         ->toContain("step.done ? 'done'")
         ->not->toContain('rounded-full bg-primary');
 });
+
+// A level of access chosen is the chosen option of the design system (design-system.md, «Color»: primary marks the chosen
+// option): 2 px in primary on accent and in 500, the same for every level, «Sin acceso» too, instead of a solid primary
+// fill. The group no longer clips, so its focus stands 2 px outside the level, apart from the 2 px of the chosen one.
+it('marks the chosen level of access as the chosen option, with its focus outside', function (): void {
+    expect(adminPortalSource('tenancy/level-control.tsx'))
+        ->toContain('has-checked:bg-accent')
+        ->toContain('has-checked:ring-primary')
+        ->toContain('has-checked:font-medium')
+        ->not->toContain('has-checked:bg-primary')
+        ->not->toContain('has-checked:bg-secondary')
+        ->not->toContain('overflow-hidden')
+        ->not->toContain('-outline-offset-2');
+});

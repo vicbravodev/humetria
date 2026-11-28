@@ -105,7 +105,6 @@ const INWARD_FOCUS = [
     'components/results/screened-row.tsx' => 'A row that fills the card of the people of Guía I.',
     'components/telework/question-group.tsx' => 'A question of the checklist that fills its group, which clips its corners.',
     'components/tenancy/company-row.tsx' => 'A row that fills the card of the companies of the console.',
-    'components/tenancy/level-control.tsx' => 'A level of access inside its segmented group, which clips what grows outside a level.',
     'components/tenancy/overview-more.tsx' => 'A row under the KPIs of the overview, inside a card that clips its corners.',
     'components/ui/picker.tsx' => 'An option of the picker inside its scrolling list.',
     'components/worker-access/portal-tab-bar.tsx' => 'A tab of the floating bar of the portal, which clips its pills.',
