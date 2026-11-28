@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Required from routes/company.php, inside the company group: these routes live under /admin/{tenant}/onboarding.
 // Every name starts with tenant.onboarding.
 
+use App\Modules\Onboarding\Http\Controllers\ContractController;
 use App\Modules\Onboarding\Http\Controllers\DocumentController;
 use App\Modules\Onboarding\Http\Controllers\FileController;
 use App\Modules\Onboarding\Http\Controllers\SettingsController;
@@ -22,6 +23,11 @@ Route::get('admin/{tenant:slug}/onboarding/files/{file}', [FileController::class
 Route::get('admin/{tenant:slug}/onboarding/documents/{document}/file', [DocumentController::class, 'file'])->where('tenant', $notReserved)->whereUuid('document')->name('tenant.onboarding.documents.file');
 Route::post('admin/{tenant:slug}/onboarding/documents/{document}/accept', [DocumentController::class, 'accept'])->where('tenant', $notReserved)->whereUuid('document')->name('tenant.onboarding.documents.accept');
 Route::post('admin/{tenant:slug}/onboarding/documents/{document}/reject', [DocumentController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('document')->name('tenant.onboarding.documents.reject');
+
+// A file's contract of art. 25 LFT: to print once it has its ten fractions, and what RH writes on it, for whoever reviews the
+// documents (it holds the person's CURP, RFC and address).
+Route::get('admin/{tenant:slug}/onboarding/files/{file}/contract', [ContractController::class, 'show'])->where('tenant', $notReserved)->whereUuid('file')->name('tenant.onboarding.contract.show');
+Route::put('admin/{tenant:slug}/onboarding/files/{file}/contract', [ContractController::class, 'update'])->where('tenant', $notReserved)->whereUuid('file')->name('tenant.onboarding.contract.update');
 
 // The catalog of documents: read by whoever sees onboarding, changed by whoever configures it.
 Route::get('admin/{tenant:slug}/onboarding/settings', [SettingsController::class, 'show'])->where('tenant', $notReserved)->name('tenant.onboarding.settings.show');

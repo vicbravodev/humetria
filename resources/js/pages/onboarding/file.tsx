@@ -1,10 +1,11 @@
-import { Head, setLayoutProps } from '@inertiajs/react';
-import { Briefcase, Building2, CalendarDays } from 'lucide-react';
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
+import { Briefcase, Building2, CalendarDays, FileText } from 'lucide-react';
 import Notice from '@/components/humetria/notice';
 import PageHeader from '@/components/humetria/page-header';
 import DocumentTable from '@/components/onboarding/document-table';
 import FileProgress from '@/components/onboarding/file-progress';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { describeDate } from '@/lib/calendar-date';
 import { FILE_STATUS } from '@/lib/hiring/onboarding-files';
@@ -22,12 +23,15 @@ export default function OnboardingFile({
     documents,
     canReview,
     genderDisputed,
+    contractUrl,
 }: {
     file: OnboardingFileHeader;
     documents: OnboardingDocumentRow[];
     canReview: boolean;
     /** The person said the gender their CURP gives is wrong. */
     genderDisputed: boolean;
+    /** The contract of art. 25, for whoever reviews the documents; null otherwise. */
+    contractUrl: string | null;
 }) {
     const tenantSlug = useTenantSlug();
     const status = FILE_STATUS[file.status];
@@ -72,7 +76,16 @@ export default function OnboardingFile({
                             )
                         }
                         facts={facts}
-                    />
+                    >
+                        {contractUrl !== null && (
+                            <Button variant="outline" asChild>
+                                <Link href={contractUrl}>
+                                    <FileText aria-hidden="true" />
+                                    Ver contrato
+                                </Link>
+                            </Button>
+                        )}
+                    </PageHeader>
                     {genderDisputed && (
                         <Notice>
                             <strong>

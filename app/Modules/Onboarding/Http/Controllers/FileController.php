@@ -36,8 +36,10 @@ final readonly class FileController
     public function show(mixed $tenant, string $file, FilePages $pages): Response
     {
         return Inertia::render('onboarding/file', [
-            ...$pages->show(OnboardingFile::query()->findOrFail($file)),
+            ...$pages->show($found = OnboardingFile::query()->findOrFail($file)),
             'canReview' => Gate::allows('review-onboarding-documents'),
+            // The contract holds the person's CURP, RFC and address: only whoever reviews the documents opens it.
+            'contractUrl' => Gate::allows('review-onboarding-documents') ? route('tenant.onboarding.contract.show', [$tenant, $found->id]) : null,
         ]);
     }
 

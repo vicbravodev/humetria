@@ -243,6 +243,29 @@ bitácora.
 **Prueba obligatoria.** `tests/Feature/Onboarding/DocumentReviewTest.php`: «a requirement named «Certificado de no
 embarazo» is refused».
 
+### C-15. El contrato se imprime solo con sus diez fracciones del artículo 25 · Ley + Nuestro
+
+**Qué hacemos.** El módulo Ingreso escribe el contrato con la oferta aceptada, los datos que la persona capturó en «Mi
+ingreso» y lo que RH escribe en «Completar contrato», que manda sobre la oferta. Sin oferta (alta a mano), RH escribe
+todo. RH escribe siempre lo que la oferta no dice: el día y el lugar de pago y, en un contrato por tiempo u obra
+determinados, la fecha de término. El sexo y la edad salen de la CURP; la edad, al día de ingreso. Mientras falte algo
+de una fracción, el contrato no se imprime y la pantalla dice cuál fracción falta y qué le falta. El periodo de prueba que
+queda en el contrato respeta C-12, lo escriba quien lo escriba. Se imprime con el navegador, en el membrete de la
+empresa, y se firma en papel.
+
+**Qué dice la ley.** El contrato escrito lleva: I, nombre, nacionalidad, edad, sexo, estado civil, CURP, RFC y domicilio
+del trabajador y del patrón; II, si es por obra o tiempo determinado, por temporada, de capacitación inicial o por tiempo
+indeterminado, y en su caso el periodo de prueba; III, los servicios; IV, el lugar; V, la jornada; VI, el salario; VII,
+el día y el lugar de pago; VIII, la capacitación; IX, los días de descanso, las vacaciones y las demás condiciones; X, los
+beneficiarios [LFT, art. 25]. El texto de cada fracción se cotejará con el oficial (**pendiente de verificar**).
+
+**Lo que es nuestro.** Negar la impresión en lugar de solo advertir, y escribir las fracciones VIII y IX con los mínimos
+de la ley (arts. 69, 76, 80, 87 y 153-A) más lo que la oferta prometió.
+
+**Prueba obligatoria.** `tests/Feature/Onboarding/EmploymentContractTest.php`: «fills every fraction from the accepted
+offer», «printing is blocked with the missing fraction named», «fraction I is incomplete until marital status,
+nationality and address are captured» y «probation over the legal limit is refused».
+
 ---
 
 ## Historial

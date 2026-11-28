@@ -99,3 +99,49 @@ export type MyOnboardingProps = {
     contract: MyContractData;
     maritalStatuses: { value: string; label: string }[];
 };
+
+/** A fraction of the contract of art. 25 LFT: its text, or what it misses (then no text). */
+export type ContractFraction = {
+    number: string;
+    title: string;
+    body: string | null;
+    missing: string | null;
+};
+
+/** The contract of art. 25 LFT as it reads today, the same for the sheet RH prints and the text the person reads. */
+export type ContractText = {
+    title: string;
+    intro: string;
+    closing: string;
+    employer: string;
+    center: string | null;
+    fractions: ContractFraction[];
+};
+
+/** What RH writes on the contract, as it stands (RH's, or else the offer's). */
+export type ContractTermsValues = {
+    contractType: string | null;
+    endsOn: string | null;
+    probationDays: number | null;
+    managementOrSpecialist: boolean;
+    services: string | null;
+    schedule: string | null;
+    salary: string | null;
+    salaryUnit: string | null;
+    payDay: string | null;
+    payPlace: string | null;
+};
+
+export type ContractPrintProps = {
+    fileId: string;
+    person: string;
+    issuedOn: string;
+    contract: ContractText & {
+        printable: boolean;
+        /** The first fraction missing something, and whether the person captures it in «Mi ingreso». */
+        missing: { number: string; text: string; byPerson: boolean } | null;
+    };
+    terms: ContractTermsValues;
+    contractTypes: { value: string; label: string }[];
+    salaryUnits: { value: string; label: string }[];
+};

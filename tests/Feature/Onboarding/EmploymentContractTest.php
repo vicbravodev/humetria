@@ -1,0 +1,267 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Onboarding\Actions\FillContract;
+use App\Modules\Onboarding\Models\EmploymentContract;
+use App\Modules\Onboarding\Support\ContractSheet;
+use App\Modules\Onboarding\Support\ContractTerms;
+use App\Modules\Organization\Contracts\IdentityDocuments;
+use App\Modules\Organization\Data\IdentityDocumentsData;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Recruitment\Contracts\HiredOffers;
+use App\Modules\Recruitment\Data\HiredOfferData;
+use App\Modules\Tenancy\Enums\MexicanState;
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use Carbon\CarbonImmutable;
+use Database\Factories\Onboarding\OnboardingFileFactory;
+use Illuminate\Support\Facades\Log;
+use Inertia\Testing\AssertableInertia as Assert;
+
+mutates(FillContract::class, ContractSheet::class);
+
+// The contract of art. 25 LFT (design §7, artboards contrato and estado-contrato-bloqueado): it fills itself from the accepted
+// offer and what the person captured in «Mi ingreso»; RH writes what neither says (the day and place of payment, the end of a
+// fixed-term contract, or everything for a hire without an offer). It prints only with its ten fractions, and says which one
+// is missing.
+
+/** The offer a hire accepted, as Recruitment gives it, or none for a hire by hand. */
+function hiredWith(?HiredOfferData $offer): void
+{
+    app()->instance(HiredOffers::class, new readonly class($offer) implements HiredOffers
+    {
+        public function __construct(private ?HiredOfferData $offer) {}
+
+        public function forEmployee(string $employeeId): ?HiredOfferData
+        {
+            return $this->offer;
+        }
+    });
+}
+
+/** @param  array<string, mixed>  $overrides */
+function acceptedOffer(string $centerId, array $overrides = []): HiredOfferData
+{
+    $values = [
+        'jobTitle' => 'Técnico de mantenimiento', 'workCenterId' => $centerId, 'salaryCents' => 2_000_000, 'salaryUnit' => 'MONTH',
+        'startOn' => CarbonImmutable::parse('2026-12-01'), 'contractType' => 'indefinite', 'probationDays' => 30,
+        'conditions' => 'Vales de despensa del 10 % del salario.', 'managementOrSpecialist' => false,
+        'schedule' => 'Diurna de 48 horas a la semana, de lunes a sábado de 7:00 a 15:00.',
+        'description' => 'Mantenimiento preventivo y correctivo de montacargas y bandas transportadoras.', 'workMode' => 'onsite',
+        ...$overrides,
+    ];
+
+    return new HiredOfferData(...$values);
+}
+
+/**
+ * What RH writes in «Completar contrato».
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function contractTerms(array $overrides = []): array
+{
+    return ['pay_day' => 'Por quincena, los días 15 y último de cada mes', 'pay_place' => 'por transferencia a la cuenta que la persona designó', ...$overrides];
+}
+
+beforeEach(function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-27 18:00:00', 'UTC'));
+    $this->a = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Aceros del Norte', 'legal_name' => 'Aceros del Norte, S.A. de C.V.', 'rfc' => 'ANO050311KJ2']);
+    $this->actingAs($this->owner = memberOf($this->a, TenantRole::Owner));
+    workIn($this->a);
+    $this->center = WorkCenter::factory()->for($this->a)->create(['name' => 'CEDIS Escobedo', 'street' => 'Carretera a Colombia', 'exterior_number' => 'km 9.5', 'neighborhood' => 'Industrial',
+        'postal_code' => '66050', 'municipality' => 'Escobedo', 'state' => MexicanState::NuevoLeon]);
+    $this->person = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id, 'name' => 'Gerardo Treviño Flores', 'job_title' => 'Técnico de mantenimiento',
+        'hired_on' => '2026-12-01', 'gender' => null, 'area_id' => null]);
+    $this->file = OnboardingFileFactory::new()->createOne(['tenant_id' => $this->a->id, 'employee_id' => $this->person->id]);
+    resolve(IdentityDocuments::class)->record($this->person->id, new IdentityDocumentsData('GODE561231HDFRRN00', 'HEGG560427AB1', '12345678903'));
+    $this->contract = EmploymentContract::query()->create(['tenant_id' => $this->a->id, 'onboarding_file_id' => $this->file->id, 'marital_status' => 'single', 'nationality' => 'Mexicana',
+        'address' => 'Río Bravo 214, Valle del Mezquital, Apodaca, N.L., 66632',
+        'beneficiaries' => [['name' => 'María Flores Garza', 'relationship' => 'Madre', 'percent' => 60], ['name' => 'Luis Treviño Flores', 'relationship' => 'Hermano', 'percent' => 40]]]);
+    hiredWith(acceptedOffer($this->center->id));
+});
+
+it('fills every fraction from the accepted offer', function (): void {
+    $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms())->assertSessionHasNoErrors()
+        ->assertRedirect(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]));
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('onboarding/contract-print')
+            ->where('person', 'Gerardo Treviño Flores')
+            ->where('contract.printable', true)
+            ->where('contract.missing', null)
+            ->where('contract.title', 'Contrato individual de trabajo por tiempo indeterminado')
+            ->where('contract.intro', 'Celebran este contrato, con fundamento en el artículo 25 de la Ley Federal del Trabajo, Aceros del Norte, S.A. de C.V., y Gerardo Treviño Flores, conforme a lo siguiente:')
+            ->where('contract.closing', 'Leído el contrato, las partes lo firman por duplicado en Escobedo, Nuevo León, el ____ de ______________ de ______.')
+            ->where('contract.employer', 'Aceros del Norte, S.A. de C.V.')
+            ->where('contract.center', 'CEDIS Escobedo')
+            ->where('contract.fractions', [
+                ['number' => 'I', 'title' => 'Datos de las partes', 'missing' => null, 'body' => 'Trabajador: Gerardo Treviño Flores, de nacionalidad mexicana, de 69 años, hombre, soltero(a), CURP GODE561231HDFRRN00, RFC HEGG560427AB1, con domicilio en Río Bravo 214, Valle del Mezquital, Apodaca, N.L., 66632. Patrón: Aceros del Norte, S.A. de C.V., RFC ANO050311KJ2, con domicilio en Carretera a Colombia km 9.5, col. Industrial, C.P. 66050, Escobedo, Nuevo León.'],
+                ['number' => 'II', 'title' => 'Duración', 'missing' => null, 'body' => 'Por tiempo indeterminado, a partir del 1 de diciembre de 2026, con un periodo de prueba de 30 días (art. 39-A).'],
+                ['number' => 'III', 'title' => 'Servicios', 'missing' => null, 'body' => 'Técnico de mantenimiento: Mantenimiento preventivo y correctivo de montacargas y bandas transportadoras.'],
+                ['number' => 'IV', 'title' => 'Lugar de trabajo', 'missing' => null, 'body' => 'CEDIS Escobedo, Carretera a Colombia km 9.5, col. Industrial, C.P. 66050, Escobedo, Nuevo León.'],
+                ['number' => 'V', 'title' => 'Jornada', 'missing' => null, 'body' => 'Diurna de 48 horas a la semana, de lunes a sábado de 7:00 a 15:00.'],
+                ['number' => 'VI', 'title' => 'Salario', 'missing' => null, 'body' => '$20,000.00 mensuales.'],
+                ['number' => 'VII', 'title' => 'Día y lugar de pago', 'missing' => null, 'body' => 'Por quincena, los días 15 y último de cada mes, por transferencia a la cuenta que la persona designó.'],
+                ['number' => 'VIII', 'title' => 'Capacitación', 'missing' => null, 'body' => 'La persona trabajadora recibirá la capacitación y el adiestramiento de los planes y programas de la empresa (art. 153-A).'],
+                ['number' => 'IX', 'title' => 'Descansos, vacaciones y otras condiciones', 'missing' => null, 'body' => 'Un día de descanso con goce de salario íntegro por cada seis de trabajo (art. 69). Vacaciones conforme al art. 76, con una prima vacacional de al menos 25 % (art. 80). Aguinaldo de al menos 15 días de salario (art. 87). Vales de despensa del 10 % del salario.'],
+                ['number' => 'X', 'title' => 'Beneficiarios', 'missing' => null, 'body' => 'Para el pago de los salarios y las prestaciones pendientes en caso de fallecimiento (art. 501): María Flores Garza (madre), 60 %; Luis Treviño Flores (hermano), 40 %.'],
+            ])
+            ->where('terms.payDay', 'Por quincena, los días 15 y último de cada mes')
+            ->where('terms.contractType', 'indefinite')
+            ->where('terms.salary', '20000.00')
+            ->etc());
+});
+
+it('printing is blocked with the missing fraction named', function (): void {
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('contract.printable', false)
+            ->where('contract.missing', ['number' => 'VII', 'text' => 'el día y el lugar de pago', 'byPerson' => false])
+            ->where('contract.fractions.6', ['number' => 'VII', 'title' => 'Día y lugar de pago', 'missing' => 'el día y el lugar de pago', 'body' => null])
+            ->where('contract.fractions.0.missing', null)
+            ->etc());
+
+    $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms(['pay_place' => '']))->assertSessionHasNoErrors();
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.missing', ['number' => 'VII', 'text' => 'el lugar de pago', 'byPerson' => false])->etc());
+});
+
+it('fraction I is incomplete until marital status, nationality and address are captured', function (): void {
+    $this->contract->update(['marital_status' => null, 'nationality' => null, 'address' => null]);
+    $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms());
+    $missing = 'el estado civil, la nacionalidad y el domicilio de Gerardo Treviño Flores';
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.printable', false)
+            ->where('contract.missing', ['number' => 'I', 'text' => $missing, 'byPerson' => true])
+            ->where('contract.fractions.0.missing', $missing)->where('contract.fractions.0.body', null)->etc());
+
+    $this->contract->update(['marital_status' => 'married', 'nationality' => 'Mexicana']);
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.missing.text', 'el domicilio de Gerardo Treviño Flores')->etc());
+
+    $this->contract->update(['address' => 'Río Bravo 214, Apodaca, N.L.']);
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.printable', true)->where('contract.fractions.0.missing', null)->etc());
+});
+
+it('fraction I also waits for the CURP and the RFC, and fraction X for the beneficiaries', function (): void {
+    $other = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id, 'name' => 'Karla Ibarra Muñiz', 'hired_on' => '2026-12-01']);
+    $file = OnboardingFileFactory::new()->createOne(['tenant_id' => $this->a->id, 'employee_id' => $other->id]);
+    EmploymentContract::query()->create(['tenant_id' => $this->a->id, 'onboarding_file_id' => $file->id, 'marital_status' => 'single', 'nationality' => 'Mexicana', 'address' => 'Juárez 10']);
+    $this->put(route('tenant.onboarding.contract.update', [$this->a, $file->id]), contractTerms());
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.missing', ['number' => 'I', 'text' => 'la CURP y el RFC de Karla Ibarra Muñiz', 'byPerson' => true])
+            ->where('contract.fractions.9.missing', 'los beneficiarios de Karla Ibarra Muñiz')->etc());
+});
+
+it('probation over the legal limit is refused', function (array $terms, bool $passes): void {
+    $response = $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms($terms));
+
+    if ($passes) {
+        $response->assertSessionHasNoErrors();
+        expect($this->contract->refresh()->probation_days)->toBe($terms['probation_days']);
+    } else {
+        $response->assertSessionHasErrors('probation_days');
+        expect($this->contract->refresh()->probation_days)->toBeNull()->and($this->contract->pay_day)->toBeNull();
+    }
+})->with([
+    '30 days' => [['probation_days' => 30], true],
+    '31 days' => [['probation_days' => 31], false],
+    '180 days for management' => [['probation_days' => 180, 'management_or_specialist' => '1'], true],
+    '181 days for management' => [['probation_days' => 181, 'management_or_specialist' => '1'], false],
+    '31 days, not management' => [['probation_days' => 31, 'management_or_specialist' => '0'], false],
+]);
+
+it('the action itself refuses a probation the law does not allow', function (): void {
+    expect(fn () => resolve(FillContract::class)->handle($this->file, new ContractTerms(probationDays: 45, managementOrSpecialist: false)))
+        ->toThrow(Illuminate\Validation\ValidationException::class);
+});
+
+it('a fixed-term contract misses fraction II until its end date', function (): void {
+    hiredWith(acceptedOffer($this->center->id, ['contractType' => 'fixed_term']));
+    $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms());
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.missing', ['number' => 'II', 'text' => 'la fecha de término', 'byPerson' => false])->etc());
+
+    $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms(['ends_on' => '2027-03-31']))->assertSessionHasNoErrors();
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.printable', true)
+            ->where('contract.title', 'Contrato individual de trabajo por tiempo determinado')
+            ->where('contract.fractions.1.body', 'Por tiempo determinado, del 1 de diciembre de 2026 al 31 de marzo de 2027, con un periodo de prueba de 30 días (art. 39-A).')->etc());
+});
+
+it('a hire by hand has RH write every fraction the offer would have given', function (): void {
+    hiredWith(null);
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.missing', ['number' => 'II', 'text' => 'el tipo de contrato', 'byPerson' => false])
+            ->where('contract.fractions.2.missing', 'los servicios')
+            ->where('contract.fractions.3.missing', null)
+            ->where('contract.fractions.4.missing', 'la jornada')
+            ->where('contract.fractions.5.missing', 'el salario')->etc());
+
+    $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms([
+        'contract_type' => 'indefinite', 'probation_days' => '0', 'services' => 'Atención en mostrador.', 'schedule' => 'Mixta de 42 horas a la semana.',
+        'salary' => '450.50', 'salary_unit' => 'DAY',
+    ]))->assertSessionHasNoErrors();
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.printable', true)
+            ->where('contract.fractions.1.body', 'Por tiempo indeterminado, a partir del 1 de diciembre de 2026, sin periodo de prueba.')
+            ->where('contract.fractions.2.body', 'Técnico de mantenimiento: Atención en mostrador.')
+            ->where('contract.fractions.5.body', '$450.50 diarios.')
+            ->where('contract.fractions.8.body', 'Un día de descanso con goce de salario íntegro por cada seis de trabajo (art. 69). Vacaciones conforme al art. 76, con una prima vacacional de al menos 25 % (art. 80). Aguinaldo de al menos 15 días de salario (art. 87).')
+            ->etc());
+});
+
+it('what RH writes wins over the offer, and blank leaves the offer', function (): void {
+    $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms(['schedule' => 'Nocturna de 42 horas a la semana.', 'services' => '']))->assertSessionHasNoErrors();
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.fractions.4.body', 'Nocturna de 42 horas a la semana.')
+            ->where('contract.fractions.2.body', 'Técnico de mantenimiento: Mantenimiento preventivo y correctivo de montacargas y bandas transportadoras.')->etc());
+});
+
+it('refuses what is not a contract type, a salary unit, a date or an amount', function (): void {
+    $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms(['contract_type' => 'forever', 'salary_unit' => 'CENTURY', 'ends_on' => 'mañana', 'salary' => '-3']))
+        ->assertSessionHasErrors(['contract_type', 'salary_unit', 'ends_on', 'salary']);
+});
+
+it('logs the change with ids only, never what the contract says', function (): void {
+    Log::spy();
+
+    $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms());
+
+    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context): bool => $event === 'onboarding.contract_filled' && $context === ['file_id' => $this->file->id])->once();
+});
+
+it('is for whoever reviews the documents: a viewer gets a 403', function (): void {
+    $this->actingAs(memberOf($this->a, TenantRole::Viewer));
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))->assertForbidden();
+    $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms())->assertForbidden();
+});
+
+it('B cannot see nor fill the contract of A', function (): void {
+    $b = Tenant::factory()->create(['slug' => 'bravo']);
+    $this->actingAs(memberOf($b, TenantRole::Owner));
+    workIn($b);
+
+    $this->get(route('tenant.onboarding.contract.show', [$b, $this->file->id]))->assertNotFound();
+    $this->put(route('tenant.onboarding.contract.update', [$b, $this->file->id]), contractTerms())->assertNotFound();
+    workIn($this->a);
+    expect($this->contract->refresh()->pay_day)->toBeNull();
+});
+
+it('the file page links to the contract for whoever reviews', function (): void {
+    $this->get(route('tenant.onboarding.files.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contractUrl', route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))->etc());
+});
