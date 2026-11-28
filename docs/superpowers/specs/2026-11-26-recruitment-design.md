@@ -549,3 +549,24 @@ Este PR deja las rutas públicas listas para resolverse por slug o por host, sin
 - Escalamiento de requisiciones sin respuesta.
 - Si una importación masiva abre expediente.
 - Diseño visual partiendo de las pantallas existentes más parecidas.
+
+## 13. Diseño de pantallas aprobado
+
+Victor aprobó las 37 pantallas el 2026-11-27, en el lienzo de Claude Design «Reclutamiento e Ingreso · pantallas»
+(https://claude.ai/artifact/LwWUZztEZAsb3qjCLzJeKi), hecho con el design system «Humetría». El PR enlaza este lienzo y
+cada pantalla se construye replicándolo con las piezas que nombra la nota junto a cada una.
+
+Cambios que pidió en su revisión:
+
+- **Vacantes:** cada vacante es un renglón con el puesto y su estado, el lugar y una barra de plazas cubiertas; una tira
+  con las seis etapas (número grande, etapa abajo, las de 0 apagadas, la que pide atención subrayada, cada número lleva
+  al proceso en esa etapa); lo que toca hacer («12 por revisar», «1 oferta por responder») y la fecha de publicación.
+  Así lo resuelven Workable, Ashby y Personio, en vez de una tabla con una columna por etapa.
+- **Proceso de la vacante:** columnas de al menos 272 px que se desplazan de lado dentro de su caja cuando no caben;
+  cada etapa en un carril gris con su conteo. La tarjeta muestra el nombre (sin iniciales) y la fuente, el siguiente
+  paso con su ícono, la barra de requisitos que cumple según la IA o de evaluaciones recibidas, la alerta si no cumple un
+  indispensable (que se acomoda en dos líneas) y un pie con la casilla para elegir en lote, el tiempo en la etapa
+  (resaltado si va atrasada) y «Mover a…». El nombre lleva a la ficha completa del candidato.
+
+En el lienzo, cada pantalla trae un ajuste para que el menú lateral funcione sin el origen de la página; ese ajuste
+es solo del lienzo y no pasa al código.
