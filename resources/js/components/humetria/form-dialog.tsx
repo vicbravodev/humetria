@@ -17,7 +17,7 @@ type Errors = Partial<Record<string, string>>;
 
 /**
  * A dialog that holds one form (pantallas: Canalizacion, a dialog with its fields, Cancelar and the main action). It
- * closes when the server accepts the form; the page behind keeps its scroll.
+ * closes when the server accepts the form, unless `keepOpen` shows what it gave back; the page behind keeps its scroll.
  */
 export default function FormDialog({
     open,
@@ -29,6 +29,8 @@ export default function FormDialog({
     tone = 'default',
     wide = false,
     blocked = false,
+    keepOpen = false,
+    cancel = 'Cancelar',
     children,
 }: {
     open: boolean;
@@ -42,6 +44,10 @@ export default function FormDialog({
     wide?: boolean;
     /** The main action waits for something the form asks for (a confirmation) before it can be sent. */
     blocked?: boolean;
+    /** The dialog stays open when the server accepts the form, to show what it gave back (a link to copy). */
+    keepOpen?: boolean;
+    /** The safe action: «Cerrar» when the dialog stays open with what the form gave back. */
+    cancel?: string;
     children: (errors: Errors) => ReactNode;
 }) {
     return (
@@ -57,7 +63,7 @@ export default function FormDialog({
                 <Form
                     {...form}
                     options={{ preserveScroll: true }}
-                    onSuccess={() => onOpenChange(false)}
+                    onSuccess={() => onOpenChange(keepOpen)}
                     noValidate
                     className="grid gap-6"
                 >
@@ -66,7 +72,7 @@ export default function FormDialog({
                             {children(errors)}
                             <DialogFooter className="gap-2">
                                 <DialogClose asChild>
-                                    <Button variant="outline">Cancelar</Button>
+                                    <Button variant="outline">{cancel}</Button>
                                 </DialogClose>
                                 <Button
                                     type="submit"
