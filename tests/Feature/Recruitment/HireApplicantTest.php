@@ -238,7 +238,7 @@ it('a former employee is rehired, not blocked', function (): void {
         ->and($former->manager_id)->toBe($this->boss->id)
         ->and($this->application->refresh()->employee_id)->toBe($former->id)
         ->and($this->candidate->refresh()->blocked_at)->toBeNull()
-        ->and(Candidate::retained()->whereKey($this->candidate->id)->exists())->toBeFalse()
+        ->and(Candidate::subjectToRetention()->whereKey($this->candidate->id)->exists())->toBeFalse()
         ->and($this->invitations)->toBe([[$former->id, $this->owner->id]]);
 });
 
@@ -372,7 +372,7 @@ it('hired data is exempt from candidate retention', function (): void {
 
     resolve(HireApplicant::class)->handle($this->application, $this->owner->id);
 
-    expect(Candidate::retained()->pluck('id')->sort()->values()->all())->toBe(collect([$rejected->id, $waiting->id])->sort()->values()->all());
+    expect(Candidate::subjectToRetention()->pluck('id')->sort()->values()->all())->toBe(collect([$rejected->id, $waiting->id])->sort()->values()->all());
 });
 
 it('tells Onboarding the accepted offer and the CV of whom it hired', function (): void {
@@ -412,4 +412,52 @@ it('Humi counts the hires of the month, without names', function (): void {
 
     expect($line['summary'] ?? '')->toContain('1 contratación este mes.')
         ->and(json_encode($line))->not->toContain('Gerardo');
+});
+
+it('a candidate still tied to someone who left is rehired, not refused as a move', function (): void {
+    $former = Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id, 'email' => 'gerardo@example.com']);
+    $this->candidate->update(['employee_id' => $former->id]);
+
+    applicantHire($this)->assertSessionHasNoErrors()
+        ->assertSessionHas('inertia.flash_data.toast.message', 'Gerardo Treviño Flores volvió a la empresa; le enviamos su invitación al portal.');
+
+    expect($former->refresh()->deactivated_at)->toBeNull()
+        ->and($former->job_title)->toBe('Técnico de mantenimiento eléctrico')
+        ->and($this->application->refresh()->employee_id)->toBe($former->id);
+});
+
+it('a blocked hire logs recruitment.hire_blocked, never recruitment.candidate_hired', function (): void {
+    Employee::factory()->create(['tenant_id' => $this->a->id, 'email' => 'gerardo@example.com']);
+    Log::spy();
+
+    applicantHire($this);
+
+    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context = []): bool => $message === 'recruitment.hire_blocked' && $context['status'] === 'email_taken')->once();
+    Log::shouldNotHaveReceived('info', ['recruitment.candidate_hired', Mockery::any()]);
+});
+
+it('locks the offer, then the application, then the openings', function (): void {
+    $locks = [];
+    Illuminate\Support\Facades\DB::listen(function (Illuminate\Database\Events\QueryExecuted $query) use (&$locks): void {
+        if (str_ends_with($query->sql, 'for update')) {
+            preg_match('/from "([a-z_]+)"/', $query->sql, $table);
+            $locks[] = $table[1] ?? 'other';
+        }
+    });
+
+    resolve(HireApplicant::class)->handle($this->application, $this->owner->id);
+
+    expect(array_slice($locks, 0, 3))->toBe(['offers', 'applications', 'vacancy_openings']);
+});
+
+it('after email_taken, marking the person as internal lets the hire go through as a move', function (): void {
+    $person = Employee::factory()->create(['tenant_id' => $this->a->id, 'email' => 'gerardo@example.com']);
+    applicantHire($this)->assertSessionHasErrors(['hire' => 'Esta persona ya es empleada; regístrala como movimiento interno.']);
+
+    $this->post(route('tenant.recruitment.candidates.internal', [$this->a, $this->candidate->id]), ['employee_id' => $person->id])->assertSessionHasNoErrors();
+    applicantHire($this)->assertSessionHasNoErrors()
+        ->assertSessionHas('inertia.flash_data.toast.message', 'Gerardo Treviño Flores cambió de puesto a Técnico de mantenimiento eléctrico.');
+
+    expect(Employee::query()->where('email', 'gerardo@example.com')->count())->toBe(1)
+        ->and($this->application->refresh()->employee_id)->toBe($person->id);
 });

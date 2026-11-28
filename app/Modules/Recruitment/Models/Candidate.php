@@ -48,7 +48,7 @@ final class Candidate extends Model
      *
      * @return Builder<self>
      */
-    public static function retained(): Builder
+    public static function subjectToRetention(): Builder
     {
         return self::query()->whereNotExists(fn (QueryBuilder $hired) => $hired->from('applications')
             ->whereColumn('applications.candidate_id', 'candidates.id')->where('applications.disposition', Disposition::Hired->value));

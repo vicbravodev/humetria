@@ -7,6 +7,7 @@ namespace App\Modules\Recruitment\Actions;
 use App\Actions\RecordAudit;
 use App\Modules\Organization\Contracts\Hires;
 use App\Modules\Organization\Contracts\Moves;
+use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\NewHireData;
 use App\Modules\Organization\Data\PositionChangeData;
 use App\Modules\Recruitment\Enums\Disposition;
@@ -42,6 +43,7 @@ final readonly class HireApplicant
     public function __construct(
         private Hires $hires,
         private Moves $moves,
+        private Roster $roster,
         private CloseVacancy $close,
         private WorkerInvitations $invitations,
         private RecordAudit $audit,
@@ -102,17 +104,20 @@ final readonly class HireApplicant
             }
         }
 
-        Log::info('recruitment.candidate_hired', ['application_id' => $application->id, 'vacancy_id' => $application->vacancy_id, 'employee_id' => $result->employeeId, 'status' => $result->status, 'by' => $by]);
+        Log::info($result->done() ? 'recruitment.candidate_hired' : 'recruitment.hire_blocked', ['application_id' => $application->id, 'vacancy_id' => $application->vacancy_id, 'employee_id' => $result->employeeId, 'status' => $result->status, 'by' => $by]);
 
         return $result;
     }
 
-    /** Into the company with the vacancy's position, or, for someone who already works here, moved to it. */
+    /**
+     * Into the company with the vacancy's position, or, for someone who works here today, moved to it. A candidate still
+     * tied to someone who left comes back by their email, as anyone who left does (Hires rehires them).
+     */
     private function bring(Application $application, Candidate $candidate, Vacancy $vacancy, string $workCenterId, CarbonImmutable $startOn): HireResult
     {
         $employeeId = $application->employee_id ?? $candidate->employee_id;
 
-        if ($employeeId !== null) {
+        if ($employeeId !== null && $this->roster->find($employeeId)?->active === true) {
             $this->moves->move(new PositionChangeData($employeeId, $vacancy->title, $vacancy->job_category, $vacancy->job_level, $workCenterId, $vacancy->area, $startOn));
 
             return new HireResult('moved', $employeeId);

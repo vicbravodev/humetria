@@ -11,6 +11,7 @@ use App\Modules\Recruitment\Models\Vacancy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use LogicException;
 
 /** «Contratar» from the candidate's page: what came of it, said to RH; without a seat or with an email taken, why not. */
 final readonly class HireController
@@ -27,7 +28,8 @@ final readonly class HireController
             'rehired' => "{$name} volvió a la empresa; le enviamos su invitación al portal.",
             'moved' => "{$name} cambió de puesto a {$title}.",
             'no_seats' => throw ValidationException::withMessages(['hire' => 'Tu plan no tiene lugares; amplíalo para contratar.']),
-            default => throw ValidationException::withMessages(['hire' => 'Esta persona ya es empleada; regístrala como movimiento interno.']),
+            'email_taken' => throw ValidationException::withMessages(['hire' => 'Esta persona ya es empleada; regístrala como movimiento interno.']),
+            default => throw new LogicException("Unknown hire status {$result->status}."),
         };
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
