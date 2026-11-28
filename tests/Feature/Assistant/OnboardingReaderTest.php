@@ -52,6 +52,10 @@ it('is pending while a document waits for review', function (): void {
     expect(onboardingLine($this))->toMatchArray(['state' => 'pending', 'stateLabel' => 'Pendiente', 'summary' => 'Tienes 1 ingreso en curso. 1 ingreso con documentos por revisar.']);
 });
 
+it('links to «Ingresos», which whoever hears the line may open', function (): void {
+    expect(onboardingLine($this)['link'] ?? null)->toBe("/admin/{$this->a->slug}/onboarding");
+});
+
 it('tells nothing to whoever may not see onboarding', function (): void {
     Role::query()->whereNull('tenant_id')->where('name', 'hr')->sole()->revokePermissionTo('view-onboarding');
     resolve(PermissionRegistrar::class)->forgetCachedPermissions();

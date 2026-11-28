@@ -27,8 +27,7 @@ final readonly class OnboardingReader implements ComplianceReader
             $standing->withPendingDocuments > 0 ? trans_choice('{1} :count ingreso con documentos pendientes.|[2,*] :count ingresos con documentos pendientes.', $standing->withPendingDocuments) : '',
             $standing->inReview > 0 ? trans_choice('{1} :count ingreso con documentos por revisar.|[2,*] :count ingresos con documentos por revisar.', $standing->inReview) : '',
         ]));
-        // ponytail: the panel until Ingreso has its own screen; then PanelLinks::onboarding().
-        $link = $this->links->dashboard();
+        $link = $this->links->onboarding();
 
         return match (true) {
             $standing->inReview > 0 => new ComplianceStatus('onboarding', 'Ingresos', 'pending', 'Pendiente', $summary, $link),

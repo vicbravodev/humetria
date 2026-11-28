@@ -113,6 +113,12 @@ final readonly class PanelLinks
         return $this->path('tenant.recruitment.vacancies.index');
     }
 
+    /** «Ingresos», the files of the new people, which whoever sees onboarding opens. */
+    public function onboarding(): string
+    {
+        return $this->path('tenant.onboarding.index');
+    }
+
     public function policy(): string
     {
         return $this->path('tenant.disclosure.policy');
