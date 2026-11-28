@@ -1,0 +1,114 @@
+{
+    "mode": "anonymous",
+    "definition": {
+        "sections": [
+            {
+                "key": "s_intro001",
+                "title": "Sobre el curso",
+                "visibleWhen": null,
+                "questions": [
+                    {
+                        "key": "q_info0001",
+                        "type": "info",
+                        "title": "Gracias por tomarse unos minutos.",
+                        "required": false
+                    },
+                    {
+                        "key": "q_complete",
+                        "type": "yes_no",
+                        "title": "¿Tomó el curso completo?",
+                        "required": true
+                    },
+                    {
+                        "key": "q_format01",
+                        "type": "single_choice",
+                        "title": "¿Cuál prefiere?",
+                        "required": true,
+                        "options": ["Presencial", "En línea", "Mixto"],
+                        "allowOther": false
+                    }
+                ]
+            },
+            {
+                "key": "s_detail01",
+                "title": "El instructor",
+                "visibleWhen": {
+                    "questionKey": "q_complete",
+                    "equals": "yes"
+                },
+                "questions": [
+                    {
+                        "key": "q_clarity1",
+                        "type": "scale",
+                        "title": "El instructor explicó con claridad",
+                        "required": true,
+                        "scaleLabels": ["Nada de acuerdo", "Muy de acuerdo"]
+                    },
+                    {
+                        "key": "q_matrix01",
+                        "type": "matrix",
+                        "title": "Qué tan de acuerdo está",
+                        "required": true,
+                        "rows": ["El material fue útil", "El tiempo alcanzó"],
+                        "scaleLabels": ["Nada", "Mucho"]
+                    },
+                    {
+                        "key": "q_nps00001",
+                        "type": "recommend",
+                        "title": "¿Recomendaría este curso?",
+                        "required": true
+                    }
+                ]
+            },
+            {
+                "key": "s_online01",
+                "title": "En línea",
+                "visibleWhen": {
+                    "questionKey": "q_format01",
+                    "equals": "En línea"
+                },
+                "questions": [
+                    {
+                        "key": "q_tools001",
+                        "type": "multiple_choice",
+                        "title": "¿Cuál prefiere?",
+                        "required": false,
+                        "options": ["Video", "Chat", "Foro"],
+                        "allowOther": false
+                    }
+                ]
+            },
+            {
+                "key": "s_intro001",
+                "title": "",
+                "visibleWhen": null,
+                "questions": [
+                    {
+                        "key": "q_short001",
+                        "type": "short_text",
+                        "title": "¿Qué cambiaría?",
+                        "required": false
+                    },
+                    {
+                        "key": "q_long0001",
+                        "type": "long_text",
+                        "title": "Comentarios",
+                        "required": false
+                    }
+                ]
+            }
+        ],
+        "fields": [
+            {
+                "key": "f_course01",
+                "label": "Curso"
+            },
+            {
+                "key": "f_teacher1",
+                "label": "Instructor"
+            }
+        ]
+    },
+    "path": "sections.3.key",
+    "message": "La llave está repetida."
+}

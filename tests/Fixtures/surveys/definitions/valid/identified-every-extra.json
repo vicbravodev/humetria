@@ -1,0 +1,91 @@
+{
+    "mode": "identified",
+    "definition": {
+        "sections": [
+            {
+                "key": "s_person01",
+                "title": "Sus datos",
+                "visibleWhen": null,
+                "questions": [
+                    {
+                        "key": "q_number01",
+                        "type": "number",
+                        "title": "¿Cuántos años lleva en la empresa?",
+                        "required": true
+                    },
+                    {
+                        "key": "q_date0001",
+                        "type": "date",
+                        "title": "¿Cuándo tomó el curso?",
+                        "required": false
+                    },
+                    {
+                        "key": "q_other001",
+                        "type": "single_choice",
+                        "title": "¿Cuál prefiere?",
+                        "required": true,
+                        "options": ["Ventas", "Operación"],
+                        "allowOther": true
+                    },
+                    {
+                        "key": "q_other002",
+                        "type": "multiple_choice",
+                        "title": "¿Cuál prefiere?",
+                        "required": false,
+                        "options": [
+                            "Opción 1",
+                            "Opción 2",
+                            "Opción 3",
+                            "Opción 4",
+                            "Opción 5",
+                            "Opción 6",
+                            "Opción 7",
+                            "Opción 8",
+                            "Opción 9",
+                            "Opción 10",
+                            "Opción 11",
+                            "Opción 12",
+                            "Opción 13",
+                            "Opción 14",
+                            "Opción 15",
+                            "Opción 16",
+                            "Opción 17",
+                            "Opción 18",
+                            "Opción 19",
+                            "Opción 20"
+                        ],
+                        "allowOther": true
+                    }
+                ]
+            }
+        ],
+        "fields": [
+            {
+                "key": "f_field001",
+                "label": "Campo 1"
+            },
+            {
+                "key": "f_field002",
+                "label": "Campo 2"
+            },
+            {
+                "key": "f_field003",
+                "label": "Campo 3"
+            },
+            {
+                "key": "f_field004",
+                "label": "Campo 4"
+            },
+            {
+                "key": "f_field005",
+                "label": "Campo 5"
+            }
+        ]
+    },
+    "visibility": [
+        {
+            "answers": {},
+            "visible": ["s_person01"]
+        }
+    ]
+}
