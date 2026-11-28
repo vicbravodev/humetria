@@ -262,6 +262,18 @@ it('X-Robots-Tag allows indexing in production only', function (): void {
         ->and($this->get(careersUrl(vacancy: 'cerrada'))->assertStatus(410)->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow');
 });
 
+it('X-Robots-Tag keeps the demo company\'s careers pages out of search engines, even in production', function (): void {
+    $demo = Tenant::factory()->demo()->create(['slug' => 'demo-alba']);
+    careersVacancy($demo);
+    careersVacancy($this->tenant);
+    app()->detectEnvironment(fn (): string => 'production');
+
+    expect($this->get(careersUrl('demo-alba'))->assertOk()->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow')
+        ->and($this->get(careersUrl('demo-alba', 'tecnico-de-mantenimiento-electrico'))->assertOk()->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow')
+        ->and($this->get(careersUrl())->assertOk()->headers->has('X-Robots-Tag'))->toBeFalse()
+        ->and($this->get(careersUrl(vacancy: 'tecnico-de-mantenimiento-electrico'))->assertOk()->headers->has('X-Robots-Tag'))->toBeFalse();
+});
+
 it('the page shows the non-discrimination statement and the salary range', function (): void {
     careersVacancy($this->tenant, ['work_center_id' => $this->plant->id]);
 
