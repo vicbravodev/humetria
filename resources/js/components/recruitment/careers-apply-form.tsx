@@ -1,32 +1,44 @@
 import type { FormEvent } from 'react';
-import Combobox from '@/components/humetria/combobox';
-import CareersApplyContact from '@/components/recruitment/careers-apply-contact';
+import InputError from '@/components/humetria/input-error';
 import CareersApplyConsents from '@/components/recruitment/careers-apply-consents';
+import CareersApplyContact from '@/components/recruitment/careers-apply-contact';
+import CareersApplyProblem from '@/components/recruitment/careers-apply-problem';
 import CareersApplyQuestion from '@/components/recruitment/careers-apply-question';
+import CareersApplyReceived from '@/components/recruitment/careers-apply-received';
+import CareersApplySource from '@/components/recruitment/careers-apply-source';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { useCareersApply } from '@/hooks/use-careers-apply';
 import type { CareersApplyForm as Form } from '@/types';
 
 /**
  * «Postularme a esta vacante»: name, email, mobile, CV, the vacancy's questions, where the person saw it and the consents.
- * Never age, sex, marital status nor a photo. The fields carry the names Tarea 13's ApplyRequest reads.
+ * Never age, sex, marital status nor a photo. It goes to careers.apply with the page's signed ticket and a field only a bot
+ * fills; if sending fails, everything typed stays in the form.
  */
 export default function CareersApplyForm({
     company,
     title,
     place,
+    url,
     form,
     hasNotice,
 }: {
     company: string;
     title: string;
     place: string | null;
+    url: string;
     form: Form;
     hasNotice: boolean;
 }) {
-    // Seam: Tarea 13 posts this form to careers.apply (signed ticket, honeypot, throttle) and shows its errors and receipt.
-    const submit = (event: FormEvent<HTMLFormElement>) =>
+    const apply = useCareersApply(url);
+    const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        apply.send(event.currentTarget);
+    };
+
+    if (apply.received) {
+        return <CareersApplyReceived title={title} />;
+    }
 
     return (
         <section
@@ -46,36 +58,50 @@ export default function CareersApplyForm({
                         estado civil ni foto.
                     </p>
                 </div>
-                <CareersApplyContact />
+                {apply.problem !== undefined && (
+                    <CareersApplyProblem
+                        problem={apply.problem}
+                        processing={apply.processing}
+                        onRetry={apply.retry}
+                    />
+                )}
+                <InputError message={apply.errors.ticket} />
+                <input type="hidden" name="ticket" value={form.ticket} />
+                {/* Only a bot fills this field: hidden from people, from the keyboard and from screen readers. */}
+                <div aria-hidden className="sr-only">
+                    <label htmlFor="website">No llene este campo</label>
+                    <input
+                        id="website"
+                        type="text"
+                        name="website"
+                        tabIndex={-1}
+                        autoComplete="off"
+                    />
+                </div>
+                <CareersApplyContact errors={apply.errors} />
                 {form.questions.map((question) => (
                     <CareersApplyQuestion
                         key={question.id}
                         question={question}
+                        error={apply.errors[`answers.${question.id}`]}
                     />
                 ))}
-                {form.sources.length > 0 && (
-                    <div className="flex flex-col gap-2">
-                        <Label htmlFor="source_id">
-                            ¿Dónde vio la vacante?
-                        </Label>
-                        <Combobox
-                            id="source_id"
-                            name="source_id"
-                            source={{ options: form.sources }}
-                            placeholder="Elija una opción"
-                        />
-                    </div>
-                )}
+                <CareersApplySource
+                    sources={form.sources}
+                    error={apply.errors.source_id}
+                />
                 <CareersApplyConsents
                     company={company}
                     form={form}
                     hasNotice={hasNotice}
+                    error={apply.errors.consent_process}
                 />
                 <Button
                     type="submit"
+                    disabled={apply.processing}
                     className="h-14 w-full text-lg font-semibold"
                 >
-                    Enviar mi postulación
+                    {apply.processing ? 'Enviando…' : 'Enviar mi postulación'}
                 </Button>
             </form>
         </section>

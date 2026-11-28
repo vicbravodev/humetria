@@ -7,7 +7,9 @@ use App\Http\Middleware\EndRevokedImpersonation;
 use App\Http\Middleware\ForbidWhileImpersonating;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RejectCrossSiteRequests;
 use App\Modules\Recruitment\Http\Controllers\Public\CareersController;
+use App\Modules\Recruitment\Http\Middleware\GuardApplication;
 use App\Modules\Recruitment\Http\Middleware\HandleCareersRequests;
 use App\Modules\Recruitment\Http\Middleware\ResolveCareersTenant;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -38,4 +40,8 @@ Route::withoutMiddleware([
 
     Route::get('empleos/{company}', [CareersController::class, 'index'])->where('company', $slug)->name('careers.index');
     Route::get('empleos/{company}/{vacancy}', [CareersController::class, 'show'])->where(['company' => $slug, 'vacancy' => $slug])->name('careers.show');
+    // Applying: a signed ticket stands for the forgery token, a hidden field catches bots, and each address has its limit.
+    Route::post('empleos/{company}/{vacancy}', [CareersController::class, 'apply'])->where(['company' => $slug, 'vacancy' => $slug])
+        ->middleware(['throttle:careers-apply', RejectCrossSiteRequests::class, GuardApplication::class])
+        ->name('careers.apply');
 });

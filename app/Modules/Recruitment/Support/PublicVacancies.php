@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Support;
 
 use App\Modules\Recruitment\Enums\CriterionKind;
+use App\Modules\Recruitment\Enums\SystemSource;
 use App\Modules\Recruitment\Enums\VacancyAudience;
 use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Models\CareersLocation;
 use App\Modules\Recruitment\Models\JobCriterion;
 use App\Modules\Recruitment\Models\RecruitmentSetting;
+use App\Modules\Recruitment\Models\Source;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\CompanySummary;
@@ -30,6 +32,16 @@ final class PublicVacancies
     public static function open(): Builder
     {
         return Vacancy::query()->where('status', VacancyStatus::Open)->whereIn('audience', [VacancyAudience::External, VacancyAudience::Both]);
+    }
+
+    /**
+     * Where a person may say they saw a vacancy: the company's active sources, but «Candidato interno», which is not theirs.
+     *
+     * @return Builder<Source>
+     */
+    public static function sources(): Builder
+    {
+        return Source::query()->whereNull('archived_at')->where(fn (Builder $query) => $query->whereNull('system_key')->orWhere('system_key', '!=', SystemSource::InternalCandidate));
     }
 
     /** By its slug, whatever its status; null when it is only for the company's own people or not this company's. */

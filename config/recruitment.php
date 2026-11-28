@@ -18,5 +18,15 @@ return [
     */
     'rate_limits' => [
         'views_per_hour' => (int) env('RECRUITMENT_CAREERS_VIEWS_PER_HOUR', 300),
+        // Applications: a few per hour and per day from one address, so a bot cannot fill the company's candidates.
+        'applications_per_hour' => (int) env('RECRUITMENT_APPLICATIONS_PER_HOUR', 10),
+        'applications_per_day' => (int) env('RECRUITMENT_APPLICATIONS_PER_DAY', 20),
     ],
+
+    /*
+    | The signed ticket of the application form, in place of the session's forgery token (ApplicationTicket): sent sooner
+    | than a person could fill the form, or a day after the page opened, it is refused. A day, not two hours as the
+    | complaints channel: a candidate leaves the page open and comes back to it.
+    */
+    'ticket' => ['min_seconds' => 3, 'max_seconds' => 86400],
 ];

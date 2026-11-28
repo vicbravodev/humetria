@@ -99,6 +99,7 @@ function publicRouteNames(): array
         'report.shared', // guest: a report from a temporary link (48 h at most, revocable); the token is the credential; throttled
         'careers.index', // guest: Página pública de vacantes de la empresa, sin sesión ni datos personales; el slug de la empresa no es credencial; una empresa desconocida, bloqueada o sin Reclutamiento da el mismo 404; throttled por una huella de la dirección
         'careers.show', // guest: Página pública de vacantes de la empresa, sin sesión ni datos personales: una vacante abierta y pública; cerrada, en pausa o en borrador da 410; interna o ajena, 404; throttled por una huella de la dirección
+        'careers.apply', // guest: Postulación sin cuenta: boleto firmado, trampa para bots y tope por dirección; sin sesión ni cookies; una vacante cerrada o en pausa da 410, una que nunca se publicó, 404
         'compensation.report.shared', // guest: the report of a contract scenario from a temporary link (7 days at most, revocable); groups under the minimum folded into Otros, no annex, nobody named; the token is the credential; throttled
     ];
 }
@@ -172,7 +173,7 @@ test('the sessionless routes take no session, cookies nor forgery check', functi
         ->and($middleware)->not->toContain(Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class)
         ->and($middleware)->not->toContain(Illuminate\View\Middleware\ShareErrorsFromSession::class)
         ->and($middleware)->not->toContain(Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
-})->with(['worker.app.manifest', 'worker.app.sw', 'worker.app.offline', 'careers.index', 'careers.show']);
+})->with(['worker.app.manifest', 'worker.app.sw', 'worker.app.offline', 'careers.index', 'careers.show', 'careers.apply']);
 
 test('the person\'s pages that take their session also enter the company of their address first', function () {
     $pages = collect(appRoutes())->filter(fn (LaravelRoute $route): bool => in_array(RequireWorkerSession::class, Route::gatherRouteMiddleware($route), true));
@@ -236,6 +237,7 @@ function credentialAddresses(): array
         'blog.show' => 'no es credencial: el slug público de un artículo, el mismo para todo el mundo',
         'careers.index' => 'no es credencial: el slug público de la empresa, el mismo para todo el mundo',
         'careers.show' => 'no es credencial: los slugs públicos de la empresa y de la vacante',
+        'careers.apply' => 'no es credencial: los mismos slugs públicos; el boleto firmado va en el cuerpo',
         'demo.door' => 'la puerta de la empresa demo: el código es de una sesión en vivo, no de una persona; vence en horas, la sala la cierra y cada escaneo recibe un enlace de entrada de un solo uso',
     ];
 }

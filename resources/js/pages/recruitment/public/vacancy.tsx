@@ -61,6 +61,7 @@ export default function CareersVacancyPage(props: CareersVacancyProps) {
                             company={company}
                             title={vacancy.title}
                             place={vacancy.facts.place}
+                            url={vacancy.url}
                             form={props.form}
                             hasNotice={props.privacyNotice !== null}
                         />

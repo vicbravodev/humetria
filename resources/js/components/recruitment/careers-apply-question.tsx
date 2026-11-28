@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ChoiceField from '@/components/humetria/choice-field';
 import FileDropZone from '@/components/humetria/file-drop-zone';
+import InputError from '@/components/humetria/input-error';
 import PillChoice from '@/components/humetria/pill-choice';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -11,24 +12,29 @@ const YES_NO = [
     { value: 'no', label: 'No' },
 ];
 
-/** One question of the vacancy, answered the way RH set it: sí o no, an option, a text or a file. */
+/** One question of the vacancy, answered the way RH set it: sí o no, an option, a text or a file (PDF or Word). */
 export default function CareersApplyQuestion({
     question,
+    error,
 }: {
     question: CareersQuestion;
+    error?: string | undefined;
 }) {
     const [value, setValue] = useState<string | null>(null);
     const name = `answers[${question.id}]`;
 
     if (question.type === 'yes_no') {
         return (
-            <PillChoice
-                name={name}
-                legend={question.text}
-                options={YES_NO}
-                value={value}
-                onChange={setValue}
-            />
+            <div className="flex flex-col gap-1">
+                <PillChoice
+                    name={name}
+                    legend={question.text}
+                    options={YES_NO}
+                    value={value}
+                    onChange={setValue}
+                />
+                <InputError message={error} />
+            </div>
         );
     }
 
@@ -44,6 +50,7 @@ export default function CareersApplyQuestion({
                 }))}
                 value={value}
                 onChange={setValue}
+                error={error}
             />
         );
     }
@@ -55,10 +62,12 @@ export default function CareersApplyQuestion({
                 <FileDropZone
                     name={name}
                     id={`question-${question.id}`}
-                    accept=".pdf,.jpg,.jpeg,.png"
+                    accept=".pdf,.docx,application/pdf"
                     title="Suba el archivo"
-                    hint="PDF o imagen de hasta 10 MB."
+                    hint="PDF o Word de hasta 10 MB."
+                    invalid={error !== undefined}
                 />
+                <InputError message={error} />
             </div>
         );
     }
@@ -70,8 +79,10 @@ export default function CareersApplyQuestion({
                 id={`question-${question.id}`}
                 name={name}
                 rows={3}
+                aria-invalid={error !== undefined}
                 className="text-base"
             />
+            <InputError message={error} />
         </div>
     );
 }

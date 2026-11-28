@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Support;
 
-use App\Modules\Recruitment\Enums\SystemSource;
 use App\Modules\Recruitment\Models\CareersPage;
 use App\Modules\Recruitment\Models\RecruitmentSetting;
 use App\Modules\Recruitment\Models\Source;
@@ -15,12 +14,12 @@ use App\Modules\Tenancy\Data\CompanySummary;
 
 /**
  * The public page of one open vacancy: its facts, what it asks and offers, where it is done, the process with its own
- * steps, and what its form asks (applying is Tarea 13's). Every section the company left empty comes empty or null, and
+ * steps, and what its form asks. Every section the company left empty comes empty or null, and
  * the page leaves it out.
  */
 final readonly class PublicVacancyPage
 {
-    public function __construct(private PublicVacancies $vacancies, private CareersImages $images) {}
+    public function __construct(private PublicVacancies $vacancies, private CareersImages $images, private ApplicationTicket $ticket) {}
 
     /** @return array<string, mixed> */
     public function show(Vacancy $vacancy, CompanySummary $company): array
@@ -94,7 +93,7 @@ final readonly class PublicVacancyPage
     }
 
     /**
-     * What the form asks, for Tarea 13 to send: the vacancy's questions, where the person saw it, and the consents.
+     * What the form asks and the ticket it sends back: the vacancy's questions, where the person saw it, and the consents.
      *
      * @return array<string, mixed>
      */
@@ -104,10 +103,10 @@ final readonly class PublicVacancyPage
         $months = $setting?->talent_pool_months;
 
         return [
+            'ticket' => $this->ticket->issue($vacancy->id),
             'questions' => VacancyQuestion::query()->where('vacancy_id', $vacancy->id)->orderBy('position')->get()
                 ->map(fn (VacancyQuestion $question): array => ['id' => $question->id, 'text' => $question->text, 'type' => $question->type->value, 'options' => $question->options ?? []])->all(),
-            'sources' => Source::query()->whereNull('archived_at')->where(fn ($query) => $query->whereNull('system_key')->orWhere('system_key', '!=', SystemSource::InternalCandidate))
-                ->orderBy('position')->get(['id', 'name'])->map(fn (Source $source): array => ['value' => $source->id, 'label' => $source->name])->all(),
+            'sources' => PublicVacancies::sources()->orderBy('position')->get(['id', 'name'])->map(fn (Source $source): array => ['value' => $source->id, 'label' => $source->name])->all(),
             'talentPool' => $months === null ? null : ($months % 12 === 0 ? self::count(intdiv($months, 12), 'año', 'años') : self::count($months, 'mes', 'meses')),
             'ai' => $vacancy->ai_enabled && ($setting->ai_enabled ?? false),
         ];

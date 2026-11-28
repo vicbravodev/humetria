@@ -79,6 +79,8 @@ export type CareersQuestion = {
 
 /** What the vacancy's form asks (applying is sent by Tarea 13). */
 export type CareersApplyForm = {
+    /** The signed ticket of this page, sent back with the form in place of a session's forgery token. */
+    ticket: string;
     questions: CareersQuestion[];
     sources: CareersOption[];
     /** «2 años»: how long the talent pool keeps the data; null while recruitment was never set up. */

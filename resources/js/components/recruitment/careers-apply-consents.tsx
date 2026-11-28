@@ -1,3 +1,4 @@
+import InputError from '@/components/humetria/input-error';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { CareersApplyForm } from '@/types';
 
@@ -6,10 +7,12 @@ export default function CareersApplyConsents({
     company,
     form,
     hasNotice,
+    error,
 }: {
     company: string;
     form: CareersApplyForm;
     hasNotice: boolean;
+    error?: string | undefined;
 }) {
     const consent = (id: string, label: string, note?: string) => (
         <label
@@ -44,6 +47,7 @@ export default function CareersApplyConsents({
                 'Acepto que usen mis datos para este proceso de selección.',
                 'Obligatorio.',
             )}
+            <InputError message={error} />
             {form.talentPool !== null &&
                 consent(
                     'talent_pool',

@@ -28,5 +28,10 @@ final class RecruitmentServiceProvider extends ServiceProvider
     public function boot(): void
     {
         RateLimiter::for('careers-view', fn (Request $request): Limit => Limit::perHour(config()->integer('recruitment.rate_limits.views_per_hour'))->by(AddressKey::for($request)));
+        // An hour and a day per address: the day's key has its own prefix, or the two limits would share one counter.
+        RateLimiter::for('careers-apply', fn (Request $request): array => [
+            Limit::perHour(config()->integer('recruitment.rate_limits.applications_per_hour'))->by(AddressKey::for($request)),
+            Limit::perDay(config()->integer('recruitment.rate_limits.applications_per_day'))->by('day:'.AddressKey::for($request)),
+        ]);
     }
 }
