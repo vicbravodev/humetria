@@ -4,7 +4,10 @@ Ventana modal centrada; equivale a `Dialog`/`AlertDialog` de shadcn (`ConfirmDia
 **Cuándo sí:** confirmar una decisión (sobre todo la que no se puede deshacer), destruir algo, o una acción corta de uno
 o dos campos sobre algo que ya existe (rechazar, cerrar un caso, compartir, publicar, extender una fecha, registrar un
 pago), y un formulario que necesita el ancho de un mapa (la zona de asistencia). La consola y los cobros siguen la misma
-regla que el resto (ver «Formularios» en `design-system.md`).
+regla que el resto (ver «Formularios» en `design-system.md`). Registrar un pago se queda en `FormDialog`. El diálogo
+ancho con vista previa de la suscripción y del traslado de una empresa (`billing/subscription-dialog`,
+`billing/transfer-company-dialog`) queda a cargo del rediseño de la consola (rama `claude/admin-console-design-ux-48fa74`),
+decidido por el dueño el 2026-11-27: esta regla no lo toca hasta entonces.
 **Cuándo no:** dar de alta o editar un registro con varios campos con una lista detrás va en el panel lateral
 (`Sheet.md`).
 

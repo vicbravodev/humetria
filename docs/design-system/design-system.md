@@ -154,6 +154,10 @@ Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomad
   - **Diálogo centrado** (`ConfirmDialog`, `FormDialog`): confirmar o destruir, o una acción corta de uno o dos campos
     sobre algo que ya existe (publicar, rechazar, extender, compartir, registrar un pago). También un formulario que
     necesita el ancho de un mapa (la zona de asistencia).
+  - **Los cobros de la consola:** registrar un pago se queda en `FormDialog`. El diálogo ancho con vista previa de la
+    suscripción y del traslado de una empresa (`billing/subscription-dialog`, `billing/transfer-company-dialog`) lo
+    rediseña la consola (rama `claude/admin-console-design-ux-48fa74`), por decisión del dueño del 2026-11-27; hasta
+    entonces queda como está.
   - **Panel lateral derecho** (`FormSheet`): dar de alta o editar un registro de tres campos o más, con la lista o la
     página detrás a la vista.
   - **Página propia:** un flujo largo o de varios pasos (importar empleados, una evaluación nueva, escribir una
