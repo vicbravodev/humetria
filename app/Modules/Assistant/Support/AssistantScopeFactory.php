@@ -35,6 +35,9 @@ final readonly class AssistantScopeFactory
         'view-attendance',
         'view-org-chart',
         'view-recruitment',
+        // Where a fact of Reclutamiento leads: the vacancy to complete, the ARCO requests to answer.
+        'manage-vacancies',
+        'manage-candidate-privacy',
         'view-onboarding',
         'view-work-centers',
     ];

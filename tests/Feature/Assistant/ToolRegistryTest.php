@@ -6,6 +6,7 @@ use App\Modules\Assistant\Support\ToolRegistry;
 use App\Modules\Assistant\Tools\GetCampaignProgress;
 use App\Modules\Assistant\Tools\GetComplianceOverview;
 use App\Modules\Assistant\Tools\GetFirstSteps;
+use App\Modules\Assistant\Tools\GetRecruitmentStatus;
 use App\Modules\Assistant\Tools\GetRiskResults;
 use App\Modules\Assistant\Tools\ListPendingActions;
 use App\Modules\Assistant\Tools\OfferChoices;
@@ -29,7 +30,7 @@ beforeEach(function (): void {
     $this->scope = assistantScopeIn($this->a);
 });
 
-it('gives the seven tools of Humi for a scope', function (): void {
+it('gives the eight tools of Humi for a scope', function (): void {
     $tools = resolve(ToolRegistry::class)->for($this->scope);
 
     expect(array_map(fn (Tool $tool): string => $tool::class, $tools))->toBe([
@@ -40,6 +41,7 @@ it('gives the seven tools of Humi for a scope', function (): void {
         SearchRegulations::class,
         GetFirstSteps::class,
         OfferChoices::class,
+        GetRecruitmentStatus::class,
     ]);
 });
 

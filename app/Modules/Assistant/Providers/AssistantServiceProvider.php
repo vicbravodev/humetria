@@ -32,6 +32,7 @@ use App\Modules\Assistant\Support\ToolRegistry;
 use App\Modules\Assistant\Tools\GetCampaignProgress;
 use App\Modules\Assistant\Tools\GetComplianceOverview;
 use App\Modules\Assistant\Tools\GetFirstSteps;
+use App\Modules\Assistant\Tools\GetRecruitmentStatus;
 use App\Modules\Assistant\Tools\GetRiskResults;
 use App\Modules\Assistant\Tools\ListPendingActions;
 use App\Modules\Assistant\Tools\OfferChoices;
@@ -94,12 +95,14 @@ final class AssistantServiceProvider extends ServiceProvider
             SearchRegulations::class,
             GetFirstSteps::class,
             OfferChoices::class,
+            GetRecruitmentStatus::class,
         ], [
             // Regulations are not a module of the company: Humi always has them. A tool that reads two norms stays with either.
             GetComplianceOverview::class => ['nom035', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation'],
             GetCampaignProgress::class => ['nom035'],
             GetRiskResults::class => ['nom035'],
             ListPendingActions::class => ['nom035', 'nom037'],
+            GetRecruitmentStatus::class => ['recruitment', 'onboarding'],
         ]));
     }
 
