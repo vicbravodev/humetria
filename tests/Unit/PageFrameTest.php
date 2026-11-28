@@ -43,6 +43,7 @@ it('says which pages carry their own frame', function (string $component, bool $
     ['complaints-public/form', true],
     ['recruitment/public/careers', true],
     ['recruitment/public/vacancy', true],
+    ['recruitment/portal/hiring', true],
     ['recruitment/vacancies', false],
     ['error', true],
     ['organization/employees', false],
