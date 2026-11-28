@@ -101,11 +101,12 @@ Dónde los artifacts no coinciden entre sí o con la app. En todas manda la app;
 
 ## Para un diseño nuevo
 
-- **Elegir de una lista corta:** unos 25 archivos de módulos rehacen el estilo de tarjeta elegida a mano (por ejemplo
-  `components/engagement/pulse/mode-options.tsx`, `components/compensation/option-cards.tsx`). No se tocan, pero una
-  pantalla nueva usa `ChoiceField`, `OptionRows` o `PillChoice`.
-- **Ajustes:** las pantallas de ajustes de Asistencia, Ley Silla, NOM-037 y Quejas usan `SettingRow`; la de políticas
-  de Vacaciones no. Una pantalla nueva de ajustes usa `SettingRow`.
+- **Elegir de una lista corta:** toda opción elegida de la app sale de las cinco piezas que comparten su aspecto
+  (`OptionCard`, `OptionCardGroup`, `OptionRows`, `ChoiceField` y `PillChoice`, en `lib/option-card.ts`);
+  `DesignSystemReuseTest` impide rehacerla a mano, también dentro de `components/humetria`. Una pantalla nueva usa una
+  de ellas.
+- **Ajustes:** las pantallas de ajustes de Asistencia, Vacaciones (`components/leave/week-card.tsx`), Ley Silla, NOM-037
+  y Quejas usan `SettingRow`. Una pantalla nueva de ajustes también.
 - **«Formulario móvil»** ([artifact](https://claude.ai/artifact/1pPNQihdvgejZHiAvKE5or)) trata del formulario «Agenda una
   demo» de la landing, no del portal. Ya está en la app (`components/landing/demo-section.tsx`); la app conserva los
   pasos completos y la frase de entrada larga que el artifact recortaba.
