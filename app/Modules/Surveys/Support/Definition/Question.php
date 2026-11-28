@@ -81,12 +81,13 @@ final readonly class Question
         return new self($key, $type, $title, $required, $options, $rows, $scaleLabels, $allowOther);
     }
 
-    /** Whether its answers can be compared with the other's across versions: the wording and labels may change, not what is counted. */
+    /** Whether its answers can be compared with the other's across versions: the wording and labels may change, not what is counted («Otra» included). */
     public function comparableWith(self $other): bool
     {
         return $this->key === $other->key
             && $this->type === $other->type
             && $this->options === $other->options
+            && $this->allowOther === $other->allowOther
             && $this->rows === $other->rows;
     }
 

@@ -170,13 +170,14 @@ it('rejects what is not a definition at all', function (array $raw, string $path
     'a field that is not an object' => [['sections' => surveyDefinitionRaw('valid', 'anonymous-training')['sections'], 'fields' => ['x']], 'fields.0'],
 ]);
 
-it('compares a question across versions by its key, type, options and rows, not by its wording', function (): void {
+it('compares a question across versions by its key, type, options, «Otra» and rows, not by its wording', function (): void {
     $definition = trainingDefinition();
     $format = $definition->question('q_format01');
     $matrix = $definition->question('q_matrix01');
     $reworded = new Question('q_format01', QuestionType::SingleChoice, '¿Qué formato prefirió?', false, ['Presencial', 'En línea', 'Mixto'], [], null, false);
     $otherOption = new Question('q_format01', QuestionType::SingleChoice, '¿Cuál prefiere?', true, ['Presencial', 'En línea', 'Híbrido'], [], null, false);
     $otherType = new Question('q_format01', QuestionType::MultipleChoice, '¿Cuál prefiere?', true, ['Presencial', 'En línea', 'Mixto'], [], null, false);
+    $withOther = new Question('q_format01', QuestionType::SingleChoice, '¿Cuál prefiere?', true, ['Presencial', 'En línea', 'Mixto'], [], null, true);
     $otherKey = new Question('q_format02', QuestionType::SingleChoice, '¿Cuál prefiere?', true, ['Presencial', 'En línea', 'Mixto'], [], null, false);
     $otherRow = new Question('q_matrix01', QuestionType::Matrix, 'Qué tan de acuerdo está', true, [], ['El material fue útil', 'El tiempo no alcanzó'], ['Nada', 'Mucho'], false);
     $relabeled = new Question('q_matrix01', QuestionType::Matrix, 'Qué tan de acuerdo está', true, [], ['El material fue útil', 'El tiempo alcanzó'], ['Poco', 'Bastante'], false);
@@ -185,6 +186,7 @@ it('compares a question across versions by its key, type, options and rows, not 
         ->and($format?->comparableWith($otherOption))->toBeFalse()
         ->and($format?->comparableWith($otherType))->toBeFalse()
         ->and($format?->comparableWith($otherKey))->toBeFalse()
+        ->and($format?->comparableWith($withOther))->toBeFalse()
         ->and($matrix?->comparableWith($otherRow))->toBeFalse()
         ->and($matrix?->comparableWith($relabeled))->toBeTrue();
 });
