@@ -29,18 +29,55 @@ describe('beneficiariesTotal', () => {
 
 describe('owedText', () => {
     it('says what the person still owes, joined as Spanish says it', () => {
-        expect(owedText(2, true, true)).toBe(
-            'Le faltan 2 documentos, sus datos y sus beneficiarios.',
+        expect(
+            owedText(2, {
+                data: true,
+                beneficiaries: true,
+                acknowledgement: false,
+            }),
+        ).toBe('Le faltan 2 documentos, sus datos y sus beneficiarios.');
+        expect(
+            owedText(1, {
+                data: false,
+                beneficiaries: true,
+                acknowledgement: false,
+            }),
+        ).toBe('Le falta 1 documento y sus beneficiarios.');
+        expect(
+            owedText(0, {
+                data: true,
+                beneficiaries: false,
+                acknowledgement: false,
+            }),
+        ).toBe('Le faltan sus datos.');
+    });
+
+    it('names the acknowledgement of the contract last, as the artboard says it', () => {
+        expect(
+            owedText(2, {
+                data: false,
+                beneficiaries: true,
+                acknowledgement: true,
+            }),
+        ).toBe(
+            'Le faltan 2 documentos, sus beneficiarios y el acuse de su contrato.',
         );
-        expect(owedText(1, false, true)).toBe(
-            'Le falta 1 documento y sus beneficiarios.',
-        );
-        expect(owedText(0, true, false)).toBe('Le faltan sus datos.');
+        expect(
+            owedText(0, {
+                data: false,
+                beneficiaries: false,
+                acknowledgement: true,
+            }),
+        ).toBe('Le falta el acuse de su contrato.');
     });
 
     it('says when nothing is owed', () => {
-        expect(owedText(0, false, false)).toBe(
-            'Ya entregó todo. Recursos Humanos lo está revisando.',
-        );
+        expect(
+            owedText(0, {
+                data: false,
+                beneficiaries: false,
+                acknowledgement: false,
+            }),
+        ).toBe('Ya entregó todo. Recursos Humanos lo está revisando.');
     });
 });

@@ -137,6 +137,29 @@ describe('enterWithKey', () => {
     });
 });
 
+describe('enterWithKey with what the person signs for', () => {
+    it('sends what the caller adds with the signature (the contract the person read)', async () => {
+        const fetcher = server(json(options), json({ redirect: '/me/acme' }));
+        const getKey = vi.fn().mockResolvedValue(signed);
+
+        await enterWithKey(
+            urls,
+            { fetcher, getKey, xsrf: null },
+            { sha256: 'abc' },
+        );
+
+        const sent = fetcher.mock.lastCall?.[1]?.body;
+        const body: unknown =
+            typeof sent === 'string' ? JSON.parse(sent) : null;
+        expect(body).toEqual(
+            expect.objectContaining({
+                sha256: 'abc',
+                credential: expect.objectContaining({ type: 'public-key' }),
+            }),
+        );
+    });
+});
+
 describe('requestLink', () => {
     it("says the same whether the email is anyone's or not", async () => {
         expect(

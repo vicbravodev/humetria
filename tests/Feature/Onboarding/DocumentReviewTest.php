@@ -47,15 +47,18 @@ beforeEach(function (): void {
     Storage::disk(config()->string('filesystems.onboarding_files'))->put((string) $this->uploaded->path, '%PDF-1.7 recibo de luz');
 });
 
-it('accepting a document leaves it accepted, and the file complete once every required one is', function (): void {
+// Since Task 28 (design §7: the person acknowledges their contract in «Mi ingreso»), every required document accepted is
+// not the end: the file waits for that acknowledgement (EmploymentContractTest: «the acknowledged contract completes a
+// file…»), and «Mi ingreso» stays open for it.
+it('accepting a document leaves it accepted, and the file waiting for the contract once every required one is', function (): void {
     OnboardingDocumentFactory::new()->createOne(['tenant_id' => $this->a->id, 'onboarding_file_id' => $this->file->id, 'name' => 'Aviso de retención Infonavit', 'required' => false, 'position' => 1]);
 
     $this->post(route('tenant.onboarding.documents.accept', [$this->a, $this->uploaded->id]))->assertSessionHasNoErrors()->assertRedirect();
 
     expect($this->uploaded->refresh()->status)->toBe(DocumentStatus::Accepted)
         ->and($this->uploaded->reviewed_by_user_id)->toBe($this->owner->id)
-        ->and($this->file->refresh()->status)->toBe(FileStatus::Complete)
-        ->and($this->file->completed_at?->toIso8601String())->toBe('2026-11-27T18:00:00+00:00');
+        ->and($this->file->refresh()->status)->toBe(FileStatus::Collecting)
+        ->and($this->file->completed_at)->toBeNull();
     Notification::assertNothingSent();
 });
 

@@ -1,14 +1,13 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
-import Notice from '@/components/humetria/notice';
+import { KeyRound } from 'lucide-react';
 import PageHeader from '@/components/humetria/page-header';
 import PrintButton from '@/components/humetria/print-button';
-import ContractDocument from '@/components/onboarding/contract-document';
-import ContractFractions from '@/components/onboarding/contract-fractions';
+import ContractMissing from '@/components/onboarding/contract-missing';
+import ContractSheet from '@/components/onboarding/contract-sheet';
 import ContractTermsSheet from '@/components/onboarding/contract-terms-sheet';
-import PrintLetterhead from '@/components/print-letterhead';
 import { Badge } from '@/components/ui/badge';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { shortDate } from '@/lib/calendar-date';
+import { acknowledgementText } from '@/lib/hiring/contract-acknowledgement';
 import { onboardingTrail } from '@/lib/hiring/onboarding-trail';
 import { index } from '@/routes/tenant/onboarding';
 import { show } from '@/routes/tenant/onboarding/files';
@@ -44,6 +43,14 @@ export default function ContractPrint(props: ContractPrintProps) {
                         <PageHeader
                             caption={`Ingreso · ${person}`}
                             title="Contrato individual de trabajo"
+                            facts={[
+                                {
+                                    icon: KeyRound,
+                                    text: acknowledgementText(
+                                        props.acknowledgement,
+                                    ),
+                                },
+                            ]}
                             status={
                                 missing === null ? (
                                     <Badge variant="success">
@@ -73,47 +80,16 @@ export default function ContractPrint(props: ContractPrintProps) {
                         </PageHeader>
                     </div>
                     {missing === null ? (
-                        <>
-                            <div className="print:hidden">
-                                <Notice>
-                                    <strong>
-                                        La firma en papel es la que vale ante la
-                                        autoridad laboral.
-                                    </strong>{' '}
-                                    El acuse con su llave en el portal solo
-                                    confirma que recibió y leyó su contrato.
-                                    Este aviso no se imprime.
-                                </Notice>
-                            </div>
-                            <article
-                                aria-label="Hoja del contrato"
-                                className="flex w-full max-w-[816px] flex-col gap-5 rounded-sm border bg-card px-6 py-10 leading-relaxed [page:dossier] md:px-18 md:pt-14 md:pb-18 print:max-w-none print:border-0 print:p-0"
-                            >
-                                <PrintLetterhead
-                                    center={contract.center ?? ''}
-                                    issued={shortDate(props.issuedOn)}
-                                />
-                                <ContractDocument
-                                    contract={contract}
-                                    worker={person}
-                                    signatures
-                                />
-                            </article>
-                        </>
+                        <ContractSheet
+                            contract={contract}
+                            worker={person}
+                            issuedOn={props.issuedOn}
+                        />
                     ) : (
-                        <>
-                            <Notice>
-                                <strong>
-                                    Falta la fracción {missing.number}:{' '}
-                                    {missing.text}.
-                                </strong>{' '}
-                                Sin eso no se puede imprimir.{' '}
-                                {missing.byPerson
-                                    ? 'La persona lo captura en «Mi ingreso».'
-                                    : 'Escríbelo en «Completar contrato».'}
-                            </Notice>
-                            <ContractFractions fractions={contract.fractions} />
-                        </>
+                        <ContractMissing
+                            missing={missing}
+                            fractions={contract.fractions}
+                        />
                     )}
                 </div>
             </div>

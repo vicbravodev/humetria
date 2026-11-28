@@ -22,7 +22,7 @@ use Throwable;
  */
 final readonly class UploadOnboardingDocument
 {
-    public function __construct(private OnboardingFiles $files) {}
+    public function __construct(private OnboardingFiles $files, private FileProgress $progress) {}
 
     /** @throws ValidationException on `file` when it is not a PDF nor a photo, is too big, or the document was accepted. */
     public function handle(OnboardingDocument $document, SplFileInfo $file, string $originalName): void
@@ -43,7 +43,7 @@ final readonly class UploadOnboardingDocument
                     'original_name' => mb_substr(basename(str_replace('\\', '/', $originalName)), 0, 255), 'uploaded_at' => now(),
                     'reviewed_at' => null, 'reviewed_by_user_id' => null, 'rejection_reason' => null, 'rejection_note' => null,
                 ]);
-                FileProgress::settle(OnboardingFile::query()->whereKey($locked->onboarding_file_id)->lockForUpdate()->sole());
+                $this->progress->settle(OnboardingFile::query()->whereKey($locked->onboarding_file_id)->lockForUpdate()->sole());
 
                 return $replaced;
             });

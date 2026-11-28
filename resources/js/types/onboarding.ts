@@ -97,7 +97,22 @@ export type MyOnboardingProps = {
     documents: MyOnboardingDocument[];
     identity: MyIdentity;
     contract: MyContractData;
+    contractSheet: MyContractSheet;
     maritalStatuses: { value: string; label: string }[];
+};
+
+/** The person's contract in «Mi ingreso»: to read and acknowledge with their key once it has its ten fractions. */
+export type MyContractSheet = {
+    printable: boolean;
+    /** «Por tiempo indeterminado»; null while RH has not said it. */
+    kind: string | null;
+    contract: ContractText;
+    worker: string;
+    /** The SHA-256 of the text shown, sent back with the signature; null while it cannot be acknowledged. */
+    sha256: string | null;
+    acknowledged: boolean;
+    optionsUrl: string;
+    acknowledgeUrl: string;
 };
 
 /** A fraction of the contract of art. 25 LFT: its text, or what it misses (then no text). */
@@ -141,7 +156,14 @@ export type ContractPrintProps = {
         /** The first fraction missing something, and whether the person captures it in «Mi ingreso». */
         missing: { number: string; text: string; byPerson: boolean } | null;
     };
+    acknowledgement: ContractAcknowledgement;
     terms: ContractTermsValues;
     contractTypes: { value: string; label: string }[];
     salaryUnits: { value: string; label: string }[];
+};
+
+/** Where the person's acknowledgement of their contract stands, and the day of the last one (in the company's clock). */
+export type ContractAcknowledgement = {
+    state: 'pending' | 'signed' | 'outdated';
+    on: string | null;
 };

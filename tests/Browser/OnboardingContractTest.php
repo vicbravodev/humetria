@@ -30,7 +30,7 @@ function contractBrowserSetup(object $test, bool $complete = true): string
     $tenant->update(['legal_name' => 'Aceros del Norte, S.A. de C.V.']);
     workIn($tenant);
     $center = WorkCenter::factory()->for($tenant)->create(['name' => 'CEDIS Escobedo', 'municipality' => 'Escobedo', 'state' => MexicanState::NuevoLeon]);
-    $person = Employee::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id, 'name' => 'Gerardo Treviño Flores', 'job_title' => 'Técnico de mantenimiento', 'hired_on' => '2026-12-01', 'gender' => null]);
+    $person = $test->person = Employee::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id, 'name' => 'Gerardo Treviño Flores', 'email' => 'gerardo@acme.mx', 'job_title' => 'Técnico de mantenimiento', 'hired_on' => '2026-12-01', 'gender' => null]);
     $test->file = OnboardingFileFactory::new()->createOne(['tenant_id' => $tenant->id, 'employee_id' => $person->id]);
     resolve(IdentityDocuments::class)->record($person->id, new IdentityDocumentsData('GODE561231HDFRRN00', 'HEGG560427AB1', '12345678903'));
     EmploymentContract::query()->create(['tenant_id' => $tenant->id, 'onboarding_file_id' => $test->file->id, 'marital_status' => 'single', 'nationality' => 'Mexicana',
@@ -77,3 +77,20 @@ it('completes the day and place of payment, and then it prints', function (): vo
         ->assertSee('Listo para imprimir')
         ->assertSee('Por quincena, los días 15 y último de cada mes, por transferencia a su cuenta.');
 });
+
+it('lets the person read their contract in «Mi ingreso» and says what the acknowledgement is', function (bool $dark, bool $mobile): void {
+    contractBrowserSetup($this);
+    $enter = enteringProvedTo($this->person->id, 'Mi ingreso');
+
+    visitPage('onboarding/portal/mine', '/me/acme', $dark, $mobile, fn ($pending) => openPath($enter($pending), '/me/acme/onboarding')->waitForText('4. Su contrato'))
+        ->assertSee('Le falta el acuse de su contrato.')
+        ->assertSee('Por tiempo indeterminado')
+        ->assertSee('Este acuse confirma que recibió y leyó su contrato; no sustituye su firma en papel.')
+        ->assertSee('Firmar acuse con mi llave')
+        ->assertDontSee('Mantenimiento preventivo de montacargas.')
+        ->press('Leer mi contrato')
+        ->assertSee('Técnico de mantenimiento: Mantenimiento preventivo de montacargas.');
+})->with([
+    'light, phone' => [false, true],
+    'dark' => [true, false],
+]);

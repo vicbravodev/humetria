@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import PersonHeading from '@/components/humetria/person-heading';
 import ProgressBar from '@/components/humetria/progress-bar';
+import PortalContract from '@/components/onboarding/portal-contract';
 import PortalDataForm from '@/components/onboarding/portal-data-form';
 import PortalDocuments from '@/components/onboarding/portal-documents';
 import WorkerFrame from '@/components/worker-access/worker-frame';
@@ -11,11 +12,20 @@ import type { MyOnboardingProps } from '@/types';
 
 /**
  * «Mi ingreso» in the person's portal, in usted (artboard mi-ingreso): their documents, each sent from the phone as soon as
- * it is chosen, then their data for the contract and their beneficiaries, saved together.
+ * it is chosen, then their data for the contract and their beneficiaries, saved together, and last their contract to read
+ * and acknowledge with their key.
  */
 export default function MyOnboarding(props: MyOnboardingProps) {
-    const { slug, company, startsOn, center, progress, documents, contract } =
-        props;
+    const {
+        slug,
+        company,
+        startsOn,
+        center,
+        progress,
+        documents,
+        contract,
+        contractSheet,
+    } = props;
     const owed = documents.filter(
         (document) =>
             document.status === 'pending' || document.status === 'rejected',
@@ -31,11 +41,12 @@ export default function MyOnboarding(props: MyOnboardingProps) {
             <Head title="Mi ingreso" />
             <PersonHeading title="Mi ingreso">
                 {entry}
-                {owedText(
-                    owed,
-                    contract.maritalStatus === null,
-                    contract.beneficiaries.length === 0,
-                )}
+                {owedText(owed, {
+                    data: contract.maritalStatus === null,
+                    beneficiaries: contract.beneficiaries.length === 0,
+                    acknowledgement:
+                        contractSheet.printable && !contractSheet.acknowledged,
+                })}
             </PersonHeading>
             <div className="flex flex-col gap-2 card p-4">
                 <span className="font-semibold tabular-nums">
@@ -53,6 +64,7 @@ export default function MyOnboarding(props: MyOnboardingProps) {
                 data={{ identity: props.identity, contract }}
                 maritalStatuses={props.maritalStatuses}
             />
+            <PortalContract sheet={contractSheet} />
         </WorkerFrame>
     );
 }

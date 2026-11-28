@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\Log;
  */
 final readonly class ReviewDocument
 {
+    public function __construct(private FileProgress $progress) {}
+
     /** Whether it was reviewed now (false when it was not waiting for review). */
     public function handle(OnboardingDocument $document, ?RejectionReason $rejection, ?string $note, int $by): bool
     {
@@ -35,7 +37,7 @@ final readonly class ReviewDocument
                 'reviewed_at' => now(), 'reviewed_by_user_id' => $by,
                 'rejection_reason' => $rejection, 'rejection_note' => $rejection === null ? null : $note,
             ]);
-            FileProgress::settle(OnboardingFile::query()->whereKey($locked->onboarding_file_id)->lockForUpdate()->sole());
+            $this->progress->settle(OnboardingFile::query()->whereKey($locked->onboarding_file_id)->lockForUpdate()->sole());
 
             if ($rejection !== null) {
                 SendDocumentRejected::dispatch($locked->tenant_id, $locked->id);

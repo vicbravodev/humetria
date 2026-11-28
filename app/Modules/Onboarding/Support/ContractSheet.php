@@ -64,6 +64,7 @@ final readonly class ContractSheet
             employer: $center->legalName ?? '',
             center: $center?->name,
             worker: $name,
+            kind: $type === null ? null : self::typeLabel($type),
             fractions: [
                 $this->parties($this->identity->for($file->employee_id), $contract, $name, $center, $startOn),
                 self::duration($contract, $offer, $type, $startOn),

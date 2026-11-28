@@ -20,7 +20,10 @@ export default function ContractFractions({
                         {fraction.missing === null ? (
                             <Badge variant="success">Listo</Badge>
                         ) : (
-                            <Badge variant="warning">
+                            <Badge
+                                variant="warning"
+                                className="h-auto min-h-[26px] py-1 whitespace-normal"
+                            >
                                 Falta {fraction.missing}
                             </Badge>
                         )}

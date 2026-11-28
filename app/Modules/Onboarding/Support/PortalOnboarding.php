@@ -21,7 +21,7 @@ use App\Modules\WorkerAccess\Data\WorkerIdentity;
  */
 final readonly class PortalOnboarding
 {
-    public function __construct(private Newcomers $people, private WorkCenters $centers, private IdentityDocuments $identity) {}
+    public function __construct(private Newcomers $people, private WorkCenters $centers, private IdentityDocuments $identity, private ContractSheet $sheet) {}
 
     /** The person's file in progress; null once it is complete or when they have none. */
     public static function openFile(string $employeeId): ?OnboardingFile
@@ -39,6 +39,7 @@ final readonly class PortalOnboarding
         $entry = $this->people->find($person->employeeId);
         $contract = EmploymentContract::query()->where('onboarding_file_id', $file->id)->first();
         $identity = $this->identity->for($person->employeeId);
+        $draft = $this->sheet->for($file);
 
         return [
             'slug' => $slug,
@@ -60,6 +61,17 @@ final readonly class PortalOnboarding
                 'address' => $contract?->address,
                 'genderConfirmed' => $contract?->gender_confirmed,
                 'beneficiaries' => $contract->beneficiaries ?? [],
+            ],
+            // Their contract as RH prints it, to read and acknowledge with their key once it has its ten fractions.
+            'contractSheet' => [
+                'printable' => $draft->printable(),
+                'kind' => $draft->kind,
+                'contract' => $draft->text(),
+                'worker' => $draft->worker,
+                'sha256' => $draft->printable() ? $draft->sha256() : null,
+                'acknowledged' => $draft->acknowledgement($contract?->acknowledged_sha256, null)['state'] === 'signed',
+                'optionsUrl' => route('portal.onboarding.contract.options', $slug),
+                'acknowledgeUrl' => route('portal.onboarding.contract.acknowledge', $slug),
             ],
             'maritalStatuses' => array_map(fn (MaritalStatus $status): array => ['value' => $status->value, 'label' => $status->label()], MaritalStatus::cases()),
         ];

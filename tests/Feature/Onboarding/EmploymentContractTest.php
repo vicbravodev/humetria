@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Modules\Onboarding\Actions\AcknowledgeContract;
 use App\Modules\Onboarding\Actions\FillContract;
+use App\Modules\Onboarding\Enums\FileStatus;
 use App\Modules\Onboarding\Models\EmploymentContract;
 use App\Modules\Onboarding\Support\ContractSheet;
 use App\Modules\Onboarding\Support\ContractTerms;
@@ -15,12 +17,17 @@ use App\Modules\Tenancy\Enums\MexicanState;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Contracts\WorkerKeys;
+use App\Modules\WorkerAccess\Models\WorkerCredential;
+use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Carbon\CarbonImmutable;
+use Database\Factories\Onboarding\OnboardingDocumentFactory;
 use Database\Factories\Onboarding\OnboardingFileFactory;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\SoftAuthenticator;
 
-mutates(FillContract::class, ContractSheet::class);
+mutates(FillContract::class, AcknowledgeContract::class, ContractSheet::class);
 
 // The contract of art. 25 LFT (design §7, artboards contrato and estado-contrato-bloqueado): it fills itself from the accepted
 // offer and what the person captured in «Mi ingreso»; RH writes what neither says (the day and place of payment, the end of a
@@ -264,4 +271,132 @@ it('B cannot see nor fill the contract of A', function (): void {
 it('the file page links to the contract for whoever reviews', function (): void {
     $this->get(route('tenant.onboarding.files.show', [$this->a, $this->file->id]))
         ->assertInertia(fn (Assert $page) => $page->where('contractUrl', route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))->etc());
+});
+
+/**
+ * The person of the file on their phone: a key of theirs, and a session in their portal proved with it. Returns the phone.
+ */
+function signingPerson(object $test): SoftAuthenticator
+{
+    config(['fortify.passkeys.relying_party_id' => 'localhost', 'fortify.passkeys.allowed_origins' => ['http://localhost']]);
+    $phone = new SoftAuthenticator;
+    $keys = resolve(WorkerKeys::class);
+    $key = $keys->verifyRegistration($test->person->id, $phone->create($keys->registrationOptions($test->person->id, 'Gerardo')));
+    $test->key = WorkerCredential::factory()->create(['tenant_id' => $test->a->id, 'employee_id' => $test->person->id, 'credential_id' => $key?->credentialId, 'public_key' => $key?->publicKey]);
+    enteredAs($test->person->id);
+    resolve(WorkerSessionStore::class)->prove();
+
+    return $phone;
+}
+
+/**
+ * Asks for a challenge of the contract and signs it with `$phone` as `$userHandle`; what the server answers to the
+ * acknowledgement of the contract the person read (`$sha256`).
+ */
+function acknowledge(object $test, SoftAuthenticator $phone, string $sha256, ?string $userHandle = null, bool $tamper = false, ?string $optionsRoute = null): Illuminate\Testing\TestResponse
+{
+    $options = $test->postJson(route($optionsRoute ?? 'portal.onboarding.contract.options', 'acme'))->assertOk()->json();
+
+    return $test->postJson(route('portal.onboarding.contract.acknowledge', 'acme'), [
+        'credential' => $phone->get($options, $userHandle ?? $test->person->id, tamper: $tamper),
+        'sha256' => $sha256,
+    ]);
+}
+
+it('acknowledgement needs a valid passkey signature for this contract', function (): void {
+    resolve(FillContract::class)->handle($this->file, new ContractTerms(payDay: 'Por quincena', payPlace: 'por transferencia'));
+    $phone = signingPerson($this);
+    $sha256 = resolve(ContractSheet::class)->for($this->file)->sha256();
+
+    $this->get(route('portal.onboarding.show', 'acme'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('contractSheet.printable', true)
+            ->where('contractSheet.sha256', $sha256)
+            ->where('contractSheet.acknowledged', false)
+            ->where('contractSheet.kind', 'Por tiempo indeterminado')
+            ->where('contractSheet.contract.fractions.6.body', 'Por quincena, por transferencia.')
+            ->where('contractSheet.optionsUrl', route('portal.onboarding.contract.options', 'acme'))
+            ->where('contractSheet.acknowledgeUrl', route('portal.onboarding.contract.acknowledge', 'acme'))
+            ->etc());
+
+    // A signature that does not verify, one for another purpose, and one of another person's key: the same refusal.
+    $other = Employee::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Karla Ibarra Muñiz']);
+    acknowledge($this, $phone, $sha256, tamper: true)->assertUnprocessable();
+    acknowledge($this, $phone, $sha256, optionsRoute: 'worker.proof.options')->assertUnprocessable();
+    acknowledge($this, $phone, $sha256, userHandle: $other->id)->assertUnprocessable();
+    expect($this->contract->refresh()->acknowledged_at)->toBeNull();
+
+    acknowledge($this, $phone, $sha256)->assertOk()->assertJson(['redirect' => route('portal.onboarding.show', 'acme')]);
+
+    expect($this->contract->refresh())
+        ->acknowledged_credential_id->toBe($this->key->id)
+        ->acknowledged_sha256->toBe($sha256)
+        ->and($this->contract->acknowledged_at?->toIso8601String())->toBe('2026-11-27T18:00:00+00:00');
+    $this->get(route('portal.onboarding.show', 'acme'))
+        ->assertInertia(fn (Assert $page) => $page->where('contractSheet.acknowledged', true)->etc());
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('acknowledgement', ['state' => 'signed', 'on' => '2026-11-27'])->etc());
+});
+
+it('a changed contract needs a new acknowledgement', function (): void {
+    resolve(FillContract::class)->handle($this->file, new ContractTerms(payDay: 'Por quincena', payPlace: 'por transferencia'));
+    $phone = signingPerson($this);
+    $read = resolve(ContractSheet::class)->for($this->file)->sha256();
+    acknowledge($this, $phone, $read)->assertOk();
+
+    resolve(FillContract::class)->handle($this->file, new ContractTerms(schedule: 'Nocturna de 42 horas a la semana.', payDay: 'Por quincena', payPlace: 'por transferencia'));
+    $changed = resolve(ContractSheet::class)->for($this->file)->sha256();
+
+    expect($changed)->not->toBe($read);
+    $this->get(route('portal.onboarding.show', 'acme'))
+        ->assertInertia(fn (Assert $page) => $page->where('contractSheet.acknowledged', false)->where('contractSheet.sha256', $changed)->etc());
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('acknowledgement', ['state' => 'outdated', 'on' => '2026-11-27'])->etc());
+
+    // Signing what they read before is not signing this one: they read it again.
+    acknowledge($this, $phone, $read)->assertOk()->assertJson(['redirect' => route('portal.onboarding.show', 'acme')]);
+    expect($this->contract->refresh()->acknowledged_sha256)->toBe($read)
+        ->and(session('inertia.flash_data.toast'))->toBe(['type' => 'error', 'message' => 'Su contrato cambió. Léalo de nuevo antes de firmar el acuse.']);
+
+    $this->travel(2)->minutes();
+    acknowledge($this, $phone, $changed)->assertOk();
+    expect($this->contract->refresh()->acknowledged_sha256)->toBe($changed)
+        ->and($this->contract->acknowledged_at?->toIso8601String())->toBe('2026-11-27T18:02:00+00:00');
+});
+
+it('a contract still missing a fraction cannot be acknowledged', function (): void {
+    $phone = signingPerson($this);
+
+    $this->get(route('portal.onboarding.show', 'acme'))
+        ->assertInertia(fn (Assert $page) => $page->where('contractSheet.printable', false)->where('contractSheet.sha256', null)->where('contractSheet.acknowledged', false)->etc());
+    acknowledge($this, $phone, str_repeat('a', 64))->assertNotFound();
+    expect($this->contract->refresh()->acknowledged_at)->toBeNull();
+});
+
+it('the signature itself proves it is them: no recent proof is asked to acknowledge', function (): void {
+    resolve(FillContract::class)->handle($this->file, new ContractTerms(payDay: 'Por quincena', payPlace: 'por transferencia'));
+    $phone = signingPerson($this);
+    $this->travel(20)->minutes();
+
+    acknowledge($this, $phone, resolve(ContractSheet::class)->for($this->file)->sha256())->assertOk();
+    expect($this->contract->refresh()->acknowledged_at)->not->toBeNull();
+});
+
+it('the acknowledged contract completes a file whose required documents are accepted, and only then', function (): void {
+    resolve(FillContract::class)->handle($this->file, new ContractTerms(payDay: 'Por quincena', payPlace: 'por transferencia'));
+    OnboardingDocumentFactory::new()->accepted()->createOne(['tenant_id' => $this->a->id, 'onboarding_file_id' => $this->file->id, 'name' => 'INE']);
+    $phone = signingPerson($this);
+
+    acknowledge($this, $phone, resolve(ContractSheet::class)->for($this->file)->sha256())->assertOk()->assertJson(['redirect' => route('worker.home', 'acme')]);
+
+    expect($this->file->refresh()->status)->toBe(FileStatus::Complete);
+});
+
+it('the acknowledgement is logged with ids only, never the key, the signature nor the contract', function (): void {
+    resolve(FillContract::class)->handle($this->file, new ContractTerms(payDay: 'Por quincena', payPlace: 'por transferencia'));
+    $phone = signingPerson($this);
+    Log::spy();
+
+    acknowledge($this, $phone, resolve(ContractSheet::class)->for($this->file)->sha256())->assertOk();
+
+    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context): bool => $event === 'onboarding.contract_acknowledged' && $context === ['file_id' => $this->file->id])->once();
 });

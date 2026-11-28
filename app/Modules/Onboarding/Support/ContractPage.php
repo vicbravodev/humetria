@@ -31,16 +31,8 @@ final readonly class ContractPage
             'fileId' => $file->id,
             'person' => $draft->worker,
             'issuedOn' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
-            'contract' => [
-                'title' => $draft->title,
-                'intro' => $draft->intro,
-                'closing' => $draft->closing,
-                'employer' => $draft->employer,
-                'center' => $draft->center,
-                'fractions' => $draft->clauses(),
-                'printable' => $draft->printable(),
-                'missing' => $draft->missing(),
-            ],
+            'contract' => [...$draft->text(), 'printable' => $draft->printable(), 'missing' => $draft->missing()],
+            'acknowledgement' => $draft->acknowledgement($contract->acknowledged_sha256, $contract->acknowledged_at),
             'terms' => [
                 'contractType' => $contract->contract_type ?? $offer?->contractType,
                 'endsOn' => $contract->ends_on?->toDateString(),
