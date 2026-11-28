@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Http\Requests;
 
+use App\Modules\Recruitment\Data\OfferTerms;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Offer;
-use App\Modules\Recruitment\Support\OfferTerms;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;

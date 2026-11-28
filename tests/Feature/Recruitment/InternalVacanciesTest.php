@@ -467,7 +467,7 @@ section('one candidate per person of the company', function (): void {
         resolve(ApplyInternally::class)->handle(internalVacancy($this->a, 'Supervisor de turno nocturno'), $this->pedro->id);
         $other = internalVacancy($this->a, 'Electricista');
 
-        resolve(App\Modules\Recruitment\Actions\AddCandidateManually::class)->handle($other, new App\Modules\Recruitment\Support\ManualApplicantData('Pedro Salinas', 'pedro.personal@example.com', null, null, $this->pedro->id, null), $this->owner->id);
+        resolve(App\Modules\Recruitment\Actions\AddCandidateManually::class)->handle($other, new App\Modules\Recruitment\Data\ManualApplicantData('Pedro Salinas', 'pedro.personal@example.com', null, null, $this->pedro->id, null), $this->owner->id);
 
         expect(Candidate::query()->count())->toBe(1)
             ->and(Application::query()->where('vacancy_id', $other->id)->sole()->candidate_id)->toBe(Candidate::query()->sole()->id);

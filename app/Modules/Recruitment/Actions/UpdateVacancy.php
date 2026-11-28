@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Actions;
 
+use App\Modules\Recruitment\Data\VacancyData;
 use App\Modules\Recruitment\Enums\VacancyOrigin;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Models\VacancyOpening;
-use App\Modules\Recruitment\Support\VacancyData;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;

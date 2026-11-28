@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Onboarding\Actions;
 
+use App\Modules\Onboarding\Data\ContractTerms;
 use App\Modules\Onboarding\Enums\FileStatus;
 use App\Modules\Onboarding\Models\EmploymentContract;
 use App\Modules\Onboarding\Models\OnboardingFile;
 use App\Modules\Onboarding\Support\ContractSheet;
-use App\Modules\Onboarding\Support\ContractTerms;
 use App\Modules\Onboarding\Support\FileProgress;
 use App\Modules\Recruitment\Contracts\HiredOffers;
 use Illuminate\Support\Facades\DB;

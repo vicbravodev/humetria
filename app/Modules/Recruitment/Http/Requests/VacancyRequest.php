@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Http\Requests;
 
 use App\Modules\Organization\Contracts\JobGrades;
+use App\Modules\Recruitment\Data\VacancyData;
 use App\Modules\Recruitment\Enums\CriterionKind;
 use App\Modules\Recruitment\Enums\EmploymentType;
 use App\Modules\Recruitment\Enums\QuestionType;
@@ -13,7 +14,6 @@ use App\Modules\Recruitment\Enums\VacancyOrigin;
 use App\Modules\Recruitment\Enums\WorkMode;
 use App\Modules\Recruitment\Models\PipelineTemplate;
 use App\Modules\Recruitment\Models\Vacancy;
-use App\Modules\Recruitment\Support\VacancyData;
 use App\Modules\Recruitment\Support\VacancyTeam;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use Closure;

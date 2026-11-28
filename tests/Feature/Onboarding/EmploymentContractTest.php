@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use App\Modules\Onboarding\Actions\AcknowledgeContract;
 use App\Modules\Onboarding\Actions\FillContract;
+use App\Modules\Onboarding\Data\ContractTerms;
 use App\Modules\Onboarding\Enums\FileStatus;
 use App\Modules\Onboarding\Jobs\SendContractAcknowledgementRequest;
 use App\Modules\Onboarding\Models\EmploymentContract;
 use App\Modules\Onboarding\Notifications\ContractAcknowledgementRequested;
 use App\Modules\Onboarding\Support\ContractSheet;
-use App\Modules\Onboarding\Support\ContractTerms;
 use App\Modules\Onboarding\Support\FileProgress;
 use App\Modules\Organization\Contracts\IdentityDocuments;
 use App\Modules\Organization\Data\IdentityDocumentsData;

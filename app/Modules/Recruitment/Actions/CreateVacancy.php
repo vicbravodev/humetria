@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Actions;
 
+use App\Modules\Recruitment\Data\VacancyData;
 use App\Modules\Recruitment\Enums\VacancyOrigin;
 use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Models\PipelineStage;
@@ -11,7 +12,6 @@ use App\Modules\Recruitment\Models\PipelineTemplate;
 use App\Modules\Recruitment\Models\Requisition;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Models\VacancyOpening;
-use App\Modules\Recruitment\Support\VacancyData;
 use App\Modules\Tenancy\Contracts\Companies;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;

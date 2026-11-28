@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Onboarding\Support;
 
+use App\Modules\Onboarding\Data\ContractTerms;
 use App\Modules\Onboarding\Enums\FileStatus;
 use App\Modules\Onboarding\Models\EmploymentContract;
 use App\Modules\Onboarding\Models\OnboardingFile;

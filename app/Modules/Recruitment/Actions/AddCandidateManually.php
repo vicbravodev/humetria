@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Actions;
 
 use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Recruitment\Data\ManualApplicantData;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\SystemSource;
@@ -19,7 +20,6 @@ use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\Source;
 use App\Modules\Recruitment\Models\StageTransition;
 use App\Modules\Recruitment\Models\Vacancy;
-use App\Modules\Recruitment\Support\ManualApplicantData;
 use App\Modules\Recruitment\Support\RecruitmentFiles;
 use App\Modules\Recruitment\Support\StoredFile;
 use Illuminate\Support\Facades\DB;

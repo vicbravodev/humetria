@@ -199,7 +199,7 @@ it('probation over 30 days without the flag fails', function (int $days, bool $f
 it('the action itself refuses a probation the law does not allow', function (): void {
     $sent = offerSent($this->application);
 
-    expect(fn () => resolve(ReviseOffer::class)->handle($sent, new App\Modules\Recruitment\Support\OfferTerms(2_100_000, 'MONTH', now()->toImmutable()->addWeek(), 'indefinite', 31, false, null, now()->toImmutable()->addDays(3)), $this->owner->id))
+    expect(fn () => resolve(ReviseOffer::class)->handle($sent, new App\Modules\Recruitment\Data\OfferTerms(2_100_000, 'MONTH', now()->toImmutable()->addWeek(), 'indefinite', 31, false, null, now()->toImmutable()->addDays(3)), $this->owner->id))
         ->toThrow(Illuminate\Validation\ValidationException::class);
     expect($sent->refresh()->status)->toBe(OfferStatus::Sent);
 });
@@ -359,7 +359,7 @@ it('answering, revising and recording read the application under its lock, after
 
     match ($step) {
         'answer' => resolve(AnswerOffer::class)->handle($offer, true, '198.51.100.7', 'Navegador'),
-        'revise' => resolve(ReviseOffer::class)->handle($offer, new App\Modules\Recruitment\Support\OfferTerms(2_100_000, 'MONTH', now()->toImmutable()->addWeek(), 'indefinite', 0, false, null, now()->toImmutable()->addDays(3)), $this->owner->id),
+        'revise' => resolve(ReviseOffer::class)->handle($offer, new App\Modules\Recruitment\Data\OfferTerms(2_100_000, 'MONTH', now()->toImmutable()->addWeek(), 'indefinite', 0, false, null, now()->toImmutable()->addDays(3)), $this->owner->id),
         'record' => resolve(RecordOfferAnswer::class)->handle($offer, new App\Modules\Recruitment\Support\OfferAnswerData(true, now()->toImmutable(), null), $this->owner->id),
     };
 

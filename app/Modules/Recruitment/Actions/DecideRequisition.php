@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Actions;
 
 use App\Actions\RecordAudit;
+use App\Modules\Recruitment\Data\VacancyData;
 use App\Modules\Recruitment\Enums\RequisitionStatus;
 use App\Modules\Recruitment\Enums\VacancyAudience;
 use App\Modules\Recruitment\Jobs\RequisitionDecided;
 use App\Modules\Recruitment\Models\Requisition;
 use App\Modules\Recruitment\Models\RequisitionApproval;
 use App\Modules\Recruitment\Models\Vacancy;
-use App\Modules\Recruitment\Support\VacancyData;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;

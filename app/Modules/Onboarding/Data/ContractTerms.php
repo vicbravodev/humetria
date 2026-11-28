@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Onboarding\Support;
+namespace App\Modules\Onboarding\Data;
 
 use Carbon\CarbonImmutable;
 

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Actions;
 
+use App\Modules\Recruitment\Data\RequisitionData;
 use App\Modules\Recruitment\Enums\RequisitionStatus;
 use App\Modules\Recruitment\Jobs\RequisitionRequested;
 use App\Modules\Recruitment\Models\Requisition;
-use App\Modules\Recruitment\Support\RequisitionData;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;

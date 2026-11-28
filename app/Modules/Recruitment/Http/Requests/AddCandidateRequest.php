@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Http\Requests;
 
-use App\Modules\Recruitment\Support\ManualApplicantData;
+use App\Modules\Recruitment\Data\ManualApplicantData;
 use App\Modules\Recruitment\Support\RecruitmentFiles;
 use App\Support\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
