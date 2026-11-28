@@ -8,7 +8,9 @@ namespace App\Modules\Recruitment\Data;
  * `openVacancies` are the vacancies taking applications; `applicationsByStage` the active applications of those vacancies,
  * by the type of their stage (every StageType value, at zero when empty); `pendingRequisitions` the requisitions waiting for
  * approval; `offersAwaitingAnswer` the offers sent and not answered; `dataRequestsDueSoon` the open ARCO requests with 5
- * days or less to their due date in the company's zone, the overdue ones included.
+ * days or less to their due date in the company's zone, the overdue ones included; `interviewsUpcoming` the interviews
+ * still to come of applications in the process; `scorecardsPending` the scorecards not sent yet of their interviews that
+ * already started, one per interviewer.
  */
 final readonly class RecruitmentStandingData
 {
@@ -21,5 +23,7 @@ final readonly class RecruitmentStandingData
         public int $pendingRequisitions,
         public int $offersAwaitingAnswer,
         public int $dataRequestsDueSoon,
+        public int $interviewsUpcoming,
+        public int $scorecardsPending,
     ) {}
 }

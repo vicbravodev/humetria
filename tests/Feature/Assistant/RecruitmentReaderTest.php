@@ -11,6 +11,8 @@ use Carbon\CarbonImmutable;
 use Database\Factories\Recruitment\ApplicationFactory;
 use Database\Factories\Recruitment\CandidateFactory;
 use Database\Factories\Recruitment\DataRequestFactory;
+use Database\Factories\Recruitment\InterviewFactory;
+use Database\Factories\Recruitment\InterviewInterviewerFactory;
 use Database\Factories\Recruitment\OfferFactory;
 use Database\Factories\Recruitment\PipelineStageFactory;
 use Database\Factories\Recruitment\RequisitionFactory;
@@ -56,6 +58,16 @@ it('tells the counts of the process and never who applies nor to what', function
     expect($line)->toMatchArray(['state' => 'pending', 'stateLabel' => 'Pendiente'])
         ->and($line['summary'])->toBe('Tienes 1 vacante abierta con 3 postulaciones activas: 3 en entrevista. 2 requisiciones por aprobar. 1 oferta por responder. 1 solicitud de derechos ARCO vence en 5 días o menos.')
         ->and(json_encode($line))->not->toContain('Rosalinda')->not->toContain('Supervisora');
+});
+
+it('tells the interviews to come and the scorecards still owed, never who interviews', function (): void {
+    $vacancy = VacancyFactory::new()->open()->createOne(['tenant_id' => $this->a->id]);
+    $application = ApplicationFactory::new()->createOne(['tenant_id' => $this->a->id, 'vacancy_id' => $vacancy->id]);
+    $held = InterviewFactory::new()->createOne(['tenant_id' => $this->a->id, 'application_id' => $application->id, 'starts_at' => now()->subDay(), 'ends_at' => now()->subDay()->addHour()]);
+    InterviewFactory::new()->createOne(['tenant_id' => $this->a->id, 'application_id' => $application->id, 'starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHour()]);
+    InterviewInterviewerFactory::new()->count(2)->create(['tenant_id' => $this->a->id, 'interview_id' => $held->id]);
+
+    expect(recruitmentLine($this)['summary'])->toBe('Tienes 1 vacante abierta con 1 postulación activa: 1 en postulación. 1 entrevista por venir. 2 evaluaciones de entrevista por enviar.');
 });
 
 it('links to the vacancies, which whoever hears the line may open', function (): void {

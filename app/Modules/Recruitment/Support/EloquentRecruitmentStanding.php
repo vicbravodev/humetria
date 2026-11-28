@@ -13,10 +13,12 @@ use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\DataRequest;
+use App\Modules\Recruitment\Models\Interview;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Models\Requisition;
 use App\Modules\Recruitment\Models\Vacancy;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 
 /** The counts of the current company's recruitment, each one query. */
 final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
@@ -39,6 +41,7 @@ final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
         }
 
         $dueBy = CarbonImmutable::now(config()->string('app.display_timezone'))->addDays(self::DUE_SOON_DAYS)->toDateString();
+        $interviews = Interview::query()->join('applications', 'applications.id', '=', 'interviews.application_id')->where('applications.disposition', Disposition::Active->value);
 
         return new RecruitmentStandingData(
             Vacancy::query()->where('status', VacancyStatus::Open->value)->count(),
@@ -46,6 +49,12 @@ final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
             Requisition::query()->where('status', RequisitionStatus::Pending->value)->count(),
             Offer::query()->where('status', OfferStatus::Sent->value)->count(),
             DataRequest::query()->where('status', 'open')->where('due_on', '<=', $dueBy)->count(),
+            (clone $interviews)->where('interviews.starts_at', '>', CarbonImmutable::now())->count(),
+            (clone $interviews)->where('interviews.starts_at', '<=', CarbonImmutable::now())
+                ->join('interview_interviewers', 'interview_interviewers.interview_id', '=', 'interviews.id')
+                ->whereNotExists(fn (Builder $sent) => $sent->selectRaw('1')->from('scorecards')->whereColumn('scorecards.interview_id', 'interviews.id')
+                    ->whereColumn('scorecards.interviewer_key', 'interview_interviewers.interviewer_key')->whereNotNull('scorecards.submitted_at'))
+                ->count(),
         );
     }
 }

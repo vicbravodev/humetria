@@ -10,9 +10,12 @@ use App\Modules\Recruitment\Support\EloquentRecruitmentStanding;
 use App\Modules\Tenancy\Models\Tenant;
 use Database\Factories\Recruitment\ApplicationFactory;
 use Database\Factories\Recruitment\DataRequestFactory;
+use Database\Factories\Recruitment\InterviewFactory;
+use Database\Factories\Recruitment\InterviewInterviewerFactory;
 use Database\Factories\Recruitment\OfferFactory;
 use Database\Factories\Recruitment\PipelineStageFactory;
 use Database\Factories\Recruitment\RequisitionFactory;
+use Database\Factories\Recruitment\ScorecardFactory;
 use Database\Factories\Recruitment\VacancyFactory;
 
 mutates(EloquentRecruitmentStanding::class);
@@ -43,7 +46,7 @@ function applicationsIn(Tenant $tenant, string $vacancyId, StageType $type, int 
 it('tells a company with nothing yet', function (): void {
     workIn($this->a);
 
-    expect($this->standing->current())->toEqual(new RecruitmentStandingData(0, stagesWith(), 0, 0, 0));
+    expect($this->standing->current())->toEqual(new RecruitmentStandingData(0, stagesWith(), 0, 0, 0, 0, 0));
 });
 
 it('counts the open vacancies, the active applications by stage, the pending requisitions, the offers awaiting an answer and the ARCO requests due soon, only of the current company', function (): void {
@@ -76,5 +79,25 @@ it('counts the open vacancies, the active applications by stage, the pending req
 
     workIn($this->a);
 
-    expect($this->standing->current())->toEqual(new RecruitmentStandingData(2, stagesWith(['applied' => 3, 'interview' => 2]), 2, 1, 2));
+    expect($this->standing->current())->toEqual(new RecruitmentStandingData(2, stagesWith(['applied' => 3, 'interview' => 2]), 2, 1, 2, 0, 0));
+});
+
+it('counts the interviews still to come and the scorecards still owed of the ones held, of applications in the process, only of the current company', function (): void {
+    foreach ([$this->a, $this->b] as $tenant) {
+        $vacancy = VacancyFactory::new()->open()->createOne(['tenant_id' => $tenant->id]);
+        $active = ApplicationFactory::new()->createOne(['tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id]);
+        $rejected = ApplicationFactory::new()->rejected()->createOne(['tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id]);
+        $held = InterviewFactory::new()->createOne(['tenant_id' => $tenant->id, 'application_id' => $active->id, 'starts_at' => now()->subDay(), 'ends_at' => now()->subDay()->addHour()]);
+        InterviewFactory::new()->count(2)->create(['tenant_id' => $tenant->id, 'application_id' => $active->id, 'starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHour()]);
+        InterviewFactory::new()->createOne(['tenant_id' => $tenant->id, 'application_id' => $rejected->id, 'starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHour()]);
+        // Three on the one held: one sent, two still owed.
+        foreach (['user:1', 'user:2', 'user:3'] as $key) {
+            InterviewInterviewerFactory::new()->createOne(['tenant_id' => $tenant->id, 'interview_id' => $held->id, 'interviewer_key' => $key]);
+        }
+        ScorecardFactory::new()->createOne(['tenant_id' => $tenant->id, 'interview_id' => $held->id, 'interviewer_key' => 'user:1']);
+    }
+
+    workIn($this->a);
+
+    expect($this->standing->current())->toMatchObject(['interviewsUpcoming' => 2, 'scorecardsPending' => 2]);
 });
