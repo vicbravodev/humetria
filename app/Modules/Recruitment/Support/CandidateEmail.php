@@ -27,8 +27,9 @@ final readonly class CandidateEmail
      * @param  array{subject: string, body: string}  $template
      * @param  array<string, string>  $variables  by name, without braces: candidato, vacante, empresa
      * @param  list<string>  $details  lines the company does not write, after its text
+     * @param  string  $action  the button to their personal link
      */
-    public static function message(CompanySummary $company, array $template, array $variables, ?string $statusUrl, array $details = []): MailMessage
+    public static function message(CompanySummary $company, array $template, array $variables, ?string $statusUrl, array $details = [], string $action = 'Ver mi postulación'): MailMessage
     {
         $pairs = [];
 
@@ -45,6 +46,6 @@ final readonly class CandidateEmail
             $mail->line($paragraph);
         }
 
-        return $statusUrl === null ? $mail : $mail->action('Ver mi postulación', $statusUrl);
+        return $statusUrl === null ? $mail : $mail->action($action, $statusUrl);
     }
 }

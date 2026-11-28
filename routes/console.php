@@ -32,6 +32,9 @@ use App\Modules\Messaging\Actions\ReplayOrphanEvents;
 use App\Modules\Messaging\Actions\ResumeWhatsApp;
 use App\Modules\Messaging\Actions\WatchFailures;
 use App\Modules\Recruitment\Actions\RemindPendingRequisitions;
+use App\Modules\Recruitment\Jobs\BlockExpiredCandidates;
+use App\Modules\Recruitment\Jobs\DeleteBlockedCandidates;
+use App\Modules\Recruitment\Jobs\RemindTalentPoolRenewal;
 use App\Modules\Results\Actions\RemindReferrals;
 use App\Modules\Seating\Actions\RemindStandingQuestions;
 use App\Modules\Seating\Actions\ScheduleSeatingChecks;
@@ -159,6 +162,21 @@ Artisan::command('recruitment:remind-requisitions', function (RemindPendingRequi
     $this->info('Requisiciones recordadas: '.$remind->handle());
 })->purpose('Remind whoever approves requisitions of each one that waited five days without an answer, once');
 
+Artisan::command('recruitment:block-candidates', function (): void {
+    BlockExpiredCandidates::dispatch();
+    $this->info('Bloqueo de candidatos encolado');
+})->purpose('Block the candidates whose retention period (or talent pool) ended: out of every list, search and link');
+
+Artisan::command('recruitment:delete-candidates', function (): void {
+    DeleteBlockedCandidates::dispatch();
+    $this->info('Borrado de candidatos encolado');
+})->purpose('Erase the candidates blocked longer than their company\'s block, with their applications and files; the stage history keeps its frozen copy');
+
+Artisan::command('recruitment:remind-talent-pool', function (): void {
+    RemindTalentPoolRenewal::dispatch();
+    $this->info('Recordatorios de la bolsa de talento encolados');
+})->purpose('Ask each candidate whose talent pool consent ends in 30 days to renew it, once');
+
 Artisan::command('leave:route-requests', function (RouteRequests $route): void {
     $done = $route->handle();
     $this->info("Solicitudes disfrutadas: {$done['taken']}, reasignadas: {$done['reassigned']}, escaladas a RH: {$done['escalated']}");
@@ -250,6 +268,10 @@ Schedule::command('leave:grant-entitlements')->dailyAt('00:30')->timezone(config
 Schedule::command('leave:route-requests')->dailyAt('00:40')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // In the local morning, so the reminder arrives at the start of the working day; a run again reminds nobody twice.
 Schedule::command('recruitment:remind-requisitions')->dailyAt('08:20')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+// The retention of candidates (design §6.9), at night: block whom the clock reached, erase whom the block kept enough.
+Schedule::command('recruitment:block-candidates')->dailyAt('03:05')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+Schedule::command('recruitment:delete-candidates')->dailyAt('03:10')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+Schedule::command('recruitment:remind-talent-pool')->dailyAt('10:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('engagement:close-expired')->hourly()->onOneServer()->withoutOverlapping();
 // First thing in the local morning, so a pulse goes out at the start of the working day; a run again launches nothing twice.
 Schedule::command('engagement:launch-pulses')->dailyAt('08:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();

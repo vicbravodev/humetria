@@ -44,14 +44,15 @@ final class Candidate extends Model
 
     /**
      * The candidates the company's retention runs on (design §6.9): everyone but whom it hired, whose application stays tied
-     * to their employee for as long as they work here. A hired candidate is never blocked nor erased by it (Task 25).
+     * to their employee for as long as they work here, and whoever is still in a process. Neither is blocked nor erased by it
+     * (Support\Retention).
      *
      * @return Builder<self>
      */
     public static function subjectToRetention(): Builder
     {
-        return self::query()->whereNotExists(fn (QueryBuilder $hired) => $hired->from('applications')
-            ->whereColumn('applications.candidate_id', 'candidates.id')->where('applications.disposition', Disposition::Hired->value));
+        return self::query()->whereNotExists(fn (QueryBuilder $kept) => $kept->from('applications')
+            ->whereColumn('applications.candidate_id', 'candidates.id')->whereIn('applications.disposition', [Disposition::Hired->value, Disposition::Active->value]));
     }
 
     /**
