@@ -9,6 +9,7 @@ use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
+use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CompanyExpenseOverview;
@@ -102,6 +103,18 @@ it('leaves a given advance with a rejected receipt to be returned: what was not 
 
     resolve(ConfirmReturn::class)->handle($advance->id, Decider::accountant(memberOf($this->tenant, TenantRole::Accounting)->id));
     expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 2_000_00]);
+});
+
+it('tells accounting that a given advance cancelled waits for its return, and nobody when nothing is owed or no money was given', function (): void {
+    $owing = anaAsked(RequestStatus::InReview, attributes: ['amount_cents' => 5_000_00, 'released_cents' => 5_000_00]);
+    spentOn($owing, 800_00, LineStatus::Rejected);
+    $carla = memberOf($this->tenant, TenantRole::Accounting);
+
+    cancel($owing);
+    cancel(anaAsked(RequestStatus::AwaitingAccounting));
+
+    Queue::assertPushed(ExpenseToAccounting::class, 1);
+    Queue::assertPushed(ExpenseToAccounting::class, fn (ExpenseToAccounting $job): bool => $job->requestId === $owing->id && $job->status === RequestStatus::Approved && $job->userId === $carla->id);
 });
 
 // A given advance proven to the cent is settled, not cancelled: what accounting accepted still proves it, keeps its invoice

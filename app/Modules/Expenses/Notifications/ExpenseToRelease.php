@@ -12,7 +12,8 @@ use Illuminate\Notifications\Notification;
 
 /**
  * Tells someone of accounting, tuteando as the panel does, that a request reached them: an advance whose money is to be
- * released, or a reimbursement whose receipts are to be reviewed. It says the kind and the amount, never the reason.
+ * released, a reimbursement whose receipts are to be reviewed, or an advance the person cancelled that owes what was not
+ * proven, to confirm its return. It says the kind and the amount, never the reason.
  */
 final class ExpenseToRelease extends Notification implements MailBag
 {
@@ -24,6 +25,8 @@ final class ExpenseToRelease extends Notification implements MailBag
         private readonly string $kind,
         private readonly int $amountCents,
         private readonly bool $review,
+        /** What the person owes of an advance they cancelled once given: it waits for accounting to confirm its return. */
+        private readonly ?int $owedCents = null,
     ) {}
 
     /**
@@ -37,6 +40,17 @@ final class ExpenseToRelease extends Notification implements MailBag
     public function toMail(object $notifiable): MailMessage
     {
         $what = mb_strtolower($this->kind).' de '.Pesos::text($this->amountCents);
+
+        if ($this->owedCents !== null) {
+            $owed = Pesos::text($this->owedCents);
+
+            return (new MailMessage)->markdown('notifications::email', ['company' => $this->company])
+                ->subject("{$this->requester} canceló su anticipo y debe devolver {$owed}")
+                ->greeting("Hola, {$this->name}")
+                ->line("{$this->requester} canceló su {$what} y debe devolver {$owed}, lo que no se comprobó.")
+                ->line('Confirma la devolución cuando la recibas. La plataforma no mueve dinero.')
+                ->action('Ver anticipo', $this->url);
+        }
 
         return (new MailMessage)->markdown('notifications::email', ['company' => $this->company])
             ->subject($this->review ? "Revisa el {$what} de {$this->requester}" : "Libera el {$what} de {$this->requester}")

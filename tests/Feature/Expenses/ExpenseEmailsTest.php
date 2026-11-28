@@ -156,6 +156,25 @@ it('tells accounting that a reimbursement is theirs to review', function (): voi
     });
 });
 
+it('tells accounting, tuteando, that the person cancelled their advance and owes what was not proven, to confirm its return', function (): void {
+    $carla = memberOf($this->tenant, TenantRole::Accounting);
+    $request = ExpenseRequest::factory()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'amount_cents' => 4_200_50, 'released_cents' => 4_200_50, 'released_at' => now(), 'proof_due_on' => '2026-11-25', 'reason' => 'Visita al cliente de Saltillo']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'amount_cents' => 1_200_00, 'status' => LineStatus::Accepted]);
+
+    ExpenseToAccounting::dispatchSync($this->tenant->id, $request->id, RequestStatus::Approved, $carla->id);
+
+    Notification::assertSentOnDemand(ExpenseToRelease::class, function (ExpenseToRelease $mail, array $channels, AnonymousNotifiable $notifiable) use ($request): bool {
+        $message = $mail->toMail($notifiable);
+
+        expect($message->subject)->toBe('Ana Solís canceló su anticipo y debe devolver $3,000.50')
+            ->and($message->actionUrl)->toBe(route('tenant.expenses.requests.show', ['autopartes', $request->id]))
+            ->and((string) $message->render())->toContain('Ana Solís canceló su anticipo de $4,200.50 y debe devolver $3,000.50, lo que no se comprobó.')
+            ->toContain('Confirma la devolución cuando la recibas.')->not->toContain('Saltillo');
+
+        return true;
+    });
+});
+
 it('tells accounting nothing when the request moved on, the person no longer approves, or asked for it themself', function (Closure $arrange): void {
     $carla = memberOf($this->tenant, TenantRole::Accounting);
     $request = expenseWithAccounting();

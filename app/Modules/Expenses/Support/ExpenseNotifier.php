@@ -59,6 +59,12 @@ final readonly class ExpenseNotifier
         }
     }
 
+    /** Tells each person who approves as accounting that the person cancelled a given advance and owes what was not proven. */
+    public function cancelledOwing(ExpenseRequest $advance): void
+    {
+        $this->toAccounting($advance);
+    }
+
     /** One email to each person who approves as accounting: whoever answers first decides. */
     private function toAccounting(ExpenseRequest $request): void
     {

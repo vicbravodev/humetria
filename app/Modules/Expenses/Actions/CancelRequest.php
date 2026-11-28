@@ -10,6 +10,7 @@ use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\Decider;
+use App\Modules\Expenses\Support\ExpenseNotifier;
 use App\Modules\Expenses\Support\ProofClosing;
 use App\Modules\Expenses\Support\RequestLock;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\Log;
  */
 final readonly class CancelRequest
 {
-    public function __construct(private ProofClosing $closing) {}
+    public function __construct(private ProofClosing $closing, private ExpenseNotifier $notifier) {}
 
     /**
      * @throws ModelNotFoundException<ExpenseRequest> when it is not a request of whoever cancels
@@ -68,6 +69,11 @@ final readonly class CancelRequest
 
             return $request;
         });
+
+        // Left «Por devolver» by the person, not by accounting accepting the proof: accounting learns of it to confirm the return.
+        if ($request->status === RequestStatus::Approved) {
+            $this->notifier->cancelledOwing($request);
+        }
 
         Log::info('expenses.request_cancelled', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'status' => $request->status->value, 'returned_cents' => $request->returned_cents]);
 
