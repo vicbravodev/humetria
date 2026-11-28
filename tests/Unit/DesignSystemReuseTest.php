@@ -41,3 +41,7 @@ it('holds a form in a dialog with the FormDialog of the design system, not a cop
 it('writes a field for pesos with PesosInput: «$» before the number and «MXN» after it', function (): void {
     expect(filesCopying('/<InputGroupText[^>]*>\$<\/InputGroupText>/'))->toBe([]);
 });
+
+it('lets the field of pesos say the currency, never «(pesos)» in its label', function (): void {
+    expect(filesCopying('/\(pesos\b/'))->toBe([]);
+});

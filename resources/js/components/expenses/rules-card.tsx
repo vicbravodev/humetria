@@ -41,7 +41,7 @@ export default function RulesCard({
                             />
                             <div className="grid content-start gap-2">
                                 <Label htmlFor="expenses-threshold">
-                                    Umbral para un nivel más (pesos)
+                                    Umbral para un nivel más
                                 </Label>
                                 <PesosInput
                                     id="expenses-threshold"

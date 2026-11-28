@@ -16,7 +16,7 @@ export default function PolicyCapsFields({
     return (
         <fieldset className="grid gap-3">
             <legend className="mb-1 text-sm font-medium">
-                Tope por partida (pesos)
+                Tope por partida
             </legend>
             {categories.length === 0 ? (
                 <p className="text-caption text-muted-foreground">

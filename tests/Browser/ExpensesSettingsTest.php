@@ -173,7 +173,8 @@ it('opens a new policy with a cap per category, and says what to do when there a
 
     visitPage('expenses/policies', "{$url}/policies")
         ->press('Nueva política')
-        ->assertSee('Tope por partida (pesos)')
+        ->assertSee('Tope por partida')
+        ->assertDontSee('(pesos)')
         ->assertSee('Hospedaje')
         ->assertNoJavaScriptErrors();
 });

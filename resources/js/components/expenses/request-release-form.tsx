@@ -34,7 +34,7 @@ export default function RequestReleaseForm({
         >
             {(errors) => (
                 <div className="grid gap-2">
-                    <Label htmlFor={id}>Monto entregado (pesos)</Label>
+                    <Label htmlFor={id}>Monto entregado</Label>
                     <PesosInput
                         id={id}
                         name="amount"

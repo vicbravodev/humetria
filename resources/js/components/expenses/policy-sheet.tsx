@@ -58,7 +58,7 @@ export default function PolicySheet({
                     <PolicyTargetFields policy={policy} errors={errors} />
                     <div className="grid gap-2">
                         <Label htmlFor="policy-no-invoice">
-                            Tope sin factura (pesos)
+                            Tope sin factura
                         </Label>
                         <PesosInput
                             id="policy-no-invoice"
