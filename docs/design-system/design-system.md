@@ -147,8 +147,10 @@ Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomad
     página no (lista y detalle lado a lado, el organigrama, la página de Humi); lo que **flota** (`FormSheet`, diálogos,
     menús), que desplaza su cuerpo con el pie fijo; y una tabla **ancha** en el celular, que se desplaza de lado dentro de
     su marco.
-  - Una tabla que pasa de una pantalla de alto mantiene visible su cabecera (`sticky`). Hoy la tabla de la app no la fija:
-    es para pantallas nuevas y para la auditoría, no un cambio en silencio.
+  - La cabecera de una tabla no se fija (`sticky`): la tabla vive en su marco con desplazamiento lateral (`Table`, para
+    el celular), y dentro de él una cabecera fija se pega al marco, que no se desplaza de alto, no a la página; sacarla
+    del marco cortaría las columnas de una tabla ancha. Lo que la sustituye: la lista se pagina en el servidor, así una
+    página cabe en pantalla y media, y `Pagination` queda fija al pie.
 - **Formularios: panel lateral, diálogo o página, según la tarea, no según el módulo.** Una sola regla para todo el
   producto, la consola y los cobros incluidos (Carbon, Supabase y ServiceNow dicen lo mismo):
   - **Diálogo centrado** (`ConfirmDialog`, `FormDialog`): confirmar o destruir, o una acción corta de uno o dos campos
