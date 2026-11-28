@@ -129,6 +129,24 @@ it('draws every Lucide icon at the 1.75 px stroke of the design system', functio
     expect($css)->toMatch('/svg\.lucide\s*\{\s*stroke-width:\s*1\.75;\s*\}/');
 });
 
+// No Lucide icon (a component, `<Check strokeWidth={3} />`) sets its own stroke anywhere in the app: app.css draws them all
+// at 1.75. A drawing of its own (a plain <svg>: the ring of the first steps, the arcs of a meter, Humi, a sparkline) is no
+// icon and keeps the stroke that draws it.
+it('sets the stroke of no Lucide icon by hand', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (! str_starts_with($path, 'components/landing/') && ! str_starts_with($path, 'components/blog/')
+            && preg_match('/<[A-Z]\w*(?:\s+[\w-]+(?:=(?:"[^"]*"|\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}))?)*\s+strokeWidth=/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
 it('lets each icon take the stroke of the theme', function (string $path): void {
     expect((string) file_get_contents(__DIR__.'/../../resources/js/'.$path))->not->toContain('strokeWidth');
 })->with([
