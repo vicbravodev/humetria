@@ -207,3 +207,12 @@ it('fades everything disabled to the same 50 %', function (): void {
 
     expect($offenders)->toBe([]);
 });
+
+// The chosen pill goes in 500 (DESIGN.md), but a pill is as wide as its text: the bolder text widened it and pushed the
+// ones beside it. An invisible copy in 500 shares its grid column, so every pill is already as wide as its chosen self.
+it('keeps a pill as wide when it is chosen', function (): void {
+    expect(humetriaComponent('pill-choice'))
+        ->toContain('has-checked:font-medium')
+        ->toContain('data-label={option.label}')
+        ->toContain('inline-grid after:invisible after:h-0 after:font-medium after:content-[attr(data-label)]');
+});
