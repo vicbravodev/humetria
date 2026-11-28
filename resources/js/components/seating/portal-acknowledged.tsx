@@ -23,7 +23,7 @@ export default function PortalAcknowledged({
             privacy={PORTAL_PRIVACY.identified}
             centered
             actions={
-                <Button className="h-14 w-full text-lg font-semibold" asChild>
+                <Button className="h-14 w-full text-lead font-semibold" asChild>
                     <Link href={show.url(slug)}>Volver a Ley Silla</Link>
                 </Button>
             }

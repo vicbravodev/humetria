@@ -29,7 +29,7 @@ export default function PortalConsent({
             actions={
                 <>
                     <Button
-                        className="h-14 w-full text-lg font-semibold"
+                        className="h-14 w-full text-lead font-semibold"
                         data-test="portal-accept"
                         onClick={onAccept}
                     >
@@ -37,7 +37,7 @@ export default function PortalConsent({
                     </Button>
                     <Button
                         variant="outline"
-                        className="h-14 w-full text-lg font-medium"
+                        className="h-14 w-full text-lead font-medium"
                         asChild
                     >
                         <Link href={show.url(slug)}>Prefiero no contestar</Link>

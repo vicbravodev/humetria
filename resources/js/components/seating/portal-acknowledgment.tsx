@@ -34,7 +34,7 @@ export default function PortalAcknowledgment({
                     back={show.url(slug)}
                     actions={
                         <Button
-                            className="h-14 w-full text-lg font-semibold"
+                            className="h-14 w-full text-lead font-semibold"
                             disabled={processing}
                         >
                             {processing ? (

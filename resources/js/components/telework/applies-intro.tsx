@@ -14,7 +14,7 @@ export default function AppliesIntro({
             <h1 className="text-h1 text-balance">
                 Primero, veamos si la NOM-037 te aplica en {center}
             </h1>
-            <p className="text-lg leading-7 text-muted-foreground">
+            <p className="text-lead text-muted-foreground">
                 Son 2 preguntas y tarda un minuto. Con tus respuestas armamos tu
                 ruta, o te dejamos constancia de que no te aplica.
             </p>

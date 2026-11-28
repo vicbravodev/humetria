@@ -49,7 +49,7 @@ export default function ChecklistQuestion({
                         value={value}
                         checked={answer === value}
                         onChange={() => onAnswer(value)}
-                        className="min-h-14 flex-1 text-lg"
+                        className="min-h-14 flex-1 text-lead"
                     >
                         {answerLabel(value)}
                     </OptionCard>

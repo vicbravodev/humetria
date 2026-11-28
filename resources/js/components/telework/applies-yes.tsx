@@ -18,7 +18,7 @@ export default function AppliesYes({
         <div className="flex flex-col gap-5">
             <ToneTile icon={Laptop} size="lg" />
             <h1 className="text-h1">Sí te aplica. Esta es tu ruta.</h1>
-            <p className="text-lg leading-7 text-muted-foreground">
+            <p className="text-lead text-muted-foreground">
                 Son 6 etapas. Tú haces unas 3 horas de trabajo, repartidas en
                 las semanas que quieras; el resto lo hacen las personas y la
                 Comisión desde su portal.

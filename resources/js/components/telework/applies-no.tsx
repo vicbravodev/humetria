@@ -25,7 +25,7 @@ export default function AppliesNo({
         <div className="flex flex-col gap-5">
             <ToneTile icon={Check} tone="muted" size="lg" />
             <h1 className="text-h1">No te aplica en este centro</h1>
-            <p className="text-lg leading-7 text-muted-foreground">
+            <p className="text-lead text-muted-foreground">
                 Con lo que contestaste, en {center} no hay teletrabajo según la
                 norma. Guardamos tus respuestas con fecha, el {declaredOn}: si
                 te las piden en una inspección, están en el expediente.

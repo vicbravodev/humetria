@@ -33,7 +33,7 @@ export default function PortalSection({
                     <Button
                         asChild
                         variant="outline"
-                        className="h-14 w-full text-lg font-semibold"
+                        className="h-14 w-full text-lead font-semibold"
                     >
                         <Link href={show.url(slug)}>
                             Sus avisos por escrito

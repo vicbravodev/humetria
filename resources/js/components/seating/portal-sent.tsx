@@ -27,14 +27,14 @@ export default function PortalSent({
             actions={
                 <>
                     <Button
-                        className="h-14 w-full text-lg font-semibold"
+                        className="h-14 w-full text-lead font-semibold"
                         asChild
                     >
                         <Link href={show.url(slug)}>Volver a Ley Silla</Link>
                     </Button>
                     <Button
                         variant="ghost"
-                        className="h-12 w-full text-lg font-medium text-primary"
+                        className="h-12 w-full text-lead font-medium text-primary"
                         onClick={onAgain}
                     >
                         Cambiar mis respuestas

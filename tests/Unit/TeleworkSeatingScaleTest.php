@@ -121,3 +121,23 @@ it('focuses every link and button of NOM-037 and Ley Silla drawn by hand with th
     expect($offenders)->toBe([])
         ->and(teleworkSeatingSource('seating/position-steps-nav.tsx'))->toContain('focus-visible:outline-offset-2');
 });
+
+// lead has its places (design-system.md, «Tipografía»): the text of a big button of the portal (48 to 56 px) and the
+// sentence under the title of a verdict. 18 px with a leading of 28 is no step for either.
+it('writes the big buttons of the portal and the sentence under a verdict of NOM-037 and Ley Silla in lead', function (): void {
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $offenders = [];
+
+    foreach (['components/telework', 'components/seating', 'pages/telework', 'pages/seating'] as $folder) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$folder}")) as $file) {
+            if (str_ends_with((string) $file, '.tsx')
+                && preg_match('/className="[^"]*(?<![\w-])(?:min-h|h)-1[24](?![\w-])[^"]*(?<![\w-])text-lg(?![\w-])|text-lg leading-7 text-muted-foreground/', (string) file_get_contents((string) $file)) === 1) {
+                $offenders[] = substr((string) $file, strlen($root) + 1);
+            }
+        }
+    }
+
+    sort($offenders);
+
+    expect($offenders)->toBe([]);
+});

@@ -91,7 +91,7 @@ export default function ChecklistForm({
             <Button
                 type="submit"
                 size="lg"
-                className="h-14 text-lg"
+                className="h-14 text-lead"
                 disabled={form.processing}
             >
                 Enviar mi lista
