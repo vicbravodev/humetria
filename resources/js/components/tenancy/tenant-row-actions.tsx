@@ -86,8 +86,9 @@ export default function TenantRowActions({
                   {
                       label: 'Entrar como owner',
                       icon: LogIn,
-                      // Another person's session: nothing prefetched as the superadmin carries over.
-                      afterClose: () => {
+                      // Another person's session: nothing prefetched as the superadmin carries over. Sent on select,
+                      // as the link it was: the page is left, so the menu need not close first.
+                      onSelect: () => {
                           router.flushAll();
                           router.visit(impersonate(tenant.id));
                       },
