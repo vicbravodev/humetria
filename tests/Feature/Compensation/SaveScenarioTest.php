@@ -236,7 +236,7 @@ it('saves a raise as a fixed amount a month per group, in cents, and refuses one
 
     expect($scenario->raise_unit)->toBe(RaiseUnit::Amount)
         ->and($scenario->group_changes)->toEqual(['unionized' => 60_800, 'trusted' => 30_000])
-        ->and(scenarioRefusedWith(scenarioData(['raiseUnit' => RaiseUnit::Amount, 'unionizedRaiseBp' => -1])))->toHaveKey('unionized_raise')
+        ->and(scenarioRefusedWith(scenarioData(['raiseUnit' => RaiseUnit::Amount, 'unionizedRaiseBp' => -1])))->toBe(['unionized_raise' => ["El monto al mes va de \$0.00\u{A0}MXN a \$100,000.00\u{A0}MXN."]])
         ->and(scenarioRefusedWith(scenarioData(['raiseUnit' => RaiseUnit::Amount, 'trustedRaiseBp' => 10_000_001])))->toHaveKey('trusted_raise')
         // $500 a month is 50,000 cents: over 100 % as a percent, an ordinary amount.
         ->and(scenarioRefusedWith(scenarioData(['raiseUnit' => RaiseUnit::Amount, 'unionizedRaiseBp' => 10_000_000])))->toBe([])
@@ -285,6 +285,11 @@ it('refuses an average payroll that cannot be costed, by field', function (array
     'sixty-one years of service' => [['averageTenureYears' => 61], 'average_tenure_years'],
     'no group' => [['averageGroup' => null], 'average_group'],
 ]);
+
+it('says the range of an average salary in pesos, with their code', function (): void {
+    expect(scenarioRefusedWith(scenarioData(averageData(['averageMonthlySalaryCents' => 0]))))
+        ->toBe(['average_monthly_salary' => ["El sueldo mensual promedio va de más de \$0.00\u{A0}MXN a \$10,000,000.00\u{A0}MXN."]]);
+});
 
 it('accepts the limits of an average payroll', function (): void {
     expect(scenarioRefusedWith(scenarioData(averageData(['averageWorkers' => 1, 'averageMonthlySalaryCents' => 1, 'averageTenureYears' => 0]))))->toBe([])

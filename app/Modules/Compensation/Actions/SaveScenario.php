@@ -17,6 +17,7 @@ use App\Modules\Compensation\Support\Calculation\Projection;
 use App\Modules\Compensation\Support\TenureTable;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -206,7 +207,7 @@ final readonly class SaveScenario
     {
         $errors = [];
         [$max, $message] = $data->raiseUnit === RaiseUnit::Amount
-            ? [self::MAX_RAISE_CENTS, 'El monto al mes va de $0 a $100,000.']
+            ? [self::MAX_RAISE_CENTS, 'El monto al mes va de '.Mxn::withCode(0).' a '.Mxn::withCode(self::MAX_RAISE_CENTS).'.']
             : [self::MAX_RAISE_BP, 'El aumento va de 0 % a 100 %.'];
 
         foreach (['unionized_raise' => $data->unionizedRaiseBp, 'trusted_raise' => $data->trustedRaiseBp] as $field => $raise) {
@@ -232,7 +233,7 @@ final readonly class SaveScenario
         }
 
         if ($data->averageMonthlySalaryCents === null || $data->averageMonthlySalaryCents < 1 || $data->averageMonthlySalaryCents > self::MAX_MONTHLY_SALARY_CENTS) {
-            $errors['average_monthly_salary'] = 'El sueldo mensual promedio va de más de $0 a $10,000,000.';
+            $errors['average_monthly_salary'] = 'El sueldo mensual promedio va de más de '.Mxn::withCode(0).' a '.Mxn::withCode(self::MAX_MONTHLY_SALARY_CENTS).'.';
         }
 
         if ($data->averageTenureYears === null || $data->averageTenureYears < 0 || $data->averageTenureYears > self::MAX_TENURE_YEARS) {
