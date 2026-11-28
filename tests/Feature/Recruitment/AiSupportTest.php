@@ -299,7 +299,7 @@ it('tells the profile why the AI cannot assess', function (Closure $setUp, strin
     'no readable CV' => [fn () => CandidateFile::query()->sole()->update(['text_status' => 'unreadable', 'extracted_text' => null]), 'unreadable'],
 ]);
 
-it('analyzes the saved vacancy: gaps and phrases with their reason, only phrases that are in it, kept for the editor', function (): void {
+it('analyzes the saved vacancy: gaps and phrases with their reason, a phrase not in it kept without it, kept for the editor', function (): void {
     $this->vacancy->update(['description' => 'Buscamos hombre de 25 a 35 años para dar mantenimiento a montacargas.']);
     VacancyAnalyst::fake(fn (): array => ['findings' => [
         ['phrase' => 'Buscamos hombre de 25 a 35 años', 'message' => 'Discrimina por sexo y edad (LFT, art. 133, fr. I).'],
@@ -316,11 +316,12 @@ it('analyzes the saved vacancy: gaps and phrases with their reason, only phrases
     $this->get(route('tenant.recruitment.vacancies.edit', ['tenant' => 'acme', 'vacancy' => $this->vacancy->id]))
         ->assertInertia(fn (Assert $page) => $page
             ->where('analysis.analyzedAt', '27 de noviembre de 2026, 12:00')
-            ->has('analysis.findings', 4)
+            ->has('analysis.findings', 5)
             ->where('analysis.findings.0', ['phrase' => 'Buscamos hombre de 25 a 35 años', 'message' => 'Discrimina por sexo y edad (LFT, art. 133, fr. I).', 'criterionId' => null, 'suggestion' => null, 'addressed' => false])
-            ->where('analysis.findings.1', ['phrase' => null, 'message' => 'Ninguna pregunta del kit evalúa «Inglés técnico».', 'criterionId' => $this->criteria[3]->id, 'suggestion' => null, 'addressed' => false])
-            ->where('analysis.findings.2', ['phrase' => null, 'message' => '«Cinco años programando PLC» no dice qué PLC.', 'criterionId' => $this->criteria[1]->id, 'suggestion' => 'Cinco años programando PLC Allen-Bradley', 'addressed' => false])
-            ->where('analysis.findings.3', ['phrase' => null, 'message' => 'De un criterio que no existe.', 'criterionId' => null, 'suggestion' => null, 'addressed' => false]));
+            ->where('analysis.findings.1', ['phrase' => null, 'message' => 'Puede leerse como apariencia física.', 'criterionId' => null, 'suggestion' => null, 'addressed' => false])
+            ->where('analysis.findings.2', ['phrase' => null, 'message' => 'Ninguna pregunta del kit evalúa «Inglés técnico».', 'criterionId' => $this->criteria[3]->id, 'suggestion' => null, 'addressed' => false])
+            ->where('analysis.findings.3', ['phrase' => null, 'message' => '«Cinco años programando PLC» no dice qué PLC.', 'criterionId' => $this->criteria[1]->id, 'suggestion' => 'Cinco años programando PLC Allen-Bradley', 'addressed' => false])
+            ->where('analysis.findings.4', ['phrase' => null, 'message' => 'De un criterio que no existe.', 'criterionId' => null, 'suggestion' => null, 'addressed' => false]));
     expect(AiUsage::query()->where('agent', 'recruitment_vacancy_analyst')->count())->toBe(1);
 });
 
@@ -453,7 +454,7 @@ it('refuses to assess against a vacancy without criteria, and keeps the first ve
     CandidateAssessor::assertPromptedTimes(1);
 });
 
-it('drops from the analysis a finding without a message and a phrase that is only a label of the code, and keeps one of the kit', function (): void {
+it('drops from the analysis a finding without a message, keeps without phrase one that is only a label of the code, and one of the kit', function (): void {
     $stage = PipelineStage::query()->where('vacancy_id', $this->vacancy->id)->where('type', StageType::Interview)->sole();
     $kit = InterviewKit::factory()->create(['tenant_id' => $this->a->id, 'pipeline_stage_id' => $stage->id]);
     KitQuestion::factory()->create(['tenant_id' => $this->a->id, 'interview_kit_id' => $kit->id, 'job_criterion_id' => $this->criteria[0]->id, 'text' => '¿Está casado o piensa tener hijos?']);
@@ -466,8 +467,9 @@ it('drops from the analysis a finding without a message and a phrase that is onl
     resolve(AnalyzeVacancy::class)->handle($this->vacancy);
 
     $this->get(route('tenant.recruitment.vacancies.edit', ['tenant' => 'acme', 'vacancy' => $this->vacancy->id]))
-        ->assertInertia(fn (Assert $page) => $page->has('analysis.findings', 1)
-            ->where('analysis.findings.0', ['phrase' => 'casado o piensa tener hijos', 'message' => 'Pregunta por estado civil y familia.', 'criterionId' => null, 'suggestion' => null, 'addressed' => false]));
+        ->assertInertia(fn (Assert $page) => $page->has('analysis.findings', 2)
+            ->where('analysis.findings.0', ['phrase' => 'casado o piensa tener hijos', 'message' => 'Pregunta por estado civil y familia.', 'criterionId' => null, 'suggestion' => null, 'addressed' => false])
+            ->where('analysis.findings.1', ['phrase' => null, 'message' => 'Una etiqueta del código.', 'criterionId' => null, 'suggestion' => null, 'addressed' => false]));
 });
 
 it('refuses an empty ad draft and cuts a long one to what the description takes', function (): void {
@@ -540,19 +542,27 @@ it('takes as evidence only a quote of twelve letters or more, whole words, that 
     'a real quote' => ['Constancia DC-3 vigente a 2027.', 'meets'],
 ]);
 
-it('drops a flagged phrase too short, that is only a mark, or cut from inside a word, and does not warn for it', function (): void {
-    $this->vacancy->update(['description' => 'Buscamos hombre de 25 a 35 años para la planta [fecha].']);
-    VacancyAnalyst::fake(fn (): array => ['findings' => [
-        ['phrase' => 'de', 'message' => 'Corta.'],
-        ['phrase' => '[fecha]', 'message' => 'Marca.'],
-        ['phrase' => 'uscamos hombre de 25 a 35', 'message' => 'Dentro de una palabra.'],
-        ['phrase' => 'hombre de 25 a 35 años', 'message' => 'Discrimina por sexo y edad.'],
-    ]]);
+it('flags short discriminatory phrases of whole words, and warns for them on publishing', function (string $phrase): void {
+    $this->vacancy->update(['description' => 'Solo hombres, casado, sin tatuajes. Ninguna mujer en el turno.']);
+    VacancyAnalyst::fake(fn (): array => ['findings' => [['phrase' => $phrase, 'message' => 'Discrimina (LFT, art. 133, fr. I).']]]);
 
     resolve(AnalyzeVacancy::class)->handle($this->vacancy);
 
-    expect(array_column($this->vacancy->refresh()->ai_analysis['findings'] ?? [], 'phrase'))->toBe(['hombre de 25 a 35 años']);
+    expect(array_column($this->vacancy->refresh()->ai_analysis['findings'] ?? [], 'phrase'))->toBe([$phrase])
+        ->and(resolve(App\Modules\Recruitment\Support\VacancyText::class)->unaddressed($this->vacancy))->toBe(1);
+})->with(['mujer', 'casado', 'Solo hombres', 'sin tatuajes']);
 
-    $this->vacancy->update(['ai_analysis' => ['analyzed_at' => now()->toIso8601String(), 'findings' => [['phrase' => 'la', 'message' => 'Corta.'], ['phrase' => 'hombre de 25 a 35 años', 'message' => 'Discrimina.']]]]);
-    expect(resolve(App\Modules\Recruitment\Support\VacancyText::class)->unaddressed($this->vacancy))->toBe(1);
-});
+it('keeps a finding whose phrase is not in the vacancy, without the phrase, so it offers no action and warns for nothing', function (string $phrase): void {
+    $this->vacancy->update(['description' => 'Buscamos hombre de 25 a 35 años para la planta [fecha].']);
+    VacancyAnalyst::fake(fn (): array => ['findings' => [['phrase' => $phrase, 'message' => 'Revisa esta parte.']]]);
+
+    resolve(AnalyzeVacancy::class)->handle($this->vacancy);
+
+    expect($this->vacancy->refresh()->ai_analysis['findings'] ?? [])->toEqual([['phrase' => null, 'message' => 'Revisa esta parte.', 'criterion_id' => null, 'suggestion' => null]])
+        ->and(resolve(App\Modules\Recruitment\Support\VacancyText::class)->unaddressed($this->vacancy))->toBe(0);
+})->with([
+    'not in it' => ['Excelente presentación'],
+    'only a mark of the cleaner' => ['[fecha]'],
+    'cut from inside a word' => ['uscamos hombre'],
+    'only digits' => ['25'],
+]);

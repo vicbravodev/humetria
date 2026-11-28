@@ -253,7 +253,8 @@ it('acts on each finding in the form only: removes the phrase, rewrites a criter
     expect($vacancy->refresh()->description)->toStartWith('Buscamos hombre')
         ->and(App\Modules\Recruitment\Models\JobCriterion::query()->where('vacancy_id', $vacancy->id)->count())->toBe(3);
 
-    $page->press('Guardar cambios')->assertSee('Cambios guardados.');
+    $page->press('Guardar cambios')->assertSee('Cambios guardados.')
+        ->assertDontSee('Hiciste los cambios en el formulario');
 
     expect($vacancy->refresh()->description)->toBe('para dar mantenimiento a montacargas.')
         ->and(App\Modules\Recruitment\Models\JobCriterion::query()->where('vacancy_id', $vacancy->id)->orderBy('position')->pluck('text')->all())

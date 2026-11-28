@@ -30,6 +30,8 @@ export default function VacancyForm({
     const fields = vacancy ?? BLANK_VACANCY;
     // The tabulator's figure for the grade: the saved one first, then that of each grade chosen.
     const [suggestion, setSuggestion] = useState(page.tabulator);
+    // Each save that went through: the findings start again, without the reminder to save what they changed.
+    const [saves, setSaves] = useState(0);
     const profile = useProfileDraft(
         initialText(fields.description),
         page.criteria,
@@ -43,6 +45,7 @@ export default function VacancyForm({
         <Form
             {...form}
             options={{ preserveScroll: true }}
+            onSuccess={() => setSaves((count) => count + 1)}
             noValidate
             className="flex flex-col gap-8"
         >
@@ -50,6 +53,7 @@ export default function VacancyForm({
                 <>
                     {page.analysis !== null && (
                         <AiAnalysisFindings
+                            key={saves}
                             analysis={page.analysis}
                             draft={profile.draft}
                             onAct={profile.act}

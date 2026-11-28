@@ -70,7 +70,7 @@ final readonly class VacancyText
     {
         $text = $this->written($vacancy);
 
-        return count(array_filter($vacancy->ai_analysis['findings'] ?? [], fn (array $finding): bool => $finding['phrase'] !== null && LiteralText::found($text, $finding['phrase'], caseless: true)));
+        return count(array_filter($vacancy->ai_analysis['findings'] ?? [], fn (array $finding): bool => $finding['phrase'] !== null && LiteralText::mentioned($text, $finding['phrase'])));
     }
 
     /** What HR wrote that the analysis reads, where a flagged phrase is looked for: the profile, the criteria, the application questions and the kit. */

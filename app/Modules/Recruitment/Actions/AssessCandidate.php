@@ -126,7 +126,7 @@ final readonly class AssessCandidate
             $verdict = CriterionVerdict::tryFrom(RecruitmentAi::text($row['verdict'] ?? null));
             $quote = RecruitmentAi::text($row['quote'] ?? null);
 
-            return $verdict === null || $verdict === CriterionVerdict::NoData || ! LiteralText::found($text, $quote, caseless: false)
+            return $verdict === null || $verdict === CriterionVerdict::NoData || ! LiteralText::quoted($text, $quote)
                 ? ['criterion_id' => $criterion->id, 'verdict' => CriterionVerdict::NoData->value, 'quote' => null]
                 : ['criterion_id' => $criterion->id, 'verdict' => $verdict->value, 'quote' => $quote];
         })->all());

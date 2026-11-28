@@ -92,7 +92,7 @@ final readonly class VacancyEditorPage
             'findings' => array_map(fn (array $finding): array => [
                 'phrase' => $finding['phrase'], 'message' => $finding['message'],
                 'criterionId' => $finding['criterion_id'] ?? null, 'suggestion' => $finding['suggestion'] ?? null,
-                'addressed' => $finding['phrase'] !== null && ! LiteralText::found($written, $finding['phrase'], caseless: true),
+                'addressed' => $finding['phrase'] !== null && ! LiteralText::mentioned($written, $finding['phrase']),
             ], $vacancy->ai_analysis['findings']),
         ];
     }
