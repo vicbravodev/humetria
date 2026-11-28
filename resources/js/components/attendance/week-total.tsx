@@ -16,7 +16,7 @@ export default function WeekTotal({ week }: { week: WeekView }) {
         <>
             <section
                 aria-labelledby="week-total-title"
-                className="flex items-end justify-between gap-4 card p-4"
+                className="flex items-end justify-between gap-4 card p-6"
             >
                 <div className="flex min-w-0 flex-col">
                     <h2

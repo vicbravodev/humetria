@@ -13,12 +13,12 @@ export default function PortalTeamManager({
                 Su jefe directo
             </h2>
             {manager === null ? (
-                <p className="card p-4 text-base text-muted-foreground">
+                <p className="card p-6 text-base text-muted-foreground">
                     No tiene un jefe directo registrado. Si esto no es correcto,
                     avise a Recursos Humanos.
                 </p>
             ) : (
-                <div className="flex items-center gap-3.5 card p-4">
+                <div className="flex items-center gap-3.5 card p-6">
                     <Initials name={manager.name} className="size-10 text-sm" />
                     <p className="flex min-w-0 flex-col">
                         <span className="text-base font-semibold">

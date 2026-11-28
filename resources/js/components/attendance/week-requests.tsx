@@ -23,7 +23,7 @@ export default function WeekRequests({
     return (
         <section
             aria-labelledby="week-requests-title"
-            className="flex flex-col gap-3 card p-5"
+            className="flex flex-col gap-3 card p-6"
         >
             <h2
                 id="week-requests-title"

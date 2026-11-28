@@ -19,7 +19,7 @@ export default function PortalTeamLink({
     return (
         <Link
             href={show.url(slug)}
-            className="flex items-start gap-3.5 card p-4 hover:bg-accent"
+            className="flex items-start gap-3.5 card p-6 hover:bg-accent"
         >
             <IconTile icon={Users} />
             <span className="flex flex-col gap-1">

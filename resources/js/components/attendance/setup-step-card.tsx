@@ -39,7 +39,7 @@ export default function SetupStepCard({
     return (
         <article
             className={cn(
-                'flex min-w-0 flex-col gap-3.5 card p-5',
+                'flex min-w-0 flex-col gap-3.5 card p-6',
                 current && 'border-primary ring-1 ring-primary',
             )}
         >

@@ -8,7 +8,7 @@ export default function CompareCard({
     scenario: CompareScenario;
 }) {
     return (
-        <article className="grid content-start gap-4 card p-5">
+        <article className="grid content-start gap-4 card p-6">
             <div className="grid gap-1.5">
                 <h2 className="font-semibold">{scenario.name}</h2>
                 <p className="text-sm text-muted-foreground">

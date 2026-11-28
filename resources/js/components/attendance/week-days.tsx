@@ -27,7 +27,7 @@ export default function WeekDays({
             >
                 Sus marcas
             </h2>
-            <ol className="flex flex-col card px-4">
+            <ol className="flex flex-col card px-6">
                 {days.map((day) => (
                     <WeekDay
                         key={day.date}

@@ -26,7 +26,7 @@ export default function RiskPremiumCard({
     const start = useYearStart();
 
     return (
-        <section className="grid gap-4 card p-5">
+        <section className="grid gap-4 card p-6">
             <div className="flex items-start gap-3">
                 <IconTile icon={ShieldAlert} />
                 <div>

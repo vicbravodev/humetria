@@ -41,7 +41,7 @@ export default function CenterMode({
     return (
         <section
             aria-labelledby="como-marcan"
-            className="flex flex-col gap-4 card p-5 md:p-6"
+            className="flex flex-col gap-4 card p-6"
         >
             <div className="flex items-start gap-4">
                 <IconTile icon={Route} />

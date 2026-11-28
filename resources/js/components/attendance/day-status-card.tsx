@@ -17,7 +17,7 @@ export default function DayStatusCard({ status }: { status: DayStatus }) {
     return (
         <section
             aria-label="Su jornada"
-            className="flex items-center gap-4 card p-5"
+            className="flex items-center gap-4 card p-6"
         >
             <ToneTile icon={icon} tone={tone} />
             <div className="flex min-w-0 flex-col">

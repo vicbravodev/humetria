@@ -40,7 +40,7 @@ export default function PortalBalance({
                 </>
             ) : (
                 <>
-                    <div className="grid gap-1 card p-5">
+                    <div className="grid gap-1 card p-6">
                         <h2
                             id="leave-balance"
                             className="text-sm font-medium tracking-wide text-muted-foreground uppercase"

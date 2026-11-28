@@ -40,7 +40,7 @@ export default function CalendarWeek({
     const who = weekPeople(people, week);
 
     return (
-        <section aria-label="Semana" className="flex flex-col gap-4 card p-4">
+        <section aria-label="Semana" className="flex flex-col gap-4 card p-6">
             <div className="flex items-center justify-between gap-2">
                 <Button
                     variant="outline"

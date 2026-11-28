@@ -33,7 +33,7 @@ export default function ReportFindings({
 
     if (findings.length === 0) {
         return (
-            <p className="flex items-center gap-3 card px-5 py-4 text-muted-foreground print:hidden">
+            <p className="flex items-center gap-3 card px-6 py-4 text-muted-foreground print:hidden">
                 <CircleCheck aria-hidden className="size-5 text-primary" />
                 Nada que resolver antes de mostrarlo: todos los días tienen su
                 fin y ninguno pasa de 12 horas.

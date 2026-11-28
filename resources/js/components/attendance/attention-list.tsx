@@ -52,7 +52,7 @@ export default function AttentionList({
                 </p>
             </div>
             {items.length === 0 ? (
-                <p className="flex items-center gap-3 card px-5 py-4 text-muted-foreground">
+                <p className="flex items-center gap-3 card px-6 py-4 text-muted-foreground">
                     <CircleCheck aria-hidden className="size-5 text-primary" />
                     Nada requiere tu atención por ahora.
                 </p>

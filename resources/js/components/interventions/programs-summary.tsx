@@ -21,7 +21,7 @@ export default function ProgramsSummary({ summary }: { summary: Summary }) {
                 {STATES.map(({ key, label }) => (
                     <div
                         key={key}
-                        className="flex flex-col justify-between gap-3 card p-5"
+                        className="flex flex-col justify-between gap-3 card p-6"
                     >
                         <span className="text-sm text-muted-foreground">
                             {label}

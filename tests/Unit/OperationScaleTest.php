@@ -146,3 +146,35 @@ it('writes the sentences and figures of the operation tools in the steps of the 
     'compensation verdict with a leading of its own' => ['compensation/report-verdict.tsx', 'leading-8'],
     'compensation verdict with a larger leading of its own' => ['compensation/report-verdict.tsx', 'sm:leading-9'],
 ]);
+
+/**
+ * A file of the operation tools that pads a card otherwise than 24 px, with its reason (componentes/Card.md: p-6 on every
+ * screen, the phone too; a list inside a card keeps px-6 and the height of its rows).
+ */
+const CARD_PADDING_EXCEPTIONS = [
+    'components/leave/statement-sheet.tsx' => 'The statement is a sheet of paper on screen: it pads like the printed page (md:p-12), as CertificateSheet does.',
+    'components/organization/org-tray-person.tsx' => 'A person in the tray of the org chart is a chip dragged onto the chart, not a card: dozens fit the tray.',
+    'components/organization/org-mini-person.tsx' => 'A boss or a report of the person on the phone\'s org chart is a node of 56 px, not a card.',
+];
+
+it('pads every card of the operation tools with 24 px, on the phone too', function (): void {
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $offenders = [];
+
+    foreach (operationFilesMatching('/(?<![\w-])card(?![\w-])/') as $path) {
+        preg_match_all('/["\'`]([^"\'`\n]*(?<![\w-])card(?![\w-])[^"\'`\n]*)["\'`]/', (string) file_get_contents($root.'/'.$path), $classes);
+
+        foreach ($classes[1] as $class) {
+            if (! array_key_exists($path, CARD_PADDING_EXCEPTIONS)
+                && preg_match('/(?<![\w:-])(?:(?!print:)[a-z]+:)*(?:(?:p|px)-(?![06](?![\w.\]-]))[\w.\[\]]+|(?!print:)[a-z]+:py-[\w.]+)/', $class) === 1) {
+                $offenders[] = $path.': '.$class;
+            }
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
+it('keeps only card padding exceptions that still pad otherwise', function (string $path): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/'.$path))->toMatch('/card[^"\n]*(?:md:p-12|p-2|px-3)/');
+})->with(array_keys(CARD_PADDING_EXCEPTIONS));

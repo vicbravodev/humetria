@@ -16,7 +16,7 @@ export default function DayMarks({
     return (
         <section
             aria-labelledby="day-marks-title"
-            className="flex flex-col card px-4 pt-3 pb-1"
+            className="flex flex-col card px-6 pt-3 pb-1"
         >
             <h2
                 id="day-marks-title"

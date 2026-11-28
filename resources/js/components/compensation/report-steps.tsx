@@ -26,7 +26,7 @@ export default function ReportSteps({
             }
         >
             {base !== null && (
-                <dl className="flex break-inside-avoid flex-wrap gap-x-10 gap-y-3 card px-5 py-4">
+                <dl className="flex break-inside-avoid flex-wrap gap-x-10 gap-y-3 card px-6 py-4">
                     {base.map((fact) => (
                         <div
                             key={fact.label}

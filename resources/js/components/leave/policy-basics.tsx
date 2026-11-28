@@ -18,7 +18,7 @@ export default function PolicyBasics({
         <div className="grid gap-8">
             <section
                 aria-labelledby="policy-basics"
-                className="grid gap-5 card p-5"
+                className="grid gap-5 card p-6"
             >
                 <h2 id="policy-basics" className="text-card-title">
                     Lo básico
@@ -51,7 +51,7 @@ export default function PolicyBasics({
             </section>
             <section
                 aria-labelledby="policy-extra"
-                className="grid gap-5 card p-5"
+                className="grid gap-5 card p-6"
             >
                 <h2 id="policy-extra" className="text-card-title">
                     Días extra

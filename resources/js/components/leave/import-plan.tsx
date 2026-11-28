@@ -12,7 +12,7 @@ export default function ImportPlan({
     return (
         <div className="grid gap-6">
             <section aria-label="Resumen" className="grid grid-cols-2 gap-3">
-                <div className="card px-5 py-5">
+                <div className="card p-6">
                     <p className="text-sm text-muted-foreground">
                         Periodos que se cargan
                     </p>
@@ -20,7 +20,7 @@ export default function ImportPlan({
                 </div>
                 <div
                     className={cn(
-                        'card px-5 py-5',
+                        'card p-6',
                         summary.rejected > 0 && 'border-destructive',
                     )}
                 >

@@ -37,7 +37,7 @@ export default function PolicyRowsEditor({
         );
 
     return (
-        <section aria-labelledby="policy-rows" className="grid gap-4 card p-5">
+        <section aria-labelledby="policy-rows" className="grid gap-4 card p-6">
             <div>
                 <h2 id="policy-rows" className="text-card-title">
                     Días por antigüedad

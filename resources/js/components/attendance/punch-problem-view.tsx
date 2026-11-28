@@ -47,7 +47,7 @@ export default function PunchProblemView({
             <div className="flex w-full max-w-md flex-col gap-6">
                 <PersonProblem problem={problem} />
                 {howto !== null && (
-                    <p className="card p-5 text-base">{howto}</p>
+                    <p className="card p-6 text-base">{howto}</p>
                 )}
                 {copied && (
                     <p

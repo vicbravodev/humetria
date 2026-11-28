@@ -58,7 +58,7 @@ export default function PunchProgress({
                     Comprobamos el código y su ubicación. Con una conexión lenta
                     puede tardar unos segundos.
                 </p>
-                <ol className="mt-2 flex w-full flex-col gap-3.5 card p-4 text-left">
+                <ol className="mt-2 flex w-full flex-col gap-3.5 card p-6 text-left">
                     {phaseRows(phase).map(({ label, state }) => (
                         <li
                             key={label}

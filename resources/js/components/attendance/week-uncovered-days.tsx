@@ -21,7 +21,7 @@ export default function WeekUncoveredDays({
     return (
         <section
             aria-labelledby="week-uncovered-title"
-            className="flex flex-col gap-3 card p-5"
+            className="flex flex-col gap-3 card p-6"
         >
             <h2
                 id="week-uncovered-title"

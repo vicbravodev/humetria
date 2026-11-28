@@ -12,7 +12,7 @@ export default function ReportCoverage({ report }: { report: ScenarioReport }) {
     return (
         <section
             aria-labelledby="coverage-title"
-            className="flex items-start gap-3.5 card p-5"
+            className="flex items-start gap-3.5 card p-6"
         >
             <IconTile icon={Users} />
             <div className="grid min-w-0 gap-1">

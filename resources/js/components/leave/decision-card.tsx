@@ -23,7 +23,7 @@ export default function DecisionCard({
     const span = `${dateSpan(request.startsOn, request.endsOn)} · ${workingDaysOf(request.workingDays)}`;
 
     return (
-        <li className="flex flex-col gap-4 card p-5">
+        <li className="flex flex-col gap-4 card p-6">
             <div className="flex items-center gap-3.5">
                 <Initials name={request.name} className="size-10 text-sm" />
                 <p className="flex min-w-0 flex-col">

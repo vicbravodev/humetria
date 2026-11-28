@@ -18,7 +18,7 @@ const STEPS = [
 /** The three things to do with a screen just issued, until one shows the code (board A2). */
 export default function ScreenSteps() {
     return (
-        <ol className="flex flex-col gap-4 card p-5">
+        <ol className="flex flex-col gap-4 card p-6">
             {STEPS.map((step, index) => (
                 <li key={step.title} className="flex items-start gap-3.5">
                     <StepNumber
