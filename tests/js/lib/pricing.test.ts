@@ -26,10 +26,10 @@ describe('monthlyCost', () => {
 });
 
 describe('formatPesos', () => {
-    it('writes a whole amount with the peso sign and thousands separators', () => {
-        expect(formatPesos(1990)).toBe('$1,990');
-        expect(formatPesos(19900)).toBe('$19,900');
-        expect(formatPesos(39)).toBe('$39');
+    it('writes an amount of pesos as the whole app does: the sign, thousands separators and always two decimals', () => {
+        expect(formatPesos(1990)).toBe('$1,990.00');
+        expect(formatPesos(19900)).toBe('$19,900.00');
+        expect(formatPesos(39)).toBe('$39.00');
     });
 });
 

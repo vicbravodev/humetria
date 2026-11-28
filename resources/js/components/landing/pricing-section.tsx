@@ -14,6 +14,7 @@ import PricingPeopleField from '@/components/landing/pricing-people-field';
 import PricingTable from '@/components/landing/pricing-table';
 import Reveal from '@/components/landing/reveal';
 import { Button } from '@/components/ui/button';
+import { formatPesosWithCode } from '@/lib/pricing';
 import { cn } from '@/lib/utils';
 
 /** What it costs, before asking for a demo: the headcount, then the plans side by side with what each includes. */
@@ -29,7 +30,7 @@ export default function PricingSection() {
             <div className={cn(WRAP, 'flex flex-col gap-8 lg:gap-10')}>
                 <div className="flex flex-col gap-4">
                     <h2 id="precios" className={cn(TITLE, 'scroll-mt-24')}>
-                        Precios claros, desde $1,990 MXN al mes
+                        Precios claros, desde {formatPesosWithCode(1990)} al mes
                     </h2>
                     <p className={LEAD}>{PRICING_INTRO}</p>
                 </div>

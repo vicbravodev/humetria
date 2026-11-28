@@ -694,3 +694,10 @@ it('links the footer to the blog with a plain link, so every page of the site ha
         ->assertScript("() => document.querySelector('[data-test=\"footer-blog\"]')?.tagName === 'A' && document.querySelector('[data-test=\"footer-blog\"]').getAttribute('href') === '/blog'")
         ->assertNoJavaScriptErrors();
 });
+
+it('writes its prices as the whole app does: two decimals, and MXN beside them', function (): void {
+    visitPage('landing', '/')
+        ->assertScript('() => document.getElementById("precios").textContent', "Precios claros, desde \$1,990.00\u{A0}MXN al mes")
+        ->assertScript('() => document.getElementById("seccion-precios").textContent.includes("$39.00\u00a0MXN por persona al mes")', true)
+        ->assertScript('() => /\$\d[\d,]*(?![\d,]*\.\d\d)/.test(document.getElementById("seccion-precios").textContent)', false);
+});

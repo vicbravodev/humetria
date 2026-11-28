@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { QUOTE_ABOVE } from '@/components/landing/landing-pricing';
 import PricingReason from '@/components/landing/pricing-reason';
 import { useAnimatedPesos } from '@/hooks/use-animated-pesos';
-import { formatPesos, monthlyCost } from '@/lib/pricing';
+import { formatPesos, formatPesosWithCode, monthlyCost } from '@/lib/pricing';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -36,7 +36,7 @@ export default function PricingCost({
             <span className="sr-only" aria-live="polite">
                 {quoted
                     ? 'Cotiza a tu medida'
-                    : `${formatPesos(total)} MXN al mes`}
+                    : `${formatPesosWithCode(total)} al mes`}
             </span>
             <span aria-hidden className="flex flex-wrap items-baseline gap-x-2">
                 {quoted ? (

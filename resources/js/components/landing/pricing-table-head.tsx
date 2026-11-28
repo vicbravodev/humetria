@@ -2,7 +2,7 @@ import {
     PRICING_PLANS,
     type PricingPlan,
 } from '@/components/landing/landing-pricing';
-import { formatPesos } from '@/lib/pricing';
+import { formatPesosWithCode } from '@/lib/pricing';
 import { cn } from '@/lib/utils';
 
 /** The shade of the plan the page recommends, in every cell of its column. */
@@ -37,7 +37,7 @@ export default function PricingTableHead() {
                             {plan.name}
                         </span>
                         <span className="block text-meta font-normal text-muted-foreground">
-                            {formatPesos(plan.rate)} MXN por persona al mes
+                            {formatPesosWithCode(plan.rate)} por persona al mes
                         </span>
                     </th>
                 ))}

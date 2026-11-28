@@ -98,7 +98,7 @@ export const PRICING_INTRO =
     'Pagas por persona al mes, con un mínimo por plan. Todos los precios van en pesos mexicanos (MXN) más IVA.';
 
 export const PRICING_NOTES = [
-    'Cada centro de trabajo adicional al incluido en tu plan cuesta $149 MXN al mes.',
+    'Cada centro de trabajo adicional al incluido en tu plan cuesta $149.00 MXN al mes.',
     'Compensación también se contrata sola: te cotizamos según tu plantilla.',
     'Con más de 100 personas te cotizamos a tu medida.',
     'La implementación asistida y el acompañamiento mensual se cotizan aparte.',

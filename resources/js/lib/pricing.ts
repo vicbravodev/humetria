@@ -1,3 +1,5 @@
+import { mxnText, mxnWithCode } from '@/lib/mxn';
+
 /** The most people the calculator takes: past it the count is still "quote by hand", never a number that breaks the page. */
 const MAX_PEOPLE = 100_000;
 
@@ -10,9 +12,14 @@ export function monthlyCost(
     return Math.max(rate * people, minimum);
 }
 
-/** A whole amount of pesos as the landing writes it: «$1,990». The currency (MXN) is said beside it, not inside. */
+/** A whole amount of pesos as the whole app writes it: «$1,990.00» (docs/design-system/design-system.md, «Montos»). */
 export function formatPesos(amount: number): string {
-    return `$${new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(amount)}`;
+    return mxnText(amount * 100);
+}
+
+/** The same amount as a loose figure: «$1,990.00 MXN», with a non-breaking space. */
+export function formatPesosWithCode(amount: number): string {
+    return mxnWithCode(amount * 100);
 }
 
 /** The count of people typed in the calculator: a whole number of at least one, or null when it is not one. */
