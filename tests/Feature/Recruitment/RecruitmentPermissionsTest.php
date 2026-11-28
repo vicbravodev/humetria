@@ -72,6 +72,8 @@ it('asks each recruitment route for its permission, the exact names before the c
     ['tenant.recruitment.metrics', 'view-recruitment'],
     ['tenant.recruitment.candidates.show', 'review-candidates'],
     ['tenant.recruitment.applications.move', 'review-candidates'],
+    ['tenant.recruitment.applications.reject', 'review-candidates'],
+    ['tenant.recruitment.applications.store', 'review-candidates'],
     ['tenant.recruitment.requisitions.decide', 'approve-requisitions'],
     ['tenant.recruitment.offers.approve', 'approve-offers'],
     ['tenant.recruitment.settings.show', 'view-recruitment'],

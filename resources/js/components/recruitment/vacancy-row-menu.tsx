@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Archive, CirclePause, Copy, Pencil, Send } from 'lucide-react';
+import { Archive, CirclePause, Copy, Kanban, Pencil, Send } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import FormDialog from '@/components/humetria/form-dialog';
@@ -16,10 +16,11 @@ import {
     edit,
     open as publish,
     pause,
+    show,
 } from '@/routes/tenant/recruitment/vacancies';
 import type { VacancyRow } from '@/types';
 
-/** What a vacancy can do from the list: edit it, copy its ad, publish or pause it, and close it with its reason. */
+/** What a vacancy can do from the list: see its process, edit it, copy its ad, publish or pause it, and close it with its reason. */
 export default function VacancyRowMenu({ vacancy }: { vacancy: VacancyRow }) {
     const tenantSlug = useTenantSlug();
     const [closing, setClosing] = useState(false);
@@ -27,6 +28,7 @@ export default function VacancyRowMenu({ vacancy }: { vacancy: VacancyRow }) {
     const post = (url: string) =>
         router.post(url, {}, { preserveScroll: true });
     const items: RowMenuItem[] = [
+        { label: 'Ver proceso', icon: Kanban, href: show(route) },
         { label: 'Editar vacante', icon: Pencil, href: edit(route) },
         ...(vacancy.status === 'open' || vacancy.status === 'paused'
             ? [

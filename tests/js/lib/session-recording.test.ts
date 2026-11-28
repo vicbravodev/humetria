@@ -77,6 +77,10 @@ describe('recordable', () => {
         ['the Guía I list', 'results/screenings'],
         ['Humi', 'assistant/index'],
         ['the personal account', 'settings/security'],
+        [
+            'the process of a vacancy, with its candidates',
+            'recruitment/vacancy',
+        ],
     ])('never records %s', (_name, component) => {
         expect(recordable(panel(component))).toBe(false);
     });

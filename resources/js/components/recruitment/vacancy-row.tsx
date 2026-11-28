@@ -66,6 +66,7 @@ export default function VacancyRow({
             </div>
             <div className="col-span-full min-[1180px]:col-span-1">
                 <VacancyStageStrip
+                    vacancyId={vacancy.id}
                     title={vacancy.title}
                     stages={vacancy.stages}
                     attention={

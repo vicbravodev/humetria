@@ -9,6 +9,7 @@ use App\Modules\Recruitment\Enums\Catalog;
 use App\Modules\Recruitment\Enums\EmailTemplate;
 use App\Modules\Recruitment\Http\Controllers\Panel\CareersPageController;
 use App\Modules\Recruitment\Http\Controllers\Panel\OptionsController;
+use App\Modules\Recruitment\Http\Controllers\Panel\PipelineController;
 use App\Modules\Recruitment\Http\Controllers\Panel\RequisitionController;
 use App\Modules\Recruitment\Http\Controllers\Panel\SettingsController;
 use App\Modules\Recruitment\Http\Controllers\Panel\VacancyController;
@@ -46,6 +47,13 @@ Route::put('admin/{tenant:slug}/recruitment/vacancies/{vacancy}', [VacancyContro
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/open', [VacancyController::class, 'open'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.open');
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/pause', [VacancyController::class, 'pause'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.pause');
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/close', [VacancyController::class, 'close'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.close');
+
+// The process of a vacancy: its board for whoever sees recruitment; moving, rejecting and adding candidates for whoever
+// reviews them.
+Route::get('admin/{tenant:slug}/recruitment/vacancies/{vacancy}', [PipelineController::class, 'show'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.show');
+Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/applications', [PipelineController::class, 'store'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.applications.store');
+Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/applications/move', [PipelineController::class, 'move'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.applications.move');
+Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/applications/reject', [PipelineController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.applications.reject');
 
 // The requisitions the managers ask for: the queue for whoever sees recruitment; the answer for whoever approves them.
 Route::get('admin/{tenant:slug}/recruitment/requisitions', [RequisitionController::class, 'index'])->where('tenant', $notReserved)->name('tenant.recruitment.requisitions.index');

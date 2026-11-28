@@ -1,0 +1,521 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\AuditEntry;
+use App\Modules\Billing\Contracts\StorageGuard;
+use App\Modules\Billing\Exceptions\StorageQuotaExceeded;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Recruitment\Actions\AddCandidateManually;
+use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
+use App\Modules\Recruitment\Actions\MoveApplication;
+use App\Modules\Recruitment\Actions\RejectApplications;
+use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Enums\SystemSource;
+use App\Modules\Recruitment\Jobs\ExtractFileText;
+use App\Modules\Recruitment\Jobs\NotifyClosedApplications;
+use App\Modules\Recruitment\Jobs\SendRejection;
+use App\Modules\Recruitment\Jobs\SendStageChanged;
+use App\Modules\Recruitment\Models\AiAssessment;
+use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\CandidateFile;
+use App\Modules\Recruitment\Models\Interview;
+use App\Modules\Recruitment\Models\InterviewInterviewer;
+use App\Modules\Recruitment\Models\PipelineStage;
+use App\Modules\Recruitment\Models\RecruitmentSetting;
+use App\Modules\Recruitment\Models\RejectionReason;
+use App\Modules\Recruitment\Models\Scorecard;
+use App\Modules\Recruitment\Models\Source;
+use App\Modules\Recruitment\Models\StageTransition;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Recruitment\Models\VacancyQuestion;
+use App\Modules\Recruitment\Notifications\ApplicationRejected;
+use App\Modules\Recruitment\Notifications\StageChanged;
+use App\Modules\Recruitment\Notifications\VacancyClosed;
+use App\Modules\Recruitment\Support\PipelineBoard;
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+
+mutates(MoveApplication::class, RejectApplications::class, AddCandidateManually::class, PipelineBoard::class);
+
+// The process of a vacancy in the panel: a lane per stage, applications moved only by a person (never to an offer or a hire
+// from here), rejected in bulk with a reason and a delayed email, and candidates added by hand with their source.
+
+beforeEach(function (): void {
+    $this->travelTo('2026-11-27 18:00:00');
+    Notification::fake();
+    Storage::fake(config()->string('filesystems.recruitment_files'));
+    $this->a = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Aceros del Norte']);
+    $this->actingAs($this->owner = memberOf($this->a, TenantRole::Owner));
+    workIn($this->a);
+    resolve(EnsureRecruitmentDefaults::class)->handle();
+    $this->vacancy = pipelineVacancy($this->a);
+});
+
+/** An open vacancy with the six stages of the «Estándar» pipeline; «Filtro» tells the candidate. */
+function pipelineVacancy(Tenant $tenant, string $title = 'Técnico de mantenimiento eléctrico'): Vacancy
+{
+    $vacancy = Vacancy::factory()->open()->create(['tenant_id' => $tenant->id, 'title' => $title]);
+    $stages = [['Postulados', StageType::Applied], ['Filtro', StageType::Screening], ['Entrevista', StageType::Interview], ['Evaluación', StageType::Assessment], ['Oferta', StageType::Offer], ['Contratados', StageType::Hired]];
+
+    foreach ($stages as $position => [$name, $type]) {
+        PipelineStage::factory()->create(['tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id, 'pipeline_template_id' => null, 'name' => $name, 'type' => $type, 'position' => $position, 'notify_candidate' => $type === StageType::Screening]);
+    }
+
+    return $vacancy;
+}
+
+function laneOf(Vacancy $vacancy, StageType $type): PipelineStage
+{
+    return PipelineStage::query()->withoutGlobalScopes()->where('vacancy_id', $vacancy->id)->where('type', $type)->firstOrFail();
+}
+
+/** An application of the vacancy by a candidate of that name, in that stage. */
+function applicant(Vacancy $vacancy, string $name, StageType $type = StageType::Applied, array $overrides = []): Application
+{
+    $candidate = Candidate::factory()->create(['tenant_id' => $vacancy->tenant_id, 'name' => $name, 'email' => str($name)->slug().'@example.com']);
+
+    return Application::factory()->create(['tenant_id' => $vacancy->tenant_id, 'candidate_id' => $candidate->id, 'vacancy_id' => $vacancy->id, 'pipeline_stage_id' => laneOf($vacancy, $type)->id, ...$overrides]);
+}
+
+function board(object $test, array $query = []): Illuminate\Testing\TestResponse
+{
+    return $test->get(route('tenant.recruitment.vacancies.show', [$test->a, $test->vacancy->id, ...$query]));
+}
+
+function moveOnBoard(object $test, array $applications, PipelineStage $stage): Illuminate\Testing\TestResponse
+{
+    return $test->post(route('tenant.recruitment.applications.move', [$test->a, $test->vacancy->id]), [
+        'application_ids' => array_map(fn (Application $application): string => $application->id, $applications), 'stage_id' => $stage->id,
+    ]);
+}
+
+function rejectAll(object $test, array $applications, ?string $reasonId = null): Illuminate\Testing\TestResponse
+{
+    return $test->post(route('tenant.recruitment.applications.reject', [$test->a, $test->vacancy->id]), [
+        'application_ids' => array_map(fn (Application $application): string => $application->id, $applications),
+        'reason_id' => $reasonId ?? RejectionReason::query()->whereNull('archived_at')->orderBy('position')->firstOrFail()->id,
+    ]);
+}
+
+it('moving writes a transition with who and when', function (): void {
+    $application = applicant($this->vacancy, 'Rogelio Cantú');
+
+    moveOnBoard($this, [$application], laneOf($this->vacancy, StageType::Interview))->assertSessionHasNoErrors()->assertRedirect();
+
+    expect($application->refresh()->pipeline_stage_id)->toBe(laneOf($this->vacancy, StageType::Interview)->id);
+    $transition = StageTransition::query()->where('application_id', $application->id)->sole();
+    expect($transition->only(['vacancy_id', 'source_id', 'actor_key']))->toBe(['vacancy_id' => $this->vacancy->id, 'source_id' => $application->source_id, 'actor_key' => "user:{$this->owner->id}"])
+        ->and($transition->from_type)->toBe(StageType::Applied)
+        ->and($transition->to_type)->toBe(StageType::Interview)
+        ->and($transition->occurred_at->toIso8601String())->toBe(CarbonImmutable::now()->toIso8601String());
+});
+
+it('tells the candidate when the stage says so, with their personal link, and stays quiet otherwise', function (): void {
+    $first = applicant($this->vacancy, 'Rogelio Cantú');
+    $second = applicant($this->vacancy, 'Itzel Garza');
+
+    moveOnBoard($this, [$first], laneOf($this->vacancy, StageType::Screening))->assertSessionHasNoErrors();
+    moveOnBoard($this, [$second], laneOf($this->vacancy, StageType::Interview))->assertSessionHasNoErrors();
+
+    Notification::assertSentOnDemandTimes(StageChanged::class, 1);
+    Notification::assertSentOnDemand(StageChanged::class, function (StageChanged $mail, array $channels, AnonymousNotifiable $to): bool {
+        $message = $mail->toMail($to);
+
+        return $to->routes['mail'] === 'rogelio-cantu@example.com'
+            && $message->subject === 'Su postulación a Técnico de mantenimiento eléctrico avanzó'
+            && $message->greeting === 'Hola, Rogelio Cantú'
+            && str_starts_with((string) $message->actionUrl, route('careers.status.show', 'acme').'/');
+    });
+});
+
+it('cannot move to hired here, nor to the offer', function (StageType $type): void {
+    $application = applicant($this->vacancy, 'Rogelio Cantú');
+
+    moveOnBoard($this, [$application], laneOf($this->vacancy, $type))->assertSessionHasErrors('stage_id');
+
+    expect($application->refresh()->pipeline_stage_id)->toBe(laneOf($this->vacancy, StageType::Applied)->id)
+        ->and(StageTransition::query()->where('application_id', $application->id)->exists())->toBeFalse();
+})->with([StageType::Hired, StageType::Offer]);
+
+it('refuses a stage of another vacancy and an application of another vacancy', function (): void {
+    $other = pipelineVacancy($this->a, 'Operador de montacargas');
+    $mine = applicant($this->vacancy, 'Rogelio Cantú');
+    $theirs = applicant($other, 'Itzel Garza');
+
+    moveOnBoard($this, [$mine], laneOf($other, StageType::Screening))->assertSessionHasErrors('stage_id');
+    moveOnBoard($this, [$theirs], laneOf($this->vacancy, StageType::Screening))->assertSessionHasErrors('application_ids');
+
+    expect($theirs->refresh()->pipeline_stage_id)->toBe(laneOf($other, StageType::Applied)->id);
+});
+
+it('moving a rejected application returns it to the process; a withdrawn one stays where the candidate left it', function (): void {
+    $rejected = applicant($this->vacancy, 'Rogelio Cantú');
+    $withdrawn = applicant($this->vacancy, 'Itzel Garza', overrides: ['disposition' => Disposition::Withdrawn, 'disposed_at' => now()]);
+    rejectAll($this, [$rejected])->assertSessionHasNoErrors();
+
+    moveOnBoard($this, [$rejected], laneOf($this->vacancy, StageType::Interview))->assertSessionHasNoErrors();
+    moveOnBoard($this, [$withdrawn], laneOf($this->vacancy, StageType::Interview))->assertSessionHasErrors('application_ids');
+
+    expect($rejected->refresh()->disposition)->toBe(Disposition::Active)
+        ->and($rejected->rejection_reason_id)->toBeNull()
+        ->and($rejected->disposed_at)->toBeNull()
+        ->and($withdrawn->refresh()->disposition)->toBe(Disposition::Withdrawn)
+        ->and($withdrawn->pipeline_stage_id)->toBe(laneOf($this->vacancy, StageType::Applied)->id);
+});
+
+it('bulk reject sets reason, date and who, and queues delayed emails', function (): void {
+    Queue::fake();
+    RecruitmentSetting::query()->update(['rejection_delay_hours' => 24]);
+    $reason = RejectionReason::query()->whereNull('archived_at')->orderBy('position')->firstOrFail();
+    $first = applicant($this->vacancy, 'Rogelio Cantú');
+    $second = applicant($this->vacancy, 'Itzel Garza', StageType::Interview);
+    $withdrawn = applicant($this->vacancy, 'Fernando Leal', overrides: ['disposition' => Disposition::Withdrawn, 'disposed_at' => now()->subDay()]);
+
+    rejectAll($this, [$first, $second, $withdrawn], $reason->id)->assertSessionHasNoErrors()->assertSessionHas('inertia.flash_data.toast.message', '2 postulaciones rechazadas.');
+
+    foreach ([$first, $second] as $application) {
+        $application->refresh();
+        expect($application->disposition)->toBe(Disposition::Rejected)
+            ->and($application->rejection_reason_id)->toBe($reason->id)
+            ->and($application->disposed_by_user_id)->toBe($this->owner->id)
+            ->and($application->disposed_at?->toIso8601String())->toBe(CarbonImmutable::now()->toIso8601String());
+    }
+
+    expect($withdrawn->refresh()->disposition)->toBe(Disposition::Withdrawn)
+        ->and(StageTransition::query()->whereIn('application_id', [$first->id, $second->id])->where('actor_key', "user:{$this->owner->id}")->count())->toBe(2);
+    Queue::assertPushed(SendRejection::class, 2);
+    Queue::assertPushed(SendRejection::class, fn (SendRejection $job): bool => $job->applicationId === $first->id && $job->delay instanceof DateTimeInterface
+        && CarbonImmutable::instance($job->delay)->equalTo(CarbonImmutable::now()->addHours(24)));
+});
+
+it('refuses an archived reason and one of another company', function (): void {
+    $application = applicant($this->vacancy, 'Rogelio Cantú');
+    $archived = RejectionReason::query()->firstOrFail();
+    $archived->update(['archived_at' => now()]);
+    $b = Tenant::factory()->create();
+    $theirs = RejectionReason::factory()->create(['tenant_id' => $b->id]);
+
+    rejectAll($this, [$application], $archived->id)->assertSessionHasErrors('reason_id');
+    rejectAll($this, [$application], $theirs->id)->assertSessionHasErrors('reason_id');
+
+    expect($application->refresh()->disposition)->toBe(Disposition::Active);
+});
+
+it('un-rejecting before the delay cancels the email', function (): void {
+    Queue::fake();
+    $application = applicant($this->vacancy, 'Rogelio Cantú');
+    rejectAll($this, [$application]);
+    $first = Queue::pushed(SendRejection::class)->sole();
+
+    moveOnBoard($this, [$application], laneOf($this->vacancy, StageType::Applied));
+    app()->call([$first, 'handle']);
+    Notification::assertNothingSent();
+
+    // Rejected again, the first email still waits for a rejection that is no longer the one it was for.
+    $this->travel(1)->minute();
+    rejectAll($this, [$application]);
+    $second = Queue::pushed(SendRejection::class)->last();
+    app()->call([$first, 'handle']);
+    Notification::assertNothingSent();
+    app()->call([$second, 'handle']);
+    Notification::assertSentOnDemandTimes(ApplicationRejected::class, 1);
+});
+
+it('the rejection email goes in the company\'s words, as «usted», with the personal link', function (): void {
+    RecruitmentSetting::query()->update(['rejection_delay_hours' => 0]);
+    $application = applicant($this->vacancy, 'Rogelio Cantú');
+
+    rejectAll($this, [$application]);
+
+    Notification::assertSentOnDemand(ApplicationRejected::class, function (ApplicationRejected $mail, array $channels, AnonymousNotifiable $to): bool {
+        $message = $mail->toMail($to);
+
+        return $to->routes['mail'] === 'rogelio-cantu@example.com'
+            && $message->subject === 'Sobre su postulación a Técnico de mantenimiento eléctrico'
+            && in_array('Gracias por su interés en Técnico de mantenimiento eléctrico en Aceros del Norte y por el tiempo que nos dedicó. En esta ocasión decidimos continuar con otras personas.', $message->introLines, true)
+            && str_starts_with((string) $message->actionUrl, route('careers.status.show', 'acme').'/');
+    });
+});
+
+it('withdrawn candidates get nothing', function (): void {
+    $application = applicant($this->vacancy, 'Rogelio Cantú', overrides: ['disposition' => Disposition::Withdrawn, 'disposed_at' => now()]);
+
+    SendStageChanged::dispatch($this->a->id, $application->id);
+    $this->post(route('tenant.recruitment.vacancies.close', [$this->a, $this->vacancy->id]), ['reason' => 'Se cubrió con personal interno'])->assertSessionHasNoErrors();
+
+    Notification::assertNothingSent();
+});
+
+it('closing a vacancy writes to each active application, never to the rejected or withdrawn', function (): void {
+    applicant($this->vacancy, 'Rogelio Cantú');
+    applicant($this->vacancy, 'Itzel Garza', StageType::Interview);
+    applicant($this->vacancy, 'Fernando Leal', overrides: ['disposition' => Disposition::Rejected, 'disposed_at' => now()]);
+
+    $this->post(route('tenant.recruitment.vacancies.close', [$this->a, $this->vacancy->id]), ['reason' => 'Se cubrió con personal interno'])->assertSessionHasNoErrors();
+
+    Notification::assertSentOnDemandTimes(VacancyClosed::class, 2);
+    Notification::assertSentOnDemand(VacancyClosed::class, function (VacancyClosed $mail, array $channels, AnonymousNotifiable $to): bool {
+        $message = $mail->toMail($to);
+
+        return $to->routes['mail'] === 'itzel-garza@example.com' && $message->subject === 'La vacante Técnico de mantenimiento eléctrico se cerró'
+            && $message->greeting === 'Hola, Itzel Garza';
+    });
+});
+
+it('the closing fans out one email per application, each retried on its own', function (): void {
+    Queue::fake();
+    applicant($this->vacancy, 'Rogelio Cantú');
+
+    $this->post(route('tenant.recruitment.vacancies.close', [$this->a, $this->vacancy->id]), ['reason' => 'Se canceló el puesto'])->assertSessionHasNoErrors();
+
+    Queue::assertPushed(NotifyClosedApplications::class, fn (NotifyClosedApplications $job): bool => $job->vacancyId === $this->vacancy->id && $job->tries === 1);
+    expect(new VacancyClosed(new App\Modules\Tenancy\Data\CompanySummary('t', 'Acme', 'acme', false), 'Rogelio', 'Técnico'))
+        ->toBeInstanceOf(Illuminate\Contracts\Queue\ShouldQueue::class)
+        ->tries->toBe(3)
+        ->backoff->toBe([60, 300]);
+});
+
+it('shows each stage as a lane with its count and five cards, and «Ver N más» brings five more of that lane', function (): void {
+    foreach (range(1, 7) as $n) {
+        $this->travel(1)->minute();
+        applicant($this->vacancy, "Candidato {$n}");
+    }
+
+    applicant($this->vacancy, 'Daniel Rocha', StageType::Interview);
+    $applied = laneOf($this->vacancy, StageType::Applied);
+
+    board($this)->assertOk()->assertInertia(fn (Assert $page) => $page->component('recruitment/vacancy')
+        ->where('vacancy.title', 'Técnico de mantenimiento eléctrico')
+        ->has('lanes', 6)
+        ->where('lanes.0.name', 'Postulados')
+        ->where('lanes.0.count', 7)
+        ->has('lanes.0.cards', PipelineBoard::PER_LANE)
+        ->where('lanes.0.cards.0.name', 'Candidato 1')
+        ->where('lanes.0.more', 2)
+        ->where('lanes.2.count', 1)
+        ->where('lanes.2.cards.0.name', 'Daniel Rocha')
+        ->where('lanes.2.more', 0));
+
+    board($this, ['stage' => $applied->id, 'page' => 2])->assertInertia(fn (Assert $page) => $page
+        ->where('stage', $applied->id)
+        ->has('lanes.0.cards', 7)
+        ->where('lanes.0.more', 0)
+        ->has('lanes.2.cards', 1));
+});
+
+it('a stage type in the address stands for the first stage of that type, as the vacancies list links it', function (): void {
+    board($this, ['stage' => 'interview'])->assertInertia(fn (Assert $page) => $page->where('stage', laneOf($this->vacancy, StageType::Interview)->id));
+    board($this, ['stage' => 'nonsense'])->assertInertia(fn (Assert $page) => $page->where('stage', laneOf($this->vacancy, StageType::Applied)->id));
+});
+
+it('counts the views: in process (the hired too), rejected and withdrawn', function (): void {
+    applicant($this->vacancy, 'Rogelio Cantú');
+    applicant($this->vacancy, 'Gerardo Treviño', StageType::Hired, ['disposition' => Disposition::Hired, 'disposed_at' => now()]);
+    applicant($this->vacancy, 'Itzel Garza', overrides: ['disposition' => Disposition::Rejected, 'disposed_at' => now()]);
+    applicant($this->vacancy, 'Fernando Leal', overrides: ['disposition' => Disposition::Withdrawn, 'disposed_at' => now()]);
+
+    board($this)->assertInertia(fn (Assert $page) => $page->where('view', 'active')
+        ->where('counts', ['active' => 2, 'rejected' => 1, 'withdrawn' => 1])
+        ->where('lanes.0.count', 1)
+        ->where('lanes.5.cards.0.name', 'Gerardo Treviño'));
+    board($this, ['view' => 'rejected'])->assertInertia(fn (Assert $page) => $page->where('view', 'rejected')
+        ->where('lanes.0.cards.0.name', 'Itzel Garza')
+        ->where('lanes.0.count', 1));
+    board($this, ['view' => 'withdrawn'])->assertInertia(fn (Assert $page) => $page->where('lanes.0.cards.0.name', 'Fernando Leal'));
+});
+
+it('knockout filter lists only flagged', function (): void {
+    VacancyQuestion::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'text' => '¿Cuenta con constancia DC-3 de trabajos eléctricos?', 'knockout' => true]);
+    applicant($this->vacancy, 'Rogelio Cantú');
+    applicant($this->vacancy, 'Itzel Garza', overrides: ['knockout_failed_at' => now()]);
+    applicant($this->vacancy, 'Hugo Benavides', overrides: ['knockout_failed_at' => now(), 'disposition' => Disposition::Rejected, 'disposed_at' => now()]);
+
+    board($this)->assertInertia(fn (Assert $page) => $page->where('knockout', ['count' => 1, 'only' => false, 'questions' => ['¿Cuenta con constancia DC-3 de trabajos eléctricos?']])
+        ->where('lanes.0.count', 2)
+        ->where('lanes.0.cards.1.knockout', true)
+        ->where('lanes.0.cards.0.knockout', false));
+    board($this, ['knockout' => '1'])->assertInertia(fn (Assert $page) => $page->where('knockout.only', true)
+        ->where('lanes.0.count', 1)
+        ->has('lanes.0.cards', 1)
+        ->where('lanes.0.cards.0.name', 'Itzel Garza'));
+});
+
+it('searches by the candidate\'s name', function (): void {
+    applicant($this->vacancy, 'Rogelio Cantú');
+    applicant($this->vacancy, 'Itzel Garza');
+
+    board($this, ['q' => 'itzel'])->assertInertia(fn (Assert $page) => $page->where('filters.q', 'itzel')->where('lanes.0.count', 1)->where('lanes.0.cards.0.name', 'Itzel Garza'));
+});
+
+it('leaves out a blocked candidate', function (): void {
+    $application = applicant($this->vacancy, 'Rogelio Cantú');
+    Candidate::query()->whereKey($application->candidate_id)->update(['blocked_at' => now()]);
+
+    board($this)->assertInertia(fn (Assert $page) => $page->where('lanes.0.count', 0)->where('counts.active', 0));
+});
+
+it('each card says its source, its next step, its bars and how long it has waited, late from five days', function (): void {
+    $source = Source::query()->firstOrFail();
+    $late = applicant($this->vacancy, 'Mariela Solís', overrides: ['source_id' => $source->id, 'applied_at' => now()->subDays(PipelineBoard::LATE_AFTER_DAYS)]);
+    AiAssessment::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $late->id, 'met_count' => 3, 'criteria_count' => 5, 'created_at' => now()->subDay()]);
+    AiAssessment::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $late->id, 'met_count' => 4, 'criteria_count' => 5]);
+    $fresh = applicant($this->vacancy, 'Rogelio Cantú', overrides: ['applied_at' => now()->subDays(PipelineBoard::LATE_AFTER_DAYS - 1)]);
+    $interviewed = applicant($this->vacancy, 'Daniel Rocha', StageType::Interview);
+    StageTransition::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'application_id' => $interviewed->id, 'source_id' => $interviewed->source_id, 'to_type' => StageType::Interview, 'occurred_at' => now()->subDays(2)]);
+    $interview = Interview::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $interviewed->id, 'starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHour()]);
+    InterviewInterviewer::factory()->count(2)->create(['tenant_id' => $this->a->id, 'interview_id' => $interview->id]);
+    Scorecard::factory()->create(['tenant_id' => $this->a->id, 'interview_id' => $interview->id]);
+
+    board($this)->assertInertia(fn (Assert $page) => $page
+        ->where('lanes.0.cards.0', ['id' => $late->id, 'name' => 'Mariela Solís', 'source' => $source->name, 'stageId' => laneOf($this->vacancy, StageType::Applied)->id,
+            'next' => ['text' => 'Por revisar', 'icon' => 'alert'], 'score' => ['label' => 'IA · requisitos', 'met' => 4, 'of' => 5], 'knockout' => false, 'days' => 5, 'late' => true])
+        ->where('lanes.0.cards.1.id', $fresh->id)
+        ->where('lanes.0.cards.1.late', false)
+        ->where('lanes.0.cards.1.score', null)
+        ->where('lanes.0.cards.1.next', ['text' => 'Por revisar', 'icon' => 'review'])
+        ->where('lanes.2.cards.0.days', 2)
+        ->where('lanes.2.cards.0.next', ['text' => 'Entrevista el 28 nov, 12:00', 'icon' => 'calendar'])
+        ->where('lanes.2.cards.0.score', ['label' => 'Evaluaciones', 'met' => 1, 'of' => 2]));
+});
+
+it('the board loads in a fixed number of queries for 5 and for 50 applications', function (): void {
+    $fill = function (int $count): void {
+        foreach (range(1, $count) as $n) {
+            $application = applicant($this->vacancy, "Persona {$n} ".str()->random(6), [StageType::Applied, StageType::Screening, StageType::Interview][$n % 3]);
+            AiAssessment::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $application->id, 'met_count' => 2, 'criteria_count' => 4]);
+            Interview::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $application->id]);
+        }
+    };
+    $fill(5);
+    board($this)->assertOk();
+    DB::enableQueryLog();
+    board($this)->assertOk();
+    $forFive = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    $fill(45);
+
+    $this->expectsDatabaseQueryCount($forFive);
+    board($this)->assertOk()->assertInertia(fn (Assert $page) => $page->where('counts.active', 50));
+});
+
+it('props carry no CV text and no answers', function (): void {
+    $application = applicant($this->vacancy, 'Rogelio Cantú', overrides: ['answers' => ['q1' => 'Respuesta muy privada']]);
+    CandidateFile::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $application->candidate_id, 'application_id' => $application->id, 'kind' => 'cv', 'extracted_text' => 'Texto del CV muy privado', 'text_status' => 'ok']);
+
+    $props = json_encode(board($this)->assertOk()->inertiaProps());
+
+    expect($props)->not->toContain('Respuesta muy privada')
+        ->not->toContain('Texto del CV muy privado')
+        ->not->toContain('rogelio-cantu@example.com')
+        ->and(array_keys(board($this)->inertiaProps('lanes.0.cards.0')))->toBe(['id', 'name', 'source', 'stageId', 'next', 'score', 'knockout', 'days', 'late']);
+});
+
+it('audit on reject', function (): void {
+    $application = applicant($this->vacancy, 'Rogelio Cantú');
+    $reason = RejectionReason::query()->whereNull('archived_at')->firstOrFail();
+
+    rejectAll($this, [$application], $reason->id);
+
+    $entry = AuditEntry::query()->where('event', 'recruitment.applications_rejected')->sole();
+    expect($entry->subject_id)->toBe($this->vacancy->id)
+        ->and($entry->metadata)->toBe(['count' => 1, 'reason_id' => $reason->id]);
+});
+
+it('a viewer sees the board but cannot move, reject or add', function (): void {
+    $application = applicant($this->vacancy, 'Rogelio Cantú');
+    $this->actingAs(memberOf($this->a, TenantRole::Viewer));
+
+    board($this)->assertOk()->assertInertia(fn (Assert $page) => $page->where('canReview', false)->where('reasons', [])->where('sources', []));
+    moveOnBoard($this, [$application], laneOf($this->vacancy, StageType::Screening))->assertForbidden();
+    rejectAll($this, [$application])->assertForbidden();
+    $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), [])->assertForbidden();
+});
+
+it('B gets 404 on A\'s board and its applications', function (): void {
+    $application = applicant($this->vacancy, 'Rogelio Cantú');
+    $b = Tenant::factory()->create(['slug' => 'bravo']);
+    $this->actingAs(memberOf($b, TenantRole::Owner));
+    workIn($b);
+    resolve(EnsureRecruitmentDefaults::class)->handle();
+    $theirs = pipelineVacancy($b);
+
+    $this->get(route('tenant.recruitment.vacancies.show', [$b, $this->vacancy->id]))->assertNotFound();
+    $this->post(route('tenant.recruitment.applications.move', [$b, $theirs->id]), ['application_ids' => [$application->id], 'stage_id' => laneOf($theirs, StageType::Screening)->id])->assertSessionHasErrors('application_ids');
+    $this->post(route('tenant.recruitment.applications.move', [$b, $this->vacancy->id]), ['application_ids' => [$application->id], 'stage_id' => laneOf($theirs, StageType::Screening)->id])->assertNotFound();
+
+    workIn($this->a);
+    expect($application->refresh()->pipeline_stage_id)->toBe(laneOf($this->vacancy, StageType::Applied)->id);
+});
+
+it('adds a candidate by hand with their source, in the first stage, reading the CV in the queue', function (): void {
+    Queue::fake();
+    $source = Source::query()->whereNull('system_key')->firstOrFail();
+
+    $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), [
+        'name' => 'Brenda Castillo', 'email' => 'Brenda@Example.com', 'mobile' => '8112345678', 'source_id' => $source->id,
+        'cv' => UploadedFile::fake()->createWithContent('cv.pdf', '%PDF-1.4 cv'),
+    ])->assertSessionHasNoErrors()->assertSessionHas('inertia.flash_data.toast.message', 'Brenda Castillo está en Postulados.');
+
+    $application = Application::query()->sole();
+    expect($application->only(['vacancy_id', 'source_id', 'pipeline_stage_id', 'employee_id']))->toBe(['vacancy_id' => $this->vacancy->id, 'source_id' => $source->id, 'pipeline_stage_id' => laneOf($this->vacancy, StageType::Applied)->id, 'employee_id' => null])
+        ->and(Candidate::query()->sole()->email)->toBe('brenda@example.com')
+        ->and(StageTransition::query()->where('application_id', $application->id)->sole()->actor_key)->toBe("user:{$this->owner->id}");
+    $file = CandidateFile::query()->sole();
+    expect($file->kind)->toBe('cv')->and($file->application_id)->toBe($application->id);
+    Storage::disk(config()->string('filesystems.recruitment_files'))->assertExists($file->path);
+    Queue::assertPushed(ExtractFileText::class, fn (ExtractFileText $job): bool => $job->fileId === $file->id);
+});
+
+it('the source is mandatory, the CV is optional and a person already in the process is a field error', function (): void {
+    $add = fn (array $data) => $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), ['name' => 'Brenda Castillo', 'email' => 'brenda@example.com', ...$data]);
+    $source = Source::query()->whereNull('system_key')->firstOrFail();
+
+    $add([])->assertSessionHasErrors(['source_id' => 'Elige de dónde llegó la persona.']);
+    $add(['source_id' => $source->id])->assertSessionHasNoErrors();
+    $add(['source_id' => $source->id, 'name' => 'Otro nombre'])->assertSessionHasErrors(['email' => 'Esta persona ya está en el proceso de esta vacante.']);
+
+    expect(Application::query()->count())->toBe(1)->and(CandidateFile::query()->count())->toBe(0);
+});
+
+it('an employee of the company comes in as internal, with the internal source', function (): void {
+    $center = WorkCenter::factory()->create(['tenant_id' => $this->a->id]);
+    $employee = staffOf($this->a, $center, 1)->first();
+    $gone = Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id, 'area_id' => $employee->area_id]);
+    $add = fn (string $employeeId) => $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), ['name' => 'Iván Guerra', 'email' => 'ivan@example.com', 'employee_id' => $employeeId]);
+
+    $add($gone->id)->assertSessionHasErrors(['employee_id' => 'Esa persona ya no trabaja en la empresa.']);
+    $add($employee->id)->assertSessionHasNoErrors();
+
+    expect(Application::query()->sole()->only(['employee_id', 'source_id']))->toBe(['employee_id' => $employee->id, 'source_id' => Source::system(SystemSource::InternalCandidate)->id]);
+});
+
+it('no room for the CV is a field error in Spanish, and nothing is kept', function (): void {
+    $this->mock(StorageGuard::class)->shouldReceive('admit')->andThrow(new StorageQuotaExceeded('full'));
+
+    $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), [
+        'name' => 'Brenda Castillo', 'email' => 'brenda@example.com', 'source_id' => Source::query()->firstOrFail()->id,
+        'cv' => UploadedFile::fake()->createWithContent('cv.pdf', '%PDF-1.4 cv'),
+    ])->assertSessionHasErrors(['cv' => 'Tu plan no tiene espacio para este CV. Libera espacio o mejora tu plan.']);
+
+    expect(Application::query()->exists())->toBeFalse()->and(Candidate::query()->exists())->toBeFalse();
+});
+
+it('a closed vacancy takes no one by hand', function (): void {
+    $this->vacancy->update(['status' => App\Modules\Recruitment\Enums\VacancyStatus::Closed, 'closed_at' => now()]);
+
+    $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), ['name' => 'Brenda Castillo', 'email' => 'brenda@example.com', 'source_id' => Source::query()->firstOrFail()->id])
+        ->assertSessionHasErrors(['vacancy' => 'Esta vacante está cerrada: ya no recibe candidatos.']);
+});

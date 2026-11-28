@@ -464,6 +464,11 @@ return [
         'consent_process' => 'consentimiento del proceso',
         'talent_pool' => 'bolsa de talento',
         'opposes_ai' => 'oposición a la revisión con IA',
+        // Reclutamiento: the process of a vacancy.
+        'application_ids' => 'postulaciones',
+        'application_ids.*' => 'postulación',
+        'stage_id' => 'etapa',
+        'reason_id' => 'motivo de rechazo',
         'employee_id' => 'persona',
         'date' => 'fecha',
         'employee_ids' => 'personas',

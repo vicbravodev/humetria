@@ -137,6 +137,7 @@ final class AuditPages
         'wording_version' => 'Versión del aviso aceptado',
         'user_id' => 'Persona',
         'reason' => 'Motivo',
+        'reason_id' => 'Motivo de rechazo',
         'previous' => 'Estado anterior',
         'role' => 'Rol',
         'permissions' => 'Permisos',

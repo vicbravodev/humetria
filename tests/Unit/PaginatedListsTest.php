@@ -159,6 +159,9 @@ const ARRAY_PROPS = [
     'billing/statement:payments' => 'resumen corto: los pagos aplicados a un estado de cuenta, pocos',
     'billing/statement:adjustments' => 'resumen corto: los ajustes de un estado de cuenta, pocos',
     'recruitment/settings:emails' => 'catálogo fijo: los siete correos a candidatos (EmailTemplate)',
+    'recruitment/vacancy:lanes' => 'resumen corto: las etapas del proceso de la vacante, quince a lo más (PipelineTemplateRequest las topa), cada una con su conteo y sus primeras cinco tarjetas; «Ver N más» trae las siguientes del servidor',
+    'recruitment/vacancy:reasons' => 'catálogo corto: los motivos de rechazo activos de la empresa, para elegir uno',
+    'recruitment/vacancy:sources' => 'catálogo corto: las fuentes activas de la empresa, para elegir de dónde llegó un candidato',
     'recruitment/settings:careersPhotos' => 'resumen corto: las fotos del equipo de la página de empleos, seis a lo más (AddCareersPhoto las topa)',
 ];
 

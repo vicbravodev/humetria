@@ -28,6 +28,8 @@ const UNRECORDED = [
     'results/screenings',
     'assistant/',
     'settings/',
+    // The process of a vacancy names its candidates (the editor of a vacancy shares the prefix and names none).
+    'recruitment/vacancy',
 ];
 
 /** What the recording carries to PostHog: the frames and their session, nothing about the page or the person. */

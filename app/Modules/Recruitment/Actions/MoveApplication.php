@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Recruitment\Actions;
+
+use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Jobs\SendStageChanged;
+use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\PipelineStage;
+use App\Modules\Recruitment\Models\StageTransition;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * A person of RH moves an application to another stage of its vacancy, and the history keeps who and when. Never to an
+ * offer (the offer brings it there, Task 20) nor to a hire (only hiring does, Task 21). A rejected application moved comes
+ * back to the process, its reason cleared; a withdrawn or hired one does not move: that was the candidate's, or is done.
+ * When the stage tells the candidate, the email leaves after the commit.
+ */
+final readonly class MoveApplication
+{
+    /** The stages a person never moves an application into by hand. */
+    public const array RESERVED = [StageType::Offer, StageType::Hired];
+
+    /**
+     * @throws ValidationException on `stage_id` when the stage is reserved or of another vacancy, and on `application_ids`
+     *                             when the application cannot move.
+     */
+    public function handle(Application $application, PipelineStage $to, int $by): void
+    {
+        if ($to->vacancy_id !== $application->vacancy_id || in_array($to->type, self::RESERVED, true)) {
+            throw ValidationException::withMessages(['stage_id' => in_array($to->type, self::RESERVED, true)
+                ? 'A Oferta se llega al enviar la oferta y a Contratados al contratar: no se mueve a mano.'
+                : 'Esa etapa no es de esta vacante.']);
+        }
+
+        if ($application->pipeline_stage_id === $to->id && $application->disposition === Disposition::Active) {
+            return;
+        }
+
+        $moved = DB::transaction(function () use ($application, $to, $by): bool {
+            $now = CarbonImmutable::now();
+            $from = PipelineStage::query()->whereKey($application->pipeline_stage_id)->valueOrFail('type');
+            $updated = Application::query()->whereKey($application->id)->whereIn('disposition', [Disposition::Active, Disposition::Rejected])
+                ->update(['pipeline_stage_id' => $to->id, 'disposition' => Disposition::Active, 'rejection_reason_id' => null, 'disposed_at' => null, 'disposed_by_user_id' => null]);
+
+            if ($updated !== 1) {
+                throw ValidationException::withMessages(['application_ids' => 'Una postulación retirada por el candidato o ya contratada no se mueve.']);
+            }
+
+            StageTransition::query()->create([
+                'tenant_id' => $application->tenant_id, 'vacancy_id' => $application->vacancy_id, 'application_id' => $application->id,
+                'from_type' => $from, 'to_type' => $to->type, 'source_id' => $application->source_id, 'actor_key' => "user:{$by}", 'occurred_at' => $now,
+            ]);
+
+            return $application->pipeline_stage_id !== $to->id;
+        });
+
+        if ($moved && $to->notify_candidate) {
+            SendStageChanged::dispatch($application->tenant_id, $application->id);
+        }
+
+        Log::info('recruitment.application_moved', ['application_id' => $application->id, 'vacancy_id' => $application->vacancy_id, 'to' => $to->type->value, 'by' => $by]);
+    }
+}

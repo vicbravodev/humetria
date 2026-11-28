@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Notifications;
 
 use App\Modules\Billing\Contracts\MailBag;
+use App\Modules\Recruitment\Support\CandidateEmail;
 use App\Modules\Tenancy\Data\CompanySummary;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -36,31 +37,11 @@ final class ApplicationReceived extends Notification implements MailBag
 
     public function toMail(object $notifiable): MailMessage
     {
-        $paragraphs = array_values(array_filter(array_map(trim(...), preg_split('/\R\s*\R/u', $this->fill($this->body)) ?: []), fn (string $paragraph): bool => $paragraph !== ''));
-        $mail = (new MailMessage)->markdown('notifications::email', ['company' => $this->company, 'formal' => true])
-            ->subject($this->fill($this->subject))
-            ->greeting(rtrim($paragraphs[0] ?? '', ':'));
-
-        foreach (array_slice($paragraphs, 1) as $paragraph) {
-            $mail->line($paragraph);
-        }
-
-        return $mail->action('Ver mi postulación', $this->statusUrl);
+        return CandidateEmail::message($this->company, ['subject' => $this->subject, 'body' => $this->body], $this->variables, $this->statusUrl);
     }
 
     public function mailBag(): string
     {
         return MailBag::ESSENTIAL;
-    }
-
-    private function fill(string $text): string
-    {
-        $pairs = [];
-
-        foreach ($this->variables as $name => $value) {
-            $pairs['{{'.$name.'}}'] = $value;
-        }
-
-        return strtr($text, $pairs);
     }
 }

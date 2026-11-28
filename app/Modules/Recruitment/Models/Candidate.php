@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Models;
 
 use App\Concerns\BelongsToCurrentTenant;
+use App\Concerns\SearchesText;
 use App\Modules\Recruitment\Enums\ConsentPurpose;
 use Carbon\CarbonImmutable;
 use Database\Factories\Recruitment\CandidateFactory;
@@ -36,7 +37,7 @@ use Illuminate\Database\Eloquent\Model;
 final class Candidate extends Model
 {
     /** @use HasFactory<CandidateFactory> */
-    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids, SearchesText;
 
     /**
      * Whether the person opposed the review of their CV with AI (LFPDPPP 26 fr. II): their latest notice of the AI is
