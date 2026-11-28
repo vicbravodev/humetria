@@ -254,6 +254,12 @@ it('reads the portal of NOM-037 and Ley Silla at 16 px', function (): void {
     expect(teleworkSeatingPortalComponents())->not->toBeEmpty()->and($offenders)->toBe([]);
 });
 
+// The columns of an inspection stand 32 px apart, like the route of NOM-037 and of Ley Silla.
+it('spaces the columns of an inspection of NOM-037 and Ley Silla 32 px apart', function (string $page): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/pages/'.$page))
+        ->toContain('grid gap-8 min-[1240px]')
+        ->not->toContain('grid gap-6 min-[1240px]');
+})->with(['telework/inspection.tsx', 'seating/inspection.tsx']);
 
 it('answers the consent of the checklist with PillChoice', function (): void {
     expect(teleworkSeatingSource('telework/checklist-consent.tsx'))->toContain('<PillChoice');

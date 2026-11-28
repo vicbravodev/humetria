@@ -202,3 +202,7 @@ it('marks the chosen level of access as the chosen option, with its focus outsid
         ->not->toContain('-outline-offset-2');
 });
 
+// The columns of the inspection of NOM-035 stand 32 px apart, like its route.
+it('spaces the columns of the inspection of NOM-035 32 px apart', function (): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/pages/tenancy/nom035-inspection.tsx'))->not->toContain('gap-6 min-[1240px]');
+});
