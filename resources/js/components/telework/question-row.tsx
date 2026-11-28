@@ -24,7 +24,7 @@ export default function QuestionRow({
     return (
         <li className="flex flex-col gap-2 px-5 py-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
-                <p className="min-w-0 flex-1 text-meta">
+                <p className="min-w-0 flex-1 basis-60 text-meta">
                     <span className="mr-2 text-caption text-muted-foreground tabular-nums">
                         {question.code}
                     </span>

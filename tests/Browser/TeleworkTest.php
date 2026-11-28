@@ -192,6 +192,16 @@ it('shows the first group of questions open and the rest closed until asked for,
         ->assertNoJavaScriptErrors();
 });
 
+// On a phone the four actions of a question go under its text, so the text keeps the width of the card instead of a
+// column of a few words beside them.
+it('keeps the text of a question wide on a phone, with its actions under it', function (): void {
+    [$url, $center] = checklistCenter();
+
+    visit("{$url}/telework/centers/{$center->id}/checklist")->on()->mobile()
+        ->assertPresent('[aria-label="Editar S1-01"]')
+        ->assertScript('() => document.querySelector(\'[aria-label="Editar S1-01"]\').closest("li").querySelector("p").getBoundingClientRect().width >= 240', true);
+});
+
 it('adds a question to a closed group and opens that group to show it', function (): void {
     [$url, $center] = checklistCenter();
 
