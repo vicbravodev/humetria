@@ -20,6 +20,7 @@ enum Module: string
     case Climate = 'climate';
     case Compensation = 'compensation';
     case Sso = 'sso';
+    case CustomSurveys = 'custom_surveys';
 
     /** The name the menu gives the tool: the console says the same thing the company sees. */
     public function label(): string
@@ -36,6 +37,7 @@ enum Module: string
             self::Climate => 'Clima',
             self::Compensation => 'Compensación',
             self::Sso => 'Inicio de sesión único',
+            self::CustomSurveys => 'Encuestas',
         };
     }
 
@@ -46,9 +48,12 @@ enum Module: string
         return true;
     }
 
-    /** Whether a company no plan has spoken for keeps it: single sign-on comes with the Integral plan, never as a legacy one. */
+    /**
+     * Whether a company no plan has spoken for keeps it: single sign-on comes with the Integral plan, never as a legacy one, and
+     * custom surveys are in no plan at all, only granted company by company.
+     */
     public function keptWithoutPlan(): bool
     {
-        return $this->existsInCode() && $this !== self::Sso;
+        return $this->existsInCode() && $this !== self::Sso && $this !== self::CustomSurveys;
     }
 }

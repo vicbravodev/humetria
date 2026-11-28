@@ -17,6 +17,9 @@ const noTools = {
     manage_climate: false,
     view_pulse: false,
     manage_pulse: false,
+    view_surveys: false,
+    manage_surveys: false,
+    view_all_surveys: false,
 };
 
 const actions = () => ({

@@ -32,6 +32,7 @@ final readonly class AssistantScopeFactory
         'view-vacations', // @pest-mutate-ignore: RemoveArrayItem
         'view-pulse', // @pest-mutate-ignore: RemoveArrayItem
         'view-climate', // @pest-mutate-ignore: RemoveArrayItem
+        'view-surveys', // @pest-mutate-ignore: RemoveArrayItem
         'view-attendance', // @pest-mutate-ignore: RemoveArrayItem
         'view-org-chart', // @pest-mutate-ignore: RemoveArrayItem
         'view-work-centers', // @pest-mutate-ignore: RemoveArrayItem

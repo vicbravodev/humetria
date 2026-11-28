@@ -14,6 +14,7 @@ const MODULE_LABELS: Record<string, string> = {
     climate: 'Clima',
     compensation: 'Compensación',
     sso: 'Inicio de sesión único',
+    custom_surveys: 'Encuestas',
 };
 
 /** The name of a module of the catalog; its key when it is one this list does not know yet. */

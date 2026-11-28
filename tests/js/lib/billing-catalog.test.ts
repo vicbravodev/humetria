@@ -26,6 +26,7 @@ describe('moduleLabel', () => {
         expect(moduleLabel('org_chart')).toBe('Organigrama');
         expect(moduleLabel('nom035')).toBe('NOM-035');
         expect(moduleLabel('sso')).toBe('Inicio de sesión único');
+        expect(moduleLabel('custom_surveys')).toBe('Encuestas');
     });
 
     it('shows the key of a module it does not know rather than nothing', () => {

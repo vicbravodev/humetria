@@ -60,6 +60,7 @@ require __DIR__.'/notifications-portal.php';
 require __DIR__.'/leave-portal.php';
 require __DIR__.'/engagement-survey.php';
 require __DIR__.'/engagement-portal.php';
+require __DIR__.'/surveys-respond.php';
 require __DIR__.'/disclosure-portal.php';
 require __DIR__.'/results-portal.php';
 require __DIR__.'/workers.php';

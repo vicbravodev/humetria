@@ -63,6 +63,10 @@ final class PermissionCatalog
             new PermissionDefinition('view-climate', 'Ver clima', 'climate', 'Consultar las encuestas de clima y sus resultados.', requiresModule: Module::Climate),
             new PermissionDefinition('manage-climate', 'Administrar clima', 'climate', 'Crear y lanzar encuestas de clima.', requiresModule: Module::Climate),
 
+            new PermissionDefinition('view-surveys', 'Ver encuestas', 'custom_surveys', 'Consultar las encuestas propias y las compartidas, con sus resultados.', requiresModule: Module::CustomSurveys),
+            new PermissionDefinition('manage-surveys', 'Administrar encuestas', 'custom_surveys', 'Crear, editar, lanzar y compartir las encuestas propias y las compartidas.', requiresModule: Module::CustomSurveys),
+            new PermissionDefinition('view-all-surveys', 'Ver todas las encuestas', 'custom_surveys', 'Ver todas las encuestas de la empresa, identificadas incluidas.', sensitive: true, requiresModule: Module::CustomSurveys),
+
             new PermissionDefinition('view-compensation', 'Ver compensación', 'compensation', 'Consultar prestaciones, salarios y escenarios.', sensitive: true, requiresModule: Module::Compensation, unionAllowed: true),
             new PermissionDefinition('manage-compensation', 'Administrar compensación', 'compensation', 'Editar prestaciones, salarios y escenarios.', sensitive: true, requiresModule: Module::Compensation, unionAllowed: true),
         ];

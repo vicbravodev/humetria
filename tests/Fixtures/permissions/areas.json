@@ -183,6 +183,25 @@
         "extraLabels": {}
     },
     {
+        "key": "surveys",
+        "section": "listening",
+        "label": "Encuestas",
+        "levels": {
+            "none": [],
+            "view": ["view-surveys"],
+            "manage": ["view-surveys", "manage-surveys"]
+        },
+        "levelLabels": {
+            "none": "Sin acceso",
+            "view": "Ver",
+            "manage": "Administrar"
+        },
+        "extras": ["view-all-surveys"],
+        "extraLabels": {
+            "view-all-surveys": "Ver todas las encuestas de la empresa"
+        }
+    },
+    {
         "key": "attendance",
         "section": "operations",
         "label": "Asistencia",

@@ -27,6 +27,7 @@ final class ModuleRoutes
             'climate' => ['tenant.climate.*'],
             'compensation' => ['tenant.compensation.*'],
             'sso' => ['tenant.sso.*'],
+            'custom_surveys' => ['tenant.surveys.*'],
         ];
     }
 

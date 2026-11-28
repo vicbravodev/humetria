@@ -36,6 +36,9 @@ export const can = (manage_organization: boolean, manage_members: boolean) => ({
     manage_climate: manage_organization,
     view_pulse: manage_organization,
     manage_pulse: manage_organization,
+    view_surveys: manage_organization,
+    manage_surveys: manage_organization,
+    view_all_surveys: manage_members,
     view_worker_access: true,
     manage_worker_access: manage_organization,
     ...coverage,
@@ -44,7 +47,9 @@ export const can = (manage_organization: boolean, manage_members: boolean) => ({
 /** What each template allows, as the server seeds it (RoleStorageTest): the real `tenant.can` of a person with that role. */
 const TEMPLATES: Record<string, string[]> = {
     owner: Object.keys(can(true, true)),
-    hr: Object.keys(can(true, false)).filter((key) => key !== 'manage_members'),
+    hr: Object.keys(can(true, false)).filter(
+        (key) => key !== 'manage_members' && key !== 'view_all_surveys',
+    ),
     viewer: [
         'use_assistant',
         'view_attendance',
@@ -56,6 +61,7 @@ const TEMPLATES: Record<string, string[]> = {
         'view_org_chart',
         'view_pulse',
         'view_seating',
+        'view_surveys',
         'view_telework',
         'view_vacations',
         'view_work_centers',

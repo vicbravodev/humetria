@@ -47,6 +47,7 @@ final class PermissionAreas
             ], 'extras' => []],
             'climate' => self::ladder('Clima laboral', 'climate'),
             'pulse' => self::ladder('Pulso', 'pulse'),
+            'surveys' => self::ladder('Encuestas', 'surveys', ['view-all-surveys' => 've todas las encuestas']),
             'attendance' => self::ladder('Asistencia', 'attendance'),
             'vacations' => self::ladder('Vacaciones', 'vacations'),
             'org-chart' => self::ladder('Organigrama', 'org-chart'),
