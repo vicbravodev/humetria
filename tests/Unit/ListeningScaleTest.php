@@ -48,6 +48,7 @@ it('writes the listening screens with the scale of the design system', function 
     'survey deadline pressed in solid primary' => ['components/engagement/deadline-step.tsx', 'aria-pressed'],
     'Humi choice pressed in solid primary' => ['components/assistant/humi-choices-card.tsx', 'aria-pressed'],
     // Alert.md: no side stripe of color; the icon or a Badge says it.
+    'before the channel side stripe' => ['components/complaints/before-card.tsx', 'border-l-4'],
     // 14 px reads in 14/20 (text-sm); the phone title of the report in h1, not 36/44 by hand.
     // The columns of a page stand 32 px apart (gap-8), as the panel, the route and the console; cards of a grid, 16 px.
 ]);

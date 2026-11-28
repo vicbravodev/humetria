@@ -18,7 +18,7 @@ export default function BeforeCard({
     return (
         <section
             aria-labelledby="before-card"
-            className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 card border-l-4 border-l-risk-alto p-6"
+            className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 card p-6"
         >
             <div className="flex max-w-[760px] min-w-0 flex-col gap-1.5">
                 <p className="text-caption text-risk-alto-fg uppercase">
