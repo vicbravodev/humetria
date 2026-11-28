@@ -17,6 +17,8 @@ const noTools = {
     manage_climate: false,
     view_pulse: false,
     manage_pulse: false,
+    view_recruitment: false,
+    manage_candidate_privacy: false,
 };
 
 const actions = () => ({
@@ -142,7 +144,6 @@ describe('paletteCommands inside a company', () => {
                         handle_complaints: manage,
                         view_worker_access: false,
                         manage_worker_access: false,
-                        view_recruitment: false,
                         ...coverage,
                         ...noTools,
                     },
@@ -219,7 +220,6 @@ describe('paletteCommands inside a union', () => {
                     handle_complaints: true,
                     view_worker_access: false,
                     manage_worker_access: false,
-                    view_recruitment: false,
                     ...coverage,
                     ...noTools,
                 },
@@ -267,7 +267,6 @@ describe('paletteCommands for Compensación', () => {
                     handle_complaints: true,
                     view_worker_access: false,
                     manage_worker_access: false,
-                    view_recruitment: false,
                     ...coverage,
                     ...noTools,
                 },

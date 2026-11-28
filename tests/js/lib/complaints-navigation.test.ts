@@ -29,6 +29,7 @@ const ability = (handle: boolean, manage: boolean): CurrentTenant['can'] => ({
     view_worker_access: false,
     manage_worker_access: false,
     view_recruitment: false,
+    manage_candidate_privacy: false,
     ...coverage,
     view_attendance: false,
     manage_attendance: false,
