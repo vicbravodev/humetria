@@ -158,6 +158,7 @@ const ARRAY_PROPS = [
     'billing/statement:lines' => 'las líneas de un estado de cuenta: un documento, pocas',
     'billing/statement:payments' => 'resumen corto: los pagos aplicados a un estado de cuenta, pocos',
     'billing/statement:adjustments' => 'resumen corto: los ajustes de un estado de cuenta, pocos',
+    'recruitment/settings:emails' => 'catálogo fijo: los siete correos a candidatos (EmailTemplate)',
 ];
 
 /** Pages whose props are declared as an exported type in resources/js/types, not in the page: page => the type. */

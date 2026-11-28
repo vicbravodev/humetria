@@ -7,6 +7,7 @@ import {
 } from '@/lib/complaints-navigation';
 import { vacationsNavItems } from '@/lib/leave-navigation';
 import { hasModule } from '@/lib/modules';
+import { recruitmentNavItems } from '@/lib/recruitment-navigation';
 import { index as climate } from '@/routes/tenant/climate';
 import { index as compensation } from '@/routes/tenant/compensation';
 import { index as quickEstimates } from '@/routes/tenant/compensation/quick';
@@ -81,7 +82,7 @@ export const listeningNavItems = (tenant: NavTenant | null): NavItem[] =>
           ]);
 
 /**
- * "Ordena tu operación": the vacations, the org chart and Compensación, each in a company that has its module.
+ * "Ordena tu operación": the vacations, the org chart, Compensación and Reclutamiento, each in a company that has its module.
  * Compensación is a union's too, for its side of the table: a union has every module, so it keeps it.
  */
 export const operationsNavItems = (tenant: NavTenant | null): NavItem[] =>
@@ -118,5 +119,10 @@ export const operationsNavItems = (tenant: NavTenant | null): NavItem[] =>
                           ],
                       },
                   ],
+              ],
+              [
+                  'recruitment',
+                  inCompany(tenant),
+                  () => recruitmentNavItems(tenant),
               ],
           ]);

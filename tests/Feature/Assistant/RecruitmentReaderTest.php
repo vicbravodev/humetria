@@ -58,6 +58,10 @@ it('tells the counts of the process and never who applies nor to what', function
         ->and(json_encode($line))->not->toContain('Rosalinda')->not->toContain('Supervisora');
 });
 
+it('links to the settings of Reclutamiento, which whoever hears the line may open', function (): void {
+    expect(recruitmentLine($this)['link'])->toBe("/admin/{$this->a->slug}/recruitment/settings");
+});
+
 it('tells the pending work even without open vacancies', function (): void {
     RequisitionFactory::new()->create(['tenant_id' => $this->a->id]);
 

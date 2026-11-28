@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $privacy_notice
  * @property int $privacy_notice_version
  * @property string|null $non_discrimination_statement
- * @property array<string, mixed> $email_templates
+ * @property array<string, array{subject: string, body: string}> $email_templates
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

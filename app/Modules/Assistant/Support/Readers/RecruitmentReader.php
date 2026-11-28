@@ -27,8 +27,7 @@ final readonly class RecruitmentReader implements ComplianceReader
     {
         $standing = $this->recruitment->current();
         $summary = implode(' ', array_filter([$this->vacancies($standing), ...$this->pending($standing)]));
-        // ponytail: the screens of Reclutamiento arrive later; the line points at the panel until there is an index to open.
-        $link = $this->links->dashboard();
+        $link = $this->links->recruitment();
 
         return match (true) {
             $standing->pendingRequisitions > 0 || $standing->dataRequestsDueSoon > 0 => new ComplianceStatus('recruitment', 'Reclutamiento', 'pending', 'Pendiente', $summary, $link),

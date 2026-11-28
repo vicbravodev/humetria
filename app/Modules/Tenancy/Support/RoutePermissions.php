@@ -160,6 +160,8 @@ final class RoutePermissions
         'tenant.recruitment.vacancies.index' => 'view-recruitment',
         'tenant.recruitment.vacancies.show' => 'view-recruitment',
         'tenant.recruitment.metrics' => 'view-recruitment',
+        // The settings are read by whoever sees recruitment, like those of Vacaciones; changing them is configuring it.
+        'tenant.recruitment.settings.show' => 'view-recruitment',
         'tenant.recruitment.candidates.*' => 'review-candidates',
         'tenant.recruitment.applications.*' => 'review-candidates',
         'tenant.recruitment.requisitions.decide' => 'approve-requisitions',

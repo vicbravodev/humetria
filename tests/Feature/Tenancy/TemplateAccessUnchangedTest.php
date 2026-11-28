@@ -76,7 +76,7 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.vacations.index', 'tenant.vacations.policies.edit', 'tenant.vacations.policies.index',
         'tenant.vacations.requests.index', 'tenant.vacations.settings.show', 'tenant.vacations.statements.show',
         'tenant.work-centers.index', 'tenant.work-centers.options', 'tenant.work-centers.route',
-        'tenant.worker-access.index',
+        'tenant.worker-access.index', 'tenant.recruitment.settings.show',
     ]],
     // Comisión: inside its three tools, what its Gates let it do; the panel only to be sent on to NOM-037.
     'committee' => ['committee', [
@@ -118,8 +118,8 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.complaints.cases.share', 'tenant.complaints.cases.show', 'tenant.complaints.centers.options',
         'tenant.complaints.index', 'tenant.complaints.procedure', 'tenant.dashboard',
     ]],
-    // Reclutamiento: only its own tool. It has no page yet, so nothing.
-    'recruiter' => ['recruiter', []],
+    // Reclutamiento: only its own tool. For now its one page is the settings, which it reads.
+    'recruiter' => ['recruiter', ['tenant.recruitment.settings.show']],
 ]);
 
 it('keeps the Comisión, the handlers of complaints and the recruiter inside the tools they were limited to', function (string $template, array $allowed): void {

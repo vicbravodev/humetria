@@ -58,6 +58,11 @@ it('refuses a viewer before validating what they sent', function (string $method
     'verify the selected offline marks' => ['post', 'tenant.attendance.offline.verify-many', []],
     'hand over equipment' => ['post', 'tenant.telework.teleworkers.equipment.store', ['teleworker' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'record manual acknowledgements' => ['post', 'tenant.telework.documents.acknowledgements.store', ['document' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'change the recruitment settings' => ['patch', 'tenant.recruitment.settings.update', []],
+    'change an email to the candidates' => ['put', 'tenant.recruitment.settings.emails.update', ['type' => 'received']],
+    'add a rejection reason' => ['post', 'tenant.recruitment.settings.catalogs.store', ['catalog' => 'rejection-reasons']],
+    'rename a source' => ['put', 'tenant.recruitment.settings.catalogs.update', ['catalog' => 'sources', 'entry' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'change the stages of a pipeline' => ['put', 'tenant.recruitment.settings.pipelines.update', ['template' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
 ]);
 
 it('answers 404 to whoever is not on the staff before a console request validates', function (string $method, string $route): void {
