@@ -296,6 +296,12 @@ li[data-sonner-toast] {
     background-color: var(--color-card);
 }
 
+/* Capitals read crowded at their natural spacing: they always open up 0.06 em (DESIGN.md, «Caption»). */
+@utility caps {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
 /*
  * The pill (DESIGN.md, «Badges»): a fixed height with round ends. A round end hides on average (1 − π/4) of its radius
  * (≈ 0.215·r), so the text beside it adds that strip to its padding and reads as wide as the base. `pill-{h}` takes the

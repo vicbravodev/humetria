@@ -14,7 +14,7 @@ export default function CompanyLimitFigure({
 
     return (
         <div data-limit={figure.key} className="grid gap-2 card p-6">
-            <span className="text-caption font-medium tracking-[0.02em] text-muted-foreground uppercase">
+            <span className="text-caption font-medium caps text-muted-foreground">
                 {figure.label}
             </span>
             <p className="tabular-nums">

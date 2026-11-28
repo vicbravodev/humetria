@@ -328,3 +328,25 @@ it('breaks at 1240 px only through the named wide breakpoint', function (): void
     expect($offenders)->toBe([])
         ->and((string) file_get_contents(__DIR__.'/../../resources/css/app.css'))->toContain('--breakpoint-wide: 77.5rem;');
 });
+
+// Capitals read crowded at their natural spacing: they always go through the `caps` utility (uppercase with +0.06 em),
+// never a bare `uppercase` with a tracking chosen on the spot. `first-letter:uppercase` only capitalizes a sentence.
+// A table's headers are in capitals, as DESIGN.md says (Caption).
+it('writes capitals only with the caps utility, table headers included', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $source = preg_replace('/first-letter:uppercase/', '', (string) file_get_contents((string) $file));
+
+        if (preg_match('/\buppercase\b/', (string) $source) === 1) {
+            $offenders[] = $file->getFilename();
+        }
+    }
+
+    preg_match('/function TableHead\b[\s\S]*?className=\{cn\(\s*"([^"]*)"/', (string) file_get_contents(__DIR__.'/../../resources/js/components/ui/table.tsx'), $head);
+
+    expect($offenders)->toBe([])
+        ->and((string) file_get_contents(__DIR__.'/../../resources/css/app.css'))
+        ->toMatch('/@utility caps \{\s*text-transform: uppercase;\s*letter-spacing: 0\.06em;\s*\}/')
+        ->and(explode(' ', $head[1] ?? ''))->toContain('caps');
+});

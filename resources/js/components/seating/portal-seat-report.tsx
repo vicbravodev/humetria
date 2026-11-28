@@ -45,7 +45,7 @@ export default function PortalSeatReport({
                     <div className="grid gap-2">
                         <Label
                             htmlFor="report-description"
-                            className="text-caption font-medium tracking-wide text-muted-foreground uppercase"
+                            className="text-caption font-medium caps text-muted-foreground"
                         >
                             Qué asiento y qué le pasa
                         </Label>

@@ -31,6 +31,13 @@ describe('cn', () => {
         expect(cn('text-meta', 'text-caption')).toBe('text-caption');
     });
 
+    it('lets a later normal-case undo caps, and caps replace a hand-made pair', () => {
+        expect(cn('font-medium caps', 'tracking-normal normal-case')).toBe(
+            'font-medium tracking-normal normal-case',
+        );
+        expect(cn('tracking-wide uppercase', 'caps')).toBe('caps');
+    });
+
     it('lets a later pill height or padding replace the base one, as h-* and px-* did', () => {
         expect(cn('pill-[26px] pill-lead-1.5', 'pill-5 pill-pad-2')).toBe(
             'pill-lead-1.5 pill-5 pill-pad-2',

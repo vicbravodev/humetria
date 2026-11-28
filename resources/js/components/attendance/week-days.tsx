@@ -23,7 +23,7 @@ export default function WeekDays({
         <section aria-labelledby="week-days-title">
             <h2
                 id="week-days-title"
-                className="mb-2 text-caption font-medium tracking-wide text-muted-foreground uppercase"
+                className="mb-2 text-caption font-medium caps text-muted-foreground"
             >
                 Sus marcas
             </h2>

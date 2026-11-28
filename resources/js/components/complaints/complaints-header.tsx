@@ -23,7 +23,7 @@ export default function ComplaintsHeader({
     return (
         <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
             <div className="flex max-w-[760px] min-w-0 flex-col gap-2">
-                <p className="text-caption font-semibold tracking-[0.06em] text-primary uppercase">
+                <p className="text-caption font-semibold caps text-primary">
                     {eyebrow}
                 </p>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

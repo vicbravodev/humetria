@@ -43,7 +43,7 @@ export default function PortalBalance({
                     <div className="grid gap-1 card p-5">
                         <h2
                             id="leave-balance"
-                            className="text-sm font-medium tracking-wide text-muted-foreground uppercase"
+                            className="text-sm font-medium caps text-muted-foreground"
                         >
                             Días disponibles
                         </h2>

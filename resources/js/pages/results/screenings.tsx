@@ -54,7 +54,7 @@ export default function Screenings({
                 <ConfidentialBanner />
                 <header className="flex flex-wrap items-end justify-between gap-6">
                     <div className="flex max-w-[760px] flex-col gap-2">
-                        <p className="text-caption font-semibold tracking-[0.04em] text-primary uppercase">
+                        <p className="text-caption font-semibold caps text-primary">
                             NOM-035 · Guía I · numerales 5.5 y 5.8
                         </p>
                         <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em]">

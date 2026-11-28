@@ -14,7 +14,7 @@ export default function PortalPolicyIntro({
     return (
         <div className="flex flex-col gap-2">
             {version !== null && (
-                <p className="text-sm font-medium tracking-wide text-primary uppercase">
+                <p className="text-sm font-medium caps text-primary">
                     Política · versión {version} · {publishedOn}
                 </p>
             )}

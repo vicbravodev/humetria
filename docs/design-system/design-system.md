@@ -24,7 +24,7 @@ Se implementa con **Tailwind CSS v4 + shadcn/ui (Radix)**. Los nombres de los to
 - Errores: di cómo corregir, sin culpar. “Escribe un correo válido, por ejemplo nombre@empresa.mx”.
 - Confirmaciones con el resultado concreto: “Recordatorio enviado · llegará a 44 personas”. Sin signos de exclamación, sin emoji.
 - El nombre se escribe **Humetría**, con acento y mayúscula, en el texto. El logotipo va en minúsculas.
-- En mayúsculas solo van las etiquetas en estilo `caption`.
+- En mayúsculas solo van las etiquetas en estilo `caption`, siempre con la utilidad `caps` (+0.06em de espacio entre letras).
 
 ## Color
 

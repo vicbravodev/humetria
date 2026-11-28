@@ -18,7 +18,7 @@ export default function DemoMetrics({
                     key={tile.title}
                     className="grid content-start gap-1 card p-6"
                 >
-                    <h2 className="text-caption font-medium tracking-[0.02em] text-muted-foreground uppercase">
+                    <h2 className="text-caption font-medium caps text-muted-foreground">
                         {tile.title}
                     </h2>
                     {tile.figure === null ? (

@@ -16,7 +16,7 @@ export default function DossierTable({
     children: ReactNode;
 }) {
     return (
-        <Table className="text-meta [&_td]:align-top [&_td]:whitespace-normal [&_th]:whitespace-normal">
+        <Table className="text-meta [&_td]:px-3 [&_td]:align-top [&_td]:whitespace-normal print:[&_td]:px-2 [&_th]:px-3 [&_th]:whitespace-normal print:[&_th]:px-2">
             <TableHeader className="bg-muted/60">
                 <TableRow>
                     {columns.map((column) => (

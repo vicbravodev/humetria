@@ -22,7 +22,7 @@ export default function ReportFigure({
                 growDelay(index),
             )}
         >
-            <dt className="text-caption font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+            <dt className="text-caption font-semibold caps text-muted-foreground">
                 {figure.caption}
             </dt>
             <dd

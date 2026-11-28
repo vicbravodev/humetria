@@ -18,7 +18,7 @@ export default function WeekHeading({ week }: { week: WeekView }) {
 
     return (
         <div className="flex flex-col gap-1.5">
-            <p className="text-caption font-medium tracking-wide text-primary uppercase">
+            <p className="text-caption font-medium caps text-primary">
                 {week.name}
             </p>
             <div className="flex items-center justify-between gap-3">

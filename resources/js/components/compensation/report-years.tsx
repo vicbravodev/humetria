@@ -37,7 +37,7 @@ export default function ReportYears({
                     aria-labelledby="report-years-total"
                     className="flex break-inside-avoid flex-col gap-3 self-start card p-5"
                 >
-                    <p className="text-caption font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                    <p className="text-caption font-semibold caps text-muted-foreground">
                         En {columns.length} años
                     </p>
                     <p

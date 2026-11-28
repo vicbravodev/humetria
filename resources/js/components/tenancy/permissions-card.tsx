@@ -17,7 +17,7 @@ export default function PermissionsCard({
             </h2>
             <table className="w-full text-sm">
                 <thead>
-                    <tr className="text-caption tracking-wide text-muted-foreground uppercase">
+                    <tr className="text-caption caps text-muted-foreground">
                         <th className="py-3 pl-6 text-left font-medium">
                             Acción
                         </th>

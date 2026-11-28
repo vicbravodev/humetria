@@ -87,7 +87,7 @@ typography:
         fontSize: '13px'
         fontWeight: 500
         lineHeight: '18px'
-        letterSpacing: '0.02em'
+        letterSpacing: '0.06em'
     kpi:
         fontFamily: 'Figtree, ui-sans-serif, system-ui, sans-serif'
         fontSize: '32px'
@@ -236,7 +236,7 @@ Una paleta jade sobria: neutros con un tinte casi imperceptible y un solo acento
 - **Question** (500, 20/30): enunciado de cada pregunta de la encuesta; opciones e instrucción en 18/28.
 - **Label** (500, 14/20): etiquetas de campo.
 - **Small** (400, 14/20): metadatos del panel. Nunca en la encuesta.
-- **Caption** (500, 13/18, +0.02em, mayúsculas): encabezados de tabla y etiquetas de KPI; el único estilo en mayúsculas.
+- **Caption** (500, 13/18, mayúsculas con +0.06em): encabezados de tabla (`TableHead` ya los pone) y etiquetas de KPI; el único estilo en mayúsculas. Las mayúsculas van siempre con la utilidad `caps` (`app.css`: `uppercase` y +0.06em), nunca un `uppercase` suelto con un `tracking-*` a mano.
 - **KPI** (600, 32/40, cifras tabulares): el valor de un indicador.
 
 ### Named Rules

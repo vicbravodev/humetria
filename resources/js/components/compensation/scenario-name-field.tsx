@@ -14,7 +14,7 @@ export default function ScenarioNameField({
         <header className="grid max-w-[760px] gap-2">
             <label
                 htmlFor="scenario-name"
-                className="text-caption font-semibold tracking-[0.06em] text-primary uppercase"
+                className="text-caption font-semibold caps text-primary"
             >
                 {caption}
             </label>

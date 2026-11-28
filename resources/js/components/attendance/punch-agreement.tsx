@@ -49,7 +49,7 @@ export default function PunchAgreement({
         >
             <div className="flex w-full max-w-md flex-col gap-5">
                 <div className="flex flex-col gap-2">
-                    <p className="text-caption font-medium tracking-wide text-primary uppercase">
+                    <p className="text-caption font-medium caps text-primary">
                         Acuerdo de registro · versión {agreement.version}
                     </p>
                     <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] text-balance">

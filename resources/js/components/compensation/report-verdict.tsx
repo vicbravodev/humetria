@@ -22,7 +22,7 @@ export default function ReportVerdict({
             className="flex scroll-mt-16 break-inside-avoid flex-col overflow-hidden card"
         >
             <div className="flex flex-col gap-2 p-5 sm:p-7">
-                <p className="text-caption font-semibold tracking-[0.06em] text-primary uppercase">
+                <p className="text-caption font-semibold caps text-primary">
                     Lo que cuesta este aumento
                 </p>
                 <p className="max-w-[900px] text-xl leading-8 font-semibold tracking-[-0.01em] sm:text-2xl sm:leading-9">

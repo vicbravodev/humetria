@@ -12,7 +12,7 @@ export default function PortalHeading({
 }) {
     return (
         <div className="flex flex-col gap-1.5">
-            <p className="text-caption font-medium tracking-wide text-primary uppercase">
+            <p className="text-caption font-medium caps text-primary">
                 {eyebrow}
             </p>
             <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
