@@ -31,7 +31,7 @@ export default function SurveyIntro({
         <section className="flex w-full max-w-2xl flex-col gap-5 text-base leading-6">
             <div>
                 {context !== null && (
-                    <p className="mb-1.5 text-caption text-primary uppercase">
+                    <p className="mb-1.5 font-medium text-primary">
                         {context}
                     </p>
                 )}

@@ -67,12 +67,13 @@ it('lays the report out in cards with the card utility, not one of its own', fun
     'results/risk-scale.tsx',
 ]);
 
-// 17 px is `lead` (17/24) for a large button and `body-lg` (text-lg, 18/28) for reading; 26/34 is `title-portal`.
+// 17 px is `lead` (17/24) for a large button and `body-lg` (text-lg, 18/28) for reading; 26/34 is `title-portal`; a
+// figure is `kpi`. No size of the survey is written in rem or px by hand.
 it('writes no type step of the NOM-035 survey in rem by hand', function (): void {
     $offenders = [];
 
     foreach (frontendSourceFiles('components/campaigns/survey') as $file) {
-        if (preg_match('/text-\[1\.(?:0625|625)rem\]/', (string) file_get_contents((string) $file)) === 1) {
+        if (preg_match('/text-\[[\d.]+(?:rem|px)\]/', (string) file_get_contents((string) $file)) === 1) {
             $offenders[] = $file->getFilename();
         }
     }
@@ -92,3 +93,21 @@ it('marks a chosen option with the option cards of the design system', function 
     'disclosure/publish-dialog.tsx',
     'disclosure/covered-items-field.tsx',
 ]);
+
+// The text of the survey never goes under 16 px (design-system.md, «Principios» and «Tipografía»): small, meta and caption
+// are not used in it, so an eyebrow or a count reads in body and without capitals, which only caption takes.
+it('reads the NOM-035 survey at 16 px or more', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles('components/campaigns/survey') as $file) {
+        if (preg_match('/(?<![\w:-])text-(?:xs|sm|meta|caption)(?![\w-])/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $file->getFilename();
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
+it('writes the figure of a sent guide in kpi', function (): void {
+    expect(nom035Source('campaigns/survey/guide-sent.tsx'))->toContain('text-kpi tabular-nums');
+});

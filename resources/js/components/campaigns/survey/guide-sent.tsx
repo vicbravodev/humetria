@@ -35,10 +35,10 @@ export default function GuideSent({
                     max={total}
                     label={`${done} de ${total} guías enviadas`}
                 >
-                    <span className="text-[2rem] leading-none font-semibold tracking-[-0.03em] tabular-nums">
+                    <span className="text-kpi tabular-nums">
                         {percentLabel(done, total)}
                     </span>
-                    <span className="text-sm font-medium text-muted-foreground">
+                    <span className="font-medium text-muted-foreground">
                         {done} de {total}
                     </span>
                 </SurveyArc>

@@ -20,17 +20,17 @@ export default function GuideList({
                         <span className="font-medium">
                             {instrument.shortTitle}
                         </span>
-                        <span className="text-sm text-muted-foreground">
+                        <span className="text-muted-foreground">
                             {instrument.title} · {instrument.minutes} min
                         </span>
                     </span>
                     {instrument.status === 'completed' ? (
-                        <span className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-primary">
+                        <span className="flex shrink-0 items-center gap-1.5 font-medium text-primary">
                             <Check aria-hidden="true" className="size-4" />
                             Enviada
                         </span>
                     ) : (
-                        <span className="shrink-0 text-sm font-medium text-muted-foreground">
+                        <span className="shrink-0 font-medium text-muted-foreground">
                             Pendiente
                         </span>
                     )}
