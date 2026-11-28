@@ -33,7 +33,7 @@ export default function ReportPart({
                 <div className="flex max-w-[760px] flex-col gap-1">
                     <h2
                         id={`${id}-title`}
-                        className="text-xl leading-7 font-semibold tracking-[-0.005em] print:break-after-avoid"
+                        className="text-xl leading-7 font-semibold tracking-[-0.01em] print:break-after-avoid"
                     >
                         {title}
                     </h2>

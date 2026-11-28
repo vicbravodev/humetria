@@ -145,6 +145,7 @@ it('writes the sentences and figures of the operation tools in the steps of the 
     'leave record figure in 24 px by hand' => ['leave/record-hero.tsx', 'text-[24px]'],
     'compensation verdict with a leading of its own' => ['compensation/report-verdict.tsx', 'leading-8'],
     'compensation verdict with a larger leading of its own' => ['compensation/report-verdict.tsx', 'sm:leading-9'],
+    'compensation report part title tracked −0.005em' => ['compensation/report-part.tsx', 'tracking-[-0.005em]'],
 ]);
 
 /**
