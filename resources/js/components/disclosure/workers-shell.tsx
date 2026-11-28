@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
+import PublicFrame from '@/components/public-frame';
 
 /**
- * The frame of the page of the people (board V4-Pagina-Personas), on a phone first: whose company speaks with the way to
- * another center at its right, the page, and at its foot the seal and that nobody's visit is kept (criterio C-55).
+ * The page of the people (board V4-Pagina-Personas), on a phone first, in the public frame: whose company speaks with the
+ * way to another center at its right in place of «Confidencial» (the page collects nothing), the page, and at its end
+ * where the person's own procedures are and that nobody's visit is kept (criterio C-55).
  */
 export default function WorkersShell({
     company,
-    aside,
+    aside = null,
     children,
 }: {
     company: string;
@@ -15,26 +17,19 @@ export default function WorkersShell({
     children: ReactNode;
 }) {
     return (
-        <div className="flex min-h-dvh flex-col bg-background text-base leading-6">
-            <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-card px-4 md:px-6">
-                <p className="min-w-0 truncate text-sm font-semibold">
-                    {company}
-                </p>
-                {aside}
-            </header>
-            <main className="flex w-full flex-1 justify-center px-4 pt-6 pb-4 md:px-6 md:py-10">
+        <PublicFrame company={company} aside={aside}>
+            <div className="flex w-full flex-col items-center gap-8 text-base leading-6">
                 {children}
-            </main>
-            <footer className="px-4 py-5 text-center text-caption text-muted-foreground">
-                <p className="mb-2">
+                <p className="max-w-xl text-center text-base text-muted-foreground">
                     Sus trámites personales (vacaciones, confirmaciones) están
                     en su portal: entre con su llave o desde un correo de su
-                    empresa.
+                    empresa.{' '}
+                    <span className="block">
+                        Sin cuenta ni registro: no guardamos quién visita esta
+                        página.
+                    </span>
                 </p>
-                hecho con{' '}
-                <span className="font-semibold text-foreground">humetría</span>{' '}
-                · no guardamos quién visita esta página
-            </footer>
-        </div>
+            </div>
+        </PublicFrame>
     );
 }

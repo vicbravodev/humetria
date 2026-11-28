@@ -12,7 +12,8 @@ import { cn } from '@/lib/utils';
  *
  * Without `company` there is no header: a page that must name no company. A task carries `onBack` («Atrás») and its
  * `progress` under the header; the `actions` of the screen stick to the bottom, where the thumb is. A screen of state is
- * `centered` in the free space.
+ * `centered` in the free space. A page that collects nothing (the page of the people) has nothing to keep confidential:
+ * its `aside` takes the place of «Confidencial» («Otro centro», or nothing).
  */
 export default function PublicFrame({
     company,
@@ -20,6 +21,7 @@ export default function PublicFrame({
     progress,
     actions,
     centered = false,
+    aside,
     children,
 }: {
     /** The name the mark says while the company has no logo; none on a page that names no company. */
@@ -32,6 +34,8 @@ export default function PublicFrame({
     actions?: ReactNode;
     /** The content is a state (icon, title, text): centered in the free space. */
     centered?: boolean;
+    /** In place of «Confidencial», for a page that collects nothing: a link at the right, or `null` for none. */
+    aside?: ReactNode;
     children: ReactNode;
 }) {
     return (
@@ -59,16 +63,20 @@ export default function PublicFrame({
                         >
                             <CompanyMark name={company} className="h-10" />
                         </p>
-                        <p className="flex shrink-0 items-center gap-1.5 text-base font-medium text-primary">
-                            <Lock aria-hidden="true" className="size-4" />
-                            <span
-                                className={cn(
-                                    onBack !== undefined && 'sr-only',
-                                )}
-                            >
-                                Confidencial
-                            </span>
-                        </p>
+                        {aside === undefined ? (
+                            <p className="flex shrink-0 items-center gap-1.5 text-base font-medium text-primary">
+                                <Lock aria-hidden="true" className="size-4" />
+                                <span
+                                    className={cn(
+                                        onBack !== undefined && 'sr-only',
+                                    )}
+                                >
+                                    Confidencial
+                                </span>
+                            </p>
+                        ) : (
+                            aside
+                        )}
                     </header>
                     {progress !== undefined && (
                         <div className="border-b bg-background px-4 py-3">

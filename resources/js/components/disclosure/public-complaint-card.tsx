@@ -15,12 +15,12 @@ export default function PublicComplaintCard({
     return (
         <section
             aria-labelledby="complaint"
-            className="flex flex-col gap-3 rounded-xl bg-accent p-5"
+            className="flex flex-col gap-3 rounded-xl bg-accent p-6"
         >
             <h2 id="complaint" className="text-card-title">
                 ¿Algo no está bien en su trabajo?
             </h2>
-            <p className="text-sm">
+            <p>
                 {channel.anonymousAllowed
                     ? 'Puede avisar sin dar su nombre.'
                     : 'El canal le pide que se identifique, y su aviso se atiende con confidencialidad.'}
@@ -29,7 +29,7 @@ export default function PublicComplaintCard({
                 block.sections.map((section) => (
                     <p
                         key={section.text}
-                        className="text-sm whitespace-pre-line"
+                        className="whitespace-pre-line"
                     >
                         {section.text}
                     </p>

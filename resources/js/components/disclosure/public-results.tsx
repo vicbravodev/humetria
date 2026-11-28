@@ -38,7 +38,7 @@ export default function PublicResultsBlock({
             )}
             {published?.state === 'available' && (
                 <>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-muted-foreground">
                         Evaluación cerrada el {published.closedOn}. Los números
                         cuentan cuántos cuestionarios quedan en cada nivel de
                         riesgo; no son un promedio.

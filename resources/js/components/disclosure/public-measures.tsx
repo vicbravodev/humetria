@@ -23,7 +23,7 @@ export default function PublicMeasures({
                         <span className="font-medium text-pretty">
                             {measure.title}
                         </span>
-                        <span className="text-sm text-muted-foreground">
+                        <span className="text-muted-foreground">
                             {measure.statusLabel} · para el {measure.dueOn}
                         </span>
                     </li>

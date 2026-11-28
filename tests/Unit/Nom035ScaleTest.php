@@ -155,3 +155,23 @@ it('pads and spaces the listening and NOM-035 screens on the rhythm of the desig
 
     expect($offenders)->toBe([]);
 });
+
+// The page of the people (what the company informs each work center) is read by the workers on their phone, in the public
+// frame: at 16 px like the portal and the channel of complaints, and its cards padded p-6.
+it('reads the page of the people at 16 px, in cards of p-6', function (): void {
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $offenders = [];
+
+    foreach ([...frontendSourceFiles('components/disclosure'), ...frontendSourceFiles('pages/disclosure-public')] as $file) {
+        $path = substr((string) $file, strlen($root) + 1);
+        $source = (string) file_get_contents((string) $file);
+
+        if ((str_starts_with($file->getFilename(), 'public-') || $file->getFilename() === 'workers-shell.tsx' || str_starts_with($path, 'pages/'))
+            && (preg_match('/(?<![\w-])text-(?:xs|sm|meta|caption)(?![\w-])/', $source) === 1
+                || preg_match('/(?<![\w-])card\b[^"\']*(?<![\w:-])p-[45](?![\w.-])/', $source) === 1)) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});

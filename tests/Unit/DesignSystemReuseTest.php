@@ -137,7 +137,8 @@ it('frames a public page (survey, channel, a link that does not open) with Publi
     // A whole page with Humetría's seal at its foot is a frame. Besides PublicFrame, only these draw one: the person's portal
     // (PersonFrame), Marcar with no network, where there is no Inertia (OfflineFrame), and the QR screen of a tablet on a wall.
     expect(array_values(array_diff(
-        filesCopying('/^(?=[\\s\\S]*min-h-dvh)(?=[\\s\\S]*kind="seal")/'),
+        // The seal drawn with the Logo, or written by hand («hecho con humetría»), as the page of the people did.
+        filesCopying('/^(?=[\\s\\S]*min-h-dvh)(?=[\\s\\S]*(?:kind="seal"|hecho con))/'),
         ['kiosk-screen.tsx', 'offline-frame.tsx', 'person-frame.tsx', 'public-frame.tsx'],
     )))->toBe([]);
 });
