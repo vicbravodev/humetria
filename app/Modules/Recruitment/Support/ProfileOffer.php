@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Support;
 
+use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\OfferStatus;
 use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Tenancy\Contracts\CompanyLimits;
@@ -16,11 +18,12 @@ use App\Modules\Tenancy\Contracts\WorkCenters;
  * The offer section of a candidate's page (board candidato): the latest version of the offer of the application in focus,
  * and, while it is in the process with no offer in play nor accepted, what «Hacer oferta» starts from (the contract, the
  * probation and the unit of its vacancy); and, once the candidate accepted it, what «Contratar» says before it hires them
- * (estado-plan-sin-lugares): the position, the center, the first day, the pay, and how many seats the plan has left.
+ * (estado-plan-sin-lugares): the position, the center, the first day, the pay, and how many seats the plan has left; or,
+ * for someone who works here today, that it is a move, which takes no seat.
  */
 final readonly class ProfileOffer
 {
-    public function __construct(private WorkCenters $workCenters, private CompanyLimits $limits) {}
+    public function __construct(private WorkCenters $workCenters, private CompanyLimits $limits, private Roster $roster) {}
 
     /**
      * @return array{offer: array{version: int, status: string, salaryCents: int, salaryUnit: string, startOn: string}|null, offerId: string|null, offerDraft: array<string, mixed>|null, hire: array<string, mixed>|null}
@@ -51,7 +54,7 @@ final readonly class ProfileOffer
         ];
     }
 
-    /** @return array{startOn: string, facts: list<array{label: string, value: string}>, limit: array{used: int, amount: int, remaining: int, over: bool}|null}|null */
+    /** @return array{startOn: string, internal: bool, facts: list<array{label: string, value: string}>, limit: array{used: int, amount: int, remaining: int, over: bool}|null}|null */
     private function hire(Application $focus, ?Offer $accepted): ?array
     {
         if ($accepted === null) {
@@ -60,16 +63,20 @@ final readonly class ProfileOffer
 
         $vacancy = Vacancy::query()->findOrFail($focus->vacancy_id, ['id', 'title', 'work_center_id']);
         $center = $vacancy->work_center_id === null ? null : $this->workCenters->findActive($vacancy->work_center_id);
+        // The same test HireApplicant makes: tied to someone who works here today, it is a move.
+        $employeeId = $focus->employee_id ?? Candidate::query()->whereKey($focus->candidate_id)->value('employee_id');
+        $internal = is_string($employeeId) && $this->roster->find($employeeId)?->active === true;
 
         return [
             'startOn' => $accepted->start_on->toDateString(),
+            'internal' => $internal,
             'facts' => [
                 ['label' => 'Puesto', 'value' => $vacancy->title],
                 ['label' => 'Centro', 'value' => $center->name ?? 'Sin centro'],
                 ['label' => 'Ingresa', 'value' => OfferWording::date($accepted->start_on)],
                 ['label' => 'Salario', 'value' => OfferWording::pay($accepted)],
             ],
-            'limit' => $this->limits->limit($focus->tenant_id, CompanyLimits::SEATS)?->toArray(),
+            'limit' => $internal ? null : $this->limits->limit($focus->tenant_id, CompanyLimits::SEATS)?->toArray(),
         ];
     }
 }

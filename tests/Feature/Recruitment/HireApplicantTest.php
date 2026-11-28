@@ -364,10 +364,25 @@ it('the profile offers «Contratar» with the accepted offer and says when the p
             ['label' => 'Puesto', 'value' => 'Técnico de mantenimiento eléctrico'], ['label' => 'Centro', 'value' => 'CEDIS Escobedo'],
             ['label' => 'Ingresa', 'value' => '1 de diciembre de 2026'], ['label' => 'Salario', 'value' => '$20,000 al mes'],
         ])
+        ->where('hire.internal', false)
         ->where('hire.limit', ['used' => 1, 'amount' => 1, 'remaining' => 0, 'over' => false]));
 
     Offer::query()->where('application_id', $this->application->id)->update(['status' => OfferStatus::Declined->value]);
     $page()->assertInertia(fn (Assert $page) => $page->where('hire', null));
+});
+
+it('a full plan does not stop an internal hire: it takes no seat', function (): void {
+    $person = Employee::factory()->create(['tenant_id' => $this->a->id, 'email' => 'gerardo@example.com']);
+    $this->candidate->update(['employee_id' => $person->id]);
+    applicantHireSeats($this->a, 2);
+
+    $this->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id, 'application' => $this->application->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('hire.internal', true)->where('hire.limit', null));
+    applicantHire($this)->assertSessionHasNoErrors()
+        ->assertSessionHas('inertia.flash_data.toast.message', 'Gerardo Treviño Flores cambió de puesto a Técnico de mantenimiento eléctrico.');
+
+    expect($this->application->refresh()->disposition)->toBe(Disposition::Hired)
+        ->and(Employee::query()->count())->toBe(2);
 });
 
 it('the board shows «Ingresa el 1 de diciembre» on a hired card', function (): void {

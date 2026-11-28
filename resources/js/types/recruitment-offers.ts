@@ -35,9 +35,13 @@ export type ProfileOfferSection = {
     hire: ProfileHire | null;
 };
 
-/** «Contratar»: the first day (Y-m-d), the facts of the position and the seats left in the plan (null without a plan). */
+/**
+ * «Contratar»: the first day (Y-m-d), whether it is a move of someone who works here (no seat, no invitation), the facts of
+ * the position and the seats left in the plan (null without a plan, and for a move).
+ */
 export type ProfileHire = {
     startOn: string;
+    internal: boolean;
     facts: { label: string; value: string }[];
     limit: import('./tenancy').PlanLimit | null;
 };

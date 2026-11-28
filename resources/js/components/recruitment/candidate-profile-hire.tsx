@@ -3,7 +3,7 @@ import Notice from '@/components/humetria/notice';
 import PlanLimitNotice from '@/components/humetria/plan-limit-notice';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { planUsage } from '@/lib/limits';
+import { hireBlocked, hireDescription } from '@/lib/recruitment/hire';
 import { store } from '@/routes/tenant/recruitment/hires';
 import type { ProfileHire } from '@/types';
 
@@ -11,7 +11,8 @@ const PEOPLE = { singular: 'persona', plural: 'personas' };
 
 /**
  * «Contratar» once the candidate accepted their offer (estado-plan-sin-lugares): the position, the center, the first day
- * and the pay; the seats of the plan, and, with none left, why it cannot hire yet. It asks before hiring.
+ * and the pay; the seats of the plan, and, with none left, why it cannot hire yet. Someone who already works here is
+ * moved instead, which takes no seat. It asks before hiring.
  */
 export default function CandidateProfileHire({
     applicationId,
@@ -29,7 +30,7 @@ export default function CandidateProfileHire({
         return null;
     }
 
-    const full = hire.limit !== null && planUsage(hire.limit, PEOPLE).full;
+    const full = hireBlocked(hire);
 
     return (
         <div
@@ -62,7 +63,7 @@ export default function CandidateProfileHire({
                 <ConfirmDialog
                     trigger={<Button disabled={full}>Contratar</Button>}
                     title={`¿Contratar a ${name}?`}
-                    description="Al contratar se da de alta como empleado, se abre su expediente de ingreso y recibe su invitación al portal."
+                    description={hireDescription(hire.internal)}
                     confirmLabel="Contratar"
                     destructive={false}
                     preserveScroll
