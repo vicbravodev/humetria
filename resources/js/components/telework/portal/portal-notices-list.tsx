@@ -51,6 +51,7 @@ export default function PortalNoticesList({
                 page={notices}
                 label="Páginas de avisos"
                 pinned={false}
+                portal
             />
         </section>
     );

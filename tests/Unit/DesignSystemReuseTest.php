@@ -312,3 +312,43 @@ it('quotes what a person said with Quote, not a blockquote of its own', function
         ->and((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/humetria/quote.tsx'))->toContain('border-l-2 border-border pl-4')
         ->and((string) file_get_contents(dirname(__DIR__, 2).'/docs/design-system/design-system.md'))->toContain('| Lo que dijo una persona | `Quote` |');
 });
+
+/** @return list<string> the files of the person's portal and of the public pages (the survey, the channel, the page of the people) */
+function portalFiles(): array
+{
+    $root = (string) realpath(dirname(__DIR__, 2).'/resources/js');
+    $found = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen($root) + 1);
+
+        if (preg_match('#(?:^|/)portal-|/portal/|^(?:components|pages)/(?:complaints-public|disclosure-public)/#', $path) === 1
+            || preg_match('/<(?:WorkerFrame|PersonFrame|PublicFrame|OfflineFrame|WorkersShell)\b/', (string) file_get_contents((string) $file)) === 1) {
+            $found[] = $path;
+        }
+    }
+
+    sort($found);
+
+    return $found;
+}
+
+// The portal and the public pages read at 16 px (design-system.md, «Portal de la persona trabajadora»): a list of theirs
+// turns its pages with Pagination `portal`, at 16 px with 48 px buttons, not the panel's 14 px.
+it('turns the pages of a list of the portal with Pagination portal', function (): void {
+    $root = dirname(__DIR__, 2).'/resources/js/';
+    $offenders = [];
+
+    foreach (portalFiles() as $path) {
+        preg_match_all('#<Pagination\b(?:[^/]|/(?!>))*/>#', (string) file_get_contents($root.$path), $calls);
+
+        foreach ($calls[0] as $call) {
+            if (preg_match('/\bportal\b/', $call) !== 1) {
+                $offenders[] = $path;
+            }
+        }
+    }
+
+    expect(portalFiles())->toContain('pages/leave/portal-team.tsx', 'components/complaints-public/follow-up-thread.tsx')
+        ->and(array_values(array_unique($offenders)))->toBe([]);
+});

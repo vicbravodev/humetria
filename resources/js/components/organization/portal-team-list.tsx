@@ -47,7 +47,7 @@ export default function PortalTeamList({
                     ))}
                 </ul>
             )}
-            <Pagination page={people} label={title} pinned={false} />
+            <Pagination page={people} label={title} pinned={false} portal />
         </section>
     );
 }

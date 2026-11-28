@@ -72,6 +72,7 @@ export default function PublicCenters({
                     label="Páginas de centros"
                     preserveState
                     pinned={false}
+                    portal
                 />
             </div>
         </WorkersShell>

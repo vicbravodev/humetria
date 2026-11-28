@@ -37,6 +37,7 @@ export default function PortalRequests({
                 previous="Ver más recientes"
                 next="Ver más antiguas"
                 pinned={false}
+                portal
             />
         </section>
     );

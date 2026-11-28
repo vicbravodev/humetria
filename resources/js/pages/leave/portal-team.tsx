@@ -58,6 +58,7 @@ export default function LeavePortalTeam({
                         page={requests}
                         label="Solicitudes de mi equipo"
                         pinned={false}
+                        portal
                     />
                 </>
             )}
