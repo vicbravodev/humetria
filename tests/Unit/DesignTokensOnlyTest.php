@@ -325,3 +325,35 @@ it('writes nothing below caption', function (): void {
 
     expect($offenders)->toBe([]);
 });
+
+// Figtree goes in 400, 500 and 600 only (design-system.md, «Tipografía»): a 700 or heavier is not in the family we load.
+it('never writes a weight above 600', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (! str_starts_with($path, 'components/landing/')
+            && ! str_starts_with($path, 'components/blog/')
+            && preg_match('/(?<![\w-])font-(?:bold|extrabold|black)(?![\w-])/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
+// The title of every portal screen is title-portal (26/34, 600, −0.01em), the person's own screens too (PersonHeading:
+// the entry, the key, the proof, the account, Marcar with no network), with nothing beside it that changes its look.
+it('titles the person\'s screens in title-portal', function (): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/person-heading.tsx'))
+        ->toContain('<h1 className="text-title-portal text-balance">');
+});
+
+// The figure inside ArcMeter is a KPI figure (text-kpi) in the arch that holds one, and takes its tracking from the
+// scale in the small one: −0.03em by hand drifted from the −0.01em of every other figure.
+it('writes the figure of ArcMeter with the scale', function (): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/arc-meter.tsx'))
+        ->not->toContain('tracking-[-0.03em]')
+        ->not->toContain('text-[32px]');
+});

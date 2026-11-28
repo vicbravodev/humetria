@@ -13,10 +13,10 @@ const BOX: Record<Size, string> = {
     lg: 'h-[141px] w-[196px]',
 };
 
-// The percentage inside: a KPI figure in the large arch (text-kpi, as the figures other pages put in it); the small ones keep their scale.
+// The percentage inside: a KPI figure (text-kpi) in the arches that hold one; the small one keeps 18 px, with the tracking of the scale.
 const FIGURE: Record<Size, string> = {
-    sm: 'text-lg leading-none tracking-[-0.03em]',
-    md: 'text-[32px] leading-none tracking-[-0.03em]',
+    sm: 'text-lg leading-none',
+    md: 'text-kpi leading-none',
     lg: 'text-kpi',
 };
 
