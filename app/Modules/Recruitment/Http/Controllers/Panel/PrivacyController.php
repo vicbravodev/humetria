@@ -36,12 +36,12 @@ final readonly class PrivacyController
         return Inertia::render('recruitment/privacy', $page->show($request->string('tab')->toString(), $request->string('q')->trim()->limit(100, '')->toString()));
     }
 
-    /** A copy of the candidate's data; of someone blocked, only while a request of theirs waits for it. */
+    /** A copy of the candidate's data; of someone blocked, only while a request of theirs is owed (R28), to deliver it by other means. */
     public function export(Request $request, mixed $tenant, string $candidate, ExportCandidateData $export): StreamedResponse
     {
         Gate::authorize('manage-candidate-privacy');
         $model = Candidate::query()->where(fn (Builder $visible) => $visible->whereNull('blocked_at')
-            ->orWhereIn('id', DataRequest::query()->select('candidate_id')->where('status', 'open')))->findOrFail($candidate);
+            ->orWhereIn('id', DataRequest::owed()->select('candidate_id')))->findOrFail($candidate);
 
         return $export->handle($model, $request->user()->id ?? abort(403));
     }

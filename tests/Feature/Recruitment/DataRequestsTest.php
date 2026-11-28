@@ -164,11 +164,18 @@ it('exports only for whoever attends the privacy of candidates, only of the comp
     expect(AuditEntry::query()->where('event', 'recruitment.candidate_exported')->exists())->toBeFalse();
 });
 
-it('a blocked candidate is exported only to answer a request still open', function (): void {
+it('a blocked candidate is exported only while a request of theirs is owed', function (): void {
     $this->itzel->update(['blocked_at' => now()]);
     arcoExport($this->itzel)->assertNotFound();
 
-    DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]);
+    $request = DataRequest::factory()->answered()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]);
+    arcoExport($this->itzel)->assertNotFound();
+
+    // Answered, but the answer has not reached them: RH exports it to deliver it by other means.
+    $request->update(['delivered_at' => null]);
+    arcoExport($this->itzel)->assertOk();
+
+    $request->update(['status' => 'open', 'answered_at' => null]);
     arcoExport($this->itzel)->assertOk();
 });
 
