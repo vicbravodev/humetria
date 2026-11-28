@@ -62,6 +62,13 @@ final class PermissionAreas
                 'manage-recruitment-settings' => 'configura reclutamiento',
                 'manage-candidate-privacy' => 'atiende la privacidad de candidatos',
             ]],
+            'onboarding' => ['label' => 'Ingreso', 'levels' => [
+                'none' => self::NONE,
+                'view' => ['label' => 'Ver', 'permissions' => ['view-onboarding']],
+            ], 'extras' => [
+                'review-onboarding-documents' => 'revisa los documentos de ingreso',
+                'manage-onboarding-settings' => 'configura los documentos que se piden al ingresar',
+            ]],
         ];
     }
 

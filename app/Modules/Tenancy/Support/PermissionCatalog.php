@@ -73,6 +73,10 @@ final class PermissionCatalog
             new PermissionDefinition('approve-offers', 'Aprobar ofertas', 'recruitment', 'Aprobar las ofertas antes de enviarlas al candidato.', requiresModule: Module::Recruitment),
             new PermissionDefinition('manage-recruitment-settings', 'Configurar reclutamiento', 'recruitment', 'Editar el aviso de privacidad, la retención, las plantillas y los catálogos.', requiresModule: Module::Recruitment),
             new PermissionDefinition('manage-candidate-privacy', 'Atender la privacidad de candidatos', 'recruitment', 'Responder solicitudes ARCO, bloquear candidatos y exportar sus datos.', sensitive: true, requiresModule: Module::Recruitment),
+
+            new PermissionDefinition('view-onboarding', 'Ver ingresos', 'onboarding', 'Consultar el avance del expediente de cada persona nueva.', requiresModule: Module::Onboarding),
+            new PermissionDefinition('review-onboarding-documents', 'Revisar documentos de ingreso', 'onboarding', 'Abrir, aceptar o rechazar los documentos que entrega cada persona nueva.', sensitive: true, requiresModule: Module::Onboarding),
+            new PermissionDefinition('manage-onboarding-settings', 'Configurar ingresos', 'onboarding', 'Editar el catálogo de documentos que se piden al ingresar.', requiresModule: Module::Onboarding),
         ];
     }
 

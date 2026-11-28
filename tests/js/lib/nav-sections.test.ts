@@ -54,7 +54,13 @@ describe('navSections', () => {
             ['Escucha a tu gente', ['Quejas', 'Clima', 'Pulso']],
             [
                 'Ordena tu operación',
-                ['Vacaciones', 'Organigrama', 'Compensación', 'Reclutamiento'],
+                [
+                    'Vacaciones',
+                    'Organigrama',
+                    'Compensación',
+                    'Reclutamiento',
+                    'Ingresos',
+                ],
             ],
         ]);
     });

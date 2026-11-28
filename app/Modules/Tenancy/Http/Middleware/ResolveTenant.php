@@ -143,6 +143,7 @@ final class ResolveTenant
                 'view_telework' => $user->can('view-telework'),
                 'view_recruitment' => $user->can('view-recruitment'),
                 'manage_candidate_privacy' => $user->can('manage-candidate-privacy'),
+                'view_onboarding' => $user->can('view-onboarding'),
             ], $status->isReadOnly()),
             'permissions' => $permissions,
         ]);

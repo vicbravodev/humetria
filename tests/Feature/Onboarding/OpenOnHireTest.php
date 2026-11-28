@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Billing\Contracts\StorageGuard;
+use App\Modules\Billing\Exceptions\StorageQuotaExceeded;
+use App\Modules\Onboarding\Actions\OpenOnboardingFile;
+use App\Modules\Onboarding\Enums\DocumentStatus;
+use App\Modules\Onboarding\Enums\FileStatus;
+use App\Modules\Onboarding\Listeners\OpenOnHire;
+use App\Modules\Onboarding\Models\DocumentRequirement;
+use App\Modules\Onboarding\Models\OnboardingDocument;
+use App\Modules\Onboarding\Models\OnboardingFile;
+use App\Modules\Organization\Actions\DeactivateEmployee;
+use App\Modules\Organization\Actions\ReactivateEmployee;
+use App\Modules\Organization\Events\EmployeeCreated;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
+use App\Modules\Recruitment\Actions\HireApplicant;
+use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\CandidateFile;
+use App\Modules\Recruitment\Models\Offer;
+use App\Modules\Recruitment\Models\PipelineStage;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Recruitment\Models\VacancyOpening;
+use App\Modules\Tenancy\Contracts\CompanyModules;
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+
+mutates(OpenOnHire::class, OpenOnboardingFile::class);
+
+// Ingreso starts on its own (design §7): a person who joins a work center, by hand, by an import or by a hire, gets a file
+// with every document the company asks for; a hire also brings the CV of the application.
+
+beforeEach(function (): void {
+    Notification::fake();
+    Storage::fake(config()->string('filesystems.recruitment_files'));
+    Storage::fake(config()->string('filesystems.onboarding_files'));
+    $this->a = Tenant::factory()->create();
+    $this->actingAs($this->owner = memberOf($this->a, TenantRole::Owner));
+    workIn($this->a);
+    $this->center = WorkCenter::factory()->for($this->a)->create();
+});
+
+/** A person of the company who just joined a work center, announced as Organization announces it. */
+function onboardingNewHire(object $test, array $attributes = []): Employee
+{
+    $employee = Employee::factory()->create(['tenant_id' => $test->a->id, 'work_center_id' => $test->center->id, ...$attributes]);
+    event(new EmployeeCreated($test->a->id, $employee->id, $test->center->id));
+
+    return $employee;
+}
+
+it('EmployeeCreated opens one file with every active requirement', function (): void {
+    $employee = onboardingNewHire($this);
+
+    $file = OnboardingFile::query()->sole();
+    expect($file->employee_id)->toBe($employee->id)
+        ->and($file->status)->toBe(FileStatus::Collecting)
+        ->and($file->opened_by_user_id)->toBeNull()
+        ->and(OnboardingDocument::query()->orderBy('position')->get()->map(fn (OnboardingDocument $document): array => [$document->name, $document->required, $document->status])->all())->toBe([
+            ['Identificación oficial (INE)', true, DocumentStatus::Pending],
+            ['CURP', true, DocumentStatus::Pending],
+            ['Constancia de situación fiscal', true, DocumentStatus::Pending],
+            ['Número de seguridad social (NSS)', true, DocumentStatus::Pending],
+            ['Comprobante de domicilio', true, DocumentStatus::Pending],
+            ['Acta de nacimiento', true, DocumentStatus::Pending],
+            ['Cuenta para nómina', true, DocumentStatus::Pending],
+            ['Aviso de retención Infonavit', false, DocumentStatus::Pending],
+        ])
+        ->and(DocumentRequirement::query()->count())->toBe(8);
+});
+
+it('asks only for the requirements still active, and seeds the catalog only once', function (): void {
+    onboardingNewHire($this);
+    DocumentRequirement::query()->whereIn('name', ['Acta de nacimiento', 'CURP'])->update(['archived_at' => now()]);
+
+    $second = onboardingNewHire($this);
+
+    expect(OnboardingDocument::query()->whereIn('onboarding_file_id', OnboardingFile::query()->where('employee_id', $second->id)->select('id'))->pluck('name')->all())
+        ->not->toContain('Acta de nacimiento')->not->toContain('CURP')->toHaveCount(6)
+        ->and(DocumentRequirement::query()->count())->toBe(8);
+});
+
+it('twice opens once', function (): void {
+    $employee = onboardingNewHire($this);
+    event(new EmployeeCreated($this->a->id, $employee->id, $this->center->id));
+    resolve(OpenOnboardingFile::class)->handle($employee->id, $this->owner->id);
+
+    expect(OnboardingFile::query()->count())->toBe(1)
+        ->and(OnboardingDocument::query()->count())->toBe(8);
+});
+
+it('module off opens nothing', function (): void {
+    resolve(CompanyModules::class)->syncPlan($this->a->id, ['nom035'], CarbonImmutable::now(config()->string('app.display_timezone')));
+
+    onboardingNewHire($this);
+
+    expect(OnboardingFile::query()->withoutGlobalScopes()->count())->toBe(0);
+});
+
+it('a rehired person gets a new file once the last is complete, and keeps the one still open', function (): void {
+    $employee = onboardingNewHire($this);
+    $first = OnboardingFile::query()->sole();
+    resolve(DeactivateEmployee::class)->handle($employee);
+    resolve(ReactivateEmployee::class)->handle($employee->refresh());
+
+    expect(OnboardingFile::query()->count())->toBe(1);
+
+    $first->update(['status' => FileStatus::Complete, 'completed_at' => now()]);
+    resolve(DeactivateEmployee::class)->handle($employee->refresh());
+    resolve(ReactivateEmployee::class)->handle($employee->refresh());
+
+    expect(OnboardingFile::query()->where('employee_id', $employee->id)->where('status', FileStatus::Collecting)->count())->toBe(1)
+        ->and(OnboardingFile::query()->count())->toBe(2);
+});
+
+it('opens nothing for someone who is not an active person of the company', function (): void {
+    $gone = Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id]);
+    $elsewhere = Employee::factory()->create();
+
+    expect(resolve(OpenOnboardingFile::class)->handle($gone->id, $this->owner->id))->toBeNull()
+        ->and(resolve(OpenOnboardingFile::class)->handle($elsewhere->id, $this->owner->id))->toBeNull()
+        ->and(OnboardingFile::query()->withoutGlobalScopes()->count())->toBe(0);
+});
+
+it('logs the opening with ids only', function (): void {
+    Log::spy();
+
+    $employee = onboardingNewHire($this, ['name' => 'Gerardo Treviño Flores']);
+
+    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'onboarding.file_opened'
+        && $context === ['file_id' => OnboardingFile::query()->sole()->id, 'employee_id' => $employee->id, 'documents' => 8, 'by' => null])->once();
+});
+
+/** A candidate with an accepted offer and their CV, ready to be hired into the vacancy's center. */
+function onboardingHireable(object $test): Application
+{
+    resolve(EnsureRecruitmentDefaults::class)->handle();
+    $vacancy = Vacancy::factory()->open()->create(['tenant_id' => $test->a->id, 'work_center_id' => $test->center->id, 'job_category' => 'Operativo', 'job_level' => 'B']);
+
+    foreach ([StageType::Applied, StageType::Offer, StageType::Hired] as $position => $type) {
+        PipelineStage::factory()->create(['tenant_id' => $test->a->id, 'vacancy_id' => $vacancy->id, 'pipeline_template_id' => null, 'type' => $type, 'position' => $position]);
+    }
+
+    VacancyOpening::factory()->create(['tenant_id' => $test->a->id, 'vacancy_id' => $vacancy->id, 'status' => 'open']);
+    $candidate = Candidate::factory()->create(['tenant_id' => $test->a->id, 'email' => 'gerardo@example.com']);
+    $application = Application::factory()->create(['tenant_id' => $test->a->id, 'vacancy_id' => $vacancy->id, 'candidate_id' => $candidate->id,
+        'pipeline_stage_id' => PipelineStage::query()->where('vacancy_id', $vacancy->id)->where('type', StageType::Offer)->valueOrFail('id')]);
+    Offer::factory()->accepted()->create(['tenant_id' => $test->a->id, 'application_id' => $application->id, 'start_on' => '2026-12-01']);
+    Storage::disk(config()->string('filesystems.recruitment_files'))->put('recruitment/cv.pdf', '%PDF-1.7 el cv');
+    CandidateFile::factory()->create(['tenant_id' => $test->a->id, 'candidate_id' => $candidate->id, 'kind' => 'cv', 'path' => 'recruitment/cv.pdf', 'original_name' => 'cv-gerardo.pdf']);
+
+    return $application;
+}
+
+it('a hire brings its CV as an accepted document', function (): void {
+    $result = resolve(HireApplicant::class)->handle(onboardingHireable($this), $this->owner->id);
+
+    $file = OnboardingFile::query()->sole();
+    $cv = OnboardingDocument::query()->where('name', 'CV de la postulación')->sole();
+
+    expect($result->employeeId)->toBe($file->employee_id)
+        ->and($cv->status)->toBe(DocumentStatus::Accepted)
+        ->and($cv->required)->toBeFalse()
+        ->and($cv->document_requirement_id)->toBeNull()
+        ->and($cv->original_name)->toBe('cv-gerardo.pdf')
+        ->and($cv->mime)->toBe('application/pdf')
+        ->and(Storage::disk(config()->string('filesystems.onboarding_files'))->get((string) $cv->path))->toBe('%PDF-1.7 el cv')
+        ->and($cv->path)->toStartWith("onboarding/{$this->a->id}/")
+        ->and(OnboardingDocument::query()->count())->toBe(9);
+});
+
+it('opens the file without the CV when the plan has no room for it', function (): void {
+    app()->instance(StorageGuard::class, new class implements StorageGuard
+    {
+        public function admit(string $path, int $bytes): void
+        {
+            throw new StorageQuotaExceeded;
+        }
+
+        public function release(string $path, int $bytes): void {}
+    });
+
+    resolve(HireApplicant::class)->handle(onboardingHireable($this), $this->owner->id);
+
+    expect(OnboardingFile::query()->count())->toBe(1)
+        ->and(OnboardingDocument::query()->where('name', 'CV de la postulación')->exists())->toBeFalse()
+        ->and(OnboardingDocument::query()->count())->toBe(8);
+});

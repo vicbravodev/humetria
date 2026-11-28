@@ -241,6 +241,9 @@ return [
     ],
 
     'attributes' => [
+        // Ingreso: a document of the catalog.
+        'required' => 'obligatorio',
+        'active' => 'activo',
         'mail_enabled' => 'correo',
         'whatsapp_enabled' => 'WhatsApp',
         'preferred' => 'canal preferido',

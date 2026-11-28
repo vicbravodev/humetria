@@ -19,6 +19,7 @@ const noTools = {
     manage_pulse: false,
     view_recruitment: false,
     manage_candidate_privacy: false,
+    view_onboarding: false,
 };
 
 const actions = () => ({

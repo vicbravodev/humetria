@@ -36,7 +36,7 @@ it('the recruiter template has exactly these permissions', function (): void {
         ->and(TenantRole::Recruiter->label())->toBe('Reclutamiento')
         ->and(TenantRole::Recruiter->invitedAs('Acme'))->toBe('Te invitaron a reclutar en Acme')
         ->and($recruiter->guard_name)->toBe('web')
-        ->and($recruiter->permissions->pluck('name')->all())->toEqualCanonicalizing(['view-recruitment', 'manage-vacancies', 'review-candidates', 'approve-requisitions', 'approve-offers'])
+        ->and($recruiter->permissions->pluck('name')->all())->toEqualCanonicalizing(['view-recruitment', 'manage-vacancies', 'review-candidates', 'approve-requisitions', 'approve-offers', 'view-onboarding'])
         ->and(recruitmentTemplatePermissions('owner'))->toEqualCanonicalizing(RECRUITMENT_PERMISSIONS)
         ->and(recruitmentTemplatePermissions('hr'))->toEqualCanonicalizing(RECRUITMENT_PERMISSIONS)
         ->and(recruitmentTemplatePermissions('viewer'))->toBe(['view-recruitment'])
@@ -122,7 +122,7 @@ it('a union account cannot be granted recruitment permissions', function (): voi
  * The areas of «Roles y permisos» (PermissionAreas): one access level per tool plus its extras. Narrowing the list of vacancies
  * to the departments a recruiter works with belongs to the vacancy list (Task 8).
  */
-it('gives a recruiter Reclutamiento at Administrar and nothing elsewhere', function (): void {
+it('gives a recruiter Reclutamiento at Administrar, Ingreso to look at, and nothing elsewhere', function (): void {
     $tenant = Tenant::factory()->create();
     $areas = fn (TenantRole $role): array => array_column(array_map(
         fn (AreaAccess $area): array => ['area' => $area->area, 'level' => $area->level, 'extras' => $area->extras],
@@ -130,9 +130,10 @@ it('gives a recruiter Reclutamiento at Administrar and nothing elsewhere', funct
     ), null, 'area');
 
     $recruiter = $areas(TenantRole::Recruiter);
-    $elsewhere = array_diff_key($recruiter, ['Reclutamiento' => true]);
+    $elsewhere = array_diff_key($recruiter, ['Reclutamiento' => true, 'Ingreso' => true]);
 
     expect($recruiter['Reclutamiento'])->toBe(['area' => 'Reclutamiento', 'level' => 'Administrar', 'extras' => ['revisa candidatos', 'aprueba requisiciones', 'aprueba ofertas']])
+        ->and($recruiter['Ingreso'])->toBe(['area' => 'Ingreso', 'level' => 'Ver', 'extras' => []])
         ->and(array_unique(array_column($elsewhere, 'level')))->toBe(['Sin acceso'])
         ->and(array_merge(...array_column($elsewhere, 'extras')))->toBe([])
         ->and($areas(TenantRole::Viewer)['Reclutamiento'])->toBe(['area' => 'Reclutamiento', 'level' => 'Ver', 'extras' => []])

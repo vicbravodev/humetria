@@ -111,6 +111,7 @@ const LABELS: Record<string, string> = {
         'Carta firmada de una oferta descargada',
     'recruitment.requisition_changes_requested':
         'Cambio pedido al jefe en una requisición',
+    'onboarding.document_viewed': 'Documento de ingreso abierto',
     'nom035.dossier_viewed': 'Expediente de NOM-035 consultado',
     'disclosure.poster_viewed': 'Cartel de difusión consultado',
     'disclosure.dossier_viewed': 'Expediente de difusión consultado',

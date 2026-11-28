@@ -78,6 +78,7 @@ describe('the menu of a company with only some modules', () => {
             'Organigrama',
             'Compensación',
             'Reclutamiento',
+            'Ingresos',
         ]);
     });
 

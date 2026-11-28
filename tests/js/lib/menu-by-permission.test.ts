@@ -32,7 +32,7 @@ const menu = (tenant: ReturnType<typeof acme>) => ({
 });
 
 describe('the menu of each template', () => {
-    it('stays what it was for the templates, with Reclutamiento for whoever sees it', () => {
+    it('stays what it was for the templates, with Reclutamiento and Ingresos for whoever sees them', () => {
         expect(menu(acme('owner', 'owner'))).toEqual({
             main: [
                 'Panel',
@@ -51,6 +51,7 @@ describe('the menu of each template', () => {
                 'Organigrama',
                 'Compensación',
                 'Reclutamiento',
+                'Ingresos',
             ],
             tabs: ['Panel', 'Normas', 'Operación', 'Quejas', 'Más'],
         });
@@ -63,6 +64,7 @@ describe('the menu of each template', () => {
                 'Organigrama',
                 'Compensación',
                 'Reclutamiento',
+                'Ingresos',
             ],
             tabs: ['Panel', 'Normas', 'Operación', 'Quejas', 'Más'],
         });
@@ -70,7 +72,12 @@ describe('the menu of each template', () => {
             main: ['Panel', 'Centros de trabajo', 'Accesos'],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
             listening: ['Clima', 'Pulso'],
-            operations: ['Vacaciones', 'Organigrama', 'Reclutamiento'],
+            operations: [
+                'Vacaciones',
+                'Organigrama',
+                'Reclutamiento',
+                'Ingresos',
+            ],
             tabs: ['Panel', 'Normas', 'Operación', 'Más'],
         });
         expect(menu(acme('committee', 'committee'))).toEqual({
@@ -91,7 +98,7 @@ describe('the menu of each template', () => {
             main: [],
             compliance: [],
             listening: [],
-            operations: ['Reclutamiento'],
+            operations: ['Reclutamiento', 'Ingresos'],
             tabs: ['Más'],
         });
     });

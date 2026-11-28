@@ -40,6 +40,7 @@ export const can = (manage_organization: boolean, manage_members: boolean) => ({
     manage_worker_access: manage_organization,
     view_recruitment: manage_organization,
     manage_candidate_privacy: manage_organization,
+    view_onboarding: manage_organization,
     ...coverage,
 });
 
@@ -58,6 +59,7 @@ const TEMPLATES: Record<string, string[]> = {
         'view_org_chart',
         'view_pulse',
         'view_recruitment',
+        'view_onboarding',
         'view_seating',
         'view_telework',
         'view_vacations',
@@ -73,7 +75,7 @@ const TEMPLATES: Record<string, string[]> = {
         'view_telework',
     ],
     complaints: ['handle_complaints', 'view_dashboard'],
-    recruiter: ['view_recruitment'],
+    recruiter: ['view_recruitment', 'view_onboarding'],
 };
 
 type Can = ReturnType<typeof can>;

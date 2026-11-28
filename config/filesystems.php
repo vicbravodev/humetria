@@ -72,6 +72,14 @@ return [
     'recruitment_files' => env('RECRUITMENT_FILES_DISK', 'local'),
 
     /*
+    | The disk of the documents a new person hands in for their onboarding in Ingreso (INE, CURP, proof of address…) and
+    | the CV their hire brought. Private: never a public URL; files are served only through the app, after checking who may
+    | see them.
+    */
+
+    'onboarding_files' => env('ONBOARDING_FILES_DISK', 'local'),
+
+    /*
     | The disk of the images of each company's careers page in Reclutamiento (cover, team photos, photos of its centers).
     | Public: the page is read without a session. Paths are `{kind}/{company}/{uuid v4}.webp`, so none is guessable, and its
     | own root keeps them apart from the logos of the `public` disk, which the storage quota does not count.

@@ -183,6 +183,14 @@ final class RoutePermissions
         'tenant.recruitment.privacy.*' => 'manage-candidate-privacy',
         'tenant.recruitment.*' => 'manage-vacancies',
 
+        // Ingreso. The list, each file's progress and the catalog are read by whoever sees onboarding; changing the catalog is
+        // configuring it; everything else (opening a file, a person's documents and their review) is reviewing documents.
+        'tenant.onboarding.index' => 'view-onboarding',
+        'tenant.onboarding.files.show' => 'view-onboarding',
+        'tenant.onboarding.settings.show' => 'view-onboarding',
+        'tenant.onboarding.settings.*' => 'manage-onboarding-settings',
+        'tenant.onboarding.*' => 'review-onboarding-documents',
+
         // The managers' search: whoever may edit people or the reporting lines.
         'tenant.org-chart.people.options' => ['manage-organization', 'manage-org-chart'],
         'tenant.org-chart.index' => 'view-org-chart',

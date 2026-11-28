@@ -27,6 +27,7 @@ final class ModuleRoutes
             'climate' => ['tenant.climate.*'],
             'compensation' => ['tenant.compensation.*'],
             'recruitment' => ['tenant.recruitment.*'],
+            'onboarding' => ['tenant.onboarding.*'],
             'sso' => ['tenant.sso.*'],
         ];
     }

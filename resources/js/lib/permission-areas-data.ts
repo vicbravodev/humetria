@@ -1,5 +1,6 @@
 import { ladder, manage, none, view } from '@/lib/permission-area-levels';
 import type { PermissionArea } from '@/lib/permission-area-levels';
+import { HIRING_AREAS } from '@/lib/permission-areas-hiring';
 
 export type {
     AreaExtra,
@@ -233,47 +234,7 @@ export const AREAS: PermissionArea[] = [
         }),
         extras: [],
     },
-    {
-        key: 'recruitment',
-        section: 'operations',
-        label: 'Reclutamiento',
-        short: 'Reclutamiento',
-        levels: [
-            none,
-            view(['view-recruitment'], 'Consulta vacantes y métricas.'),
-            manage(
-                ['view-recruitment', 'manage-vacancies'],
-                'Crea y publica vacantes, requisiciones y ofertas.',
-            ),
-        ],
-        extras: [
-            {
-                permission: 'review-candidates',
-                label: 'Revisar candidatos (su CV y su ficha)',
-                summary: 'revisa candidatos',
-            },
-            {
-                permission: 'approve-requisitions',
-                label: 'Aprobar requisiciones de personal',
-                summary: 'aprueba requisiciones',
-            },
-            {
-                permission: 'approve-offers',
-                label: 'Aprobar ofertas antes de enviarlas',
-                summary: 'aprueba ofertas',
-            },
-            {
-                permission: 'manage-recruitment-settings',
-                label: 'Configurar reclutamiento (aviso de privacidad, retención y plantillas)',
-                summary: 'configura reclutamiento',
-            },
-            {
-                permission: 'manage-candidate-privacy',
-                label: 'Atender la privacidad de candidatos (solicitudes ARCO)',
-                summary: 'atiende la privacidad de candidatos',
-            },
-        ],
-    },
+    ...HIRING_AREAS,
 ];
 
 /** What each template of Humetría is for, in a few words, for the cards a new role starts from. */

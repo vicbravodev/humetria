@@ -37,6 +37,7 @@ final class ComplianceRoutes
             'tenant.sso.*',
             'tenant.channels.*',
             'tenant.recruitment.*',
+            'tenant.onboarding.*',
         ];
     }
 }

@@ -15,7 +15,7 @@ it('quotes new subscriptions with v2, in force from 2026-11-26', function (): vo
         ->and(Catalog::current()->effectiveOn())->toBe('2026-11-26');
 });
 
-it('keeps every plan of v1 but Enterprise, adds single sign-on to Integral and Reclutamiento to every plan but the union\'s, without touching prices, centers or quotas', function (): void {
+it('keeps every plan of v1 but Enterprise, adds single sign-on to Integral and Reclutamiento with Ingresos to every plan but the union\'s, without touching prices, centers or quotas', function (): void {
     $v1 = config()->array('billing.versions.v1.plans');
     $v2 = config()->array('billing.versions.v2.plans');
 
@@ -23,6 +23,7 @@ it('keeps every plan of v1 but Enterprise, adds single sign-on to Integral and R
     unset($expected['enterprise']);
     foreach (['jornada', 'cumplimiento', 'integral'] as $plan) {
         $expected[$plan]['modules'][] = 'recruitment';
+        $expected[$plan]['modules'][] = 'onboarding';
     }
     $expected['integral']['modules'][] = 'sso';
 

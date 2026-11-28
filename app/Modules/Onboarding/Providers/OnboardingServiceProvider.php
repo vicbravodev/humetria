@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Onboarding\Providers;
+
+use App\Modules\Onboarding\Contracts\OnboardingStanding;
+use App\Modules\Onboarding\Listeners\OpenOnHire;
+use App\Modules\Onboarding\Support\EloquentOnboardingStanding;
+use App\Modules\Organization\Events\EmployeeCreated;
+use App\Modules\Organization\Events\EmployeeReactivated;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\ServiceProvider;
+
+/** Ingreso: its contracts are bound here, and the file that opens when someone joins a work center. */
+final class OnboardingServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->bind(OnboardingStanding::class, EloquentOnboardingStanding::class);
+    }
+
+    public function boot(): void
+    {
+        Event::listen([EmployeeCreated::class, EmployeeReactivated::class], OpenOnHire::class);
+    }
+}

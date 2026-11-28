@@ -49,7 +49,7 @@ return [
     'overdue_after_days' => 15,
 
     /* Los discos de los módulos que guardan archivos (claves de config/filesystems.php); su ruta es {tipo}/{empresa}/…. Todos privados salvo las imágenes de la página de empleos. */
-    'storage_disks' => ['telework_files', 'seating_files', 'intervention_files', 'disclosure_files', 'recruitment_files', 'careers_images'],
+    'storage_disks' => ['telework_files', 'seating_files', 'intervention_files', 'disclosure_files', 'recruitment_files', 'careers_images', 'onboarding_files'],
 
     /* Minutos que una reserva sin liquidar ni liberar se da por muerta (una respuesta de Humi dura menos de 6 minutos). */
     'reservation_ttl_minutes' => 30,
@@ -145,21 +145,21 @@ return [
                     'rate_cents' => 3_900,
                     'minimum_cents' => 199_000,
                     'included_centers' => 1,
-                    'modules' => ['attendance', 'vacations', 'org_chart', 'recruitment'],
+                    'modules' => ['attendance', 'vacations', 'org_chart', 'recruitment', 'onboarding'],
                     'quotas' => ['assistant_tokens' => 250_000, 'email_per_seat' => 8, 'email_minimum' => 500, 'storage_bytes' => 5_368_709_120, 'whatsapp' => 1_000],
                 ],
                 'cumplimiento' => [
                     'rate_cents' => 4_900,
                     'minimum_cents' => 299_000,
                     'included_centers' => 2,
-                    'modules' => ['nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'recruitment'],
+                    'modules' => ['nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'recruitment', 'onboarding'],
                     'quotas' => ['assistant_tokens' => 500_000, 'email_per_seat' => 8, 'email_minimum' => 500, 'storage_bytes' => 5_368_709_120, 'whatsapp' => 1_000],
                 ],
                 'integral' => [
                     'rate_cents' => 9_900,
                     'minimum_cents' => 499_000,
                     'included_centers' => 3,
-                    'modules' => ['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'recruitment', 'sso'],
+                    'modules' => ['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'recruitment', 'onboarding', 'sso'],
                     'quotas' => ['assistant_tokens' => 2_000_000, 'email_per_seat' => 8, 'email_minimum' => 500, 'storage_bytes' => 5_368_709_120, 'whatsapp' => 1_000],
                 ],
                 /*

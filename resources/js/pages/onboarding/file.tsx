@@ -1,0 +1,95 @@
+import { Head, setLayoutProps } from '@inertiajs/react';
+import { Briefcase, Building2, CalendarDays } from 'lucide-react';
+import PageHeader from '@/components/humetria/page-header';
+import DocumentTable from '@/components/onboarding/document-table';
+import FileProgress from '@/components/onboarding/file-progress';
+import { Badge } from '@/components/ui/badge';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { describeDate } from '@/lib/calendar-date';
+import { FILE_STATUS } from '@/lib/hiring/onboarding-files';
+import { onboardingTrail } from '@/lib/hiring/onboarding-trail';
+import { index } from '@/routes/tenant/onboarding';
+import type {
+    OnboardingDocumentRow,
+    OnboardingFileHeader,
+    PageFact,
+} from '@/types';
+
+/** «Expediente»: one person's onboarding, its progress and each document with its review. */
+export default function OnboardingFile({
+    file,
+    documents,
+    canReview,
+}: {
+    file: OnboardingFileHeader;
+    documents: OnboardingDocumentRow[];
+    canReview: boolean;
+}) {
+    const tenantSlug = useTenantSlug();
+    const status = FILE_STATUS[file.status];
+    const starts =
+        file.startsOn === null ? undefined : describeDate(file.startsOn);
+    const facts: PageFact[] = [
+        ...(file.person.jobTitle === ''
+            ? []
+            : [{ icon: Briefcase, text: file.person.jobTitle }]),
+        ...(file.person.center === null
+            ? []
+            : [{ icon: Building2, text: file.person.center }]),
+        ...(starts === undefined
+            ? []
+            : [{ icon: CalendarDays, text: `Ingresa el ${starts}` }]),
+    ];
+
+    setLayoutProps({
+        breadcrumbs: onboardingTrail(
+            { title: 'Ingresos', href: index.url(tenantSlug) },
+            file.person.name,
+        ),
+    });
+
+    return (
+        <>
+            <Head title={`Expediente de ${file.person.name}`} />
+            <div className="flex w-full flex-col px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+                <div className="flex w-full max-w-[960px] flex-col gap-8">
+                    <PageHeader
+                        caption="Expediente de ingreso"
+                        title={file.person.name}
+                        status={
+                            file.progress.toReview > 0 ? (
+                                <Badge variant="warning">
+                                    {file.progress.toReview} por revisar
+                                </Badge>
+                            ) : (
+                                <Badge variant={status.variant}>
+                                    {status.label}
+                                </Badge>
+                            )
+                        }
+                        facts={facts}
+                    />
+                    <FileProgress progress={file.progress} />
+                    <section
+                        aria-labelledby="documents"
+                        className="flex flex-col gap-3"
+                    >
+                        <h2 id="documents" className="text-xl font-semibold">
+                            Documentos
+                        </h2>
+                        <DocumentTable
+                            documents={documents}
+                            person={file.person.name}
+                            canReview={canReview}
+                        />
+                        <p className="max-w-[620px] text-sm text-muted-foreground">
+                            El catálogo nunca pide certificado de no embarazo ni
+                            prueba de VIH (LFT, art. 133, fr. XIV). Abrir un
+                            documento queda en la bitácora.
+                        </p>
+                    </section>
+                </div>
+            </div>
+        </>
+    );
+}

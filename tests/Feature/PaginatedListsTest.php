@@ -248,6 +248,8 @@ it('sends each list of records as a paginator', function (string $component, Clo
     'the ARCO requests of the candidates' => ['recruitment/privacy', fn () => route('tenant.recruitment.privacy.index', listsCompany()[0]), ['requests']],
     'the requisitions' => ['recruitment/requisitions', fn () => route('tenant.recruitment.requisitions.index', [listsCompany()[0], 'tab' => 'all']), ['requisitions']],
     'the recruitment catalogs' => ['recruitment/settings', fn () => route('tenant.recruitment.settings.show', [listsCompany()[0], 'tab' => 'catalogs']), ['reasons', 'sources']],
+    'the onboardings' => ['onboarding/index', fn () => route('tenant.onboarding.index', listsCompany()[0]), ['files']],
+    'the catalog of onboarding documents' => ['onboarding/settings', fn () => route('tenant.onboarding.settings.show', listsCompany()[0]), ['requirements']],
     'the public careers page' => ['recruitment/public/careers', fn () => route('careers.index', listsCompany()[0]->slug), ['vacancies']],
     'the hiring managers' => ['recruitment/settings', fn () => route('tenant.recruitment.settings.show', [listsCompany()[0], 'tab' => 'hiring']), ['hiringManagers']],
     'the start of «Contratación» in the portal' => ['recruitment/portal/hiring', function () {

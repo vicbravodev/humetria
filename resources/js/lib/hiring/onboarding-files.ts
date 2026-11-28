@@ -1,0 +1,106 @@
+import type {
+    BadgeVariant,
+    OnboardingDocumentStatus,
+    OnboardingFileStatus,
+    OnboardingNext,
+    OnboardingTab,
+} from '@/types';
+
+export const ONBOARDING_TABS: {
+    tab: OnboardingTab;
+    label: string;
+    needsAction?: boolean;
+}[] = [
+    { tab: 'review', label: 'Por revisar', needsAction: true },
+    { tab: 'collecting', label: 'Recolectando' },
+    { tab: 'complete', label: 'Completos' },
+    { tab: 'all', label: 'Todos' },
+];
+
+export const FILE_STATUS: Record<
+    OnboardingFileStatus,
+    { label: string; variant: BadgeVariant }
+> = {
+    review: { label: 'Por revisar', variant: 'warning' },
+    collecting: { label: 'Recolectando', variant: 'secondary' },
+    complete: { label: 'Completo', variant: 'success' },
+};
+
+export const DOCUMENT_STATUS: Record<
+    OnboardingDocumentStatus,
+    { label: string; variant: BadgeVariant }
+> = {
+    pending: { label: 'Falta', variant: 'outline' },
+    uploaded: { label: 'Por revisar', variant: 'warning' },
+    accepted: { label: 'Aceptado', variant: 'success' },
+    rejected: { label: 'Rechazado', variant: 'destructive' },
+};
+
+/** The reasons RH picks to send a document back, as the person reads them. */
+export const REJECTION_REASONS = [
+    { value: 'illegible', label: 'No se lee' },
+    { value: 'expired', label: 'Está vencido' },
+    { value: 'wrong', label: 'No es el documento que se pide' },
+    { value: 'other', label: 'Otro motivo' },
+];
+
+/** The query of the list, without what is empty. */
+export function onboardingQuery(filters: {
+    q: string;
+    tab: OnboardingTab;
+}): Partial<Record<'q' | 'tab', string>> {
+    return {
+        ...(filters.tab === 'all' ? {} : { tab: filters.tab }),
+        ...(filters.q === '' ? {} : { q: filters.q }),
+    };
+}
+
+/** The query of the catalog's search, without what is empty. */
+export function requirementQuery(filters: {
+    q: string;
+}): Partial<Record<'q', string>> {
+    return filters.q === '' ? {} : { q: filters.q };
+}
+
+const NEXT_LEAD: Record<OnboardingNext['kind'], string> = {
+    review: 'Por revisar',
+    rejected: 'Rechazado',
+    missing: 'Faltan',
+    none: '',
+};
+
+/** «Por revisar: Comprobante de domicilio y Cuenta para nómina», «Faltan: INE, CURP, NSS y 3 más». */
+export function nextText(next: OnboardingNext): string {
+    if (next.kind === 'none') {
+        return 'Documentos completos';
+    }
+
+    // As the catalog writes them: lowering the first letter would break «INE» and «CURP».
+    const names = next.documents;
+    const listed =
+        next.more > 0
+            ? `${names.join(', ')} y ${next.more} más`
+            : names.length > 1
+              ? `${names.slice(0, -1).join(', ')} y ${names.at(-1) ?? ''}`
+              : (names[0] ?? '');
+
+    return `${NEXT_LEAD[next.kind]}: ${listed}`;
+}
+
+/** «6 de 8 documentos». */
+export function progressText(done: number, total: number): string {
+    return `${done} de ${total} ${total === 1 ? 'documento' : 'documentos'}`;
+}
+
+const uploadedAt = new Intl.DateTimeFormat('es-MX', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'America/Mexico_City',
+});
+
+/** When a document was handed in, on the clock of the panel: «27 nov, 12:00». */
+export function uploadedText(instant: string): string {
+    return uploadedAt.format(new Date(instant));
+}

@@ -53,6 +53,7 @@ final readonly class StartRoute
         'tenant.org-chart.index',
         'tenant.compensation.index',
         'tenant.recruitment.vacancies.index',
+        'tenant.onboarding.index',
     ];
 
     public function __construct(private CompanyRoles $roles) {}

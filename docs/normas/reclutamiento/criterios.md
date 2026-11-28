@@ -226,6 +226,23 @@ los beneficiarios [LFT, art. 25].
 **Prueba obligatoria.** `tests/Feature/Recruitment/OffersTest.php`: «accepting records version, UTC time, IP and user
 agent».
 
+### C-14. Los documentos de ingreso nunca incluyen embarazo, VIH ni salud reproductiva · Ley + Nuestro
+
+**Qué hacemos.** Al dar de alta a una persona en un centro de trabajo, o al contratarla, se abre su expediente de ingreso
+con los documentos del catálogo de la empresa: INE, CURP, constancia de situación fiscal, NSS, comprobante de domicilio,
+acta de nacimiento, cuenta para nómina y, si aplica, el aviso de retención Infonavit. La empresa ajusta el catálogo, pero
+no acepta un documento cuyo nombre pida un certificado de no embarazo o de no gravidez, una prueba de VIH o datos de
+salud reproductiva, se escriba como se escriba. RH acepta o rechaza cada documento con su motivo; abrir uno queda en la
+bitácora.
+
+**Qué dice la ley.** La LFT prohíbe exigir certificado de no embarazo para contratar, conservar o ascender a una persona
+[LFT, art. 133 fr. XIV]. La prueba de VIH entra por la NMX-R-025 (ver su C-02).
+
+**Lo que es nuestro.** Que el catálogo lo impida en lugar de solo advertirlo, y extenderlo a la salud reproductiva.
+
+**Prueba obligatoria.** `tests/Feature/Onboarding/DocumentReviewTest.php`: «a requirement named «Certificado de no
+embarazo» is refused».
+
 ---
 
 ## Historial

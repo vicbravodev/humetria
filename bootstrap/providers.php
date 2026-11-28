@@ -19,6 +19,7 @@ use App\Modules\Leave\Providers\LeaveServiceProvider;
 use App\Modules\Messaging\Providers\MailTrackingServiceProvider;
 use App\Modules\Messaging\Providers\MessagingServiceProvider;
 use App\Modules\Notifications\Providers\NotificationsServiceProvider;
+use App\Modules\Onboarding\Providers\OnboardingServiceProvider;
 use App\Modules\Organization\Providers\OrganizationServiceProvider;
 use App\Modules\Recruitment\Providers\RecruitmentServiceProvider;
 use App\Modules\Responses\Providers\ResponsesServiceProvider;
@@ -53,6 +54,7 @@ return [
     LeaveServiceProvider::class,
     CompensationServiceProvider::class,
     RecruitmentServiceProvider::class,
+    OnboardingServiceProvider::class,
     ComplaintsServiceProvider::class,
     DisclosureServiceProvider::class,
     EngagementServiceProvider::class,

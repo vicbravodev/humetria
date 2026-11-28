@@ -20,6 +20,7 @@ use App\Modules\Assistant\Support\Readers\ComplaintsReader;
 use App\Modules\Assistant\Support\Readers\DisclosureReader;
 use App\Modules\Assistant\Support\Readers\Nom035Reader;
 use App\Modules\Assistant\Support\Readers\Nom037Reader;
+use App\Modules\Assistant\Support\Readers\OnboardingReader;
 use App\Modules\Assistant\Support\Readers\OrgChartReader;
 use App\Modules\Assistant\Support\Readers\PulseReader;
 use App\Modules\Assistant\Support\Readers\RecruitmentReader;
@@ -74,12 +75,14 @@ final class AssistantServiceProvider extends ServiceProvider
             $app->make(CompensationReader::class),
             // Reclutamiento is in every plan but the union's: told only to a company that has it.
             $app->make(RecruitmentReader::class),
+            // Ingreso goes with Reclutamiento: told only to a company that has it.
+            $app->make(OnboardingReader::class),
             // Roles y permisos are not a module: every company has them.
             $app->make(AccessReader::class),
-        ], [Nom035Reader::class => 'nom035', DisclosureReader::class => 'nom035', Nom037Reader::class => 'nom037', SeatingReader::class => 'seating', VacationsReader::class => 'vacations', ComplaintsReader::class => 'complaints', PulseReader::class => 'pulse', ClimateReader::class => 'climate', AttendanceReader::class => 'attendance', OrgChartReader::class => 'org_chart', CompensationReader::class => 'compensation', RecruitmentReader::class => 'recruitment'], [
+        ], [Nom035Reader::class => 'nom035', DisclosureReader::class => 'nom035', Nom037Reader::class => 'nom037', SeatingReader::class => 'seating', VacationsReader::class => 'vacations', ComplaintsReader::class => 'complaints', PulseReader::class => 'pulse', ClimateReader::class => 'climate', AttendanceReader::class => 'attendance', OrgChartReader::class => 'org_chart', CompensationReader::class => 'compensation', RecruitmentReader::class => 'recruitment', OnboardingReader::class => 'onboarding'], [
             // What each area asks to be seen in the panel (RoutePermissions). Quejas and Compensación keep their figures
             // from whoever may not see them themselves; Roles y permisos tells each person their own.
-            Nom035Reader::class => 'view-nom035-route', DisclosureReader::class => 'view-disclosure', Nom037Reader::class => 'view-telework', SeatingReader::class => 'view-seating', VacationsReader::class => 'view-vacations', PulseReader::class => 'view-pulse', ClimateReader::class => 'view-climate', AttendanceReader::class => 'view-attendance', OrgChartReader::class => 'view-org-chart', RecruitmentReader::class => 'view-recruitment',
+            Nom035Reader::class => 'view-nom035-route', DisclosureReader::class => 'view-disclosure', Nom037Reader::class => 'view-telework', SeatingReader::class => 'view-seating', VacationsReader::class => 'view-vacations', PulseReader::class => 'view-pulse', ClimateReader::class => 'view-climate', AttendanceReader::class => 'view-attendance', OrgChartReader::class => 'view-org-chart', RecruitmentReader::class => 'view-recruitment', OnboardingReader::class => 'view-onboarding',
         ]));
 
         // The tools of Humi: a new module adds its own here.

@@ -170,6 +170,7 @@ const ARRAY_PROPS = [
     'recruitment/candidate:scorecards' => 'resumen corto: las evaluaciones enviadas de una postulación, una por entrevistador y entrevista',
     'recruitment/vacancy:sources' => 'catálogo corto: las fuentes activas de la empresa, para elegir de dónde llegó un candidato',
     'recruitment/privacy:blocked' => 'resumen corto: cuántos candidatos bloqueados se borran cada día, un renglón por día de los block_days del bloqueo (30 por omisión), sin nombres',
+    'onboarding/file:documents' => 'resumen corto: los documentos de un expediente, uno por requisito del catálogo cuando se abrió, más el CV de la contratación',
     'recruitment/settings:careersPhotos' => 'resumen corto: las fotos del equipo de la página de empleos, seis a lo más (AddCareersPhoto las topa)',
 ];
 

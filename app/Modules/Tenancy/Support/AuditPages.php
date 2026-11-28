@@ -58,6 +58,7 @@ final class AuditPages
         'tenancy' => 'Canales de comunicación',
         'messaging' => 'WhatsApp',
         'recruitment' => 'Reclutamiento',
+        'onboarding' => 'Ingreso',
     ];
 
     /**
@@ -222,6 +223,7 @@ final class AuditPages
         'review_id' => 'Revisión',
         'workplace_id' => 'Lugar de trabajo',
         'application_id' => 'Solicitud',
+        'file_id' => 'Expediente',
         'viewer' => 'Quién lo vio (desde su portal)',
         'vacancies' => 'Vacantes',
         'merged_candidate_id' => 'Candidatura unida',
