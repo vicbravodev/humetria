@@ -59,7 +59,7 @@ export default function PortalAcknowledgment({
                     </PortalHeading>
                     {pending.level !== null && pending.levelLabel !== null && (
                         <section className="flex flex-col gap-2.5 card p-6">
-                            <h2 className="text-caption text-muted-foreground uppercase">
+                            <h2 className="text-base font-medium text-muted-foreground">
                                 Su nivel de riesgo
                             </h2>
                             <RiskLevel
@@ -70,7 +70,7 @@ export default function PortalAcknowledgment({
                         </section>
                     )}
                     <section className="flex flex-col gap-2">
-                        <h2 className="text-caption text-muted-foreground uppercase">
+                        <h2 className="text-base font-medium text-muted-foreground">
                             Medidas para cuidarle
                         </h2>
                         <div className="card p-6">

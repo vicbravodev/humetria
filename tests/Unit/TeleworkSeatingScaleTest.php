@@ -193,3 +193,61 @@ it('pads every card of NOM-037 and Ley Silla in p-6, on the phone too', function
 
     expect($offenders)->toBe([]);
 });
+
+/**
+ * What the portal pages of NOM-037 and Ley Silla render: each component they import of those modules, and what those
+ * import in turn.
+ *
+ * @return list<string>
+ */
+function teleworkSeatingPortalComponents(): array
+{
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $pending = [];
+
+    foreach (['pages/telework', 'pages/seating'] as $folder) {
+        foreach (frontendSourceFiles($folder) as $file) {
+            if (str_starts_with($file->getFilename(), 'portal')) {
+                $pending[] = substr((string) $file, strlen($root) + 1);
+            }
+        }
+    }
+
+    $seen = [];
+
+    while ($pending !== []) {
+        $path = array_pop($pending);
+
+        if (isset($seen[$path]) || ! is_file($root.'/'.$path)) {
+            continue;
+        }
+
+        $seen[$path] = true;
+        preg_match_all("#from '@/(components/(?:telework|seating)/[\w/-]+)'#", (string) file_get_contents($root.'/'.$path), $imports);
+
+        foreach ($imports[1] as $import) {
+            $pending[] = $import.'.tsx';
+        }
+    }
+
+    $found = array_keys($seen);
+    sort($found);
+
+    return $found;
+}
+
+// The portal reads at 16 px (design-system.md, «Portal de la persona trabajadora»): nothing of the portal of NOM-037 or
+// Ley Silla goes in small, meta or caption, nor in capitals, as the portals of attendance, leave and listening. Only the
+// written document keeps the scale of its sheet, like the statement of leave: it is the printed page, the same in the panel.
+it('reads the portal of NOM-037 and Ley Silla at 16 px', function (): void {
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $offenders = [];
+
+    foreach (teleworkSeatingPortalComponents() as $path) {
+        if ($path !== 'components/telework/written-sheet.tsx' && preg_match('/(?<![\w:-])(?:[a-z]+:)?(?:text-(?:xs|sm|meta|caption)|uppercase)(?![\w-])/', (string) file_get_contents($root.'/'.$path)) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect(teleworkSeatingPortalComponents())->not->toBeEmpty()->and($offenders)->toBe([]);
+});

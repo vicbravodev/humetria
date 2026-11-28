@@ -35,8 +35,8 @@ export default function PortalTaskCard({
                         {task.description}
                     </span>
                     {task.tag !== undefined && (
-                        <span className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
-                            <task.tag.icon aria-hidden className="size-3.5" />
+                        <span className="mt-1 flex items-center gap-1.5 text-base text-muted-foreground">
+                            <task.tag.icon aria-hidden className="size-4" />
                             {task.tag.label}
                         </span>
                     )}

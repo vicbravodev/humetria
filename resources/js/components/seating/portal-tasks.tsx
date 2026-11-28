@@ -35,7 +35,7 @@ export default function PortalTasks({
             </PortalHeading>
             {(page.pending || page.acknowledgedOn !== null) && (
                 <section className="flex flex-col gap-2">
-                    <h2 className="text-caption text-muted-foreground uppercase">
+                    <h2 className="text-base font-medium text-muted-foreground">
                         {page.pending
                             ? 'Espera su confirmación'
                             : 'Su evaluación'}
@@ -59,7 +59,7 @@ export default function PortalTasks({
                 </section>
             )}
             <section className="flex flex-col gap-2">
-                <h2 className="text-caption text-muted-foreground uppercase">
+                <h2 className="text-base font-medium text-muted-foreground">
                     Usted decide
                 </h2>
                 <ul className="flex flex-col gap-3">
