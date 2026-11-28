@@ -106,7 +106,7 @@ it('reads the NOM-035 survey at 16 px or more', function (): void {
     $offenders = [];
 
     foreach (frontendSourceFiles('components/campaigns/survey') as $file) {
-        if (preg_match('/(?<![\w:-])text-(?:xs|sm|meta|caption)(?![\w-])/', (string) file_get_contents((string) $file)) === 1) {
+        if (preg_match('/(?<![\w-])text-(?:xs|sm|meta|caption)(?![\w-])/', (string) file_get_contents((string) $file)) === 1) {
             $offenders[] = $file->getFilename();
         }
     }
@@ -124,7 +124,9 @@ it('titles a printed poster in report-title', function (string $path): void {
     expect(nom035Source($path))
         ->toContain('text-report-title')
         ->not->toContain('text-[40px]')
-        ->not->toContain('leading-8');
+        ->not->toContain('leading-8')
+        // Its sentence reads in body-lg: 20 px at 400 is no step of the scale.
+        ->not->toContain('text-xl');
 })->with(['disclosure/poster-sheet.tsx', 'complaints/poster-sheet.tsx']);
 
 // Cards pad 24 px (p-6); fields of a form stand 16 to 24 px apart and blocks of a page 32 (design-system.md, «Composición

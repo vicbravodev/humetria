@@ -46,7 +46,7 @@ export default function PosterSheet({
                 <h1 className="text-report-title text-balance">
                     Lo que la empresa le informa sobre su bienestar
                 </h1>
-                <p className="text-xl text-muted-foreground">
+                <p className="text-lg text-muted-foreground">
                     La política, las medidas y los resultados de la evaluación,
                     en su celular.
                 </p>

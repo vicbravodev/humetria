@@ -40,7 +40,7 @@ export default function PosterSheet({
                 <h1 className="text-report-title text-balance">
                     ¿Algo no está bien en su trabajo?
                 </h1>
-                <p className="text-xl text-muted-foreground">
+                <p className="text-lg text-muted-foreground">
                     Cuéntelo de forma anónima o confidencial. Le respondemos en{' '}
                     {resolveWithinDays} días.
                 </p>
