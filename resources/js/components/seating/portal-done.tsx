@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import ToneTile from '@/components/humetria/tone-tile';
 
 /**
  * What a Ley Silla screen says once its task is done (boards SillaEnviado and SillaAcuseHecho): an 80 px icon that comes in
@@ -19,12 +20,7 @@ export default function PortalDone({
             role="status"
             className="flex flex-col items-center gap-4 text-center"
         >
-            <span
-                aria-hidden
-                className="flex size-20 shrink-0 animate-in items-center justify-center rounded-2xl bg-accent text-primary duration-200 ease-out fade-in zoom-in-96"
-            >
-                <Icon className="size-10" />
-            </span>
+            <ToneTile icon={Icon} size="portal" appear />
             <h1 className="text-title-portal text-balance">{title}</h1>
             <p className="max-w-xs text-lead text-muted-foreground">
                 {children}

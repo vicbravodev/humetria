@@ -1,25 +1,32 @@
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+const TONES = {
+    accent: 'bg-accent text-primary',
+    // Who needs care now (Guía I), in the tone of the alto risk, which the design system allows for urgency.
+    urgent: 'bg-risk-alto-bg text-risk-alto-fg',
+    warning: 'bg-warning text-warning-foreground',
+    // A file or a thing with nothing to do about it.
+    muted: 'bg-muted text-muted-foreground',
+};
+
 /**
- * An icon on its soft square (pantallas: Panel, Centros): what a row or a card is about, before its title. In the tone of
- * the alto risk when the card holds who needs care now (Guía I), which the design system allows for urgency.
+ * An icon on its soft square (pantallas: Panel, Centros): what a row or a card is about, before its title. 40 px, in the
+ * accent, or in the tone of what it holds.
  */
 export default function IconTile({
     icon: Icon,
-    urgent = false,
+    tone = 'accent',
 }: {
     icon: LucideIcon;
-    urgent?: boolean;
+    tone?: keyof typeof TONES;
 }) {
     return (
         <span
             aria-hidden
             className={cn(
                 'flex size-10 shrink-0 items-center justify-center rounded-lg',
-                urgent
-                    ? 'bg-risk-alto-bg text-risk-alto-fg'
-                    : 'bg-accent text-primary',
+                TONES[tone],
             )}
         >
             <Icon className="size-5" />

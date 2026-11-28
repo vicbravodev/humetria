@@ -6,6 +6,7 @@ import { reportQuery } from '@/lib/attendance/report';
 import { inspectionFindings } from '@/lib/attendance/report-findings';
 import { report } from '@/routes/tenant/attendance';
 import type { AttendanceReportProps } from '@/types';
+import IconTile from '@/components/humetria/icon-tile';
 
 /**
  * «Antes de mostrarlo en una inspección» (board A7): what makes the report look weak, each with the button that lists the
@@ -59,12 +60,7 @@ export default function ReportFindings({
                         key={finding.key}
                         className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-5 py-3.5 max-sm:grid-cols-[auto_minmax(0,1fr)]"
                     >
-                        <span
-                            aria-hidden
-                            className="flex size-9 items-center justify-center rounded-lg bg-warning text-warning-foreground"
-                        >
-                            <TriangleAlert className="size-5" />
-                        </span>
+                        <IconTile icon={TriangleAlert} tone="warning" />
                         <div className="flex min-w-0 flex-col">
                             <h3 className="font-medium text-balance">
                                 {finding.title}

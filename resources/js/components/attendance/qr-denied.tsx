@@ -1,5 +1,6 @@
 import { CameraOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import ToneTile from '@/components/humetria/tone-tile';
 
 /**
  * The reader when the phone does not let Humetría use the camera: what is off, where to turn it on, that Marcar may still
@@ -15,12 +16,7 @@ export default function QrDenied({
     return (
         <div className="relative flex flex-1 flex-col items-center gap-6 bg-background p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
             <div className="flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 text-center">
-                <span
-                    aria-hidden
-                    className="flex size-24 items-center justify-center rounded-full bg-muted text-muted-foreground"
-                >
-                    <CameraOff className="size-11" />
-                </span>
+                <ToneTile icon={CameraOff} tone="muted" size="portal" />
                 <h2 className="text-title-portal">La cámara está apagada</h2>
                 <p className="text-base text-pretty text-muted-foreground">
                     Humetría no puede leer el código sin la cámara. Permítala en

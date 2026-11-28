@@ -34,6 +34,16 @@ it('draws the icon before the title of a card with IconTile, not a smaller tile 
     expect(filesCopying('/size-9 (?:shrink-0 )?items-center justify-center rounded-\[10px\]/'))->toBe([]);
 });
 
+it('answers a screen and heads a row with ToneTile and IconTile, not a tile of its own', function (): void {
+    // 36, 56, 80 and 96 px squares and circles drew the answer of a screen (a mark taken, a state, a verdict) and the icon of
+    // a row. Only the check that confirms a QR read stays apart, floating over the live camera and not on the page, and the
+    // landing, another family of design.
+    expect(array_values(array_diff(
+        filesCopying('/size-(?:9|14|20|24) (?:shrink-0 )?(?:animate-in )?items-center justify-center rounded-(?:full|lg|xl|2xl) (?:[^"\'\n]* )?bg-(?:accent|muted|warning|primary|risk)/'),
+        ['qr-viewfinder.tsx', 'demo-next-steps.tsx'],
+    )))->toBe([]);
+});
+
 it('draws a person or a company before any picture with Initials, not a circle of its own', function (): void {
     expect(filesCopying('/\{initials\(/'))->toBe([]);
 });

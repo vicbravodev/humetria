@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ROUTE_EFFORT } from '@/lib/telework/applies';
 import type { NavItem } from '@/types';
 import StepNumber from '@/components/humetria/step-number';
+import ToneTile from '@/components/humetria/tone-tile';
 
 /** «Sí te aplica» (board V2-Aplica): the six stages ahead, who does each and about how long, and the way in. */
 export default function AppliesYes({
@@ -15,9 +16,7 @@ export default function AppliesYes({
 }) {
     return (
         <div className="flex flex-col gap-5">
-            <span className="inline-flex size-14 items-center justify-center rounded-full bg-accent text-primary">
-                <Laptop aria-hidden className="size-7" />
-            </span>
+            <ToneTile icon={Laptop} size="lg" />
             <h1 className="text-h1">Sí te aplica. Esta es tu ruta.</h1>
             <p className="text-lg leading-7 text-muted-foreground">
                 Son 6 etapas. Tú haces unas 3 horas de trabajo, repartidas en

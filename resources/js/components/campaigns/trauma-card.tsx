@@ -15,11 +15,8 @@ export default function TraumaCard({ route }: { route: [string, string] }) {
             className="flex flex-col gap-3.5 card p-6"
         >
             <div className="flex items-center gap-3">
-                <IconTile icon={HeartHandshake} urgent />
-                <h2
-                    id="trauma-title"
-                    className="text-card-title"
-                >
+                <IconTile icon={HeartHandshake} tone="urgent" />
+                <h2 id="trauma-title" className="text-card-title">
                     Guía I · acontecimientos traumáticos
                 </h2>
             </div>

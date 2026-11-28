@@ -29,7 +29,11 @@ const ICONS: Record<ProblemKind, LucideIcon> = {
 export default function PersonProblem({ problem }: { problem: Problem }) {
     return (
         <section role="alert" className="flex flex-col items-start gap-3 pt-2">
-            <ToneTile icon={ICONS[problem.kind]} tone={problem.tone} large />
+            <ToneTile
+                icon={ICONS[problem.kind]}
+                tone={problem.tone}
+                size="lg"
+            />
             <h1 className="text-2xl leading-8 font-semibold text-balance">
                 {problem.title}
             </h1>

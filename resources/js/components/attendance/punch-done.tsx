@@ -8,6 +8,7 @@ import type { DayMark } from '@/lib/attendance/punch';
 import { doneTitle, markClock, markHow } from '@/lib/attendance/punch-view';
 import { dayTitle } from '@/lib/attendance/week-text';
 import Notice from '@/components/humetria/notice';
+import ToneTile from '@/components/humetria/tone-tile';
 
 /**
  * The mark was taken (board «Asistencia: marca registrada»): its name, its time large and its own date in one group; one
@@ -59,12 +60,7 @@ export default function PunchDone({
                     {text}
                 </p>
                 <div className="flex animate-in flex-col items-center gap-1.5 duration-200 ease-out fade-in slide-in-from-bottom-1">
-                    <span
-                        aria-hidden
-                        className="flex size-14 animate-in items-center justify-center rounded-xl bg-accent text-primary duration-200 ease-out zoom-in-96"
-                    >
-                        <CircleCheck className="size-7" />
-                    </span>
+                    <ToneTile icon={CircleCheck} size="portal" appear />
                     <h1 className="mt-2 text-title-portal">
                         {doneTitle(last?.type ?? '')}
                     </h1>

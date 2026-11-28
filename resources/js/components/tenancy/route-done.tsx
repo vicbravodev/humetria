@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import type { Norm } from '@/lib/compliance-routes';
 import { LIVE } from '@/lib/route-links';
 import type { NavItem, StageState } from '@/types';
+import ToneTile from '@/components/humetria/tone-tile';
 
 /**
  * «Todo al día» (board V3-AlDia): the six stages done, the next obligation, the dossier to download and what stays alive.
@@ -26,12 +27,8 @@ export default function RouteDone({
     return (
         <div className="flex flex-col gap-8">
             <header className="flex flex-col gap-4">
-                <span className="inline-flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <Check aria-hidden className="size-7" />
-                </span>
-                <h1 className="text-h1">
-                    Todo al día en la {norm.title}
-                </h1>
+                <ToneTile icon={Check} tone="strong" size="lg" />
+                <h1 className="text-h1">Todo al día en la {norm.title}</h1>
                 <p className="max-w-[720px] text-lg leading-7 text-muted-foreground">
                     Terminaste las 6 etapas. Tu expediente está completo.
                     {until !== null &&
