@@ -65,6 +65,12 @@ const PAGES_WITH_THEIR_OWN_WIDTH = [
     'complaints-public/form.tsx' => 'public channel',
     'complaints-public/follow-up.tsx' => 'public channel',
     'complaints-public/unavailable.tsx' => 'public channel',
+    // A company's careers site (CareersShell): public, no account, its own frame and its own column.
+    'recruitment/public/careers.tsx' => 'careers site',
+    'recruitment/public/vacancy.tsx' => 'careers site',
+    'recruitment/public/status.tsx' => 'careers site: the candidate follows their application',
+    'recruitment/public/data-download.tsx' => 'careers site: one card, centered',
+    'recruitment/public/link-expired.tsx' => 'careers site: one card, centered',
     // A report opened from a temporary link: a document centered on its own page, also printed.
     'results/shared-report.tsx' => 'shared report',
     'compensation/shared-report.tsx' => 'shared report',
