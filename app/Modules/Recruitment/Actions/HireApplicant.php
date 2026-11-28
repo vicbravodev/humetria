@@ -32,7 +32,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * «Contratar» (design §6.2): a candidate who accepted their offer joins the company with what they already gave, in the
  * position, center, grade and area of the vacancy, under its hiring manager and from the offer's first day (Organization's
- * Hires); someone who already works here is moved to it instead (Moves). The application ends hired in the hired stage, an
+ * Hires); someone who already works here is moved to it instead, under that manager too (Moves). The application ends hired in the hired stage, an
  * opening is filled, and the last one closes the vacancy. Without a seat in the plan, or when someone who works here has
  * their email, nothing changes. Only here does an application reach the hired stage.
  */
@@ -118,7 +118,8 @@ final readonly class HireApplicant
         $employeeId = $application->employee_id ?? $candidate->employee_id;
 
         if ($employeeId !== null && $this->roster->find($employeeId)?->active === true) {
-            $this->moves->move(new PositionChangeData($employeeId, $vacancy->title, $vacancy->job_category, $vacancy->job_level, $workCenterId, $vacancy->area, $startOn));
+            // R24: they report to the vacancy's hiring manager; without one, to whom they reported.
+            $this->moves->move(new PositionChangeData($employeeId, $vacancy->title, $vacancy->job_category, $vacancy->job_level, $workCenterId, $vacancy->area, $startOn, $vacancy->hiring_manager_employee_id));
 
             return new HireResult('moved', $employeeId);
         }

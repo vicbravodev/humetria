@@ -218,12 +218,26 @@ it('an internal applicant is moved, not duplicated', function (): void {
     expect(Employee::query()->count())->toBe(2)
         ->and($person->job_title)->toBe('Técnico de mantenimiento eléctrico')
         ->and($person->work_center_id)->toBe($this->center->id)
+        // R24: they report to the vacancy's hiring manager from now on.
+        ->and($person->manager_id)->toBe($this->boss->id)
         ->and($this->application->refresh()->disposition)->toBe(Disposition::Hired)
         ->and($this->application->employee_id)->toBe($person->id)
         ->and(AuditEntry::query()->where('event', 'recruitment.candidate_hired')->sole()->metadata)->toEqual(['status' => 'moved', 'employee_id' => $person->id])
         // They already have their portal: a new invitation would only revoke their links.
         ->and($this->invitations)->toBe([]);
     Event::assertDispatched(CandidateHired::class, fn (CandidateHired $event): bool => $event->employeeId === $person->id);
+});
+
+it('an internal applicant keeps their manager when the vacancy has no hiring manager', function (): void {
+    $this->vacancy->update(['hiring_manager_employee_id' => null]);
+    $lead = Employee::factory()->create(['tenant_id' => $this->a->id]);
+    $person = Employee::factory()->reportingTo($lead)->create(['email' => 'gerardo@example.com']);
+    $this->candidate->update(['employee_id' => $person->id]);
+
+    applicantHire($this)->assertSessionHasNoErrors();
+
+    expect($person->refresh()->manager_id)->toBe($lead->id)
+        ->and($person->job_title)->toBe('Técnico de mantenimiento eléctrico');
 });
 
 it('a former employee is rehired, not blocked', function (): void {
