@@ -291,7 +291,7 @@ function MonthGrid({
             onFocus={() => setActive(key)}
             onClick={() => onPick(key)}
             className={cn(
-              "h-11 rounded-md text-base transition-[color,background-color] duration-150 ease-out hover:bg-accent disabled:pointer-events-none disabled:opacity-40",
+              "h-11 rounded-md text-base transition-[color,background-color] duration-150 ease-out hover:bg-accent disabled:pointer-events-none disabled:opacity-50",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               "aria-pressed:bg-primary aria-pressed:font-medium aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary"
             )}

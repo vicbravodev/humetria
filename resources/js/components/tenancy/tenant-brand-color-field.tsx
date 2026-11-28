@@ -39,7 +39,7 @@ export default function TenantBrandColorField({
                     aria-label="Color de acento"
                     defaultValue={current ?? '#0b7a6f'}
                     disabled={!own}
-                    className="h-11 w-14 cursor-pointer rounded-md border bg-card p-1 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="h-11 w-14 cursor-pointer rounded-md border bg-card p-1 disabled:cursor-not-allowed disabled:opacity-50"
                 />
                 <p className="text-sm text-muted-foreground">
                     {own

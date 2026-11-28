@@ -282,6 +282,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 
 - **Style:** fondo `card`, contorno #7E8C88 (≥ 3:1), 44 px de alto, texto de 16 px, radio 8px. Label siempre visible arriba.
 - **Focus:** borde `ring` más anillo sólido de 2 px con separación.
+- **Deshabilitado:** un solo valor en todo el sistema, opacidad al 50 % como `Button`; los campos además pasan a fondo `muted`. Lo mismo un día fuera de rango del calendario o una flecha sin mes al que ir.
 - **Error:** borde de 2 px en terracota (el segundo píxel es sombra interior, el campo no cambia de tamaño), mensaje que dice cómo corregir sin culpar.
 
 ### Forms: diálogo, panel lateral o página

@@ -186,3 +186,24 @@ it('outlines the OTP slot that takes the next digit like any focused control', f
         ->toContain('isActive && "z-10 outline-2 outline-offset-2 outline-ring"')
         ->not->toContain('ring-1');
 });
+
+// One «disabled» (NN/g, heuristic 4): what cannot be used fades to 50 %, as Button does.
+it('fades everything disabled to the same 50 %', function (): void {
+    // Not a disabled look: the chosen answer of a Humi card stays solid once the others lock, and a whole settings form a
+    // viewer can only read stays legible (90).
+    $exempt = ['humi-choices-card.tsx' => 'disabled:opacity-100', 'policy-form.tsx' => 'disabled:opacity-90'];
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $name = $file->getFilename();
+        preg_match_all('/disabled\S*:opacity-\d+|disabled: "[^"]*\bopacity-\d+/', (string) file_get_contents((string) $file), $matches);
+
+        foreach ($matches[0] as $match) {
+            if (! str_ends_with($match, 'opacity-50') && ($exempt[$name] ?? null) !== $match) {
+                $offenders[] = "{$name}: {$match}";
+            }
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
