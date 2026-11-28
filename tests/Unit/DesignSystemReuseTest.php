@@ -407,10 +407,6 @@ const INNER_BLOCK_EXCEPTIONS = [
     'components/organization/org-company-node.tsx',
     // What floats over the page, fixed at its top: not inside anything.
     'components/humetria/new-version-banner.tsx',
-    // The previews of a subscription and of a transfer wait for the redesign of the console (design-system.md, «Los cobros
-    // de la consola»), by decision of the owner of 2026-11-27.
-    'components/billing/subscription-preview-panel.tsx',
-    'components/billing/transfer-preview-panel.tsx',
 ];
 
 it('draws every block inside a card, a panel or a form in one shape', function (): void {

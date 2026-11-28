@@ -449,8 +449,6 @@ function smallTitlesIn(string $source): array
 /** A file that keeps a title in 600 under card-title, with the reason it is another step. */
 const SMALL_TITLE_EXCEPTIONS = [
     'components/assistant/humi-header.tsx' => 'The name «Humi» in the bar of its chat, 16/20 beside its face, as the bar of a conversation names who speaks (humi/03-ui-spec.md): not the title of a card.',
-    'components/billing/subscription-preview-panel.tsx' => 'The preview of a subscription waits for the redesign of the console (design-system.md, «Los cobros de la consola»), by decision of the owner of 2026-11-27.',
-    'components/billing/transfer-preview-panel.tsx' => 'The preview of a transfer waits for the redesign of the console (design-system.md, «Los cobros de la consola»), by decision of the owner of 2026-11-27.',
     'components/complaints-public/follow-up-paused.tsx' => 'The first line of a Notice, the fact in bold before the rest (Alert.md): a notice speaks in its body, a card-title would make it a card.',
     'components/telework/written-sheet.tsx' => 'The written document of NOM-037 keeps the scale of its printed sheet, the same in the panel and in the portal: its sections in the body in 600.',
 ];
@@ -557,11 +555,6 @@ it('puts no fraction of a token on a surface, a text or a border, outside its ex
             }
         }
     }
-
-    // The preview of a subscription and of a transfer, inside the dialogs the console's redesign (branch
-    // claude/admin-console-design-ux-48fa74) rewrites, as decided by the owner: not touched in this branch.
-    $offenders = array_values(array_filter($offenders, fn (string $offender): bool => ! str_starts_with($offender, 'components/billing/subscription-preview-panel.tsx')
-        && ! str_starts_with($offender, 'components/billing/transfer-preview-panel.tsx')));
 
     expect($offenders)->toBe([]);
 });

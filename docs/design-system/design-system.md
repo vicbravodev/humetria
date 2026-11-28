@@ -45,7 +45,7 @@ Se implementa con **Tailwind CSS v4 + shadcn/ui (Radix)**. Los nombres de los to
   quedan con fracción, cada uno con su razón en `DesignTokensOnlyTest`: el vidrio esmerilado de las barras flotantes del
   celular (`bg-card/85` sobre desenfoque), el relleno de una zona en el mapa (`fill-primary/15`), el tinte de la
   ventana del lector de QR sobre la cámara y el velo detrás de un diálogo o un panel. El esqueleto de carga es `muted`
-  sólido. La vista previa de suscripción y de traslado queda para el rediseño de la consola.
+  sólido; la vista previa del plan y del traslado de una empresa, también: es un bloque interno sobre `muted`.
 
 ## Escala de riesgo
 
