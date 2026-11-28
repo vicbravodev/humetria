@@ -265,7 +265,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 - **Shape:** esquinas suaves (8px), 44 px de alto, texto de 16 px en 500; `sm` mide 36 px a la vista con área táctil de 44.
 - **Primary:** fondo `primary`, texto `on-primary` (blanco en claro, #0F1716 en oscuro), padding de 16 px. Uno por vista; dentro de una tarjeta de entidad, su acción es la única rellena de esa tarjeta.
 - **Con ícono:** solo el lado del ícono baja su padding (16 → 12 px), al inicio o al final; el lado del texto conserva sus 16 px.
-- **Hover / Focus / Press:** el hover aclara el fondo un 7 % (`brightness-[1.07]`); foco con anillo sólido de 2 px en `ring` con 2 px de separación; al presionar baja a `scale(0.97)`.
+- **Hover / Focus / Press:** el hover aclara el fondo un 7 % (`brightness-[1.07]`); foco con anillo sólido de 2 px en `ring` con 2 px de separación (`outline`, nunca `ring`, en todo lo enfocable: gráficas y código de un solo uso incluidos); al presionar baja a `scale(0.97)`.
 - **Outline / Ghost:** `outline` es fondo `card` con el contorno de control (#7E8C88); `ghost` no tiene fondo. Las acciones secundarias nunca llevan relleno de acento.
 - **Destructive:** solo para lo irreversible, siempre detrás de un diálogo.
 - Texto en verbo más objeto: «Enviar recordatorio», nunca «Aceptar».

@@ -159,3 +159,30 @@ it('never asks for a weight that is not loaded', function (): void {
     expect($offenders)->toBe([])
         ->and((string) file_get_contents(__DIR__.'/../../vite.config.ts'))->toContain('weights: [400, 500, 600]');
 });
+
+// One focus everywhere (DESIGN.md, Buttons): a solid 2 px outline in `ring`, 2 px away. A ring is a box-shadow that a
+// forced-colors theme drops, and `focus:` shows it on a click too.
+it('focuses everything with the solid outline, never a ring', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        foreach (file((string) $file) ?: [] as $number => $line) {
+            $ring = preg_match('/(?:focus|focus-visible|focus-within):ring\b|ring-offset-/', $line) === 1;
+            // outline-none sets the style to none, which the focus-visible outline then inherits.
+            $cancelled = str_contains($line, 'outline-none') && str_contains($line, 'outline-2') && ! str_contains($line, 'outline-solid');
+
+            if ($ring || $cancelled) {
+                $offenders[] = $file->getFilename().':'.($number + 1);
+            }
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
+it('outlines the OTP slot that takes the next digit like any focused control', function (): void {
+    // The slot is a div the hidden input drives: never focused itself, so the outline goes on isActive, not focus-visible.
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/ui/input-otp.tsx'))
+        ->toContain('isActive && "z-10 outline-2 outline-offset-2 outline-ring"')
+        ->not->toContain('ring-1');
+});

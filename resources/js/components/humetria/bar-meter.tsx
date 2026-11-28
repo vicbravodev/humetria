@@ -37,7 +37,7 @@ export default function BarMeter({
                     aria-label={tooltip}
                     tabIndex={0}
                     className={cn(
-                        'relative block h-2.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                        'relative block h-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                         className,
                     )}
                 >
