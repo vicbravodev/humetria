@@ -121,7 +121,18 @@ final readonly class HireApplicant
 
         if ($employeeId !== null && $linked?->active === true) {
             // R24: they report to the vacancy's hiring manager; without one, to whom they reported.
-            $this->moves->move(new PositionChangeData($employeeId, $vacancy->title, $vacancy->job_category, $vacancy->job_level, $workCenterId, $vacancy->area, $startOn, $vacancy->hiring_manager_employee_id));
+            try {
+                $this->moves->move(new PositionChangeData($employeeId, $vacancy->title, $vacancy->job_category, $vacancy->job_level, $workCenterId, $vacancy->area, $startOn, $vacancy->hiring_manager_employee_id));
+            } catch (ValidationException $refused) {
+                // The vacancy's manager cannot be theirs (they are the person, report to them, or left): RH fixes it in the vacancy.
+                $why = $refused->validator->errors()->first('managerId');
+
+                if ($why !== '') {
+                    throw ValidationException::withMessages(['hire' => "El jefe de la vacante no puede ser jefe de esta persona. {$why} Cámbialo en la vacante antes de contratar."]);
+                }
+
+                throw $refused;
+            }
 
             return new HireResult('moved', $employeeId);
         }

@@ -497,6 +497,29 @@ it('a linked person who changed in Personas meanwhile is told to RH, and nothing
     expectNothingHired($this, 1);
 })->with(['already_employed', 'unknown_employee']);
 
+it('an internal hire whose hiring manager cannot be theirs (the applicant, reports to them, left) tells RH why and changes nothing', function (string $who, string $why): void {
+    Event::fake([CandidateHired::class]);
+    $person = Employee::factory()->create(['tenant_id' => $this->a->id, 'email' => 'gerardo@example.com', 'job_title' => 'Ayudante']);
+    $this->candidate->update(['employee_id' => $person->id]);
+    $manager = match ($who) {
+        'self' => $person,
+        'reports' => Employee::factory()->reportingTo($person)->create(),
+        'left' => Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id]),
+    };
+    $this->vacancy->update(['hiring_manager_employee_id' => $manager->id]);
+
+    applicantHire($this)->assertSessionHasErrors(['hire' => "El jefe de la vacante no puede ser jefe de esta persona. {$why} Cámbialo en la vacante antes de contratar."]);
+
+    expect($person->refresh()->job_title)->toBe('Ayudante')
+        ->and($this->application->refresh()->disposition)->toBe(Disposition::Active)
+        ->and(VacancyOpening::query()->where('vacancy_id', $this->vacancy->id)->where('status', 'open')->count())->toBe(2);
+    Event::assertNotDispatched(CandidateHired::class);
+})->with([
+    'the applicant' => ['self', 'Una persona no puede ser su propio jefe.'],
+    'reports to them' => ['reports', 'Esa persona le reporta, directa o indirectamente. Elige a alguien más.'],
+    'left' => ['left', 'Esa persona está dada de baja.'],
+]);
+
 it('a blocked hire logs recruitment.hire_blocked, never recruitment.candidate_hired', function (): void {
     Employee::factory()->create(['tenant_id' => $this->a->id, 'email' => 'gerardo@example.com']);
     Log::spy();
