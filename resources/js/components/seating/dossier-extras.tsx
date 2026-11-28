@@ -71,7 +71,7 @@ export default function DossierExtras({
                             {link.open ? (
                                 <Link
                                     href={hrefOf(link.key)}
-                                    className="touch-hit text-primary hover:underline"
+                                    className="touch-hit rounded-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                 >
                                     {link.label}
                                 </Link>

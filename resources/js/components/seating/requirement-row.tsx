@@ -33,7 +33,7 @@ export default function RequirementRow({
                 {requirement.state !== 'met' && requirement.tab !== null ? (
                     <Link
                         href={hrefOf(requirement.tab)}
-                        className="touch-hit font-medium text-primary hover:underline"
+                        className="touch-hit rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         {requirement.label}
                     </Link>

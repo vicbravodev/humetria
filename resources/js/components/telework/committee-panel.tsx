@@ -89,7 +89,7 @@ export default function CommitteePanel({
                     }
                     target="_blank"
                     rel="noreferrer"
-                    className="flex min-h-11 w-fit items-center gap-2 text-sm font-medium text-primary hover:underline"
+                    className="flex min-h-11 w-fit items-center gap-2 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     <FileText aria-hidden="true" className="size-[18px]" />
                     Ver el acta de constitución (PDF)

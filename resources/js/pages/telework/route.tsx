@@ -89,7 +89,7 @@ export default function TeleworkRoute({
                                 {stage.number === 6 && (
                                     <Link
                                         href={inspectionHref}
-                                        className="touch-hit self-start text-sm font-medium text-primary hover:underline"
+                                        className="touch-hit self-start rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                     >
                                         Ver lo que te pediría una inspección
                                     </Link>

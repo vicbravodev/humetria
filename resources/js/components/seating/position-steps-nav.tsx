@@ -40,7 +40,7 @@ export default function PositionStepsNav({
                         </>
                     );
                     const row = cn(
-                        'flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm',
+                        'flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                         current && 'bg-accent font-medium',
                     );
 

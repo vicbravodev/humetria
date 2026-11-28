@@ -31,7 +31,7 @@ export default function CommitteeSeats({ seats }: { seats: CommitteeSeat[] }) {
                     </ul>
                     <Link
                         href={seat.href}
-                        className="touch-hit self-start text-sm font-medium text-primary hover:underline"
+                        className="touch-hit self-start rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         Ver la ruta del centro
                     </Link>

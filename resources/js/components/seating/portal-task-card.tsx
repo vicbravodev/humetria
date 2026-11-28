@@ -24,7 +24,7 @@ export default function PortalTaskCard({
         <li>
             <Link
                 href={task.href}
-                className="flex min-h-16 items-center gap-3.5 card p-4 transition-[background-color,scale] duration-150 ease-out hover:bg-accent active:scale-[0.99]"
+                className="flex min-h-16 items-center gap-3.5 card p-4 transition-[background-color,scale] duration-150 ease-out hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99]"
             >
                 <IconTile icon={task.icon} />
                 <span className="flex min-w-0 flex-1 flex-col">

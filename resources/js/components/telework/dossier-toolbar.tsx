@@ -15,7 +15,7 @@ export default function DossierToolbar({
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
             <Link
                 href={center({ tenant: tenantSlug, workCenter: workCenterId })}
-                className="flex min-h-11 w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                className="flex min-h-11 w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
                 <ArrowLeft aria-hidden="true" className="size-[18px]" />
                 Centro de trabajo

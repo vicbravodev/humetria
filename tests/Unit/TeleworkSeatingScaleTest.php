@@ -96,3 +96,29 @@ it('writes the fields of a checklist question with the pieces of the design syst
         ->and($source)->toContain('<Combobox')
         ->and($source)->toContain('<OptionCard');
 });
+
+// The focus of a link or a button drawn by hand is the outline of the design system (design-system.md, «Espacio, forma y
+// profundidad»: 2 px solid in ring, 2 px apart; inward only inside a box that clips). Without it the browser drew its own.
+it('focuses every link and button of NOM-037 and Ley Silla drawn by hand with the outline of the design system', function (): void {
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $offenders = [];
+
+    foreach (['components/telework', 'components/seating', 'pages/telework', 'pages/seating'] as $folder) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$folder}")) as $file) {
+            if (! str_ends_with((string) $file, '.tsx')) {
+                continue;
+            }
+
+            preg_match_all('/<(?:a|Link|button)\b[^>]*?className="([^"]*)"/s', (string) file_get_contents((string) $file), $classes);
+
+            foreach ($classes[1] as $class) {
+                if (! str_contains($class, 'focus-visible:outline-2') || ! str_contains($class, 'outline-offset-2')) {
+                    $offenders[] = substr((string) $file, strlen($root) + 1).': '.$class;
+                }
+            }
+        }
+    }
+
+    expect($offenders)->toBe([])
+        ->and(teleworkSeatingSource('seating/position-steps-nav.tsx'))->toContain('focus-visible:outline-offset-2');
+});

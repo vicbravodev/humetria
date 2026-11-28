@@ -24,7 +24,7 @@ export default function AccidentPerson({ notice }: { notice: AccidentNotice }) {
             {notice.personHref !== null && (
                 <Link
                     href={notice.personHref}
-                    className="touch-hit text-sm font-medium text-primary hover:underline"
+                    className="touch-hit rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     Ver su ficha
                 </Link>
