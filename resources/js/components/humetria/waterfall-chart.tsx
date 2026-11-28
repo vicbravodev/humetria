@@ -46,7 +46,7 @@ export default function WaterfallChart({
                                     role="img"
                                     aria-label={bar.tooltip}
                                     tabIndex={0}
-                                    className="block h-44 rounded-t-sm border-b focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:h-56"
+                                    className="block h-44 rounded-t-mark border-b focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:h-56"
                                 >
                                     <svg
                                         aria-hidden

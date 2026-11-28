@@ -85,7 +85,7 @@ export function CommandPaletteResults({
                                 {index === active && (
                                     <kbd
                                         aria-hidden
-                                        className="flex h-[18px] items-center rounded-[5px] border bg-muted px-1.5 text-muted-foreground"
+                                        className="flex h-[18px] items-center rounded-mark border bg-muted px-1.5 text-muted-foreground"
                                     >
                                         <CornerDownLeft className="size-3" />
                                     </kbd>

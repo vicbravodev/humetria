@@ -13,7 +13,7 @@ export default function HumiCriterionRow({
     return (
         <>
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
-                <span className="rounded bg-muted px-1.5 py-0.5 font-medium text-foreground">
+                <span className="rounded-mark bg-muted px-1.5 py-0.5 font-medium text-foreground">
                     {row.ref}
                 </span>
                 {row.source !== null && <span>{row.source}</span>}

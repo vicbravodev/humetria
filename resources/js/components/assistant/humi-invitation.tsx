@@ -85,7 +85,7 @@ export default function HumiInvitation({
                     </>
                 )}
             </div>
-            <div className="h-[3px] overflow-hidden rounded-b-[10px] bg-muted">
+            <div className="h-[3px] overflow-hidden rounded-b-lg bg-muted">
                 <div
                     key={declined ? 'declined' : 'asking'}
                     data-testid="humi-invitation-timer"

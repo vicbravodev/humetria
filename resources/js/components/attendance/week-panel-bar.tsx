@@ -55,7 +55,7 @@ export default function WeekPanelBar({
                     >
                         <i
                             aria-hidden
-                            className={`size-2.5 rounded-[3px] ${part.tone}`}
+                            className={`size-2.5 rounded-mark ${part.tone}`}
                         />
                         {inline ? (
                             <span>

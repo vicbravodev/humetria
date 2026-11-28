@@ -39,8 +39,8 @@ export default function RiskLevel({
                         key={value}
                         className={cn(
                             large
-                                ? 'h-[34px] w-3.5 rounded-[5px]'
-                                : 'h-3 w-1 rounded-[2px]',
+                                ? 'h-[34px] w-3.5 rounded-mark'
+                                : 'h-3 w-1 rounded-mark',
                             index < filled ? riskFill(level) : 'bg-border',
                         )}
                     />

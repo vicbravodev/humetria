@@ -43,7 +43,7 @@ export function CommandPaletteSearch({
             <DialogClose className="inline-flex size-11 shrink-0 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                 <kbd
                     aria-hidden
-                    className="rounded-[5px] border bg-muted px-1.5 text-caption leading-[18px] text-muted-foreground"
+                    className="rounded-mark border bg-muted px-1.5 text-caption leading-[18px] text-muted-foreground"
                 >
                     Esc
                 </kbd>

@@ -37,9 +37,7 @@ export function AppSidebarHeader({
                     </TooltipTrigger>
                     <TooltipContent side="bottom" hidden={isMobile}>
                         {hint}
-                        <kbd className="ml-2 font-sans text-background">
-                            ⌘B
-                        </kbd>
+                        <kbd className="ml-2 font-sans text-background">⌘B</kbd>
                     </TooltipContent>
                 </Tooltip>
                 <AppBreadcrumbs items={breadcrumbs} />
@@ -57,7 +55,7 @@ export function AppSidebarHeader({
                     <span className="hidden flex-1 text-left lg:inline">
                         Buscar o ir a…
                     </span>
-                    <kbd className="hidden rounded border bg-muted px-1.5 font-sans text-caption lg:inline">
+                    <kbd className="hidden rounded-mark border bg-muted px-1.5 font-sans text-caption lg:inline">
                         ⌘K
                     </kbd>
                 </Button>

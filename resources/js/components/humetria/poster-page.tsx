@@ -53,7 +53,7 @@ export default function PosterPage({
                 <article
                     data-slot="poster-sheet"
                     style={{ zoom: scale }}
-                    className="light flex h-[1056px] w-[816px] shrink-0 flex-col justify-between gap-7 rounded-sm bg-card p-19 text-card-foreground shadow-float [page:certificate] print:h-auto print:w-auto print:[zoom:1]! print:rounded-none print:p-0 print:shadow-none"
+                    className="light flex h-[1056px] w-[816px] shrink-0 flex-col justify-between gap-7 rounded-md bg-card p-19 text-card-foreground shadow-float [page:certificate] print:h-auto print:w-auto print:[zoom:1]! print:rounded-none print:p-0 print:shadow-none"
                 >
                     {children}
                 </article>

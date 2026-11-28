@@ -83,7 +83,7 @@ export default function DayTimeline({
                 <span className="flex items-center gap-2 text-muted-foreground">
                     <i
                         aria-hidden
-                        className="size-2.5 rounded-[3px] bg-accent ring-1 ring-border"
+                        className="size-2.5 rounded-mark bg-accent ring-1 ring-border"
                     />
                     Lo trabajado
                 </span>
