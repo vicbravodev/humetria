@@ -239,3 +239,10 @@ it('shows at most three KPIs on a screen', function (): void {
 
     expect($offenders)->toBe([]);
 });
+
+it('says who may see something confidential with Notice in its confidential tone, not a box of its own', function (): void {
+    // The lock above the cases of a complaint and above who needs care of Guía I: Notice `confidential`, the lock in primary.
+    expect(filesCopying('/<Lock aria-hidden className="size-\[18px\]/'))->toBe([])
+        ->and((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/complaints/confidential-banner.tsx'))->toContain('tone="confidential"')
+        ->and((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/results/confidential-banner.tsx'))->toContain('tone="confidential"');
+});

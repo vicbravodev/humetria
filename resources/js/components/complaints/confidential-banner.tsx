@@ -1,5 +1,5 @@
-import { Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
+import Notice from '@/components/humetria/notice';
 
 /**
  * Above the cases (boards V4-Quejas-Bandeja and V4-Quejas-Caso): who may see them, and that opening one leaves a record. The
@@ -13,12 +13,19 @@ export default function ConfidentialBanner({
     note?: string;
 }) {
     return (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted px-4 py-3">
-            <Lock aria-hidden className="size-[18px] shrink-0" />
-            <p className="min-w-0 flex-[1_1_300px] text-sm">{children}</p>
-            {note !== undefined && (
-                <p className="text-sm text-muted-foreground">{note}</p>
-            )}
-        </div>
+        <Notice
+            tone="confidential"
+            {...(note === undefined
+                ? {}
+                : {
+                      action: (
+                          <p className="text-caption text-muted-foreground">
+                              {note}
+                          </p>
+                      ),
+                  })}
+        >
+            <p>{children}</p>
+        </Notice>
     );
 }
