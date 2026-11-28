@@ -148,7 +148,7 @@ it('lets the owner open every company route and hr all but the owner\'s', functi
     // receipts, confirming a return, marking a reimbursement paid and resolving an overdue advance. The owner holds it, hr
     // does not.
     $accountingOnly = [
-        'tenant.expenses.requests.release', 'tenant.expenses.requests.reject', 'tenant.expenses.lines.accept', 'tenant.expenses.lines.reject',
+        'tenant.expenses.requests.release', 'tenant.expenses.requests.reject', 'tenant.expenses.lines.accept', 'tenant.expenses.lines.accept-up-to-cap', 'tenant.expenses.lines.reject',
         'tenant.expenses.requests.returned', 'tenant.expenses.requests.paid', 'tenant.expenses.requests.overdue',
     ];
 

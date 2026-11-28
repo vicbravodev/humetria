@@ -29,6 +29,8 @@ Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/reject', [Re
 // Accounting reviews what was spent receipt by receipt, confirms the return of what was left over of an advance, and
 // records that an approved reimbursement was paid.
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/lines/{line}/accept', [RequestsController::class, 'accept'])->where('tenant', $notReserved)->whereUuid(['expenseRequest', 'line'])->name('tenant.expenses.lines.accept');
+// A receipt over its cap, accepted for the cap where its policy allows it: the rest is the person's.
+Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/lines/{line}/accept-up-to-cap', [RequestsController::class, 'acceptUpToCap'])->where('tenant', $notReserved)->whereUuid(['expenseRequest', 'line'])->name('tenant.expenses.lines.accept-up-to-cap');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/lines/{line}/reject', [RequestsController::class, 'rejectLine'])->where('tenant', $notReserved)->whereUuid(['expenseRequest', 'line'])->name('tenant.expenses.lines.reject');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/returned', [RequestsController::class, 'confirmReturn'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.returned');
 // A receipt of a line, downloaded by whoever views expenses (audited).

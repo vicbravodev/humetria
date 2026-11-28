@@ -213,6 +213,7 @@ final class RoutePermissions
         'tenant.expenses.requests.release' => 'approve-expenses-accounting',
         'tenant.expenses.requests.reject' => 'approve-expenses-accounting',
         'tenant.expenses.lines.accept' => 'approve-expenses-accounting',
+        'tenant.expenses.lines.accept-up-to-cap' => 'approve-expenses-accounting',
         'tenant.expenses.lines.reject' => 'approve-expenses-accounting',
         'tenant.expenses.requests.paid' => 'approve-expenses-accounting',
         'tenant.expenses.requests.returned' => 'approve-expenses-accounting',

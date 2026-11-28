@@ -319,6 +319,7 @@ function inPanelReview(): array
 
 it('lets only accounting or the owner review the receipts and mark paid', function (): void {
     expect(RoutePermissions::for('tenant.expenses.lines.accept'))->toBe('approve-expenses-accounting')
+        ->and(RoutePermissions::for('tenant.expenses.lines.accept-up-to-cap'))->toBe('approve-expenses-accounting')
         ->and(RoutePermissions::for('tenant.expenses.lines.reject'))->toBe('approve-expenses-accounting')
         ->and(RoutePermissions::for('tenant.expenses.requests.paid'))->toBe('approve-expenses-accounting');
 });

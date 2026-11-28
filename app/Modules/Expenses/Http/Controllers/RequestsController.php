@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Expenses\Actions\AcceptUpToCap;
 use App\Modules\Expenses\Actions\ConfirmReturn;
 use App\Modules\Expenses\Actions\MarkPaid;
 use App\Modules\Expenses\Actions\RejectRequest;
@@ -19,6 +20,7 @@ use App\Modules\Expenses\Support\Decider;
 use App\Modules\Expenses\Support\RequestPages;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\MemberLookup;
+use App\Support\Mxn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -58,6 +60,22 @@ final class RequestsController extends Controller
         self::lineOf($expenseRequest, $line);
 
         return $this->answer($expenseRequest, 'Comprobante aceptado.', fn (Decider $by) => $review->handle($line, true, $by, null), $request, $tenant, $company, $members);
+    }
+
+    /** For its cap: the toast says what was recognized, as the decision is the amount. */
+    public function acceptUpToCap(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, string $line, AcceptUpToCap $accept, CurrentTenant $company, MemberLookup $members): RedirectResponse
+    {
+        self::lineOf($expenseRequest, $line);
+        $accepted = null;
+        $redirect = $this->answer($expenseRequest, '', function (Decider $by) use ($accept, $line, &$accepted): void {
+            $accepted = $accept->handle($line, $by)->accepted_cents;
+        }, $request, $tenant, $company, $members);
+
+        if (is_int($accepted)) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Comprobante aceptado por '.Mxn::withCode($accepted).'.']);
+        }
+
+        return $redirect;
     }
 
     public function rejectLine(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, string $line, ReviewLine $review, CurrentTenant $company, MemberLookup $members): RedirectResponse

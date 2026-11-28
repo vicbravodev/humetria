@@ -71,6 +71,7 @@ it('refuses a viewer before validating what they sent', function (string $method
     'release an advance' => ['post', 'tenant.expenses.requests.release', ['expenseRequest' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'reject an advance' => ['post', 'tenant.expenses.requests.reject', ['expenseRequest' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'accept a receipt' => ['post', 'tenant.expenses.lines.accept', ['expenseRequest' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c', 'line' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'accept a receipt up to its cap' => ['post', 'tenant.expenses.lines.accept-up-to-cap', ['expenseRequest' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c', 'line' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'reject a receipt' => ['post', 'tenant.expenses.lines.reject', ['expenseRequest' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c', 'line' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'confirm the return of an advance' => ['post', 'tenant.expenses.requests.returned', ['expenseRequest' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'mark a reimbursement paid' => ['post', 'tenant.expenses.requests.paid', ['expenseRequest' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],

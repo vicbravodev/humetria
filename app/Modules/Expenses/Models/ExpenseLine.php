@@ -19,7 +19,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * A line of a request (diseño §5.2): estimated in an advance, actual (what was spent, with its receipt) in its proof and in a
  * reimbursement. With a CFDI it keeps what the invoice says and what the SAT answered; without one it is not deductible.
- * Above the cap of its category it is marked, never refused. The description and the reason of a rejection never reach
+ * Above the cap of its category it is marked, never refused; accounting may accept it for its cap (AcceptUpToCap), and then
+ * what counts of it is that, never what it claims. The description and the reason of a rejection never reach
  * the logs.
  *
  * @property string $id
@@ -28,6 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property LinePhase $phase
  * @property string $category_id
  * @property int $amount_cents
+ * @property int|null $accepted_cents
  * @property CarbonImmutable|null $spent_on
  * @property string|null $description
  * @property LineStatus $status
@@ -48,7 +50,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'spent_on', 'description', 'status', 'rejection_reason', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'issuer_name', 'receiver_rfc', 'cfdi_total_cents', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at', 'voided_at'])]
+#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'accepted_cents', 'spent_on', 'description', 'status', 'rejection_reason', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'issuer_name', 'receiver_rfc', 'cfdi_total_cents', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at', 'voided_at'])]
 #[UseFactory(ExpenseLineFactory::class)]
 final class ExpenseLine extends Model
 {
@@ -56,6 +58,15 @@ final class ExpenseLine extends Model
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
 
     protected $attributes = ['status' => 'pending', 'exceeds_policy' => false, 'deductible' => false];
+
+    /** What counts of a line accepted, in SQL: what accounting recognized of it, all it claims unless accepted up to its cap. */
+    public const string RECOGNIZED = 'coalesce(accepted_cents, amount_cents)';
+
+    /** What counts of it once accepted: all it claims, or the cap it was accepted up to. */
+    public function recognizedCents(): int
+    {
+        return $this->accepted_cents ?? $this->amount_cents;
+    }
 
     /** Voids the lines of a request rejected or cancelled: their invoices are free to prove another line (criterio C-08). */
     public static function voidOf(string $requestId): void
@@ -73,6 +84,7 @@ final class ExpenseLine extends Model
             'status' => LineStatus::class,
             'sat_status' => SatStatus::class,
             'amount_cents' => 'integer',
+            'accepted_cents' => 'integer',
             'cfdi_total_cents' => 'integer',
             'spent_on' => 'immutable_date',
             'exceeds_policy' => 'boolean',

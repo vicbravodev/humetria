@@ -78,6 +78,8 @@ return new class extends Migration
             $table->string('phase', 8);
             $table->uuid('category_id');
             $table->bigInteger('amount_cents');
+            // What accounting recognized of a receipt accepted up to its cap, the rest the person's; null when it is all of it.
+            $table->bigInteger('accepted_cents')->nullable();
             $table->date('spent_on')->nullable();
             $table->text('description')->nullable();
             $table->string('status', 8)->default('pending');
@@ -148,6 +150,7 @@ return new class extends Migration
                 ADD CONSTRAINT expense_lines_status_known CHECK (status IN ('pending', 'accepted', 'rejected')),
                 ADD CONSTRAINT expense_lines_sat_status_known CHECK (sat_status IS NULL OR sat_status IN ('pending', 'valid', 'cancelled', 'not_found', 'unavailable')),
                 ADD CONSTRAINT expense_lines_amount_positive CHECK (amount_cents > 0),
+                ADD CONSTRAINT expense_lines_accepted_in_part CHECK (accepted_cents IS NULL OR (status = 'accepted' AND accepted_cents > 0 AND accepted_cents < amount_cents)),
                 ADD CONSTRAINT expense_lines_estimate_without_receipt CHECK (phase <> 'estimate' OR (NOT deductible AND cfdi_uuid IS NULL AND xml_path IS NULL AND pdf_path IS NULL AND photo_path IS NULL)),
                 ADD CONSTRAINT expense_lines_actual_has_its_day CHECK (phase <> 'actual' OR spent_on IS NOT NULL),
                 ADD CONSTRAINT expense_lines_cfdi_whole CHECK (

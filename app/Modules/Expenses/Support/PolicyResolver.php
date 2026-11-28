@@ -37,6 +37,7 @@ final readonly class PolicyResolver
             $terms = new PolicyTerms(
                 $policy->caps->mapWithKeys(fn (ExpensePolicyCap $cap): array => [$cap->category_id => $cap->max_cents])->all(),
                 $policy->no_invoice_cap_cents,
+                $policy->accept_up_to_cap,
             );
 
             match ($policy->scope) {
