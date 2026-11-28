@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Support;
 
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\SatStatus;
+use App\Support\Mxn;
 use Illuminate\Database\Query\JoinClause;
 
 /**
@@ -52,7 +53,7 @@ final readonly class DashboardCsv
                 $person->areaName ?? '',
                 $scope['categories'][self::text($row->category_id)] ?? '',
                 $scope['projects'][self::text($row->project_id)] ?? '',
-                Pesos::fromCents(is_int($row->amount_cents) ? $row->amount_cents : 0),
+                Mxn::plain(is_int($row->amount_cents) ? $row->amount_cents : 0),
                 self::STATUS[LineStatus::from(self::text($row->status))->value],
                 $row->deductible === true ? 'Sí' : 'No',
                 $row->exceeds_policy === true ? 'Sí' : 'No',

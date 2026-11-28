@@ -9,6 +9,7 @@ use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Organization\Contracts\JobGrades;
+use App\Support\Mxn;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
@@ -46,8 +47,8 @@ final readonly class PolicyPages
                     PolicyScope::StaffGroup => $policy->staff_group === 'unionized' ? 'Sindicalizados' : 'De confianza',
                     PolicyScope::JobGrade => ($grade = $grades[$policy->job_grade_id ?? ''] ?? null) === null ? 'Nivel de puesto' : "{$grade->category} · {$grade->level}",
                 },
-                'noInvoiceCap' => $policy->no_invoice_cap_cents === null ? null : Pesos::fromCents($policy->no_invoice_cap_cents),
-                'caps' => $policy->caps->mapWithKeys(fn (ExpensePolicyCap $cap): array => [$cap->category_id => Pesos::fromCents($cap->max_cents)])->all(),
+                'noInvoiceCap' => $policy->no_invoice_cap_cents === null ? null : Mxn::plain($policy->no_invoice_cap_cents),
+                'caps' => $policy->caps->mapWithKeys(fn (ExpensePolicyCap $cap): array => [$cap->category_id => Mxn::plain($cap->max_cents)])->all(),
                 // The general one is everyone's fallback: never deleted (DeletePolicy).
                 'deletable' => $policy->scope !== PolicyScope::Default,
             ]),

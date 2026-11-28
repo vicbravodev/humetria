@@ -12,6 +12,7 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterQuery;
 use App\Modules\Tenancy\Contracts\Members;
+use App\Support\Mxn;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -49,7 +50,7 @@ final readonly class RequestPages
                 'id' => $request->id,
                 'name' => ($names[$request->employee_id] ?? null)->name ?? '',
                 'kindLabel' => $request->kind->label(),
-                'amount' => Pesos::fromCents($request->amount_cents),
+                'amount' => Mxn::plain($request->amount_cents),
                 'status' => $request->status->value,
                 'statusLabel' => $request->statusLabel(),
                 'startsOn' => $request->starts_on->toDateString(),
@@ -99,16 +100,16 @@ final readonly class RequestPages
                 'startsOn' => $request->starts_on->toDateString(),
                 'endsOn' => $request->ends_on->toDateString(),
                 'askedOn' => $request->created_at->setTimezone(config()->string('app.display_timezone'))->toDateString(),
-                'amount' => Pesos::fromCents($request->amount_cents),
-                'released' => $request->released_cents === null ? null : Pesos::fromCents($request->released_cents),
+                'amount' => Mxn::plain($request->amount_cents),
+                'released' => $request->released_cents === null ? null : Mxn::plain($request->released_cents),
                 'proofDueOn' => $request->proof_due_on?->toDateString(),
                 'approver' => $request->approver_employee_id === null ? null : ($people[$request->approver_employee_id] ?? null)?->name,
                 'level' => $request->current_level,
                 'levels' => $request->required_levels,
-                'proven' => $request->released_cents === null ? null : Pesos::fromCents(ProofClosing::proven($request->id)),
+                'proven' => $request->released_cents === null ? null : Mxn::plain(ProofClosing::proven($request->id)),
                 'owed' => self::owed($request),
-                'returned' => $request->status !== RequestStatus::Settled || $request->returned_cents === null ? null : Pesos::fromCents($request->returned_cents),
-                'shortfall' => $shortfall === null ? null : ['id' => $shortfall->id, 'amount' => Pesos::fromCents($shortfall->amount_cents)],
+                'returned' => $request->status !== RequestStatus::Settled || $request->returned_cents === null ? null : Mxn::plain($request->returned_cents),
+                'shortfall' => $shortfall === null ? null : ['id' => $shortfall->id, 'amount' => Mxn::plain($shortfall->amount_cents)],
                 'parentId' => $request->parent_request_id,
                 'overdueResolution' => $request->overdue_resolution?->label(),
             ],
@@ -146,7 +147,7 @@ final readonly class RequestPages
             default => null,
         };
 
-        return $cents === null ? null : Pesos::fromCents($cents);
+        return $cents === null ? null : Mxn::plain($cents);
     }
 
     /**

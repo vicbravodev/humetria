@@ -10,6 +10,7 @@ use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
+use App\Support\Mxn;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
@@ -41,7 +42,7 @@ final readonly class SettingsPages
             'counts' => ['centers' => ExpenseCenter::query()->count(), 'approvers' => ExpenseApproverOverride::query()->count()],
             'setting' => [
                 'approvalLevels' => $setting->approval_levels,
-                'threshold' => $setting->threshold_cents === null ? null : Pesos::fromCents($setting->threshold_cents),
+                'threshold' => $setting->threshold_cents === null ? null : Mxn::plain($setting->threshold_cents),
                 'escalationBusinessDays' => $setting->escalation_business_days,
                 'proofBusinessDays' => $setting->proof_business_days,
                 'blockOpenAdvances' => $setting->block_open_advances,

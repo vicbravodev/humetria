@@ -8,6 +8,7 @@ use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Contracts\Roster;
+use App\Support\Mxn;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -44,7 +45,7 @@ final readonly class PortalTeamPages
             'id' => $request->id,
             'name' => ($people[$request->employee_id] ?? null)->name ?? '',
             'kindLabel' => $request->kind->label(),
-            'amount' => Pesos::fromCents($request->amount_cents),
+            'amount' => Mxn::plain($request->amount_cents),
             'startsOn' => $request->starts_on->toDateString(),
             'endsOn' => $request->ends_on->toDateString(),
             'reason' => $request->reason,

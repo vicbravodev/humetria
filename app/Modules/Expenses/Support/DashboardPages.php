@@ -18,6 +18,7 @@ use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
+use App\Support\Mxn;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\JoinClause;
@@ -127,15 +128,15 @@ final readonly class DashboardPages
             'projects' => self::options($scope['projects']),
             'summary' => [
                 'approved' => $this->approved($filters, $scope['people']),
-                'proven' => ['count' => $totals['provenCount'], 'amount' => Pesos::fromCents($totals['provenCents'])],
-                'nonDeductible' => Pesos::fromCents($totals['nonDeductibleCents']),
+                'proven' => ['count' => $totals['provenCount'], 'amount' => Mxn::plain($totals['provenCents'])],
+                'nonDeductible' => Mxn::plain($totals['nonDeductibleCents']),
                 'nonDeductiblePercent' => self::percent($totals['nonDeductibleCents'], $totals['provenCents']),
                 'exceeding' => $totals['exceeding'],
                 'cfdiCancelled' => $totals['cfdiCancelled'],
                 'cfdiNotFound' => $totals['cfdiNotFound'],
-                'open' => ['count' => $advances['openCount'], 'amount' => Pesos::fromCents($advances['openCents'])],
-                'toReturn' => ['count' => $advances['returnCount'], 'amount' => Pesos::fromCents($advances['returnCents'])],
-                'overdue' => ['count' => $advances['overdueCount'], 'amount' => Pesos::fromCents($advances['overdueCents'])],
+                'open' => ['count' => $advances['openCount'], 'amount' => Mxn::plain($advances['openCents'])],
+                'toReturn' => ['count' => $advances['returnCount'], 'amount' => Mxn::plain($advances['returnCents'])],
+                'overdue' => ['count' => $advances['overdueCount'], 'amount' => Mxn::plain($advances['overdueCents'])],
             ],
             'groups' => $this->groups($filters, $scope),
             'lines' => $page->through(function (ExpenseLine $line) use ($requests, $scope): array {
@@ -148,7 +149,7 @@ final readonly class DashboardPages
                     'category' => $scope['categories'][$line->category_id] ?? '',
                     'project' => $scope['projects'][$request->project_id ?? ''] ?? null,
                     'spentOn' => $line->spent_on?->toDateString() ?? '',
-                    'amount' => Pesos::fromCents($line->amount_cents),
+                    'amount' => Mxn::plain($line->amount_cents),
                     'status' => $line->status->value,
                     'deductible' => $line->deductible,
                     'exceedsPolicy' => $line->exceeds_policy,
@@ -254,7 +255,7 @@ final readonly class DashboardPages
             ->where('created_at', '<', $filters->to->shiftTimezone($timezone)->addDay()->startOfDay()->utc())
             ->toBase()->selectRaw('count(*) as total, coalesce(sum(amount_cents), 0)::bigint as cents')->first();
 
-        return ['count' => self::int($row?->total), 'amount' => Pesos::fromCents(self::int($row?->cents))];
+        return ['count' => self::int($row?->total), 'amount' => Mxn::plain(self::int($row?->cents))];
     }
 
     /**
@@ -362,7 +363,7 @@ final readonly class DashboardPages
     {
         usort($sums, fn (array $a, array $b): int => [$b['cents'], $a['name'], $a['id']] <=> [$a['cents'], $b['name'], $b['id']]);
 
-        return array_map(fn (array $sum): array => ['id' => $sum['id'], 'name' => $sum['name'], 'amount' => Pesos::fromCents($sum['cents']), 'count' => $sum['count']], array_slice($sums, 0, self::TOP));
+        return array_map(fn (array $sum): array => ['id' => $sum['id'], 'name' => $sum['name'], 'amount' => Mxn::plain($sum['cents']), 'count' => $sum['count']], array_slice($sums, 0, self::TOP));
     }
 
     /** The part, in whole percent rounded half up; none of nothing. */

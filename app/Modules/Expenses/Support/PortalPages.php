@@ -13,6 +13,7 @@ use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Contracts\Roster;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -44,7 +45,7 @@ final readonly class PortalPages
                 'kindLabel' => $request->kind->label(),
                 'startsOn' => $request->starts_on->toDateString(),
                 'endsOn' => $request->ends_on->toDateString(),
-                'amount' => Pesos::fromCents($request->amount_cents),
+                'amount' => Mxn::plain($request->amount_cents),
                 'status' => $request->status->value,
                 'statusLabel' => $request->statusLabel(),
             ]),
@@ -81,11 +82,11 @@ final readonly class PortalPages
                 'project' => is_string($project) ? $project : null,
                 'startsOn' => $request->starts_on->toDateString(),
                 'endsOn' => $request->ends_on->toDateString(),
-                'amount' => Pesos::fromCents($request->amount_cents),
+                'amount' => Mxn::plain($request->amount_cents),
                 'approver' => $request->approver_employee_id === null ? null : $this->roster->find($request->approver_employee_id)?->name,
                 'returned' => RequestPages::owed($request),
                 // Of an advance given: how much, the day to prove it, and whether it went past that day unresolved.
-                'released' => $request->released_cents === null ? null : Pesos::fromCents($request->released_cents),
+                'released' => $request->released_cents === null ? null : Mxn::plain($request->released_cents),
                 'proofDueOn' => $request->proof_due_on?->toDateString(),
                 'overdue' => $request->isOverdue(),
             ],
@@ -136,14 +137,14 @@ final readonly class PortalPages
                 'status' => $line->status->value,
                 'rejectionReason' => $line->rejection_reason,
                 'category' => $categories->get($line->category_id, ''),
-                'amount' => Pesos::fromCents($line->amount_cents),
+                'amount' => Mxn::plain($line->amount_cents),
                 'exceedsPolicy' => $line->exceeds_policy,
                 'spentOn' => $line->spent_on?->toDateString(),
                 'description' => $line->description,
                 'receipts' => array_values(array_filter([$line->xml_path === null ? null : 'xml', $line->pdf_path === null ? null : 'pdf', $line->photo_path === null ? null : 'photo'])),
                 'deductible' => $line->deductible,
                 'sat' => $line->sat_status?->value,
-                'invoiceTotal' => $line->cfdi_total_cents !== null && $line->amount_cents < $line->cfdi_total_cents ? Pesos::fromCents($line->cfdi_total_cents) : null,
+                'invoiceTotal' => $line->cfdi_total_cents !== null && $line->amount_cents < $line->cfdi_total_cents ? Mxn::plain($line->cfdi_total_cents) : null,
                 ...($withInvoice ? ['invoice' => self::invoiceOf($line)] : []),
             ];
         }
@@ -162,6 +163,6 @@ final readonly class PortalPages
             return null;
         }
 
-        return ['issuer' => $line->issuer_name, 'rfc' => $line->issuer_rfc, 'uuid' => mb_strtoupper($line->cfdi_uuid), 'total' => Pesos::fromCents($line->cfdi_total_cents)];
+        return ['issuer' => $line->issuer_name, 'rfc' => $line->issuer_rfc, 'uuid' => mb_strtoupper($line->cfdi_uuid), 'total' => Mxn::plain($line->cfdi_total_cents)];
     }
 }
