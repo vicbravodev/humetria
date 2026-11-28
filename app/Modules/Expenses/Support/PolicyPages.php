@@ -13,9 +13,9 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * The policies of expenses: the one of the whole company first, then those of a staff group and those of a job grade, each
- * with whom it goes to and its caps in pesos as the form shows them; and the categories in use, to cap each.
+ * with whom it goes to, its caps in pesos as the form shows them and whether it can be deleted; and the categories in use, to cap each.
  *
- * @phpstan-type PolicyRow array{id: string, name: string, scope: string, staffGroup: string|null, jobGradeId: string|null, target: string, noInvoiceCap: string|null, caps: array<string, string>}
+ * @phpstan-type PolicyRow array{id: string, name: string, scope: string, staffGroup: string|null, jobGradeId: string|null, target: string, noInvoiceCap: string|null, caps: array<string, string>, deletable: bool}
  */
 final readonly class PolicyPages
 {
@@ -48,6 +48,8 @@ final readonly class PolicyPages
                 },
                 'noInvoiceCap' => $policy->no_invoice_cap_cents === null ? null : Pesos::fromCents($policy->no_invoice_cap_cents),
                 'caps' => $policy->caps->mapWithKeys(fn (ExpensePolicyCap $cap): array => [$cap->category_id => Pesos::fromCents($cap->max_cents)])->all(),
+                // The general one stays while it is the only policy (DeletePolicy).
+                'deletable' => $policy->scope !== PolicyScope::Default || $policies->total() > 1,
             ]),
             'categories' => array_values(ExpenseCategory::query()->whereNull('archived_at')->orderBy('name')->orderBy('id')->get(['id', 'name'])
                 ->map(fn (ExpenseCategory $category): array => ['id' => $category->id, 'name' => $category->name])->all()),

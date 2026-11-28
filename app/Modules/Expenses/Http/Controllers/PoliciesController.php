@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Expenses\Actions\DeletePolicy;
 use App\Modules\Expenses\Actions\SavePolicy;
 use App\Modules\Expenses\Http\Requests\PolicyRequest;
 use App\Modules\Expenses\Support\PolicyPages;
@@ -17,7 +18,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The policies of expenses, for whoever manages Gastos: added and changed with their caps; the job grades are looked up on
+ * The policies of expenses, for whoever manages Gastos: added and changed with their caps, and deleted
+ * (the general one while it is the only policy stays); the job grades are looked up on
  * the server, as many as the company has. One of another company is a 404.
  */
 final class PoliciesController extends Controller
@@ -43,6 +45,14 @@ final class PoliciesController extends Controller
         $save->handle($request->name(), $request->scope(), $request->staffGroup(), $request->jobGradeId(), $request->noInvoiceCapCents(), $request->caps(), $policy);
 
         return $this->done('Política guardada. Aplica a las partidas que se capturen desde ahora.');
+    }
+
+    public function destroy(mixed $tenant, string $policy, DeletePolicy $delete): RedirectResponse
+    {
+        Gate::authorize('manage-expenses');
+        $delete->handle($policy);
+
+        return $this->done('Política borrada. Su gente sigue la regla general desde ahora.');
     }
 
     /**

@@ -138,6 +138,28 @@ it('shows the policies with whom they go to and their caps', function (bool $dar
     }
 })->with($looks);
 
+it('deletes the policy of a staff group after asking, and offers no delete for the general one alone', function (): void {
+    [$tenant, $url] = expensesBrowserCompany();
+    ExpensePolicy::factory()->create(['tenant_id' => $tenant->id, 'name' => 'General']);
+
+    visitPage('expenses/policies', "{$url}/policies")
+        ->assertSee('General')
+        ->assertDontSee('Borrar')
+        ->assertNoJavaScriptErrors();
+
+    ExpensePolicy::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Sindicato', 'scope' => 'staff_group', 'staff_group' => 'unionized']);
+
+    visitPage('expenses/policies', "{$url}/policies")
+        ->click('tr:has-text("Sindicato") button:has-text("Borrar")')
+        ->assertSee('¿Borrar la política «Sindicato»?')
+        ->assertSee('Su gente sigue la política de toda la empresa desde ahora.')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Política borrada.')
+        ->assertNoJavaScriptErrors();
+
+    expect(ExpensePolicy::query()->pluck('name')->all())->toBe(['General']);
+});
+
 it('opens a new policy with a cap per category, and says what to do when there are none', function (): void {
     [$tenant, $url] = expensesBrowserCompany();
 

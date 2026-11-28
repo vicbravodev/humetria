@@ -85,6 +85,16 @@ it('answers 404 to changing a policy of another company by its URL', function ()
     expect(ExpensePolicy::query()->withoutGlobalScopes()->findOrFail($policyOfB->id)->name)->toBe('De B');
 });
 
+it('answers 404 to deleting a policy of another company by its URL', function (): void {
+    $a = Tenant::factory()->create();
+    $policyOfB = ExpensePolicy::factory()->create(['scope' => 'staff_group', 'staff_group' => 'trusted']);
+    $this->actingAs(memberOf($a, TenantRole::Owner));
+
+    $this->delete(route('tenant.expenses.policies.destroy', [$a, $policyOfB->id]))->assertNotFound();
+
+    expect(ExpensePolicy::query()->withoutGlobalScopes()->whereKey($policyOfB->id)->exists())->toBeTrue();
+});
+
 it('does not read or change the requests, lines and approvals of another company with a query', function (): void {
     $a = Tenant::factory()->create();
     $approvalOfB = App\Modules\Expenses\Models\ExpenseApproval::factory()->create();

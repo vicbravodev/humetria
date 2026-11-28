@@ -49,6 +49,8 @@ export type ExpensePolicyRow = {
     target: string;
     noInvoiceCap: string | null;
     caps: Partial<Record<string, string>>;
+    /** The general one is not, while it is the only policy. */
+    deletable: boolean;
 };
 
 /** A category in use, to cap it in a policy. */

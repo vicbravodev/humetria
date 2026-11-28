@@ -96,7 +96,7 @@ it('archives a category instead of deleting it, so the lines that used it keep i
 
     expect($category->refresh()->archived_at)->not->toBeNull()
         ->and(ExpenseCategory::query()->count())->toBe(1)
-        ->and(collect(Route::getRoutes()->getRoutes())->filter(fn ($route) => str_starts_with((string) $route->getName(), 'tenant.expenses.') && in_array('DELETE', $route->methods(), true))->all())->toBe([]);
+        ->and(collect(Route::getRoutes()->getRoutes())->filter(fn ($route) => Str::startsWith((string) $route->getName(), ['tenant.expenses.categories.', 'tenant.expenses.projects.']) && in_array('DELETE', $route->methods(), true))->all())->toBe([]);
 });
 
 it('adds, renames and archives a project, refusing a name already in use', function (): void {

@@ -231,7 +231,8 @@ kilómetros que circunde al establecimiento del contribuyente» [LISR, art. 28, 
 
 **Qué hacemos.** La política de gastos fija, opcionalmente, un monto máximo **por partida** en cada categoría y el tope de
 gasto sin factura. Hay una política de la empresa y otras por grupo de personal o por nivel de puesto; gana la más
-específica. Pasarse **no bloquea**: la partida se marca «excede la política» y quien aprueba lo ve. Los niveles, el umbral,
+específica. Una política de grupo o de nivel se puede borrar (su gente vuelve a la de la empresa); la de la empresa no se
+borra mientras sea la única. Pasarse **no bloquea**: la partida se marca «excede la política» y quien aprueba lo ve. Los niveles, el umbral,
 los días del plan B, el plazo de comprobación y el bloqueo de anticipos son uno solo por empresa (C-02, C-03, C-13, C-16).
 
 **Qué es nuestro.** Los topes son de la empresa, no de la ley: Humetría no aplica los límites diarios ni la distancia del
