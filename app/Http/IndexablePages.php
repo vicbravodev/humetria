@@ -28,8 +28,11 @@ final class IndexablePages
         'blog.index',
     ];
 
-    /** Routes with a parameter, so they cannot be listed in the static sitemap: the blog lists its articles in its own. */
-    public const array WITH_PARAMETERS = ['blog.show'];
+    /**
+     * Routes with a parameter, so they cannot be listed in the static sitemap: the blog lists its articles in its own, and
+     * each company's careers pages (Reclutamiento) are found through Google for Jobs and the Indexing API.
+     */
+    public const array WITH_PARAMETERS = ['blog.show', 'careers.index', 'careers.show'];
 
     public static function includes(?string $routeName): bool
     {

@@ -27,7 +27,7 @@ ver en producción está en la última sección, como verificación manual. El d
 - Las dos imágenes se construyen del mismo commit en `.github/workflows/deploy.yml` y llevan dos etiquetas: `latest` y `sha-<commit>`.
   Las dos van siempre a la misma `HUMETRIA_TAG`.
 
-Solo se renderiza en Node lo que dice `App\Http\SsrPages` (la landing, el aviso de privacidad, cada herramienta, la guía y el blog) y solo para visitantes sin sesión.
+Solo se renderiza en Node lo que dice `App\Http\SsrPages` (la landing, el aviso de privacidad, cada herramienta, la guía, el blog y la página de empleos de cada empresa) y solo para visitantes sin sesión.
 Si Node no responde, la página sale igual: `web` responde 200 con las etiquetas del `<head>` y React la pinta en el navegador.
 `web` no depende de `ssr`: nunca se cae por él.
 
@@ -36,6 +36,16 @@ con el header y el pie de la landing, y el texto del artículo sale en el HTML q
 Si Node no responde, la página sale con las etiquetas del `<head>` (incluido el JSON-LD `Article`, con sus fechas) y React la pinta
 en el navegador: ese es el único momento en que un rastreador sin JavaScript no vería el cuerpo del artículo. El roadmap es una
 página de Inertia sin SSR.
+
+La página de empleos de cada empresa (`careers.index`, `/empleos/{empresa}`, y `careers.show`, cada vacante) también pasa por
+Node y es indexable en producción: Google for Jobs lee el JSON-LD `JobPosting` de cada vacante (la lista solo lleva el
+`Organization` de la empresa, porque Google no admite marcado de empleo en listas). Va sin sesión ni cookies, como el canal de
+denuncias, con la marca de la empresa (`HandleCareersRequests` comparte `brand`), y la empresa sale de su slug en un solo lugar
+(`ResolveCareersTenant`). Una vacante cerrada, en pausa o en borrador responde 410 y queda `noindex`. Al abrir, pausar o cerrar
+una vacante pública se avisa a la Indexing API de Google (`NotifyJobIndex`, en cola) solo si
+`RECRUITMENT_GOOGLE_INDEXING_CREDENTIALS` tiene la llave JSON de una cuenta de servicio que sea **propietaria** de la propiedad
+del sitio en Search Console (sin eso Google responde 403); vacía, no se manda nada. Un error de Google se registra como
+`recruitment.job_index_failed` y se reintenta; RH no lo ve.
 
 ## 2. Variables
 

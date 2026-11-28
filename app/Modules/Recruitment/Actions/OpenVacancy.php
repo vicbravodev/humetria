@@ -6,6 +6,7 @@ namespace App\Modules\Recruitment\Actions;
 
 use App\Modules\Recruitment\Enums\CriterionKind;
 use App\Modules\Recruitment\Enums\VacancyStatus;
+use App\Modules\Recruitment\Jobs\NotifyJobIndex;
 use App\Modules\Recruitment\Models\JobCriterion;
 use App\Modules\Recruitment\Models\Vacancy;
 use Illuminate\Support\Facades\Log;
@@ -13,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Publishes a draft or a paused vacancy. It needs at least one indispensable criterion (the ad, the kit and the AI read
- * them) and its salary range (R4, NMX-R-025): without them nothing changes. The first publication date stays.
+ * them) and its salary range (R4, NMX-R-025): without them nothing changes. The first publication date stays. Google for
+ * Jobs is told once it is saved.
  */
 final readonly class OpenVacancy
 {
@@ -26,6 +28,7 @@ final readonly class OpenVacancy
         $this->ensureComplete($vacancy);
 
         $vacancy->update(['status' => VacancyStatus::Open, 'published_at' => $vacancy->published_at ?? now()]);
+        NotifyJobIndex::for($vacancy, published: true);
 
         Log::info('recruitment.vacancy_opened', ['vacancy_id' => $vacancy->id]);
     }

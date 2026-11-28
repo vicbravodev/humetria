@@ -30,6 +30,8 @@ final class SsrPages
         'guides.workday-2027' => 'guide',
         'blog.index' => 'blog/index',
         'blog.show' => 'blog/show',
+        'careers.index' => 'recruitment/public/careers',
+        'careers.show' => 'recruitment/public/vacancy',
     ];
 
     /** Set for a few seconds after Node could not be reached, so a stuck Node does not cost every visit its timeout. */

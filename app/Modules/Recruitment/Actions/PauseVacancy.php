@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Actions;
 
 use App\Modules\Recruitment\Enums\VacancyStatus;
+use App\Modules\Recruitment\Jobs\NotifyJobIndex;
 use App\Modules\Recruitment\Models\Vacancy;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +20,8 @@ final readonly class PauseVacancy
         }
 
         $vacancy->update(['status' => VacancyStatus::Paused]);
+        // Its public page answers 410 until it opens again: Google drops it now rather than on its next crawl.
+        NotifyJobIndex::for($vacancy, published: false);
 
         Log::info('recruitment.vacancy_paused', ['vacancy_id' => $vacancy->id]);
     }

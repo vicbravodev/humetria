@@ -5,14 +5,28 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Providers;
 
 use App\Modules\Recruitment\Contracts\RecruitmentStanding;
+use App\Modules\Recruitment\Support\AddressKey;
 use App\Modules\Recruitment\Support\EloquentRecruitmentStanding;
+use App\Modules\Recruitment\Support\GoogleJobIndex;
+use App\Modules\Recruitment\Support\JobIndex;
+use App\Modules\Recruitment\Support\NullJobIndex;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
-/** Reclutamiento. Its contracts are bound here; routes, listeners and jobs arrive with the screens. */
+/** Reclutamiento. Its contracts are bound here, with Google's Indexing API and the limits of the public careers pages. */
 final class RecruitmentServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->app->bind(RecruitmentStanding::class, EloquentRecruitmentStanding::class);
+        // Read when resolved, not at boot: without a service account in the configuration nothing goes to Google.
+        $this->app->bind(JobIndex::class, fn (): JobIndex => GoogleJobIndex::fromCredentials(config('recruitment.google_indexing.credentials_json')) ?? new NullJobIndex);
+    }
+
+    public function boot(): void
+    {
+        RateLimiter::for('careers-view', fn (Request $request): Limit => Limit::perHour(config()->integer('recruitment.rate_limits.views_per_hour'))->by(AddressKey::for($request)));
     }
 }

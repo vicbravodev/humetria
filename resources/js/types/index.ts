@@ -18,6 +18,7 @@ export type * from './engagement-feedback';
 export type * from './leave';
 export type * from './leave-policy';
 export type * from './recruitment';
+export type * from './careers';
 export type * from './demos';
 export type * from './disclosure';
 export type * from './disclosure-writing';

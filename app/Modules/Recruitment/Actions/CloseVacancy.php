@@ -6,6 +6,7 @@ namespace App\Modules\Recruitment\Actions;
 
 use App\Actions\RecordAudit;
 use App\Modules\Recruitment\Enums\VacancyStatus;
+use App\Modules\Recruitment\Jobs\NotifyJobIndex;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Models\VacancyOpening;
 use Illuminate\Support\Facades\DB;
@@ -33,8 +34,8 @@ final readonly class CloseVacancy
             $this->audit->handle('recruitment.vacancy_closed', $vacancy, ['reason' => $reason]);
         });
 
-        // Seam: Task 15 dispatches NotifyClosedApplications (the closing email to the active applications) and Task 12 calls
-        // JobIndex::removed (the Google Indexing API) here, once those classes exist.
+        NotifyJobIndex::for($vacancy, published: false);
+        // Seam: Task 15 dispatches NotifyClosedApplications (the closing email to the active applications) here, once it exists.
 
         Log::info('recruitment.vacancy_closed', ['vacancy_id' => $vacancy->id, 'by' => $by]);
     }

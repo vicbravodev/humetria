@@ -66,6 +66,8 @@ const STANDALONE_PREFIXES = [
     'complaints-public/',
     // The permanent page of the workers, opened with a link: no account, no panel.
     'disclosure-public/',
+    // A company's careers pages (job board, a vacancy): public, no account, their own frame (CareersShell).
+    'recruitment/public/',
 ];
 
 /** Whether a page renders without the panel around it. */

@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Recruitment\Jobs;
+
+use App\Modules\Recruitment\Enums\VacancyAudience;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Recruitment\Support\JobIndex;
+use App\Modules\Tenancy\Contracts\Companies;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Tells Google for Jobs that the page of a public vacancy is out (URL_UPDATED) or gone (URL_DELETED), after the change is
+ * saved. A refusal is logged and tried again later; RH never waits on Google nor sees its errors.
+ */
+final class NotifyJobIndex implements ShouldQueue, ShouldQueueAfterCommit
+{
+    use Queueable;
+
+    public int $tries = 3;
+
+    /** @var list<int> Seconds before the second and the third try. */
+    public array $backoff = [60, 300];
+
+    /** @param  'URL_UPDATED'|'URL_DELETED'  $type */
+    public function __construct(public readonly string $url, public readonly string $type) {}
+
+    /**
+     * After a vacancy opens (published) or stops taking applications (removed). One only for the company's own people, or a
+     * draft never published, has no public page to tell about.
+     */
+    public static function for(Vacancy $vacancy, bool $published): void
+    {
+        if ($vacancy->audience === VacancyAudience::Internal || $vacancy->published_at === null) {
+            return;
+        }
+
+        $url = route('careers.show', [resolve(Companies::class)->current()->slug, $vacancy->slug]);
+
+        dispatch(new self($url, $published ? 'URL_UPDATED' : 'URL_DELETED'));
+    }
+
+    public function handle(JobIndex $index): void
+    {
+        try {
+            $this->type === 'URL_UPDATED' ? $index->published($this->url) : $index->removed($this->url);
+        } catch (Throwable $exception) {
+            Log::warning('recruitment.job_index_failed', ['type' => $this->type, 'status' => $exception instanceof RequestException ? $exception->response->status() : null]);
+            $this->release($this->backoff[$this->attempts() - 1] ?? 300);
+        }
+    }
+}
