@@ -14,7 +14,7 @@ use App\Modules\Tenancy\Contracts\WorkCenters;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
- * The requisitions of the company by tab (waiting, approved, rejected, all), searched by job or by who asked, a page at a
+ * The requisitions of the company by tab (waiting, approved, rejected, all; one sent back to its manager is only in all), searched by job or by who asked, a page at a
  * time; the waiting ones from the oldest. The people, the centers, the vacancies and the reasons of a page are read once.
  *
  * @phpstan-type RequisitionRow array{id: string, title: string, status: string, where: string, requester: string, reason: string, replaces: string|null, justification: string, salary: array{min: int|null, max: int|null, unit: string|null}, requestedOn: string, daysWaiting: int, decidedOn: string|null, note: string|null, vacancyId: string|null}
@@ -28,7 +28,7 @@ final readonly class RequisitionsPage
         'pending' => [RequisitionStatus::Pending],
         'approved' => [RequisitionStatus::Approved],
         'rejected' => [RequisitionStatus::Rejected],
-        'all' => [RequisitionStatus::Pending, RequisitionStatus::Approved, RequisitionStatus::Rejected, RequisitionStatus::Withdrawn],
+        'all' => [RequisitionStatus::Pending, RequisitionStatus::ChangesRequested, RequisitionStatus::Approved, RequisitionStatus::Rejected, RequisitionStatus::Withdrawn],
     ];
 
     public function __construct(private WorkCenters $workCenters, private Roster $roster) {}
@@ -107,7 +107,7 @@ final readonly class RequisitionsPage
             'requestedOn' => $requisition->created_at->setTimezone($zone)->toDateString(),
             'daysWaiting' => intdiv($now->getTimestamp() - $requisition->created_at->getTimestamp(), 86_400),
             'decidedOn' => $requisition->decided_at?->setTimezone($zone)->toDateString(),
-            'note' => isset($notes[$requisition->id]) && is_string($notes[$requisition->id]) ? $notes[$requisition->id] : null,
+            'note' => $requisition->change_note ?? (isset($notes[$requisition->id]) && is_string($notes[$requisition->id]) ? $notes[$requisition->id] : null),
             'vacancyId' => isset($vacancies[$requisition->id]) && is_string($vacancies[$requisition->id]) ? $vacancies[$requisition->id] : null,
         ]);
     }

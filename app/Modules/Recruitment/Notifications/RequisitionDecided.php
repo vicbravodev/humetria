@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Notifications;
 
 use App\Modules\Billing\Contracts\MailBag;
+use App\Modules\Recruitment\Enums\RequisitionStatus;
 use App\Modules\Tenancy\Data\CompanySummary;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
  * Tells the manager who asked, as "usted", that their requisition was approved or rejected, with the reason of a
- * rejection and the link of their own portal.
+ * rejection, or that RH asks for a change before answering it, with what to change; and the link of their own portal.
  */
 final class RequisitionDecided extends Notification implements MailBag
 {
@@ -20,7 +21,7 @@ final class RequisitionDecided extends Notification implements MailBag
         private readonly CompanySummary $company,
         private readonly string $name,
         private readonly string $jobTitle,
-        private readonly bool $approved,
+        private readonly RequisitionStatus $status,
         private readonly ?string $note,
     ) {}
 
@@ -34,11 +35,19 @@ final class RequisitionDecided extends Notification implements MailBag
 
     public function toMail(object $notifiable): MailMessage
     {
-        $answer = $this->approved ? 'aprobada' : 'rechazada';
-        $mail = (new MailMessage)->markdown('notifications::email', ['company' => $this->company, 'formal' => true])->subject("Su requisición fue {$answer}")->greeting("Hola, {$this->name}")
-            ->line($this->approved ? "Su requisición de {$this->jobTitle} fue aprobada. RH ya prepara la vacante." : "Su requisición de {$this->jobTitle} fue rechazada.");
+        $mail = (new MailMessage)->markdown('notifications::email', ['company' => $this->company, 'formal' => true])->greeting("Hola, {$this->name}");
 
-        if (! $this->approved && $this->note !== null) {
+        if ($this->status === RequisitionStatus::ChangesRequested) {
+            $mail->subject('Le piden un cambio en su requisición')->line("RH le pide un cambio en su requisición de {$this->jobTitle} antes de responderla.")->line("Lo que pide: {$this->note}");
+
+            return $mail->action('Ver mi requisición', $this->url);
+        }
+
+        $approved = $this->status === RequisitionStatus::Approved;
+        $mail->subject($approved ? 'Su requisición fue aprobada' : 'Su requisición fue rechazada')
+            ->line($approved ? "Su requisición de {$this->jobTitle} fue aprobada. RH ya prepara la vacante." : "Su requisición de {$this->jobTitle} fue rechazada.");
+
+        if (! $approved && $this->note !== null) {
             $mail->line("Motivo: {$this->note}");
         }
 

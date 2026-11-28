@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Tells who asked, by email, what RH answered, with the address of their portal. The requisition is read again when it
+ * Tells who asked, by email, what RH answered (or the change RH asks for), with the address of their portal. The requisition is read again when it
  * runs; a manager without an email gets none, and that is logged.
  */
 final class RequisitionDecided implements ShouldQueue, ShouldQueueAfterCommit
@@ -38,7 +38,7 @@ final class RequisitionDecided implements ShouldQueue, ShouldQueueAfterCommit
         $company = $companies->enter($this->tenantId);
         $requisition = Requisition::query()->find($this->requisitionId);
 
-        if ($requisition === null || ! in_array($requisition->status, [RequisitionStatus::Approved, RequisitionStatus::Rejected], true)) {
+        if ($requisition === null || ! in_array($requisition->status, [RequisitionStatus::Approved, RequisitionStatus::Rejected, RequisitionStatus::ChangesRequested], true)) {
             return;
         }
 
@@ -50,10 +50,10 @@ final class RequisitionDecided implements ShouldQueue, ShouldQueueAfterCommit
             return;
         }
 
-        $note = RequisitionApproval::query()->where('requisition_id', $requisition->id)->orderByDesc('step')->value('note');
+        $note = $requisition->change_note ?? RequisitionApproval::query()->where('requisition_id', $requisition->id)->orderByDesc('step')->value('note');
         // Seam: Task 18 adds the manager's requisitions to the portal; until then the link opens its home.
         Notification::route('mail', $person->email)->notify(new RequisitionDecidedMail(
-            $links->to('worker.home'), $company, $person->name, $requisition->job_title, $requisition->status === RequisitionStatus::Approved, is_string($note) ? $note : null,
+            $links->to('worker.home'), $company, $person->name, $requisition->job_title, $requisition->status, is_string($note) ? $note : null,
         ));
     }
 }

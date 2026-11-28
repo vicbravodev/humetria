@@ -73,9 +73,11 @@ Route::get('admin/{tenant:slug}/recruitment/candidates/{candidate}', [CandidateC
 Route::get('admin/{tenant:slug}/recruitment/candidates/{candidate}/files/{file}', [CandidateController::class, 'file'])->where('tenant', $notReserved)->whereUuid('candidate')->whereUuid('file')->name('tenant.recruitment.candidates.files.show');
 Route::post('admin/{tenant:slug}/recruitment/candidates/{candidate}/internal', [CandidateController::class, 'internal'])->where('tenant', $notReserved)->whereUuid('candidate')->name('tenant.recruitment.candidates.internal');
 
-// The requisitions the managers ask for: the queue for whoever sees recruitment; the answer for whoever approves them.
+// The requisitions the managers ask for: the queue for whoever sees recruitment; the answer, or a change asked of the
+// manager, for whoever approves them.
 Route::get('admin/{tenant:slug}/recruitment/requisitions', [RequisitionController::class, 'index'])->where('tenant', $notReserved)->name('tenant.recruitment.requisitions.index');
 Route::post('admin/{tenant:slug}/recruitment/requisitions/{requisition}/decision', [RequisitionController::class, 'decide'])->where('tenant', $notReserved)->whereUuid('requisition')->name('tenant.recruitment.requisitions.decide');
+Route::post('admin/{tenant:slug}/recruitment/requisitions/{requisition}/changes', [RequisitionController::class, 'changes'])->where('tenant', $notReserved)->whereUuid('requisition')->name('tenant.recruitment.requisitions.changes');
 
 // The option lists of the fields of a vacancy, from the contracts of the organization (whoever recruits may not see its pages).
 Route::get('admin/{tenant:slug}/recruitment/options/centers', [OptionsController::class, 'centers'])->where('tenant', $notReserved)->name('tenant.recruitment.options.centers');

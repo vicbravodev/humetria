@@ -34,12 +34,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $salary_unit
  * @property string $justification
  * @property RequisitionStatus $status
+ * @property string|null $change_note
  * @property CarbonImmutable|null $decided_at
  * @property CarbonImmutable|null $reminded_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'requested_by_employee_id', 'job_title', 'job_category', 'job_level', 'work_center_id', 'area', 'openings_count', 'reason', 'replaces_employee_id', 'salary_min_cents', 'salary_max_cents', 'salary_unit', 'justification', 'status', 'decided_at', 'reminded_at'])]
+#[Fillable(['tenant_id', 'requested_by_employee_id', 'job_title', 'job_category', 'job_level', 'work_center_id', 'area', 'openings_count', 'reason', 'replaces_employee_id', 'salary_min_cents', 'salary_max_cents', 'salary_unit', 'justification', 'status', 'change_note', 'decided_at', 'reminded_at'])]
 #[UseFactory(RequisitionFactory::class)]
 final class Requisition extends Model
 {

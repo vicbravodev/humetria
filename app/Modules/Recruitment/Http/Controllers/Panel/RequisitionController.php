@@ -6,7 +6,9 @@ namespace App\Modules\Recruitment\Http\Controllers\Panel;
 
 use App\Modules\Recruitment\Actions\DecideRequisition;
 use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
+use App\Modules\Recruitment\Actions\RequestRequisitionChange;
 use App\Modules\Recruitment\Http\Requests\DecideRequisitionRequest;
+use App\Modules\Recruitment\Http\Requests\RequisitionChangeRequest;
 use App\Modules\Recruitment\Models\Requisition;
 use App\Modules\Recruitment\Support\RequisitionsPage;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +19,7 @@ use Inertia\Response;
 
 /**
  * The requisitions the managers ask for: whoever sees recruitment reads the queue; whoever may approve requisitions answers
- * them. Approving one opens the editor of its new vacancy for whoever manages vacancies. One of another company is a 404.
+ * them, or send them back to the manager with what to change. Approving one opens the editor of its new vacancy for whoever manages vacancies. One of another company is a 404.
  */
 final readonly class RequisitionController
 {
@@ -48,5 +50,14 @@ final readonly class RequisitionController
         return Gate::allows('manage-vacancies')
             ? to_route('tenant.recruitment.vacancies.edit', ['tenant' => $request->route('tenant'), 'vacancy' => $vacancy->id])
             : back();
+    }
+
+    /** «Pedir un cambio al jefe»: the requisition goes back to its manager's portal with the note. */
+    public function changes(RequisitionChangeRequest $request, mixed $tenant, string $requisition, RequestRequisitionChange $change): RedirectResponse
+    {
+        $change->handle(Requisition::query()->findOrFail($requisition), $request->note(), $request->userId());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Le pedimos el cambio. La requisición vuelve a la cola cuando la mande de nuevo.']);
+
+        return back();
     }
 }

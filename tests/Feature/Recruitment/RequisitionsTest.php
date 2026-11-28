@@ -8,6 +8,7 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Recruitment\Actions\DecideRequisition;
 use App\Modules\Recruitment\Actions\RemindPendingRequisitions;
 use App\Modules\Recruitment\Actions\RequestRequisition;
+use App\Modules\Recruitment\Actions\RequestRequisitionChange;
 use App\Modules\Recruitment\Actions\WithdrawRequisition;
 use App\Modules\Recruitment\Enums\CriterionKind;
 use App\Modules\Recruitment\Enums\RequisitionStatus;
@@ -38,7 +39,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(RequestRequisition::class, DecideRequisition::class, WithdrawRequisition::class, RemindPendingRequisitions::class, RemindRequisition::class);
+mutates(RequestRequisition::class, RequestRequisitionChange::class, DecideRequisition::class, WithdrawRequisition::class, RemindPendingRequisitions::class, RemindRequisition::class);
 
 beforeEach(function (): void {
     CarbonImmutable::setTestNow('2026-11-20 16:00:00');
@@ -268,6 +269,52 @@ it('audit entry on each decision', function (): void {
             ['recruitment.requisition_approved', ['requisition_id' => $approved->id, 'vacancy_id' => $vacancy->id, 'by' => $this->owner->id]],
             ['recruitment.requisition_rejected', ['requisition_id' => $rejected->id, 'by' => $this->owner->id]],
         ]);
+});
+
+it('RH sends a waiting requisition back to the manager with what to change', function (): void {
+    Notification::fake();
+    $requisition = askRequisition($this);
+    $logs = requisitionLogs();
+
+    $this->post(route('tenant.recruitment.requisitions.changes', [$this->a, $requisition->id]), ['note' => 'Nope'])->assertSessionHasErrors('note');
+    $this->post(route('tenant.recruitment.requisitions.changes', [$this->a, $requisition->id]), ['note' => str_repeat('a', 501)])->assertSessionHasErrors('note');
+    $this->post(route('tenant.recruitment.requisitions.changes', [$this->a, $requisition->id]), ['note' => 'Dinos si es para el turno nocturno.'])
+        ->assertSessionHasNoErrors()->assertRedirect();
+    workIn($this->a);
+
+    expect($requisition->refresh()->only(['status', 'change_note', 'decided_at']))->toBe(['status' => RequisitionStatus::ChangesRequested, 'change_note' => 'Dinos si es para el turno nocturno.', 'decided_at' => null])
+        ->and(RequisitionApproval::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('event', 'recruitment.requisition_changes_requested')->sole()->only(['subject_id', 'metadata']))->toBe(['subject_id' => $requisition->id, 'metadata' => []])
+        ->and(array_values(array_filter($logs->getArrayCopy(), fn (array $line): bool => $line[0] === 'recruitment.requisition_changes_requested')))
+        ->toBe([['recruitment.requisition_changes_requested', ['requisition_id' => $requisition->id, 'by' => $this->owner->id]]]);
+    Notification::assertSentOnDemand(RequisitionDecided::class, function (RequisitionDecided $notification, array $channels, AnonymousNotifiable $notifiable): bool {
+        $mail = $notification->toMail($notifiable);
+        expect($notifiable->routes['mail'])->toBe('martha@aceros.test')
+            ->and($mail->subject)->toBe('Le piden un cambio en su requisición')
+            ->and($mail->introLines)->toBe(['RH le pide un cambio en su requisición de Auxiliar de almacén antes de responderla.', 'Lo que pide: Dinos si es para el turno nocturno.']);
+
+        return true;
+    });
+    $this->get(route('tenant.recruitment.requisitions.index', [$this->a, 'tab' => 'all']))->assertInertia(fn (Assert $page) => $page
+        ->where('counts.all', 1)->where('requisitions.data.0.status', 'changes_requested')->where('requisitions.data.0.note', 'Dinos si es para el turno nocturno.'));
+});
+
+it('only a waiting requisition goes back to its manager, and only by whoever approves them', function (): void {
+    $requisition = askRequisition($this);
+    $this->actingAs(memberOf($this->a, TenantRole::Viewer));
+    $this->post(route('tenant.recruitment.requisitions.changes', [$this->a, $requisition->id]), ['note' => ''])->assertForbidden();
+
+    $this->actingAs($this->owner);
+    $this->post(route('tenant.recruitment.requisitions.changes', [$this->a, $requisition->id]), ['note' => 'Falta el turno.'])->assertSessionHasNoErrors();
+    $this->post(route('tenant.recruitment.requisitions.changes', [$this->a, $requisition->id]), ['note' => 'Otra vez.'])->assertSessionHasErrors('requisition');
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'approve'])->assertSessionHasErrors('requisition');
+    workIn($this->a);
+    expect($requisition->refresh()->change_note)->toBe('Falta el turno.')
+        ->and(fn () => resolve(RequestRequisitionChange::class)->handle($requisition, '   ', $this->owner->id))->toThrow(ValidationException::class);
+
+    $b = Tenant::factory()->create();
+    $this->actingAs(memberOf($b, TenantRole::Owner));
+    $this->post(route('tenant.recruitment.requisitions.changes', [$b, askRequisition($this)->id]), ['note' => 'Desde otra empresa.'])->assertNotFound();
 });
 
 it('B cannot decide A\'s (404)', function (): void {

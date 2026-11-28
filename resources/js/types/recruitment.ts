@@ -230,6 +230,7 @@ export type InterviewKitStage = {
 
 export type RequisitionStatus =
     | 'pending'
+    | 'changes_requested'
     | 'approved'
     | 'rejected'
     | 'withdrawn';

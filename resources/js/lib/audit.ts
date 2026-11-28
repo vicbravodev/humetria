@@ -82,6 +82,8 @@ const LABELS: Record<string, string> = {
         'Archivo adjunto de un candidato descargado',
     'recruitment.requisition_approved': 'Requisición aprobada',
     'recruitment.requisition_rejected': 'Requisición rechazada',
+    'recruitment.requisition_changes_requested':
+        'Cambio pedido al jefe en una requisición',
     'nom035.dossier_viewed': 'Expediente de NOM-035 consultado',
     'disclosure.poster_viewed': 'Cartel de difusión consultado',
     'disclosure.dossier_viewed': 'Expediente de difusión consultado',

@@ -21,6 +21,7 @@ export const REQUISITION_STATUS: Record<
     { label: string; variant: BadgeVariant }
 > = {
     pending: { label: 'Por aprobar', variant: 'warning' },
+    changes_requested: { label: 'Cambio pedido al jefe', variant: 'outline' },
     approved: { label: 'Aprobada', variant: 'success' },
     rejected: { label: 'Rechazada', variant: 'secondary' },
     withdrawn: { label: 'Retirada', variant: 'outline' },

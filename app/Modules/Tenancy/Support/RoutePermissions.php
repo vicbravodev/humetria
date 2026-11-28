@@ -171,6 +171,7 @@ final class RoutePermissions
         // The queue of requisitions is read like the vacancies; answering one is approving requisitions.
         'tenant.recruitment.requisitions.index' => 'view-recruitment',
         'tenant.recruitment.requisitions.decide' => 'approve-requisitions',
+        'tenant.recruitment.requisitions.changes' => 'approve-requisitions',
         'tenant.recruitment.offers.approve' => 'approve-offers',
         'tenant.recruitment.settings.*' => 'manage-recruitment-settings',
         'tenant.recruitment.privacy.*' => 'manage-candidate-privacy',

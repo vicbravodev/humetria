@@ -8,6 +8,8 @@ namespace App\Modules\Recruitment\Enums;
 enum RequisitionStatus: string
 {
     case Pending = 'pending';
+    /** RH sent it back with what to change: the manager edits it in their portal and sends it again. */
+    case ChangesRequested = 'changes_requested';
     case Approved = 'approved';
     case Rejected = 'rejected';
     case Withdrawn = 'withdrawn';

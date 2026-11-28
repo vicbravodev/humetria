@@ -125,7 +125,7 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.recruitment.vacancies.store', 'tenant.recruitment.vacancies.edit', 'tenant.recruitment.vacancies.update',
         'tenant.recruitment.vacancies.open', 'tenant.recruitment.vacancies.pause', 'tenant.recruitment.vacancies.close',
         'tenant.recruitment.options.centers', 'tenant.recruitment.options.grades', 'tenant.recruitment.options.areas',
-        'tenant.recruitment.requisitions.index', 'tenant.recruitment.requisitions.decide', 'tenant.recruitment.vacancies.show',
+        'tenant.recruitment.requisitions.index', 'tenant.recruitment.requisitions.decide', 'tenant.recruitment.requisitions.changes', 'tenant.recruitment.vacancies.show',
         'tenant.recruitment.applications.move', 'tenant.recruitment.applications.reject', 'tenant.recruitment.applications.store',
         'tenant.recruitment.candidates.show', 'tenant.recruitment.candidates.files.show', 'tenant.recruitment.candidates.internal',
         'tenant.recruitment.candidates.employees', 'tenant.recruitment.vacancies.kits.update',
