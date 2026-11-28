@@ -6,24 +6,15 @@ namespace App\Modules\Recruitment\Notifications;
 
 use App\Modules\Billing\Contracts\MailBag;
 use App\Modules\Tenancy\Data\CompanySummary;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Tells a candidate still in the process, as «usted» and in the company's brand, that the vacancy closed. Each one is its
- * own job in the queue, so a mail server's hiccup retries that email alone. No personal link: the process ended.
+ * Tells a candidate still in the process, as «usted» and in the company's brand, that the vacancy closed. No personal
+ * link: the process ended.
  */
-final class VacancyClosed extends Notification implements MailBag, ShouldQueue
+final class VacancyClosed extends Notification implements MailBag
 {
-    use Queueable;
-
-    public int $tries = 3;
-
-    /** @var list<int> Seconds before the second and the third try. */
-    public array $backoff = [60, 300];
-
     public function __construct(private readonly CompanySummary $company, private readonly string $candidate, private readonly string $vacancy) {}
 
     /**

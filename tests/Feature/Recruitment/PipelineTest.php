@@ -17,6 +17,7 @@ use App\Modules\Recruitment\Jobs\ExtractFileText;
 use App\Modules\Recruitment\Jobs\NotifyClosedApplications;
 use App\Modules\Recruitment\Jobs\SendRejection;
 use App\Modules\Recruitment\Jobs\SendStageChanged;
+use App\Modules\Recruitment\Jobs\SendVacancyClosed;
 use App\Modules\Recruitment\Models\AiAssessment;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
@@ -274,17 +275,20 @@ it('closing a vacancy writes to each active application, never to the rejected o
     });
 });
 
-it('the closing fans out one email per application, each retried on its own', function (): void {
+it('the closing fans out one email job per application, each entering the company and retried on its own', function (): void {
     Queue::fake();
-    applicant($this->vacancy, 'Rogelio Cantú');
+    $first = applicant($this->vacancy, 'Rogelio Cantú');
+    $second = applicant($this->vacancy, 'Itzel Garza', StageType::Interview);
+    applicant($this->vacancy, 'Fernando Leal', overrides: ['disposition' => Disposition::Withdrawn, 'disposed_at' => now()]);
 
     $this->post(route('tenant.recruitment.vacancies.close', [$this->a, $this->vacancy->id]), ['reason' => 'Se canceló el puesto'])->assertSessionHasNoErrors();
+    $fanOut = Queue::pushed(NotifyClosedApplications::class)->sole();
+    app()->call([$fanOut, 'handle']);
 
-    Queue::assertPushed(NotifyClosedApplications::class, fn (NotifyClosedApplications $job): bool => $job->vacancyId === $this->vacancy->id && $job->tries === 1);
-    expect(new VacancyClosed(new App\Modules\Tenancy\Data\CompanySummary('t', 'Acme', 'acme', false), 'Rogelio', 'Técnico'))
-        ->toBeInstanceOf(Illuminate\Contracts\Queue\ShouldQueue::class)
-        ->tries->toBe(3)
-        ->backoff->toBe([60, 300]);
+    expect($fanOut->tries)->toBe(1);
+    Queue::assertPushed(SendVacancyClosed::class, 2);
+    Queue::assertPushed(SendVacancyClosed::class, fn (SendVacancyClosed $job): bool => in_array($job->applicationId, [$first->id, $second->id], true)
+        && $job->tenantId === $this->a->id && $job->tries === 3 && $job->backoff === [60, 300]);
 });
 
 it('shows each stage as a lane with its count and five cards, and «Ver N más» brings five more of that lane', function (): void {
