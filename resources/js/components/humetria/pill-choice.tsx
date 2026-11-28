@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { optionCardClass, optionInputClass } from '@/lib/option-card';
 
 /**
  * A short question answered with pills in a row (board V3-Onboarding: Sí, No; the sector): native radios, so the arrows
@@ -24,10 +24,9 @@ export default function PillChoice<V extends string>({
                 {options.map((option) => (
                     <label
                         key={option.value}
-                        className={cn(
-                            'inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-input bg-card px-4 transition-colors duration-100 ease-out hover:bg-muted',
-                            'has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:px-[15px] has-checked:font-medium',
-                            'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
+                        className={optionCardClass(
+                            { compact: false, withHint: false },
+                            'inline-flex',
                         )}
                     >
                         <input
@@ -36,7 +35,10 @@ export default function PillChoice<V extends string>({
                             value={option.value}
                             checked={option.value === value}
                             onChange={() => onChange(option.value)}
-                            className="sr-only"
+                            className={optionInputClass({
+                                hidden: true,
+                                withHint: false,
+                            })}
                         />
                         {option.label}
                     </label>

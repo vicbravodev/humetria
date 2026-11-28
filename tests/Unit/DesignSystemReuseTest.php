@@ -127,11 +127,12 @@ it('frames a public page (survey, channel, a link that does not open) with Publi
 });
 
 it('marks a chosen option with a piece of the design system, not a card of its own', function (): void {
-    // The chosen card (2 px border in primary, accent fill, weight 500) is drawn by OptionCard and OptionCardGroup, with
-    // their look in lib/option-card.ts, and by OptionRows, ChoiceField and PillChoice. A border in primary on a checked input
-    // outside them is a copy. These others are not an option of a form drawn as a card:
+    // The chosen card (2 px border in primary, accent fill, weight 500) is drawn by the five pieces of the design system
+    // that share its look in lib/option-card.ts: OptionCard, OptionCardGroup, OptionRows, ChoiceField and PillChoice. A
+    // border in primary on a checked input outside them is a copy, `has-[input…:checked]` too. These others are not an
+    // option of a form drawn as a card:
     expect(array_values(array_diff(
-        filesCopying('/(?:has|peer)-checked:border-primary|border-2 border-primary bg-accent/'),
+        filesCopying('/(?:has|peer)-checked:border-primary|has-\[input(?:\[[^\]]*\])?:checked\]:border-primary|border-2 border-primary bg-accent/'),
         [
             // The look itself, shared by OptionCard and OptionCardGroup.
             'option-card.ts',
@@ -149,10 +150,16 @@ it('marks a chosen option with a piece of the design system, not a card of its o
     )))->toBe([]);
 });
 
-it('keeps the look of a chosen card inside OptionCard and OptionCardGroup', function (): void {
-    // lib/option-card.ts holds the classes of the two pieces; a module that imports them draws a card of its own again.
-    expect(filesCopying("~from '@/lib/option-card'~"))->toBe([]);
-});
+it('keeps the look of a chosen card inside the five pieces that draw an option', function (string $piece): void {
+    // lib/option-card.ts holds the classes of the five pieces; a module that imports them draws a card of its own again,
+    // and a piece that writes the chosen look by hand drifts from the others (another padding, another weight).
+    $source = (string) file_get_contents(dirname(__DIR__, 2)."/resources/js/components/humetria/{$piece}.tsx");
+
+    expect(filesCopying("~from '@/lib/option-card'~"))->toBe([])
+        ->and($source)->toContain("from '@/lib/option-card'")
+        ->and($source)->not->toContain('has-checked:border-primary')
+        ->and($source)->not->toMatch('/(?:px|py)-\[\d+px\]/');
+})->with(['option-card', 'option-card-group', 'option-rows', 'choice-field', 'pill-choice']);
 
 /** @return list<string> the files of a module (its pages and its components) that write a page title of their own, an h1 in text-h1 (or text-3xl by hand), instead of PageHeader */
 function pageTitlesOfTheirOwn(string $module): array

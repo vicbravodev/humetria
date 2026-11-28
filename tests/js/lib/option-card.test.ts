@@ -28,6 +28,22 @@ describe('optionCardClass', () => {
         );
     });
 
+    it('reads the focus and the disabled state of its own control only, when the card is a box with fields', () => {
+        const box = optionCardClass({
+            compact: false,
+            withHint: false,
+            boxed: true,
+        });
+
+        expect(box).toContain(
+            'has-[>div>label>input:focus-visible]:outline-2',
+        );
+        expect(box).toContain('has-[>div>label>input:disabled]:opacity-60');
+        expect(box).not.toContain('has-focus-visible:');
+        expect(box).not.toContain('has-disabled:');
+        expect(box).toContain('has-checked:border-primary');
+    });
+
     it('lets the caller place the card, its later classes winning', () => {
         expect(
             optionCardClass({ compact: false, withHint: false }, 'inline-flex'),
