@@ -558,3 +558,42 @@ it('keeps the celular of a candidate added by hand as the public form does: in E
 
     expect(Candidate::query()->sole()->mobile)->toBe('+528112345678');
 });
+
+it('says the next step of each card from its stage, its interviews and what became of it', function (StageType $type, array $overrides, string $view, array $next, ?Closure $with = null): void {
+    $application = applicant($this->vacancy, 'Rogelio Cantú', $type, $overrides);
+
+    if ($with !== null) {
+        $with($application);
+    }
+
+    $lane = array_search($type, [StageType::Applied, StageType::Screening, StageType::Interview, StageType::Assessment, StageType::Offer, StageType::Hired], true);
+
+    board($this, ['view' => $view])->assertInertia(fn (Assert $page) => $page->where("lanes.{$lane}.cards.0.next", $next));
+})->with([
+    'screening' => [StageType::Screening, [], 'active', ['text' => 'Por filtrar', 'icon' => 'clock']],
+    'screening, late' => [StageType::Screening, ['applied_at' => now()->subDays(9)], 'active', ['text' => 'Por filtrar', 'icon' => 'alert']],
+    'interview to schedule' => [StageType::Interview, [], 'active', ['text' => 'Entrevista por agendar', 'icon' => 'clock']],
+    'interview held' => [StageType::Interview, [], 'active', ['text' => 'Entrevistado el 26 nov, 12:00', 'icon' => 'check'], fn (Application $application) => Interview::factory()->create([
+        'tenant_id' => $application->tenant_id, 'application_id' => $application->id, 'starts_at' => now()->subDay()->subHour(), 'ends_at' => now()->subDay(),
+    ])],
+    'assessment' => [StageType::Assessment, [], 'active', ['text' => 'Evaluación por capturar', 'icon' => 'clock']],
+    'offer' => [StageType::Offer, [], 'active', ['text' => 'Oferta en curso', 'icon' => 'mail']],
+    'hired' => [StageType::Hired, ['disposition' => Disposition::Hired, 'disposed_at' => now()], 'active', ['text' => 'Contratado', 'icon' => 'hired']],
+    'withdrawn' => [StageType::Applied, ['disposition' => Disposition::Withdrawn, 'disposed_at' => now()], 'withdrawn', ['text' => 'Se retiró del proceso', 'icon' => 'withdrawn']],
+    'rejected' => [StageType::Screening, [], 'rejected', ['text' => 'Rechazada: Experiencia insuficiente', 'icon' => 'rejected'], fn (Application $application) => $application->update([
+        'disposition' => Disposition::Rejected, 'disposed_at' => now(), 'rejection_reason_id' => RejectionReason::query()->where('name', 'Experiencia insuficiente')->valueOrFail('id'),
+    ])],
+]);
+
+it('heads the board with the vacancy: its openings, where, its range and when it went out', function (): void {
+    $center = WorkCenter::factory()->create(['tenant_id' => $this->a->id, 'name' => 'CEDIS Escobedo']);
+    $this->vacancy->update(['work_center_id' => $center->id, 'work_mode' => App\Modules\Recruitment\Enums\WorkMode::Onsite, 'salary_min_cents' => 1_800_000, 'salary_max_cents' => 2_200_000, 'salary_unit' => 'MONTH', 'published_at' => '2026-10-28 18:00:00']);
+    App\Modules\Recruitment\Models\VacancyOpening::factory()->count(2)->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id]);
+    App\Modules\Recruitment\Models\VacancyOpening::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'status' => 'filled']);
+    App\Modules\Recruitment\Models\VacancyOpening::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'status' => 'cancelled', 'closed_at' => now()]);
+
+    board($this)->assertInertia(fn (Assert $page) => $page->where('vacancy', [
+        'id' => $this->vacancy->id, 'title' => 'Técnico de mantenimiento eléctrico', 'status' => 'open', 'seats' => ['filled' => 1, 'total' => 3],
+        'place' => 'CEDIS Escobedo · Presencial', 'salary' => ['min' => 1_800_000, 'max' => 2_200_000, 'unit' => 'MONTH'], 'publishedOn' => '2026-10-28',
+    ]));
+});
