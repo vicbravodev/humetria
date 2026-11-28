@@ -396,6 +396,8 @@ it('prints the report as a letter document: letterhead, no controls, the folded 
         // The letterhead names the company and the scenario and the day it was issued, and the sheet is the `report` named page.
         ->assertScript('() => getComputedStyle(document.querySelector(\'[data-slot="print-letterhead"]\')).display', 'flex')
         ->assertScript('() => /Emitido el \\d{1,2} de \\w+ de \\d{4}/.test(document.querySelector(\'[data-slot="print-letterhead"]\').innerText)', true)
+        // A printed document says once which currency its amounts are in.
+        ->assertScript('() => document.querySelector(\'[data-slot="print-letterhead"]\').innerText.includes("Importes en pesos mexicanos (MXN).")', true)
         ->assertScript('() => getComputedStyle(document.querySelector("[data-report-sheet]")).page', 'report')
         // The running head of the next sheets travels as custom properties of the page.
         ->assertScript('() => getComputedStyle(document.documentElement).getPropertyValue("--print-report-title").includes("Revisión 2027")', true)
