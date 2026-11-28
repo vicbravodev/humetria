@@ -358,3 +358,10 @@ it('shows how far a flow went with FlowProgress, not segments of its own', funct
     expect(filesCopying('/^(?=[^\n]*(?<![\w:-])flex-1(?![\w-]))(?=[^\n]*(?<![\w:-])rounded-full(?![\w-]))(?=[^\n]*(?<![\w:-])h-(?:1|1\.5|2)(?![\w.-]))/m'))->toBe([])
         ->and((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/campaigns/survey/section-progress.tsx'))->toContain('<FlowProgress');
 });
+
+it('fills how much of a few steps something reached with StageBar, not dots of its own', function (): void {
+    // The evidence of a day in the attendance report drew three dots of 6 px, filled in primary on track, by hand: the
+    // segments of StageBar say the same (done, pending), as the stages of a route and of a complaint do.
+    expect(filesCopying('/^(?=[^\n]*(?<![\w:-])size-(?:1|1\.5|2)(?![\w.-]))(?=[^\n]*(?<![\w:-])rounded-full(?![\w-]))(?![^\n]*(?:before|after):)/m'))->toBe([])
+        ->and((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/attendance/report-evidence.tsx'))->toContain('<StageBar');
+});

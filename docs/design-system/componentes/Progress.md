@@ -17,7 +17,8 @@ flujo dibuja sus puntos o segmentos a mano (`TeleworkSeatingScaleTest`).
 ### Las etapas de una ruta o de un caso (`StageBar`)
 
 `components/humetria/stage-bar.tsx`: un segmento por etapa, lleno en `primary` si ya se dio, con contorno donde va
-(`current`) y en `track` lo que sigue; `aria-hidden`, porque el texto de al lado lo dice. Por omisión mide 112 px con las
-seis etapas de una ruta (el panel de inicio, NOM-037, Ley Silla). Con `wide` llena su fila con una columna por etapa y
+(`current`) y en `track` lo que sigue; `aria-hidden`, porque el texto de al lado lo dice. Por omisión cada segmento mide 16 px con 3 de separación:
+112 px con las seis etapas de una ruta (el panel de inicio, NOM-037, Ley Silla) y 54 px con los tres niveles de la
+evidencia de un día en el reporte de asistencia (`attendance/report-evidence`), en lugar de tres puntos a mano. Con `wide` llena su fila con una columna por etapa y
 el nombre de cada una debajo: las cuatro etapas de una queja (`complaints/case-steps`). Ninguna pantalla dibuja sus
 segmentos a mano (`DesignSystemReuseTest`).
