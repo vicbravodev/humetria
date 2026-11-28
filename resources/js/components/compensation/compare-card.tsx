@@ -1,4 +1,4 @@
-import { withMxnAfterAmounts, withMxnCode } from '@/lib/mxn';
+import { withMxnCode } from '@/lib/mxn';
 import { retroText } from '@/lib/compensation/start';
 import type { CompareScenario } from '@/types';
 
@@ -13,7 +13,7 @@ export default function CompareCard({
             <div className="grid gap-1.5">
                 <h2 className="font-semibold">{scenario.name}</h2>
                 <p className="text-sm text-muted-foreground">
-                    {withMxnAfterAmounts(scenario.raise_text)} ·{' '}
+                    {scenario.raise_text_mxn} ·{' '}
                     {retroText(scenario.retroactive_months)}
                 </p>
             </div>

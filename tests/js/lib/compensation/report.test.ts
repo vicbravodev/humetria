@@ -200,7 +200,11 @@ describe('reportSubtitle', () => {
 describe('reportSubtitle of a raise in pesos', () => {
     it('says MXN after the amount of the raise', () => {
         const report = boardReport();
-        report.scenario = { ...report.scenario, raise_text: '$608.00 al mes' };
+        report.scenario = {
+            ...report.scenario,
+            raise_text: '$608.00 al mes',
+            raise_text_mxn: '$608.00\u00A0MXN al mes',
+        };
 
         expect(reportSubtitle(report, null)).toContain(
             '$608.00\u00A0MXN al mes',

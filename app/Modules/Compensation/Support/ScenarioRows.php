@@ -43,6 +43,7 @@ final readonly class ScenarioRows
             'unionized_raise' => PercentBasisPoints::format($scenario->group_changes['unionized'] ?? 0),
             'trusted_raise' => $trusted === null ? null : PercentBasisPoints::format($trusted),
             'raise_text' => RaiseText::of($scenario),
+            'raise_text_mxn' => RaiseText::withCode($scenario),
             'changed_benefits' => count($scenario->term_changes),
             'people' => $cost->people,
             'first_year_cents' => $cost->firstYearCents(),

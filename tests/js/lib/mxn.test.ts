@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import {
-    centsOf,
-    mxnText,
-    mxnWithCode,
-    withMxnAfterAmounts,
-    withMxnCode,
-} from '@/lib/mxn';
+import { centsOf, mxnText, mxnWithCode, withMxnCode } from '@/lib/mxn';
 
 describe('mxnText', () => {
     it('writes cents as a table cell: symbol, thousands commas and always two decimals', () => {
@@ -53,22 +47,5 @@ describe('centsOf', () => {
         expect(centsOf('1e3')).toBeNull();
         expect(centsOf('608.555')).toBeNull();
         expect(centsOf('')).toBeNull();
-    });
-});
-
-describe('withMxnAfterAmounts', () => {
-    it('adds the code after each amount of a text the server wrote, and leaves the rest as it is', () => {
-        expect(withMxnAfterAmounts('$500.00 al mes')).toBe(
-            '$500.00\u00A0MXN al mes',
-        );
-        expect(
-            withMxnAfterAmounts(
-                '5 % sindicalizados · $1,250.50 al mes confianza',
-            ),
-        ).toBe('5 % sindicalizados · $1,250.50\u00A0MXN al mes confianza');
-        expect(withMxnAfterAmounts('-$3.00 al mes')).toBe(
-            '-$3.00\u00A0MXN al mes',
-        );
-        expect(withMxnAfterAmounts('5 %')).toBe('5 %');
     });
 });

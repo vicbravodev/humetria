@@ -36,6 +36,8 @@ Un solo formato de pesos mexicanos en toda la app: `App\Support\Mxn` en el servi
   Un desglose que no es tabla (los conceptos de una cotización o de un estado de cuenta) lo dice una vez para el bloque: «Conceptos (MXN)» o la nota «Importes en pesos mexicanos (MXN).».
   En una `StackedTable` el teléfono esconde el encabezado: la celda lleva `StackedMxn`, que dice «MXN» solo ahí.
 - **Monto suelto** (total, tarjeta, KPI, resumen, diálogo, aviso, toast, texto corrido, correo): `$12,840.00 MXN`, con espacio duro (U+00A0) antes de «MXN» (`Mxn::withCode`, `mxnWithCode`, `withMxnCode` para un texto que ya escribió el servidor).
+- Un texto del servidor con montos que se ve en una tabla y fuera de ella llega en sus dos formas (`raise_text` y
+  `raise_text_mxn`, con `RaiseText::withCode`); el navegador elige la de su lugar y nunca saca montos de un texto con una expresión regular.
 - **PDF o documento imprimible:** como en pantalla, con los totales con MXN y la nota «Importes en pesos mexicanos (MXN).».
 - **CSV:** el número crudo, `1234.50` o `-1234.50`, sin símbolo ni miles (`Mxn::plain`); la moneda en el encabezado: «Monto (MXN)».
 - **Campo de captura:** todo campo de pesos es `PesosInput` (o `FormField` con `pesos`, o `PesosField`): «$» antes y «MXN» después; se escribe sin separador de miles.

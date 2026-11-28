@@ -93,6 +93,7 @@ it('lists the active scenarios with what each costs against today, and what a po
             ->where('scenarios.total', 2)->where('scenarios.per_page', 10)
             ->where('scenarios.data.0.id', $amount->id)
             ->where('scenarios.data.0.raise_text', '$608.00 al mes a sindicalizados y confianza')
+            ->where('scenarios.data.0.raise_text_mxn', "\$608.00\u{A0}MXN al mes a sindicalizados y confianza")
             ->where('scenarios.data.1.id', $four->id)
             ->where('scenarios.data.1.raise_text', '4 % sindicalizados · 2.5 % confianza')
             ->where('scenarios.data.1.first_year_cents', fn (int $cents): bool => $cents > 0)

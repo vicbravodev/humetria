@@ -46,7 +46,7 @@ final readonly class ScenarioComparison
             'scenarios' => array_map(fn (array $entry): array => [
                 'id' => $entry['scenario']->id,
                 'name' => $entry['scenario']->name,
-                'raise_text' => RaiseText::of($entry['scenario']),
+                'raise_text' => RaiseText::of($entry['scenario']), 'raise_text_mxn' => RaiseText::withCode($entry['scenario']),
                 'retroactive_months' => $entry['scenario']->retroactive_months,
                 'people' => $entry['cost']->people,
                 'first_year_text' => Mxn::text($entry['cost']->firstYearCents()),

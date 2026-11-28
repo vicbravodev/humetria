@@ -200,7 +200,8 @@ it('says what the scenario raises in words, a fixed amount a month too (decision
     $amount = Scenario::factory()->create(['tenant_id' => $this->tenant->id, 'raise_unit' => 'amount', 'group_changes' => ['unionized' => 60_800, 'trusted' => 30_000]]);
 
     $this->get(reportUrl($this->tenant, $amount))
-        ->assertInertia(fn (Assert $page) => $page->where('scenario.raise_text', '$608.00 al mes a sindicalizados · $300.00 al mes a confianza'));
+        ->assertInertia(fn (Assert $page) => $page->where('scenario.raise_text', '$608.00 al mes a sindicalizados · $300.00 al mes a confianza')
+            ->where('scenario.raise_text_mxn', "\$608.00\u{A0}MXN al mes a sindicalizados · \$300.00\u{A0}MXN al mes a confianza"));
 });
 
 it('sends the numbers its charts draw in cents, adding up to the first year (board V4-Comp-Reporte)', function (): void {

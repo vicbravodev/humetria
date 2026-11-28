@@ -144,9 +144,13 @@ describe('reportSteps of an average payroll', () => {
 });
 
 describe('the raise of the walk', () => {
-    it('says MXN after a raise in pesos, outside of a table', () => {
+    it('says the raise in pesos with MXN, outside of a table, as the server writes it', () => {
         const report = average();
-        report.scenario = { ...report.scenario, raise_text: '$500.00 al mes' };
+        report.scenario = {
+            ...report.scenario,
+            raise_text: '$500.00 al mes',
+            raise_text_mxn: '$500.00\u00A0MXN al mes',
+        };
 
         expect(reportSteps(report)[0]?.lines[1]).toEqual({
             label: 'Aumento',

@@ -101,7 +101,7 @@ it('puts the scenarios from the cheapest, each with what it costs over the cheap
     $this->get(compareUrl($this->tenant, $this->b->id, $this->a->id))
         ->assertInertia(fn (Assert $page) => $page
             ->where('scenarios.0.id', $this->a->id)->where('scenarios.0.above_lowest_text', null)
-            ->where('scenarios.0.raise_text', '5 % sindicalizados y confianza')->where('scenarios.0.retroactive_months', 0)
+            ->where('scenarios.0.raise_text', '5 % sindicalizados y confianza')->where('scenarios.0.raise_text_mxn', '5 % sindicalizados y confianza')->where('scenarios.0.retroactive_months', 0)
             ->where('scenarios.1.id', $this->b->id)
             ->where('scenarios.1.above_lowest_text', fn (string $text): bool => preg_match('/\A\+\$[\d,]+\.\d\d\z/', $text) === 1)
             // The 1 % between them, on the $500 of one person: $1,825 of salary a year, plus what it drags.

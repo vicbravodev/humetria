@@ -1,4 +1,4 @@
-import { withMxnAfterAmounts, withMxnCode } from '@/lib/mxn';
+import { withMxnCode } from '@/lib/mxn';
 import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -25,7 +25,7 @@ export default function ScenarioStartRow({
                 <span className="col-span-2 grid min-w-0 gap-1.5 @[640px]:col-span-1">
                     <span className="font-semibold">{scenario.name}</span>
                     <span className="text-sm text-muted-foreground">
-                        {withMxnAfterAmounts(scenario.raise_text)} ·{' '}
+                        {scenario.raise_text_mxn} ·{' '}
                         {retroText(scenario.retroactive_months)}
                     </span>
                     <span

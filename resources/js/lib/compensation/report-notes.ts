@@ -1,4 +1,4 @@
-import { withMxnAfterAmounts, withMxnCode } from '@/lib/mxn';
+import { withMxnCode } from '@/lib/mxn';
 import { describeDate } from '@/lib/calendar-date';
 import { retroText } from '@/lib/compensation/start';
 import { countOf } from '@/lib/plural';
@@ -195,7 +195,7 @@ export function reportSubtitle(
         company,
         averageText(scenario.average),
         since === undefined ? null : `desde el ${since}`,
-        withMxnAfterAmounts(scenario.raise_text),
+        scenario.raise_text_mxn,
         retroText(scenario.retroactive_months),
     ]
         .filter((part) => part !== null)
