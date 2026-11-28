@@ -2,7 +2,7 @@ import InputError from '@/components/humetria/input-error';
 import AreaSections from '@/components/tenancy/area-sections';
 import RoleEditorSummary from '@/components/tenancy/role-editor-summary';
 import RolePresets from '@/components/tenancy/role-presets';
-import SaveBar from '@/components/tenancy/save-bar';
+import SaveBar from '@/components/humetria/save-bar';
 import TenantField from '@/components/tenancy/tenant-field';
 import { useRoleEditor } from '@/hooks/use-role-editor';
 import { accessCount, areasFor } from '@/lib/permission-areas';
@@ -73,6 +73,7 @@ export default function RoleEditorForm({
             />
             {can_manage && (
                 <SaveBar
+                    className="lg:hidden"
                     status={
                         <>
                             <strong className="font-semibold text-foreground tabular-nums">
