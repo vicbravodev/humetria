@@ -58,7 +58,7 @@ final class SettingsController extends Controller
 
         $save->handle($enabled ? [...$on, $workCenter] : array_values(array_diff($on, [$workCenter])));
 
-        return $this->done($enabled ? 'Gastos activo en el centro.' : 'Gastos apagado en el centro. Las solicitudes abiertas siguen; ya no se pueden pedir nuevas.');
+        return $this->done($enabled ? 'Gastos activo en el centro.' : 'Gastos apagado en el centro. Su gente ya no puede pedir anticipos ni reembolsos.');
     }
 
     public function updateApprover(ApproverRequest $request, SaveApproverOverride $save): RedirectResponse

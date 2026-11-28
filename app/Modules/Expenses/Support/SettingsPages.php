@@ -18,7 +18,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * the org chart does not say it. The tabs count what is on, whichever is open.
  *
  * @phpstan-type SettingData array{approvalLevels: int, threshold: string|null, escalationBusinessDays: int, proofBusinessDays: int, blockOpenAdvances: bool}
- * @phpstan-type CenterRow array{id: string, name: string, enabled: bool}
+ * @phpstan-type CenterRow array{id: string, name: string, enabled: bool, people: int, open: int}
  * @phpstan-type ApproverRow array{employeeId: string, employee: string, approverId: string, approver: string}
  */
 final readonly class SettingsPages
@@ -28,7 +28,7 @@ final readonly class SettingsPages
     /** The tabs, the first is the default. */
     public const array TABS = ['rules', 'centers', 'approvers'];
 
-    public function __construct(private WorkCenters $centers, private Roster $roster) {}
+    public function __construct(private WorkCenters $centers, private Roster $roster, private CenterRequests $requests) {}
 
     /**
      * @return array{tab: string, counts: array{centers: int, approvers: int}, setting: SettingData, centers: LengthAwarePaginator<int, CenterRow>, approvers: LengthAwarePaginator<int, ApproverRow>}
@@ -58,10 +58,18 @@ final readonly class SettingsPages
     private function centers(): LengthAwarePaginator
     {
         $page = $this->centers->activePage(self::PER_PAGE, 'centers');
-        $on = ExpenseCenter::query()->whereIn('work_center_id', array_map(fn (WorkCenterSummary $center): string => $center->id, $page->items()))
-            ->pluck('work_center_id')->flip()->all();
+        $ids = array_values(array_map(fn (WorkCenterSummary $center): string => $center->id, $page->items()));
+        $on = ExpenseCenter::query()->whereIn('work_center_id', $ids)->pluck('work_center_id')->flip()->all();
+        $people = $this->roster->activeIdsInMany($ids);
+        $open = $this->requests->openIn($ids);
 
-        return $page->through(fn (WorkCenterSummary $center): array => ['id' => $center->id, 'name' => $center->name, 'enabled' => isset($on[$center->id])]);
+        return $page->through(fn (WorkCenterSummary $center): array => [
+            'id' => $center->id,
+            'name' => $center->name,
+            'enabled' => isset($on[$center->id]),
+            'people' => count($people[$center->id] ?? []),
+            'open' => $open[$center->id] ?? 0,
+        ]);
     }
 
     /**

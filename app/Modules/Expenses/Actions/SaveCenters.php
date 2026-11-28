@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Actions;
 
 use App\Modules\Expenses\Models\ExpenseCenter;
+use App\Modules\Expenses\Support\CenterRequests;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use Illuminate\Support\Facades\DB;
@@ -13,11 +14,12 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The work centers where Gastos is on (diseño §5.7): exactly the ones given. A center that is added must be in use and of
- * the company; one already on stays on even if it was archived since. Requests already made are not touched.
+ * the company; one already on stays on even if it was archived since. A center is never turned off while a request of its
+ * people is still open (criterios C-22): it says how many, so they are closed first.
  */
 final readonly class SaveCenters
 {
-    public function __construct(private CurrentTenant $tenant, private WorkCenters $centers) {}
+    public function __construct(private CurrentTenant $tenant, private WorkCenters $centers, private CenterRequests $requests) {}
 
     /**
      * @param  list<string>  $workCenterIds
@@ -35,6 +37,14 @@ final readonly class SaveCenters
             foreach ($added as $id) {
                 if ($this->centers->findActive($id) === null) {
                     throw ValidationException::withMessages(['work_center_id' => 'Elige un centro de trabajo en uso.']);
+                }
+            }
+
+            foreach ($this->requests->openIn(array_values(array_diff($current, $workCenterIds))) as $open) {
+                if ($open > 0) {
+                    throw ValidationException::withMessages(['enabled' => $open === 1
+                        ? 'No se puede apagar Gastos en este centro: tiene 1 solicitud abierta. Ciérrala primero.'
+                        : "No se puede apagar Gastos en este centro: tiene {$open} solicitudes abiertas. Ciérralas primero."]);
                 }
             }
 

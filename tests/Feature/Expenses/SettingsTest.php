@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Modules\Expenses\Actions\SaveCenters;
+use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseApproverOverride;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
+use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\CenterAccess;
 use App\Modules\Organization\Models\Employee;
@@ -214,6 +216,80 @@ it('refuses to turn Gastos on, from the action, for a center that is not in use 
 
     expect(fn () => resolve(SaveCenters::class)->handle([$foreign->id]))->toThrow(ValidationException::class)
         ->and(ExpenseCenter::query()->withoutGlobalScopes()->count())->toBe(0);
+});
+
+/** A request of a person of `$center` in `$status`. */
+function requestIn(WorkCenter $center, RequestStatus $status): ExpenseRequest
+{
+    $person = Employee::factory()->create(['tenant_id' => $center->tenant_id, 'work_center_id' => $center->id]);
+
+    return ExpenseRequest::factory()->status($status)->create(['tenant_id' => $center->tenant_id, 'employee_id' => $person->id]);
+}
+
+it('refuses to turn Gastos off for a center with a request still open, saying how many', function (RequestStatus $status): void {
+    $office = WorkCenter::factory()->for($this->tenant)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $office->id]);
+    requestIn($office, $status);
+
+    $this->actingAs($this->hr)->put(route('tenant.expenses.centers.update', [$this->tenant, $office->id]), ['enabled' => '0'])
+        ->assertSessionHasErrors(['enabled' => 'No se puede apagar Gastos en este centro: tiene 1 solicitud abierta. Ciérrala primero.']);
+
+    expect(ExpenseCenter::query()->count())->toBe(1);
+})->with(RequestStatus::open());
+
+it('turns Gastos off for a center whose requests are all closed', function (RequestStatus $status): void {
+    $office = WorkCenter::factory()->for($this->tenant)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $office->id]);
+    requestIn($office, $status);
+
+    $this->actingAs($this->hr)->put(route('tenant.expenses.centers.update', [$this->tenant, $office->id]), ['enabled' => '0'])->assertSessionHasNoErrors();
+
+    expect(ExpenseCenter::query()->count())->toBe(0);
+})->with([RequestStatus::Settled, RequestStatus::Rejected, RequestStatus::Cancelled]);
+
+it('counts the open requests of the people of the center only, deactivated ones included, and says them in plural', function (): void {
+    $office = WorkCenter::factory()->for($this->tenant)->create();
+    $plant = WorkCenter::factory()->for($this->tenant)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $office->id]);
+    requestIn($office, RequestStatus::Released);
+    requestIn($office, RequestStatus::InReview);
+    requestIn($plant, RequestStatus::Released);
+    $gone = requestIn($office, RequestStatus::Approved);
+    Employee::query()->whereKey($gone->employee_id)->update(['deactivated_at' => now()]);
+
+    expect(fn () => resolve(SaveCenters::class)->handle([]))
+        ->toThrow(ValidationException::class, 'No se puede apagar Gastos en este centro: tiene 3 solicitudes abiertas. Ciérralas primero.');
+});
+
+it('refuses to turn Gastos off for a center archived since that still has a request open', function (): void {
+    $old = WorkCenter::factory()->for($this->tenant)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $old->id]);
+    requestIn($old, RequestStatus::Released);
+    $old->update(['archived_at' => now()]);
+
+    $this->actingAs($this->hr)->put(route('tenant.expenses.centers.update', [$this->tenant, $old->id]), ['enabled' => '0'])->assertSessionHasErrors('enabled');
+
+    expect(ExpenseCenter::query()->count())->toBe(1);
+});
+
+it('answers 404 to turning off a center of another company even with requests open there', function (): void {
+    $foreign = WorkCenter::factory()->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $foreign->tenant_id, 'work_center_id' => $foreign->id]);
+    requestIn($foreign, RequestStatus::Released);
+
+    $this->actingAs($this->hr)->put(route('tenant.expenses.centers.update', [$this->tenant, $foreign->id]), ['enabled' => '0'])->assertNotFound();
+});
+
+it('tells each center how many people it has and how many requests are still open there', function (): void {
+    $office = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas']);
+    WorkCenter::factory()->for($this->tenant)->create(['name' => 'Planta']);
+    requestIn($office, RequestStatus::Released);
+    requestIn($office, RequestStatus::Settled);
+
+    $props = $this->actingAs($this->hr)->get(route('tenant.expenses.settings.show', [$this->tenant, 'tab' => 'centers']))->assertOk()->inertiaProps();
+
+    expect(collect($props['centers']['data'])->map(fn (array $row): array => [$row['name'], $row['people'], $row['open']])->all())
+        ->toBe([['Oficinas', 2, 1], ['Planta', 0, 0]]);
 });
 
 it('sets who approves the expenses of one person, changes it and takes it away', function (): void {
