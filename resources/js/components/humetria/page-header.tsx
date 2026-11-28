@@ -33,9 +33,7 @@ export default function PageHeader({
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <h1
                         className={
-                            mono
-                                ? 'font-mono text-h1'
-                                : 'text-h1 text-balance'
+                            mono ? 'font-mono text-h1' : 'text-h1 text-balance'
                         }
                     >
                         {title}

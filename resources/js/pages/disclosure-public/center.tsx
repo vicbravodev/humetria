@@ -73,9 +73,7 @@ export default function PublicCenter({
                     channelOpen={channel !== null}
                 />
                 {later !== null && (
-                    <p className="pt-1 text-muted-foreground">
-                        {later}
-                    </p>
+                    <p className="pt-1 text-muted-foreground">{later}</p>
                 )}
             </div>
         </WorkersShell>

@@ -18,9 +18,7 @@ export default function SurveyDone() {
                 />
             </SurveyArc>
             <div className="flex flex-col gap-1.5">
-                <p className="font-medium text-primary">
-                    Encuesta enviada
-                </p>
+                <p className="font-medium text-primary">Encuesta enviada</p>
                 <h1 className="text-title-portal text-balance">
                     Gracias. Sus respuestas ya se enviaron.
                 </h1>

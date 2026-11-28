@@ -53,7 +53,9 @@ export default function ManagerItems({
                             key={row.key}
                             className="grid gap-2 py-4 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_80px] md:items-center md:gap-6"
                         >
-                            <p className={cn('text-pretty', small)}>{row.text}</p>
+                            <p className={cn('text-pretty', small)}>
+                                {row.text}
+                            </p>
                             <div
                                 role="img"
                                 aria-label={`Su grupo ${row.group} %${row.company === null ? '' : `, la empresa ${row.company} %`}`}
@@ -78,7 +80,12 @@ export default function ManagerItems({
                                     style={{ left: `${row.group}%` }}
                                 />
                             </div>
-                            <p className={cn('tabular-nums md:text-right', small)}>
+                            <p
+                                className={cn(
+                                    'tabular-nums md:text-right',
+                                    small,
+                                )}
+                            >
                                 <strong className="font-semibold">
                                     {row.group} %
                                 </strong>

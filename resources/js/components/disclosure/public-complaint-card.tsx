@@ -27,10 +27,7 @@ export default function PublicComplaintCard({
             </p>
             {block !== null &&
                 block.sections.map((section) => (
-                    <p
-                        key={section.text}
-                        className="whitespace-pre-line"
-                    >
+                    <p key={section.text} className="whitespace-pre-line">
                         {section.text}
                     </p>
                 ))}

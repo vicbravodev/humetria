@@ -1,21 +1,21 @@
-import { usePage } from "@inertiajs/react";
-import { Share2 } from "lucide-react";
-import { useState } from "react";
-import FormDialog from "@/components/humetria/form-dialog";
-import InputError from "@/components/humetria/input-error";
-import ReportLink from "@/components/results/report-link";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { usePage } from '@inertiajs/react';
+import { Share2 } from 'lucide-react';
+import { useState } from 'react';
+import FormDialog from '@/components/humetria/form-dialog';
+import InputError from '@/components/humetria/input-error';
+import ReportLink from '@/components/results/report-link';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
     SelectItem,
     SelectTrigger,
     SelectValue,
-} from "@/components/ui/select";
-import { useTenantSlug } from "@/hooks/use-tenant-slug";
-import { store } from "@/routes/tenant/campaigns/shares";
-import type { ShareDurationOption } from "@/types";
+} from '@/components/ui/select';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { store } from '@/routes/tenant/campaigns/shares';
+import type { ShareDurationOption } from '@/types';
 
 /**
  * Opens a temporary link to the report for someone with no account: from 15 minutes to 48 hours. The dialog stays open
@@ -72,7 +72,7 @@ export default function ShareDialog({
                             </Select>
                             <InputError
                                 id="share-duration-error"
-                                message={errors["duration"]}
+                                message={errors['duration']}
                             />
                         </div>
                         {link !== undefined && <ReportLink link={link} />}

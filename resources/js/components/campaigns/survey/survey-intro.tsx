@@ -31,9 +31,7 @@ export default function SurveyIntro({
         <section className="flex w-full max-w-2xl flex-col gap-5 text-base leading-6">
             <div>
                 {context !== null && (
-                    <p className="mb-1.5 font-medium text-primary">
-                        {context}
-                    </p>
+                    <p className="mb-1.5 font-medium text-primary">{context}</p>
                 )}
                 <h1 className="text-title-portal">{copy.title}</h1>
                 <p className="mt-2 text-muted-foreground">

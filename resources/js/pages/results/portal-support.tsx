@@ -36,9 +36,7 @@ export default function PortalSupport({
                 <h1 id="support-title" className="text-title-portal">
                     Hola, {name}
                 </h1>
-                <p className="rounded-xl bg-accent p-4 text-lg">
-                    {message}
-                </p>
+                <p className="rounded-xl bg-accent p-4 text-lg">{message}</p>
                 <p className="text-muted-foreground">
                     Solo usted ve este mensaje, en su portal.
                 </p>

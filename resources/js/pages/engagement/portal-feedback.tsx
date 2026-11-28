@@ -41,7 +41,9 @@ export default function PortalFeedback({
             ) : (
                 <>
                     <div className="flex flex-col gap-2">
-                        <p className="font-medium text-primary">{survey.name}</p>
+                        <p className="font-medium text-primary">
+                            {survey.name}
+                        </p>
                         <h1 className="text-title-portal">
                             Lo que dijo su equipo
                         </h1>
@@ -54,7 +56,10 @@ export default function PortalFeedback({
                                 Solo se muestran resultados de grupo
                             </li>
                             <li className="flex items-start gap-2">
-                                <Users aria-hidden className="mt-0.5 size-5 shrink-0" />
+                                <Users
+                                    aria-hidden
+                                    className="mt-0.5 size-5 shrink-0"
+                                />
                                 {feedback.line
                                     ? 'Resultado de su equipo completo'
                                     : 'Resultado de quienes le reportan directamente'}
