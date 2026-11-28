@@ -85,7 +85,7 @@ export default function TwoFactorChallenge() {
                             O también puedes{' '}
                             <button
                                 type="button"
-                                className="cursor-pointer rounded-sm font-medium text-primary underline-offset-4 hover:underline"
+                                className="cursor-pointer rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                 onClick={() => toggleRecoveryMode(clearErrors)}
                             >
                                 {mode.toggleText}

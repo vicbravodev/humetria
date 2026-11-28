@@ -74,3 +74,12 @@ it('speaks to the person in the panel as tú when the company is paused', functi
 it('focuses a row of the overview inside its card', function (): void {
     expect(frameSource('components/tenancy/overview-more.tsx'))->toContain('focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring');
 });
+
+// The access screens (docs/design-system/design-system.md): blocks 32 px apart, the skeleton of the design system, the
+// border of a control in `input`, and the focus outline of the design system on the link that switches the 2FA mode.
+it('builds the access screens with the steps, the skeleton, the borders and the focus of the design system', function (): void {
+    expect(frameSource('layouts/auth/auth-split-layout.tsx'))->not->toContain('gap-7')->toContain('gap-8')
+        ->and(frameSource('components/two-factor/recovery-codes-list.tsx'))->toContain('<Skeleton')->not->toContain('bg-muted-foreground/20')
+        ->and(frameSource('components/passkeys/passkey-register.tsx'))->not->toContain('border-foreground/20')
+        ->and(frameSource('pages/auth/two-factor-challenge.tsx'))->toContain('focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring');
+});

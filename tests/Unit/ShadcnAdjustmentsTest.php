@@ -143,3 +143,8 @@ it('writes every multi-line field with the Textarea primitive, styled as Input',
         ->toContain('focus-visible:outline-ring')
         ->toContain('aria-invalid:shadow-[inset_0_0_0_1px_var(--destructive)]');
 });
+
+// A loading placeholder is the muted surface of the design system, without opacity on a token (design-system.md, «Color»).
+it('draws the loading skeleton in muted', function (): void {
+    expect(uiComponent('skeleton'))->toContain('bg-muted animate-pulse rounded-md')->not->toContain('bg-primary/10');
+});
