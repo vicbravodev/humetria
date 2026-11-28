@@ -633,3 +633,91 @@ it('Humi counts the offers waiting for approval and those waiting for an answer,
     expect($line['summary'] ?? '')->toContain('1 oferta por aprobar.')->toContain('1 oferta por responder.')
         ->and(json_encode($line))->not->toContain('Abril');
 });
+
+// Each lock of an offer, one test apiece: removing the line lets the wrong step through.
+
+it('guard: an offer already sent is not sent again', function (): void {
+    $offer = offerSent($this->application);
+    $sentAt = $offer->sent_at?->toIso8601String();
+
+    $this->post(route('tenant.recruitment.offers.send', [$this->a, $offer->id]))->assertSessionHasErrors(['offer' => 'Esta oferta ya no se puede enviar.']);
+
+    expect($offer->refresh()->sent_at?->toIso8601String())->toBe($sentAt)->and(AuditEntry::query()->where('event', 'recruitment.offer_sent')->count())->toBe(0);
+    Notification::assertNothingSent();
+});
+
+it('guard: an approved offer whose day passed is not sent', function (): void {
+    $offer = offerSent($this->application, ['status' => OfferStatus::Approved, 'sent_at' => null, 'expires_at' => now()->subMinute()]);
+
+    $this->post(route('tenant.recruitment.offers.send', [$this->a, $offer->id]))->assertSessionHasErrors(['offer' => 'Su día de vencimiento ya pasó: haz una versión nueva con otro día.']);
+
+    expect($offer->refresh()->status)->toBe(OfferStatus::Approved);
+    Notification::assertNothingSent();
+});
+
+it('guard: an offer of an application out of the process is not sent', function (): void {
+    $offer = offerSent($this->application, ['status' => OfferStatus::Approved, 'sent_at' => null]);
+    $this->application->update(['disposition' => Disposition::Rejected, 'disposed_at' => now()]);
+
+    $this->post(route('tenant.recruitment.offers.send', [$this->a, $offer->id]))->assertSessionHasErrors(['offer' => 'La postulación ya no sigue en el proceso.']);
+
+    expect($offer->refresh()->status)->toBe(OfferStatus::Approved);
+});
+
+it('guard: a pipeline without an offer stage sends the offer without moving the application', function (): void {
+    $vacancy = Vacancy::factory()->open()->create(['tenant_id' => $this->a->id, 'slug' => 'sin-oferta', 'salary_min_cents' => 1_800_000, 'salary_max_cents' => 2_200_000, 'salary_unit' => 'MONTH']);
+    foreach ([StageType::Applied, StageType::Interview, StageType::Hired] as $position => $type) {
+        PipelineStage::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $vacancy->id, 'pipeline_template_id' => null, 'type' => $type, 'position' => $position]);
+    }
+    $application = offerApplication($vacancy, Candidate::factory()->create(['tenant_id' => $this->a->id]));
+    $offer = offerSent($application, ['status' => OfferStatus::Approved, 'sent_at' => null]);
+
+    $this->post(route('tenant.recruitment.offers.send', [$this->a, $offer->id]))->assertSessionHasNoErrors();
+
+    expect($offer->refresh()->status)->toBe(OfferStatus::Sent)
+        ->and($application->refresh()->pipeline_stage_id)->toBe(offerStage($vacancy, StageType::Interview))
+        ->and(StageTransition::query()->count())->toBe(0);
+});
+
+it('guard: only a draft is submitted', function (): void {
+    $offer = offerSent($this->application, ['status' => OfferStatus::Approved, 'sent_at' => null, 'salary_cents' => 2_350_000]);
+
+    expect(fn () => resolve(SubmitOfferForApproval::class)->handle($offer, $this->owner->id))->toThrow(Illuminate\Validation\ValidationException::class, 'Esta oferta ya no es un borrador.');
+    expect($offer->refresh()->status)->toBe(OfferStatus::Approved);
+});
+
+it('guard: an offer of an application out of the process gets no new version', function (): void {
+    $offer = offerSent($this->application);
+    $this->application->update(['disposition' => Disposition::Withdrawn, 'disposed_at' => now()]);
+
+    $this->post(route('tenant.recruitment.offers.revise', [$this->a, $offer->id]), offerForm())->assertSessionHasErrors('offer');
+
+    expect($offer->refresh()->status)->toBe(OfferStatus::Sent)->and(Offer::query()->count())->toBe(1);
+});
+
+it('guard: a recorded answer after the last day to answer is refused', function (): void {
+    // Sent two days ago; its last day was the 25th in Mexico City.
+    $offer = offerSent($this->application, ['sent_at' => now()->subDays(2), 'expires_at' => '2026-11-26 05:59:59']);
+
+    $this->post(route('tenant.recruitment.offers.answer', [$this->a, $offer->id]), ['accept' => '1', 'answered_on' => '2026-11-26'])
+        ->assertSessionHasErrors(['answered_on' => 'Elige un día entre el envío de la oferta y su vencimiento.']);
+
+    expect($offer->refresh()->status)->toBe(OfferStatus::Sent);
+});
+
+it('guard: an offer approved once is not approved again', function (): void {
+    $first = memberOf($this->a, TenantRole::Hr);
+    $offer = offerSent($this->application, ['status' => OfferStatus::Approved, 'sent_at' => null, 'approved_by_user_id' => $first->id]);
+
+    $this->post(route('tenant.recruitment.offers.approve', [$this->a, $offer->id]))->assertSessionHasErrors(['offer' => 'Esta oferta ya no espera aprobación.']);
+
+    expect($offer->refresh()->approved_by_user_id)->toBe($first->id)->and(AuditEntry::query()->where('event', 'recruitment.offer_approved')->count())->toBe(0);
+});
+
+it('guard: an application whose offer was accepted gets no new one', function (): void {
+    offerSent($this->application, ['status' => OfferStatus::Accepted, 'answered_at' => now(), 'answered_by' => 'candidate']);
+
+    makeOffer($this)->assertSessionHasErrors(['offer' => 'Esta postulación ya tiene una oferta: haz una versión nueva de esa.']);
+
+    expect(Offer::query()->count())->toBe(1);
+});
