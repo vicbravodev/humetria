@@ -21,7 +21,7 @@ export default function ChannelSettingsForm({
             {...activate.form(tenantSlug)}
             options={{ preserveScroll: true }}
             noValidate
-            className="flex flex-col gap-7"
+            className="flex flex-col gap-6"
         >
             {({ processing, errors }) => (
                 <>

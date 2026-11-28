@@ -42,7 +42,7 @@ export default function DisclosureContentWrite(props: DisclosureWritingProps) {
                 <div className="grid items-start gap-8 min-[1240px]:grid-cols-[minmax(0,1fr)_400px]">
                     <section
                         aria-label="Preguntas"
-                        className="flex flex-col gap-6 card p-5 md:p-7"
+                        className="flex flex-col gap-6 card p-6"
                     >
                         {reviewing ? (
                             <ContentWriteReview

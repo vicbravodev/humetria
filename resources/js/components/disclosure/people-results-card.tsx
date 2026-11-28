@@ -28,7 +28,7 @@ export default function PeopleResultsCard({
     return (
         <section
             aria-labelledby="people-results"
-            className="flex flex-col gap-4 card p-5 md:p-7"
+            className="flex flex-col gap-4 card p-6"
         >
             <div className="flex flex-col gap-1">
                 <h2

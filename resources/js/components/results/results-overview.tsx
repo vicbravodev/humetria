@@ -36,7 +36,7 @@ export default function ResultsOverview({
     return (
         <section
             aria-label="Resumen"
-            className="grid gap-x-12 gap-y-7 card p-5 sm:p-7 lg:grid-cols-2"
+            className="grid gap-x-12 gap-y-6 card p-6 lg:grid-cols-2"
         >
             <div className="flex flex-col gap-4">
                 <p className="text-sm text-muted-foreground">{caption}</p>
@@ -53,7 +53,7 @@ export default function ResultsOverview({
                     </p>
                 )}
             </div>
-            <div className="flex items-center justify-center border-t pt-7 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-7">
+            <div className="flex items-center justify-center border-t pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
                 <ArcMeter
                     value={participation.answered}
                     max={participation.invited}

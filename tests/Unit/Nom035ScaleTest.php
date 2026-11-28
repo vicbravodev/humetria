@@ -120,3 +120,30 @@ it('titles a printed poster in report-title', function (string $path): void {
         ->not->toContain('text-[40px]')
         ->not->toContain('leading-8');
 })->with(['disclosure/poster-sheet.tsx', 'complaints/poster-sheet.tsx']);
+
+// Cards pad 24 px (p-6); fields of a form stand 16 to 24 px apart and blocks of a page 32 (design-system.md, «Composición
+// y espacio»). 28 px (p-7, gap-7) is no step of that rhythm. Only text indented under its icon keeps a 28 px start: the
+// detail of a section of the survey aside and Humi's invitation, which leaves room for its close button.
+it('pads and spaces the listening and NOM-035 screens on the rhythm of the design system', function (): void {
+    $offenders = [];
+    $indents = ['survey-progress-aside.tsx', 'humi-invitation.tsx'];
+
+    foreach (['campaigns', 'results', 'engagement', 'complaints', 'complaints-public', 'assistant', 'disclosure'] as $module) {
+        foreach (['components/'.$module, 'pages/'.$module] as $directory) {
+            if (! is_dir(__DIR__.'/../../resources/js/'.$directory)) {
+                continue;
+            }
+
+            foreach (frontendSourceFiles($directory) as $file) {
+                if (! in_array($file->getFilename(), $indents, true)
+                    && preg_match('/(?<![\w:-])(?:[a-z]+:)*(?:p|px|py|pt|pb|pl|pr|gap|gap-x|gap-y)-7(?![\w.-])/', (string) file_get_contents((string) $file)) === 1) {
+                    $offenders[] = $directory.'/'.$file->getFilename();
+                }
+            }
+        }
+    }
+
+    sort($offenders);
+
+    expect($offenders)->toBe([]);
+});

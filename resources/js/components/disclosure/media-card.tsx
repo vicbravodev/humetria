@@ -22,7 +22,7 @@ export default function MediaCard({
     return (
         <section
             aria-labelledby="media"
-            className="flex flex-col gap-4 card p-5 md:p-7"
+            className="flex flex-col gap-4 card p-6"
         >
             <div className="flex flex-col gap-1">
                 <h2 id="media" className="text-xl leading-7 font-semibold">

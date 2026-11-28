@@ -19,7 +19,7 @@ export default function SurveyCard({
     const answered = answeredText(survey);
 
     return (
-        <article className="flex flex-col gap-6 card p-5 sm:flex-row sm:items-center sm:gap-10 sm:p-7">
+        <article className="flex flex-col gap-6 card p-6 sm:flex-row sm:items-center sm:gap-10">
             {survey.invited !== null && survey.answered !== null && (
                 <div className="flex flex-col items-center gap-1 self-center">
                     <ArcMeter

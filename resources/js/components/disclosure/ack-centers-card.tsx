@@ -33,7 +33,7 @@ export default function AckCentersCard({
     return (
         <section
             aria-labelledby="acks"
-            className="flex flex-col gap-5 card p-5 md:p-7"
+            className="flex flex-col gap-5 card p-6"
         >
             <div className="flex flex-col gap-1">
                 <h2 id="acks" className="text-xl leading-7 font-semibold">

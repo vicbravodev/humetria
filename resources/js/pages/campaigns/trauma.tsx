@@ -74,7 +74,7 @@ export default function Trauma({
                         </span>
                     }
                 />
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] items-start gap-7">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] items-start gap-4">
                     <div className="card p-6">
                         {workCenter !== null && people !== null ? (
                             <TraumaForm
