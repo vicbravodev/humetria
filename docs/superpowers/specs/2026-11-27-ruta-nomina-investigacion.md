@@ -632,9 +632,12 @@ Lo que antes eran «señales para reconsiderar» queda cubierto por el piloto y 
 
 1. **Alcance:** ✅ **Decidido el 27-11-2026: nómina completa**, en las fases de «Fases de la nómina completa», validada con
    la empresa piloto. Pendientes de esta decisión:
-   - ¿Quién es el contador que firma `docs/normas/nomina/criterios.md`?
-   - ¿Qué sistema de nómina, qué periodicidad y qué banco usa el piloto? Eso fija el primer perfil de exportación y el
-     primer layout bancario.
+   - Contador: **el del piloto** firma `docs/normas/nomina/criterios.md` (Victor, 27-11-2026).
+   - Periodicidad del piloto: **quincenal**, según Victor (por confirmar con el piloto).
+   - Banco del piloto: **BBVA** (por confirmar). BBVA no publica su layout, así que hay que pedir al piloto un archivo real
+     de dispersión de BBVA Net Cash y su especificación (sección 6).
+   - Falta saber qué sistema de nómina usa hoy el piloto: eso fija el primer perfil de exportación y contra qué se corre
+     el paralelo.
 2. **Primer destino:** ¿CONTPAQi Nóminas, Aspel NOI o ambos desde el inicio? *Recomendación: el CSV genérico, luego
    CONTPAQi y luego NOI, validado con los primeros clientes.* ¿Quién consigue las plantillas reales (`Ejemplos` de NOI 11 y
    el CFG de CONTPAQi)?
