@@ -5,16 +5,18 @@ declare(strict_types=1);
 namespace App\Modules\Organization\Support;
 
 use App\Modules\Organization\Actions\ChangePosition;
+use App\Modules\Organization\Actions\SetManager;
 use App\Modules\Organization\Contracts\Moves;
 use App\Modules\Organization\Data\PositionChangeData;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final readonly class ActionMoves implements Moves
 {
-    public function __construct(private ChangePosition $changePosition, private WorkCenters $workCenters) {}
+    public function __construct(private ChangePosition $changePosition, private SetManager $setManager, private ManagerRules $managerRules, private WorkCenters $workCenters) {}
 
     public function move(PositionChangeData $data): void
     {
@@ -28,6 +30,18 @@ final readonly class ActionMoves implements Moves
             throw ValidationException::withMessages(['workCenterId' => 'Elige un centro de trabajo de la lista.']);
         }
 
-        $this->changePosition->handle($employee, $data);
+        $violation = $data->managerId === null ? null : $this->managerRules->violation($employee->id, $data->managerId);
+
+        if ($violation !== null) {
+            throw ValidationException::withMessages(['managerId' => $violation]);
+        }
+
+        DB::transaction(function () use ($employee, $data): void {
+            $this->changePosition->handle($employee, $data);
+
+            if ($data->managerId !== null) {
+                $this->setManager->handle($employee, $data->managerId);
+            }
+        });
     }
 }

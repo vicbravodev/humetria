@@ -147,3 +147,27 @@ it('leaves another company\'s employee as it was', function (): void {
 
     expect(DB::table('employees')->where('id', $luis->id)->value('job_title'))->toBe('Operador');
 });
+
+it('gives the person the manager the move names', function (): void {
+    $lead = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+
+    $this->moves->move(moveTo($this->ana->id, ['jobTitle' => 'Supervisora', 'managerId' => $lead->id]));
+
+    expect($this->ana->refresh()->manager_id)->toBe($lead->id)
+        ->and(AuditEntry::query()->where('event', 'employee.manager_changed')->where('subject_id', $this->ana->id)->exists())->toBeTrue();
+});
+
+it('refuses a manager who left, and one who reports to the person, and changes nothing', function (string $who, string $message): void {
+    $manager = match ($who) {
+        'left' => Employee::factory()->deactivated()->create(['tenant_id' => $this->tenant->id]),
+        'reports' => Employee::factory()->reportingTo($this->ana)->create(),
+    };
+
+    expect(fn () => $this->moves->move(moveTo($this->ana->id, ['jobTitle' => 'Supervisora', 'managerId' => $manager->id])))
+        ->toThrow(fn (ValidationException $refused) => expect($refused->errors())->toBe(['managerId' => [$message]]));
+
+    expect($this->ana->refresh()->only(['job_title', 'manager_id']))->toBe(['job_title' => 'Operadora', 'manager_id' => $this->boss->id]);
+})->with([
+    'who left' => ['left', 'Esa persona está dada de baja.'],
+    'a cycle' => ['reports', 'Esa persona le reporta, directa o indirectamente. Elige a alguien más.'],
+]);
