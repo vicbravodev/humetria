@@ -83,3 +83,15 @@ it('reads the progress of the Ley Silla questions at the portal\'s 16 px', funct
     expect(teleworkSeatingSource('seating/portal-question.tsx'))->toContain('size="portal"')
         ->and(teleworkSeatingSource('humetria/flow-progress.tsx'))->toContain("portal: 'text-base'");
 });
+
+// A question of the checklist is written with the fields of the design system (Select.md, Checkbox.md): no native select
+// painted by hand, and the «sensible» box an OptionCard whose row measures 44 px, not a 16 px checkbox in a row of text.
+it('writes the fields of a checklist question with the pieces of the design system', function (): void {
+    $source = teleworkSeatingSource('telework/question-fields.tsx');
+
+    expect($source)->not->toContain('<select')
+        ->and($source)->not->toMatch('/<Input\s+type="checkbox"/')
+        ->and($source)->toContain('<Select')
+        ->and($source)->toContain('<Combobox')
+        ->and($source)->toContain('<OptionCard');
+});

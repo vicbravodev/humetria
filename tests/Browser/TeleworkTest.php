@@ -206,6 +206,30 @@ it('adds a question to a closed group and opens that group to show it', function
         ->assertNoJavaScriptErrors();
 });
 
+// The fields of a question are those of the design system: Select for the favorable answer, Combobox for the
+// requirement among 14 and the «sensible» box as an OptionCard of 44 px.
+it('writes a question with the fields of the design system: favorable, requirement and sensible', function (): void {
+    [$url, $center] = checklistCenter();
+
+    visit("{$url}/telework/centers/{$center->id}/checklist")
+        ->fill('#new-2-heading', 'Condiciones de la norma')
+        ->fill('#new-2-text', '¿Le duele la vista al terminar la jornada?')
+        ->click('#new-2-favorable')
+        ->click('[role="option"]:has-text("Solo informativa")')
+        ->click('#new-2-requirement')
+        ->type('[data-slot="popover-content"] [role="combobox"]', 'Iluminación')
+        ->click('[role="option"]:has-text("Iluminación sin deslumbramiento")')
+        ->click('@new-2-sensitive')
+        ->click('@add-question-2')
+        ->assertSee('¿Le duele la vista al terminar la jornada?')
+        ->assertNoJavaScriptErrors();
+
+    $question = ChecklistQuestion::query()->where('text', '¿Le duele la vista al terminar la jornada?')->sole();
+    expect($question->favorable->value)->toBe('informative')
+        ->and($question->requirement?->value)->toBe('7.1b')
+        ->and($question->sensitive)->toBeTrue();
+});
+
 it('opens and closes every group at once, to read the whole list before publishing', function (): void {
     [$url, $center] = checklistCenter();
 
