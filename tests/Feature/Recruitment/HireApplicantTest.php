@@ -24,6 +24,8 @@ use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\StageTransition;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Models\VacancyOpening;
+use App\Modules\Recruitment\Support\Metrics;
+use App\Modules\Recruitment\Support\MetricsFilter;
 use App\Modules\Recruitment\Support\PipelineBoard;
 use App\Modules\Tenancy\Contracts\CompanyLimits;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -176,6 +178,33 @@ it('hiring creates the employee, links the application, fills an opening and fir
     $audit = AuditEntry::query()->where('event', 'recruitment.candidate_hired')->sole();
     expect($audit->metadata)->toEqual(['status' => 'hired', 'employee_id' => $employee->id]);
     Event::assertDispatched(CandidateHired::class, fn (CandidateHired $event): bool => $event->tenantId === $this->a->id && $event->employeeId === $employee->id && $event->applicationId === $application->id);
+});
+
+// Hiring links the person to the application before it writes the step: whether they were someone of the company is read
+// before, or every hire would count as internal in Métricas.
+it('the hire writes whether it was someone of the company before hiring, and the internal fill counts it', function (): void {
+    $person = Employee::factory()->create(['tenant_id' => $this->a->id, 'email' => 'ines@example.com']);
+    $colleague = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Inés Garza', 'email' => 'ines@example.com', 'employee_id' => $person->id]);
+    $inside = applicantHireApplication($this->vacancy, $colleague);
+    $former = Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id, 'email' => 'ruth@example.com']);
+    $back = applicantHireApplication(applicantHireVacancy($this->a, ['slug' => 'otra', 'work_center_id' => $this->center->id]), Candidate::factory()->create(['tenant_id' => $this->a->id, 'email' => 'ruth@example.com']));
+
+    applicantHire($this)->assertSessionHasNoErrors();
+    applicantHire($this, $inside)->assertSessionHasNoErrors();
+    applicantHire($this, $back)->assertSessionHasNoErrors();
+
+    $hired = fn (Application $application): StageTransition => StageTransition::query()->where('application_id', $application->id)->where('event', 'hired')->sole();
+    $zone = config()->string('app.display_timezone');
+    $metrics = resolve(Metrics::class)->for(new MetricsFilter(null, null, now($zone)->startOfDay()->utc(), now($zone)->endOfDay()->utc()));
+
+    expect($hired($this->application)->internal)->toBeFalse()
+        ->and($hired($inside)->internal)->toBeTrue()
+        // Someone who left and comes back is a new hire, not someone of the company.
+        ->and($hired($back)->internal)->toBeFalse()
+        ->and($back->refresh()->employee_id)->toBe($former->id)
+        ->and($metrics->hires)->toBe(3)
+        ->and($metrics->internalHires)->toBe(1)
+        ->and($metrics->internalFillRate)->toBe(33.3);
 });
 
 it('the last opening closes the vacancy (410 + URL_DELETED), and the person just hired gets no closing email', function (): void {

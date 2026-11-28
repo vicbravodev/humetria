@@ -84,7 +84,7 @@ final readonly class HireApplicant
                 return $result;
             }
 
-            $this->record($locked, $candidate, $result->employeeId, $by);
+            $this->record($locked, $candidate, $result->employeeId, $result->status === 'moved', $by);
             $openings->first()->update(['status' => 'filled', 'filled_by_application_id' => $locked->id, 'closed_at' => now()]);
             $this->audit->handle('recruitment.candidate_hired', $locked, ['status' => $result->status, 'employee_id' => $result->employeeId]);
 
@@ -160,8 +160,11 @@ final readonly class HireApplicant
         return new HireResult($outcome->status, $outcome->employeeId);
     }
 
-    /** The application hired in the hired stage, tied to the person, and the history says who hired them. */
-    private function record(Application $application, Candidate $candidate, string $employeeId, int $by): void
+    /**
+     * The application hired in the hired stage, tied to the person, and the history says who hired them and whether they
+     * already worked here (moved): told by the hire, as linking the person first would make every hire look internal.
+     */
+    private function record(Application $application, Candidate $candidate, string $employeeId, bool $internal, int $by): void
     {
         $now = CarbonImmutable::now();
         $from = PipelineStage::query()->findOrFail($application->pipeline_stage_id, ['id', 'type']);
@@ -172,7 +175,7 @@ final readonly class HireApplicant
         StageTransition::query()->create([
             'tenant_id' => $application->tenant_id, 'vacancy_id' => $application->vacancy_id, 'application_id' => $application->id,
             'event' => TransitionEvent::Hired, 'from_type' => $from->type, 'to_type' => $to->type, 'from_stage_id' => $from->id, 'to_stage_id' => $to->id,
-            'source_id' => $application->source_id, 'actor_key' => "user:{$by}", 'occurred_at' => $now,
+            'source_id' => $application->source_id, 'actor_key' => "user:{$by}", 'occurred_at' => $now, 'internal' => $internal,
         ]);
     }
 }

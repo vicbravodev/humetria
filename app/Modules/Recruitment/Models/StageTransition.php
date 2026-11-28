@@ -58,7 +58,8 @@ final class StageTransition extends Model
                 ->findOrFail($transition->application_id, ['id', 'applied_at', 'employee_id']);
             $transition->application_ref = $application->id;
             $transition->applied_at = $application->applied_at;
-            $transition->internal = $application->employee_id !== null;
+            // A writer that changes the person of the application in the same step (hiring) tells it itself.
+            $transition->internal ??= $application->employee_id !== null;
         });
     }
 
