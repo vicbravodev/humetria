@@ -15,3 +15,8 @@ export function mxnText(cents: number): string {
 export function mxnWithCode(cents: number): string {
     return `${mxnText(cents)} MXN`;
 }
+
+/** An amount the server already wrote («$4,900.00») as a loose figure: «$4,900.00 MXN»; a dash when there is none. */
+export function withMxnCode(text: string | null): string {
+    return text === null ? '—' : `${text} MXN`;
+}

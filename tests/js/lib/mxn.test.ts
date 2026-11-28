@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { mxnText, mxnWithCode } from '@/lib/mxn';
+import { mxnText, mxnWithCode, withMxnCode } from '@/lib/mxn';
 
 describe('mxnText', () => {
     it('writes cents as a table cell: symbol, thousands commas and always two decimals', () => {
@@ -20,5 +20,12 @@ describe('mxnWithCode', () => {
     it('writes a loose amount with its code after a non-breaking space', () => {
         expect(mxnWithCode(1_284_000)).toBe('$12,840.00 MXN');
         expect(mxnWithCode(-123_450)).toBe('-$1,234.50 MXN');
+    });
+});
+
+describe('withMxnCode', () => {
+    it('adds the code to an amount the server already wrote, and leaves a missing one as a dash', () => {
+        expect(withMxnCode('$4,900.00')).toBe('$4,900.00\u00A0MXN');
+        expect(withMxnCode(null)).toBe('—');
     });
 });
