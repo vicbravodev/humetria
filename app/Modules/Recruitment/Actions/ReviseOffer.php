@@ -30,7 +30,7 @@ final readonly class ReviseOffer
 
         $next = DB::transaction(function () use ($offer, $terms): Offer {
             $locked = Offer::query()->lockForUpdate()->findOrFail($offer->id);
-            $active = Application::query()->whereKey($locked->application_id)->where('disposition', Disposition::Active)->exists();
+            $active = Application::query()->whereKey($locked->application_id)->lockForUpdate()->value('disposition') === Disposition::Active;
 
             if (! $active || ! in_array($locked->status, Offer::IN_PLAY, true)) {
                 throw ValidationException::withMessages(['offer' => 'Esta oferta ya no se puede cambiar: la persona la respondió, se retiró o su postulación ya no sigue.']);

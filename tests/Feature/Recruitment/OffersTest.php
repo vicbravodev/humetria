@@ -27,7 +27,6 @@ use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Notifications\OfferSent;
 use App\Modules\Recruitment\Support\CandidateLinks;
 use App\Modules\Recruitment\Support\OfferApproval;
-use App\Modules\Recruitment\Support\OffersPage;
 use App\Modules\Tenancy\Actions\GrantMemberPermissions;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -40,7 +39,7 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\Cookie;
 
-mutates(AnswerOffer::class, SendOffer::class, SubmitOfferForApproval::class, ReviseOffer::class, RecordOfferAnswer::class, OfferApproval::class, OffersPage::class);
+mutates(AnswerOffer::class, SendOffer::class, SubmitOfferForApproval::class, ReviseOffer::class, RecordOfferAnswer::class, OfferApproval::class);
 
 // Versioned offers (design §6.3, §6.6): RH writes one, it waits for approval only when it leaves the vacancy's range or the
 // company always asks, sending it brings the application to the offer stage, and the candidate accepts or declines it from
@@ -348,6 +347,24 @@ it('accepting records version, UTC time, IP and user agent', function (): void {
     $this->withUnencryptedCookie('candidate_access', $cookie)->get('/empleos/acme/seguimiento')
         ->assertInertia(fn (Assert $page) => $page->where('applications.0.offer.state', 'accepted')->where('applications.0.offer.answeredOn', '27 de noviembre de 2026'));
 });
+
+it('answering, revising and recording read the application under its lock, after the offer', function (string $step): void {
+    $offer = offerSent($this->application);
+    $locks = [];
+    Illuminate\Support\Facades\DB::listen(function (Illuminate\Database\Events\QueryExecuted $query) use (&$locks): void {
+        if (str_ends_with($query->sql, 'for update')) {
+            $locks[] = str_contains($query->sql, 'from "offers"') ? 'offers' : (str_contains($query->sql, 'from "applications"') ? 'applications' : 'other');
+        }
+    });
+
+    match ($step) {
+        'answer' => resolve(AnswerOffer::class)->handle($offer, true, '198.51.100.7', 'Navegador'),
+        'revise' => resolve(ReviseOffer::class)->handle($offer, new App\Modules\Recruitment\Support\OfferTerms(2_100_000, 'MONTH', now()->toImmutable()->addWeek(), 'indefinite', 0, false, null, now()->toImmutable()->addDays(3)), $this->owner->id),
+        'record' => resolve(RecordOfferAnswer::class)->handle($offer, new App\Modules\Recruitment\Support\OfferAnswerData(true, now()->toImmutable(), null), $this->owner->id),
+    };
+
+    expect($locks)->toBe(['offers', 'applications']);
+})->with(['answer', 'revise', 'record']);
 
 it('a long browser name is kept cut, not refused', function (): void {
     $offer = offerSent($this->application);

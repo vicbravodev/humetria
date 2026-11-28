@@ -43,7 +43,7 @@ final readonly class RecordOfferAnswer
                     throw ValidationException::withMessages(['offer' => 'Solo se registra la respuesta de una oferta enviada que nadie ha respondido.']);
                 }
 
-                if (! Application::query()->whereKey($locked->application_id)->where('disposition', Disposition::Active)->exists()) {
+                if (Application::query()->whereKey($locked->application_id)->lockForUpdate()->value('disposition') !== Disposition::Active) {
                     throw ValidationException::withMessages(['offer' => 'La postulación ya no sigue en el proceso.']);
                 }
 

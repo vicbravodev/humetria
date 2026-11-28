@@ -30,8 +30,9 @@ final readonly class AnswerOffer
         $answered = DB::transaction(function () use ($offer, $accept, $ip, $userAgent): bool {
             $locked = Offer::query()->lockForUpdate()->find($offer->id);
 
+            // The application locked too (after the offer, as SendOffer does): a rejection committing meanwhile wins or waits.
             if ($locked === null || ! $locked->awaitsAnswer()
-                || ! Application::query()->whereKey($locked->application_id)->where('disposition', Disposition::Active)->exists()) {
+                || Application::query()->whereKey($locked->application_id)->lockForUpdate()->value('disposition') !== Disposition::Active) {
                 return false;
             }
 

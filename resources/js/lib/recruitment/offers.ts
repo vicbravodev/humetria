@@ -1,9 +1,4 @@
-import type {
-    BadgeVariant,
-    OfferStatus,
-    OfferTab,
-    OfferTermsValues,
-} from '@/types';
+import type { BadgeVariant, OfferStatus, OfferTab } from '@/types';
 
 export const OFFER_TABS: {
     tab: OfferTab;
@@ -47,19 +42,5 @@ export function offerQuery(filters: {
     return {
         ...(filters.tab === 'all' ? {} : { tab: filters.tab }),
         ...(filters.q === '' ? {} : { q: filters.q }),
-    };
-}
-
-/** What «Hacer oferta» starts from when the vacancy gives nothing: a month's pay, no probation, today as the first days. */
-export function emptyTerms(today: string): OfferTermsValues {
-    return {
-        salary: 0,
-        salaryUnit: 'MONTH',
-        startOn: today,
-        contractType: 'indefinite',
-        probationDays: 0,
-        managementOrSpecialist: false,
-        conditions: '',
-        expiresOn: today,
     };
 }
