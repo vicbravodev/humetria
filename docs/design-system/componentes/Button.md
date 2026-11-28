@@ -6,6 +6,6 @@ Botón de acción; mapea 1:1 al `Button` de shadcn/ui con las variantes `default
 - `destructive` solo para eliminar o cerrar algo que no se puede deshacer, y siempre detrás de un `Dialog`. Su texto usa `on-destructive` (blanco en claro, `#0F1716` en oscuro): en shadcn cambia `text-white` por `text-on-destructive` en la variante.
 - `outline` usa el borde `input` (≥ 3:1), no `border`.
 - Botón de solo ícono: siempre con `aria-label`.
-- Nada de sombras ni degradados; el hover oscurece el fondo un 12 %.
+- Nada de sombras ni degradados; en `default` y `destructive` el hover aclara el fondo un 7 % (`brightness-[1.07]`).
 - Con ícono, solo el lado del ícono reduce su padding (`has-[>svg:first-child]:ps-*`, `has-[>svg:last-child]:pe-*`): el ícono
   puede ir al inicio o al final y el lado del texto conserva el suyo. El ícono va como hijo directo, sin envolverlo.
