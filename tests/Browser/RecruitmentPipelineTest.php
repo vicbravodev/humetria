@@ -98,3 +98,14 @@ it('opens the process at a stage from the number of the vacancies list', functio
         ->assertScript('() => window.history.state.page.component', 'recruitment/vacancy')
         ->assertNoJavaScriptErrors();
 });
+
+it('shows a viewer how many are in each stage, never who', function (): void {
+    $vacancy = pipelineForBrowser();
+    test()->actingAs(memberOf(Tenant::query()->where('slug', 'acme')->firstOrFail(), App\Modules\Tenancy\Enums\TenantRole::Viewer));
+
+    visitPage('recruitment/vacancy', "/admin/acme/recruitment/vacancies/{$vacancy->id}")
+        ->assertSee('Solo quien revisa candidatos ve quiénes son.')
+        ->assertDontSee('Rogelio Cantú Villarreal')
+        ->assertDontSee('Buscar candidato')
+        ->assertNoJavaScriptErrors();
+});

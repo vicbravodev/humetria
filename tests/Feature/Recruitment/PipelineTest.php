@@ -438,14 +438,32 @@ it('audit on reject', function (): void {
         ->and($entry->metadata)->toBe(['count' => 1, 'reason_id' => $reason->id]);
 });
 
-it('a viewer sees the board but cannot move, reject or add', function (): void {
+it('a viewer sees only how many are in each stage: no names, no sources, and a search that counts nothing', function (): void {
     $application = applicant($this->vacancy, 'Rogelio Cantú');
+    applicant($this->vacancy, 'Itzel Garza', StageType::Interview);
     $this->actingAs(memberOf($this->a, TenantRole::Viewer));
 
-    board($this)->assertOk()->assertInertia(fn (Assert $page) => $page->where('canReview', false)->where('reasons', [])->where('sources', []));
+    $props = json_encode(board($this)->assertOk()->assertInertia(fn (Assert $page) => $page->where('canReview', false)->where('reasons', [])->where('sources', [])
+        ->where('lanes.0.count', 1)->where('lanes.0.cards', [])->where('lanes.0.more', 0)
+        ->where('lanes.2.count', 1)->where('lanes.2.cards', [])
+        ->where('counts.active', 2))->inertiaProps());
+    expect($props)->not->toContain('Rogelio')->not->toContain('Itzel')->not->toContain('Página de empleos');
+
+    // A typed name narrows nothing: the counts never tell whether that person applied.
+    board($this, ['q' => 'itzel'])->assertInertia(fn (Assert $page) => $page->where('filters.q', '')->where('counts.active', 2)->where('lanes.0.count', 1));
+
     moveOnBoard($this, [$application], laneOf($this->vacancy, StageType::Screening))->assertForbidden();
     rejectAll($this, [$application])->assertForbidden();
     $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), [])->assertForbidden();
+});
+
+it('whoever reviews candidates sees them, and searches them', function (): void {
+    applicant($this->vacancy, 'Rogelio Cantú');
+    applicant($this->vacancy, 'Itzel Garza');
+    $this->actingAs(memberOf($this->a, TenantRole::Recruiter));
+
+    board($this, ['q' => 'itzel'])->assertOk()->assertInertia(fn (Assert $page) => $page->where('canReview', true)->where('filters.q', 'itzel')
+        ->where('lanes.0.count', 1)->where('lanes.0.cards.0.name', 'Itzel Garza'));
 });
 
 it('B gets 404 on A\'s board and its applications', function (): void {

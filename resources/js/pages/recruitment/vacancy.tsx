@@ -70,6 +70,7 @@ export default function RecruitmentVacancy({
                     vacancyId={vacancy.id}
                     query={query}
                     counts={counts}
+                    searchable={canReview}
                 />
                 {view === 'active' && (
                     <PipelineKnockoutNotice

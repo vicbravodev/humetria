@@ -14,12 +14,15 @@ export default function PipelineColumn({
     current,
     more,
     actionsOf,
+    hidden,
 }: {
     lane: PipelineLane;
     current: boolean;
     /** Where «Ver N más» goes. */
     more: string;
     actionsOf: (card: PipelineCard) => CardActions;
+    /** Whoever does not review candidates sees how many, never who. */
+    hidden: boolean;
 }) {
     return (
         <section
@@ -40,7 +43,9 @@ export default function PipelineColumn({
             </h2>
             {lane.cards.length === 0 ? (
                 <p className="px-1 pb-1 text-sm text-muted-foreground">
-                    Nadie en esta etapa.
+                    {hidden && lane.count > 0
+                        ? 'Solo quien revisa candidatos ve quiénes son.'
+                        : 'Nadie en esta etapa.'}
                 </p>
             ) : (
                 lane.cards.map((card) => (

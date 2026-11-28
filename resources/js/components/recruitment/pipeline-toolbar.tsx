@@ -11,8 +11,11 @@ export default function PipelineToolbar({
     vacancyId,
     query,
     counts,
+    searchable,
 }: {
     vacancyId: string;
+    /** Only whoever reviews candidates searches them by name. */
+    searchable: boolean;
     query: PipelineQuery;
     counts: Record<PipelineView, number>;
 }) {
@@ -25,13 +28,15 @@ export default function PipelineToolbar({
 
     return (
         <div className="flex flex-wrap items-center justify-between gap-4">
-            <div role="search" className="flex-[1_1_260px] sm:max-w-80">
-                <SearchField
-                    label="Buscar candidato"
-                    value={text}
-                    onChange={type}
-                />
-            </div>
+            {searchable && (
+                <div role="search" className="flex-[1_1_260px] sm:max-w-80">
+                    <SearchField
+                        label="Buscar candidato"
+                        value={text}
+                        onChange={type}
+                    />
+                </div>
+            )}
             <CountTabs
                 label="Postulaciones de la vacante"
                 tabs={PIPELINE_VIEWS.map(({ view, label }) => ({

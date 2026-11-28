@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  * «Ver N más» brings five more of one lane. The views split the applications in process (the hired too), rejected and
  * withdrawn; a search by name and the filter of those who failed a knockout question narrow every lane. Each card carries
  * only what the board shows: the name, the source, the next step, a bar, the knockout flag and its days in the stage; never
- * the CV, the answers nor the email. All of it in a fixed number of queries, however many applications there are.
+ * the CV, the answers nor the email. Whoever does not review candidates gets the counts alone. All of it in a fixed number of queries, however many applications there are.
  *
  * @phpstan-type Card array{id: string, name: string, source: string, stageId: string, next: array{text: string, icon: string}, score: array{label: string, met: int, of: int}|null, knockout: bool, days: int, late: bool}
  */
@@ -60,6 +60,9 @@ final readonly class PipelineBoard
     public function show(Vacancy $vacancy, string $view, string $search, bool $knockout, string $stage, int $page, bool $canReview): array
     {
         $view = array_key_exists($view, self::VIEWS) ? $view : 'active';
+        // Whoever only sees recruitment sees how many, never who: no cards, and no search, so a typed name cannot tell from
+        // the counts whether that person applied.
+        $search = $canReview ? $search : '';
         $stages = PipelineStage::query()->where('vacancy_id', $vacancy->id)->orderBy('position')->get(['id', 'name', 'type']);
         $focus = $stages->firstWhere('id', $stage) ?? $stages->firstWhere('type', StageType::tryFrom($stage)) ?? $stages->first();
         $page = max(1, $page);
@@ -69,7 +72,7 @@ final readonly class PipelineBoard
         $totals = $this->totals($scope());
         $counts = $filtered()->toBase()->groupBy('pipeline_stage_id')->selectRaw('pipeline_stage_id, count(*) as total')->pluck('total', 'pipeline_stage_id');
         $types = $stages->mapWithKeys(fn (PipelineStage $lane): array => [$lane->id => $lane->type])->all();
-        $cards = $this->cards($filtered(), $types, [$focus?->id, self::PER_LANE * $page]);
+        $cards = $canReview ? $this->cards($filtered(), $types, [$focus?->id, self::PER_LANE * $page]) : [];
         $reasons = RejectionReason::query()->orderBy('position')->get(['id', 'name', 'archived_at']);
 
         return [
@@ -84,11 +87,11 @@ final readonly class PipelineBoard
             'filters' => ['q' => $search],
             'stage' => $focus?->id,
             'page' => $page,
-            'lanes' => $stages->map(function (PipelineStage $lane) use ($counts, $cards): array {
+            'lanes' => $stages->map(function (PipelineStage $lane) use ($counts, $cards, $canReview): array {
                 $mine = $cards[$lane->id] ?? [];
                 $count = self::number($counts[$lane->id] ?? 0);
 
-                return ['id' => $lane->id, 'name' => $lane->name, 'type' => $lane->type->value, 'count' => $count, 'cards' => $mine, 'more' => $count - count($mine)];
+                return ['id' => $lane->id, 'name' => $lane->name, 'type' => $lane->type->value, 'count' => $count, 'cards' => $mine, 'more' => $canReview ? $count - count($mine) : 0];
             })->all(),
             'reasons' => $canReview ? $reasons->whereNull('archived_at')->map(fn (RejectionReason $reason): array => ['value' => $reason->id, 'label' => $reason->name])->values()->all() : [],
             'sources' => $canReview ? Source::query()->whereNull('archived_at')->whereNull('system_key')->orderBy('position')->get(['id', 'name'])

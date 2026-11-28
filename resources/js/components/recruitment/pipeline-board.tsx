@@ -108,10 +108,12 @@ export default function PipelineBoard({
                     }))}
                 />
             </div>
+            {/* Focusable: a keyboard scrolls the lanes sideways even when no card in view has a control. */}
             <div
-                role="group"
+                role="region"
+                tabIndex={0}
                 aria-label="Proceso por etapa"
-                className="grid snap-x snap-proximity grid-cols-1 items-start gap-4 pb-3 md:auto-cols-[minmax(272px,1fr)] md:grid-flow-col md:grid-cols-none md:overflow-x-auto"
+                className="grid snap-x snap-proximity grid-cols-1 items-start gap-4 pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:auto-cols-[minmax(272px,1fr)] md:grid-flow-col md:grid-cols-none md:overflow-x-auto"
             >
                 {lanes.map((lane) => (
                     <PipelineColumn
@@ -119,6 +121,7 @@ export default function PipelineBoard({
                         lane={lane}
                         current={lane.id === current}
                         more={url(moreQuery(query, lane.id))}
+                        hidden={review === null}
                         actionsOf={(card) =>
                             review === null
                                 ? READ_ONLY
