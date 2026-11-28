@@ -27,3 +27,8 @@ Lo que quien mira puede hacer para que la lista tenga algo, en tres casos:
   llega a una capacitación (sale del padrón) y los reportes de asientos dañados (salen del portal). Las personas que
   evaluar de Ley Silla llegan al asignarlas en cada puesto, y la Comisión sin registrar solo espera para quien no la
   gestiona. Sin centros de trabajo no es de espera: lleva a Centros de trabajo, como en NOM-035.
+
+  En NOM-035, clima y difusión son de espera: los tamizajes de la Guía I (alguien aparece solo cuando la contesta y lo
+  necesita), los compromisos de clima que la persona lee en su portal (los escribe la empresa) y, en los acuses de una
+  política, «Nadie tiene pendiente confirmar» y «Aún nadie confirma» (cada persona confirma desde su enlace). «Aún no hay
+  a quién pedirle que la lea» no es de espera: lleva a Empleados, para registrar a las personas en sus centros.
