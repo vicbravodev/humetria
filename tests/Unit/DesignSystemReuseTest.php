@@ -114,6 +114,12 @@ it('draws the first steps of an empty tool with the steps of EmptyState, not a d
     expect(filesCopying('/border-dashed bg-card/'))->toBe([]);
 });
 
+it('turns the pages of a list with Pagination, also when its pages have no address', function (): void {
+    // A nav of pages of its own (the thread of a followed complaint, a POST with its key, drew one) names itself
+    // «Páginas de…»; Pagination takes that label and `onPage` for a list without addresses.
+    expect(filesCopying('/aria-label="Páginas de/'))->toBe([]);
+});
+
 it('frames a public page (survey, channel, a link that does not open) with PublicFrame, not a frame of its own', function (): void {
     // A whole page with Humetría's seal at its foot is a frame. Besides PublicFrame, only these draw one: the person's portal
     // (PersonFrame), Marcar with no network, where there is no Inertia (OfflineFrame), and the QR screen of a tablet on a wall.

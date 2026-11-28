@@ -1,3 +1,4 @@
+import Pagination from '@/components/humetria/pagination';
 import { describeDate } from '@/lib/calendar-date';
 import { senderLabel } from '@/lib/complaints/follow-up';
 import { cn } from '@/lib/utils';
@@ -43,35 +44,16 @@ export default function FollowUpThread({
                     </li>
                 ))}
             </ol>
-            {entries.last_page > 1 && (
-                <nav
-                    aria-label="Páginas de mensajes"
-                    className="flex items-center justify-between gap-3 text-base"
-                >
-                    <button
-                        type="button"
-                        className="touch-hit rounded-md px-3 underline disabled:no-underline disabled:opacity-50"
-                        disabled={processing || entries.current_page <= 1}
-                        onClick={() => onPage(entries.current_page - 1)}
-                    >
-                        Ver más recientes
-                    </button>
-                    <span className="text-muted-foreground">
-                        Página {entries.current_page} de {entries.last_page}
-                    </span>
-                    <button
-                        type="button"
-                        className="touch-hit rounded-md px-3 underline disabled:no-underline disabled:opacity-50"
-                        disabled={
-                            processing ||
-                            entries.current_page >= entries.last_page
-                        }
-                        onClick={() => onPage(entries.current_page + 1)}
-                    >
-                        Ver más antiguos
-                    </button>
-                </nav>
-            )}
+            <Pagination
+                label="Páginas de mensajes"
+                page={entries}
+                onPage={onPage}
+                busy={processing}
+                previous="Ver más recientes"
+                next="Ver más antiguos"
+                pinned={false}
+                portal
+            />
         </section>
     );
 }

@@ -257,7 +257,7 @@ Las pantallas completas son las de la app (las maquetas de `pantallas/` se retir
 | Migas | `AppBreadcrumbs` (`components/`) | Las pone el marco; la página solo pasa `breadcrumbs`. |
 | Vistas de una lista con conteo | `CountTabs` | «Pendientes 42 · Contestaron 18 · Todas 60»; cada una es un enlace y el servidor pagina, o, con `views`, botones de una `tablist` con su panel cuando la vista cambia dentro de la página (ver `componentes/Tabs.md`). |
 | Partes de un reporte largo | `SectionTabs` | Pestañas fijas arriba que saltan a cada parte. |
-| Buscar y filtrar una lista | `SearchField`, `ListToolbar` (`components/`), `Pagination` | Toda lista se pagina y busca en el servidor. |
+| Buscar y filtrar una lista | `SearchField`, `ListToolbar` (`components/`), `Pagination` | Toda lista se pagina y busca en el servidor. `Pagination` enlaza cada página a su dirección o, con `onPage` y `busy`, la pide con botones cuando sus páginas no tienen dirección (el hilo de una queja que se sigue con su clave, un POST); `portal` la lee a 16 px con botones de 48 px. |
 | Tabla | `Table` (`components/ui/`) con cabecera `muted`; `StackedTable` si en el celular cada fila debe volverse tarjeta | Muchas entidades que se comparan (ver `componentes/Table.md`). |
 | Acciones de una fila | `RowMenu` | Botón de 44 px «Más acciones»; la destructiva al final. |
 | Acciones sobre filas elegidas | `BulkBar` | Solo mientras hay selección. |
