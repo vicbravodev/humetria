@@ -170,3 +170,10 @@ it('focuses the detail of a demo request without an outline only because it take
         ->toContain('tabIndex={-1}')
         ->not->toContain('focus:outline-none');
 });
+
+// A first step already taken is StepNumber `done` (a check in the solid accent), not a circle of its own.
+it('marks a first step already taken with StepNumber', function (): void {
+    expect(adminPortalSource('first-steps/first-step-item.tsx'))
+        ->toContain("step.done ? 'done'")
+        ->not->toContain('rounded-full bg-primary');
+});

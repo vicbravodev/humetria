@@ -1,4 +1,3 @@
-import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { stepCopy } from '@/lib/first-steps/steps';
 import type { FirstStep } from '@/types/first-steps';
@@ -18,16 +17,16 @@ export default function FirstStepItem({
 
     return (
         <li className="flex items-start gap-3 py-3">
-            {step.done ? (
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <Check aria-hidden className="size-4" />
-                    <span className="sr-only">Hecho:</span>
-                </span>
-            ) : (
-                <StepNumber number={index + 1} tone="pending" size="sm" />
-            )}
+            <StepNumber
+                number={index + 1}
+                tone={step.done ? 'done' : 'pending'}
+                size="sm"
+            />
             <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{title}</p>
+                <p className="text-sm font-medium">
+                    {step.done && <span className="sr-only">Hecho: </span>}
+                    {title}
+                </p>
                 <p className="text-sm text-muted-foreground">{text}</p>
                 {!step.done && (
                     <Button
