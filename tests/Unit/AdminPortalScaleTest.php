@@ -38,6 +38,12 @@ it('writes the administration, console and portal screens with the scale of the 
     'route done phrase in 18/28' => ['tenancy/route-done.tsx', 'text-lg leading-7'],
 ]);
 
+// A figure «N de M» of the plan and of a company's usage is kpi with tabular figures (design-system.md, «Tipografía»),
+// not 24 px by hand.
+it('writes the figures of the plan and of a company\'s usage in text-kpi', function (string $path): void {
+    expect(adminPortalSource($path))->toContain('text-kpi tabular-nums')->not->toContain('text-2xl font-semibold');
+})->with(['tenancy/plan-meter.tsx', 'tenancy/limit-card.tsx', 'tenancy/company-other-usage.tsx', 'tenancy/company-usage.tsx']);
+
 it('writes the phrase under the title of the setup in lead', function (): void {
     expect((string) file_get_contents(__DIR__.'/../../resources/js/pages/tenancy/onboarding.tsx'))->not->toContain('text-lg leading-7');
 });

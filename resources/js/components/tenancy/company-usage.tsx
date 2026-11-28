@@ -37,7 +37,7 @@ export default function CompanyUsage({
                 {canManage && <UsageGrantDialog companyId={companyId} />}
             </div>
             <div data-usage className="grid gap-3 card p-6">
-                <p className="text-2xl font-semibold tracking-[-0.01em]">
+                <p className="text-kpi tabular-nums">
                     {formatTokens(usage.used)}{' '}
                     <span className="text-sm font-normal text-muted-foreground">
                         de {formatTokens(usage.quota)} tokens usados

@@ -30,7 +30,7 @@ export default function CompanyOtherUsage({ rows }: { rows: OtherUsage[] }) {
                         className="grid gap-2"
                     >
                         <p className="text-sm font-medium">{row.label}</p>
-                        <p className="text-2xl font-semibold tracking-[-0.01em]">
+                        <p className="text-kpi tabular-nums">
                             {formatAmount(row.used, row.unit)}{' '}
                             <span className="text-sm font-normal text-muted-foreground">
                                 de {formatAmount(row.quota, row.unit)}

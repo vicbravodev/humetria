@@ -11,7 +11,7 @@ export default function LimitCard({ limit }: { limit: LimitRow }) {
                 <h3 className="text-base font-semibold">{limit.label}</h3>
                 {limit.over && <Badge variant="outline">Por encima</Badge>}
             </div>
-            <p className="text-2xl font-semibold tracking-[-0.01em]">
+            <p className="text-kpi tabular-nums">
                 {limit.used}{' '}
                 <span className="text-sm font-normal text-muted-foreground">
                     de {limit.amount}
