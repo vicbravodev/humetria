@@ -7,12 +7,16 @@ export type DataRequestRow = {
     who: string;
     email: string | null;
     kind: string;
+    type: 'access' | 'rectification' | 'cancellation' | 'opposition';
     receivedOn: string;
     /** Y-m-d. */
     dueOn: string;
     answeredOn: string | null;
+    /** The email of the answer never left: RH sends it again. */
+    deliveryFailed: boolean;
     exportUrl: string;
     answerUrl: string;
+    resendUrl: string | null;
 };
 
 /** How many blocked candidates are erased on a day: never who. */

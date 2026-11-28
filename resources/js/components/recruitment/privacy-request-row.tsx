@@ -1,4 +1,5 @@
-import { Check, Download } from 'lucide-react';
+import { router } from '@inertiajs/react';
+import { Check, Download, Send } from 'lucide-react';
 import RowMenu from '@/components/humetria/row-menu';
 import { Badge } from '@/components/ui/badge';
 import { TableCell, TableRow } from '@/components/ui/table';
@@ -38,8 +39,15 @@ export default function PrivacyRequestRow({
                 {open ? (
                     <Badge variant={due.variant}>{due.label}</Badge>
                 ) : (
-                    <span className="text-muted-foreground tabular-nums">
-                        Atendida el {request.answeredOn}
+                    <span className="flex flex-col items-start gap-1">
+                        <span className="text-muted-foreground tabular-nums">
+                            Atendida el {request.answeredOn}
+                        </span>
+                        {request.deliveryFailed && (
+                            <Badge variant="destructive">
+                                El correo no salió
+                            </Badge>
+                        )}
                     </span>
                 )}
             </TableCell>
@@ -59,6 +67,21 @@ export default function PrivacyRequestRow({
                                       label: 'Registrar respuesta',
                                       icon: Check,
                                       onSelect: onAnswer,
+                                  },
+                              ]
+                            : []),
+                        ...(request.resendUrl !== null
+                            ? [
+                                  {
+                                      label: 'Reenviar respuesta',
+                                      icon: Send,
+                                      onSelect: () =>
+                                          request.resendUrl !== null &&
+                                          router.post(
+                                              request.resendUrl,
+                                              {},
+                                              { preserveScroll: true },
+                                          ),
                                   },
                               ]
                             : []),

@@ -13,6 +13,7 @@ use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\QuestionType;
 use App\Modules\Recruitment\Enums\Recommendation;
 use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Jobs\SendDataRequestAnswer;
 use App\Modules\Recruitment\Models\AiAssessment;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
@@ -30,6 +31,7 @@ use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Models\VacancyQuestion;
 use App\Modules\Recruitment\Notifications\DataRequestAnswered;
 use App\Modules\Recruitment\Support\CandidateArchive;
+use App\Modules\Recruitment\Support\DataDownloadLinks;
 use App\Modules\Recruitment\Support\PrivacyPage;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -40,7 +42,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(AnswerDataRequest::class, ExportCandidateData::class, CandidateArchive::class, PrivacyPage::class);
+mutates(AnswerDataRequest::class, ExportCandidateData::class, CandidateArchive::class, PrivacyPage::class, DataDownloadLinks::class);
 
 // «Privacidad» (design §6.9, board Privacidad): the ARCO requests of the candidates with the 20 natural days the law gives,
 // the first due on top; answering one emails the person, with a copy of their data when they asked for it. The copy is a
@@ -188,26 +190,124 @@ it('ARCO due in 5 days shows in Humi standing', function (): void {
     expect($standing())->toBe(0);
 });
 
-it('answering an access request emails the person a copy of their data, once', function (): void {
+/** Answers the request from «Privacidad» and gives the download link its email carries. */
+function arcoAnswered(object $test, DataRequest $request): string
+{
+    $test->post(route('tenant.recruitment.privacy.answer', ['acme', $request->id]))->assertRedirect();
+    $url = null;
+    Notification::assertSentOnDemand(DataRequestAnswered::class, function (DataRequestAnswered $mail, array $channels, AnonymousNotifiable $to) use (&$url): bool {
+        $url = $mail->toMail($to)->actionUrl;
+
+        return true;
+    });
+
+    return (string) parse_url((string) $url, PHP_URL_PATH);
+}
+
+/** «Descargar mis datos»: a send from this site, without a session. */
+function arcoDownload(string $path, string $site = 'same-origin'): TestResponse
+{
+    return test()->post($path, [], ['Sec-Fetch-Site' => $site]);
+}
+
+it('answering an access request emails a link to download the data once, never the data itself', function (): void {
     arcoProcess($this);
     $request = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]);
 
-    $this->post(route('tenant.recruitment.privacy.answer', ['acme', $request->id]))->assertRedirect();
+    $path = arcoAnswered($this, $request);
     $this->post(route('tenant.recruitment.privacy.answer', ['acme', $request->id]))->assertRedirect();
 
     expect($request->refresh()->only(['status', 'answered_by_user_id']))->toBe(['status' => 'answered', 'answered_by_user_id' => $this->owner->id])
-        ->and($request->answered_at?->toIso8601String())->toBe(now()->toIso8601String());
+        ->and($request->answered_at?->toIso8601String())->toBe(now()->toIso8601String())
+        ->and($path)->toMatch('#^/empleos/acme/mis-datos/[0-9a-f]{64}$#')
+        ->and($request->download_token_hash)->toBe(hash('sha256', basename($path)))
+        ->and($request->download_expires_at?->toIso8601String())->toBe(now()->addDays(7)->toIso8601String());
     Notification::assertSentOnDemandTimes(DataRequestAnswered::class, 1);
     Notification::assertSentOnDemand(DataRequestAnswered::class, function (DataRequestAnswered $mail, array $channels, AnonymousNotifiable $to): bool {
         $message = $mail->toMail($to);
-        $attachment = $message->rawAttachments[0] ?? null;
 
         return $to->routes['mail'] === 'i.garza@correo.mx' && $message->subject === 'Respondimos su solicitud sobre sus datos'
-            && str_contains(implode(' ', $message->introLines), 'Aceros del Norte')
-            && $attachment !== null && $attachment['options']['mime'] === 'application/zip'
-            && isset(arcoEntries($attachment['data'])['datos.json']);
+            && $message->rawAttachments === [] && $message->attachments === [] && $message->actionText === 'Descargar mis datos'
+            && str_contains(implode(' ', $message->outroLines), 'sirve una sola vez y vence en 7 días');
     });
     expect(AuditEntry::query()->where('event', 'recruitment.data_request_answered')->sole()->metadata)->toBe(['kind' => 'access']);
+
+    // Opening the link spends nothing (a mail filter opens links first); the button downloads, once.
+    $this->get($path)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+        ->assertInertia(fn (Assert $page) => $page->component('recruitment/public/data-download')->where('company', 'Aceros del Norte')->where('expired', false));
+    $this->get($path)->assertOk();
+    $download = arcoDownload($path)->assertOk()->assertHeader('Content-Type', 'application/zip');
+    expect(arcoEntries($download->streamedContent()))->toHaveKey('datos.json')
+        ->and($download->headers->getCookies())->toBe([]);
+    arcoDownload($path)->assertStatus(410)->assertInertia(fn (Assert $page) => $page->component('recruitment/public/data-download')->where('expired', true));
+    $this->get($path)->assertStatus(410);
+
+    $export = AuditEntry::query()->where('event', 'recruitment.candidate_exported')->sole();
+    expect($export->only(['subject_id', 'actor_id', 'tenant_id']))->toBe(['subject_id' => $this->itzel->id, 'actor_id' => null, 'tenant_id' => $this->a->id])
+        ->and($export->metadata)->toBe(['count' => 3, 'channel' => 'candidate']);
+});
+
+it('the download link expires in 7 days', function (): void {
+    $path = arcoAnswered($this, DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]));
+
+    $this->travel(7)->days();
+    $this->travel(1)->second();
+
+    $this->get($path)->assertStatus(410);
+    arcoDownload($path)->assertStatus(410);
+    expect(AuditEntry::query()->where('event', 'recruitment.candidate_exported')->exists())->toBeFalse();
+});
+
+it('the download works for someone blocked meanwhile: the answer is owed', function (): void {
+    $path = arcoAnswered($this, DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]));
+    $this->itzel->update(['blocked_at' => now()]);
+
+    arcoDownload($path)->assertOk()->assertHeader('Content-Type', 'application/zip');
+});
+
+it('a link opens only its own request, of its own company, and only from this site', function (): void {
+    $path = arcoAnswered($this, DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]));
+    $other = Tenant::factory()->create(['slug' => 'otra']);
+
+    $this->get(str_replace('/acme/', '/otra/', $path))->assertStatus(410);
+    arcoDownload(str_replace('/acme/', '/otra/', $path))->assertStatus(410);
+    arcoDownload('/empleos/acme/mis-datos/'.str_repeat('ab', 32))->assertStatus(410);
+    arcoDownload($path, 'cross-site')->assertForbidden();
+    expect($other->id)->not->toBe($this->a->id)
+        ->and(AuditEntry::query()->where('event', 'recruitment.candidate_exported')->exists())->toBeFalse();
+
+    arcoDownload($path)->assertOk();
+});
+
+it('other requests are answered by email without a link', function (): void {
+    arcoAnswered($this, DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id, 'type' => 'opposition']));
+
+    Notification::assertSentOnDemand(DataRequestAnswered::class, fn (DataRequestAnswered $mail, array $channels, AnonymousNotifiable $to): bool => $mail->toMail($to)->actionUrl === null);
+});
+
+it('an answer whose email never left shows in «Privacidad», and RH sends it again with a new link', function (): void {
+    $request = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]);
+    $first = arcoAnswered($this, $request);
+
+    (new SendDataRequestAnswer($this->a->id, $request->id))->failed(new RuntimeException('smtp down'));
+
+    $this->get(route('tenant.recruitment.privacy.index', ['acme', 'tab' => 'answered']))->assertInertia(fn (Assert $page) => $page
+        ->where('requests.data.0.deliveryFailed', true)
+        ->where('requests.data.0.resendUrl', route('tenant.recruitment.privacy.resend', ['acme', $request->id])));
+
+    $this->post(route('tenant.recruitment.privacy.resend', ['acme', $request->id]))->assertRedirect();
+
+    expect($request->refresh()->delivery_failed_at)->toBeNull();
+    Notification::assertSentOnDemandTimes(DataRequestAnswered::class, 2);
+    arcoDownload($first)->assertStatus(410);
+    $this->actingAs(memberOf($this->a, TenantRole::Recruiter))->post(route('tenant.recruitment.privacy.resend', ['acme', $request->id]))->assertForbidden();
+});
+
+it('RH sends again only an answered request', function (): void {
+    $open = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]);
+
+    $this->post(route('tenant.recruitment.privacy.resend', ['acme', $open->id]))->assertNotFound();
+    Notification::assertNothingSent();
 });
 
 it('answers only a request of the company, for whoever attends the privacy of candidates', function (): void {

@@ -7,7 +7,10 @@ namespace App\Modules\Recruitment\Http\Requests;
 use App\Modules\Recruitment\Models\DataRequest;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** «Registrar respuesta» of an ARCO request: whoever attends the privacy of candidates; a request of another company is a 404. */
+/**
+ * «Registrar respuesta» and «Reenviar respuesta» of an ARCO request: whoever attends the privacy of candidates; a request of
+ * another company is a 404, and only an answered one is sent again.
+ */
 final class AnswerDataRequestRequest extends FormRequest
 {
     private ?DataRequest $dataRequest = null;
@@ -19,7 +22,8 @@ final class AnswerDataRequestRequest extends FormRequest
         }
 
         $id = $this->route('request');
-        $this->dataRequest = (is_string($id) ? DataRequest::query()->whereKey($id)->first() : null) ?? abort(404);
+        $resend = $this->route()?->getName() === 'tenant.recruitment.privacy.resend';
+        $this->dataRequest = (is_string($id) ? DataRequest::query()->when($resend, fn ($answered) => $answered->where('status', 'answered'))->whereKey($id)->first() : null) ?? abort(404);
 
         return true;
     }

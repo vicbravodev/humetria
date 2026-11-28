@@ -6,6 +6,7 @@ namespace App\Modules\Recruitment\Http\Controllers\Panel;
 
 use App\Modules\Recruitment\Actions\AnswerDataRequest;
 use App\Modules\Recruitment\Actions\ExportCandidateData;
+use App\Modules\Recruitment\Actions\ResendDataRequestAnswer;
 use App\Modules\Recruitment\Http\Requests\AnswerDataRequestRequest;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\DataRequest;
@@ -49,6 +50,15 @@ final readonly class PrivacyController
         Inertia::flash('toast', $answered
             ? ['type' => 'success', 'message' => 'Registramos la respuesta y le escribimos a la persona.']
             : ['type' => 'info', 'message' => 'Esta solicitud ya estaba atendida.']);
+
+        return back();
+    }
+
+    /** «Reenviar respuesta»: a new link and the email again, to an answer that never left or whose link expired. */
+    public function resend(AnswerDataRequestRequest $request, ResendDataRequestAnswer $resend): RedirectResponse
+    {
+        $resend->handle($request->dataRequest(), $request->userId());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Le volvimos a escribir a la persona con un enlace nuevo.']);
 
         return back();
     }

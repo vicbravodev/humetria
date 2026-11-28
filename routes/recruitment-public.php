@@ -10,6 +10,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RejectCrossSiteRequests;
 use App\Modules\Recruitment\Http\Controllers\Public\CandidateStatusController;
 use App\Modules\Recruitment\Http\Controllers\Public\CareersController;
+use App\Modules\Recruitment\Http\Controllers\Public\DataDownloadController;
 use App\Modules\Recruitment\Http\Middleware\GuardApplication;
 use App\Modules\Recruitment\Http\Middleware\HandleCareersRequests;
 use App\Modules\Recruitment\Http\Middleware\ResolveCareersTenant;
@@ -59,6 +60,13 @@ Route::withoutMiddleware([
         Route::post('empleos/{company}/seguimiento/bolsa', [CandidateStatusController::class, 'renewTalentPool'])->where('company', $slug)->name('careers.status.pool');
         Route::post('empleos/{company}/seguimiento/nuevo-enlace', [CandidateStatusController::class, 'requestLink'])->where('company', $slug)
             ->middleware('throttle:careers-link-request')->name('careers.status.link');
+    });
+
+    // The link of the answer to a request for access (R27): good once for 7 days, with no session; opening it spends nothing.
+    Route::middleware('throttle:careers-link')->group(function () use ($slug): void {
+        Route::get('empleos/{company}/mis-datos/{token}', [DataDownloadController::class, 'enter'])->where(['company' => $slug, 'token' => '[0-9a-f]{64}'])->name('careers.data.enter');
+        Route::post('empleos/{company}/mis-datos/{token}', [DataDownloadController::class, 'download'])->where(['company' => $slug, 'token' => '[0-9a-f]{64}'])
+            ->middleware(RejectCrossSiteRequests::class)->name('careers.data.download');
     });
 
     Route::get('empleos/{company}/{vacancy}', [CareersController::class, 'show'])->where(['company' => $slug, 'vacancy' => $slug])->name('careers.show');

@@ -26,10 +26,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $status
  * @property CarbonImmutable|null $answered_at
  * @property int|null $answered_by_user_id
+ * @property string|null $download_token_hash the sha256 of the link to download the copy of an access request (DataDownloadLinks)
+ * @property CarbonImmutable|null $download_expires_at
+ * @property CarbonImmutable|null $download_used_at
+ * @property CarbonImmutable|null $delivery_failed_at when the email of the answer could not be sent
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'candidate_id', 'type', 'received_at', 'due_on', 'status', 'answered_at', 'answered_by_user_id'])]
+#[Fillable(['tenant_id', 'candidate_id', 'type', 'received_at', 'due_on', 'status', 'answered_at', 'answered_by_user_id', 'download_token_hash', 'download_expires_at', 'download_used_at', 'delivery_failed_at'])]
 #[UseFactory(DataRequestFactory::class)]
 final class DataRequest extends Model
 {
@@ -47,6 +51,9 @@ final class DataRequest extends Model
             'due_on' => 'immutable_date',
             'answered_at' => 'immutable_datetime',
             'answered_by_user_id' => 'integer',
+            'download_expires_at' => 'immutable_datetime',
+            'download_used_at' => 'immutable_datetime',
+            'delivery_failed_at' => 'immutable_datetime',
         ];
     }
 }

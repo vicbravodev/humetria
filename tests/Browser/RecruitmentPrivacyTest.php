@@ -51,3 +51,23 @@ it('answers a request from its notice', function (): void {
 
     expect(DataRequest::query()->withoutGlobalScopes()->sole()->status)->toBe('answered');
 });
+
+it('the candidate downloads their data from the link of the answer, once', function (bool $dark, bool $mobile): void {
+    askedForDataInBrowser();
+    $request = DataRequest::query()->withoutGlobalScopes()->sole();
+    $request->update(['status' => 'answered', 'answered_at' => now()]);
+    $url = resolve(App\Modules\Recruitment\Support\DataDownloadLinks::class)->issue($request);
+
+    visitPage('recruitment/public/data-download', (string) parse_url($url, PHP_URL_PATH), $dark, $mobile)
+        ->assertSee('Su copia está lista')
+        ->assertSee('Descargar mis datos')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('a download link that no longer works says so', function (): void {
+    askedForDataInBrowser();
+
+    visitPage('recruitment/public/data-download', '/empleos/acme/mis-datos/'.str_repeat('0f', 32))
+        ->assertSee('Este enlace ya no funciona');
+});

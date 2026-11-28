@@ -17,7 +17,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * first due on top, the answered ones the latest first, searched by name or email a page at a time; and the blocked, only
  * as how many are erased on each day. A request of someone blocked shows no name nor email: nobody sees them anymore.
  *
- * @phpstan-type RequestRow array{id: string, candidateId: string, who: string, email: string|null, kind: string, receivedOn: string, dueOn: string, answeredOn: string|null, exportUrl: string, answerUrl: string}
+ * @phpstan-type RequestRow array{id: string, candidateId: string, who: string, email: string|null, kind: string, type: string, receivedOn: string, dueOn: string, answeredOn: string|null, deliveryFailed: bool, exportUrl: string, answerUrl: string, resendUrl: string|null}
  */
 final readonly class PrivacyPage
 {
@@ -77,11 +77,14 @@ final readonly class PrivacyPage
                 'who' => $visible ? $person->name : 'Candidato bloqueado',
                 'email' => $visible ? $person->email : null,
                 'kind' => CandidateArchive::REQUEST_TYPES[$request->type->value],
+                'type' => $request->type->value,
                 'receivedOn' => self::short($request->received_at),
                 'dueOn' => $request->due_on->toDateString(),
                 'answeredOn' => $request->answered_at === null ? null : self::short($request->answered_at),
+                'deliveryFailed' => $request->delivery_failed_at !== null,
                 'exportUrl' => route('tenant.recruitment.privacy.export', [$slug, $request->candidate_id]),
                 'answerUrl' => route('tenant.recruitment.privacy.answer', [$slug, $request->id]),
+                'resendUrl' => $request->status === 'answered' ? route('tenant.recruitment.privacy.resend', [$slug, $request->id]) : null,
             ];
         });
     }
