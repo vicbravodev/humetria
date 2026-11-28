@@ -134,6 +134,9 @@ Assistant    (cambia)  lectores, herramientas de conteo, sugerencias, criterios
   - **Cómo se postula** [Victor]: sección **«Vacantes internas»** en su portal `/me` (NMX req. 8). Ve las vacantes
     marcadas como internas o mixtas y se postula con un clic: el sistema ya sabe quién es y la postulación queda ligada
     a su `employee_id`, sin duplicar. RH también puede marcar a mano a un candidato como empleado interno.
+  - **Quién la ve** [Victor, 2026-11-27]: solo RH (con permiso de Reclutamiento) y quienes entrevistan en esa vacante.
+    El jefe actual de la persona no recibe aviso ni la ve en su portal, salvo que sea entrevistador o jefe que contrata
+    de esa misma vacante. Así la persona se postula con confianza.
 - **`Compensation\Contracts\GradeSalaries`**: `current(category, level): ?GradeSalaryData`.
   - Si la empresa no tiene el módulo Compensación, el rango de la vacante se captura a mano.
   - Humi no lo usa: la regla de Compensation de «nunca un salario» sigue igual.
@@ -425,6 +428,9 @@ importaciones masivas pueden no abrir expediente; se decide con un ajuste **[bui
 1. La persona recibe su invitación al portal (`WorkerInvitations`).
 2. En la sección «Mi ingreso» sube sus documentos y captura CURP, RFC, NSS y beneficiarios, que van a Organización por
    contrato.
+   - **Art. 25 fracción I** [Victor, 2026-11-27]: también captura estado civil, nacionalidad y domicilio, que el contrato
+     exige. Se piden solo aquí, a la persona ya contratada, **nunca** en la postulación (R7). El sexo y la edad salen de
+     la CURP y la persona confirma el sexo. Mientras falte una fracción, el contrato no se imprime y dice cuál falta.
 3. RH revisa y acepta o rechaza cada documento, con motivo.
 4. El contrato se llena solo con la oferta aceptada (vía un contrato público de Recruitment que da los datos de la oferta
    de un empleado) más lo que capturó la persona.
@@ -530,6 +536,11 @@ Este PR deja las rutas públicas listas para resolverse por slug o por host, sin
 - Contrato impreso y firmado en papel, más acuse con passkey en el portal (§7).
 - Cuenta de servicio de Google para la Indexing API (§6.6).
 - Bolsa de talento: 2 años por omisión, modificable (§6.9).
+
+**Resuelto por Victor (2026-11-27)**
+
+- Datos del art. 25 fracción I (estado civil, nacionalidad, domicilio) en «Mi ingreso», solo tras la contratación (§7).
+- La postulación interna la ven solo RH y quienes entrevistan; el jefe actual no (§5.1).
 
 **[builder]**
 
