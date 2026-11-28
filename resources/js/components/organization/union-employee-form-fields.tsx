@@ -32,22 +32,19 @@ export default function UnionEmployeeFormFields({
                     label="ID de la empresa"
                     required
                     maxLength={50}
+                    hint="Es el número con el que la empresa identifica a la persona, y con el que se le ubica en el padrón y en el reporte."
                 />
-                <p className="-mt-2 text-caption text-muted-foreground">
-                    Es el número con el que la empresa identifica a la persona,
-                    y con el que se le ubica en el padrón y en el reporte.
-                </p>
                 <FormField
                     {...text('name')}
                     label="Nombre completo"
-                    placeholder="Opcional"
+                    optional
                     maxLength={200}
                 />
                 <div className="grid items-start gap-4 sm:grid-cols-2">
                     <FormField
                         {...text('job_title')}
                         label="Puesto"
-                        placeholder="Opcional"
+                        optional
                         maxLength={150}
                     />
                     <EmployeeAreaField

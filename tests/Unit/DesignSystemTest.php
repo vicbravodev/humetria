@@ -241,3 +241,31 @@ it('lets a section in the panel add to its scroll-margin only what the top bar d
     'compensation verdict (section tabs 48 plus 16)' => ['compensation/report-verdict', 'flex scroll-mt-16 break-inside-avoid'],
     'results section (160 in the panel as before)' => ['results/report-section', "'flex scroll-mt-24 flex-col gap-6'"],
 ]);
+
+// The help and «(opcional)» live outside the field, where they do not vanish on typing (auditoria-ui-ux.md, §6): the hint
+// under the control, joined with the error in aria-describedby; «(opcional)» beside the label, in muted text.
+it('gives a form field its hint and its optional mark outside the control', function (): void {
+    $field = (string) file_get_contents(__DIR__.'/../../resources/js/components/form-field.tsx');
+
+    expect($field)
+        ->toContain('hint?: string')
+        ->toContain('optional?: boolean')
+        ->toMatch('/<p\s+id=\{hintId\}\s+className="text-caption text-muted-foreground"/')
+        ->toContain("'aria-describedby': describedBy")
+        ->toMatch('/<span className="font-normal text-muted-foreground">\s*\{\' \'\}\s*\(opcional\)\s*<\/span>/');
+});
+
+// «Opcional» as a placeholder disappears on typing and is not read as part of the label: it goes beside the label.
+it('never says a field is optional in its placeholder', function (): void {
+    $offenders = [];
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__.'/../../resources/js'));
+
+    foreach ($files as $file) {
+        if (str_ends_with((string) $file, '.tsx')
+            && preg_match('/placeholder="[^"]*\b[Oo]pcional/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = basename((string) $file);
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});

@@ -16,30 +16,52 @@ export type FormFieldProps = Omit<ComponentProps<'input'>, 'id' | 'name'> & {
     /** Text shown before the input, like the /admin/ of an address. */
     prefix?: string;
     error?: string | undefined;
+    /** Help that stays under the field while typing, read with it (never in the placeholder). */
+    hint?: string;
+    /** Marks the label «(opcional)», in muted text. */
+    optional?: boolean;
 };
 
-/** A labelled text field with its error under it, announced to screen readers. */
+/** A labelled text field with its hint and error under it, both read with it. */
 export default function FormField({
     name,
     label,
     idPrefix = 'field',
     prefix,
     error,
+    hint,
+    optional = false,
     ...input
 }: FormFieldProps) {
     const id = `${idPrefix}-${name}`;
     const errorId = `${id}-error`;
+    const hintId = `${id}-hint`;
+    const describedBy =
+        [
+            hint === undefined ? undefined : hintId,
+            error === undefined ? undefined : errorId,
+        ]
+            .filter((part) => part !== undefined)
+            .join(' ') || undefined;
     const control = {
         ...input,
         id,
         name,
         'aria-invalid': error === undefined ? undefined : true,
-        'aria-describedby': error === undefined ? undefined : errorId,
+        'aria-describedby': describedBy,
     };
 
     return (
         <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
+            <Label htmlFor={id}>
+                {label}
+                {optional && (
+                    <span className="font-normal text-muted-foreground">
+                        {' '}
+                        (opcional)
+                    </span>
+                )}
+            </Label>
             {prefix === undefined ? (
                 <Input {...control} />
             ) : (
@@ -48,6 +70,11 @@ export default function FormField({
                     <InputGroupText>{prefix}</InputGroupText>
                     <InputGroupInput {...control} />
                 </InputGroup>
+            )}
+            {hint !== undefined && (
+                <p id={hintId} className="text-caption text-muted-foreground">
+                    {hint}
+                </p>
             )}
             <InputError id={errorId} message={error} />
         </div>

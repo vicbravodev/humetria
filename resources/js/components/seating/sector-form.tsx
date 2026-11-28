@@ -3,6 +3,7 @@ import { Armchair, Factory } from 'lucide-react';
 import InputError from '@/components/humetria/input-error';
 import SettingRow from '@/components/humetria/setting-row';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { CHOICE_CLASS } from '@/lib/seating/choice-class';
@@ -79,10 +80,15 @@ export default function SectorForm({
                             />
                             En este centro nadie trabaja de pie
                         </label>
+                        <Label htmlFor="seating-profile-note">
+                            Nota de la declaración{' '}
+                            <span className="font-normal text-muted-foreground">
+                                (opcional)
+                            </span>
+                        </Label>
                         <Textarea
+                            id="seating-profile-note"
                             name="note"
-                            aria-label="Nota de la declaración"
-                            placeholder="Nota (opcional)"
                             defaultValue={profile?.note ?? ''}
                             rows={3}
                         />

@@ -283,6 +283,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 
 - **Style:** fondo `card`, contorno #7E8C88 (≥ 3:1), 44 px de alto, texto de 16 px, radio 8px. Label siempre visible arriba.
 - **Focus:** borde `ring` más anillo sólido de 2 px con separación.
+- **Ayuda y opcional:** la ayuda va bajo el campo (`hint`) y «(opcional)» junto al label en `muted-foreground` (`optional`); el placeholder es solo un ejemplo, nunca la ayuda ni «Opcional».
 - **Elegido sin moverse:** lo elegido va en 500; en una pieza de ancho libre (las pastillas de `PillChoice`) una copia invisible del texto en 500 reserva el ancho, para que elegir no empuje a las vecinas.
 - **Deshabilitado:** un solo valor en todo el sistema, opacidad al 50 % como `Button`; los campos además pasan a fondo `muted`. Lo mismo un día fuera de rango del calendario o una flecha sin mes al que ir.
 - **Error:** borde de 2 px en terracota (el segundo píxel es sombra interior, el campo no cambia de tamaño), mensaje que dice cómo corregir sin culpar.
