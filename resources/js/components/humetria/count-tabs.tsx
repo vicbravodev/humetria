@@ -9,6 +9,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { splitByAction, tabAfterKey } from '@/lib/count-tabs';
+import { counterClass } from '@/lib/counter';
 import { cn } from '@/lib/utils';
 
 export type CountTab = {
@@ -55,14 +56,7 @@ const ACTIVE = 'bg-card text-foreground shadow-raised';
 
 const counter = (count: number | undefined, active: boolean) =>
     count !== undefined && (
-        <span
-            className={cn(
-                'rounded-full px-[7px] text-caption leading-5 tabular-nums',
-                active
-                    ? 'bg-accent text-primary'
-                    : 'bg-track text-muted-foreground',
-            )}
-        >
+        <span className={counterClass(active ? 'accent' : 'track')}>
             {count}
         </span>
     );

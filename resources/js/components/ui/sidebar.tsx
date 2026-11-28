@@ -18,6 +18,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { counterClass } from "@/lib/counter"
 import { cn } from "@/lib/utils"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
@@ -455,7 +456,7 @@ function SidebarMenuBadge({
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        "bg-accent text-primary pointer-events-none absolute right-2.5 flex h-5 min-w-5 items-center justify-center rounded-full px-[7px] text-caption tabular-nums select-none",
+        counterClass("accent", "pointer-events-none absolute right-2.5 select-none"),
         "peer-data-[size=sm]/menu-button:top-1",
         "peer-data-[size=default]/menu-button:top-3",
         "peer-data-[size=lg]/menu-button:top-2.5",

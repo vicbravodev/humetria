@@ -6,6 +6,9 @@ Lo pinta `AppSidebar` (`components/app-sidebar.tsx`); los grupos y sus elementos
 - **Grupos:** el primero sin título; los demás (Administración, Cumple la norma, Escucha a tu gente, Ordena tu operación y, solo para staff, Consola, Ventas y Plataforma) son `NavGroup`: fila plegable de 44 px con el ícono de la familia, texto 600 y chevron que gira 90° al abrir; sus herramientas cuelgan de una guía de 1 px en `sidebar-border`. Empieza abierto si contiene la página actual; plegado, muestra la suma de los contadores en un contador neutro (`sidebar-accent` con texto `sidebar-foreground`), para no competir con la fila activa.
 - **Elemento:** 44 px, ícono de 20 px en `muted-foreground`, texto 16 px en 400. **Activo:** fondo `card`, anillo de 1 px en `sidebar-border`, peso 500 e ícono en `sidebar-primary`. Hover en `secondary`, también el de un padre abierto.
 - El contador de un elemento (evaluaciones en curso) va a la derecha, en `primary` sobre `accent` (`SidebarMenuBadge`).
+  Todos los contadores (el de una fila, el del padre de un submenú, el de una familia plegada y el de una pestaña de
+  `CountTabs`) salen de `counterClass` (`lib/counter.ts`): un círculo de 20 px que crece con su cifra, en `caption` con
+  cifras tabulares; ninguno se copia a mano (`SidebarTest`).
 - En escritorio es el marco de la app (`variant="inset"`): la página va en un panel con radio `radius-xl`, borde `sidebar-border` y `shadow-raised`.
 - Se pliega a sus íconos (`collapsible="icon"`) con el botón de la barra superior del panel o con ⌘B (Ctrl+B); recuerda el estado en la cookie `sidebar_state`. Plegado, cada elemento conserva su área de 44 × 44 px y su nombre aparece como tooltip; los títulos de grupo y `NextObligationCard` se ocultan.
 - Al pie, `NextObligationCard` (con una evaluación en curso) y `NavUser`, la fila de la cuenta que abre su menú hacia arriba.

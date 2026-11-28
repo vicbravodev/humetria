@@ -28,9 +28,26 @@ it('keeps no part the app does not use, with a ring focus or a linear ease', fun
 
 it('counts the pending items of a submenu in primary on accent, as SidebarMenuBadge does', function (): void {
     expect(sidebarSource('components/nav-submenu.tsx'))
-        ->not->toContain('bg-sidebar-accent px-[7px]')
-        ->toContain('bg-accent')
-        ->toContain('text-primary');
+        ->not->toContain('bg-sidebar-accent')
+        ->toContain("counterClass('accent'");
+});
+
+// One counter for the sidebar and the tabs (design-system.md, «Tipografía»: a counter in caption): a row, the parent of a
+// submenu, a folded family and a tab of CountTabs draw it with lib/counter, not with a pill copied in each.
+it('draws every counter with the one of lib/counter', function (string $path): void {
+    expect(sidebarSource($path))->toContain('counterClass(');
+})->with(['components/ui/sidebar.tsx', 'components/nav-submenu.tsx', 'components/nav-group.tsx', 'components/humetria/count-tabs.tsx']);
+
+it('writes the look of a counter only in lib/counter', function (): void {
+    $copies = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        if (preg_match('/rounded-full[^"\'\n]*px-\[7px\]|px-\[7px\][^"\'\n]*text-caption/', (string) file_get_contents((string) $file)) === 1) {
+            $copies[] = $file->getFilename();
+        }
+    }
+
+    expect($copies)->toBe([]);
 });
 
 it('rounds the company card with the option radius token', function (): void {
