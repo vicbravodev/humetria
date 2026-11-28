@@ -70,6 +70,7 @@ it('asks each recruitment route for its permission, the exact names before the c
     ['tenant.recruitment.vacancies.show', 'view-recruitment'],
     ['tenant.recruitment.vacancies.ad', 'view-recruitment'],
     ['tenant.recruitment.metrics', 'view-recruitment'],
+    ['tenant.recruitment.evidence', 'manage-vacancies'],
     ['tenant.recruitment.candidates.show', 'review-candidates'],
     ['tenant.recruitment.applications.move', 'review-candidates'],
     ['tenant.recruitment.applications.reject', 'review-candidates'],

@@ -24,10 +24,8 @@ final readonly class MetricsPage
     /** @return array<string, mixed> */
     public function show(string $period, string $center, string $area): array
     {
-        $today = CarbonImmutable::now(config()->string('app.display_timezone'));
-        $periods = $this->periods($today);
-        // A year is a number: as a key of an array PHP would turn it into an integer, so the periods are a list.
-        [$period, $from, $to, $phrase] = array_values(array_filter($periods, fn (array $one): bool => $one[0] === $period))[0] ?? $periods[0];
+        $periods = $this->periods(CarbonImmutable::now(config()->string('app.display_timezone')));
+        [$period, $from, $to, $phrase] = $this->period($period);
         $found = Str::isUuid($center) ? $this->centers->findActive($center) : null;
         $area = $area === '' ? null : $area;
         $metrics = $this->metrics->for(new MetricsFilter($found?->id, $area, $from->utc(), $to->utc()));
@@ -42,6 +40,20 @@ final readonly class MetricsPage
             'sources' => $this->sources($metrics),
             'months' => $this->months($metrics),
         ];
+    }
+
+    /**
+     * A period of the page by its key, the last 12 months when it is none of them: its key, from and to in the company's
+     * clock, and how a sentence says it. None is longer than 12 months, the most the NMX-R-025 evidence may cover.
+     *
+     * @return array{0: string, 1: CarbonImmutable, 2: CarbonImmutable, 3: string, 4: string}
+     */
+    public function period(string $key): array
+    {
+        $periods = $this->periods(CarbonImmutable::now(config()->string('app.display_timezone')));
+
+        // A year is a number: as a key of an array PHP would turn it into an integer, so the periods are a list.
+        return array_values(array_filter($periods, fn (array $one): bool => $one[0] === $key))[0] ?? $periods[0];
     }
 
     /** @return non-empty-list<array{0: string, 1: CarbonImmutable, 2: CarbonImmutable, 3: string, 4: string}> each period: its key, from, to, how a sentence says it, its label */

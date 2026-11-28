@@ -1,10 +1,13 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
-import { ChartColumn } from 'lucide-react';
+import { ChartColumn, Download } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
 import PageHeader from '@/components/humetria/page-header';
 import MetricsFilters from '@/components/recruitment/metrics-filters';
 import MetricsReport from '@/components/recruitment/metrics-report';
+import { Button } from '@/components/ui/button';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { recruitmentTrail } from '@/lib/recruitment/trail';
+import { evidence } from '@/routes/tenant/recruitment';
 import type { RecruitmentMetricsProps } from '@/types';
 
 /**
@@ -13,6 +16,7 @@ import type { RecruitmentMetricsProps } from '@/types';
  */
 export default function RecruitmentMetrics(props: RecruitmentMetricsProps) {
     setLayoutProps({ breadcrumbs: recruitmentTrail('Métricas') });
+    const tenantSlug = useTenantSlug();
 
     return (
         <>
@@ -21,7 +25,22 @@ export default function RecruitmentMetrics(props: RecruitmentMetricsProps) {
                 <PageHeader
                     title="Métricas de reclutamiento"
                     description={props.summary}
-                />
+                >
+                    {props.canExportEvidence && (
+                        // A download, not a visit: the ZIP of the period chosen, evidence for the company to review.
+                        <Button variant="outline" asChild>
+                            <a
+                                href={evidence.url(tenantSlug, {
+                                    query: { period: props.filters.period },
+                                })}
+                                download
+                            >
+                                <Download aria-hidden />
+                                Descargar evidencia NMX-R-025
+                            </a>
+                        </Button>
+                    )}
+                </PageHeader>
                 <MetricsFilters
                     filters={props.filters}
                     periods={props.periods}

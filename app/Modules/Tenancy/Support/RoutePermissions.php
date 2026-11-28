@@ -164,6 +164,8 @@ final class RoutePermissions
         // The list filters by center.
         'tenant.recruitment.options.centers' => 'view-recruitment',
         'tenant.recruitment.metrics' => 'view-recruitment',
+        // The evidence of the NMX-R-025 carries the kits and the tabulator, which only whoever writes vacancies sees.
+        'tenant.recruitment.evidence' => 'manage-vacancies',
         // The settings are read by whoever sees recruitment, like those of Vacaciones; changing them is configuring it.
         'tenant.recruitment.settings.show' => 'view-recruitment',
         // Joining two candidates moves their consents and ARCO requests: it is the privacy of candidates.

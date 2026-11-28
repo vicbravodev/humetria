@@ -20,10 +20,14 @@ final readonly class MetricsController
     {
         Gate::authorize('view-recruitment');
 
-        return Inertia::render('recruitment/metrics', $page->show(
-            $request->string('period')->toString(),
-            $request->string('center')->toString(),
-            $request->string('area')->trim()->limit(160, '')->toString(),
-        ));
+        return Inertia::render('recruitment/metrics', [
+            ...$page->show(
+                $request->string('period')->toString(),
+                $request->string('center')->toString(),
+                $request->string('area')->trim()->limit(160, '')->toString(),
+            ),
+            // The evidence of the NMX-R-025 carries the kits and the tabulator: what only whoever writes vacancies sees.
+            'canExportEvidence' => Gate::allows('manage-vacancies'),
+        ]);
     }
 }

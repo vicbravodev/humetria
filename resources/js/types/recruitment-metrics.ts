@@ -32,4 +32,6 @@ export type RecruitmentMetricsProps = {
     funnel: MetricsBar[];
     sources: MetricsBar[];
     months: MetricsMonth[];
+    /** Whoever manages vacancies downloads the evidence of the NMX-R-025: it carries the kits and the tabulator. */
+    canExportEvidence: boolean;
 };

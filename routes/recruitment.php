@@ -10,6 +10,7 @@ use App\Modules\Recruitment\Enums\EmailTemplate;
 use App\Modules\Recruitment\Http\Controllers\Panel\AiController;
 use App\Modules\Recruitment\Http\Controllers\Panel\CandidateController;
 use App\Modules\Recruitment\Http\Controllers\Panel\CareersPageController;
+use App\Modules\Recruitment\Http\Controllers\Panel\EvidenceController;
 use App\Modules\Recruitment\Http\Controllers\Panel\HireController;
 use App\Modules\Recruitment\Http\Controllers\Panel\HiringManagerController;
 use App\Modules\Recruitment\Http\Controllers\Panel\InterviewController;
@@ -101,6 +102,8 @@ Route::post('admin/{tenant:slug}/recruitment/requisitions/{requisition}/changes'
 
 // The metrics of hiring (design §6.8): counts of processes, for whoever sees recruitment.
 Route::get('admin/{tenant:slug}/recruitment/metrics', MetricsController::class)->where('tenant', $notReserved)->name('tenant.recruitment.metrics');
+// The evidence of the NMX-R-025 for a period of the metrics (design §6.10), for whoever manages vacancies.
+Route::get('admin/{tenant:slug}/recruitment/evidence', EvidenceController::class)->where('tenant', $notReserved)->name('tenant.recruitment.evidence');
 
 // «Privacidad» (design §6.9): the ARCO requests of the candidates and the copy of their data, for whoever attends the
 // privacy of candidates (tenant.recruitment.privacy.*).
