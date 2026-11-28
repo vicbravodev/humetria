@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import { usePage } from '@inertiajs/react';
 import AccountFigure from '@/components/billing/account-figure';
 import AccountStatementRowView from '@/components/billing/account-statement-row';
@@ -44,7 +45,7 @@ export default function AccountStatements({
             <dl className="grid gap-6 card p-6 sm:grid-cols-2">
                 <AccountFigure
                     label="Saldo por cobrar"
-                    value={receivable.outstanding}
+                    value={withMxnCode(receivable.outstanding)}
                     hint={
                         receivable.open_statements === 0
                             ? 'Sin estados de cuenta pendientes'
@@ -61,9 +62,9 @@ export default function AccountStatements({
                     <TableRow>
                         <TableHead>Periodo</TableHead>
                         <TableHead>Empresa</TableHead>
-                        <TableHead>Total</TableHead>
-                        <TableHead>Pagado</TableHead>
-                        <TableHead>Saldo</TableHead>
+                        <TableHead>Total (MXN)</TableHead>
+                        <TableHead>Pagado (MXN)</TableHead>
+                        <TableHead>Saldo (MXN)</TableHead>
                         <TableHead>Estado</TableHead>
                     </TableRow>
                 </TableHeader>

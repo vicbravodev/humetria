@@ -30,7 +30,7 @@ export default function AccountCompaniesTable({
                     <TableHead>Estado</TableHead>
                     <TableHead>Plan</TableHead>
                     <TableHead>Tamaño</TableHead>
-                    <TableHead>Al mes, sin IVA</TableHead>
+                    <TableHead>Al mes, sin IVA (MXN)</TableHead>
                     <TableHead>Renueva</TableHead>
                     <TableHead>
                         <span className="sr-only">Acciones</span>

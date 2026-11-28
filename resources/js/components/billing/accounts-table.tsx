@@ -25,7 +25,7 @@ export default function AccountsTable({
                     <TableHead>Tipo</TableHead>
                     <TableHead>Empresas</TableHead>
                     <TableHead>Contacto</TableHead>
-                    <TableHead>Saldo vencido</TableHead>
+                    <TableHead>Saldo vencido (MXN)</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>

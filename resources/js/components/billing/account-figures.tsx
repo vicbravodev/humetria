@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import AccountFigure from '@/components/billing/account-figure';
 import Notice from '@/components/humetria/notice';
 import { figureHints } from '@/lib/billing';
@@ -24,12 +25,12 @@ export default function AccountFigures({
                 />
                 <AccountFigure
                     label="Al mes, sin IVA"
-                    value={summary.subtotal ?? '—'}
+                    value={withMxnCode(summary.subtotal)}
                     hint={hints.subtotal}
                 />
                 <AccountFigure
                     label="Al mes, con IVA"
-                    value={summary.total ?? '—'}
+                    value={withMxnCode(summary.total)}
                     hint={hints.total}
                 />
                 <AccountFigure

@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import ModulesNote from '@/components/billing/modules-note';
 import QuoteLines from '@/components/billing/quote-lines';
 import { priceChange } from '@/lib/billing-preview';
@@ -49,7 +50,7 @@ export default function SubscriptionPreviewAnswer({
             <QuoteLines quote={preview.quote} />
             {first !== null && first.subtotal !== null && (
                 <p className="text-sm text-muted-foreground">
-                    Primer mes, en parte: {first.subtotal} sin IVA.
+                    Primer mes, en parte: {withMxnCode(first.subtotal)} sin IVA.
                 </p>
             )}
             {preview.eligibility !== null && (

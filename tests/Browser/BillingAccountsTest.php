@@ -137,13 +137,13 @@ it('shows a consultant\'s portfolio: each company with its plan and cost, and wh
 
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}", $dark, $mobile)
         ->assertSee('Al mes, sin IVA')
-        ->assertSee('$19,950')
-        ->assertSee('$23,142')
+        ->assertSee("\$19,950.00\u{A0}MXN")
+        ->assertSee("\$23,142.00\u{A0}MXN")
         ->assertSee('Próxima renovación')
         ->assertSee('Cliente 1')
         ->assertSee('Cumplimiento')
         ->assertSee('Canal Cumplimiento')
-        ->assertSee('$3,990')
+        ->assertSee('$3,990.00')
         ->assertSee('0 de 100 personas')
         ->assertSee('Editar plan');
 })->with($looks);
@@ -184,7 +184,7 @@ it('says why the channel discount applies, or what is missing for it', function 
 
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}")
         ->assertSee('Sin descuento: 2 de las 3 empresas con Integral pagado')
-        ->assertSee('$19,800');
+        ->assertSee('$19,800.00');
 });
 
 it('shows a company that needs a quotation without an amount', function (): void {
@@ -203,7 +203,7 @@ it('shows support the portfolio without the buttons that change it', function ()
     planFor($account, ['profile' => Profile::Direct]);
 
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}")
-        ->assertSee('$4,900')
+        ->assertSee('$4,900.00')
         ->assertDontSee('Editar plan')
         ->assertDontSee('Vincular empresa')
         ->assertDontSee('Editar cuenta');
@@ -252,14 +252,14 @@ it('shows the next amount before saving a plan, and saves it', function (): void
         ->assertSee('Las herramientas pasan a ser las del plan.')
         ->click('[name="profile"][value="channel_compliance"]')
         ->fill('seats', '50')
-        ->assertSee('Banda de canal hasta 50 personas: $2,490')
+        ->assertSee('Banda de canal hasta 50 personas: $2,490.00')
         ->fill('seats', '100')
-        ->assertSee('Banda de canal hasta 100 personas: $3,990')
+        ->assertSee('Banda de canal hasta 100 personas: $3,990.00')
         ->assertSee('IVA')
         ->press('Asignar y quitar 5 herramientas')
         ->assertSee('Plan asignado.')
         ->assertSee('Canal Cumplimiento')
-        ->assertSee('$3,990');
+        ->assertSee('$3,990.00');
 
     expect(Subscription::query()->sole())->seats->toBe(100);
 });
@@ -271,9 +271,9 @@ it('shows $2,490 to $3,990 when a channel company goes from 50 to 51 people, bef
 
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}")
         ->click('Editar plan')
-        ->assertSee('Banda de canal hasta 50 personas: $2,490')
+        ->assertSee('Banda de canal hasta 50 personas: $2,490.00')
         ->fill('seats', '51')
-        ->assertSee('De $2,490 a $3,990 al mes');
+        ->assertSee("De \$2,490.00\u{A0}MXN a \$3,990.00\u{A0}MXN al mes");
 
     expect(Subscription::query()->sole()->seats)->toBe(50);
 });
@@ -301,7 +301,7 @@ it('shows the extra charges of the account with who approved each', function (bo
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}", $dark, $mobile)
         ->assertSee('Cargos extra')
         ->assertSee('Implementación')
-        ->assertSee('$12,500')
+        ->assertSee('$12,500.00')
         ->assertSee('Desde 15 dic 2026')
         ->assertSee('Acompañamiento')
         ->assertSee('$1,500.50')
@@ -327,7 +327,7 @@ it('adds a charge to a company with a plan, and lists it', function (): void {
         ->press('Guardar cargo')
         ->assertSee('Cargo agregado.')
         ->assertSee('Una sesión al mes')
-        ->assertSee('$1,500');
+        ->assertSee('$1,500.00');
 
     expect(SubscriptionCharge::query()->sole())->amount_cents->toBe(150_000);
 });

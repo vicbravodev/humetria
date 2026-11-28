@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 /** One row of the totals of a quote: the label at the left, the amount at the right; the last one is the strong one. */
 export default function QuoteTotalRow({
     label,
@@ -17,7 +18,7 @@ export default function QuoteTotalRow({
             }
         >
             <dt>{label}</dt>
-            <dd className="tabular-nums">{amount ?? '—'}</dd>
+            <dd className="tabular-nums">{withMxnCode(amount)}</dd>
         </div>
     );
 }

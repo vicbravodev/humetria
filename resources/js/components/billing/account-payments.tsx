@@ -37,9 +37,9 @@ export default function AccountPayments({
                     <TableRow>
                         <TableHead>Referencia</TableHead>
                         <TableHead>Fecha</TableHead>
-                        <TableHead>Importe</TableHead>
-                        <TableHead>Aplicado</TableHead>
-                        <TableHead>Sin aplicar</TableHead>
+                        <TableHead>Importe (MXN)</TableHead>
+                        <TableHead>Aplicado (MXN)</TableHead>
+                        <TableHead>Sin aplicar (MXN)</TableHead>
                         <TableHead>Registró</TableHead>
                         <TableHead>
                             <span className="sr-only">Acciones</span>

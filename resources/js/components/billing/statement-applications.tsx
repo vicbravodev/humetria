@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import { show } from '@/routes/billing/statements';
+import { withMxnCode } from '@/lib/mxn';
 import type { AppliedPayment, StatementAdjustment } from '@/types';
 
 /** The payments applied to the statement and the adjustments that correct it; both are short. */
@@ -41,7 +42,9 @@ export default function StatementApplications({
                                 </Badge>
                             )}
                         </span>
-                        <span className="tabular-nums">{payment.amount}</span>
+                        <span className="tabular-nums">
+                            {withMxnCode(payment.amount)}
+                        </span>
                     </li>
                 ))}
                 {adjustments.map((adjustment) => (
@@ -55,7 +58,9 @@ export default function StatementApplications({
                         >
                             Ajuste: {adjustment.reason}
                         </Link>
-                        <span className="tabular-nums">{adjustment.total}</span>
+                        <span className="tabular-nums">
+                            {withMxnCode(adjustment.total)}
+                        </span>
                     </li>
                 ))}
             </ul>
