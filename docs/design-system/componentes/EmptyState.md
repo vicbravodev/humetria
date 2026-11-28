@@ -40,3 +40,7 @@ Lo que quien mira puede hacer para que la lista tenga algo, en tres casos:
   son de espera: el expediente de una persona sin periodos lleva a cargar sus saldos iniciales y sin solicitudes a
   «Registrar ausencia», y un Programa sin acciones lleva a sus filas, donde cada una agrega las suyas; los tres solo para
   quien gestiona.
+
+  En la administración y la consola es de espera solo la bandeja de demos sin ninguna solicitud (llegan de la landing);
+  la bandeja vacía en un estado lleva a «Ver todas». «Sin plan» no es de espera: su acción es escribirnos para contratar
+  uno, `SupportLink` con `button`, que no da botón cuando no hay dirección de soporte.

@@ -39,12 +39,13 @@ export default function Plan({
                     <EmptyState
                         icon={Layers}
                         title="Tu empresa aún no tiene un plan asignado"
+                        action={
+                            <SupportLink button subject="Quiero contratar un plan">
+                                Escríbenos para contratar uno
+                            </SupportLink>
+                        }
                     >
-                        Mientras tanto usas todas las herramientas sin tope.{' '}
-                        <SupportLink subject="Quiero contratar un plan">
-                            Escríbenos para contratar uno
-                        </SupportLink>
-                        .
+                        Mientras tanto usas todas las herramientas sin tope.
                     </EmptyState>
                 )}
                 <PlanUsage centers={usage.centers} people={usage.people} />

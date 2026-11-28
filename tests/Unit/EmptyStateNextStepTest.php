@@ -36,6 +36,8 @@ dataset('empty lists with a next step', [
     'pages/seating/index.tsx',
     'components/leave/record-current.tsx',
     'components/leave/record-requests.tsx',
+    // A plan is assigned by Humetría: the next step is to write to ask for one, as a button and not a link in the text.
+    'pages/tenancy/plan.tsx',
 ]);
 
 /** How many actions a file gives its empty states: as a prop, or spread behind a permission. */
@@ -70,14 +72,18 @@ const WAITING_EMPTY_STATES = [
     'components/compensation/benefits-empty.tsx' => [1, 'Nothing archived: archiving is done from a benefit, not from this empty view.'],
     'components/compensation/scenarios-empty.tsx' => [1, 'Nothing archived: archiving is done from a scenario, not from this empty view.'],
     'components/attendance/report-start.tsx' => [1, 'The report waits for a center chosen in the toolbar right above it.'],
-    'components/demos/demo-requests-empty.tsx' => [1, 'No request in this view yet: requests come from the landing, not from the console.'],
+    'components/demos/demo-requests-empty.tsx' => [1, 'No request at all yet: requests come from the landing, not from the console. A search or a state has its way out.'],
     'components/seating/position-people.tsx' => [1, 'The form that assigns a person sits right above the empty list, in view.'],
     'pages/results/screenings.tsx' => [1, 'Someone appears only when they answer Guía I and need it.'],
     'pages/telework/queue.tsx' => [1, 'What waits comes from the teleworkers: nothing waits, so nothing to do.'],
     'pages/telework/reviews.tsx' => [1, 'A checklist to review comes from the teleworker: all is up to date.'],
     'pages/engagement/portal-climate.tsx' => [1, 'The person reads the commitments the company makes; they do not write them.'],
-    'pages/tenancy/plan.tsx' => [1, 'A plan is assigned by Humetría; the text carries the link to ask for one.'],
 ];
+
+it('leads an inbox emptied by its state back to every request', function (): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/demos/demo-requests-empty.tsx'))
+        ->toContain('Ver todas');
+});
 
 it('keeps an empty state of waiting without a button, for its reason', function (string $file): void {
     $source = (string) file_get_contents(__DIR__.'/../../resources/js/'.$file);

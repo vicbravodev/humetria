@@ -6,7 +6,7 @@ import { demoEmptyText, demoQuery } from '@/lib/demo-requests';
 import { index } from '@/routes/demo-requests';
 import type { DemoFilters } from '@/types';
 
-/** The inbox without requests: none at all, none in this state, or none that matches the search (with a way out of it). */
+/** The inbox without requests: none at all, none in this state or none that matches the search, these two with a way out. */
 export default function DemoRequestsEmpty({
     filters,
 }: {
@@ -34,16 +34,25 @@ export default function DemoRequestsEmpty({
         );
     }
 
+    if (filters.status !== 'all') {
+        return (
+            <EmptyState
+                icon={Inbox}
+                title="No hay solicitudes en este estado"
+                action={
+                    <Button asChild variant="outline">
+                        <Link href={index()}>Ver todas</Link>
+                    </Button>
+                }
+            >
+                {demoEmptyText(filters.status)}
+            </EmptyState>
+        );
+    }
+
     return (
-        <EmptyState
-            icon={Inbox}
-            title={
-                filters.status === 'all'
-                    ? 'Aún no hay solicitudes'
-                    : 'No hay solicitudes en este estado'
-            }
-        >
-            {demoEmptyText(filters.status)}
+        <EmptyState icon={Inbox} title="Aún no hay solicitudes">
+            {demoEmptyText('all')}
         </EmptyState>
     );
 }
