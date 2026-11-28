@@ -6,6 +6,8 @@ import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { INCISOS } from '@/lib/disclosure';
 import type { Option } from '@/lib/option-search';
 import { publish } from '@/routes/tenant/disclosure/policy';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 
 /**
  * Publishes the draft as the next version (criteria C-50 and C-51): the centers, the incisos of 5.1 it contemplates and the
@@ -74,19 +76,22 @@ export default function PublishDialog({
                         }
                     />
                     <div className="grid gap-2">
-                        <label className="flex cursor-pointer items-start gap-3">
-                            <input
-                                type="checkbox"
+                        <div className="flex min-h-11 items-start gap-3 py-3">
+                            <Checkbox
+                                id="publish-reviewed"
                                 name="reviewed"
                                 value="1"
-                                className="mt-0.5 size-5 shrink-0 accent-primary"
+                                className="mt-0.5"
                                 aria-describedby="publish-reviewed-error"
                             />
-                            <span>
+                            <Label
+                                htmlFor="publish-reviewed"
+                                className="text-base font-normal"
+                            >
                                 Revisé que cada compromiso y principio es cierto
                                 en mis centros.
-                            </span>
-                        </label>
+                            </Label>
+                        </div>
                         <InputError
                             id="publish-reviewed-error"
                             message={errors['reviewed']}

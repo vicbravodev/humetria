@@ -3,6 +3,7 @@ import InputError from '@/components/humetria/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ScreeningReferral } from '@/types';
+import { Checkbox } from '@/components/ui/checkbox';
 
 /**
  * «3. Registro» (board V4-N035-Canalizacion): the day, a note without clinical detail, the reminder in 30 days and, on a
@@ -58,29 +59,37 @@ export default function ReferralRecordFields({
                     />
                 </div>
             </div>
-            <label className="flex min-h-11 cursor-pointer items-center gap-3">
-                <input
-                    type="checkbox"
+            <div className="flex min-h-11 items-center gap-3">
+                <Checkbox
+                    id="referral-remind"
                     name="remind"
                     value="1"
                     defaultChecked={
                         referral === null || referral.remindOn !== null
                     }
-                    className="size-[18px] accent-primary"
                 />
-                Recordarme en 30 días preguntar cómo sigue
-            </label>
+                <Label
+                    htmlFor="referral-remind"
+                    className="text-base font-normal"
+                >
+                    Recordarme en 30 días preguntar cómo sigue
+                </Label>
+            </div>
             {referral !== null && (
-                <label className="flex min-h-11 cursor-pointer items-center gap-3">
-                    <input
-                        type="checkbox"
+                <div className="flex min-h-11 items-center gap-3">
+                    <Checkbox
+                        id="referral-attended"
                         name="attended"
                         value="1"
                         defaultChecked={referral.status === 'attended'}
-                        className="size-[18px] accent-primary"
                     />
-                    Ya la atendieron
-                </label>
+                    <Label
+                        htmlFor="referral-attended"
+                        className="text-base font-normal"
+                    >
+                        Ya la atendieron
+                    </Label>
+                </div>
             )}
         </fieldset>
     );

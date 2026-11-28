@@ -39,6 +39,10 @@ it('writes the listening screens with the scale of the design system', function 
     // Motion confirms, never decorates: the launcher answers the press, as the one of the first steps.
     'Humi launcher grows on hover' => ['components/assistant/humi-launcher.tsx', 'hover:scale-105'],
     // A box to tick is Checkbox, 20 px in a row of 44 (Checkbox.md), not a native box tinted in primary.
+    'publish policy native checkbox' => ['components/disclosure/publish-dialog.tsx', 'accent-primary'],
+    'publish results native checkbox' => ['components/disclosure/publish-results-button.tsx', 'accent-primary'],
+    'share includes native checkbox' => ['components/disclosure/share-includes.tsx', 'accent-primary'],
+    'referral record native checkbox' => ['components/results/referral-record-fields.tsx', 'accent-primary'],
     // The chosen option is the border of 2 px in primary, the accent and 500, not a solid primary button pressed.
     'Humi choice pressed in solid primary' => ['components/assistant/humi-choices-card.tsx', 'aria-pressed'],
     // Alert.md: no side stripe of color; the icon or a Badge says it.
@@ -51,6 +55,10 @@ it('says the state of a norm in Humi with Badge and ticks a box with Checkbox', 
 })->with([
     ['components/assistant/humi-status-card.tsx', '<Badge'],
     ['components/assistant/humi-launcher.tsx', 'active:scale-[0.97]'],
+    ['components/disclosure/publish-dialog.tsx', '<Checkbox'],
+    ['components/disclosure/publish-results-button.tsx', '<Checkbox'],
+    ['components/disclosure/share-includes.tsx', '<Checkbox'],
+    ['components/results/referral-record-fields.tsx', '<Checkbox'],
 ]);
 
 it('titles the climate survey screens in title-portal', function (string $path): void {
