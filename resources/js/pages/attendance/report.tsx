@@ -43,7 +43,7 @@ export default function AttendanceReport(props: AttendanceReportProps) {
                             {longPeriod === null && (
                                 <PrintButton
                                     variant="outline"
-                                    label="Imprimir"
+                                    label="Imprimir el reporte"
                                 />
                             )}
                             <Button asChild>

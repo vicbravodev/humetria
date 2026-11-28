@@ -48,7 +48,7 @@ export default function SharedReport({
                 start={<CompanyMark className="h-10" />}
                 className="max-w-[1240px] md:px-10"
             >
-                <PrintButton variant="outline" label="Imprimir" />
+                <PrintButton variant="outline" label="Imprimir el reporte" />
             </ReportLinkBar>
             <main
                 data-report-sheet

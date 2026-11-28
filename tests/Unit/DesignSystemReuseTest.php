@@ -78,6 +78,11 @@ it('prints a page with PrintButton, not a button of its own', function (): void 
     expect(filesCopying('/onClick=\{\(\) => window\.print\(\)\}/'))->toBe([]);
 });
 
+it('names what PrintButton prints, with a verb and its object', function (): void {
+    // «Imprimir» alone says no object (design-system.md, «Voz y texto»): «Imprimir el reporte».
+    expect(filesCopying('/<PrintButton\\b[^>]*label="Imprimir"/'))->toBe([]);
+});
+
 it('says the state of something with Badge, not a pill of its own', function (): void {
     // A pill of 20 to 26 px with its fill, whatever sits between its classes: a state is a Badge, a count is Badge `count`.
     expect(filesCopying('/^(?=[^\n]*(?<![\w:-])rounded-(?:full|md)(?![\w-]))(?=[^\n]*(?<![\w:-])bg-(?:accent|primary|secondary|warning|card|muted|risk-\S+)(?![\w-]))(?=[^\n]*(?<![\w:-])px-(?:1\.5|2|2\.5)(?![\w.-]))(?=[^\n]*(?<![\w:-])(?:py-0\.5|py-\[3px\]|h-5|h-6|h-\[26px\]|leading-[456]|text-sm)(?![\w-]))(?![^\n]*(?:hover:|min-h-))/m'))->toBe([]);
