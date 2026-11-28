@@ -37,6 +37,10 @@ describe('cn', () => {
         );
         expect(cn('pill-pad-3', 'pill-pad-2')).toBe('pill-pad-2');
         expect(cn('pill-lead-1.5', 'pill-lead-4')).toBe('pill-lead-4');
+        expect(cn('pill-trail-3', 'pill-trail-5.5')).toBe('pill-trail-5.5');
+        expect(cn('pill-lead-6', 'pill-trail-3')).toBe(
+            'pill-lead-6 pill-trail-3',
+        );
         expect(cn('pill-11', 'xl:pill-9')).toBe('pill-11 xl:pill-9');
     });
 

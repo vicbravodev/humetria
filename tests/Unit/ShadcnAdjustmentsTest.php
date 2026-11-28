@@ -122,7 +122,8 @@ it('never puts a hand-made loading spinner inside a Button', function (): void {
 
 // The pill (DESIGN.md, «Badges»; auditoria-ui-ux.md, §2.1): one utility in app.css holds the formula. pill-{h} fixes the
 // height and the round ends and adds to the text's padding the strip the curve hides, (1 − π/4)·r; pill-pad-{n} sets that
-// base padding; pill-lead-{size} puts a dot or icon at the start concentric with the curve, its center r from the edge.
+// base padding; pill-lead-{size} puts a dot or icon at the start concentric with the curve, its center r from the edge,
+// and pill-trail-{size} does the same at the end.
 it('keeps the formula of the pill in one utility of app.css', function (): void {
     $css = (string) file_get_contents(__DIR__.'/../../resources/css/app.css');
 
@@ -134,7 +135,9 @@ it('keeps the formula of the pill in one utility of app.css', function (): void 
         ->toMatch('/padding-inline: calc\(\s*var\(--pill-pad, 0\.625rem\) \+ \(1 - pi \/ 4\) \* var\(--pill-h\) \/ 2\s*\);/')
         ->toContain('@utility pill-pad-* {')
         ->toContain('@utility pill-lead-* {')
-        ->toMatch('/padding-inline-start: calc\(\s*\(var\(--pill-h\) - var\(--spacing\) \* --value\(number\)\) \/ 2\s*\);/');
+        ->toMatch('/padding-inline-start: calc\(\s*\(var\(--pill-h\) - var\(--spacing\) \* --value\(number\)\) \/ 2\s*\);/')
+        ->toContain('@utility pill-trail-* {')
+        ->toMatch('/padding-inline-end: calc\(\s*\(var\(--pill-h\) - var\(--spacing\) \* --value\(number\)\) \/ 2\s*\);/');
 });
 
 it('gives the text of a pill back the strip its round end hides: (1 − π/4) of the radius', function (): void {
@@ -175,6 +178,8 @@ it('draws the hand-made pills with text with the pill utility', function (string
     'privacy, 22 px' => ['pages/tenancy/privacy.tsx', 'pill-[22px]', 'rounded-full bg-muted px-2.5'],
     'screened row, 22 px' => ['components/results/screened-row.tsx', 'pill-[22px]', 'rounded-full px-2.5'],
     'report hint, 22 px with its icon' => ['components/compensation/report-part.tsx', 'pill-[22px] pill-lead-3.5', 'rounded-full border bg-muted px-2.5'],
+    'team of a person, 24 px with its chevron' => ['components/organization/org-person-node.tsx', 'pill-6 pill-trail-3', 'h-6 -translate-x-1/2 items-center gap-1 rounded-full border bg-card px-2.5'],
+    'chosen person, 32 px with initials and its button' => ['components/campaigns/chosen-person-chip.tsx', 'pill-8 pill-lead-6 pill-trail-5.5', 'pr-1.5 pl-1'],
 ]);
 
 it('styles the dialog as Dialog.md requires', function (): void {

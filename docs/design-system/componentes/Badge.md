@@ -11,5 +11,6 @@ Etiqueta corta de estado o categoría (`components/ui/badge.tsx`, sobre `Badge` 
   10 px. Lo calcula la utilidad `pill` de `resources/css/app.css` con el radio real; nunca a mano.
 - Toda píldora con texto usa la utilidad: `pill-{alto}` (`pill-8`, `pill-[26px]`; también responsiva, `xl:pill-9`) fija el
   alto, el radio y el padding con la franja; `pill-pad-{n}` cambia el padding base (10 px por omisión);
-  `pill-lead-{tamaño}` deja un punto o ícono al inicio concéntrico con la curva. No escribas `rounded-full` con `px-*` en
-  una píldora con texto.
+  `pill-lead-{tamaño}` deja un punto o ícono al inicio concéntrico con la curva y `pill-trail-{tamaño}` hace lo mismo al
+  final (el chevron del equipo en el organigrama, `pill-6 pill-trail-3`; el botón de quitar de una persona elegida,
+  `pill-8 pill-lead-6 pill-trail-5.5`). No escribas `rounded-full` con `px-*` en una píldora con texto.

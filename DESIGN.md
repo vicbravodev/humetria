@@ -321,7 +321,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 
 - Píldora de 26 px con relleno suave y un punto del color del texto; el texto siempre dice el estado. Variantes: default (`primary` sobre `accent`), secondary, success, warning, destructive, outline.
 - **Ajuste óptico de una píldora:** lo que va en un extremo redondo (punto, ícono) queda concéntrico con la curva: su centro a un radio del borde. El texto junto a un extremo redondo suma al padding la franja que la curva esconde, (1 − π/4)·r con el radio real (≈ 0.215·r; 2.8 px en el Badge de 26 px). Fórmula general para cualquier radio: 2r²(1 − π/4)/alto; con `rounded-md` en un botón de 44 px es 0.6 px y no se corrige.
-- **La utilidad `pill`** (`resources/css/app.css`) guarda la fórmula en un solo lugar: `pill-{alto}` fija alto, radio y padding con la franja (`pill-8`, `pill-[26px]`, `xl:pill-9`); `pill-pad-{n}` cambia el padding base (10 px); `pill-lead-{tamaño}` pone un punto o ícono al inicio concéntrico, (alto − tamaño)/2, sin franja de ese lado. Toda píldora con texto la usa; nunca `rounded-full` con `px-*` a mano.
+- **La utilidad `pill`** (`resources/css/app.css`) guarda la fórmula en un solo lugar: `pill-{alto}` fija alto, radio y padding con la franja (`pill-8`, `pill-[26px]`, `xl:pill-9`); `pill-pad-{n}` cambia el padding base (10 px); `pill-lead-{tamaño}` pone un punto o ícono al inicio concéntrico, (alto − tamaño)/2, sin franja de ese lado, y `pill-trail-{tamaño}` lo mismo al final (un chevron, un botón de quitar). Toda píldora con texto la usa; nunca `rounded-full` con `px-*` a mano.
 
 ### RiskLevel (componente firma)
 

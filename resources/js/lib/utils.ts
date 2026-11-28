@@ -6,13 +6,16 @@ import { extendTailwindMerge, validators } from 'tailwind-merge';
 // The type scale's own sizes (app.css @theme), so `text-caption` and a text color don't cancel each other; and the pill
 // utility of app.css, so a later `pill-5` or `pill-pad-2` replaces the base one as `h-*` and `px-*` do.
 const length = [validators.isNumber, validators.isArbitraryValue];
-const twMerge = extendTailwindMerge<'pill-h' | 'pill-pad' | 'pill-lead'>({
+const twMerge = extendTailwindMerge<
+    'pill-h' | 'pill-pad' | 'pill-lead' | 'pill-trail'
+>({
     extend: {
         classGroups: {
             'font-size': [{ text: ['caption', 'meta'] }],
             'pill-h': [{ pill: length }],
             'pill-pad': [{ 'pill-pad': [validators.isNumber] }],
             'pill-lead': [{ 'pill-lead': [validators.isNumber] }],
+            'pill-trail': [{ 'pill-trail': [validators.isNumber] }],
         },
     },
 });
