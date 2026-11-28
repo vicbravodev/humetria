@@ -10,8 +10,14 @@ export type ExpenseSettingData = {
     blockOpenAdvances: boolean;
 };
 
-/** A work center in use and whether Gastos is on there. */
-export type ExpenseCenterRow = { id: string; name: string; enabled: boolean };
+/** A work center in use: whether Gastos is on there, its active people and its requests still open. */
+export type ExpenseCenterRow = {
+    id: string;
+    name: string;
+    enabled: boolean;
+    people: number;
+    open: number;
+};
 
 /** A person whose expenses someone other than their manager approves first. */
 export type ExpenseApproverRow = {

@@ -1,5 +1,6 @@
 import { Building2 } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
+import Notice from '@/components/humetria/notice';
 import Pagination from '@/components/humetria/pagination';
 import StackedTable from '@/components/humetria/stacked-table';
 import CenterRow from '@/components/expenses/center-row';
@@ -28,21 +29,19 @@ export default function CentersTable({
     }
 
     return (
-        <section aria-label="Centros activos" className="grid gap-4">
-            <p className="text-sm text-muted-foreground">
-                Solo la gente de los centros activos ve Gastos en su portal. Al
-                apagar uno, las solicitudes abiertas siguen; ya no se pueden
-                pedir nuevas.
-            </p>
+        <section aria-label="Centros activos" className="grid gap-6">
+            <Notice>
+                Al apagar un centro, su gente ya no puede pedir nada nuevo. Un
+                centro con solicitudes abiertas no se apaga hasta que se
+                cierren.
+            </Notice>
             <StackedTable>
                 <TableCaption className="sr-only">Centros activos</TableCaption>
                 <TableHeader>
                     <TableRow>
                         <TableHead>Centro de trabajo</TableHead>
-                        <TableHead>Gastos</TableHead>
-                        <TableHead className="w-0">
-                            <span className="sr-only">Acciones</span>
-                        </TableHead>
+                        <TableHead className="text-right">Personas</TableHead>
+                        <TableHead className="pr-6">Gastos</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>

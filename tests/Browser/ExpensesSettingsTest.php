@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseApproverOverride;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
 use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Expenses\Models\ExpenseProject;
+use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -52,11 +54,15 @@ it('lists the centers with Gastos on or off and who approves for a person', func
         'approver_employee_id' => Employee::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Beto Regional'])->id,
     ]);
 
+    // One switch per center, its state in words beside it: no badge and no button.
     visitPage('expenses/settings', "{$url}/settings?tab=centers")
         ->assertSee('Oficinas Monterrey')
         ->assertSee('Activo')
         ->assertSee('Planta Apodaca')
         ->assertSee('Apagado')
+        ->assertAttribute('[role=switch][aria-label="Gastos en Oficinas Monterrey"]', 'aria-checked', 'true')
+        ->assertAttribute('[role=switch][aria-label="Gastos en Planta Apodaca"]', 'aria-checked', 'false')
+        ->assertDontSee('Desactivar')
         ->assertNoJavaScriptErrors();
 
     visitPage('expenses/settings', "{$url}/settings?tab=approvers")
@@ -64,6 +70,44 @@ it('lists the centers with Gastos on or off and who approves for a person', func
         ->assertSee('Beto Regional')
         ->assertNoJavaScriptErrors();
 });
+
+it('turns Gastos on and off with the switch of each center', function (): void {
+    [$tenant, $url] = expensesBrowserCompany();
+    $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Apodaca']);
+
+    visitPage('expenses/settings', "{$url}/settings?tab=centers")
+        ->click('[role=switch][aria-label="Gastos en Planta Apodaca"]')
+        ->waitForText('Gastos activo en el centro.')
+        ->assertAttribute('[role=switch][aria-label="Gastos en Planta Apodaca"]', 'aria-checked', 'true')
+        ->click('[role=switch][aria-label="Gastos en Planta Apodaca"]')
+        ->waitForText('Gastos apagado en el centro.')
+        ->assertAttribute('[role=switch][aria-label="Gastos en Planta Apodaca"]', 'aria-checked', 'false')
+        ->assertNoJavaScriptErrors();
+
+    expect(ExpenseCenter::query()->where('work_center_id', $plant->id)->exists())->toBeFalse();
+});
+
+it('keeps on a center with requests still open, says how many and opens them in Solicitudes', function (bool $dark, bool $mobile): void {
+    [$tenant, $url] = expensesBrowserCompany();
+    $office = WorkCenter::factory()->for($tenant)->create(['name' => 'Oficinas Monterrey']);
+    ExpenseCenter::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $office->id]);
+    $ana = Employee::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $office->id, 'name' => 'Ana Asesora']);
+    ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id]);
+    ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $tenant->id]);
+
+    visitPage('expenses/settings', "{$url}/settings?tab=centers", $dark, $mobile)
+        ->assertSee('No se puede apagar: 1 solicitud abierta.')
+        ->assertScript('() => document.querySelector(\'[role=switch][aria-label="Gastos en Oficinas Monterrey"]\').disabled', true)
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]')
+        ->click('Ver solicitudes')
+        ->waitForText('Ana Asesora')
+        ->assertSee('Oficinas Monterrey')
+        ->assertQueryStringHas('center', $office->id)
+        ->assertNoJavaScriptErrors();
+
+    expect(ExpenseCenter::query()->count())->toBe(1);
+})->with($looks);
 
 it('shows the categories and the projects of the company', function (bool $dark, bool $mobile): void {
     [$tenant, $url] = expensesBrowserCompany();
