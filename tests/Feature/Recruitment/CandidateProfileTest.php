@@ -1,0 +1,355 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\AuditEntry;
+use App\Models\User;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
+use App\Modules\Recruitment\Actions\MarkCandidateInternal;
+use App\Modules\Recruitment\Enums\ConsentPurpose;
+use App\Modules\Recruitment\Enums\CriterionKind;
+use App\Modules\Recruitment\Enums\DataRequestType;
+use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Enums\OfferStatus;
+use App\Modules\Recruitment\Enums\QuestionType;
+use App\Modules\Recruitment\Enums\Recommendation;
+use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Models\AiAssessment;
+use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\CandidateConsent;
+use App\Modules\Recruitment\Models\CandidateFile;
+use App\Modules\Recruitment\Models\DataRequest;
+use App\Modules\Recruitment\Models\Interview;
+use App\Modules\Recruitment\Models\JobCriterion;
+use App\Modules\Recruitment\Models\Offer;
+use App\Modules\Recruitment\Models\PipelineStage;
+use App\Modules\Recruitment\Models\Scorecard;
+use App\Modules\Recruitment\Models\Source;
+use App\Modules\Recruitment\Models\StageTransition;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Recruitment\Models\VacancyQuestion;
+use App\Modules\Recruitment\Support\CandidateProfile;
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+
+mutates(MarkCandidateInternal::class, CandidateProfile::class);
+
+// The page of one candidate in the panel: who they are and how to reach them, their CV and its versions, each application
+// with its history and answers, the scorecards, what the AI read, the offer and what they consented to. Only whoever
+// reviews candidates opens it; every look and every download goes to the audit trail.
+
+beforeEach(function (): void {
+    $this->travelTo('2026-11-27 18:00:00');
+    Notification::fake();
+    Storage::fake(config()->string('filesystems.recruitment_files'));
+    $this->a = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Aceros del Norte']);
+    $this->actingAs($this->owner = memberOf($this->a, TenantRole::Owner));
+    workIn($this->a);
+    resolve(EnsureRecruitmentDefaults::class)->handle();
+    $this->vacancy = profileVacancy($this->a);
+    $this->candidate = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Óscar Medina Ruiz', 'email' => 'oscar@example.com', 'mobile' => '+528123456789']);
+    $this->application = profileApplication($this->vacancy, $this->candidate);
+});
+
+/** A vacancy with the six stages of the «Estándar» pipeline. */
+function profileVacancy(Tenant $tenant, string $title = 'Técnico de mantenimiento eléctrico'): Vacancy
+{
+    $vacancy = Vacancy::factory()->open()->create(['tenant_id' => $tenant->id, 'title' => $title]);
+    $stages = [['Postulados', StageType::Applied], ['Filtro', StageType::Screening], ['Entrevista', StageType::Interview], ['Evaluación', StageType::Assessment], ['Oferta', StageType::Offer], ['Contratados', StageType::Hired]];
+
+    foreach ($stages as $position => [$name, $type]) {
+        PipelineStage::factory()->create(['tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id, 'pipeline_template_id' => null, 'name' => $name, 'type' => $type, 'position' => $position]);
+    }
+
+    return $vacancy;
+}
+
+function profileStage(Vacancy $vacancy, StageType $type): PipelineStage
+{
+    return PipelineStage::query()->withoutGlobalScopes()->where('vacancy_id', $vacancy->id)->where('type', $type)->firstOrFail();
+}
+
+/** The candidate applied to the vacancy from the careers page, and is now in that stage. */
+function profileApplication(Vacancy $vacancy, Candidate $candidate, StageType $type = StageType::Applied, array $overrides = []): Application
+{
+    $source = Source::query()->where('name', 'Página de empleos')->first() ?? Source::factory()->create(['tenant_id' => $vacancy->tenant_id, 'name' => 'Página de empleos']);
+    $application = Application::factory()->create(['tenant_id' => $vacancy->tenant_id, 'candidate_id' => $candidate->id, 'vacancy_id' => $vacancy->id, 'pipeline_stage_id' => profileStage($vacancy, $type)->id, 'source_id' => $source->id, 'applied_at' => now()->subDays(9), ...$overrides]);
+    StageTransition::factory()->create(['tenant_id' => $vacancy->tenant_id, 'vacancy_id' => $vacancy->id, 'application_id' => $application->id, 'from_type' => null, 'to_type' => StageType::Applied, 'source_id' => $source->id, 'actor_key' => 'candidate', 'occurred_at' => now()->subDays(9)]);
+
+    return $application;
+}
+
+function profilePage(object $test, ?Candidate $candidate = null, array $query = []): Illuminate\Testing\TestResponse
+{
+    return $test->get(route('tenant.recruitment.candidates.show', [$test->a, ($candidate ?? $test->candidate)->id, ...$query]));
+}
+
+function profileFile(Candidate $candidate, array $overrides = []): CandidateFile
+{
+    $file = CandidateFile::factory()->create(['tenant_id' => $candidate->tenant_id, 'candidate_id' => $candidate->id, 'original_name' => 'CV-Oscar-Medina.pdf', ...$overrides]);
+    Storage::disk(config()->string('filesystems.recruitment_files'))->put($file->path, '%PDF-1.4 contenido');
+
+    return $file;
+}
+
+it('viewing writes recruitment.candidate_viewed audit', function (): void {
+    profilePage($this)->assertOk()->assertInertia(fn (Assert $page) => $page->component('recruitment/candidate')
+        ->where('candidate.name', 'Óscar Medina Ruiz')->where('candidate.email', 'oscar@example.com')->where('candidate.mobile', '+528123456789')
+        ->where('focus.id', $this->application->id)->where('focus.vacancyTitle', 'Técnico de mantenimiento eléctrico')
+        ->where('focus.stage', 'Postulados')->where('focus.source', 'Página de empleos')->where('focus.appliedOn', '2026-11-18'));
+
+    $entry = AuditEntry::query()->where('event', 'recruitment.candidate_viewed')->sole();
+    expect($entry->subject_id)->toBe($this->candidate->id)
+        ->and($entry->actor_id)->toBe($this->owner->id)
+        ->and($entry->metadata)->toBe(['application_id' => $this->application->id]);
+});
+
+it('a blocked candidate (retention) is 404', function (): void {
+    $file = profileFile($this->candidate);
+    $this->candidate->update(['blocked_at' => now()]);
+
+    profilePage($this)->assertNotFound();
+    $this->get(route('tenant.recruitment.candidates.files.show', [$this->a, $this->candidate->id, $file->id]))->assertNotFound();
+    expect(AuditEntry::query()->where('event', 'like', 'recruitment.%')->count())->toBe(0);
+});
+
+it('B cannot see A\'s candidate (404)', function (): void {
+    $file = profileFile($this->candidate);
+    $b = Tenant::factory()->create(['slug' => 'bravo']);
+    $this->actingAs(memberOf($b, TenantRole::Owner));
+    workIn($b);
+
+    $this->get(route('tenant.recruitment.candidates.show', [$b, $this->candidate->id]))->assertNotFound();
+    $this->get(route('tenant.recruitment.candidates.files.show', [$b, $this->candidate->id, $file->id]))->assertNotFound();
+    $this->post(route('tenant.recruitment.candidates.internal', [$b, $this->candidate->id]), ['employee_id' => Employee::factory()->create(['tenant_id' => $b->id])->id])->assertNotFound();
+});
+
+it('only whoever reviews candidates opens the page: a viewer of recruitment is refused', function (): void {
+    $file = profileFile($this->candidate);
+    $this->actingAs(memberOf($this->a, TenantRole::Viewer));
+
+    profilePage($this)->assertForbidden();
+    $this->get(route('tenant.recruitment.candidates.files.show', [$this->a, $this->candidate->id, $file->id]))->assertForbidden();
+    $this->getJson(route('tenant.recruitment.candidates.employees', [$this->a, 'q' => 'a']))->assertForbidden();
+
+    $this->actingAs(memberOf($this->a, TenantRole::Recruiter));
+    profilePage($this)->assertOk();
+});
+
+it('downloads the current CV and lists the older versions, each download in the audit trail', function (): void {
+    $old = profileFile($this->candidate, ['original_name' => 'cv-viejo.pdf', 'bytes' => 90_000, 'created_at' => now()->subMonths(6)]);
+    $current = profileFile($this->candidate, ['original_name' => '../CV-Oscar-Medina.pdf', 'bytes' => 212_000, 'text_status' => 'ok', 'application_id' => $this->application->id]);
+
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->has('cvs', 2)
+        ->where('cvs.0.id', $current->id)->where('cvs.0.name', '../CV-Oscar-Medina.pdf')->where('cvs.0.bytes', 212_000)->where('cvs.0.readable', true)
+        ->where('cvs.1.id', $old->id)->where('cvs.1.readable', false));
+
+    $response = $this->get(route('tenant.recruitment.candidates.files.show', [$this->a, $this->candidate->id, $current->id]))->assertOk();
+    expect($response->headers->get('content-disposition'))->toContain('attachment')->toContain('CV-Oscar-Medina.pdf')->not->toContain('..');
+
+    $entry = AuditEntry::query()->where('event', 'recruitment.cv_downloaded')->sole();
+    expect($entry->subject_id)->toBe($current->id)->and($entry->metadata)->toBe(['kind' => 'cv']);
+});
+
+it('downloads an attachment of a file question the same way, and never a file of another candidate', function (): void {
+    $question = VacancyQuestion::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'text' => 'Adjunte su constancia DC-3', 'type' => QuestionType::File]);
+    $attachment = profileFile($this->candidate, ['kind' => 'attachment', 'original_name' => 'dc3.pdf', 'application_id' => $this->application->id]);
+    $this->application->update(['answers' => [$question->id => $attachment->id]]);
+    $other = Candidate::factory()->create(['tenant_id' => $this->a->id]);
+    $theirs = profileFile($other);
+
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('answers', [['question' => 'Adjunte su constancia DC-3', 'answer' => 'dc3.pdf', 'fileId' => $attachment->id]]));
+
+    $this->get(route('tenant.recruitment.candidates.files.show', [$this->a, $this->candidate->id, $attachment->id]))->assertOk();
+    expect(AuditEntry::query()->where('event', 'recruitment.attachment_downloaded')->sole()->metadata)->toBe(['kind' => 'attachment']);
+
+    $this->get(route('tenant.recruitment.candidates.files.show', [$this->a, $this->candidate->id, $theirs->id]))->assertNotFound();
+    $letter = profileFile($this->candidate, ['kind' => 'offer_letter']);
+    $this->get(route('tenant.recruitment.candidates.files.show', [$this->a, $this->candidate->id, $letter->id]))->assertNotFound();
+});
+
+it('shows the answers of the application in focus, in the order of the questions', function (): void {
+    $night = VacancyQuestion::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'text' => '¿Puede rolar turnos?', 'type' => QuestionType::YesNo, 'position' => 1]);
+    $years = VacancyQuestion::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'text' => '¿Cuántos años de experiencia tiene?', 'type' => QuestionType::Choice, 'options' => ['1 a 2', '3 a 5'], 'position' => 0]);
+    $dc3 = VacancyQuestion::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'text' => '¿Tiene la DC-3?', 'type' => QuestionType::YesNo, 'position' => 2]);
+    VacancyQuestion::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'text' => 'Sin contestar', 'position' => 3]);
+    $this->application->update(['answers' => [$night->id => 'yes', $years->id => '3 a 5', $dc3->id => 'no']]);
+
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('answers', [
+        ['question' => '¿Cuántos años de experiencia tiene?', 'answer' => '3 a 5', 'fileId' => null],
+        ['question' => '¿Puede rolar turnos?', 'answer' => 'Sí', 'fileId' => null],
+        ['question' => '¿Tiene la DC-3?', 'answer' => 'No', 'fileId' => null],
+    ]));
+});
+
+it('lists every application of the person and focuses the one asked for, else the latest', function (): void {
+    $other = profileVacancy($this->a, 'Operador de montacargas');
+    $older = profileApplication($other, $this->candidate, StageType::Screening, ['applied_at' => now()->subMonths(6), 'disposition' => Disposition::Withdrawn, 'disposed_at' => now()->subMonths(5)]);
+    $elsewhere = profileApplication(profileVacancy($this->a, 'Otra'), Candidate::factory()->create(['tenant_id' => $this->a->id]));
+
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('focus.id', $this->application->id)->has('applications', 2)
+        ->where('applications.0.id', $this->application->id)->where('applications.0.current', true)->where('applications.0.disposition', 'active')
+        ->where('applications.1.id', $older->id)->where('applications.1.vacancyTitle', 'Operador de montacargas')->where('applications.1.stage', 'Filtro')
+        ->where('applications.1.disposition', 'withdrawn')->where('applications.1.current', false));
+    profilePage($this, query: ['application' => $older->id])->assertInertia(fn (Assert $page) => $page->where('focus.id', $older->id)->where('focus.stage', 'Filtro'));
+    profilePage($this, query: ['application' => $elsewhere->id])->assertInertia(fn (Assert $page) => $page->where('focus.id', $this->application->id));
+});
+
+it('tells the history of the application in focus: who moved it and when, the newest first', function (): void {
+    $mover = User::factory()->create(['name' => 'Laura Garza']);
+    $boss = Employee::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Jesús Treviño']);
+    $add = fn (?StageType $from, StageType $to, string $actor, string $at) => StageTransition::factory()->create([
+        'tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'application_id' => $this->application->id, 'from_type' => $from,
+        'to_type' => $to, 'source_id' => $this->application->source_id, 'actor_key' => $actor, 'occurred_at' => CarbonImmutable::parse($at),
+    ]);
+    $add(StageType::Applied, StageType::Screening, "user:{$mover->id}", '2026-11-20 15:14:00');
+    $add(StageType::Screening, StageType::Interview, "employee:{$boss->id}", '2026-11-21 16:00:00');
+    $add(StageType::Interview, StageType::Interview, "user:{$mover->id}", '2026-11-22 16:00:00');
+    $add(StageType::Interview, StageType::Interview, "user:{$mover->id}", '2026-11-23 16:00:00');
+    $add(StageType::Interview, StageType::Interview, 'candidate', '2026-11-24 16:00:00');
+    AiAssessment::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $this->application->id, 'requested_by_user_id' => $mover->id, 'met_count' => 2, 'criteria_count' => 5, 'created_at' => CarbonImmutable::parse('2026-11-19 14:02:00')]);
+
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('history', [
+        ['when' => '24 nov, 10:00', 'what' => 'Se retiró del proceso', 'who' => 'La persona candidata'],
+        ['when' => '23 nov, 10:00', 'what' => 'Volvió al proceso en Entrevista', 'who' => 'Laura Garza'],
+        ['when' => '22 nov, 10:00', 'what' => 'Rechazada en Entrevista', 'who' => 'Laura Garza'],
+        ['when' => '21 nov, 10:00', 'what' => 'Pasó a Entrevista', 'who' => 'Jesús Treviño'],
+        ['when' => '20 nov, 9:14', 'what' => 'Pasó a Filtro', 'who' => 'Laura Garza'],
+        ['when' => '19 nov, 8:02', 'what' => 'Evaluación de la IA: cumple 2 de 5', 'who' => 'La pidió Laura Garza'],
+        ['when' => '18 nov, 12:00', 'what' => 'Se postuló', 'who' => 'Página de empleos'],
+    ]));
+});
+
+it('a person RH added by hand shows who added them', function (): void {
+    $brenda = Candidate::factory()->create(['tenant_id' => $this->a->id]);
+    $application = Application::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $brenda->id, 'vacancy_id' => $this->vacancy->id, 'source_id' => $this->application->source_id]);
+    StageTransition::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'application_id' => $application->id, 'from_type' => null, 'to_type' => StageType::Applied, 'source_id' => $application->source_id, 'actor_key' => "user:{$this->owner->id}", 'occurred_at' => now()]);
+
+    profilePage($this, $brenda)->assertInertia(fn (Assert $page) => $page->where('history', [['when' => '27 nov, 12:00', 'what' => 'Lo agregaron al proceso', 'who' => $this->owner->name]]));
+});
+
+it('shows what the AI read, criterion by criterion, only once there is an assessment', function (): void {
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('ai', null)->where('scorecards', [])->where('offer', null));
+
+    $dc3 = JobCriterion::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'text' => 'Constancia DC-3 vigente', 'kind' => CriterionKind::Required, 'position' => 0]);
+    $plc = JobCriterion::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'text' => 'Manejo de PLC', 'kind' => CriterionKind::Preferred, 'position' => 1]);
+    $reader = User::factory()->create(['name' => 'Laura Garza']);
+    AiAssessment::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $this->application->id, 'created_at' => now()->subDays(3)]);
+    AiAssessment::factory()->create([
+        'tenant_id' => $this->a->id, 'application_id' => $this->application->id, 'model' => 'claude-2026-10', 'requested_by_user_id' => $reader->id, 'met_count' => 1, 'criteria_count' => 2,
+        'verdicts' => [
+            ['criterion_id' => $plc->id, 'verdict' => 'no_data', 'quote' => null],
+            ['criterion_id' => $dc3->id, 'verdict' => 'meets', 'quote' => 'Constancia DC-3, vigente a marzo de 2027.'],
+            ['criterion_id' => 'gone', 'verdict' => 'meets', 'quote' => 'x'],
+            ['criterion_id' => $dc3->id, 'verdict' => 'invented', 'quote' => 'x'],
+        ],
+    ]);
+
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('ai', [
+        'when' => '27 nov', 'model' => 'claude-2026-10', 'requestedBy' => 'Laura Garza', 'met' => 1, 'of' => 2, 'partial' => 0, 'notMet' => 0, 'noData' => 1,
+        'criteria' => [
+            ['text' => 'Constancia DC-3 vigente', 'kind' => 'required', 'verdict' => 'meets', 'quote' => 'Constancia DC-3, vigente a marzo de 2027.'],
+            ['text' => 'Manejo de PLC', 'kind' => 'preferred', 'verdict' => 'no_data', 'quote' => null],
+        ],
+    ]));
+});
+
+it('shows the scorecards sent and the latest offer, once they exist', function (): void {
+    $interview = Interview::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $this->application->id, 'pipeline_stage_id' => profileStage($this->vacancy, StageType::Interview)->id]);
+    $boss = Employee::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Jesús Treviño']);
+    Scorecard::factory()->create(['tenant_id' => $this->a->id, 'interview_id' => $interview->id, 'interviewer_key' => "employee:{$boss->id}", 'scores' => ['a' => 3, 'b' => 4, 'c' => 3, 'd' => 3], 'recommendation' => Recommendation::Yes, 'notes' => 'Notas privadas']);
+    Scorecard::factory()->create(['tenant_id' => $this->a->id, 'interview_id' => $interview->id, 'scores' => ['a' => 1], 'submitted_at' => null]);
+    Offer::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $this->application->id, 'version' => 1, 'status' => OfferStatus::Superseded]);
+    Offer::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $this->application->id, 'version' => 2, 'status' => OfferStatus::Sent, 'salary_cents' => 1_850_000, 'salary_unit' => 'MONTH', 'start_on' => '2026-12-07']);
+
+    $props = profilePage($this)->assertInertia(fn (Assert $page) => $page
+        ->where('scorecards', [['who' => 'Jesús Treviño', 'stage' => 'Entrevista', 'recommendation' => 'yes', 'average' => 3.25]])
+        ->where('offer', ['version' => 2, 'status' => 'sent', 'salaryCents' => 1_850_000, 'salaryUnit' => 'MONTH', 'startOn' => '2026-12-07']))->inertiaProps();
+
+    expect(json_encode($props))->not->toContain('Notas privadas');
+});
+
+it('says what the person consented to, whether the AI may read their CV, and their open ARCO requests', function (): void {
+    CandidateConsent::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->candidate->id, 'purpose' => ConsentPurpose::Process, 'notice_version' => 3, 'given_at' => '2026-11-18 18:00:00']);
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('privacy.ai', 'pending'));
+
+    CandidateConsent::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->candidate->id, 'purpose' => ConsentPurpose::AiAssessmentNotice, 'notice_version' => 3, 'given_at' => '2026-11-18 18:00:00']);
+    $request = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->candidate->id, 'type' => DataRequestType::Rectification, 'due_on' => '2026-12-15']);
+    DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->candidate->id, 'status' => 'answered', 'answered_at' => now(), 'answered_by_user_id' => $this->owner->id]);
+
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('privacy', [
+        'ai' => 'allowed',
+        'consents' => [
+            ['purpose' => 'process', 'version' => 3, 'givenOn' => '2026-11-18', 'revoked' => false],
+            ['purpose' => 'ai_assessment_notice', 'version' => 3, 'givenOn' => '2026-11-18', 'revoked' => false],
+        ],
+        'requests' => [['id' => $request->id, 'type' => 'rectification', 'dueOn' => '2026-12-15']],
+    ]));
+
+    CandidateConsent::query()->where('purpose', ConsentPurpose::AiAssessmentNotice)->update(['revoked_at' => now()]);
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('privacy.ai', 'opposed')->where('privacy.consents.1.revoked', true));
+});
+
+it('props carry no CV text, no file path and no personal data of the employee', function (): void {
+    profileFile($this->candidate, ['extracted_text' => 'Texto del CV muy privado', 'text_status' => 'ok']);
+    $center = WorkCenter::factory()->create(['tenant_id' => $this->a->id]);
+    $employee = staffOf($this->a, $center, 1)->first();
+    resolve(MarkCandidateInternal::class)->handle($this->candidate, $employee->id, $this->owner->id);
+
+    $props = json_encode(profilePage($this)->assertInertia(fn (Assert $page) => $page->where('candidate.internal', true))->inertiaProps());
+
+    expect($props)->not->toContain('Texto del CV muy privado')
+        ->not->toContain('recruitment/')
+        ->not->toContain('gender')
+        ->not->toContain('female')
+        ->and(array_keys(profilePage($this)->inertiaProps('cvs.0')))->toBe(['id', 'name', 'bytes', 'uploadedOn', 'readable']);
+});
+
+it('marking internal needs an active employee of this company', function (): void {
+    $center = WorkCenter::factory()->create(['tenant_id' => $this->a->id]);
+    $employee = staffOf($this->a, $center, 1)->first();
+    $gone = Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id, 'area_id' => $employee->area_id]);
+    $b = Tenant::factory()->create();
+    $foreign = Employee::factory()->create(['tenant_id' => $b->id]);
+    $second = profileApplication(profileVacancy($this->a, 'Operador de montacargas'), $this->candidate);
+    $mark = fn (string $employeeId) => $this->post(route('tenant.recruitment.candidates.internal', [$this->a, $this->candidate->id]), ['employee_id' => $employeeId]);
+
+    $mark($gone->id)->assertSessionHasErrors(['employee_id' => 'Esa persona no trabaja en la empresa.']);
+    $mark($foreign->id)->assertSessionHasErrors(['employee_id' => 'Esa persona no trabaja en la empresa.']);
+    $mark('not-a-uuid')->assertSessionHasErrors('employee_id');
+    expect($this->candidate->refresh()->employee_id)->toBeNull();
+
+    $mark($employee->id)->assertSessionHasNoErrors()->assertRedirect();
+
+    expect($this->candidate->refresh()->employee_id)->toBe($employee->id)
+        ->and(Application::query()->whereIn('id', [$this->application->id, $second->id])->pluck('employee_id')->unique()->all())->toBe([$employee->id]);
+    Notification::assertNothingSent();
+});
+
+it('finds the active people of the company by name for the internal mark, nobody else', function (): void {
+    $center = WorkCenter::factory()->create(['tenant_id' => $this->a->id]);
+    $employee = staffOf($this->a, $center, 1)->first();
+    $employee->update(['name' => 'Iván Guerra']);
+    Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id, 'area_id' => $employee->area_id, 'name' => 'Iván Baja']);
+    Employee::factory()->create(['tenant_id' => Tenant::factory()->create()->id, 'name' => 'Iván Ajeno']);
+
+    $this->getJson(route('tenant.recruitment.candidates.employees', [$this->a, 'q' => 'iván']))->assertOk()
+        ->assertExactJson([['value' => $employee->id, 'label' => 'Iván Guerra']]);
+});
+
+it('offers to move the application in focus to its next stage, never to the offer nor the hire, and nothing once it left', function (): void {
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('focus.nextStage', ['id' => profileStage($this->vacancy, StageType::Screening)->id, 'name' => 'Filtro']));
+
+    $this->application->update(['pipeline_stage_id' => profileStage($this->vacancy, StageType::Assessment)->id]);
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('focus.stageType', 'assessment')->where('focus.nextStage', null));
+
+    $this->application->update(['pipeline_stage_id' => profileStage($this->vacancy, StageType::Applied)->id, 'disposition' => Disposition::Rejected, 'disposed_at' => now()]);
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('focus.disposition', 'rejected')->where('focus.nextStage', null));
+});

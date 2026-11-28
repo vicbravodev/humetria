@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Recruitment\Http\Controllers\Panel;
+
+use App\Actions\RecordAudit;
+use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Organization\Data\RosterEntry;
+use App\Modules\Organization\Data\RosterQuery;
+use App\Modules\Recruitment\Actions\MarkCandidateInternal;
+use App\Modules\Recruitment\Http\Requests\MarkCandidateInternalRequest;
+use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\CandidateFile;
+use App\Modules\Recruitment\Support\CandidateProfile;
+use App\Modules\Recruitment\Support\RecruitmentFiles;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * The page of a candidate, only for whoever reviews candidates: every look and every download of a file goes to the audit
+ * trail. A blocked candidate (retention) and one of another company are a 404.
+ */
+final readonly class CandidateController
+{
+    public const int EMPLOYEES = 20;
+
+    public function show(Request $request, mixed $tenant, string $candidate, CandidateProfile $profile, RecordAudit $audit): Response
+    {
+        Gate::authorize('review-candidates');
+        $model = $this->candidate($candidate);
+        $focus = $profile->focus($model, $request->string('application')->toString());
+
+        $audit->handle('recruitment.candidate_viewed', $model, ['application_id' => $focus?->id]);
+
+        return Inertia::render('recruitment/candidate', $profile->show($model, $focus));
+    }
+
+    /** A CV or an attachment of this candidate, always as a download; an offer letter goes out with its offer (Task 20). */
+    public function file(mixed $tenant, string $candidate, string $file, RecruitmentFiles $files, RecordAudit $audit): StreamedResponse
+    {
+        Gate::authorize('review-candidates');
+        $model = CandidateFile::query()->where('candidate_id', $this->candidate($candidate)->id)->whereIn('kind', ['cv', 'attachment'])
+            ->findOrFail($file, ['id', 'tenant_id', 'kind', 'path', 'original_name']);
+
+        if ($model->kind === 'cv') {
+            $audit->handle('recruitment.cv_downloaded', $model, ['kind' => 'cv']);
+        } else {
+            $audit->handle('recruitment.attachment_downloaded', $model, ['kind' => 'attachment']);
+        }
+
+        return $files->stream($model->path, $model->original_name);
+    }
+
+    public function internal(MarkCandidateInternalRequest $request, mixed $tenant, string $candidate, MarkCandidateInternal $mark): RedirectResponse
+    {
+        $model = $this->candidate($candidate);
+        $mark->handle($model, $request->employeeId(), $request->user()->id ?? abort(403));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "{$model->name} quedó como empleado interno."]);
+
+        return back();
+    }
+
+    /**
+     * The active people of the company by name, a few at a time, for «Marcar como empleado interno»: the name only.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function employees(Request $request, Roster $roster): array
+    {
+        Gate::authorize('review-candidates');
+        $page = $roster->page(new RosterQuery(search: $request->string('q')->trim()->limit(100, '')->toString()), self::EMPLOYEES)->items();
+
+        return array_values(array_map(
+            fn (RosterEntry $entry): array => ['value' => $entry->id, 'label' => $entry->name],
+            array_filter($page, fn (RosterEntry $entry): bool => $entry->active),
+        ));
+    }
+
+    private function candidate(string $id): Candidate
+    {
+        return Candidate::query()->whereNull('blocked_at')->findOrFail($id);
+    }
+}

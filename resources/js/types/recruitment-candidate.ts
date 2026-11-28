@@ -1,0 +1,104 @@
+import type { RecruitmentStageType } from '@/types/recruitment';
+
+/** The page of one candidate in the panel (CandidateProfile): never the text of a CV, a file path nor scorecard notes. */
+export type ProfileCandidate = {
+    id: string;
+    name: string;
+    email: string;
+    mobile: string | null;
+    linkedinUrl: string | null;
+    internal: boolean;
+};
+
+export type ProfileDisposition = 'active' | 'rejected' | 'withdrawn' | 'hired';
+
+/** The application the page is about: its vacancy, where it is and the next stage it can be moved to by hand. */
+export type ProfileFocus = {
+    id: string;
+    vacancyId: string;
+    vacancyTitle: string;
+    stage: string;
+    stageType: RecruitmentStageType | null;
+    disposition: ProfileDisposition;
+    appliedOn: string;
+    source: string;
+    nextStage: { id: string; name: string } | null;
+};
+
+export type ProfileApplication = {
+    id: string;
+    vacancyTitle: string;
+    stage: string;
+    disposition: ProfileDisposition;
+    appliedOn: string;
+    current: boolean;
+};
+
+export type ProfileMoment = { when: string; what: string; who: string };
+
+export type ProfileAnswer = {
+    question: string;
+    answer: string;
+    fileId: string | null;
+};
+
+export type ProfileCv = {
+    id: string;
+    name: string;
+    bytes: number;
+    uploadedOn: string;
+    readable: boolean;
+};
+
+export type ProfileVerdict = 'meets' | 'partial' | 'does_not_meet' | 'no_data';
+
+/** The latest reading of the AI, criterion by criterion: a starting point, never a decision. */
+export type ProfileAi = {
+    when: string;
+    model: string;
+    requestedBy: string;
+    met: number;
+    of: number;
+    partial: number;
+    notMet: number;
+    noData: number;
+    criteria: {
+        text: string;
+        kind: 'required' | 'preferred';
+        verdict: ProfileVerdict;
+        quote: string | null;
+    }[];
+};
+
+export type ProfileScorecard = {
+    who: string;
+    stage: string;
+    recommendation: 'strong_no' | 'no' | 'yes' | 'strong_yes';
+    average: number | null;
+};
+
+export type ProfileOffer = {
+    version: number;
+    status: string;
+    salaryCents: number;
+    salaryUnit: string;
+    startOn: string;
+};
+
+export type ProfileConsent = {
+    purpose: 'process' | 'talent_pool' | 'ai_assessment_notice';
+    version: number;
+    givenOn: string;
+    revoked: boolean;
+};
+
+/** Whether the AI may read the CV, what the person consented to, and their ARCO requests still open. */
+export type ProfilePrivacy = {
+    ai: 'allowed' | 'opposed' | 'pending';
+    consents: ProfileConsent[];
+    requests: {
+        id: string;
+        type: 'access' | 'rectification' | 'cancellation' | 'opposition';
+        dueOn: string;
+    }[];
+};

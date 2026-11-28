@@ -127,6 +127,8 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.recruitment.options.centers', 'tenant.recruitment.options.grades', 'tenant.recruitment.options.areas',
         'tenant.recruitment.requisitions.index', 'tenant.recruitment.requisitions.decide', 'tenant.recruitment.vacancies.show',
         'tenant.recruitment.applications.move', 'tenant.recruitment.applications.reject', 'tenant.recruitment.applications.store',
+        'tenant.recruitment.candidates.show', 'tenant.recruitment.candidates.files.show', 'tenant.recruitment.candidates.internal',
+        'tenant.recruitment.candidates.employees',
     ]],
 ]);
 

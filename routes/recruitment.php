@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Modules\Recruitment\Enums\Catalog;
 use App\Modules\Recruitment\Enums\EmailTemplate;
+use App\Modules\Recruitment\Http\Controllers\Panel\CandidateController;
 use App\Modules\Recruitment\Http\Controllers\Panel\CareersPageController;
 use App\Modules\Recruitment\Http\Controllers\Panel\OptionsController;
 use App\Modules\Recruitment\Http\Controllers\Panel\PipelineController;
@@ -54,6 +55,13 @@ Route::get('admin/{tenant:slug}/recruitment/vacancies/{vacancy}', [PipelineContr
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/applications', [PipelineController::class, 'store'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.applications.store');
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/applications/move', [PipelineController::class, 'move'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.applications.move');
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/applications/reject', [PipelineController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.applications.reject');
+
+// The page of a candidate, for whoever reviews candidates: who they are, their files, each application with its history,
+// and the mark of an employee of the company who applies. A blocked candidate is a 404.
+Route::get('admin/{tenant:slug}/recruitment/candidates/employees', [CandidateController::class, 'employees'])->where('tenant', $notReserved)->name('tenant.recruitment.candidates.employees');
+Route::get('admin/{tenant:slug}/recruitment/candidates/{candidate}', [CandidateController::class, 'show'])->where('tenant', $notReserved)->whereUuid('candidate')->name('tenant.recruitment.candidates.show');
+Route::get('admin/{tenant:slug}/recruitment/candidates/{candidate}/files/{file}', [CandidateController::class, 'file'])->where('tenant', $notReserved)->whereUuid('candidate')->whereUuid('file')->name('tenant.recruitment.candidates.files.show');
+Route::post('admin/{tenant:slug}/recruitment/candidates/{candidate}/internal', [CandidateController::class, 'internal'])->where('tenant', $notReserved)->whereUuid('candidate')->name('tenant.recruitment.candidates.internal');
 
 // The requisitions the managers ask for: the queue for whoever sees recruitment; the answer for whoever approves them.
 Route::get('admin/{tenant:slug}/recruitment/requisitions', [RequisitionController::class, 'index'])->where('tenant', $notReserved)->name('tenant.recruitment.requisitions.index');

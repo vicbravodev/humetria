@@ -19,6 +19,7 @@ export type * from './leave';
 export type * from './leave-policy';
 export type * from './pipeline';
 export type * from './recruitment';
+export type * from './recruitment-candidate';
 export type * from './careers';
 export type * from './demos';
 export type * from './disclosure';

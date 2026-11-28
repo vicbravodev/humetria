@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
+use App\Modules\Recruitment\Enums\ConsentPurpose;
+use App\Modules\Recruitment\Enums\CriterionKind;
+use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Models\AiAssessment;
+use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\CandidateConsent;
+use App\Modules\Recruitment\Models\CandidateFile;
+use App\Modules\Recruitment\Models\JobCriterion;
+use App\Modules\Recruitment\Models\PipelineStage;
+use App\Modules\Recruitment\Models\StageTransition;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Tenancy\Models\Tenant;
+
+// Light and dark, on a desktop and on a phone.
+$candidateLooks = [
+    'light' => [false, false],
+    'dark' => [true, false],
+    'light, phone' => [false, true],
+    'dark, phone' => [true, true],
+];
+
+/** A candidate in «Filtro» of an open vacancy, with a CV, what the AI read of it and the notice they accepted. */
+function candidateForBrowser(): Candidate
+{
+    signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    workIn($tenant);
+    resolve(EnsureRecruitmentDefaults::class)->handle();
+    $vacancy = Vacancy::factory()->open()->create(['tenant_id' => $tenant->id, 'title' => 'Técnico de mantenimiento eléctrico']);
+
+    foreach ([['Postulados', StageType::Applied], ['Filtro', StageType::Screening], ['Entrevista', StageType::Interview], ['Oferta', StageType::Offer], ['Contratados', StageType::Hired]] as $position => [$name, $type]) {
+        PipelineStage::factory()->create(['tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id, 'pipeline_template_id' => null, 'name' => $name, 'type' => $type, 'position' => $position]);
+    }
+
+    $candidate = Candidate::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Óscar Medina Ruiz', 'email' => 'oscar@example.com']);
+    $application = Application::factory()->create([
+        'tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id, 'candidate_id' => $candidate->id,
+        'pipeline_stage_id' => PipelineStage::query()->where('vacancy_id', $vacancy->id)->where('type', StageType::Screening)->valueOrFail('id'),
+    ]);
+    StageTransition::factory()->create(['tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id, 'application_id' => $application->id, 'from_type' => null, 'to_type' => StageType::Applied, 'source_id' => $application->source_id, 'actor_key' => 'candidate', 'occurred_at' => now()->subDay()]);
+    CandidateFile::factory()->create(['tenant_id' => $tenant->id, 'candidate_id' => $candidate->id, 'original_name' => 'cv-2025.pdf', 'created_at' => now()->subMonths(6)]);
+    CandidateFile::factory()->create(['tenant_id' => $tenant->id, 'candidate_id' => $candidate->id, 'application_id' => $application->id, 'original_name' => 'CV-Oscar-Medina.pdf', 'text_status' => 'ok']);
+    $earlier = Vacancy::factory()->create(['tenant_id' => $tenant->id, 'title' => 'Operador de montacargas']);
+    Application::factory()->create(['tenant_id' => $tenant->id, 'vacancy_id' => $earlier->id, 'candidate_id' => $candidate->id, 'applied_at' => now()->subMonths(6), 'disposition' => Disposition::Withdrawn, 'disposed_at' => now()->subMonths(5)]);
+    $criterion = JobCriterion::factory()->create(['tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id, 'text' => 'Constancia DC-3 vigente', 'kind' => CriterionKind::Required]);
+    AiAssessment::factory()->create(['tenant_id' => $tenant->id, 'application_id' => $application->id, 'met_count' => 1, 'criteria_count' => 1, 'verdicts' => [['criterion_id' => $criterion->id, 'verdict' => 'meets', 'quote' => 'Constancia DC-3 vigente a 2027.']]]);
+    CandidateConsent::factory()->create(['tenant_id' => $tenant->id, 'candidate_id' => $candidate->id, 'purpose' => ConsentPurpose::Process, 'notice_version' => 3]);
+    CandidateConsent::factory()->create(['tenant_id' => $tenant->id, 'candidate_id' => $candidate->id, 'purpose' => ConsentPurpose::AiAssessmentNotice, 'notice_version' => 3]);
+
+    return $candidate;
+}
+
+it('shows the page of a candidate', function (bool $dark, bool $mobile): void {
+    $candidate = candidateForBrowser();
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}", $dark, $mobile)
+        ->assertSee('Óscar Medina Ruiz')
+        ->assertSee('En Filtro')
+        ->assertSee('Mover a Entrevista')
+        ->assertSee('Cumple 1 de 1')
+        ->assertSee('Punto de partida. La decisión es de quien entrevista.')
+        ->assertSee('Descargar CV')
+        ->assertSee('versión 2 de 2')
+        ->assertSee('Operador de montacargas')
+        ->assertSee('Se postuló')
+        ->assertSee('Proceso de selección: aceptó')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($candidateLooks);
+
+it('moves the application in focus to its next stage', function (): void {
+    $candidate = candidateForBrowser();
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->click('Mover a Entrevista')
+        ->assertSee('1 postulación movida a Entrevista.')
+        ->assertSee('En Entrevista')
+        ->assertNoJavaScriptErrors();
+});

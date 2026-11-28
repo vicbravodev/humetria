@@ -1,0 +1,373 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Recruitment\Support;
+
+use App\Models\User;
+use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Recruitment\Enums\ConsentPurpose;
+use App\Modules\Recruitment\Enums\CriterionVerdict;
+use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Enums\QuestionType;
+use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Models\AiAssessment;
+use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\CandidateConsent;
+use App\Modules\Recruitment\Models\CandidateFile;
+use App\Modules\Recruitment\Models\DataRequest;
+use App\Modules\Recruitment\Models\Interview;
+use App\Modules\Recruitment\Models\JobCriterion;
+use App\Modules\Recruitment\Models\Offer;
+use App\Modules\Recruitment\Models\PipelineStage;
+use App\Modules\Recruitment\Models\Scorecard;
+use App\Modules\Recruitment\Models\Source;
+use App\Modules\Recruitment\Models\StageTransition;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Recruitment\Models\VacancyQuestion;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+/**
+ * The page of one candidate as RH reads it: who they are and how to reach them, every CV they sent (the latest is the
+ * current one), each application, and for the one in focus its history, answers, scorecards sent, the latest reading of the
+ * AI and the latest offer; then what they consented to and their open ARCO requests. Never the text read from a CV, the
+ * path of a file nor the notes of a scorecard; of an employee, only the name.
+ *
+ * @phpstan-type Moment array{at: CarbonImmutable, what: string, who: string}
+ */
+final readonly class CandidateProfile
+{
+    private const array MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+    private const array STAGE_LABELS = [
+        'applied' => 'Postulados', 'screening' => 'Filtro', 'interview' => 'Entrevista',
+        'assessment' => 'Evaluación', 'offer' => 'Oferta', 'hired' => 'Contratados',
+    ];
+
+    public function __construct(private Roster $roster) {}
+
+    /** The application asked for when it is of this person, else their latest. */
+    public function focus(Candidate $candidate, string $asked): ?Application
+    {
+        $applications = Application::query()->where('candidate_id', $candidate->id);
+
+        $chosen = Str::isUuid($asked) ? (clone $applications)->whereKey($asked)->first() : null;
+
+        return $chosen ?? $applications->orderByDesc('applied_at')->orderByDesc('id')->first();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function show(Candidate $candidate, ?Application $focus): array
+    {
+        $applications = Application::query()->where('candidate_id', $candidate->id)->orderByDesc('applied_at')->orderByDesc('id')
+            ->get(['id', 'vacancy_id', 'pipeline_stage_id', 'source_id', 'disposition', 'applied_at']);
+        $titles = Vacancy::query()->whereIn('id', $applications->pluck('vacancy_id')->all())->pluck('title', 'id');
+        $stages = PipelineStage::query()->whereIn('vacancy_id', $applications->pluck('vacancy_id')->all())->orderBy('position')->get(['id', 'vacancy_id', 'name', 'type', 'position']);
+
+        return [
+            'candidate' => [
+                'id' => $candidate->id, 'name' => $candidate->name, 'email' => $candidate->email, 'mobile' => $candidate->mobile,
+                'linkedinUrl' => $candidate->linkedin_url, 'internal' => $candidate->employee_id !== null,
+            ],
+            'focus' => $focus === null ? null : $this->focused($focus, $titles->get($focus->vacancy_id), $stages->where('vacancy_id', $focus->vacancy_id)->values()),
+            'applications' => $applications->map(fn (Application $application): array => [
+                'id' => $application->id,
+                'vacancyTitle' => self::text($titles->get($application->vacancy_id)),
+                'stage' => $stages->firstWhere('id', $application->pipeline_stage_id)->name ?? '',
+                'disposition' => $application->disposition->value,
+                'appliedOn' => self::day($application->applied_at),
+                'current' => $application->id === $focus?->id,
+            ])->values()->all(),
+            'history' => $focus === null ? [] : $this->history($focus, $stages->where('vacancy_id', $focus->vacancy_id)->values()),
+            'answers' => $focus === null ? [] : $this->answers($focus),
+            'cvs' => CandidateFile::query()->where('candidate_id', $candidate->id)->where('kind', 'cv')->orderByDesc('created_at')->orderByDesc('id')
+                ->get(['id', 'original_name', 'bytes', 'text_status', 'created_at'])
+                ->map(fn (CandidateFile $file): array => ['id' => $file->id, 'name' => $file->original_name, 'bytes' => $file->bytes, 'uploadedOn' => self::day($file->created_at), 'readable' => $file->text_status === 'ok'])
+                ->values()->all(),
+            'ai' => $focus === null ? null : $this->ai($focus),
+            'scorecards' => $focus === null ? [] : $this->scorecards($focus),
+            'offer' => $focus === null ? null : $this->offer($focus),
+            'privacy' => $this->privacy($candidate),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, PipelineStage>  $stages  of its vacancy, in order
+     * @return array<string, mixed>
+     */
+    private function focused(Application $focus, mixed $title, Collection $stages): array
+    {
+        $current = $stages->firstWhere('id', $focus->pipeline_stage_id);
+        // The next stage a person may move it to from here: never the offer nor the hire, which have their own steps.
+        $next = $focus->disposition !== Disposition::Active || $current === null ? null
+            : $stages->first(fn (PipelineStage $stage): bool => $stage->position > $current->position && ! in_array($stage->type, [StageType::Offer, StageType::Hired], true));
+
+        return [
+            'id' => $focus->id,
+            'vacancyId' => $focus->vacancy_id,
+            'vacancyTitle' => self::text($title),
+            'stage' => $current->name ?? '',
+            'stageType' => $current?->type->value,
+            'disposition' => $focus->disposition->value,
+            'appliedOn' => self::day($focus->applied_at),
+            'source' => self::text(Source::query()->whereKey($focus->source_id)->value('name')),
+            'nextStage' => $next === null ? null : ['id' => $next->id, 'name' => $next->name],
+        ];
+    }
+
+    /**
+     * What happened to the application, the newest first: each move with who made it, and each reading of the AI.
+     * Transitions keep stage types: a rejection and a withdrawal stay in the stage (from = to), the candidate withdraws, a
+     * person rejects and brings back by turns.
+     *
+     * @param  Collection<int, PipelineStage>  $stages
+     * @return list<array{when: string, what: string, who: string}>
+     */
+    private function history(Application $focus, Collection $stages): array
+    {
+        $transitions = StageTransition::query()->where('application_id', $focus->id)->orderBy('occurred_at')->orderBy('created_at')->get(['from_type', 'to_type', 'actor_key', 'occurred_at']);
+        $readings = AiAssessment::query()->where('application_id', $focus->id)->get(['met_count', 'criteria_count', 'requested_by_user_id', 'created_at']);
+        $names = $this->names([...$transitions->pluck('actor_key')->filter()->all(), ...$readings->map(fn (AiAssessment $ai): string => "user:{$ai->requested_by_user_id}")->all()]);
+        $source = self::text(Source::query()->whereKey($focus->source_id)->value('name'));
+        $moments = [];
+        $rejected = false;
+
+        foreach ($transitions as $transition) {
+            $stage = $this->stageName($stages, $transition->to_type);
+            $actor = $transition->actor_key ?? '';
+            $who = $actor === 'candidate' ? 'La persona candidata' : ($names[$actor] ?? 'Alguien del equipo');
+
+            if ($transition->from_type === null) {
+                $moments[] = ['at' => $transition->occurred_at, 'what' => $actor === 'candidate' ? 'Se postuló' : 'Lo agregaron al proceso', 'who' => $actor === 'candidate' ? $source : $who];
+            } elseif ($transition->from_type === $transition->to_type && $actor === 'candidate') {
+                $moments[] = ['at' => $transition->occurred_at, 'what' => 'Se retiró del proceso', 'who' => $who];
+            } elseif ($transition->from_type === $transition->to_type) {
+                $rejected = ! $rejected;
+                $moments[] = ['at' => $transition->occurred_at, 'what' => ($rejected ? 'Rechazada en ' : 'Volvió al proceso en ').$stage, 'who' => $who];
+            } else {
+                $rejected = false;
+                $moments[] = ['at' => $transition->occurred_at, 'what' => "Pasó a {$stage}", 'who' => $who];
+            }
+        }
+
+        foreach ($readings as $reading) {
+            $moments[] = ['at' => $reading->created_at, 'what' => "Evaluación de la IA: cumple {$reading->met_count} de {$reading->criteria_count}", 'who' => 'La pidió '.($names["user:{$reading->requested_by_user_id}"] ?? 'alguien del equipo')];
+        }
+
+        usort($moments, fn (array $a, array $b): int => $b['at'] <=> $a['at']);
+
+        return array_map(fn (array $moment): array => ['when' => self::moment($moment['at']), 'what' => $moment['what'], 'who' => $moment['who']], $moments);
+    }
+
+    /**
+     * The answers to the questions of the vacancy, in their order; a file question names the file it took.
+     *
+     * @return list<array{question: string, answer: string, fileId: string|null}>
+     */
+    private function answers(Application $focus): array
+    {
+        $given = Application::query()->whereKey($focus->id)->first(['id', 'answers'])->answers ?? [];
+        $questions = VacancyQuestion::query()->where('vacancy_id', $focus->vacancy_id)->orderBy('position')->get(['id', 'text', 'type']);
+        $files = CandidateFile::query()->where('candidate_id', $focus->candidate_id)->where('kind', 'attachment')
+            ->whereIn('id', $questions->where('type', QuestionType::File)->map(fn (VacancyQuestion $question): mixed => $given[$question->id] ?? null)->filter(fn (mixed $id): bool => is_string($id) && Str::isUuid($id))->values()->all())
+            ->pluck('original_name', 'id');
+        $answers = [];
+
+        foreach ($questions as $question) {
+            $value = $given[$question->id] ?? null;
+
+            if (! is_string($value) || $value === '') {
+                continue;
+            }
+
+            $answers[] = match ($question->type) {
+                QuestionType::File => ['question' => $question->text, 'answer' => self::text($files->get($value)), 'fileId' => $files->has($value) ? $value : null],
+                QuestionType::YesNo => ['question' => $question->text, 'answer' => $value === 'yes' ? 'Sí' : 'No', 'fileId' => null],
+                default => ['question' => $question->text, 'answer' => $value, 'fileId' => null],
+            };
+        }
+
+        return $answers;
+    }
+
+    /**
+     * The latest reading of the AI, criterion by criterion in the order of the profile; a verdict of a criterion that no
+     * longer exists, or one the code does not know, is left out.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function ai(Application $focus): ?array
+    {
+        $latest = AiAssessment::query()->where('application_id', $focus->id)->orderByDesc('created_at')->orderByDesc('id')->first();
+
+        if ($latest === null) {
+            return null;
+        }
+
+        $criteria = JobCriterion::query()->where('vacancy_id', $focus->vacancy_id)->orderBy('position')->get(['id', 'text', 'kind', 'position']);
+        $read = [];
+
+        foreach ($latest->verdicts as $verdict) {
+            $criterion = $criteria->firstWhere('id', $verdict['criterion_id'] ?? null);
+            $kind = CriterionVerdict::tryFrom(self::text($verdict['verdict'] ?? null));
+
+            if ($criterion !== null && $kind !== null && ! isset($read[$criterion->id])) {
+                $quote = $verdict['quote'] ?? null;
+                $read[$criterion->id] = ['position' => $criterion->position, 'text' => $criterion->text, 'kind' => $criterion->kind->value, 'verdict' => $kind->value, 'quote' => is_string($quote) ? $quote : null];
+            }
+        }
+
+        usort($read, fn (array $a, array $b): int => $a['position'] <=> $b['position']);
+        $count = fn (CriterionVerdict $verdict): int => count(array_filter($read, fn (array $row): bool => $row['verdict'] === $verdict->value));
+
+        return [
+            'when' => self::date($latest->created_at), 'model' => $latest->model,
+            'requestedBy' => $this->names(["user:{$latest->requested_by_user_id}"])["user:{$latest->requested_by_user_id}"] ?? '',
+            'met' => $latest->met_count, 'of' => $latest->criteria_count,
+            'partial' => $count(CriterionVerdict::Partial), 'notMet' => $count(CriterionVerdict::DoesNotMeet), 'noData' => $count(CriterionVerdict::NoData),
+            'criteria' => array_map(fn (array $row): array => ['text' => $row['text'], 'kind' => $row['kind'], 'verdict' => $row['verdict'], 'quote' => $row['quote']], $read),
+        ];
+    }
+
+    /**
+     * The scorecards sent of its interviews: who, at which stage, their overall call and their average. RH with
+     * review-candidates sees them all (Task 17 keeps them hidden among interviewers until each sends theirs). Never the notes.
+     *
+     * @return list<array{who: string, stage: string, recommendation: string, average: float|null}>
+     */
+    private function scorecards(Application $focus): array
+    {
+        $interviews = Interview::query()->where('application_id', $focus->id)->pluck('pipeline_stage_id', 'id');
+        $cards = Scorecard::query()->whereIn('interview_id', $interviews->keys()->all())->whereNotNull('submitted_at')->orderBy('submitted_at')
+            ->get(['id', 'interview_id', 'interviewer_key', 'scores', 'recommendation', 'submitted_at']);
+        $stages = PipelineStage::query()->whereIn('id', $interviews->values()->all())->pluck('name', 'id');
+        $names = $this->names($cards->pluck('interviewer_key')->all());
+
+        return array_values($cards->map(fn (Scorecard $card): array => [
+            'who' => $names[$card->interviewer_key] ?? '',
+            'stage' => self::text($stages->get(self::text($interviews->get($card->interview_id)))),
+            'recommendation' => $card->recommendation->value,
+            'average' => $card->scores === [] ? null : round(array_sum($card->scores) / count($card->scores), 2),
+        ])->all());
+    }
+
+    /**
+     * The latest version of its offer.
+     *
+     * @return array{version: int, status: string, salaryCents: int, salaryUnit: string, startOn: string}|null
+     */
+    private function offer(Application $focus): ?array
+    {
+        $offer = Offer::query()->where('application_id', $focus->id)->orderByDesc('version')->first(['version', 'status', 'salary_cents', 'salary_unit', 'start_on']);
+
+        return $offer === null ? null : [
+            'version' => $offer->version, 'status' => $offer->status->value, 'salaryCents' => $offer->salary_cents,
+            'salaryUnit' => $offer->salary_unit, 'startOn' => $offer->start_on->toDateString(),
+        ];
+    }
+
+    /**
+     * Whether the AI may read their CV, the latest consent of each purpose with the version of the notice, and the ARCO
+     * requests still open.
+     *
+     * @return array<string, mixed>
+     */
+    private function privacy(Candidate $candidate): array
+    {
+        $consents = CandidateConsent::query()->where('candidate_id', $candidate->id)->orderByDesc('given_at')->orderByDesc('created_at')->get(['purpose', 'notice_version', 'given_at', 'revoked_at']);
+
+        return [
+            'ai' => match (true) {
+                $candidate->aiAllowed() => 'allowed',
+                $candidate->opposesAi() => 'opposed',
+                default => 'pending',
+            },
+            'consents' => array_values(array_filter(array_map(function (ConsentPurpose $purpose) use ($consents): ?array {
+                $latest = $consents->firstWhere('purpose', $purpose);
+
+                return $latest === null ? null : ['purpose' => $purpose->value, 'version' => $latest->notice_version, 'givenOn' => self::day($latest->given_at), 'revoked' => $latest->revoked_at !== null];
+            }, ConsentPurpose::cases()))),
+            'requests' => DataRequest::query()->where('candidate_id', $candidate->id)->where('status', 'open')->orderBy('due_on')->get(['id', 'type', 'due_on'])
+                ->map(fn (DataRequest $request): array => ['id' => $request->id, 'type' => $request->type->value, 'dueOn' => $request->due_on->toDateString()])->values()->all(),
+        ];
+    }
+
+    /**
+     * The names of the people behind actor keys: `user:{id}` from the accounts, `employee:{uuid}` from the roster; one query
+     * each, and of an employee only the name.
+     *
+     * @param  array<array-key, mixed>  $keys
+     * @return array<string, string> by key
+     */
+    private function names(array $keys): array
+    {
+        $users = [];
+        $employees = [];
+
+        foreach ($keys as $key) {
+            $key = self::text($key);
+
+            if (str_starts_with($key, 'user:') && ctype_digit(substr($key, 5))) {
+                $users[] = (int) substr($key, 5);
+            } elseif (str_starts_with($key, 'employee:')) {
+                $employees[] = substr($key, 9);
+            }
+        }
+
+        $names = [];
+
+        foreach (User::query()->whereIn('id', array_values(array_unique($users)))->pluck('name', 'id') as $id => $name) {
+            $names["user:{$id}"] = self::text($name);
+        }
+
+        foreach ($employees === [] ? [] : $this->roster->findMany(array_values(array_unique($employees))) as $id => $entry) {
+            $names["employee:{$id}"] = $entry->name;
+        }
+
+        return $names;
+    }
+
+    /**
+     * The name of the stage of that type in this vacancy; the name of the type when it has several or none.
+     *
+     * @param  Collection<int, PipelineStage>  $stages
+     */
+    private function stageName(Collection $stages, StageType $type): string
+    {
+        $named = $stages->where('type', $type);
+
+        return $named->count() === 1 ? self::text($named->first()?->name) : self::STAGE_LABELS[$type->value];
+    }
+
+    /** «20 nov, 9:14», in the company's clock. */
+    private static function moment(CarbonImmutable $at): string
+    {
+        $local = $at->setTimezone(config()->string('app.display_timezone'));
+
+        return self::date($at).', '.$local->format('G:i');
+    }
+
+    /** «20 nov», in the company's clock. */
+    private static function date(CarbonImmutable $at): string
+    {
+        $local = $at->setTimezone(config()->string('app.display_timezone'));
+
+        return $local->day.' '.self::MONTHS[$local->month - 1];
+    }
+
+    /** The calendar day in the company's clock: «2026-11-18». */
+    private static function day(CarbonImmutable $at): string
+    {
+        return $at->setTimezone(config()->string('app.display_timezone'))->toDateString();
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
+    }
+}
