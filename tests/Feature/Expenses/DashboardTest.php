@@ -149,6 +149,19 @@ it('adds up the month to the cent: approved, proven, not deductible, above the p
             ->where('lines.data.4.project', 'Cliente Acme'));
 });
 
+it('counts of an overdue advance only what is still to be proven, not what was already accepted of it', function (): void {
+    $overdue = spendRequest($this->beto, RequestStatus::InReview, '2026-11-04 18:00:00', ['amount_cents' => 3_000_00, 'released_cents' => 3_000_00, 'overdue_at' => '2026-11-19 18:00:00']);
+    spentLine($overdue, $this->hotel, 1_000_25, '2026-11-05', LineStatus::Accepted);
+    spentLine($overdue, $this->food, 500_00, '2026-11-06', LineStatus::Rejected, ['rejection_reason' => 'La foto no se lee.']);
+    // Accepted for more than was given: nothing is left to prove, never a negative amount.
+    $over = spendRequest($this->ana, RequestStatus::InReview, '2026-11-04 18:00:00', ['amount_cents' => 1_000_00, 'released_cents' => 1_000_00, 'overdue_at' => '2026-11-19 18:00:00']);
+    spentLine($over, $this->hotel, 1_200_00, '2026-11-05', LineStatus::Accepted);
+    spentLine($over, $this->food, 100_00, '2026-11-06', LineStatus::Rejected, ['rejection_reason' => 'La foto no se lee.']);
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Accounting))->get(route('tenant.expenses.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page->where('summary.overdue', ['count' => 2, 'amount' => '1999.75']));
+});
+
 it('narrows every number by center, area, person, category and project together', function (array $query, array $approved, array $proven, int $toReturn, int $lines): void {
     novemberSpend();
     $ids = ['north' => $this->north->id, 'south' => $this->south->id, 'ops' => $this->ops->id, 'ana' => $this->ana->id, 'food' => $this->food->id, 'client' => $this->client->id];

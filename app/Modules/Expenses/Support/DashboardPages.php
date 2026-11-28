@@ -76,17 +76,19 @@ final readonly class DashboardPages
         .'and r.tenant_id = expense_lines.tenant_id and r.status = ?)';
 
     /**
-     * The advances as they stand: open (released or in review), to return (approved: what was given less what was accepted
-     * of it) and overdue (overdue and not resolved: released, or in review waiting on the person).
+     * The advances as they stand: open (released or in review), to return (approved) and overdue (overdue and not resolved:
+     * released, or in review waiting on the person); of the last two, what was given less what was accepted of it.
      */
     private const string ADVANCE_TOTALS = 'count(*) filter (where status in (?, ?)) as open_total, '
         .'coalesce(sum(released_cents) filter (where status in (?, ?)), 0)::bigint as open_cents, '
         .'count(*) filter (where status = ?) as return_total, '
-        .'coalesce(sum(greatest(0, coalesce(released_cents, 0) - (select coalesce(sum(l.amount_cents), 0) from expense_lines l '
-        .'where l.request_id = expense_requests.id and l.tenant_id = expense_requests.tenant_id and l.phase = ? and l.status = ?))) '
-        .'filter (where status = ?), 0)::bigint as return_cents, '
+        .'coalesce(sum('.self::NOT_ACCEPTED.') filter (where status = ?), 0)::bigint as return_cents, '
         .'count(*) filter (where '.self::OVERDUE.') as overdue_total, '
-        .'coalesce(sum(released_cents) filter (where '.self::OVERDUE.'), 0)::bigint as overdue_cents';
+        .'coalesce(sum('.self::NOT_ACCEPTED.') filter (where '.self::OVERDUE.'), 0)::bigint as overdue_cents';
+
+    /** What was given of an advance less what was accepted of it, never below zero. Its bindings: actual, accepted. */
+    private const string NOT_ACCEPTED = 'greatest(0, coalesce(released_cents, 0) - (select coalesce(sum(l.amount_cents), 0) from expense_lines l '
+        .'where l.request_id = expense_requests.id and l.tenant_id = expense_requests.tenant_id and l.phase = ? and l.status = ?))';
 
     /**
      * Overdue and unresolved, as `ExpenseRequest::isOverdue()` says it: released, or in review waiting on the person (a
@@ -278,8 +280,8 @@ final readonly class DashboardPages
     }
 
     /**
-     * The advances as they stand today, in whole cents: open, to return (what was given less what was accepted of it) and
-     * overdue.
+     * The advances as they stand today, in whole cents: open, and to return and overdue (what was given less what was
+     * accepted of it).
      *
      * @param  list<string>|null  $people
      * @return array{openCount: int, openCents: int, returnCount: int, returnCents: int, overdueCount: int, overdueCents: int}
@@ -291,8 +293,9 @@ final readonly class DashboardPages
         $open = [$released, RequestStatus::InReview->value];
         $actual = LinePhase::Actual->value;
         $overdue = [...$open, $actual, LineStatus::Rejected->value, $actual, LineStatus::Pending->value];
+        $accepted = [$actual, LineStatus::Accepted->value];
         $row = $this->requests($filters, $people)->where('kind', RequestKind::Advance)->toBase()
-            ->selectRaw(self::ADVANCE_TOTALS, [...$open, ...$open, $approved, LinePhase::Actual->value, LineStatus::Accepted->value, $approved, ...$overdue, ...$overdue])
+            ->selectRaw(self::ADVANCE_TOTALS, [...$open, ...$open, $approved, ...$accepted, $approved, ...$overdue, ...$accepted, ...$overdue])
             ->first();
 
         return [
