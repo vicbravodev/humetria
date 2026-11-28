@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import { countOf } from '@/lib/plural';
 import type { AccountChargeRow, AccountFilters, AccountSummary } from '@/types';
 
@@ -31,7 +32,10 @@ export function figureHints(summary: AccountSummary) {
             summary.requiring_quotation === 0
                 ? undefined
                 : `${countOf(summary.requiring_quotation, 'empresa requiere', 'empresas requieren')} cotización`,
-        total: summary.vat === null ? undefined : `${summary.vat} de IVA`,
+        total:
+            summary.vat === null
+                ? undefined
+                : `${withMxnCode(summary.vat)} de IVA`,
     };
 }
 
