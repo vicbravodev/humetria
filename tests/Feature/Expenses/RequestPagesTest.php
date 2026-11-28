@@ -12,6 +12,7 @@ use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\CenterRequests;
 use App\Modules\Expenses\Support\RequestPages;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -21,7 +22,7 @@ use App\Modules\Tenancy\Support\RoutePermissions;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(RequestPages::class);
+mutates(RequestPages::class, CenterRequests::class);
 
 // The session and the company (platform roles, company, membership, roles and permissions), the page and its count, once
 // for the whole page the people of its rows and their areas, the counts by status and of the overdue, and the company switcher.
