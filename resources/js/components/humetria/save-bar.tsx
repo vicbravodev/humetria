@@ -32,7 +32,11 @@ export default function SaveBar({
         >
             <p
                 aria-live="polite"
-                className="flex-[1_1_9rem] pr-1 text-sm text-muted-foreground"
+                className={cn(
+                    'flex-[1_1_9rem] pr-1 text-sm text-muted-foreground',
+                    // With two buttons a phone gives the words their own line and keeps the buttons together.
+                    onDiscard !== undefined && 'max-sm:basis-full',
+                )}
             >
                 {status}
             </p>
