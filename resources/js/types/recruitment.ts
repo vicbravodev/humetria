@@ -162,3 +162,30 @@ export type VacancyEditorProps = {
     tabulator: { dailySalary: number; grade: string } | null;
     aiAvailable: boolean;
 };
+
+export type RequisitionStatus =
+    | 'pending'
+    | 'approved'
+    | 'rejected'
+    | 'withdrawn';
+
+/** The tabs of the queue: waiting for RH, approved, rejected, and every one (withdrawn included). */
+export type RequisitionTab = 'pending' | 'approved' | 'rejected' | 'all';
+
+/** A requisition in the queue: what was asked, by whom, why, its range and how long it has waited or how it was answered. */
+export type RequisitionRow = {
+    id: string;
+    title: string;
+    status: RequisitionStatus;
+    where: string;
+    requester: string;
+    reason: 'new' | 'replacement';
+    replaces: string | null;
+    justification: string;
+    salary: { min: number | null; max: number | null; unit: string | null };
+    requestedOn: string;
+    daysWaiting: number;
+    decidedOn: string | null;
+    note: string | null;
+    vacancyId: string | null;
+};

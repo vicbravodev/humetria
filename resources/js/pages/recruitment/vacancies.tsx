@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { vacanciesSummary } from '@/lib/recruitment/vacancies';
 import { recruitmentTrail } from '@/lib/recruitment/trail';
+import { index as requisitions } from '@/routes/tenant/recruitment/requisitions';
 import { create } from '@/routes/tenant/recruitment/vacancies';
 import type {
     Paginated,
@@ -51,6 +52,15 @@ export default function RecruitmentVacancies({
                         summary.seatsToFill,
                     )}
                 >
+                    <Button
+                        asChild
+                        variant="outline"
+                        className="max-sm:h-11 max-sm:w-full"
+                    >
+                        <Link href={requisitions(tenantSlug)}>
+                            Ver requisiciones
+                        </Link>
+                    </Button>
                     {canManage && (
                         <Button asChild className="max-sm:h-11 max-sm:w-full">
                             <Link href={create(tenantSlug)}>

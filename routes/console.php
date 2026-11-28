@@ -31,6 +31,7 @@ use App\Modules\Messaging\Actions\ReconcileUnknown;
 use App\Modules\Messaging\Actions\ReplayOrphanEvents;
 use App\Modules\Messaging\Actions\ResumeWhatsApp;
 use App\Modules\Messaging\Actions\WatchFailures;
+use App\Modules\Recruitment\Actions\RemindPendingRequisitions;
 use App\Modules\Results\Actions\RemindReferrals;
 use App\Modules\Seating\Actions\RemindStandingQuestions;
 use App\Modules\Seating\Actions\ScheduleSeatingChecks;
@@ -154,6 +155,10 @@ Artisan::command('demos:forget-ad-clicks', function (ForgetAdClicks $forget): vo
     $this->info('Identificadores de clic olvidados: '.$forget->handle());
 })->purpose('Forget the Google Ads click id of every demo request older than 90 days, as the privacy notice promises');
 
+Artisan::command('recruitment:remind-requisitions', function (RemindPendingRequisitions $remind): void {
+    $this->info('Requisiciones recordadas: '.$remind->handle());
+})->purpose('Remind whoever approves requisitions of each one that waited five days without an answer, once');
+
 Artisan::command('leave:route-requests', function (RouteRequests $route): void {
     $done = $route->handle();
     $this->info("Solicitudes disfrutadas: {$done['taken']}, reasignadas: {$done['reassigned']}, escaladas a RH: {$done['escalated']}");
@@ -243,6 +248,8 @@ Schedule::command('billing:release-holds')->dailyAt('03:50')->timezone(config()-
 Schedule::command('leave:grant-entitlements')->dailyAt('00:30')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // After the grant: what ended yesterday becomes taken, and a request nobody answered reaches RH first thing in the day.
 Schedule::command('leave:route-requests')->dailyAt('00:40')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+// In the local morning, so the reminder arrives at the start of the working day; a run again reminds nobody twice.
+Schedule::command('recruitment:remind-requisitions')->dailyAt('08:20')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('engagement:close-expired')->hourly()->onOneServer()->withoutOverlapping();
 // First thing in the local morning, so a pulse goes out at the start of the working day; a run again launches nothing twice.
 Schedule::command('engagement:launch-pulses')->dailyAt('08:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Models;
 
 use App\Concerns\BelongsToCurrentTenant;
+use App\Concerns\SearchesText;
 use App\Modules\Recruitment\Enums\RequisitionStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\Recruitment\RequisitionFactory;
@@ -34,15 +35,16 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $justification
  * @property RequisitionStatus $status
  * @property CarbonImmutable|null $decided_at
+ * @property CarbonImmutable|null $reminded_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'requested_by_employee_id', 'job_title', 'job_category', 'job_level', 'work_center_id', 'area', 'openings_count', 'reason', 'replaces_employee_id', 'salary_min_cents', 'salary_max_cents', 'salary_unit', 'justification', 'status', 'decided_at'])]
+#[Fillable(['tenant_id', 'requested_by_employee_id', 'job_title', 'job_category', 'job_level', 'work_center_id', 'area', 'openings_count', 'reason', 'replaces_employee_id', 'salary_min_cents', 'salary_max_cents', 'salary_unit', 'justification', 'status', 'decided_at', 'reminded_at'])]
 #[UseFactory(RequisitionFactory::class)]
 final class Requisition extends Model
 {
     /** @use HasFactory<RequisitionFactory> */
-    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids, SearchesText;
 
     /**
      * @return array<string, string>
@@ -55,6 +57,7 @@ final class Requisition extends Model
             'salary_max_cents' => 'integer',
             'status' => RequisitionStatus::class,
             'decided_at' => 'immutable_datetime',
+            'reminded_at' => 'immutable_datetime',
         ];
     }
 }

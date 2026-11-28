@@ -8,6 +8,7 @@ use App\Modules\Recruitment\Enums\VacancyOrigin;
 use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\PipelineTemplate;
+use App\Modules\Recruitment\Models\Requisition;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Models\VacancyOpening;
 use App\Modules\Recruitment\Support\VacancyData;
@@ -19,7 +20,8 @@ use Illuminate\Support\Str;
 /**
  * A new vacancy of RH, as a draft: its address from its title (with the next free number when another vacancy has it), the
  * stages of the chosen pipeline (the default one when none), one row per opening and its team. Its range is only the one
- * RH sent: the editor offers the tabulator's figure, never the server.
+ * RH sent: the editor offers the tabulator's figure, never the server. One made from an approved requisition says so: its
+ * level, openings and range stay fixed in the editor.
  */
 final readonly class CreateVacancy
 {
@@ -28,17 +30,18 @@ final readonly class CreateVacancy
         private SetVacancyTeam $team,
     ) {}
 
-    public function handle(VacancyData $data, int $by): Vacancy
+    public function handle(VacancyData $data, int $by, ?Requisition $from = null): Vacancy
     {
         $tenantId = $this->companies->current()->id;
 
-        return DB::transaction(function () use ($data, $by, $tenantId): Vacancy {
+        return DB::transaction(function () use ($data, $by, $tenantId, $from): Vacancy {
             $vacancy = Vacancy::query()->create([
                 ...$data->columns(),
                 'tenant_id' => $tenantId,
                 'slug' => $this->freeSlug($data->title),
                 'status' => VacancyStatus::Draft,
-                'origin' => VacancyOrigin::Hr,
+                'origin' => $from === null ? VacancyOrigin::Hr : VacancyOrigin::Requisition,
+                'requisition_id' => $from?->id,
             ]);
             $this->copyStages($vacancy, $data->pipelineTemplateId);
             $now = now();

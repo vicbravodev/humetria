@@ -1,0 +1,363 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\AuditEntry;
+use App\Models\User;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Recruitment\Actions\DecideRequisition;
+use App\Modules\Recruitment\Actions\RemindPendingRequisitions;
+use App\Modules\Recruitment\Actions\RequestRequisition;
+use App\Modules\Recruitment\Actions\WithdrawRequisition;
+use App\Modules\Recruitment\Enums\RequisitionStatus;
+use App\Modules\Recruitment\Enums\VacancyOrigin;
+use App\Modules\Recruitment\Enums\VacancyStatus;
+use App\Modules\Recruitment\Jobs\RemindRequisition;
+use App\Modules\Recruitment\Models\Requisition;
+use App\Modules\Recruitment\Models\RequisitionApproval;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Recruitment\Models\VacancyOpening;
+use App\Modules\Recruitment\Notifications\RequisitionDecided;
+use App\Modules\Recruitment\Notifications\RequisitionWaiting;
+use App\Modules\Recruitment\Support\RequisitionData;
+use App\Modules\Tenancy\Contracts\Companies;
+use App\Modules\Tenancy\Contracts\CompanyModules;
+use App\Modules\Tenancy\Contracts\Members;
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use Carbon\CarbonImmutable;
+use Database\Factories\Recruitment\RequisitionFactory;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
+
+mutates(RequestRequisition::class, DecideRequisition::class, WithdrawRequisition::class, RemindPendingRequisitions::class, RemindRequisition::class);
+
+beforeEach(function (): void {
+    CarbonImmutable::setTestNow('2026-11-20 16:00:00');
+    $this->a = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Aceros del Norte']);
+    $this->actingAs($this->owner = memberOf($this->a, TenantRole::Owner));
+    workIn($this->a);
+    $this->center = WorkCenter::factory()->create(['tenant_id' => $this->a->id, 'name' => 'CEDIS Escobedo']);
+    $this->martha = Employee::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Martha Ríos Cantú', 'email' => 'martha@aceros.test', 'work_center_id' => $this->center->id]);
+});
+
+/** Collects what is logged from now on, as [message, context]. */
+function requisitionLogs(): ArrayObject
+{
+    $lines = new ArrayObject;
+    Log::listen(function (MessageLogged $logged) use ($lines): void {
+        $lines[] = [$logged->message, $logged->context];
+    });
+
+    return $lines;
+}
+
+/** A requisition of Martha, asked through the action the portal uses. */
+function askRequisition(object $test, array $overrides = []): Requisition
+{
+    workIn($test->a);
+
+    return resolve(RequestRequisition::class)->handle(new RequisitionData(...[
+        'jobTitle' => 'Auxiliar de almacén',
+        'jobCategory' => 'Operativo',
+        'jobLevel' => 'B',
+        'workCenterId' => $test->center->id,
+        'area' => 'Almacén',
+        'openingsCount' => 2,
+        'reason' => 'new',
+        'replacesEmployeeId' => null,
+        'salaryMinCents' => 1_050_000,
+        'salaryMaxCents' => 1_200_000,
+        'salaryUnit' => 'MONTH',
+        'justification' => 'Temporada alta de diciembre.',
+        ...$overrides,
+    ]), $test->martha->id);
+}
+
+it('a manager asks for a requisition: it waits for RH', function (): void {
+    $logs = requisitionLogs();
+
+    $requisition = askRequisition($this);
+
+    expect($requisition->only(['tenant_id', 'requested_by_employee_id', 'job_title', 'openings_count', 'reason', 'salary_min_cents', 'salary_max_cents', 'salary_unit', 'status', 'decided_at']))->toBe([
+        'tenant_id' => $this->a->id, 'requested_by_employee_id' => $this->martha->id, 'job_title' => 'Auxiliar de almacén', 'openings_count' => 2, 'reason' => 'new',
+        'salary_min_cents' => 1_050_000, 'salary_max_cents' => 1_200_000, 'salary_unit' => 'MONTH', 'status' => RequisitionStatus::Pending, 'decided_at' => null,
+    ])->and(array_values(array_filter($logs->getArrayCopy(), fn (array $line): bool => $line[0] === 'recruitment.requisition_requested')))
+        ->toBe([['recruitment.requisition_requested', ['requisition_id' => $requisition->id]]]);
+});
+
+it('approving creates a draft vacancy with the requisition locks', function (): void {
+    $requisition = askRequisition($this);
+
+    $response = $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'approve'])->assertSessionHasNoErrors();
+    workIn($this->a);
+
+    $vacancy = Vacancy::query()->where('requisition_id', $requisition->id)->sole();
+    $response->assertRedirect(route('tenant.recruitment.vacancies.edit', [$this->a, $vacancy->id]));
+    expect($vacancy->only(['title', 'job_category', 'job_level', 'work_center_id', 'area', 'salary_min_cents', 'salary_max_cents', 'salary_unit', 'status', 'origin']))->toBe([
+        'title' => 'Auxiliar de almacén', 'job_category' => 'Operativo', 'job_level' => 'B', 'work_center_id' => $this->center->id, 'area' => 'Almacén',
+        'salary_min_cents' => 1_050_000, 'salary_max_cents' => 1_200_000, 'salary_unit' => 'MONTH', 'status' => VacancyStatus::Draft, 'origin' => VacancyOrigin::Requisition,
+    ])->and(VacancyOpening::query()->where('vacancy_id', $vacancy->id)->count())->toBe(2)
+        ->and($requisition->refresh()->status)->toBe(RequisitionStatus::Approved)
+        ->and($requisition->decided_at?->toDateTimeString())->toBe('2026-11-20 16:00:00')
+        ->and(RequisitionApproval::query()->where('requisition_id', $requisition->id)->sole()->only(['approver_user_id', 'step', 'decision', 'note']))
+        ->toBe(['approver_user_id' => $this->owner->id, 'step' => 1, 'decision' => 'approved', 'note' => null]);
+    $this->get(route('tenant.recruitment.vacancies.edit', [$this->a, $vacancy->id]))->assertInertia(fn (Assert $page) => $page->where('vacancy.locked', true));
+});
+
+it('rejecting needs a note', function (): void {
+    $requisition = askRequisition($this);
+
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'reject', 'note' => ''])->assertSessionHasErrors('note');
+    workIn($this->a);
+    expect($requisition->refresh()->status)->toBe(RequisitionStatus::Pending);
+
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'reject', 'note' => 'Se cubre con la agencia este año.'])->assertSessionHasNoErrors();
+    workIn($this->a);
+
+    expect($requisition->refresh()->status)->toBe(RequisitionStatus::Rejected)
+        ->and(Vacancy::query()->count())->toBe(0)
+        ->and(RequisitionApproval::query()->where('requisition_id', $requisition->id)->sole()->only(['decision', 'note']))
+        ->toBe(['decision' => 'rejected', 'note' => 'Se cubre con la agencia este año.']);
+    expect(fn () => resolve(DecideRequisition::class)->handle(askRequisition($this), false, '  ', $this->owner->id))->toThrow(ValidationException::class);
+});
+
+it('deciding twice is refused', function (): void {
+    $requisition = askRequisition($this);
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'approve'])->assertSessionHasNoErrors();
+
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'reject', 'note' => 'Mejor no.'])->assertSessionHasErrors('requisition');
+    workIn($this->a);
+
+    expect($requisition->refresh()->status)->toBe(RequisitionStatus::Approved)
+        ->and(RequisitionApproval::query()->where('requisition_id', $requisition->id)->count())->toBe(1)
+        ->and(Vacancy::query()->count())->toBe(1);
+});
+
+it('only approve-requisitions may decide', function (): void {
+    $requisition = askRequisition($this);
+    $this->actingAs(memberOf($this->a, TenantRole::Viewer));
+
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'nonsense'])->assertForbidden();
+    $this->get(route('tenant.recruitment.requisitions.index', $this->a))->assertInertia(fn (Assert $page) => $page->where('canDecide', false));
+
+    $this->actingAs(memberOf($this->a, TenantRole::Recruiter));
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'approve'])->assertSessionHasNoErrors();
+    workIn($this->a);
+    expect($requisition->refresh()->status)->toBe(RequisitionStatus::Approved);
+});
+
+it('the requesting manager gets an email with the decision', function (): void {
+    Notification::fake();
+    $rejected = askRequisition($this);
+    $approved = askRequisition($this, ['jobTitle' => 'Analista de calidad']);
+
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $rejected->id]), ['decision' => 'reject', 'note' => 'Se cubre con la agencia.'])->assertSessionHasNoErrors();
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $approved->id]), ['decision' => 'approve'])->assertSessionHasNoErrors();
+
+    $mails = [];
+    Notification::assertSentOnDemand(RequisitionDecided::class, function (RequisitionDecided $notification, array $channels, AnonymousNotifiable $notifiable) use (&$mails): bool {
+        expect($channels)->toBe(['mail'])->and($notifiable->routes['mail'])->toBe('martha@aceros.test');
+        $mails[] = $notification->toMail($notifiable);
+
+        return true;
+    });
+    expect($mails)->toHaveCount(2)
+        ->and($mails[0]->subject)->toBe('Su requisición fue rechazada')
+        ->and($mails[0]->introLines)->toBe(['Su requisición de Auxiliar de almacén fue rechazada.', 'Motivo: Se cubre con la agencia.'])
+        ->and($mails[0]->viewData['company']->tradeName)->toBe('Aceros del Norte')
+        ->and($mails[1]->subject)->toBe('Su requisición fue aprobada')
+        ->and($mails[1]->introLines)->toBe(['Su requisición de Analista de calidad fue aprobada. RH ya prepara la vacante.']);
+});
+
+it('a manager without an email is told nothing, and it is logged', function (): void {
+    Notification::fake();
+    $this->martha->update(['email' => null]);
+    $requisition = askRequisition($this);
+    $logs = requisitionLogs();
+
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'approve'])->assertSessionHasNoErrors();
+
+    Notification::assertNothingSent();
+    expect(array_values(array_filter($logs->getArrayCopy(), fn (array $line): bool => $line[0] === 'recruitment.requisition_decision_not_emailed')))
+        ->toBe([['recruitment.requisition_decision_not_emailed', ['requisition_id' => $requisition->id]]]);
+});
+
+it('audit entry on each decision', function (): void {
+    $approved = askRequisition($this);
+    $rejected = askRequisition($this);
+    $logs = requisitionLogs();
+
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $approved->id]), ['decision' => 'approve'])->assertSessionHasNoErrors();
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $rejected->id]), ['decision' => 'reject', 'note' => 'Se cubre con la agencia.'])->assertSessionHasNoErrors();
+    workIn($this->a);
+    $vacancy = Vacancy::query()->sole();
+
+    expect(AuditEntry::query()->where('event', 'recruitment.requisition_approved')->sole()->only(['tenant_id', 'subject_id']))->toBe(['tenant_id' => $this->a->id, 'subject_id' => $approved->id])
+        ->and(AuditEntry::query()->where('event', 'recruitment.requisition_rejected')->sole()->only(['tenant_id', 'subject_id']))->toBe(['tenant_id' => $this->a->id, 'subject_id' => $rejected->id])
+        ->and(array_values(array_filter($logs->getArrayCopy(), fn (array $line): bool => str_starts_with($line[0], 'recruitment.requisition_'))))->toBe([
+            ['recruitment.requisition_approved', ['requisition_id' => $approved->id, 'vacancy_id' => $vacancy->id, 'by' => $this->owner->id]],
+            ['recruitment.requisition_rejected', ['requisition_id' => $rejected->id, 'by' => $this->owner->id]],
+        ]);
+});
+
+it('B cannot decide A\'s (404)', function (): void {
+    $requisition = askRequisition($this);
+    $b = Tenant::factory()->create();
+    $this->actingAs(memberOf($b, TenantRole::Owner));
+
+    $this->post(route('tenant.recruitment.requisitions.decide', [$b, $requisition->id]), ['decision' => 'approve'])->assertNotFound();
+    $this->get(route('tenant.recruitment.requisitions.index', $b))->assertInertia(fn (Assert $page) => $page->has('requisitions.data', 0));
+    workIn($this->a);
+    expect($requisition->refresh()->status)->toBe(RequisitionStatus::Pending);
+});
+
+it('a manager withdraws a requisition only while it waits', function (): void {
+    $requisition = askRequisition($this);
+
+    resolve(WithdrawRequisition::class)->handle($requisition);
+
+    expect($requisition->refresh()->status)->toBe(RequisitionStatus::Withdrawn)
+        ->and(fn () => resolve(WithdrawRequisition::class)->handle($requisition))->toThrow(ValidationException::class)
+        ->and(fn () => resolve(DecideRequisition::class)->handle($requisition, true, null, $this->owner->id))->toThrow(ValidationException::class);
+});
+
+it('lists the requisitions by tab, the waiting ones oldest first, searched by job or by who asked', function (): void {
+    $arturo = Employee::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Arturo Leal Cantú']);
+    $old = askRequisition($this);
+    CarbonImmutable::setTestNow('2026-11-24 10:00:00');
+    $recent = resolve(RequestRequisition::class)->handle(new RequisitionData('Analista de calidad', null, null, $this->center->id, null, 1, 'replacement', $this->martha->id, 1_600_000, 1_900_000, 'MONTH', 'Baja del 15 nov.'), $arturo->id);
+    RequisitionFactory::new()->approved()->createOne(['tenant_id' => $this->a->id]);
+
+    $this->get(route('tenant.recruitment.requisitions.index', $this->a))->assertInertia(fn (Assert $page) => $page
+        ->component('recruitment/requisitions')
+        ->where('tab', 'pending')
+        ->where('counts', ['pending' => 2, 'approved' => 1, 'rejected' => 0, 'all' => 3])
+        ->where('canDecide', true)
+        ->where('remindAfterDays', 5)
+        ->has('requisitions.data', 2)
+        ->where('requisitions.data.0.id', $old->id)
+        ->where('requisitions.data.0.title', 'Auxiliar de almacén')
+        ->where('requisitions.data.0.where', 'CEDIS Escobedo · Almacén · 2 plazas')
+        ->where('requisitions.data.0.requester', 'Martha Ríos Cantú')
+        ->where('requisitions.data.0.daysWaiting', 3)
+        ->where('requisitions.data.1.id', $recent->id)
+        ->where('requisitions.data.1.replaces', 'Martha Ríos Cantú')
+        ->where('requisitions.data.1.daysWaiting', 0));
+
+    $this->get(route('tenant.recruitment.requisitions.index', [$this->a, 'q' => 'arturo']))->assertInertia(fn (Assert $page) => $page
+        ->has('requisitions.data', 1)->where('requisitions.data.0.id', $recent->id));
+    $this->get(route('tenant.recruitment.requisitions.index', [$this->a, 'q' => 'almacén']))->assertInertia(fn (Assert $page) => $page
+        ->has('requisitions.data', 1)->where('requisitions.data.0.id', $old->id));
+    $this->get(route('tenant.recruitment.requisitions.index', [$this->a, 'tab' => 'approved']))->assertInertia(fn (Assert $page) => $page
+        ->has('requisitions.data', 1)->where('requisitions.data.0.status', 'approved'));
+});
+
+it('the list reads the people and the vacancies of a page in a fixed number of queries', function (): void {
+    $queries = function (): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->get(route('tenant.recruitment.requisitions.index', [$this->a, 'tab' => 'all']))->assertOk();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+    askRequisition($this, ['jobTitle' => 'Puesto 1']);
+    // The first visit writes the company's recruitment defaults and warms the permissions.
+    $queries();
+    $few = $queries();
+    foreach (range(2, 6) as $n) {
+        resolve(DecideRequisition::class)->handle(askRequisition($this, ['jobTitle' => "Puesto {$n}", 'reason' => 'replacement', 'replacesEmployeeId' => $this->martha->id]), $n % 2 === 0, $n % 2 === 0 ? null : 'No por ahora.', $this->owner->id);
+    }
+
+    expect($queries())->toBe($few);
+});
+
+it('reminds the approvers once when a requisition has waited five days', function (): void {
+    $recruiter = memberOf($this->a, TenantRole::Recruiter);
+    memberOf($this->a, TenantRole::Viewer);
+    $requisition = askRequisition($this);
+    $decided = askRequisition($this);
+    resolve(DecideRequisition::class)->handle($decided, true, null, $this->owner->id);
+    Notification::fake();
+
+    CarbonImmutable::setTestNow('2026-11-25 15:59:00');
+    $this->artisan('recruitment:remind-requisitions')->assertSuccessful();
+    Notification::assertNothingSent();
+
+    CarbonImmutable::setTestNow('2026-11-25 16:00:00');
+    $this->artisan('recruitment:remind-requisitions')->assertSuccessful();
+    $this->artisan('recruitment:remind-requisitions')->assertSuccessful();
+    CarbonImmutable::setTestNow('2026-11-27 08:00:00');
+    $this->artisan('recruitment:remind-requisitions')->assertSuccessful();
+
+    $to = [];
+    Notification::assertSentOnDemand(RequisitionWaiting::class, function (RequisitionWaiting $notification, array $channels, AnonymousNotifiable $notifiable) use (&$to): bool {
+        $to[] = $notifiable->routes['mail'];
+        $mail = $notification->toMail($notifiable);
+        expect($mail->subject)->toBe('Una requisición espera tu respuesta')
+            ->and($mail->introLines)->toBe(['La requisición de Auxiliar de almacén lleva 5 días sin respuesta.'])
+            ->and($mail->actionUrl)->toBe(route('tenant.recruitment.requisitions.index', 'acme'));
+
+        return true;
+    });
+    sort($to);
+    $expected = [$this->owner->email, $recruiter->email];
+    sort($expected);
+    expect($to)->toBe($expected);
+    workIn($this->a);
+    expect($requisition->refresh()->reminded_at?->toDateTimeString())->toBe('2026-11-25 16:00:00');
+});
+
+it('reminds each company apart, never a demo one nor one without Reclutamiento', function (): void {
+    $waitingIn = function (Tenant $tenant, string $title, ?User $owner = null): User {
+        $owner ??= memberOf($tenant, TenantRole::Owner);
+        workIn($tenant);
+        RequisitionFactory::new()->createOne(['tenant_id' => $tenant->id, 'job_title' => $title, 'created_at' => now()->subDays(6)]);
+
+        return $owner;
+    };
+    $ownerD = $waitingIn(Tenant::factory()->create(), 'Puesto de D');
+    $ownerDemo = $waitingIn(Tenant::factory()->demo()->create(), 'Puesto del demo');
+    $off = Tenant::factory()->create();
+    $ownerOff = $waitingIn($off, 'Puesto sin reclutamiento');
+    resolve(CompanyModules::class)->syncPlan($off->id, ['nom035'], CarbonImmutable::now(config()->string('app.display_timezone')));
+    $ownerA = $waitingIn($this->a, 'Puesto de A', $this->owner);
+    Notification::fake();
+
+    $this->artisan('recruitment:remind-requisitions')->assertSuccessful();
+
+    $sent = [];
+    Notification::assertSentOnDemand(RequisitionWaiting::class, function (RequisitionWaiting $notification, array $channels, AnonymousNotifiable $notifiable) use (&$sent): bool {
+        $sent[$notifiable->routes['mail']] = $notification->toMail($notifiable)->introLines[0];
+
+        return true;
+    });
+    ksort($sent);
+    $expected = [
+        $ownerA->email => 'La requisición de Puesto de A lleva 6 días sin respuesta.',
+        $ownerD->email => 'La requisición de Puesto de D lleva 6 días sin respuesta.',
+    ];
+    ksort($expected);
+    expect($sent)->toBe($expected)
+        ->and($sent)->not->toHaveKeys([$ownerDemo->email, $ownerOff->email])
+        // Left as it was: when the company has Reclutamiento again, its requisition is reminded then.
+        ->and(Requisition::query()->withoutGlobalScopes()->where('tenant_id', $off->id)->sole()->reminded_at)->toBeNull();
+});
+
+it('a reminder queued for a requisition answered since tells nobody', function (): void {
+    $requisition = askRequisition($this);
+    resolve(DecideRequisition::class)->handle($requisition, false, 'No por ahora.', $this->owner->id);
+    Notification::fake();
+
+    resolve(RemindRequisition::class, ['tenantId' => $this->a->id, 'requisitionId' => $requisition->id, 'days' => 5])
+        ->handle(resolve(Companies::class), resolve(Members::class));
+
+    Notification::assertNothingSent();
+});

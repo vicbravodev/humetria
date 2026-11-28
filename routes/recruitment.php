@@ -8,6 +8,7 @@ declare(strict_types=1);
 use App\Modules\Recruitment\Enums\Catalog;
 use App\Modules\Recruitment\Enums\EmailTemplate;
 use App\Modules\Recruitment\Http\Controllers\Panel\OptionsController;
+use App\Modules\Recruitment\Http\Controllers\Panel\RequisitionController;
 use App\Modules\Recruitment\Http\Controllers\Panel\SettingsController;
 use App\Modules\Recruitment\Http\Controllers\Panel\VacancyController;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,10 @@ Route::put('admin/{tenant:slug}/recruitment/vacancies/{vacancy}', [VacancyContro
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/open', [VacancyController::class, 'open'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.open');
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/pause', [VacancyController::class, 'pause'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.pause');
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/close', [VacancyController::class, 'close'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.close');
+
+// The requisitions the managers ask for: the queue for whoever sees recruitment; the answer for whoever approves them.
+Route::get('admin/{tenant:slug}/recruitment/requisitions', [RequisitionController::class, 'index'])->where('tenant', $notReserved)->name('tenant.recruitment.requisitions.index');
+Route::post('admin/{tenant:slug}/recruitment/requisitions/{requisition}/decision', [RequisitionController::class, 'decide'])->where('tenant', $notReserved)->whereUuid('requisition')->name('tenant.recruitment.requisitions.decide');
 
 // The option lists of the fields of a vacancy, from the contracts of the organization (whoever recruits may not see its pages).
 Route::get('admin/{tenant:slug}/recruitment/options/centers', [OptionsController::class, 'centers'])->where('tenant', $notReserved)->name('tenant.recruitment.options.centers');

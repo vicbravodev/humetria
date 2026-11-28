@@ -131,6 +131,7 @@ final class AuditPages
      * @var array<string, string>
      */
     public const array KEYS = [
+        'vacancy_id' => 'Vacante creada',
         'opt_outs' => 'Bajas retiradas',
         'channel' => 'Canal',
         'wording_version' => 'Versión del aviso aceptado',
