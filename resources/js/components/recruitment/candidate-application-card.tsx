@@ -10,7 +10,7 @@ const BADGES = {
     active: undefined,
     hired: 'Contratación',
     withdrawn: 'Retirada',
-    ended: 'Terminado',
+    ended: 'Terminada',
 } as const;
 
 /** One application: the vacancy, its stage in the candidate's words, the offer in force and the way to withdraw. */
@@ -66,7 +66,10 @@ export default function CandidateApplicationCard({
                 )}
             </section>
             {application.offer !== null && (
-                <CandidateOfferCard offer={application.offer} />
+                <CandidateOfferCard
+                    id={application.id}
+                    offer={application.offer}
+                />
             )}
         </>
     );

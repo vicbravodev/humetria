@@ -30,7 +30,9 @@ use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
@@ -125,6 +127,8 @@ it('a company without Reclutamiento answers 404 on every status address', functi
     ['POST', '{link}'],
     ['GET', '/empleos/acme/seguimiento'],
     ['POST', '/empleos/acme/seguimiento/datos'],
+    ['POST', '/empleos/acme/seguimiento/ia'],
+    ['POST', '/empleos/acme/seguimiento/0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b/retirar'],
     ['POST', '/empleos/acme/seguimiento/nuevo-enlace'],
 ]);
 
@@ -217,7 +221,7 @@ it('the boards and vacancy pages still set no cookie', function (): void {
 
 it('shows each application in the candidate\'s words, never the internal stage names nor why it ended', function (): void {
     $this->application->update(['pipeline_stage_id' => stageOf($this->vacancy, StageType::Interview)]);
-    $ended = Application::factory()->rejected()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'vacancy_id' => statusVacancy($this->tenant, 'almacen', 'Almacenista')->id]);
+    $ended = Application::factory()->rejected()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'vacancy_id' => statusVacancy($this->tenant, 'almacen', 'Almacenista')->id, 'applied_at' => now()->addMinute()]);
     $other = Application::factory()->create(['tenant_id' => $this->tenant->id, 'vacancy_id' => $this->vacancy->id]);
 
     $response = statusPage(signedIn($this->candidate))->assertOk()->assertInertia(fn (Assert $page) => $page
@@ -283,10 +287,48 @@ it('withdraws only an application of the cookie\'s candidate, with the cookie an
     $someoneElse = Application::factory()->create(['tenant_id' => $this->tenant->id, 'vacancy_id' => $this->vacancy->id]);
 
     statusPost("/empleos/acme/seguimiento/{$someoneElse->id}/retirar", $cookie)->assertNotFound();
+    $beta = Tenant::factory()->create(['slug' => 'beta']);
+    $foreign = Application::factory()->create(['tenant_id' => $beta->id]);
+    workIn($this->tenant);
+    statusPost("/empleos/acme/seguimiento/{$foreign->id}/retirar", $cookie)->assertNotFound();
     statusPost("/empleos/acme/seguimiento/{$this->application->id}/retirar", null)->assertRedirect('/empleos/acme/seguimiento');
     statusPost("/empleos/acme/seguimiento/{$this->application->id}/retirar", $cookie, site: 'cross-site')->assertForbidden();
 
     expect(Application::query()->withoutGlobalScopes()->where('disposition', Disposition::Withdrawn)->count())->toBe(0);
+});
+
+it('logs every step by ids, never the email nor the link', function (): void {
+    $lines = [];
+    Event::listen(MessageLogged::class, function (MessageLogged $event) use (&$lines): void {
+        $lines[] = [$event->message, $event->context];
+    });
+
+    $url = resolve(CandidateLinks::class)->issue($this->candidate);
+    $cookie = (string) accessCookie(openLink($url))->getValue();
+    statusPost("/empleos/acme/seguimiento/{$this->application->id}/retirar", $cookie);
+    statusPost('/empleos/acme/seguimiento/datos', $cookie);
+    statusPost('/empleos/acme/seguimiento/ia', $cookie);
+    test()->postJson('/empleos/acme/seguimiento/nuevo-enlace', ['email' => 'rogelio@example.com'], ['Sec-Fetch-Site' => 'same-origin']);
+    test()->postJson('/empleos/acme/seguimiento/nuevo-enlace', ['email' => 'nadie@example.com'], ['Sec-Fetch-Site' => 'same-origin']);
+
+    $recruitment = array_values(array_filter($lines, fn (array $line): bool => str_starts_with($line[0], 'recruitment.')));
+    $request = DataRequest::query()->withoutGlobalScopes()->sole();
+    $candidate = ['candidate_id' => $this->candidate->id];
+
+    expect($recruitment)->toBe([
+        ['recruitment.candidate_link_issued', $candidate],
+        ['recruitment.candidate_link_used', $candidate],
+        ['recruitment.application_withdrawn', ['application_id' => $this->application->id, 'vacancy_id' => $this->vacancy->id]],
+        ['recruitment.data_request_filed', ['data_request_id' => $request->id, 'candidate_id' => $this->candidate->id, 'type' => 'access']],
+        ['recruitment.ai_opposed', $candidate],
+        ['recruitment.candidate_link_issued', $candidate],
+        ['recruitment.candidate_link_requested', ['matched' => true]],
+        ['recruitment.candidate_link_requested', ['matched' => false]],
+    ]);
+
+    $token = basename(pathOf($url));
+    $logged = json_encode($lines, JSON_THROW_ON_ERROR);
+    expect($logged)->not->toContain('rogelio')->not->toContain('nadie@')->not->toContain($token)->not->toContain(hash('sha256', $token))->not->toContain($cookie);
 });
 
 it('data request starts the legal clock', function (): void {

@@ -2,17 +2,20 @@ import type { CandidateOffer } from '@/types';
 
 /** The offer in force of an application, as its candidate reads it (board estado-candidato, «Su oferta»). */
 export default function CandidateOfferCard({
+    id,
     offer,
 }: {
+    /** The application's: one page may show an offer per application. */
+    id: string;
     offer: CandidateOffer;
 }) {
     return (
         <section
-            aria-labelledby="offer"
+            aria-labelledby={`offer-${id}`}
             className="flex flex-col gap-4 rounded-[14px] border bg-card p-6"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="offer" className="text-2xl font-semibold">
+                <h2 id={`offer-${id}`} className="text-2xl font-semibold">
                     Su oferta
                 </h2>
                 {offer.expiresOn !== null && (
