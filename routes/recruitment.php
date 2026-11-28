@@ -9,6 +9,7 @@ use App\Modules\Recruitment\Enums\Catalog;
 use App\Modules\Recruitment\Enums\EmailTemplate;
 use App\Modules\Recruitment\Http\Controllers\Panel\CandidateController;
 use App\Modules\Recruitment\Http\Controllers\Panel\CareersPageController;
+use App\Modules\Recruitment\Http\Controllers\Panel\HireController;
 use App\Modules\Recruitment\Http\Controllers\Panel\HiringManagerController;
 use App\Modules\Recruitment\Http\Controllers\Panel\InterviewController;
 use App\Modules\Recruitment\Http\Controllers\Panel\OfferController;
@@ -98,6 +99,10 @@ Route::post('admin/{tenant:slug}/recruitment/offers/{offer}/send', [OfferControl
 Route::post('admin/{tenant:slug}/recruitment/offers/{offer}/withdraw', [OfferController::class, 'withdraw'])->where('tenant', $notReserved)->whereUuid('offer')->name('tenant.recruitment.offers.withdraw');
 Route::post('admin/{tenant:slug}/recruitment/offers/{offer}/answer', [OfferController::class, 'answer'])->where('tenant', $notReserved)->whereUuid('offer')->name('tenant.recruitment.offers.answer');
 Route::get('admin/{tenant:slug}/recruitment/offers/{offer}/letter', [OfferController::class, 'letter'])->where('tenant', $notReserved)->whereUuid('offer')->name('tenant.recruitment.offers.letter');
+
+// «Contratar» (design §6.2): an application with its accepted offer becomes a person of the company, for whoever manages
+// vacancies, as making the offer is.
+Route::post('admin/{tenant:slug}/recruitment/applications/{application}/hire', [HireController::class, 'store'])->where('tenant', $notReserved)->whereUuid('application')->name('tenant.recruitment.hires.store');
 
 // The option lists of the fields of a vacancy, from the contracts of the organization (whoever recruits may not see its pages).
 Route::get('admin/{tenant:slug}/recruitment/options/centers', [OptionsController::class, 'centers'])->where('tenant', $notReserved)->name('tenant.recruitment.options.centers');

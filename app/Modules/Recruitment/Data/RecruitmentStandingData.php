@@ -10,7 +10,8 @@ namespace App\Modules\Recruitment\Data;
  * approval; `offersAwaitingAnswer` the offers sent and not answered; `dataRequestsDueSoon` the open ARCO requests with 5
  * days or less to their due date in the company's zone, the overdue ones included; `interviewsUpcoming` the interviews
  * still to come of applications in the process; `scorecardsPending` the scorecards not sent yet of their interviews that
- * already started, one per interviewer; `offersPendingApproval` the offers that wait for someone with «Aprobar ofertas».
+ * already started, one per interviewer; `offersPendingApproval` the offers that wait for someone with «Aprobar ofertas»;
+ * `hiresThisMonth` the applications hired since the first of the month in the company's zone.
  */
 final readonly class RecruitmentStandingData
 {
@@ -26,5 +27,6 @@ final readonly class RecruitmentStandingData
         public int $interviewsUpcoming,
         public int $scorecardsPending,
         public int $offersPendingApproval = 0,
+        public int $hiresThisMonth = 0,
     ) {}
 }

@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
+import CandidateProfileHire from '@/components/recruitment/candidate-profile-hire';
 import CandidateProfileSection from '@/components/recruitment/candidate-profile-section';
 import OfferTermsSheet from '@/components/recruitment/offer-terms-sheet';
 import { Button } from '@/components/ui/button';
@@ -9,17 +10,26 @@ import { index } from '@/routes/tenant/recruitment/offers';
 import type { ProfileOfferSection } from '@/types';
 
 /**
- * The latest version of the offer of the application in focus, with the way to its page in «Ofertas»; and «Hacer oferta»
- * while the application is in the process with none in play.
+ * The latest version of the offer of the application in focus, with the way to its page in «Ofertas»; «Hacer oferta»
+ * while the application is in the process with none in play; and «Contratar» once the candidate accepted it.
  */
 export default function CandidateProfileOffer({
     applicationId,
+    name,
     section,
 }: {
     applicationId: string | null;
+    name: string;
     section: ProfileOfferSection;
 }) {
-    const { offer, offerId, offerDraft: draft, canOffer, today } = section;
+    const {
+        offer,
+        offerId,
+        offerDraft: draft,
+        canOffer,
+        today,
+        hire,
+    } = section;
     const tenant = useTenantSlug();
     const [open, setOpen] = useState(false);
     const canDraft = canOffer && draft !== null && applicationId !== null;
@@ -51,6 +61,11 @@ export default function CandidateProfileOffer({
                     </Link>
                 </p>
             )}
+            <CandidateProfileHire
+                applicationId={applicationId}
+                name={name}
+                hire={canOffer ? hire : null}
+            />
             {canDraft && (
                 <>
                     <Button

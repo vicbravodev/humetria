@@ -7,14 +7,17 @@ namespace App\Modules\Recruitment\Models;
 use App\Concerns\BelongsToCurrentTenant;
 use App\Concerns\SearchesText;
 use App\Modules\Recruitment\Enums\ConsentPurpose;
+use App\Modules\Recruitment\Enums\Disposition;
 use Carbon\CarbonImmutable;
 use Database\Factories\Recruitment\CandidateFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * A person who applies, once per email in the company however many vacancies they apply to. Never their age, sex,
@@ -38,6 +41,18 @@ final class Candidate extends Model
 {
     /** @use HasFactory<CandidateFactory> */
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids, SearchesText;
+
+    /**
+     * The candidates the company's retention runs on (design §6.9): everyone but whom it hired, whose application stays tied
+     * to their employee for as long as they work here. A hired candidate is never blocked nor erased by it (Task 25).
+     *
+     * @return Builder<self>
+     */
+    public static function retained(): Builder
+    {
+        return self::query()->whereNotExists(fn (QueryBuilder $hired) => $hired->from('applications')
+            ->whereColumn('applications.candidate_id', 'candidates.id')->where('applications.disposition', Disposition::Hired->value));
+    }
 
     /**
      * Whether the person opposed the review of their CV with AI (LFPDPPP 26 fr. II): their latest notice of the AI is

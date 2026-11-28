@@ -147,7 +147,7 @@ final readonly class PipelineBoard
         $interviews = $this->interviews($ids);
         // The offer of each card that still says something: the one in play, or the one accepted.
         $offers = Offer::query()->toBase()->whereIn('application_id', $ids)->whereIn('status', [OfferStatus::PendingApproval->value, OfferStatus::Approved->value, OfferStatus::Sent->value, OfferStatus::Accepted->value])
-            ->get(['application_id', 'status', 'expires_at'])->keyBy('application_id');
+            ->get(['application_id', 'status', 'expires_at', 'start_on'])->keyBy('application_id');
         $reasons = RejectionReason::query()->whereIn('id', $rows->pluck('rejection_reason_id')->filter()->all())->pluck('name', 'id');
         $now = CarbonImmutable::now();
         $lanes = [];
@@ -215,12 +215,17 @@ final readonly class PipelineBoard
     }
 
     /**
-     * What a card in the process waits for when it has an offer: its approval, being sent, the candidate's answer, or its hire.
+     * What a card in the process waits for when it has an offer: its approval, being sent, the candidate's answer, or its hire;
+     * a hired one, the first day of the offer it accepted.
      *
      * @return array{text: string, icon: string}|null
      */
     private function offerNext(Disposition $disposition, ?object $offer): ?array
     {
+        if ($disposition === Disposition::Hired && isset($offer->start_on) && self::text($offer->status ?? '') === OfferStatus::Accepted->value) {
+            return ['text' => 'Ingresa el '.CarbonImmutable::parse(self::text($offer->start_on))->translatedFormat('j \\d\\e F'), 'icon' => 'hired'];
+        }
+
         if ($disposition !== Disposition::Active || $offer === null) {
             return null;
         }
@@ -239,8 +244,8 @@ final readonly class PipelineBoard
     }
 
     /**
-     * What the card waits for, from what exists: its interviews, else its stage (an offer speaks first: offerNext). A hire's
-     * first day (Task 21) makes this more precise later.
+     * What the card waits for, from what exists: its interviews, else its stage (an offer speaks first: offerNext, and so does
+     * a hire's first day).
      *
      * @param  array{next: CarbonImmutable|null, last: CarbonImmutable|null, expected: int, received: int}|null  $meeting
      * @return array{text: string, icon: string}

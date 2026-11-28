@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Recruitment\Actions;
+
+use App\Actions\RecordAudit;
+use App\Modules\Organization\Contracts\Hires;
+use App\Modules\Organization\Contracts\Moves;
+use App\Modules\Organization\Data\NewHireData;
+use App\Modules\Organization\Data\PositionChangeData;
+use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Enums\OfferStatus;
+use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Enums\TransitionEvent;
+use App\Modules\Recruitment\Events\CandidateHired;
+use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\Offer;
+use App\Modules\Recruitment\Models\PipelineStage;
+use App\Modules\Recruitment\Models\StageTransition;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Recruitment\Models\VacancyOpening;
+use App\Modules\Recruitment\Support\HireResult;
+use App\Modules\WorkerAccess\Contracts\WorkerInvitations;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * «Contratar» (design §6.2): a candidate who accepted their offer joins the company with what they already gave, in the
+ * position, center, grade and area of the vacancy, under its hiring manager and from the offer's first day (Organization's
+ * Hires); someone who already works here is moved to it instead (Moves). The application ends hired in the hired stage, an
+ * opening is filled, and the last one closes the vacancy. Without a seat in the plan, or when someone who works here has
+ * their email, nothing changes. Only here does an application reach the hired stage.
+ */
+final readonly class HireApplicant
+{
+    public const string CLOSE_REASON = 'Plazas cubiertas';
+
+    public function __construct(
+        private Hires $hires,
+        private Moves $moves,
+        private CloseVacancy $close,
+        private WorkerInvitations $invitations,
+        private RecordAudit $audit,
+    ) {}
+
+    /** @throws ValidationException on `hire` when the application cannot be hired, and on the field Organization names. */
+    public function handle(Application $application, int $by): HireResult
+    {
+        $result = DB::transaction(function () use ($application, $by): HireResult {
+            // The offer first, then the application: the order every action on an offer locks them in.
+            $offer = Offer::query()->where('application_id', $application->id)->where('status', OfferStatus::Accepted)->lockForUpdate()->first();
+            $locked = Application::query()->lockForUpdate()->findOrFail($application->id);
+
+            if ($locked->disposition !== Disposition::Active) {
+                throw ValidationException::withMessages(['hire' => 'Esta postulación ya no está en el proceso.']);
+            }
+
+            if ($offer === null) {
+                throw ValidationException::withMessages(['hire' => 'Solo se contrata a quien aceptó su oferta.']);
+            }
+
+            $vacancy = Vacancy::query()->findOrFail($locked->vacancy_id);
+            // Every open opening, locked: two hires of the same vacancy wait for each other, and the last one closes it.
+            $openings = VacancyOpening::query()->where('vacancy_id', $vacancy->id)->where('status', 'open')->orderBy('created_at')->orderBy('id')->lockForUpdate()->get();
+
+            if ($openings->isEmpty()) {
+                throw ValidationException::withMessages(['hire' => 'Esta vacante ya no tiene plazas por cubrir.']);
+            }
+
+            if ($vacancy->work_center_id === null) {
+                throw ValidationException::withMessages(['hire' => 'La vacante no tiene centro de trabajo: elígelo en la vacante antes de contratar.']);
+            }
+
+            $candidate = Candidate::query()->findOrFail($locked->candidate_id);
+            $result = $this->bring($locked, $candidate, $vacancy, $vacancy->work_center_id, $offer->start_on);
+
+            if (! $result->done() || $result->employeeId === null) {
+                return $result;
+            }
+
+            $this->record($locked, $candidate, $result->employeeId, $by);
+            $openings->first()->update(['status' => 'filled', 'filled_by_application_id' => $locked->id, 'closed_at' => now()]);
+            $this->audit->handle('recruitment.candidate_hired', $locked, ['status' => $result->status, 'employee_id' => $result->employeeId]);
+
+            if ($openings->count() === 1) {
+                $this->close->handle($vacancy, self::CLOSE_REASON, $by);
+            }
+
+            return $result;
+        });
+
+        if ($result->done() && $result->employeeId !== null) {
+            event(new CandidateHired($application->tenant_id, $result->employeeId, $application->id));
+
+            // Someone who already works here has their portal: a new invitation would only revoke their links.
+            if ($result->status !== 'moved') {
+                $this->invitations->send($result->employeeId, $by);
+            }
+        }
+
+        Log::info('recruitment.candidate_hired', ['application_id' => $application->id, 'vacancy_id' => $application->vacancy_id, 'employee_id' => $result->employeeId, 'status' => $result->status, 'by' => $by]);
+
+        return $result;
+    }
+
+    /** Into the company with the vacancy's position, or, for someone who already works here, moved to it. */
+    private function bring(Application $application, Candidate $candidate, Vacancy $vacancy, string $workCenterId, CarbonImmutable $startOn): HireResult
+    {
+        $employeeId = $application->employee_id ?? $candidate->employee_id;
+
+        if ($employeeId !== null) {
+            $this->moves->move(new PositionChangeData($employeeId, $vacancy->title, $vacancy->job_category, $vacancy->job_level, $workCenterId, $vacancy->area, $startOn));
+
+            return new HireResult('moved', $employeeId);
+        }
+
+        if ($candidate->email === null) {
+            throw ValidationException::withMessages(['hire' => 'Esta persona no tiene correo: agrégalo antes de contratarla.']);
+        }
+
+        $outcome = $this->hires->hire(new NewHireData(
+            name: $candidate->name,
+            email: $candidate->email,
+            mobile: $candidate->mobile,
+            workCenterId: $workCenterId,
+            area: $vacancy->area,
+            jobTitle: $vacancy->title,
+            jobCategory: $vacancy->job_category,
+            jobLevel: $vacancy->job_level,
+            hiredOn: $startOn,
+            managerId: $vacancy->hiring_manager_employee_id,
+        ));
+
+        return new HireResult($outcome->status, $outcome->employeeId);
+    }
+
+    /** The application hired in the hired stage, tied to the person, and the history says who hired them. */
+    private function record(Application $application, Candidate $candidate, string $employeeId, int $by): void
+    {
+        $now = CarbonImmutable::now();
+        $from = PipelineStage::query()->findOrFail($application->pipeline_stage_id, ['id', 'type']);
+        $to = PipelineStage::query()->where('vacancy_id', $application->vacancy_id)->where('type', StageType::Hired)->firstOrFail(['id', 'type']);
+
+        $application->update(['pipeline_stage_id' => $to->id, 'disposition' => Disposition::Hired, 'employee_id' => $employeeId, 'disposed_at' => $now, 'disposed_by_user_id' => $by]);
+        $candidate->update(['employee_id' => $employeeId]);
+        StageTransition::query()->create([
+            'tenant_id' => $application->tenant_id, 'vacancy_id' => $application->vacancy_id, 'application_id' => $application->id,
+            'event' => TransitionEvent::Hired, 'from_type' => $from->type, 'to_type' => $to->type, 'from_stage_id' => $from->id, 'to_stage_id' => $to->id,
+            'source_id' => $application->source_id, 'actor_key' => "user:{$by}", 'occurred_at' => $now,
+        ]);
+    }
+}

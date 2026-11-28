@@ -88,6 +88,7 @@ it('asks each recruitment route for its permission, the exact names before the c
     ['tenant.recruitment.vacancies.store', 'manage-vacancies'],
     ['tenant.recruitment.requisitions.store', 'manage-vacancies'],
     ['tenant.recruitment.offers.store', 'manage-vacancies'],
+    ['tenant.recruitment.hires.store', 'manage-vacancies'],
     ['tenant.recruitment.vacancies.kits.update', 'manage-vacancies'],
     ['tenant.recruitment.applications.interviews.store', 'review-candidates'],
     ['tenant.recruitment.applications.interviews.update', 'review-candidates'],

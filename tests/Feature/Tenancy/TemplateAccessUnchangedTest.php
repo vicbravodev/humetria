@@ -134,6 +134,7 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.recruitment.applications.scorecards.store',
         'tenant.recruitment.offers.index', 'tenant.recruitment.offers.store', 'tenant.recruitment.offers.revise', 'tenant.recruitment.offers.approve',
         'tenant.recruitment.offers.send', 'tenant.recruitment.offers.withdraw', 'tenant.recruitment.offers.answer', 'tenant.recruitment.offers.letter',
+        'tenant.recruitment.hires.store',
     ]],
 ]);
 

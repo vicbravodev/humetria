@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Providers;
 
+use App\Modules\Recruitment\Contracts\HiredFiles;
+use App\Modules\Recruitment\Contracts\HiredOffers;
 use App\Modules\Recruitment\Contracts\RecruitmentStanding;
 use App\Modules\Recruitment\Support\AddressKey;
+use App\Modules\Recruitment\Support\EloquentHiredFiles;
+use App\Modules\Recruitment\Support\EloquentHiredOffers;
 use App\Modules\Recruitment\Support\EloquentRecruitmentStanding;
 use App\Modules\Recruitment\Support\GoogleJobIndex;
 use App\Modules\Recruitment\Support\HiringWorkerSection;
@@ -26,6 +30,9 @@ final class RecruitmentServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(RecruitmentStanding::class, EloquentRecruitmentStanding::class);
+        // What Onboarding reads of a hire: the accepted offer for the contract, the CV for the file.
+        $this->app->bind(HiredOffers::class, EloquentHiredOffers::class);
+        $this->app->bind(HiredFiles::class, EloquentHiredFiles::class);
         $this->app->tag([HiringWorkerSection::class, InternalVacanciesWorkerSection::class], 'worker.sections');
         // Read when resolved, not at boot: without a service account in the configuration nothing goes to Google.
         $this->app->bind(JobIndex::class, fn (): JobIndex => GoogleJobIndex::fromCredentials(config('recruitment.google_indexing.credentials_json')) ?? new NullJobIndex);

@@ -94,6 +94,7 @@ const LABELS: Record<string, string> = {
     'recruitment.offer_withdrawn': 'Oferta retirada',
     'recruitment.offer_accepted': 'Oferta aceptada por el candidato',
     'recruitment.offer_declined': 'Oferta declinada por el candidato',
+    'recruitment.candidate_hired': 'Candidato contratado',
     'recruitment.offer_answer_recorded':
         'Respuesta a una oferta registrada a mano',
     'recruitment.offer_letter_downloaded':

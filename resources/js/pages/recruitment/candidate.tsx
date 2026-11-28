@@ -103,6 +103,7 @@ export default function RecruitmentCandidate({
                         />
                         <CandidateProfileOffer
                             applicationId={focus?.id ?? null}
+                            name={candidate.name}
                             section={offerSection}
                         />
                         <CandidateProfileHistory history={history} />

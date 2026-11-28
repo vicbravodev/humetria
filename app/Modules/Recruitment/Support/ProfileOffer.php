@@ -9,21 +9,26 @@ use App\Modules\Recruitment\Enums\OfferStatus;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Tenancy\Contracts\CompanyLimits;
+use App\Modules\Tenancy\Contracts\WorkCenters;
 
 /**
  * The offer section of a candidate's page (board candidato): the latest version of the offer of the application in focus,
  * and, while it is in the process with no offer in play nor accepted, what «Hacer oferta» starts from (the contract, the
- * probation and the unit of its vacancy).
+ * probation and the unit of its vacancy); and, once the candidate accepted it, what «Contratar» says before it hires them
+ * (estado-plan-sin-lugares): the position, the center, the first day, the pay, and how many seats the plan has left.
  */
 final readonly class ProfileOffer
 {
+    public function __construct(private WorkCenters $workCenters, private CompanyLimits $limits) {}
+
     /**
-     * @return array{offer: array{version: int, status: string, salaryCents: int, salaryUnit: string, startOn: string}|null, offerId: string|null, offerDraft: array<string, mixed>|null}
+     * @return array{offer: array{version: int, status: string, salaryCents: int, salaryUnit: string, startOn: string}|null, offerId: string|null, offerDraft: array<string, mixed>|null, hire: array<string, mixed>|null}
      */
     public function of(?Application $focus): array
     {
         if ($focus === null) {
-            return ['offer' => null, 'offerId' => null, 'offerDraft' => null];
+            return ['offer' => null, 'offerId' => null, 'offerDraft' => null, 'hire' => null];
         }
 
         $offers = Offer::query()->where('application_id', $focus->id)->orderByDesc('version')->get(['id', 'version', 'status', 'salary_cents', 'salary_unit', 'start_on']);
@@ -42,6 +47,29 @@ final readonly class ProfileOffer
                 'salary' => 0, 'salaryUnit' => $vacancy->salary_unit ?? 'MONTH', 'startOn' => '', 'contractType' => $vacancy->contract_type ?? 'indefinite',
                 'probationDays' => $vacancy->probation_days ?? 0, 'managementOrSpecialist' => false, 'conditions' => '', 'expiresOn' => '',
             ],
+            'hire' => $this->hire($focus, $focus->disposition === Disposition::Active ? $offers->firstWhere('status', OfferStatus::Accepted) : null),
+        ];
+    }
+
+    /** @return array{startOn: string, facts: list<array{label: string, value: string}>, limit: array{used: int, amount: int, remaining: int, over: bool}|null}|null */
+    private function hire(Application $focus, ?Offer $accepted): ?array
+    {
+        if ($accepted === null) {
+            return null;
+        }
+
+        $vacancy = Vacancy::query()->findOrFail($focus->vacancy_id, ['id', 'title', 'work_center_id']);
+        $center = $vacancy->work_center_id === null ? null : $this->workCenters->findActive($vacancy->work_center_id);
+
+        return [
+            'startOn' => $accepted->start_on->toDateString(),
+            'facts' => [
+                ['label' => 'Puesto', 'value' => $vacancy->title],
+                ['label' => 'Centro', 'value' => $center->name ?? 'Sin centro'],
+                ['label' => 'Ingresa', 'value' => OfferWording::date($accepted->start_on)],
+                ['label' => 'Salario', 'value' => OfferWording::pay($accepted)],
+            ],
+            'limit' => $this->limits->limit($focus->tenant_id, CompanyLimits::SEATS)?->toArray(),
         ];
     }
 }

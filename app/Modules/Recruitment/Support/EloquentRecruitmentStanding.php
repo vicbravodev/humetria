@@ -56,6 +56,8 @@ final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
                     ->whereColumn('scorecards.interviewer_key', 'interview_interviewers.interviewer_key')->whereNotNull('scorecards.submitted_at'))
                 ->count(),
             Offer::query()->where('status', OfferStatus::PendingApproval->value)->count(),
+            Application::query()->where('disposition', Disposition::Hired->value)
+                ->where('disposed_at', '>=', CarbonImmutable::now(config()->string('app.display_timezone'))->startOfMonth()->utc())->count(),
         );
     }
 }

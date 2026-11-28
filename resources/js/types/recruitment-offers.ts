@@ -31,6 +31,15 @@ export type ProfileOfferSection = {
     offerDraft: OfferTermsValues | null;
     canOffer: boolean;
     today: string;
+    /** What «Contratar» says before hiring; null until the candidate accepts, or once the application left the process. */
+    hire: ProfileHire | null;
+};
+
+/** «Contratar»: the first day (Y-m-d), the facts of the position and the seats left in the plan (null without a plan). */
+export type ProfileHire = {
+    startOn: string;
+    facts: { label: string; value: string }[];
+    limit: import('./tenancy').PlanLimit | null;
 };
 
 export type OfferRow = {
