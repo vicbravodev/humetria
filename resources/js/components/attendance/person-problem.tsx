@@ -34,9 +34,7 @@ export default function PersonProblem({ problem }: { problem: Problem }) {
                 tone={problem.tone}
                 size="lg"
             />
-            <h1 className="text-title-portal text-balance">
-                {problem.title}
-            </h1>
+            <h1 className="text-title-portal text-balance">{problem.title}</h1>
             <p className="text-muted-foreground">{problem.text}</p>
         </section>
     );

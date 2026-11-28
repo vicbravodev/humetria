@@ -52,10 +52,7 @@ export default function ReportVerdict({
                 ))}
             </dl>
             {figures.slice(3).map((figure) => (
-                <p
-                    key={figure.key}
-                    className="border-t px-6 py-3 text-sm"
-                >
+                <p key={figure.key} className="border-t px-6 py-3 text-sm">
                     {figure.caption}{' '}
                     <span className="font-semibold tabular-nums">
                         {figureText(figure.unit, figure.value)}
