@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import type { WeekView } from '@/lib/attendance/week';
 import { statusText } from '@/lib/attendance/week-text';
 import Notice from '@/components/humetria/notice';
+import Quote from '@/components/humetria/quote';
 
 const TONES: Record<string, 'warning' | 'success' | 'destructive'> = {
     pending: 'warning',
@@ -36,9 +37,7 @@ export default function WeekHeading({ week }: { week: WeekView }) {
                 </p>
             )}
             {week.disputeReason !== null && (
-                <blockquote className="mt-1 border-l-2 pl-3 text-base text-muted-foreground">
-                    {week.disputeReason}
-                </blockquote>
+                <Quote className="mt-1">{week.disputeReason}</Quote>
             )}
             {week.resolution !== null && (
                 <Notice tone="info" size="portal">

@@ -9,6 +9,7 @@ import {
     signerText,
 } from '@/lib/attendance/offline-marks';
 import type { OfflineMarkDetail as Detail } from '@/types';
+import Quote from '@/components/humetria/quote';
 
 /**
  * The mark in view: who made it and what, every hour with its name (declared, counted, since when without a connection,
@@ -72,12 +73,12 @@ export default function OfflineMarkDetail({
                 <p className="text-sm text-muted-foreground">{signer}.</p>
             )}
             {detail.justification !== null && (
-                <blockquote className="ph-mask border-l-[3px] pl-4 text-pretty">
+                <Quote
+                    className="ph-mask"
+                    by={`Lo escribió ${detail.person.name}`}
+                >
                     “{detail.justification}”
-                    <footer className="text-sm text-muted-foreground">
-                        Lo escribió {detail.person.name}
-                    </footer>
-                </blockquote>
+                </Quote>
             )}
             <OfflineMarkDecision
                 key={detail.id}

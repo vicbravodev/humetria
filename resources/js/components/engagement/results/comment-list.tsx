@@ -1,5 +1,6 @@
 import Pagination from '@/components/humetria/pagination';
 import type { ManagerComment, Paginated } from '@/types';
+import Quote from '@/components/humetria/quote';
 
 /**
  * The original comments of a group, a few at a time, in a random order that is the same each time: only the text, with
@@ -27,9 +28,7 @@ export default function CommentList({
                         key={`${comments.current_page}-${position}`}
                         className="py-4 text-pretty first:pt-0 last:pb-0"
                     >
-                        <blockquote className="border-l-2 border-primary pl-4 leading-relaxed">
-                            {comment.body}
-                        </blockquote>
+                        <Quote>{comment.body}</Quote>
                     </li>
                 ))}
             </ul>

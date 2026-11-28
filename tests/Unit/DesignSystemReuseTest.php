@@ -302,3 +302,11 @@ it('gives Notice an info tone, documented in Alert.md and among the pieces', fun
         ->and((string) file_get_contents($root.'/docs/design-system/componentes/Alert.md'))->toContain('tone="info"')
         ->and((string) file_get_contents($root.'/docs/design-system/design-system.md'))->toContain('`tone="info"`');
 });
+
+// What a person said, in their words (a comment, a case, a reason, an accident), is one quote (design-system.md, «Piezas»):
+// Quote, a 2 px border in `border` and a 16 px indent in body. By hand it came in four borders, two indents and two leadings.
+it('quotes what a person said with Quote, not a blockquote of its own', function (): void {
+    expect(filesCopying('/<blockquote\b/'))->toBe([])
+        ->and((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/humetria/quote.tsx'))->toContain('border-l-2 border-border pl-4')
+        ->and((string) file_get_contents(dirname(__DIR__, 2).'/docs/design-system/design-system.md'))->toContain('| Lo que dijo una persona | `Quote` |');
+});
