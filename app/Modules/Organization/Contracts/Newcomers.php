@@ -7,10 +7,10 @@ namespace App\Modules\Organization\Contracts;
 use App\Modules\Organization\Data\NewcomerEntry;
 
 /**
- * The people of the current company as Ingreso reads them: whoever is still incomplete too. A hire comes without gender
- * (their CURP brings it) and maybe without an area, a union's roster without a center: the Roster leaves them out, since a
- * tool cannot place them, but their onboarding is exactly what completes them. Never contact data beyond the email their
- * own onboarding emails go to.
+ * The people of the current company as Ingreso and the person's portal read them: whoever is still incomplete too. A hire
+ * comes without gender (their CURP brings it) and maybe without an area, a union's roster without a center: the Roster
+ * leaves them out, since a tool cannot place them, but their onboarding, in their own portal, is exactly what completes
+ * them. Never contact data beyond the email their own onboarding and portal emails go to.
  */
 interface Newcomers
 {

@@ -83,10 +83,17 @@ final readonly class PortalPending
     /** @return list<PendingDocument> The versions in force in the person's work center now, asked of them and not confirmed yet, oldest request first. */
     private function documents(OpenedPortal $portal): array
     {
+        // A hire the Roster cannot place yet (no center, no gender) has no center whose documents to ask of them.
+        $center = $this->roster->find($portal->employeeId)?->workCenterId;
+
+        if ($center === null) {
+            return [];
+        }
+
         $pending = Acknowledgement::query()->where('employee_id', $portal->employeeId)->whereNull('acknowledged_at')->select('document_id');
 
         return array_values(TeleworkDocument::query() // @pest-mutate-ignore: UnwrapArrayValues
-            ->where('work_center_id', $this->roster->find($portal->employeeId)->workCenterId ?? '')
+            ->where('work_center_id', $center)
             ->inForce()->whereIn('id', $pending)->orderBy('created_at')->orderBy('id')->get()
             ->map(fn (TeleworkDocument $document): PendingDocument => new PendingDocument(
                 $document->id,

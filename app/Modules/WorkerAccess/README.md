@@ -60,6 +60,10 @@ jefes que contratan), todo lo que muestra candidatos o se envía: `portal.hiring
 
 ## Reglas
 
+- Quién es la persona lo lee de `Organization\Contracts\Newcomers` (`Support/PortalPeople`), no del `Roster`: quien
+  recién entró llega sin sexo (lo trae su CURP, que captura en «Mi ingreso») y quizá sin área ni centro, y aun así recibe su
+  enlace, abre su sesión y prueba que es ella. Solo quien no tiene nombre (un padrón sindical que no lo dio) no tiene portal.
+  Las listas de RH («Accesos», invitar a un centro) siguen en el `Roster`: ahí solo aparece quien ya tiene centro y área.
 - Crear una llave: solo con una sesión que entró con un enlace `issued` o con otra llave, hasta 3 activas. Un enlace
   `requested` nunca. Cada llave nueva avisa a la persona con «No fui yo» (dirección firmada), que la anula, mueve
   `valid_after`, anula sus enlaces y avisa al contacto de la empresa.

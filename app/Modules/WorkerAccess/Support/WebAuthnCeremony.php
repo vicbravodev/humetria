@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Support;
 
-use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\WorkerAccess\Data\CredentialData;
 use App\Modules\WorkerAccess\Data\SignedBy;
@@ -62,7 +61,7 @@ final readonly class WebAuthnCeremony
 {
     private const string RP_NAME = 'Humetría';
 
-    public function __construct(private CurrentTenant $tenant, private Roster $roster) {}
+    public function __construct(private CurrentTenant $tenant, private PortalPeople $people) {}
 
     /**
      * The options for `navigator.credentials.create()` of a person's new key, as JSON for the browser.
@@ -138,7 +137,7 @@ final readonly class WebAuthnCeremony
         return DB::transaction(function () use ($credential, $assertion, $challenge): SignedBy {
             // Locked: two signatures of the same key at once are checked one after the other against the counter.
             $device = WorkerCredential::query()->where('credential_id', self::encode($credential->rawId))->whereNull('revoked_at')->lockForUpdate()->first();
-            $person = $device === null ? null : $this->roster->find($device->employee_id);
+            $person = $device === null ? null : $this->people->find($device->employee_id);
 
             if ($device === null || $person === null || ! $person->active) {
                 throw new InvalidCredential;

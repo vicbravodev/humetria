@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Jobs;
 
-use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\WorkerAccess\Actions\IssueAccessLink;
 use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
+use App\Modules\WorkerAccess\Support\PortalPeople;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
@@ -37,10 +37,10 @@ final class SendWorkerInvitation implements ShouldBeUniqueUntilProcessing, Shoul
         return "{$this->tenantId}:{$this->employeeId}";
     }
 
-    public function handle(Companies $companies, Roster $roster, WorkerCredentials $credentials, IssueAccessLink $issue): void
+    public function handle(Companies $companies, PortalPeople $people, WorkerCredentials $credentials, IssueAccessLink $issue): void
     {
         $company = $companies->enter($this->tenantId);
-        $person = $roster->find($this->employeeId);
+        $person = $people->find($this->employeeId);
 
         if ($company->blocked || $person === null || ! $person->active || $person->email === null) {
             return;

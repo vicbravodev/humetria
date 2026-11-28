@@ -25,10 +25,10 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 mutates(PortalTeamPages::class);
 
-// The company of the address and twice its row (whether it has Vacaciones), the session (the person's state, the person and
-// their area), checking the company uses Vacaciones, then the count and the page of the requests and, once for
+// The company of the address and twice its row (whether it has Vacaciones), the session (the person's state and the person),
+// checking the company uses Vacaciones, then the count and the page of the requests and, once for
 // the whole page, their leave types, their people, their balances and their policies.
-const PORTAL_TEAM_REQUESTS_QUERIES = 17;
+const PORTAL_TEAM_REQUESTS_QUERIES = 16;
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['trade_name' => 'Acme']));

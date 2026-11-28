@@ -15,9 +15,9 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 mutates(PortalTeamController::class, TeamWorkerSection::class);
 
-// The company of the address and twice its row (whether it has the org chart), the session (the person's state, the person
-// and their area), then the person, their manager, their peers (count, page and areas) and their reports (the same three).
-const PORTAL_TEAM_QUERIES = 14;
+// The company of the address and twice its row (whether it has the org chart), the session (the person's state and the person),
+// then the person, their manager, their peers (count, page and areas) and their reports (the same three).
+const PORTAL_TEAM_QUERIES = 13;
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['trade_name' => 'Acme']);

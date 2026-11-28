@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Http\Controllers;
 
-use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
 use App\Modules\WorkerAccess\Actions\InviteCenter;
@@ -15,6 +14,7 @@ use App\Modules\WorkerAccess\Data\InvitationOutcome;
 use App\Modules\WorkerAccess\Http\Requests\AccessPersonRequest;
 use App\Modules\WorkerAccess\Http\Requests\InviteCenterRequest;
 use App\Modules\WorkerAccess\Support\AccessPages;
+use App\Modules\WorkerAccess\Support\PortalPeople;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -29,7 +29,7 @@ use Inertia\Response;
  */
 final readonly class AccessController
 {
-    public function __construct(private WorkCenters $workCenters, private Roster $roster) {}
+    public function __construct(private WorkCenters $workCenters, private PortalPeople $people) {}
 
     public function index(Request $request, AccessPages $pages): Response
     {
@@ -96,7 +96,7 @@ final readonly class AccessController
     private function delivered(InvitationOutcome $outcome, string $employeeId, string $sent, ?string $handOver): RedirectResponse
     {
         abort_if($outcome->status === InvitationOutcome::UNAVAILABLE, 404);
-        $name = $this->roster->find($employeeId)->name ?? '';
+        $name = $this->people->find($employeeId)->name ?? '';
 
         if ($outcome->url === null) {
             Inertia::flash('toast', ['type' => 'success', 'message' => str_replace(':name', $name, $sent)]);

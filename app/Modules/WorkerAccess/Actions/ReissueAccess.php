@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\WorkerAccess\Actions;
 
 use App\Actions\RecordAudit;
-use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\WorkerAccess\Data\InvitationOutcome;
 use App\Modules\WorkerAccess\Events\WorkerAccessRevoked;
 use App\Modules\WorkerAccess\Models\WorkerAccessState;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Models\WorkerDeviceKey;
+use App\Modules\WorkerAccess\Support\PortalPeople;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -24,11 +24,11 @@ use Illuminate\Support\Facades\Log;
  */
 final readonly class ReissueAccess
 {
-    public function __construct(private Roster $roster, private Companies $companies, private IssueAccessLink $issue, private RecordAudit $audit) {}
+    public function __construct(private PortalPeople $people, private Companies $companies, private IssueAccessLink $issue, private RecordAudit $audit) {}
 
     public function handle(string $employeeId, int $issuedBy): InvitationOutcome
     {
-        $person = $this->roster->find($employeeId);
+        $person = $this->people->find($employeeId);
 
         if ($person === null || ! $person->active) {
             return new InvitationOutcome(InvitationOutcome::UNAVAILABLE);

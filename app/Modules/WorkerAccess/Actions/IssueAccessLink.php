@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\WorkerAccess\Actions;
 
 use App\Actions\RecordAudit;
-use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\WorkerAccess\Data\InvitationOutcome;
 use App\Modules\WorkerAccess\Enums\LinkKind;
 use App\Modules\WorkerAccess\Notifications\WorkerInvitation;
+use App\Modules\WorkerAccess\Support\PortalPeople;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -22,11 +22,11 @@ use Illuminate\Support\Facades\Notification;
  */
 final readonly class IssueAccessLink
 {
-    public function __construct(private Roster $roster, private Companies $companies, private CreateAccessLink $create, private RecordAudit $audit) {}
+    public function __construct(private PortalPeople $people, private Companies $companies, private CreateAccessLink $create, private RecordAudit $audit) {}
 
     public function handle(string $employeeId, int $issuedBy): InvitationOutcome
     {
-        $person = $this->roster->find($employeeId);
+        $person = $this->people->find($employeeId);
 
         if ($person === null || ! $person->active) {
             return new InvitationOutcome(InvitationOutcome::UNAVAILABLE);

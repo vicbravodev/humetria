@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Http\Controllers;
 
-use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\WorkerAccess\Actions\OpenAccessLink;
 use App\Modules\WorkerAccess\Actions\RequestAccessLink;
 use App\Modules\WorkerAccess\Enums\LinkKind;
 use App\Modules\WorkerAccess\Http\Requests\RequestLinkRequest;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
+use App\Modules\WorkerAccess\Support\PortalPeople;
 use App\Modules\WorkerAccess\Support\WorkerDestination;
 use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Illuminate\Http\JsonResponse;
@@ -26,7 +26,7 @@ use Inertia\Response;
  */
 final readonly class AccessLinkController
 {
-    public function __construct(private Companies $companies, private Roster $roster) {}
+    public function __construct(private Companies $companies, private PortalPeople $people) {}
 
     public function request(RequestLinkRequest $request, RequestAccessLink $ask): JsonResponse
     {
@@ -69,7 +69,7 @@ final readonly class AccessLinkController
     private function opening(string $token): ?WorkerAccessLink
     {
         $link = WorkerAccessLink::findPending($token);
-        $person = $link === null ? null : $this->roster->find($link->employee_id);
+        $person = $link === null ? null : $this->people->find($link->employee_id);
 
         return $person !== null && $person->active ? $link : null;
     }

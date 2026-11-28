@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Actions;
 
-use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\WorkerAccess\Notifications\ProofCode;
 use App\Modules\WorkerAccess\Support\KeyAllowance;
+use App\Modules\WorkerAccess\Support\PortalPeople;
 use App\Modules\WorkerAccess\Support\ProofCodes;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -20,12 +20,12 @@ use Illuminate\Support\Facades\RateLimiter;
  */
 final readonly class SendProofCode
 {
-    public function __construct(private Roster $roster, private Companies $companies, private ProofCodes $codes) {}
+    public function __construct(private PortalPeople $people, private Companies $companies, private ProofCodes $codes) {}
 
     /** @return 'sent'|'busy'|'refused' */
     public function handle(string $employeeId, string $sessionId): string
     {
-        $person = $this->roster->find($employeeId);
+        $person = $this->people->find($employeeId);
 
         if ($person?->email === null || KeyAllowance::hasKey($employeeId)) {
             return 'refused';
