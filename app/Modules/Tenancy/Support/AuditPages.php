@@ -222,6 +222,8 @@ final class AuditPages
         'application_id' => 'Solicitud',
         'viewer' => 'Quién lo vio (desde su portal)',
         'vacancies' => 'Vacantes',
+        'merged_candidate_id' => 'Candidatura unida',
+        'applications' => 'Postulaciones',
         'decision' => 'Decisión',
         'corrected' => 'Corregida',
         'method' => 'Método',

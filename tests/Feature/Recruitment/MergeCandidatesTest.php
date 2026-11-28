@@ -1,0 +1,169 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\AuditEntry;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
+use App\Modules\Recruitment\Actions\MergeCandidates;
+use App\Modules\Recruitment\Enums\ConsentPurpose;
+use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\CandidateAccessToken;
+use App\Modules\Recruitment\Models\CandidateConsent;
+use App\Modules\Recruitment\Models\CandidateFile;
+use App\Modules\Recruitment\Models\DataRequest;
+use App\Modules\Recruitment\Models\PipelineStage;
+use App\Modules\Recruitment\Models\StageTransition;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+use Carbon\CarbonImmutable;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
+
+mutates(MergeCandidates::class);
+
+// «Unir las dos candidaturas» (ruling R23): a person of the company who applied once from outside with a personal email and
+// again from their portal is two candidates. RH joins the one from outside into the employee's, which keeps everything.
+
+beforeEach(function (): void {
+    CarbonImmutable::setTestNow('2026-11-27 18:00:00');
+    Notification::fake();
+    $this->a = Tenant::factory()->create(['slug' => 'acme']);
+    $this->actingAs($this->owner = memberOf($this->a, TenantRole::Owner));
+    workIn($this->a);
+    resolve(EnsureRecruitmentDefaults::class)->handle();
+    $this->pedro = Employee::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Pedro Salinas Ortiz', 'email' => null]);
+    $this->target = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Pedro Salinas Ortiz', 'email' => null, 'employee_id' => $this->pedro->id, 'retention_starts_at' => now()->subMonth()]);
+    $this->source = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Pedro S.', 'email' => 'pedro.personal@example.com', 'mobile' => '+528112345678', 'retention_starts_at' => now()->subDay()]);
+});
+
+function mergeVacancy(Tenant $tenant, string $title): Vacancy
+{
+    $vacancy = Vacancy::factory()->open()->create(['tenant_id' => $tenant->id, 'title' => $title]);
+    PipelineStage::factory()->create(['tenant_id' => $tenant->id, 'vacancy_id' => $vacancy->id, 'pipeline_template_id' => null, 'name' => 'Postulados', 'type' => StageType::Applied, 'position' => 0]);
+
+    return $vacancy;
+}
+
+function mergeApplication(Candidate $candidate, Vacancy $vacancy): Application
+{
+    $application = Application::factory()->create([
+        'tenant_id' => $candidate->tenant_id, 'candidate_id' => $candidate->id, 'vacancy_id' => $vacancy->id, 'employee_id' => $candidate->employee_id,
+        'pipeline_stage_id' => PipelineStage::query()->where('vacancy_id', $vacancy->id)->valueOrFail('id'),
+    ]);
+    StageTransition::factory()->create(['tenant_id' => $candidate->tenant_id, 'vacancy_id' => $vacancy->id, 'application_id' => $application->id, 'from_type' => null, 'to_type' => StageType::Applied, 'source_id' => $application->source_id, 'actor_key' => 'candidate', 'occurred_at' => now()->subDays(3)]);
+
+    return $application;
+}
+
+function mergeInto(object $test): Illuminate\Testing\TestResponse
+{
+    return $test->post(route('tenant.recruitment.candidates.merge', [$test->a, $test->source->id]), ['into' => $test->target->id]);
+}
+
+it('moves the applications, files, consents and data requests to the employee\'s candidate and deletes the other', function (): void {
+    $theirs = mergeApplication($this->target, mergeVacancy($this->a, 'Supervisor de turno nocturno'));
+    $public = mergeApplication($this->source, mergeVacancy($this->a, 'Analista de nómina'));
+    $file = CandidateFile::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->source->id, 'application_id' => $public->id]);
+    $consent = CandidateConsent::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->source->id, 'purpose' => ConsentPurpose::Process, 'notice_version' => 1]);
+    $request = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->source->id]);
+    CandidateAccessToken::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->source->id]);
+    $lines = new ArrayObject;
+    Log::listen(fn (MessageLogged $logged) => $lines[] = [$logged->message, $logged->context]);
+
+    mergeInto($this)->assertSessionHasNoErrors()->assertRedirect(route('tenant.recruitment.candidates.show', [$this->a, $this->target->id]))
+        ->assertInertiaFlash('toast.message', 'Se unieron las dos candidaturas.');
+    workIn($this->a);
+
+    expect(Candidate::query()->find($this->source->id))->toBeNull()
+        ->and(Application::query()->where('candidate_id', $this->target->id)->pluck('id')->sort()->values()->all())->toBe(collect([$theirs->id, $public->id])->sort()->values()->all())
+        ->and($public->refresh()->employee_id)->toBe($this->pedro->id)
+        ->and($file->refresh()->candidate_id)->toBe($this->target->id)
+        ->and($consent->refresh()->candidate_id)->toBe($this->target->id)
+        ->and($request->refresh()->candidate_id)->toBe($this->target->id)
+        ->and(CandidateAccessToken::query()->count())->toBe(0)
+        // The employee's keeps its name; what it lacked comes from the other.
+        ->and($this->target->refresh()->only(['name', 'email', 'mobile', 'employee_id']))->toBe(['name' => 'Pedro Salinas Ortiz', 'email' => 'pedro.personal@example.com', 'mobile' => '+528112345678', 'employee_id' => $this->pedro->id])
+        ->and($this->target->retention_starts_at?->toIso8601String())->toBe(now()->subDay()->toIso8601String())
+        ->and(AuditEntry::query()->where('event', 'recruitment.candidates_merged')->sole()->only(['subject_id', 'metadata']))
+        ->toEqual(['subject_id' => $this->target->id, 'metadata' => ['merged_candidate_id' => $this->source->id, 'applications' => 1]])
+        ->and(array_values(array_filter($lines->getArrayCopy(), fn (array $line): bool => $line[0] === 'recruitment.candidates_merged')))
+        ->toBe([['recruitment.candidates_merged', ['candidate_id' => $this->target->id, 'merged_candidate_id' => $this->source->id, 'applications' => 1, 'by' => $this->owner->id]]]);
+});
+
+it('keeps the history of every moved application', function (): void {
+    $public = mergeApplication($this->source, mergeVacancy($this->a, 'Analista de nómina'));
+    $before = StageTransition::query()->where('application_id', $public->id)->get(['id', 'event', 'to_type', 'occurred_at'])->toArray();
+
+    mergeInto($this)->assertSessionHasNoErrors();
+    workIn($this->a);
+
+    expect(StageTransition::query()->where('application_id', $public->id)->get(['id', 'event', 'to_type', 'occurred_at'])->toArray())->toBe($before)->not->toBe([]);
+    $this->get(route('tenant.recruitment.candidates.show', [$this->a, $this->target->id, 'application' => $public->id]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('focus.id', $public->id)->has('history', 1));
+});
+
+it('refuses when both applied to the same vacancy, naming it, and changes nothing', function (): void {
+    $vacancy = mergeVacancy($this->a, 'Supervisor de turno nocturno');
+    mergeApplication($this->target, $vacancy);
+    $public = mergeApplication($this->source, $vacancy);
+    $consent = CandidateConsent::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->source->id, 'purpose' => ConsentPurpose::Process, 'notice_version' => 1]);
+
+    mergeInto($this)->assertSessionHasErrors(['into' => 'Las dos candidaturas se postularon a «Supervisor de turno nocturno»: no se pueden unir.']);
+    workIn($this->a);
+
+    expect(Candidate::query()->find($this->source->id))->not->toBeNull()
+        ->and($public->refresh()->candidate_id)->toBe($this->source->id)
+        ->and($consent->refresh()->candidate_id)->toBe($this->source->id)
+        ->and(AuditEntry::query()->where('event', 'recruitment.candidates_merged')->exists())->toBeFalse();
+});
+
+it('joins only into the candidate of an employee, and never one of another employee', function (): void {
+    $stranger = Candidate::factory()->create(['tenant_id' => $this->a->id]);
+    $other = Candidate::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => Employee::factory()->create(['tenant_id' => $this->a->id])->id]);
+    $merge = resolve(MergeCandidates::class);
+
+    expect(fn () => $merge->handle($this->source, $stranger, $this->owner->id))->toThrow(ValidationException::class)
+        ->and(fn () => $merge->handle($other, $this->target, $this->owner->id))->toThrow(ValidationException::class)
+        ->and(fn () => $merge->handle($this->target, $this->target, $this->owner->id))->toThrow(ValidationException::class)
+        ->and(Candidate::query()->count())->toBe(4);
+});
+
+it('the employee\'s may AI-assess per the latest notice of the AI of both', function (): void {
+    CandidateConsent::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->target->id, 'purpose' => ConsentPurpose::AiAssessmentNotice, 'notice_version' => 1, 'given_at' => now()->subDays(5)]);
+    // Later, from outside, the person opposed.
+    CandidateConsent::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->source->id, 'purpose' => ConsentPurpose::AiAssessmentNotice, 'notice_version' => 1, 'given_at' => now()->subDay(), 'revoked_at' => now()->subDay()]);
+    expect($this->target->aiAllowed())->toBeTrue();
+
+    mergeInto($this)->assertSessionHasNoErrors();
+    workIn($this->a);
+
+    expect($this->target->refresh()->aiAllowed())->toBeFalse()
+        ->and($this->target->opposesAi())->toBeTrue();
+});
+
+it('the joined one is not blocked when either was in a process', function (): void {
+    $this->target->update(['blocked_at' => now()->subWeek()]);
+
+    resolve(MergeCandidates::class)->handle($this->source, $this->target, $this->owner->id);
+
+    expect($this->target->refresh()->blocked_at)->toBeNull();
+});
+
+it('only whoever manages the privacy of candidates joins them; another company gets a 404', function (): void {
+    foreach ([TenantRole::Recruiter, TenantRole::Viewer] as $role) {
+        $this->actingAs(memberOf($this->a, $role));
+        mergeInto($this)->assertForbidden();
+    }
+
+    $b = Tenant::factory()->create();
+    $this->actingAs(memberOf($b, TenantRole::Owner));
+    $this->post(route('tenant.recruitment.candidates.merge', [$b, $this->source->id]), ['into' => $this->target->id])->assertNotFound();
+    workIn($this->a);
+    expect(Candidate::query()->count())->toBe(2);
+});

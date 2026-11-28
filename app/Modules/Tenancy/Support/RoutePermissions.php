@@ -166,6 +166,8 @@ final class RoutePermissions
         'tenant.recruitment.metrics' => 'view-recruitment',
         // The settings are read by whoever sees recruitment, like those of Vacaciones; changing them is configuring it.
         'tenant.recruitment.settings.show' => 'view-recruitment',
+        // Joining two candidates moves their consents and ARCO requests: it is the privacy of candidates.
+        'tenant.recruitment.candidates.merge' => 'manage-candidate-privacy',
         'tenant.recruitment.candidates.*' => 'review-candidates',
         'tenant.recruitment.applications.*' => 'review-candidates',
         // The queue of requisitions is read like the vacancies; answering one is approving requisitions.

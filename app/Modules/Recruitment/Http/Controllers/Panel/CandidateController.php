@@ -9,7 +9,9 @@ use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
 use App\Modules\Recruitment\Actions\MarkCandidateInternal;
+use App\Modules\Recruitment\Actions\MergeCandidates;
 use App\Modules\Recruitment\Http\Requests\MarkCandidateInternalRequest;
+use App\Modules\Recruitment\Http\Requests\MergeCandidatesRequest;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\CandidateFile;
 use App\Modules\Recruitment\Support\CandidateProfile;
@@ -64,6 +66,17 @@ final readonly class CandidateController
         Inertia::flash('toast', ['type' => 'success', 'message' => "{$model->name} quedó como empleado interno."]);
 
         return back();
+    }
+
+    /** «Unir las dos candidaturas»: this candidate goes into the employee's; the page then shows that one. */
+    public function merge(MergeCandidatesRequest $request, mixed $tenant, string $candidate, MergeCandidates $merge): RedirectResponse
+    {
+        $target = Candidate::query()->findOrFail($request->into());
+        $merge->handle($this->candidate($candidate), $target, $request->user()->id ?? abort(403));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Se unieron las dos candidaturas.']);
+
+        return to_route('tenant.recruitment.candidates.show', [$tenant, $target->id]);
     }
 
     /**

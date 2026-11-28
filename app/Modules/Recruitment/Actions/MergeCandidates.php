@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Recruitment\Actions;
+
+use App\Actions\RecordAudit;
+use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\CandidateAccessToken;
+use App\Modules\Recruitment\Models\CandidateConsent;
+use App\Modules\Recruitment\Models\CandidateFile;
+use App\Modules\Recruitment\Models\DataRequest;
+use App\Modules\Recruitment\Models\Vacancy;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * «Unir las dos candidaturas» (ruling R23): a person of the company who applied from outside with a personal email and again
+ * as an employee is two candidates. The one from outside (`$source`) goes into the employee's (`$target`): its applications
+ * (now the employee's), files, consents and ARCO requests move, its personal links stop opening, and it is deleted. The
+ * history of each application travels with it (stage_transitions point at the application). The employee's keeps its name;
+ * an email or phone it lacked comes from the other. Two applications to one vacancy, or two open ARCO requests of one kind,
+ * cannot be one: that is refused before anything changes.
+ */
+final readonly class MergeCandidates
+{
+    public function __construct(private RecordAudit $audit) {}
+
+    /**
+     * @throws ValidationException on `into` when the target is not an employee's candidate, the source is another employee's
+     *                             or the same, or both applied to one vacancy or have an open ARCO request of one kind.
+     */
+    public function handle(Candidate $source, Candidate $target, int $by): void
+    {
+        $employeeId = $target->employee_id;
+
+        if ($employeeId === null || $source->id === $target->id || ($source->employee_id !== null && $source->employee_id !== $employeeId)) {
+            throw ValidationException::withMessages(['into' => 'Solo se une una candidatura con la de la persona de la empresa que es.']);
+        }
+
+        $moved = DB::transaction(function () use ($source, $target, $employeeId): int {
+            Candidate::query()->whereKey([$source->id, $target->id])->orderBy('id')->lockForUpdate()->get(['id']);
+            $this->refuseConflicts($source, $target);
+
+            $moved = Application::query()->where('candidate_id', $source->id)->update(['candidate_id' => $target->id, 'employee_id' => $employeeId]);
+            CandidateFile::query()->where('candidate_id', $source->id)->update(['candidate_id' => $target->id]);
+            CandidateConsent::query()->where('candidate_id', $source->id)->update(['candidate_id' => $target->id]);
+            DataRequest::query()->where('candidate_id', $source->id)->update(['candidate_id' => $target->id]);
+            CandidateAccessToken::query()->where('candidate_id', $source->id)->delete();
+
+            $retention = max($source->retention_starts_at, $target->retention_starts_at);
+            $active = $source->blocked_at === null || $target->blocked_at === null;
+            [$email, $mobile] = [$source->email, $source->mobile];
+            $source->delete();
+
+            $target->update([
+                'email' => $target->email ?? $email,
+                'mobile' => $target->mobile ?? $mobile,
+                'retention_starts_at' => $retention,
+                'blocked_at' => $active ? null : $target->blocked_at,
+            ]);
+            $this->audit->handle('recruitment.candidates_merged', $target, ['merged_candidate_id' => $source->id, 'applications' => $moved]);
+
+            return $moved;
+        });
+
+        Log::info('recruitment.candidates_merged', ['candidate_id' => $target->id, 'merged_candidate_id' => $source->id, 'applications' => $moved, 'by' => $by]);
+    }
+
+    private function refuseConflicts(Candidate $source, Candidate $target): void
+    {
+        $shared = Application::query()->where('candidate_id', $source->id)
+            ->whereIn('vacancy_id', Application::query()->select('vacancy_id')->where('candidate_id', $target->id))->value('vacancy_id');
+
+        if (is_string($shared)) {
+            $title = Vacancy::query()->whereKey($shared)->value('title');
+
+            throw ValidationException::withMessages(['into' => 'Las dos candidaturas se postularon a «'.(is_string($title) ? $title : 'una vacante').'»: no se pueden unir.']);
+        }
+
+        $twice = DataRequest::query()->where('candidate_id', $source->id)->where('status', 'open')
+            ->whereIn('type', DataRequest::query()->select('type')->where('candidate_id', $target->id)->where('status', 'open'))->exists();
+
+        if ($twice) {
+            throw ValidationException::withMessages(['into' => 'Las dos candidaturas tienen abierta una solicitud de datos del mismo tipo: respóndela antes de unirlas.']);
+        }
+    }
+}

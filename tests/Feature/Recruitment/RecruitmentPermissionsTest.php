@@ -79,6 +79,7 @@ it('asks each recruitment route for its permission, the exact names before the c
     ['tenant.recruitment.settings.show', 'view-recruitment'],
     ['tenant.recruitment.settings.update', 'manage-recruitment-settings'],
     ['tenant.recruitment.privacy.export', 'manage-candidate-privacy'],
+    ['tenant.recruitment.candidates.merge', 'manage-candidate-privacy'],
     ['tenant.recruitment.vacancies.store', 'manage-vacancies'],
     ['tenant.recruitment.requisitions.store', 'manage-vacancies'],
     ['tenant.recruitment.offers.store', 'manage-vacancies'],

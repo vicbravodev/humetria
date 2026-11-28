@@ -77,6 +77,7 @@ const LABELS: Record<string, string> = {
     'recruitment.vacancy_closed': 'Vacante cerrada',
     'recruitment.applications_rejected': 'Postulaciones rechazadas',
     'recruitment.candidate_viewed': 'Ficha de un candidato consultada',
+    'recruitment.candidates_merged': 'Candidaturas unidas',
     'recruitment.cv_downloaded': 'CV de un candidato descargado',
     'recruitment.attachment_downloaded':
         'Archivo adjunto de un candidato descargado',

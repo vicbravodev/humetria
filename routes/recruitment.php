@@ -78,6 +78,7 @@ Route::get('admin/{tenant:slug}/recruitment/candidates/employees', [CandidateCon
 Route::get('admin/{tenant:slug}/recruitment/candidates/{candidate}', [CandidateController::class, 'show'])->where('tenant', $notReserved)->whereUuid('candidate')->name('tenant.recruitment.candidates.show');
 Route::get('admin/{tenant:slug}/recruitment/candidates/{candidate}/files/{file}', [CandidateController::class, 'file'])->where('tenant', $notReserved)->whereUuid('candidate')->whereUuid('file')->name('tenant.recruitment.candidates.files.show');
 Route::post('admin/{tenant:slug}/recruitment/candidates/{candidate}/internal', [CandidateController::class, 'internal'])->where('tenant', $notReserved)->whereUuid('candidate')->name('tenant.recruitment.candidates.internal');
+Route::post('admin/{tenant:slug}/recruitment/candidates/{candidate}/merge', [CandidateController::class, 'merge'])->where('tenant', $notReserved)->whereUuid('candidate')->name('tenant.recruitment.candidates.merge');
 
 // The requisitions the managers ask for: the queue for whoever sees recruitment; the answer, or a change asked of the
 // manager, for whoever approves them.
