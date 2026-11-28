@@ -99,27 +99,49 @@ it('keeps a narrow image at its own width and accepts png and webp', function ()
         ->and($images->url($fromPng))->toBe(careersDisk()->url($fromPng));
 });
 
-/** A JPEG of 40 × 20 pixels whose EXIF says how it must be turned to be seen upright, as a phone writes a portrait photo. */
+/**
+ * A JPEG of 40 × 20 pixels, black with its top-left quarter white, whose EXIF says how it must be turned to be seen upright,
+ * as a phone writes a portrait photo.
+ */
 function careersOrientedJpeg(int $orientation): UploadedFile
 {
     $image = imagecreatetruecolor(40, 20);
+    imagefilledrectangle($image, 0, 0, 19, 9, (int) imagecolorallocate($image, 255, 255, 255));
     ob_start();
-    imagejpeg($image);
+    imagejpeg($image, null, 100);
     $jpeg = (string) ob_get_clean();
     $segment = "Exif\0\0II*\0".pack('V', 8).pack('v', 1).pack('vvVv', 0x0112, 3, 1, $orientation).pack('v', 0).pack('V', 0);
 
     return UploadedFile::fake()->createWithContent('retrato.jpg', substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($segment) + 2).$segment.substr($jpeg, 2));
 }
 
-it('turns a phone photo upright by its EXIF before dropping it', function (int $orientation, array $size): void {
+/** The size of a stored image and which of its quarters is the white one: tl, tr, bl or br. */
+function careersWhiteQuarter(string $path): array
+{
+    $image = imagecreatefromstring((string) careersDisk()->get($path));
+    expect($image)->toBeInstanceOf(GdImage::class);
+    $width = imagesx($image);
+    $height = imagesy($image);
+    $white = [];
+
+    foreach (['tl' => [0.25, 0.25], 'tr' => [0.75, 0.25], 'bl' => [0.25, 0.75], 'br' => [0.75, 0.75]] as $quarter => [$x, $y]) {
+        if (((imagecolorat($image, (int) ($width * $x), (int) ($height * $y)) >> 16) & 0xFF) > 128) {
+            $white[] = $quarter;
+        }
+    }
+
+    return [$width, $height, implode(',', $white)];
+}
+
+it('turns a phone photo upright by its EXIF before dropping it', function (int $orientation, array $expected): void {
     $path = resolve(CareersImages::class)->put(careersOrientedJpeg($orientation), $this->a->id, 'team');
 
-    expect(array_slice(getimagesizefromstring((string) careersDisk()->get($path)) ?: [], 0, 2))->toBe($size);
+    expect(careersWhiteQuarter($path))->toBe($expected);
 })->with([
-    'upright' => [1, [40, 20]],
-    'upside down' => [3, [40, 20]],
-    'portrait, turned right' => [6, [20, 40]],
-    'portrait, turned left' => [8, [20, 40]],
+    'upright' => [1, [40, 20, 'tl']],
+    'upside down' => [3, [40, 20, 'br']],
+    'portrait, turned right' => [6, [20, 40, 'tr']],
+    'portrait, turned left' => [8, [20, 40, 'bl']],
 ]);
 
 it('refuses an unknown kind of image', function (): void {
