@@ -113,3 +113,13 @@ export function deliveryNote(request: {
 
     return `Respondida el ${request.answeredOn}; ${why}`;
 }
+
+/**
+ * What the notice of the request due first offers: to answer one not answered yet, or to follow up an answer that has not
+ * reached the person (send it again, or record how it was delivered). It never answers twice.
+ */
+export function urgentFollowUp(request: {
+    answeredOn: string | null;
+}): 'answer' | 'deliver' {
+    return request.answeredOn === null ? 'answer' : 'deliver';
+}

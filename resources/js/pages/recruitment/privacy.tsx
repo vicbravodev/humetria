@@ -1,6 +1,5 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import { useState } from 'react';
-import Notice from '@/components/humetria/notice';
 import PageHeader from '@/components/humetria/page-header';
 import Pagination from '@/components/humetria/pagination';
 import PrivacyAnswerDialog from '@/components/recruitment/privacy-answer-dialog';
@@ -9,9 +8,8 @@ import PrivacyDeliveryDialog from '@/components/recruitment/privacy-delivery-dia
 import PrivacyExportDialog from '@/components/recruitment/privacy-export-dialog';
 import PrivacyRequests from '@/components/recruitment/privacy-requests';
 import PrivacyToolbar from '@/components/recruitment/privacy-toolbar';
+import PrivacyUrgentNotice from '@/components/recruitment/privacy-urgent-notice';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { urgentNotice } from '@/lib/recruitment/privacy';
 import { recruitmentTrail } from '@/lib/recruitment/trail';
 import type {
     BlockedDay,
@@ -37,7 +35,6 @@ export default function RecruitmentPrivacy(props: {
     const [answering, setAnswering] = useState<DataRequestRow | null>(null);
     const [delivering, setDelivering] = useState<DataRequestRow | null>(null);
     const first = tab === 'open' ? requests.data[0] : undefined;
-    const notice = urgentNotice(first, today);
     const open =
         counts.open === 1
             ? '1 solicitud abierta'
@@ -60,23 +57,12 @@ export default function RecruitmentPrivacy(props: {
                 >
                     <PrivacyExportDialog />
                 </PageHeader>
-                {notice !== null && first !== undefined && (
-                    <Notice
-                        action={
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setAnswering(first)}
-                            >
-                                Atender ahora
-                            </Button>
-                        }
-                    >
-                        <strong>{notice}</strong> Exporta sus datos (CV,
-                        respuestas, notas, evaluaciones y la de la IA) y
-                        mándaselos desde su solicitud.
-                    </Notice>
-                )}
+                <PrivacyUrgentNotice
+                    request={first}
+                    today={today}
+                    onAnswer={setAnswering}
+                    onDeliver={setDelivering}
+                />
                 <PrivacyToolbar
                     filters={{ ...props.filters, tab }}
                     counts={counts}

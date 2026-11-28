@@ -329,7 +329,10 @@ it('a failed send stays owed: the clock still runs, in «Privacidad» and for Hu
         ->where('requests.data.0.dueOn', '2026-11-30')
         ->where('requests.data.0.delivered', false)
         ->where('requests.data.0.deliveryFailed', true)
-        ->where('requests.data.0.deliverUrl', route('tenant.recruitment.privacy.deliver', ['acme', $request->id])));
+        ->where('requests.data.0.deliverUrl', route('tenant.recruitment.privacy.deliver', ['acme', $request->id]))
+        // The notice of the first due follows the answer up: it is answered already.
+        ->where('requests.data.0.answeredOn', '27 nov')
+        ->where('requests.data.0.resendUrl', route('tenant.recruitment.privacy.resend', ['acme', $request->id])));
 });
 
 it('a successful send fulfils the request', function (): void {

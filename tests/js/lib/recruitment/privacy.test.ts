@@ -6,6 +6,7 @@ import {
     deliveryNote,
     dueBadge,
     privacyQuery,
+    urgentFollowUp,
     urgentNotice,
 } from '@/lib/recruitment/privacy';
 
@@ -83,6 +84,16 @@ describe('the notice of the request due first', () => {
             urgentNotice({ ...row, dueOn: '2026-12-03' }, '2026-11-27'),
         ).toBeNull();
         expect(urgentNotice(undefined, '2026-11-27')).toBeNull();
+    });
+});
+
+describe('what the notice of the request due first offers', () => {
+    it('answers a request not answered yet', () => {
+        expect(urgentFollowUp({ answeredOn: null })).toBe('answer');
+    });
+
+    it('follows up an answer that has not reached the person: never answers it again', () => {
+        expect(urgentFollowUp({ answeredOn: '27 nov' })).toBe('deliver');
     });
 });
 

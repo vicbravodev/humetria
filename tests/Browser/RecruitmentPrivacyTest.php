@@ -71,3 +71,18 @@ it('a download link that no longer works says so', function (): void {
     visitPage('recruitment/public/data-download', '/empleos/acme/mis-datos/'.str_repeat('0f', 32))
         ->assertSee('Este enlace ya no funciona');
 });
+
+it('the notice of an answer that has not reached the person follows it up, never answers it again', function (): void {
+    askedForDataInBrowser();
+    DataRequest::query()->withoutGlobalScopes()->update(['status' => 'answered', 'answered_at' => now(), 'delivery_failed_at' => now()]);
+
+    visitPage('recruitment/privacy', '/admin/acme/recruitment/privacy', false, false)
+        ->assertSee('vence en 4 días')
+        ->assertSee('Reenviar respuesta')
+        ->assertSee('Registrar entrega por otro medio')
+        ->assertDontSee('Atender ahora')
+        ->click('Registrar entrega por otro medio')
+        ->assertSee('Cómo se la entregaste')
+        ->assertDontSee('¿Registrar la respuesta?')
+        ->assertNoJavaScriptErrors();
+});
