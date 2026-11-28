@@ -24,7 +24,7 @@ export default function PushOffer({ slug }: { slug: string }) {
         >
             <div className="flex items-center gap-3.5">
                 <IconTile icon={Bell} />
-                <h2 id={headingId} className="text-base font-semibold">
+                <h2 id={headingId} className="text-card-title">
                     ¿Le avisamos?
                 </h2>
             </div>

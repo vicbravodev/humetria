@@ -18,7 +18,7 @@ export default function RoomKiosk() {
             aria-labelledby="room-kiosk"
             className="flex flex-col gap-3 card p-6"
         >
-            <h2 id="room-kiosk" className="text-base font-semibold">
+            <h2 id="room-kiosk" className="text-card-title">
                 Pantallas del checador
             </h2>
             {links === undefined ? (

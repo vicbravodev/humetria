@@ -86,6 +86,9 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
   escrito a mano lo rechaza `DesignTokensOnlyTest`, y también un `text-xl` fuera de su lista de excepciones (el kiosco, las
   iniciales del perfil, la clave que se copia y las cifras de una fila), igual que un `font-semibold`, `leading-*` o
   `tracking-*` junto a `text-h3`.
+- Un título en 600 a 14 o 16 px es un título de tarjeta o de bloque en el paso equivocado: va en `card-title`. El título
+  de una fila de una lista va en el cuerpo en 500 (`font-medium`), como en `UrgencyList`, `RouteTask` e `InspectionItem`, y
+  la etiqueta de un grupo en `caption`. Lo rechaza `DesignTokensOnlyTest`, con sus excepciones y su razón.
 - El título de una página va en `h1` (30/38, 600, −0.01em) con `text-h1`, que trae su peso y su tracking: `PageHeader`,
   `StatusMessage`, `CertificateSheet`, el acceso y las hojas que se imprimen. Un `text-3xl` escrito a mano lo rechaza
   `DesignTokensOnlyTest`; solo el reloj de una corrección queda fuera, porque no es un título.

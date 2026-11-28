@@ -25,7 +25,7 @@ export default function RouteInspectionCard({
             aria-labelledby="inspection"
             className="flex flex-col gap-3 card p-6"
         >
-            <h2 id="inspection" className="text-sm font-semibold">
+            <h2 id="inspection" className="text-card-title">
                 Si hoy llegara una inspección
             </h2>
             <p className="text-lg">

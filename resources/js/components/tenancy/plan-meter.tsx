@@ -14,7 +14,7 @@ export default function PlanMeter({
 }) {
     return (
         <div className="grid gap-3 card p-6">
-            <h3 className="text-base font-semibold">{title}</h3>
+            <h3 className="text-card-title">{title}</h3>
             <p className="text-kpi tabular-nums">
                 {use.used}{' '}
                 {use.limit !== null && (

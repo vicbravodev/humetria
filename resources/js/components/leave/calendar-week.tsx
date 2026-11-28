@@ -51,7 +51,7 @@ export default function CalendarWeek({
                 >
                     <ChevronLeft aria-hidden />
                 </Button>
-                <h3 className="text-center font-semibold">
+                <h3 className="text-center text-card-title">
                     {dateSpan(first, last)}
                 </h3>
                 <Button

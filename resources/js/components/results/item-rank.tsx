@@ -22,7 +22,7 @@ export default function ItemRank({
 
     return (
         <div className="grid gap-3">
-            <h3 className="font-semibold">
+            <h3 className="text-card-title">
                 Las {worst.length} preguntas con más respuestas desfavorables
             </h3>
             <ol className="@container divide-y card p-6">

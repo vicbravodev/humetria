@@ -21,7 +21,7 @@ export default function UnionImportInstructions({
 }) {
     return (
         <aside className="grid gap-4 card p-6">
-            <h2 className="text-sm leading-5 font-semibold">Cómo llenarlo</h2>
+            <h2 className="text-card-title">Cómo llenarlo</h2>
             <ul className="-mt-2 divide-y">
                 {COLUMNS.map(({ label, column, required }) => (
                     <li key={column} className="flex items-center gap-2 py-2">

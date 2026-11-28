@@ -59,9 +59,7 @@ export default function PublicResultsBlock({
                         aria-label="Categorías"
                         className="flex flex-col gap-3"
                     >
-                        <h3 className="text-base font-semibold">
-                            Por categoría
-                        </h3>
+                        <h3 className="text-card-title">Por categoría</h3>
                         <ul className="flex flex-col gap-3">
                             {published.categories.map((group) => (
                                 <PublicRiskGroupRow
@@ -76,7 +74,7 @@ export default function PublicResultsBlock({
                         aria-label="Dominios"
                         className="flex flex-col gap-3"
                     >
-                        <h3 className="text-base font-semibold">Por dominio</h3>
+                        <h3 className="text-card-title">Por dominio</h3>
                         <ul className="flex flex-col gap-3">
                             {published.domains.map((group) => (
                                 <PublicRiskGroupRow

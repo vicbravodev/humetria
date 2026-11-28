@@ -22,7 +22,7 @@ export default function ReviewStep({
                 tone={number === undefined ? 'done' : 'accent'}
             />
             <div className="flex min-w-0 flex-col gap-2.5">
-                <h3 className="font-semibold">
+                <h3 className="font-medium">
                     <span className="sr-only">
                         {number === undefined ? 'Listo: ' : `Paso ${number}: `}
                     </span>

@@ -30,7 +30,7 @@ export default function PolicySections({
                     >
                         <h3
                             id={`policy-${section.key}`}
-                            className="text-base font-semibold"
+                            className="text-card-title"
                         >
                             {section.heading}
                         </h3>

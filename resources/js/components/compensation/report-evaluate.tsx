@@ -12,7 +12,7 @@ export default function ReportEvaluate({ title }: { title: string }) {
             <ul className="grid break-inside-avoid gap-x-8 gap-y-5 card p-6 md:grid-cols-2">
                 {EVALUATION_POINTS.map((point) => (
                     <li key={point.key} className="flex flex-col gap-1">
-                        <h3 className="font-semibold">{point.title}</h3>
+                        <h3 className="font-medium">{point.title}</h3>
                         <p className="text-sm text-muted-foreground">
                             {point.detail}
                         </p>

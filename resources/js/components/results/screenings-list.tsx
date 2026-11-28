@@ -37,7 +37,7 @@ export default function ScreeningsList({
             className="flex flex-col self-start overflow-hidden card"
         >
             <div className="flex flex-col gap-3 px-5 py-4">
-                <h2 id="screenings-list" className="font-semibold">
+                <h2 id="screenings-list" className="text-card-title">
                     {view === 'pending' ? 'Por canalizar' : 'Canalizadas'}
                 </h2>
                 <CountTabs

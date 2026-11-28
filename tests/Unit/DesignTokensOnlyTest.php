@@ -436,6 +436,65 @@ it('titles every card and section with text-card-title', function (): void {
     expect($offenders)->toBe([]);
 });
 
+/** @return list<string> the opening tags of the headings of a source that are a title in 600 at 14 or 16 px, or with no size of the scale */
+function smallTitlesIn(string $source): array
+{
+    preg_match_all('/<(?:h[2-6]|legend|summary)\b[^>]*>/', $source, $tags);
+
+    return array_values(array_filter($tags[0], fn (string $tag): bool => preg_match('/(?<![\w:-])font-semibold(?![\w-])/', $tag) === 1
+        && (preg_match('/(?<![\w:-])text-(?:sm|base)(?![\w-])/', $tag) === 1
+            || preg_match('/(?<![\w:-])text-(?:xs|sm|base|lg|xl|\dxl|caption|meta|lead|question|h1|h3|card-title|title-portal|report-title|kpi)(?![\w-])/', $tag) !== 1)));
+}
+
+/** A file that keeps a title in 600 under card-title, with the reason it is another step. */
+const SMALL_TITLE_EXCEPTIONS = [
+    'components/assistant/humi-header.tsx' => 'The name «Humi» in the bar of its chat, 16/20 beside its face, as the bar of a conversation names who speaks (humi/03-ui-spec.md): not the title of a card.',
+    'components/billing/subscription-preview-panel.tsx' => 'The preview of a subscription waits for the redesign of the console (design-system.md, «Los cobros de la consola»), by decision of the owner of 2026-11-27.',
+    'components/billing/transfer-preview-panel.tsx' => 'The preview of a transfer waits for the redesign of the console (design-system.md, «Los cobros de la consola»), by decision of the owner of 2026-11-27.',
+    'components/complaints-public/follow-up-paused.tsx' => 'The first line of a Notice, the fact in bold before the rest (Alert.md): a notice speaks in its body, a card-title would make it a card.',
+    'components/telework/written-sheet.tsx' => 'The written document of NOM-037 keeps the scale of its printed sheet, the same in the panel and in the portal: its sections in the body in 600.',
+];
+
+// A title in 600 at 14 or 16 px is the title of a card or of a block written in the wrong step (design-system.md,
+// «Tipografía»): it goes in card-title (18/26, 600). The title of a row of a list is the body in 500 (font-medium), as
+// UrgencyList, RouteTask and InspectionItem write it; a group label goes in caption.
+it('titles a card or a block in card-title, never in 600 at 14 or 16 px', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (! str_starts_with($path, 'components/ui/')
+            && ! str_starts_with($path, 'components/landing/')
+            && ! str_starts_with($path, 'components/blog/')
+            && ! array_key_exists($path, SMALL_TITLE_EXCEPTIONS)
+            && smallTitlesIn((string) file_get_contents((string) $file)) !== []) {
+            $offenders[] = $path;
+        }
+    }
+
+    sort($offenders);
+
+    expect($offenders)->toBe([]);
+});
+
+it('keeps only small title exceptions that still write one', function (string $path): void {
+    expect(smallTitlesIn((string) file_get_contents(__DIR__.'/../../resources/js/'.$path)))->not->toBe([]);
+})->with(array_keys(SMALL_TITLE_EXCEPTIONS));
+
+it('recognises a small title and lets the steps of the scale through', function (string $source, bool $small): void {
+    expect(smallTitlesIn($source) !== [])->toBe($small);
+})->with([
+    'text-sm' => ['<h2 id="week" className="text-sm font-semibold">', true],
+    'text-base' => ['<h3 className="text-base font-semibold">', true],
+    'no size' => ['<h3 className="font-semibold">', true],
+    'multi-line legend' => ["<legend\n    className=\"px-1 text-base font-semibold\"\n>", true],
+    'card-title' => ['<h2 className="text-card-title">', false],
+    'h3 step' => ['<h2 className="text-h3">', false],
+    'caption label' => ['<h2 className="text-caption text-muted-foreground uppercase">', false],
+    'medium' => ['<h3 className="text-sm font-medium">', false],
+]);
+
 // lead (17/24, 400) is a phrase or the text of a large button, never a title (design-system.md, «Tipografía»): a heading,
 // or a line of text in lead and 600, is a title written in the wrong step, and goes in card-title. A button keeps its 600.
 it('never titles anything in lead', function (): void {

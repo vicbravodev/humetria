@@ -20,7 +20,7 @@ export default function RoomEnter({
             aria-labelledby="room-enter"
             className="flex flex-col gap-3 card p-6"
         >
-            <h2 id="room-enter" className="text-base font-semibold">
+            <h2 id="room-enter" className="text-card-title">
                 Entrar a la demo
             </h2>
             <p className="text-sm text-pretty text-muted-foreground">

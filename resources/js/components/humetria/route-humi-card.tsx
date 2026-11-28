@@ -24,7 +24,7 @@ export default function RouteHumiCard({
             aria-labelledby="humi-help"
             className="flex flex-col gap-3 rounded-xl bg-accent p-6"
         >
-            <h2 id="humi-help" className="text-sm font-semibold">
+            <h2 id="humi-help" className="text-card-title">
                 ¿Una etapa no te queda clara?
             </h2>
             <p className="text-sm">

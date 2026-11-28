@@ -21,7 +21,7 @@ export default function ThemeList({
 
     return (
         <div className="flex flex-col gap-3">
-            <h3 className="font-semibold">{heading}</h3>
+            <h3 className="text-card-title">{heading}</h3>
             {themes.length === 0 ? (
                 <p className={cn('text-muted-foreground', small)}>
                     Ningún tema lo mencionó el mínimo de personas.

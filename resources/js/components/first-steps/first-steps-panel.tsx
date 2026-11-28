@@ -17,7 +17,7 @@ export default function FirstStepsPanel({
     return (
         <>
             <header>
-                <h2 className="text-base font-semibold">Primeros pasos</h2>
+                <h2 className="text-card-title">Primeros pasos</h2>
                 <p className="text-sm text-muted-foreground">
                     {progressText(firstSteps.steps)}
                 </p>

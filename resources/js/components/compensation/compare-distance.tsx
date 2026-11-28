@@ -57,7 +57,7 @@ export default function CompareDistance({
                 </p>
             </div>
             <div className="grid gap-3 rounded-xl bg-muted px-5 py-4">
-                <h3 className="font-semibold">Cómo se mueve</h3>
+                <h3 className="text-card-title">Cómo se mueve</h3>
                 <dl className="grid gap-2 text-sm">
                     {lines.map(([label, value]) => (
                         <div key={label} className="flex justify-between gap-4">

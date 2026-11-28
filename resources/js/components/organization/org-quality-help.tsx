@@ -21,7 +21,7 @@ export default function OrgQualityHelp() {
             aria-labelledby="org-quality-help"
             className="relative card p-6 print:hidden"
         >
-            <h2 id="org-quality-help" className="text-base font-semibold">
+            <h2 id="org-quality-help" className="text-card-title">
                 Cómo se completa
             </h2>
             <ol className="mt-3 grid gap-3 md:grid-cols-3">

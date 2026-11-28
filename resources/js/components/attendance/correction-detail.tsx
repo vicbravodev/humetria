@@ -52,24 +52,18 @@ export default function CorrectionDetail({
             <CorrectionAsk detail={detail} />
             {detail.day !== null && (
                 <section className="flex flex-col gap-3">
-                    <h3 className="text-base font-semibold">
-                        Ese día en el registro
-                    </h3>
+                    <h3 className="text-card-title">Ese día en el registro</h3>
                     <DayTimeline day={detail.day} />
                 </section>
             )}
             {open && (
                 <>
                     <section className="flex flex-col gap-3">
-                        <h3 className="text-base font-semibold">
-                            Si la apruebas
-                        </h3>
+                        <h3 className="text-card-title">Si la apruebas</h3>
                         <EffectList lines={approveLines(detail, canResolve)} />
                     </section>
                     <section className="flex flex-col gap-3">
-                        <h3 className="text-base font-semibold">
-                            Si la rechazas
-                        </h3>
+                        <h3 className="text-card-title">Si la rechazas</h3>
                         <ul className="flex flex-col gap-1.5 text-muted-foreground">
                             {rejectLines(detail).map((line) => (
                                 <li key={line}>{line}</li>

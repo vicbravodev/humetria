@@ -26,7 +26,7 @@ export default function TraumaNextSteps() {
             aria-labelledby="trauma-next"
             className="rounded-xl border px-6 pt-5 pb-2"
         >
-            <h2 id="trauma-next" className="mb-1 text-sm font-semibold">
+            <h2 id="trauma-next" className="mb-1 text-card-title">
                 Qué pasa después
             </h2>
             <ol className="divide-y">

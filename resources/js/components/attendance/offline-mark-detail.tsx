@@ -61,7 +61,7 @@ export default function OfflineMarkDetail({
             </dl>
             {detail.flags.length > 0 && (
                 <section className="flex flex-col gap-2">
-                    <h3 className="text-base font-semibold">Para revisar</h3>
+                    <h3 className="text-card-title">Para revisar</h3>
                     <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
                         {detail.flags.map((flag) => (
                             <li key={flag}>{flagText(flag)}</li>

@@ -46,7 +46,7 @@ export default function GenerateStatementForm({
                 data-test="statement-preview"
                 className="grid content-start gap-4 rounded-lg border bg-muted p-4"
             >
-                <h3 className="flex items-center gap-2 text-base font-semibold">
+                <h3 className="flex items-center gap-2 text-card-title">
                     <Calculator aria-hidden className="size-4" />
                     Lo que dirá el estado de cuenta
                 </h3>

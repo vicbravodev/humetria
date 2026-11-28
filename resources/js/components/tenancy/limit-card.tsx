@@ -8,7 +8,7 @@ export default function LimitCard({ limit }: { limit: LimitRow }) {
     return (
         <div data-limit={limit.resource} className="grid gap-3 card p-6">
             <div className="flex items-center justify-between gap-3">
-                <h3 className="text-base font-semibold">{limit.label}</h3>
+                <h3 className="text-card-title">{limit.label}</h3>
                 {limit.over && <Badge variant="outline">Por encima</Badge>}
             </div>
             <p className="text-kpi tabular-nums">

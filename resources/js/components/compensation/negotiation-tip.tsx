@@ -11,7 +11,7 @@ export default function NegotiationTip({
     return (
         <Notice tone="info" role="note" aria-labelledby="negotiation-tip">
             <div className="grid gap-1">
-                <h2 id="negotiation-tip" className="font-semibold">
+                <h2 id="negotiation-tip" className="text-card-title">
                     Para la mesa de negociación
                 </h2>
                 <p className="text-sm">

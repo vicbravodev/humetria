@@ -45,7 +45,7 @@ export default function InstallGuide() {
                 >
                     <Smartphone className="size-5" />
                 </span>
-                <h2 id={headingId} className="text-base font-semibold">
+                <h2 id={headingId} className="text-card-title">
                     {TITLES[kind]}
                 </h2>
             </div>

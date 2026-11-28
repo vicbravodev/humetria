@@ -26,7 +26,7 @@ export default function ReportFixedTip({
             <p className="text-caption text-primary uppercase">
                 Para la negociación
             </p>
-            <h3 id="report-fixed-tip" className="font-semibold">
+            <h3 id="report-fixed-tip" className="text-card-title">
                 Un monto fijo reparte distinto
             </h3>
             <p className="text-sm">

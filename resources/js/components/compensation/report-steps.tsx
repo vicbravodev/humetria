@@ -50,7 +50,7 @@ export default function ReportSteps({
                     >
                         <div className="flex items-start gap-3">
                             <StepNumber number={index + 1} />
-                            <h3 className="pt-1 font-semibold">{step.title}</h3>
+                            <h3 className="pt-1 font-medium">{step.title}</h3>
                         </div>
                         <div className="flex flex-col gap-3">
                             <dl className="grid gap-1.5 text-sm">
