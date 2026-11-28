@@ -3,7 +3,7 @@ import { Fingerprint, ShieldCheck } from 'lucide-react';
 import ProofSteps from '@/components/worker-access/proof-steps';
 import StateMessage from '@/components/worker-access/state-message';
 import StatusLine from '@/components/worker-access/status-line';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import PersonHeading from '@/components/humetria/person-heading';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';

@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import WrittenSheet from '@/components/telework/written-sheet';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { show } from '@/routes/portal/telework';
 import type { WrittenDocument } from '@/types';
 

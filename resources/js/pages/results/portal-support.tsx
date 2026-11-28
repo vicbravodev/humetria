@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { Lock } from 'lucide-react';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { home } from '@/routes/worker';
 
 /**

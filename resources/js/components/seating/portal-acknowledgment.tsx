@@ -2,7 +2,7 @@ import { Form } from '@inertiajs/react';
 import { Info, ShieldCheck } from 'lucide-react';
 import RiskLevel from '@/components/humetria/risk-level';
 import { PORTAL_PRIVACY } from '@/lib/seating/portal-privacy';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import PortalHeading from '@/components/seating/portal-heading';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';

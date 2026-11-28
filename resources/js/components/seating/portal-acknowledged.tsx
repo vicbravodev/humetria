@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import PortalDone from '@/components/seating/portal-done';
 import { PORTAL_PRIVACY } from '@/lib/seating/portal-privacy';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { Button } from '@/components/ui/button';
 import { shortDate } from '@/lib/calendar-date';
 import { show } from '@/routes/portal/seating';

@@ -3,7 +3,7 @@ import type { FormComponentRef } from '@inertiajs/core';
 import { useRef, useState } from 'react';
 import InputError from '@/components/humetria/input-error';
 import { PORTAL_PRIVACY } from '@/lib/seating/portal-privacy';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import PortalOffline from '@/components/seating/portal-offline';
 import PortalQuestion from '@/components/seating/portal-question';
 import PortalQuestionsNav from '@/components/seating/portal-questions-nav';

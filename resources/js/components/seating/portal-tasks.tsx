@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import PortalHeading from '@/components/seating/portal-heading';
 import PortalTaskCard from '@/components/seating/portal-task-card';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { shortDate } from '@/lib/calendar-date';
 import { acknowledgment, answers, report } from '@/routes/portal/seating';
 

@@ -3,7 +3,7 @@ import { PartyPopper } from 'lucide-react';
 import PortalHome from '@/components/telework/portal/portal-home';
 import { Button } from '@/components/ui/button';
 import StateMessage from '@/components/worker-access/state-message';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { nothingPending } from '@/lib/telework/portal';
 import { show } from '@/routes/portal/notices';
 import { home } from '@/routes/worker';

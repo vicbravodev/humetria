@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { KeyRound } from 'lucide-react';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import StateMessage from '@/components/worker-access/state-message';
 import { Button } from '@/components/ui/button';
 import { keyProblem } from '@/lib/worker-access/key';

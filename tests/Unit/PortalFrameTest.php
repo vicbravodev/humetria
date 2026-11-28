@@ -66,7 +66,7 @@ it('renders each Ley Silla screen of the portal in WorkerFrame', function (strin
 ]);
 
 it('says who sees what a screen of the portal collects at the portal\'s 16 px', function (): void {
-    $frame = (string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/worker-access/worker-frame.tsx');
+    $frame = (string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/worker-frame.tsx');
 
     expect($frame)->toContain('data-test="portal-privacy"')
         ->and($frame)->not->toMatch('/data-test="portal-privacy"[^>]*text-sm/');

@@ -1,7 +1,7 @@
 import { Form } from '@inertiajs/react';
 import InputError from '@/components/humetria/input-error';
 import { PORTAL_PRIVACY } from '@/lib/seating/portal-privacy';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import PortalHeading from '@/components/seating/portal-heading';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';

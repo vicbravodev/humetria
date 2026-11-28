@@ -3,7 +3,7 @@ import { CircleCheck } from 'lucide-react';
 import PrintButton from '@/components/humetria/print-button';
 import StatementSheet from '@/components/leave/statement-sheet';
 import { Button } from '@/components/ui/button';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { acknowledge } from '@/routes/portal/vacations/statements';
 import { show } from '@/routes/portal/vacations';
 import type { StatementSheetData } from '@/types';

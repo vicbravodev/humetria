@@ -4,7 +4,7 @@ import HeardWillDo from '@/components/engagement/portal/heard-will-do';
 import PortalParticipation from '@/components/engagement/portal/portal-participation';
 import EmptyState from '@/components/humetria/empty-state';
 import Pagination from '@/components/humetria/pagination';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { home } from '@/routes/worker';
 import type { PortalClimate } from '@/types';
 

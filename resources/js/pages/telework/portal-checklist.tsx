@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import ChecklistForm from '@/components/telework/checklist-form';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { show } from '@/routes/portal/telework';
 import type { PortalApplication, PortalQuestion } from '@/types';
 

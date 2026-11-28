@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import StateMessage from '@/components/worker-access/state-message';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';

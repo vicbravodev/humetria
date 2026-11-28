@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 import PortalTeamList from '@/components/organization/portal-team-list';
 import PortalTeamManager from '@/components/organization/portal-team-manager';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { home } from '@/routes/worker';
 import type {
     Paginated,

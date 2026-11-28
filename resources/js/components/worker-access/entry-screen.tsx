@@ -1,7 +1,7 @@
 import { Fingerprint } from 'lucide-react';
 import EntryLinkForm from '@/components/worker-access/entry-link-form';
 import StatusLine from '@/components/worker-access/status-line';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import PersonHeading from '@/components/humetria/person-heading';
 import ToneTile from '@/components/humetria/tone-tile';
 import { Button } from '@/components/ui/button';

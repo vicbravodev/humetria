@@ -3,7 +3,7 @@ import { Home, HeartPulse, TriangleAlert } from 'lucide-react';
 import IconTile from '@/components/humetria/icon-tile';
 import PortalNoticeDialog from '@/components/telework/portal/portal-notice-dialog';
 import PortalNoticesList from '@/components/telework/portal/portal-notices-list';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { NOTICE_KINDS } from '@/lib/telework/notices';
 import { show } from '@/routes/portal/telework';
 import type { NoticeKindValue, Paginated, PortalNotice } from '@/types';

@@ -6,7 +6,7 @@ import PortalStatements from '@/components/leave/portal-statements';
 import PortalTeamLink from '@/components/leave/portal-team-link';
 import RequestSheet from '@/components/leave/request-sheet';
 import { Button } from '@/components/ui/button';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { home } from '@/routes/worker';
 import type {
     LeavePeriod,

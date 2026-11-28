@@ -5,7 +5,7 @@ import ManagerItems from '@/components/engagement/results/manager-items';
 import SummaryThemes from '@/components/engagement/results/summary-themes';
 import PageHeader from '@/components/humetria/page-header';
 import StateMessage from '@/components/worker-access/state-message';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { home } from '@/routes/worker';
 import type { ManagerFeedback } from '@/types';
 

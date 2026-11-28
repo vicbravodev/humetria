@@ -3,7 +3,7 @@ import { Inbox } from 'lucide-react';
 import Pagination from '@/components/humetria/pagination';
 import DecisionCard from '@/components/leave/decision-card';
 import StateMessage from '@/components/worker-access/state-message';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { show } from '@/routes/portal/vacations';
 import type { Paginated, TeamLeaveRequest } from '@/types';
 
