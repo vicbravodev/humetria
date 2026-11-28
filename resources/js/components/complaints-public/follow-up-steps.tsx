@@ -42,7 +42,7 @@ export default function FollowUpSteps({ view }: { view: FollowUp }) {
                         {step.label}
                     </span>
                     {step.when !== null && (
-                        <span className="text-sm text-muted-foreground">
+                        <span className="text-muted-foreground">
                             {step.when}
                         </span>
                     )}

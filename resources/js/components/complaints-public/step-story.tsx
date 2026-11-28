@@ -38,7 +38,7 @@ export default function StoryStep({
                 />
                 <p
                     id="complaint-description-count"
-                    className="text-caption text-muted-foreground"
+                    className="text-muted-foreground"
                 >
                     {draft.description.trim().length} de {limits.max}{' '}
                     caracteres. Escriba lo que ocurrió, no lo que cree que debe

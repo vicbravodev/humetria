@@ -76,3 +76,20 @@ it('reads the climate survey at 16 px or more', function (): void {
 
     expect($offenders)->toBe([]);
 });
+
+// The public channel of complaints reads like the person's portal, at 16 px (its notices are Notice `portal`): its hints,
+// errors and dates in body, never small, meta or caption, and its field errors at 16 px too.
+it('reads the public channel of complaints at 16 px or more', function (): void {
+    $offenders = [];
+
+    foreach ([...frontendSourceFiles('components/complaints-public'), ...frontendSourceFiles('pages/complaints-public')] as $file) {
+        $source = (string) file_get_contents((string) $file);
+
+        if (preg_match('/(?<![\w:-])text-(?:xs|sm|meta|caption)(?![\w-])/', $source) === 1
+            || substr_count($source, '<InputError') !== preg_match_all('/<InputError\b[^>]*className="text-base"/', $source)) {
+            $offenders[] = $file->getFilename();
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});

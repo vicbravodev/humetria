@@ -34,7 +34,7 @@ export default function FollowUpThread({
                             entry.from === 'reporter' ? 'bg-accent' : 'bg-card',
                         )}
                     >
-                        <p className="text-caption text-muted-foreground">
+                        <p className="text-muted-foreground">
                             {senderLabel(entry.from)}
                             {entry.day === null
                                 ? ''

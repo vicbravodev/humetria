@@ -32,7 +32,7 @@ export default function FollowUpView({
     return (
         <>
             <div className="flex flex-col gap-1.5">
-                <p className="font-mono text-sm font-semibold text-muted-foreground">
+                <p className="font-mono font-semibold text-muted-foreground">
                     {reference}
                 </p>
                 <h1 className="text-title-portal">
@@ -44,7 +44,7 @@ export default function FollowUpView({
                 </p>
             </div>
             <FollowUpSteps view={view} />
-            <p className="text-sm text-muted-foreground">
+            <p className="text-muted-foreground">
                 {view.handlers === 0
                     ? 'Por ahora no la tiene asignada nadie: la empresa lo sabe.'
                     : `La atiende${view.handlers === 1 ? '' : 'n'} ${countOf(view.handlers, 'persona', 'personas')}. No le diremos quiénes son.`}

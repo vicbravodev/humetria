@@ -60,7 +60,7 @@ export default function FormIntro({
                 </p>
                 <IntroDetails procedure={procedure} />
             </section>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-muted-foreground">
                 También puede acudir a la {alternative.name}:{' '}
                 {alternative.email} · {alternative.phone}.
             </p>

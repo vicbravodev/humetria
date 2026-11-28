@@ -64,6 +64,8 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
 - Una familia: **Figtree** 400, 500 y 600 (`--font-sans`). Nada de cursivas ni pesos 700+.
 - Cuerpo en `body` (16/24). Inputs en 16 px también en móvil, para que iOS no haga zoom.
 - La encuesta usa `question` (20/30, 500, `text-question`) para el enunciado, también en el portal (la pregunta de Ley Silla) y en `QuestionHeading`, y `body-lg` (18/28) para opciones e instrucción. `small` y `caption` no se usan en la encuesta.
+- El canal público de denuncias se lee como el portal, a 16 px: sus ayudas, errores, fechas y conteos van en `body`,
+  nunca en `small`, `meta` ni `caption` (`ListeningScaleTest`).
 - Cifras en `kpi` (32/40) con `font-variant-numeric: tabular-nums`: dentro de `KpiCard` cuando la tarjeta es etiqueta, cifra y nota; con `text-kpi tabular-nums` cuando la cifra vive en otra pieza (dentro de un `ArcMeter`, en una fila «N de M», en un panel de costo). En tablas también con cifras tabulares, alineadas a la derecha.
 - Títulos con tracking −0.01em; nunca más de una línea de `display` por pantalla.
 - `caption` (13/18, 500, 0.02em) trae su peso y su tracking en el token, como los títulos: junto a `text-caption` no va

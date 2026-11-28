@@ -89,8 +89,8 @@ export default function FollowUpForm({
                             onChange={(event) => setKey(event.target.value)}
                         />
                     </div>
-                    <InputError message={error} />
-                    <p className="text-sm text-muted-foreground">
+                    <InputError message={error} className="text-base" />
+                    <p className="text-muted-foreground">
                         Si perdió la clave no podemos recuperarla. Puede
                         presentar la queja de nuevo y mencionar la referencia
                         anterior.

@@ -37,7 +37,7 @@ export default function FollowUpReply({
                 value={text}
                 onChange={(event) => setText(event.target.value)}
             />
-            <InputError message={error} />
+            <InputError message={error} className="text-base" />
             <Button
                 className="self-end"
                 disabled={processing || text.trim() === ''}
