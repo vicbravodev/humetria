@@ -173,3 +173,18 @@ it('says each refusal in words the person can act on', function (): void {
         ->and($message(str_replace('Moneda="MXN"', 'Moneda="USD"', cfdiFixture('cfdi40-income'))))->toBe('La factura debe estar en pesos (MXN).')
         ->and($message(str_repeat(' ', 1024 * 1024 + 1)))->toBe('El archivo pasa de 1 MB.');
 });
+
+it('reads the amount of each concept with its key, in millionths of a peso, up to the six decimals of a CFDI', function (): void {
+    $xml = str_replace('Importe="1000.00" ObjetoImp', 'Importe="1000.123456" ObjetoImp', cfdiFixture('cfdi40-income'));
+
+    expect(CfdiReader::read($xml)->concepts)->toBe([
+        ['key' => '90111800', 'amount' => 7_968_280_000],
+        ['key' => '90101501', 'amount' => 1_000_123_456],
+    ]);
+});
+
+it('reads as zero the amount of a concept that is not a number', function (string $amount): void {
+    $xml = str_replace('Importe="1000.00" ObjetoImp', "Importe=\"{$amount}\" ObjetoImp", cfdiFixture('cfdi40-income'));
+
+    expect(CfdiReader::read($xml)->concepts[1])->toBe(['key' => '90101501', 'amount' => 0]);
+})->with(['empty' => [''], 'words' => ['mil'], 'seven decimals' => ['1.1234567'], 'negative' => ['-5']]);

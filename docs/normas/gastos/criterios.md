@@ -237,9 +237,11 @@ artículo 28 (no lleva gasto por día ni por destino). Una empresa que quiera al
 ### C-18. Categorías iniciales y claves del SAT que las sugieren · Humetría
 
 **Qué hacemos.** Cada empresa arranca con cinco categorías, que puede renombrar, archivar o ampliar: Hospedaje, Alimentos,
-Transporte, Casetas y gasolina, y Otros. Al leer un CFDI se sugiere la categoría cuyo prefijo de clave de producto o
-servicio [c_ClaveProdServ] empieza la clave de algún concepto de la factura (gana el prefijo más largo); la persona confirma
-o corrige. Los prefijos iniciales son:
+Transporte, Casetas y gasolina, y Otros. Al leer un CFDI se sugiere la categoría del **concepto de mayor importe** cuya
+clave de producto o servicio [c_ClaveProdServ] empieza con el prefijo de alguna categoría en uso (para ese concepto gana el
+prefijo más largo; entre dos conceptos del mismo importe, el primero de la factura). Así, una factura de hotel con
+Hospedaje por $7,968.28 y Alimentos por $1,000 se sugiere como Hospedaje. La persona confirma o corrige. Los prefijos
+iniciales son:
 
 | Categoría | Prefijos |
 |---|---|

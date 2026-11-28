@@ -8,6 +8,7 @@ use App\Modules\Expenses\Data\CfdiFacts;
 use App\Modules\Expenses\Exceptions\UnreadableCfdi;
 use Carbon\CarbonImmutable;
 use DOMDocument;
+use DOMElement;
 use DOMXPath;
 
 /**
@@ -69,7 +70,31 @@ final class CfdiReader
 
         $keys = self::values($path, '/c:Comprobante/c:Conceptos/c:Concepto/@ClaveProdServ');
 
-        return new CfdiFacts($uuid, $issuer, $receiver, $total, CarbonImmutable::parse($date), $keys);
+        return new CfdiFacts($uuid, $issuer, $receiver, $total, CarbonImmutable::parse($date), $keys, self::concepts($path));
+    }
+
+    /**
+     * Each concept's key with its Importe in millionths of a peso, both of the same node; an Importe that is not an amount
+     * of up to six decimals reads as zero, since it only ranks the concepts to suggest a category.
+     *
+     * @return list<array{key: string, amount: int}>
+     */
+    private static function concepts(DOMXPath $path): array
+    {
+        $concepts = [];
+
+        foreach ($path->query('/c:Comprobante/c:Conceptos/c:Concepto') ?: [] as $node) {
+            if (! $node instanceof DOMElement) {
+                continue;
+            }
+
+            $amount = preg_match('/^(\d{1,12})(?:\.(\d{1,6}))?$/', trim($node->getAttribute('Importe')), $parts) === 1
+                ? (int) $parts[1] * 1_000_000 + (int) str_pad($parts[2] ?? '', 6, '0')
+                : 0;
+            $concepts[] = ['key' => trim($node->getAttribute('ClaveProdServ')), 'amount' => $amount];
+        }
+
+        return $concepts;
     }
 
     /**

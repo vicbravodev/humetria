@@ -11,6 +11,8 @@ final readonly class CfdiFacts
 {
     /**
      * @param  list<string>  $productKeys  The ClaveProdServ of each concept, in the order of the invoice.
+     * @param  list<array{key: string, amount: int}>  $concepts  Each concept's ClaveProdServ with its Importe in millionths of
+     *                                                           a peso (a CFDI writes up to six decimals), in the order of the invoice.
      */
     public function __construct(
         public string $uuid,
@@ -19,5 +21,6 @@ final readonly class CfdiFacts
         public int $totalCents,
         public CarbonImmutable $issuedOn,
         public array $productKeys,
+        public array $concepts = [],
     ) {}
 }

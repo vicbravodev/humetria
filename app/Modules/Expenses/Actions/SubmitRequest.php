@@ -195,7 +195,7 @@ final readonly class SubmitRequest
                 continue;
             }
 
-            $suggested = $line->xml === null ? null : CategorySuggestion::for($this->invoiceOf($line->xml, $index)->productKeys);
+            $suggested = $line->xml === null ? null : CategorySuggestion::for($this->invoiceOf($line->xml, $index));
 
             if ($suggested === null) {
                 throw new RequestRefused('category_missing', $index);

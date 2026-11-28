@@ -102,7 +102,7 @@ final readonly class AddProofLine
         }
 
         try {
-            $suggested = $draft->xml === null ? null : CategorySuggestion::for(CfdiReader::read(ReceiptFiles::bytesOf($draft->xml))->productKeys);
+            $suggested = $draft->xml === null ? null : CategorySuggestion::for(CfdiReader::read(ReceiptFiles::bytesOf($draft->xml)));
         } catch (UnreadableCfdi $unreadable) {
             throw new RequestRefused('invoice_unreadable', previous: $unreadable);
         }
