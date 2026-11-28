@@ -7,7 +7,6 @@ namespace App\Modules\Onboarding\Http\Controllers\Portal;
 use App\Modules\Onboarding\Actions\AcknowledgeContract;
 use App\Modules\Onboarding\Http\Requests\ContractAcknowledgementRequest;
 use App\Modules\Onboarding\Support\PortalOnboarding;
-use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -20,20 +19,15 @@ use Inertia\Inertia;
  */
 final readonly class ContractAcknowledgementController
 {
-    public function __construct(private WorkerSession $session) {}
-
-    public function options(WorkerSignatures $signatures): JsonResponse
+    public function options(ContractAcknowledgementRequest $request, WorkerSignatures $signatures): JsonResponse
     {
-        $person = $this->session->current() ?? abort(404);
-        $file = PortalOnboarding::openFile($person->employeeId) ?? abort(404);
-
-        return response()->json($signatures->options(self::context($file->id)))->header('Cache-Control', 'no-store, private');
+        return response()->json($signatures->options(self::context($request->onboardingFile()->id, $request->read())))->header('Cache-Control', 'no-store, private');
     }
 
     public function store(ContractAcknowledgementRequest $request, string $tenant, WorkerSignatures $signatures, AcknowledgeContract $acknowledge): JsonResponse
     {
         $file = $request->onboardingFile();
-        $signed = $signatures->verify(self::context($file->id), $request->credential());
+        $signed = $signatures->verify(self::context($file->id, $request->read()), $request->credential());
 
         if ($signed?->employeeId !== $request->employeeId()) {
             // Ids only: never the credential nor the body.
@@ -52,9 +46,12 @@ final readonly class ContractAcknowledgementController
         return response()->json(['redirect' => $next])->header('Cache-Control', 'no-store, private');
     }
 
-    /** The challenges of a contract are its own: not those to prove, to enter nor to mark. */
-    private static function context(string $fileId): string
+    /**
+     * The challenges of a contract are its own (not those to prove, to enter nor to mark) and carry the SHA-256 of the text
+     * shown: the key signs that exact text.
+     */
+    private static function context(string $fileId, string $sha256): string
     {
-        return "contract:{$fileId}";
+        return "contract:{$fileId}:{$sha256}";
     }
 }

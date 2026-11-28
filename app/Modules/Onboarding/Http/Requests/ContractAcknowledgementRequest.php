@@ -10,8 +10,9 @@ use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * «Firmar acuse con mi llave»: the signature of the person's key and the SHA-256 of the contract they read. Only the person
- * of the session, with a file in progress, sends it; anyone else gets a 404 before anything sent is read.
+ * «Firmar acuse con mi llave»: the SHA-256 of the contract the person reads, to ask for a challenge over it, and then the
+ * signature of their key with that same SHA-256. Only the person of the session, with a file in progress, sends it; anyone
+ * else gets a 404 before anything sent is read.
  */
 final class ContractAcknowledgementRequest extends FormRequest
 {
@@ -33,7 +34,7 @@ final class ContractAcknowledgementRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'credential' => ['required', 'array'],
+            'credential' => [$this->route()?->getName() === 'portal.onboarding.contract.options' ? 'prohibited' : 'required', 'array'],
             'sha256' => ['required', 'string', 'regex:/^[0-9a-f]{64}$/'],
         ];
     }

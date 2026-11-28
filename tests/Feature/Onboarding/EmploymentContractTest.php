@@ -294,9 +294,9 @@ function signingPerson(object $test): SoftAuthenticator
  * Asks for a challenge of the contract and signs it with `$phone` as `$userHandle`; what the server answers to the
  * acknowledgement of the contract the person read (`$sha256`).
  */
-function acknowledge(object $test, SoftAuthenticator $phone, string $sha256, ?string $userHandle = null, bool $tamper = false, ?string $optionsRoute = null): Illuminate\Testing\TestResponse
+function acknowledge(object $test, SoftAuthenticator $phone, string $sha256, ?string $userHandle = null, bool $tamper = false, ?string $optionsRoute = null, ?string $signedSha256 = null): Illuminate\Testing\TestResponse
 {
-    $options = $test->postJson(route($optionsRoute ?? 'portal.onboarding.contract.options', 'acme'))->assertOk()->json();
+    $options = $test->postJson(route($optionsRoute ?? 'portal.onboarding.contract.options', 'acme'), ['sha256' => $signedSha256 ?? $sha256])->assertOk()->json();
 
     return $test->postJson(route('portal.onboarding.contract.acknowledge', 'acme'), [
         'credential' => $phone->get($options, $userHandle ?? $test->person->id, tamper: $tamper),
@@ -511,4 +511,15 @@ it('does not reopen a completed file when the person already has another one ope
         ->and($other->refresh()->status)->toBe(FileStatus::Collecting);
     $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
         ->assertInertia(fn (Assert $page) => $page->where('acknowledgement.state', 'outdated')->etc());
+});
+
+it('has the key sign the exact text shown: a signature over another hash is refused', function (): void {
+    resolve(FillContract::class)->handle($this->file, new ContractTerms(payDay: 'Por quincena', payPlace: 'por transferencia'));
+    $phone = signingPerson($this);
+    $shown = resolve(ContractSheet::class)->for($this->file)->sha256();
+
+    acknowledge($this, $phone, $shown, signedSha256: str_repeat('b', 64))->assertUnprocessable();
+    expect($this->contract->refresh()->acknowledged_at)->toBeNull();
+
+    $this->postJson(route('portal.onboarding.contract.options', 'acme'), ['sha256' => 'no es una huella'])->assertUnprocessable();
 });
