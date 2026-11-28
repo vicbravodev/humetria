@@ -85,3 +85,24 @@ it('measures contrast like WCAG', function (): void {
     expect(round(contrastRatio('#0B7A6F', '#FFFFFF'), 2))->toBe(5.21)
         ->and(round(contrastRatio('#FFFFFF', '#000000'), 2))->toBe(21.0);
 });
+
+function humetriaComponent(string $name): string
+{
+    return (string) file_get_contents(__DIR__."/../../resources/js/components/humetria/{$name}.tsx");
+}
+
+// Nested radii: the inner one is the outer one less the border and the padding.
+it('rounds a tab 10 − 1 − 3 = 6 px inside its 10 px track', function (): void {
+    expect(humetriaComponent('count-tabs'))
+        ->toContain('rounded-[10px] border bg-muted p-[3px]')
+        ->toContain('inline-flex h-[38px] shrink-0 items-center gap-2 rounded-sm')
+        ->toContain('inline-flex h-[38px] shrink-0 items-center gap-1 rounded-sm')
+        ->not->toContain('rounded-lg');
+});
+
+it('rounds the stepper buttons 10 − 1 − 1 = 8 px inside its 10 px field', function (): void {
+    expect(humetriaComponent('number-stepper'))
+        ->toContain('flex min-h-12 items-center rounded-lg border')
+        ->toContain('grid size-11 shrink-0 place-items-center rounded-md')
+        ->not->toContain('place-items-center rounded-lg');
+});

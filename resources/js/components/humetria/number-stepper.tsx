@@ -51,7 +51,7 @@ export default function NumberStepper({
                     type="button"
                     aria-label={`Bajar ${label.toLowerCase()}`}
                     onClick={() => onStep(-1)}
-                    className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                     <Minus aria-hidden className="size-4" />
                 </button>
@@ -77,7 +77,7 @@ export default function NumberStepper({
                     type="button"
                     aria-label={`Subir ${label.toLowerCase()}`}
                     onClick={() => onStep(1)}
-                    className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                     <Plus aria-hidden className="size-4" />
                 </button>

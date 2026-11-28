@@ -111,6 +111,22 @@ it('slides a sheet in within 300 ms on the drawer curve, floating, with the syst
         ->not->toContain('focus:outline-hidden');
 });
 
+// Nested radii: the inner one is the outer one less the border and the padding (10 − 1 − 4 = 5 → rounded-sm, 6 px).
+it('rounds what sits inside a padded surface with the outer radius less its border and padding', function (): void {
+    expect(uiComponent('select'))
+        ->toContain('rounded-lg border shadow-float')
+        ->toContain('cursor-default items-center gap-2 rounded-sm py-2')
+        ->not->toContain('cursor-default items-center gap-2 rounded-md py-2');
+
+    // The submenu is a menu like the main one: the same 10 px around options of 6.
+    expect(uiComponent('dropdown-menu'))
+        ->toContain('overflow-hidden rounded-lg border p-1 shadow-float')
+        ->not->toContain('overflow-hidden rounded-md border p-1 shadow-float');
+
+    // The close button sits 8 px inside a 14 px dialog with a 1 px border: 14 − 1 − 8 = 5 → 6 px.
+    expect(uiComponent('dialog'))->toContain('absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-sm');
+});
+
 it('puts the safe action of a confirmation dialog in an outline button', function (string $component): void {
     $source = (string) file_get_contents(__DIR__."/../../resources/js/components/{$component}.tsx");
 
