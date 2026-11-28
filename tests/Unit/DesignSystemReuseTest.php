@@ -47,11 +47,8 @@ it('holds a form in a dialog with the FormDialog of the design system, not a cop
 });
 
 it('opens the actions of a row with RowMenu, not a dropdown of its own', function (): void {
-    // The console's menu of a company keeps its own: its terms and restrictions are items with their own dialogs and submenus.
-    expect(array_values(array_diff(
-        filesCopying('/data-\[state=open\]:bg-accent data-\[state=open\]:text-foreground/'),
-        ['tenant-row-actions.tsx'],
-    )))->toBe([]);
+    // An item that opens its own dialog sets it open on select; a group apart (the restrictions of a company) is `apart`.
+    expect(filesCopying('/data-\[state=open\]:bg-accent data-\[state=open\]:text-foreground|<Ellipsis\b/'))->toBe([]);
 });
 
 it('says what needs a look with Notice, not a sand box of its own', function (): void {
