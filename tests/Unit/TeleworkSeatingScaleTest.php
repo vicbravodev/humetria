@@ -60,3 +60,14 @@ it('moves the NOM-037 rows in 100 ms ease-out', function (string $path): void {
 it('names each route notice by useId', function (): void {
     expect(teleworkSeatingSource('telework/route-before.tsx'))->toContain('useId()');
 });
+
+// The centers of NOM-037 and Ley Silla are a table (design-system.md, «Piezas»; Table.md): StackedTable, whose header is
+// the caption of Table on muted, and on a phone each row a card. A grid with a header hidden from screen readers imitated it.
+it('lists the centers of NOM-037 and Ley Silla in StackedTable, not a grid that imitates a table', function (string $module): void {
+    $page = (string) file_get_contents(__DIR__."/../../resources/js/pages/{$module}/index.tsx");
+
+    expect($page)->toContain('<StackedTable')
+        ->and($page)->not->toContain('aria-hidden')
+        ->and(teleworkSeatingSource("{$module}/center-route-row.tsx"))->toContain('<TableRow')
+        ->and(teleworkSeatingSource("{$module}/center-route-row.tsx"))->not->toContain('<li');
+})->with(['telework', 'seating']);

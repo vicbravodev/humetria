@@ -1,21 +1,28 @@
-import { Head, Link, setLayoutProps } from '@inertiajs/react';
-import { Building2 } from 'lucide-react';
-import EmptyState from '@/components/humetria/empty-state';
-import PageHeader from '@/components/humetria/page-header';
-import Pagination from '@/components/humetria/pagination';
-import CenterRouteRow from '@/components/telework/center-route-row';
-import CentersCompany from '@/components/telework/centers-company';
-import { Button } from '@/components/ui/button';
-import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { centersIntro } from '@/lib/telework/centers';
-import { dashboard } from '@/routes/tenant';
-import { onboarding } from '@/routes/tenant/work-centers';
+import { Head, Link, setLayoutProps } from "@inertiajs/react";
+import { Building2 } from "lucide-react";
+import EmptyState from "@/components/humetria/empty-state";
+import PageHeader from "@/components/humetria/page-header";
+import StackedTable from "@/components/humetria/stacked-table";
+import Pagination from "@/components/humetria/pagination";
+import CenterRouteRow from "@/components/telework/center-route-row";
+import CentersCompany from "@/components/telework/centers-company";
+import { Button } from "@/components/ui/button";
+import {
+    TableBody,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { useTenantSlug } from "@/hooks/use-tenant-slug";
+import { centersIntro } from "@/lib/telework/centers";
+import { dashboard } from "@/routes/tenant";
+import { onboarding } from "@/routes/tenant/work-centers";
 import type {
     CenterCard as Card,
     Paginated,
     TeleworkCompany,
     TeleworkSummary,
-} from '@/types';
+} from "@/types";
 
 /** Board V2-Centros-N037: NOM-037 in every center, what is done once for the company, and the route of each center. */
 export default function TeleworkIndex({
@@ -32,8 +39,8 @@ export default function TeleworkIndex({
     const tenantSlug = useTenantSlug();
     setLayoutProps({
         breadcrumbs: [
-            { title: 'Panel', href: dashboard(tenantSlug) },
-            { title: 'NOM-037' },
+            { title: "Panel", href: dashboard(tenantSlug) },
+            { title: "NOM-037" },
         ],
     });
 
@@ -75,23 +82,26 @@ export default function TeleworkIndex({
                             uno a tu cargo, aparecerá aquí.
                         </EmptyState>
                     ) : (
-                        <div className="@container overflow-hidden card">
-                            <div
-                                aria-hidden
-                                className="hidden grid-cols-[minmax(160px,1.3fr)_80px_minmax(150px,1fr)_minmax(0,1.6fr)_140px] gap-x-4 bg-muted px-5 py-3 text-sm text-muted-foreground @[860px]:grid"
-                            >
-                                <span>Centro</span>
-                                <span>Personas</span>
-                                <span>Dónde va</span>
-                                <span>Lo siguiente</span>
-                                <span />
-                            </div>
-                            <ul className="[&>li:first-child]:border-t-0 @[860px]:[&>li:first-child]:border-t">
+                        <StackedTable>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Centro</TableHead>
+                                    <TableHead>Personas</TableHead>
+                                    <TableHead>Dónde va</TableHead>
+                                    <TableHead>Lo siguiente</TableHead>
+                                    <TableHead>
+                                        <span className="sr-only">
+                                            Acciones
+                                        </span>
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {centers.data.map((card) => (
                                     <CenterRouteRow key={card.id} card={card} />
                                 ))}
-                            </ul>
-                        </div>
+                            </TableBody>
+                        </StackedTable>
                     )}
                     <Pagination
                         page={centers}

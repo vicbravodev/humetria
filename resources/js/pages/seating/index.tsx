@@ -1,15 +1,22 @@
-import { Head, Link, setLayoutProps } from '@inertiajs/react';
-import { Building2 } from 'lucide-react';
-import EmptyState from '@/components/humetria/empty-state';
-import PageHeader from '@/components/humetria/page-header';
-import Pagination from '@/components/humetria/pagination';
-import CenterRouteRow from '@/components/seating/center-route-row';
-import { Button } from '@/components/ui/button';
-import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { centersIntro } from '@/lib/seating/centers';
-import { dashboard } from '@/routes/tenant';
-import { onboarding } from '@/routes/tenant/work-centers';
-import type { Paginated, SeatingCenterCard, SeatingSummary } from '@/types';
+import { Head, Link, setLayoutProps } from "@inertiajs/react";
+import { Building2 } from "lucide-react";
+import EmptyState from "@/components/humetria/empty-state";
+import PageHeader from "@/components/humetria/page-header";
+import StackedTable from "@/components/humetria/stacked-table";
+import Pagination from "@/components/humetria/pagination";
+import CenterRouteRow from "@/components/seating/center-route-row";
+import { Button } from "@/components/ui/button";
+import {
+    TableBody,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { useTenantSlug } from "@/hooks/use-tenant-slug";
+import { centersIntro } from "@/lib/seating/centers";
+import { dashboard } from "@/routes/tenant";
+import { onboarding } from "@/routes/tenant/work-centers";
+import type { Paginated, SeatingCenterCard, SeatingSummary } from "@/types";
 
 /** Ley Silla in every center (the pattern of board V2-Centros-N037): who works standing, and the route of each center. */
 export default function SeatingIndex({
@@ -24,8 +31,8 @@ export default function SeatingIndex({
     const tenantSlug = useTenantSlug();
     setLayoutProps({
         breadcrumbs: [
-            { title: 'Panel', href: dashboard(tenantSlug) },
-            { title: 'Ley Silla' },
+            { title: "Panel", href: dashboard(tenantSlug) },
+            { title: "Ley Silla" },
         ],
     });
 
@@ -64,23 +71,26 @@ export default function SeatingIndex({
                             haya uno a tu cargo, aparecerá aquí.
                         </EmptyState>
                     ) : (
-                        <div className="@container overflow-hidden card">
-                            <div
-                                aria-hidden
-                                className="hidden grid-cols-[minmax(160px,1.3fr)_80px_minmax(150px,1fr)_minmax(0,1.6fr)_140px] gap-x-4 bg-muted px-5 py-3 text-sm text-muted-foreground @[860px]:grid"
-                            >
-                                <span>Centro</span>
-                                <span>De pie</span>
-                                <span>Dónde va</span>
-                                <span>Lo siguiente</span>
-                                <span />
-                            </div>
-                            <ul className="[&>li:first-child]:border-t-0 @[860px]:[&>li:first-child]:border-t">
+                        <StackedTable>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Centro</TableHead>
+                                    <TableHead>De pie</TableHead>
+                                    <TableHead>Dónde va</TableHead>
+                                    <TableHead>Lo siguiente</TableHead>
+                                    <TableHead>
+                                        <span className="sr-only">
+                                            Acciones
+                                        </span>
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {centers.data.map((card) => (
                                     <CenterRouteRow key={card.id} card={card} />
                                 ))}
-                            </ul>
-                        </div>
+                            </TableBody>
+                        </StackedTable>
                     )}
                     <Pagination
                         page={centers}

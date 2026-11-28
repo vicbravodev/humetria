@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import StageBar from '@/components/humetria/stage-bar';
 import { Button } from '@/components/ui/button';
+import { TableCell, TableRow } from '@/components/ui/table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { stageStates } from '@/lib/dashboard';
 import { nextInCenter } from '@/lib/seating/centers';
@@ -20,40 +21,40 @@ export default function CenterRouteRow({ card }: { card: SeatingCenterCard }) {
     const done = card.route.done.filter(Boolean).length;
 
     return (
-        <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-t px-5 py-4 @[860px]:grid-cols-[minmax(160px,1.3fr)_80px_minmax(150px,1fr)_minmax(0,1.6fr)_140px]">
-            <div className="min-w-0">
+        <TableRow>
+            <TableCell className="whitespace-normal max-md:w-full">
                 <p className="font-medium">{card.name}</p>
                 <p className="text-sm text-muted-foreground">{card.activity}</p>
-            </div>
-            <p className="text-sm @[860px]:text-base">
-                <span className="@[860px]:sr-only">De pie: </span>
+            </TableCell>
+            <TableCell className="tabular-nums">
+                <span className="md:sr-only">De pie: </span>
                 {card.people}
-            </p>
-            <div className="col-span-2 flex flex-col gap-1.5 @[860px]:col-span-1">
-                {card.route.applies && (
-                    <StageBar states={stageStates(card.route)} />
-                )}
-                <span className="text-sm text-muted-foreground">
-                    {card.route.applies
-                        ? `${done} de 6 etapas`
-                        : card.route.answered
-                          ? 'No aplica'
-                          : 'Falta contestar'}
-                </span>
-            </div>
-            <p className="col-span-2 text-sm @[860px]:col-span-1">
+            </TableCell>
+            <TableCell className="max-md:w-full">
+                <div className="flex flex-col gap-1.5">
+                    {card.route.applies && (
+                        <StageBar states={stageStates(card.route)} />
+                    )}
+                    <span className="text-sm text-muted-foreground">
+                        {card.route.applies
+                            ? `${done} de 6 etapas`
+                            : card.route.answered
+                              ? 'No aplica'
+                              : 'Falta contestar'}
+                    </span>
+                </div>
+            </TableCell>
+            <TableCell className="text-sm whitespace-normal max-md:w-full">
                 {nextInCenter(card)}
-            </p>
-            <Button
-                asChild
-                variant="outline"
-                className="col-span-2 justify-self-start @[860px]:col-span-1"
-            >
-                <Link href={href}>
-                    {action}
-                    <span className="sr-only"> de {card.name}</span>
-                </Link>
-            </Button>
-        </li>
+            </TableCell>
+            <TableCell className="text-right">
+                <Button asChild variant="outline">
+                    <Link href={href}>
+                        {action}
+                        <span className="sr-only"> de {card.name}</span>
+                    </Link>
+                </Button>
+            </TableCell>
+        </TableRow>
     );
 }
