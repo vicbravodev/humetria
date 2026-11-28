@@ -15,6 +15,7 @@ use App\Modules\Recruitment\Enums\OfferStatus;
 use App\Modules\Recruitment\Enums\QuestionType;
 use App\Modules\Recruitment\Enums\Recommendation;
 use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Http\Controllers\Panel\CandidateController;
 use App\Modules\Recruitment\Models\AiAssessment;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
@@ -352,4 +353,14 @@ it('offers to move the application in focus to its next stage, never to the offe
 
     $this->application->update(['pipeline_stage_id' => profileStage($this->vacancy, StageType::Applied)->id, 'disposition' => Disposition::Rejected, 'disposed_at' => now()]);
     profilePage($this)->assertInertia(fn (Assert $page) => $page->where('focus.disposition', 'rejected')->where('focus.nextStage', null));
+});
+
+it('finds an active person past a page of deactivated ones with the same name', function (): void {
+    $center = WorkCenter::factory()->create(['tenant_id' => $this->a->id]);
+    $employee = staffOf($this->a, $center, 1)->first();
+    $employee->update(['name' => 'Iván Zúñiga']);
+    Employee::factory()->deactivated()->count(CandidateController::EMPLOYEES + 1)->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id, 'area_id' => $employee->area_id, 'name' => 'Iván Arce']);
+
+    $this->getJson(route('tenant.recruitment.candidates.employees', [$this->a, 'q' => 'iván']))->assertOk()
+        ->assertExactJson([['value' => $employee->id, 'label' => 'Iván Zúñiga']]);
 });

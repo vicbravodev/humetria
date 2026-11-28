@@ -74,12 +74,9 @@ final readonly class CandidateController
     public function employees(Request $request, Roster $roster): array
     {
         Gate::authorize('review-candidates');
-        $page = $roster->page(new RosterQuery(search: $request->string('q')->trim()->limit(100, '')->toString()), self::EMPLOYEES)->items();
+        $query = new RosterQuery(search: $request->string('q')->trim()->limit(100, '')->toString(), activeOnly: true);
 
-        return array_values(array_map(
-            fn (RosterEntry $entry): array => ['value' => $entry->id, 'label' => $entry->name],
-            array_filter($page, fn (RosterEntry $entry): bool => $entry->active),
-        ));
+        return array_values(array_map(fn (RosterEntry $entry): array => ['value' => $entry->id, 'label' => $entry->name], $roster->page($query, self::EMPLOYEES)->items()));
     }
 
     private function candidate(string $id): Candidate
