@@ -171,7 +171,7 @@ final readonly class CandidateProfile
      */
     private function answers(Application $focus): array
     {
-        $given = Application::query()->whereKey($focus->id)->first(['id', 'answers'])->answers ?? [];
+        $given = $focus->answers ?? [];
         $questions = VacancyQuestion::query()->where('vacancy_id', $focus->vacancy_id)->orderBy('position')->get(['id', 'text', 'type']);
         $files = CandidateFile::query()->where('candidate_id', $focus->candidate_id)->where('kind', 'attachment')
             ->whereIn('id', $questions->where('type', QuestionType::File)->map(fn (VacancyQuestion $question): mixed => $given[$question->id] ?? null)->filter(fn (mixed $id): bool => is_string($id) && Str::isUuid($id))->values()->all())
