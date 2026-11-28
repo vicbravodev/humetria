@@ -126,7 +126,7 @@ Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomad
 El movimiento confirma lo que la persona hizo o muestra qué cambió; nunca decora ni se mueve solo.
 
 - **Curvas:** el tema redefine `ease-out` como `cubic-bezier(0.23, 1, 0.32, 1)` e `ease-in-out` como `cubic-bezier(0.77, 0, 0.175, 1)`; `ease-drawer` (`cubic-bezier(0.32, 0.72, 0, 1)`) es para lo que se despliega, como el sidebar. Nada de `ease-in`, `ease-linear` ni rebotes.
-- **Duraciones:** 100–150 ms para presionar y cambios de color; 150–200 ms para tooltips, menús y el chip del tema; 300 ms para el sidebar; 120 ms de salida y 220 ms de entrada entre páginas. Ninguna interfaz pasa de 300 ms.
+- **Duraciones:** 100–150 ms para presionar y cambios de color; 150–200 ms para tooltips, menús y el chip del tema; 300 ms para el sidebar; 120 ms de salida y 220 ms de entrada entre páginas. Ninguna interfaz pasa de 300 ms. Un tooltip espera 300 ms antes de aparecer (`TooltipProvider`); mientras uno está abierto, o en los 300 ms tras cerrarse, el siguiente aparece al instante.
 - **Presionar:** todo `Button` baja a `scale(0.97)` mientras se presiona.
 - **Entre páginas:** solo el contenido del panel cambia (View Transitions API): la página vieja se desvanece y la nueva sube 4 px. Envíos de formulario, recargas parciales y cambios dentro de la misma ruta no se animan (`lib/page-transition.ts`).
 - **Diálogos:** entran desde `scale(0.96)` con un desvanecido en 200 ms y salen en 150 ms, centrados.

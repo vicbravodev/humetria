@@ -320,3 +320,14 @@ it('writes every multi-line field with the Textarea primitive, styled as Input',
         ->toContain('focus-visible:outline-ring')
         ->toContain('aria-invalid:shadow-[inset_0_0_0_1px_var(--destructive)]');
 });
+
+// A tooltip waits 300 ms before the first one shows, so passing the cursor over the page does not flash them; once one
+// is open, the next ones show at once while the cursor moves between them (decisiones.md, «Acabado fino y movimiento»).
+it('waits 300 ms before the first tooltip and none for the next ones', function (): void {
+    expect(uiComponent('tooltip'))
+        ->toContain('delayDuration = 300')
+        ->toContain('skipDelayDuration = 300')
+        ->and((string) file_get_contents(__DIR__.'/../../resources/js/app.tsx'))
+        ->toContain('<TooltipProvider>')
+        ->not->toContain('delayDuration');
+});

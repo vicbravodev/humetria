@@ -155,9 +155,9 @@ it('folds the sidebar to its icons and remembers it', function (bool $dark): voi
         // Each item keeps a 44 px square target and only its icon shows.
         ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="menu-button"]\')].every((button) => { const box = button.getBoundingClientRect(); return box.width >= 44 && box.width < 56 && box.height >= 44; })')
         ->assertScript('() => document.querySelector(\'[data-sidebar="group-label"]\').getBoundingClientRect().height === 0 || getComputedStyle(document.querySelector(\'[data-sidebar="group-label"]\')).opacity === "0"')
-        // Its name comes back as a tooltip.
+        // Its name comes back as a tooltip, once the first tooltip's 300 ms have passed.
         ->hover('[data-sidebar="menu-button"][href$="/admin/companies"]')
-        ->assertScript('() => document.querySelector(\'[role="tooltip"]\')?.textContent', 'Empresas')
+        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(document.querySelector(\'[role="tooltip"]\')?.textContent), 450))', 'Empresas')
         // axe reads colors as painted: let the tooltip finish fading in before it judges the contrast.
         ->assertScript(SETTLED), 1);
 

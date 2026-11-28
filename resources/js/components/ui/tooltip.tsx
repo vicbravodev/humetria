@@ -3,14 +3,18 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+// The first tooltip waits 300 ms, so sweeping the cursor across the page does not flash them; while one is open, or
+// within 300 ms of it closing, the next one shows at once.
 function TooltipProvider({
-  delayDuration = 0,
+  delayDuration = 300,
+  skipDelayDuration = 300,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
   return (
     <TooltipPrimitive.Provider
       data-slot="tooltip-provider"
       delayDuration={delayDuration}
+      skipDelayDuration={skipDelayDuration}
       {...props}
     />
   )

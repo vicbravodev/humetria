@@ -100,7 +100,7 @@ void createInertiaApp({
     ...(cspNonce === undefined ? {} : { nonce: cspNonce }),
     withApp(app) {
         return (
-            <TooltipProvider delayDuration={0}>
+            <TooltipProvider>
                 <AppErrorBoundary>{app}</AppErrorBoundary>
                 <Toaster />
                 <RecentProofDialog />
