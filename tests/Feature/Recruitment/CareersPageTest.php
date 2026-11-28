@@ -17,6 +17,7 @@ use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Models\VacancyQuestion;
 use App\Modules\Recruitment\Support\AddressKey;
 use App\Modules\Recruitment\Support\CareersBoard;
+use App\Modules\Recruitment\Support\CareersSeo;
 use App\Modules\Recruitment\Support\JobAd;
 use App\Modules\Recruitment\Support\PublicVacancies;
 use App\Modules\Recruitment\Support\RecruitmentDefaults;
@@ -30,7 +31,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(ResolveCareersTenant::class, CareersBoard::class, PublicVacancies::class, JobAd::class, AddressKey::class);
+mutates(ResolveCareersTenant::class, CareersBoard::class, CareersSeo::class, PublicVacancies::class, JobAd::class, AddressKey::class);
 
 beforeEach(function (): void {
     Storage::fake(config()->string('filesystems.careers_images'));
@@ -327,6 +328,17 @@ it('JSON-LD and Open Graph title and description are in the page for crawlers, w
 
     // The list of vacancies is no job posting (Google forbids the markup on lists): it names the company.
     expect((string) $this->get(careersUrl())->getContent())->toContain('"@type":"Organization"')->not->toContain('JobPosting');
+});
+
+it('cannot be closed early by text the company wrote that carries a script tag', function (): void {
+    careersVacancy($this->tenant, ['title' => 'Técnico </script><b>x</b>', 'description' => 'Hola </script><script>alert(1)</script>']);
+
+    $html = (string) $this->get(careersUrl(vacancy: 'tecnico-de-mantenimiento-electrico'))->assertOk()->getContent();
+    preg_match('#<script data-inertia="json-ld" type="application/ld\+json"[^>]*>(.*?)</script>#s', $html, $match);
+    $jsonLd = json_decode($match[1] ?? '', true);
+
+    expect($html)->not->toContain('</script><b>')->not->toContain('</script><script>alert(1)')
+        ->and($jsonLd['title'] ?? null)->toBe('Técnico </script><b>x</b>');
 });
 
 it('copy-ad text has no HTML', function (): void {
