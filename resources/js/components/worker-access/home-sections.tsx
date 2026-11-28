@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import IconTile from '@/components/humetria/icon-tile';
 import { sectionIcon } from '@/lib/worker-access/sections';
 import type { WorkerSection } from '@/types';
+import { Badge } from '@/components/ui/badge';
 
 /** The tools the person has, one big card each (at least 64 px tall, for a thumb), one line each, with what waits in it. */
 export default function HomeSections({
@@ -40,14 +41,14 @@ export default function HomeSections({
                             </span>
                             {section.pending !== null &&
                                 section.pending > 0 && (
-                                    <span className="rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground">
+                                    <Badge variant="count">
                                         {section.pending}
                                         <span className="sr-only">
                                             {section.pending === 1
                                                 ? ' pendiente'
                                                 : ' pendientes'}
                                         </span>
-                                    </span>
+                                    </Badge>
                                 )}
                             <ChevronRight
                                 aria-hidden="true"

@@ -1,6 +1,7 @@
 import MeasureCard from '@/components/seating/measure-card';
 import type { MeasureColumn as Column } from '@/lib/seating/plan';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 const DOT: Record<Column['status'], string> = {
     planned: 'border-[1.5px] border-muted-foreground',
@@ -34,9 +35,7 @@ export default function MeasureColumn({
                 <h3 id={id} className="flex-1 font-semibold">
                     {column.title}
                 </h3>
-                <span className="rounded-full bg-card px-2 text-sm text-muted-foreground">
-                    {column.measures.length}
-                </span>
+                <Badge variant="count-muted">{column.measures.length}</Badge>
             </div>
             <ul className="flex flex-col gap-2">
                 {column.measures.map((measure) => (

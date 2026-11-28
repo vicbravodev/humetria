@@ -3,6 +3,7 @@ import { ChevronRight, FileCheck } from 'lucide-react';
 import IconTile from '@/components/humetria/icon-tile';
 import { show } from '@/routes/portal/vacations/statements';
 import type { PendingStatement } from '@/types';
+import { Badge } from '@/components/ui/badge';
 
 /** What waits for the person's confirmation: the way to each annual statement they have yet to confirm they received. */
 export default function PortalStatements({
@@ -23,9 +24,7 @@ export default function PortalStatements({
                 className="flex items-center gap-2 text-xl font-semibold"
             >
                 Espera su confirmación
-                <span className="min-w-6 rounded-full bg-primary px-2 text-center text-sm leading-6 font-semibold text-primary-foreground">
-                    {statements.length}
-                </span>
+                <Badge variant="count">{statements.length}</Badge>
             </h2>
             {statements.map((statement) => (
                 <Link

@@ -3,6 +3,7 @@ import OptionCard from '@/components/humetria/option-card';
 import { conditionSource } from '@/lib/seating/assessment';
 import { cn } from '@/lib/utils';
 import type { AssessmentCondition } from '@/types';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * One condition of Quinta D (board LS-Evaluacion): its letter, words and where it comes from, and the DOF's three options as
@@ -46,9 +47,7 @@ export default function AssessmentScoreField({
                     </span>
                     {condition.title}
                 </p>
-                <span className="rounded-md border bg-muted px-2 text-sm text-muted-foreground">
-                    {source.label}
-                </span>
+                <Badge variant="outline">{source.label}</Badge>
                 {source.unanswered && (
                     <p className="text-sm text-warning-foreground">
                         La persona no contestó. Vale 1 hasta que la Comisión la

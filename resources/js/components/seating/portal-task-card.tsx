@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import { ChevronRight } from 'lucide-react';
 import IconTile from '@/components/humetria/icon-tile';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * One task of the person's Ley Silla page (board SillaHub): a big card (at least 64 px, for a thumb) that opens its own
@@ -41,9 +42,9 @@ export default function PortalTaskCard({
                     )}
                 </span>
                 {task.waiting === true && (
-                    <span className="rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground">
+                    <Badge variant="count">
                         1<span className="sr-only"> pendiente</span>
-                    </span>
+                    </Badge>
                 )}
                 <ChevronRight
                     aria-hidden
