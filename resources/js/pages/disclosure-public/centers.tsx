@@ -7,6 +7,7 @@ import SearchField from '@/components/humetria/search-field';
 import { useQueryFilters } from '@/hooks/use-query-filters';
 import { center, show } from '@/routes/workers';
 import type { PublicCentersProps } from '@/types';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 
 export default function PublicCenters({
     token,
@@ -38,7 +39,11 @@ export default function PublicCenters({
                     onChange={type}
                 />
                 {centers.data.length === 0 ? (
-                    <EmptyState icon={Building2} title="Ningún centro coincide">
+                    <EmptyState
+                        icon={Building2}
+                        title="Ningún centro coincide"
+                        action={<ClearFiltersAction />}
+                    >
                         Pruebe con otro nombre.
                     </EmptyState>
                 ) : (

@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/table';
 import AccessRow from '@/components/worker-access/access-row';
 import type { AccessPerson, AccessView, Paginated } from '@/types';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 
 const EMPTY: Record<AccessView, { title: string; text: string }> = {
     all: {
@@ -47,6 +48,7 @@ export default function AccessTable({
             <EmptyState
                 icon={KeyRound}
                 title={searching ? 'Nadie con ese nombre' : EMPTY[status].title}
+                {...(searching ? { action: <ClearFiltersAction /> } : {})}
             >
                 {searching
                     ? 'Revisa cómo lo escribiste o busca con otra parte del nombre.'

@@ -40,6 +40,15 @@ export default function SeatingPlan({
     owners: SeatOption[];
 }) {
     const tenantSlug = useTenantSlug();
+    const register = canManage ? (
+        <MeasureForm
+            workCenterId={workCenter.id}
+            editing={null}
+            kinds={kinds}
+            statuses={statuses}
+            owners={owners}
+        />
+    ) : null;
     setLayoutProps({
         breadcrumbs: seatingCrumbs(tenantSlug, workCenter, {
             title: 'Plan',
@@ -55,21 +64,14 @@ export default function SeatingPlan({
                     description="Lo que haces por quien trabaja de pie. Nada se borra: una medida se cancela y queda en el historial."
                     facts={[{ icon: Factory, text: workCenter.name }]}
                 >
-                    {canManage && (
-                        <MeasureForm
-                            workCenterId={workCenter.id}
-                            editing={null}
-                            kinds={kinds}
-                            statuses={statuses}
-                            owners={owners}
-                        />
-                    )}
+                    {register}
                 </PageHeader>
                 <MeasuresRuleLine rule={measuresRule} />
                 <MeasuresBoard
                     workCenterId={workCenter.id}
                     measures={measures}
                     canManage={canManage}
+                    register={register}
                 />
                 {canManage && editing !== null && (
                     <MeasureForm

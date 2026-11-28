@@ -32,6 +32,15 @@ export default function AgreementsTable({
     /** Whether the way to register an agreement shows. */
     canManage: boolean;
 }) {
+    // The same way to register an agreement in the header of the section and in its empty state.
+    const register = (variant: 'default' | 'outline') =>
+        canManage && (
+            <AgreementForm
+                workCenterId={workCenterId}
+                trigger={<Button variant={variant}>Registrar acuerdo</Button>}
+            />
+        );
+
     return (
         <section
             aria-label="Acuerdos de pausas"
@@ -41,17 +50,14 @@ export default function AgreementsTable({
                 <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
                     Acuerdos de pausas
                 </h2>
-                {canManage && (
-                    <AgreementForm
-                        workCenterId={workCenterId}
-                        trigger={
-                            <Button variant="outline">Registrar acuerdo</Button>
-                        }
-                    />
-                )}
+                {register('outline')}
             </div>
             {agreements.total === 0 && missing.length === 0 ? (
-                <EmptyState icon={Timer} title="Sin acuerdos de pausas">
+                <EmptyState
+                    icon={Timer}
+                    title="Sin acuerdos de pausas"
+                    {...(canManage ? { action: register('default') } : {})}
+                >
                     Registra qué pausas se acordaron con las personas de cada
                     puesto y cómo se llegó al acuerdo.
                 </EmptyState>

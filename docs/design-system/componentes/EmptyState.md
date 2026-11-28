@@ -12,9 +12,12 @@ Lo que muestra una lista antes de tener contenido (`components/humetria/empty-st
 
 Lo que quien mira puede hacer para que la lista tenga algo, en tres casos:
 
-- **Vacío por un filtro o una búsqueda:** «Quitar filtros» o «Quitar la búsqueda», un enlace a la misma vista sin ellos.
+- **Vacío por un filtro o una búsqueda:** «Quitar filtros» o «Quitar la búsqueda», un enlace a la misma vista sin ellos y
+  en su primera página: `ClearFiltersAction` (`components/humetria/clear-filters-action.tsx`), con las llaves que quita
+  (`q` por omisión).
 - **Vacío con alta posible:** el mismo botón del encabezado que da de alta (abre el mismo `FormSheet` o la misma
   página), detrás del permiso de quien puede darla.
 - **Vacío de espera o terminado,** donde quien mira no puede hacer nada (lo llena otra persona, otra página o el
   tiempo): sin acción; el texto dice qué lo llenará. Cada uno se nombra con su razón en
-  `tests/Unit/EmptyStateNextStepTest.php`.
+  `tests/Unit/EmptyStateNextStepTest.php`, que además exige que todo `EmptyState` de la app tenga su acción o esté
+  nombrado ahí.

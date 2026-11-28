@@ -1,6 +1,7 @@
 import { Users } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
 import type { PolicyAckFilters } from '@/types';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 
 /**
  * The list of confirmations with nobody in it (C7): «Nadie coincide» only for a search that found nobody; a view that is empty
@@ -9,7 +10,11 @@ import type { PolicyAckFilters } from '@/types';
 export default function AckEmpty({ filters }: { filters: PolicyAckFilters }) {
     if (filters.q !== '') {
         return (
-            <EmptyState icon={Users} title="Nadie coincide">
+            <EmptyState
+                icon={Users}
+                title="Nadie coincide"
+                action={<ClearFiltersAction />}
+            >
                 Prueba con otro nombre o cambia de vista.
             </EmptyState>
         );

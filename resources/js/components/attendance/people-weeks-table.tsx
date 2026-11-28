@@ -11,6 +11,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import type { OverviewPerson, OverviewView, Paginated } from '@/types';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 
 const EMPTY: Record<OverviewView, { title: string; text: string }> = {
     all: {
@@ -54,6 +55,7 @@ export default function PeopleWeeksTable({
             <EmptyState
                 icon={Users}
                 title={searching ? 'Nadie con ese nombre' : EMPTY[status].title}
+                {...(searching ? { action: <ClearFiltersAction /> } : {})}
             >
                 {searching
                     ? 'Revisa cómo lo escribiste o busca con otra parte del nombre.'
