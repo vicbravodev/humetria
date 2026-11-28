@@ -68,6 +68,7 @@ it('asks each recruitment route for its permission, the exact names before the c
 })->with([
     ['tenant.recruitment.vacancies.index', 'view-recruitment'],
     ['tenant.recruitment.vacancies.show', 'view-recruitment'],
+    ['tenant.recruitment.vacancies.ad', 'view-recruitment'],
     ['tenant.recruitment.metrics', 'view-recruitment'],
     ['tenant.recruitment.candidates.show', 'review-candidates'],
     ['tenant.recruitment.applications.move', 'review-candidates'],

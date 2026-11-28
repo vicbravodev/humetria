@@ -46,3 +46,25 @@ export async function shareVacancy(
         return 'failed';
     }
 }
+
+/**
+ * «Copiar anuncio»: the ad the server writes for a vacancy (`{ text }`), asked for when the menu is used, then on the
+ * clipboard. Anything else the server answers, or a failed request, copies nothing.
+ */
+export async function copyAd(
+    host: ShareHost,
+    load: () => Promise<unknown>,
+): Promise<ShareResult> {
+    try {
+        const body = await load();
+
+        return typeof body === 'object' &&
+            body !== null &&
+            'text' in body &&
+            typeof body.text === 'string'
+            ? copyLink(host, body.text)
+            : 'failed';
+    } catch {
+        return 'failed';
+    }
+}

@@ -133,6 +133,30 @@ it('never gives a vacancy the address the candidate\'s follow-up page keeps (seg
         ->and(createVacancy($this, ['title' => 'Seguimiento'])->slug)->toBe('seguimiento-3');
 });
 
+it('gives the ad of a vacancy as plain text, to copy to a job board', function (): void {
+    $vacancy = createVacancy($this);
+    $this->actingAs(memberOf($this->a, TenantRole::Viewer));
+
+    $text = $this->getJson(route('tenant.recruitment.vacancies.ad', [$this->a, $vacancy->id]))->assertOk()->json('text');
+
+    expect($text)->toStartWith('Técnico de mantenimiento eléctrico · Aceros del Norte')
+        ->toContain(App\Modules\Recruitment\Support\RecruitmentDefaults::NON_DISCRIMINATION)
+        ->toContain('Postúlese en: '.url('/empleos/acme/tecnico-de-mantenimiento-electrico'))
+        ->not->toMatch('/<[^>]+>/');
+});
+
+it('gives no ad without view-recruitment, of another company or of a vacancy only for the company\'s own people', function (): void {
+    $vacancy = createVacancy($this);
+    $internal = createVacancy($this, ['title' => 'Interna', 'audience' => 'internal']);
+    $other = Tenant::factory()->create();
+    $theirs = Vacancy::factory()->create(['tenant_id' => $other->id]);
+
+    $this->getJson(route('tenant.recruitment.vacancies.ad', [$this->a, $theirs->id]))->assertNotFound();
+    $this->getJson(route('tenant.recruitment.vacancies.ad', [$this->a, $internal->id]))->assertNotFound();
+    $this->actingAs(memberOf($this->a, TenantRole::Complaints))
+        ->getJson(route('tenant.recruitment.vacancies.ad', [$this->a, $vacancy->id]))->assertForbidden();
+});
+
 it('lists vacancies paginated with tabs Abiertas/Borradores/Cerradas and their counts', function (): void {
     vacancyWithStages($this, 'Operador de montacargas');
     vacancyWithStages($this, 'Supervisor nocturno', VacancyStatus::Paused);

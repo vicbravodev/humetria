@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { copyLink, shareVacancy } from '@/lib/recruitment/share';
+import { copyAd, copyLink, shareVacancy } from '@/lib/recruitment/share';
 
 const data = {
     title: 'Técnico',
@@ -77,5 +77,40 @@ describe('shareVacancy', () => {
                 data,
             ),
         ).toBe('failed');
+    });
+});
+
+describe('copyAd', () => {
+    const clipboard = (written: string[]) => ({
+        writeText: async (text: string) => {
+            written.push(text);
+        },
+    });
+
+    it('copies the text the server answered', async () => {
+        const written: string[] = [];
+
+        expect(
+            await copyAd({ clipboard: clipboard(written) }, async () => ({
+                text: 'Técnico · Acme',
+            })),
+        ).toBe('copied');
+        expect(written).toEqual(['Técnico · Acme']);
+    });
+
+    it('fails when the server answers no text or the request fails', async () => {
+        const written: string[] = [];
+
+        expect(
+            await copyAd({ clipboard: clipboard(written) }, async () => ({
+                message: 'x',
+            })),
+        ).toBe('failed');
+        expect(
+            await copyAd({ clipboard: clipboard(written) }, () =>
+                Promise.reject(new Error('500')),
+            ),
+        ).toBe('failed');
+        expect(written).toEqual([]);
     });
 });

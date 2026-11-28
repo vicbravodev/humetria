@@ -159,6 +159,8 @@ final class RoutePermissions
         // managing vacancies.
         'tenant.recruitment.vacancies.index' => 'view-recruitment',
         'tenant.recruitment.vacancies.show' => 'view-recruitment',
+        // «Copiar anuncio»: the public text of a vacancy.
+        'tenant.recruitment.vacancies.ad' => 'view-recruitment',
         // The list filters by center.
         'tenant.recruitment.options.centers' => 'view-recruitment',
         'tenant.recruitment.metrics' => 'view-recruitment',

@@ -12,12 +12,15 @@ use App\Modules\Recruitment\Actions\PauseVacancy;
 use App\Modules\Recruitment\Actions\SaveCriteria;
 use App\Modules\Recruitment\Actions\SaveVacancyQuestions;
 use App\Modules\Recruitment\Actions\UpdateVacancy;
+use App\Modules\Recruitment\Enums\VacancyAudience;
 use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Http\Requests\CloseVacancyRequest;
 use App\Modules\Recruitment\Http\Requests\VacancyRequest;
 use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Recruitment\Support\JobAd;
 use App\Modules\Recruitment\Support\VacanciesPage;
 use App\Modules\Recruitment\Support\VacancyEditorPage;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -95,6 +98,15 @@ final readonly class VacancyController
         $this->open->handle(Vacancy::query()->findOrFail($vacancy));
 
         return $this->done('Vacante publicada.');
+    }
+
+    /** «Copiar anuncio»: the text for OCC, Computrabajo or Indeed. A vacancy only for the company's own people has none. */
+    public function ad(mixed $tenant, string $vacancy, JobAd $ad): JsonResponse
+    {
+        Gate::authorize('view-recruitment');
+        $model = Vacancy::query()->where('audience', '!=', VacancyAudience::Internal)->findOrFail($vacancy);
+
+        return new JsonResponse(['text' => $ad->text($model)]);
     }
 
     public function pause(mixed $tenant, string $vacancy, PauseVacancy $pause): RedirectResponse

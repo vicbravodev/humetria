@@ -39,6 +39,8 @@ Route::delete('admin/{tenant:slug}/recruitment/settings/careers/locations/{locat
 Route::get('admin/{tenant:slug}/recruitment/vacancies', [VacancyController::class, 'index'])->where('tenant', $notReserved)->name('tenant.recruitment.vacancies.index');
 Route::get('admin/{tenant:slug}/recruitment/vacancies/create', [VacancyController::class, 'create'])->where('tenant', $notReserved)->name('tenant.recruitment.vacancies.create');
 Route::post('admin/{tenant:slug}/recruitment/vacancies', [VacancyController::class, 'store'])->where('tenant', $notReserved)->name('tenant.recruitment.vacancies.store');
+// «Copiar anuncio»: the ad of one vacancy as plain text, asked for when the menu is used (never with the list).
+Route::get('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/ad', [VacancyController::class, 'ad'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.ad');
 Route::get('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/edit', [VacancyController::class, 'edit'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.edit');
 Route::put('admin/{tenant:slug}/recruitment/vacancies/{vacancy}', [VacancyController::class, 'update'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.update');
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/open', [VacancyController::class, 'open'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.vacancies.open');
