@@ -8,6 +8,7 @@ import { copyText, keyNote } from '@/lib/complaints/receipt';
 import type { Receipt } from '@/lib/complaints/receipt';
 import { show } from '@/routes/complaints/follow-up';
 import Notice from '@/components/humetria/notice';
+import ToneTile from '@/components/humetria/tone-tile';
 
 /**
  * «Recibimos su queja» (board V4-Quejas-Form, decisión A9): shown once, the reference and the key the system generated to
@@ -62,12 +63,7 @@ export default function ReceiptCard({
                 aria-live="polite"
             >
                 <div className="flex flex-col items-center gap-2.5 pt-3 text-center">
-                    <span
-                        aria-hidden
-                        className="inline-flex size-[52px] items-center justify-center rounded-full bg-accent text-primary"
-                    >
-                        <Check className="size-6" />
-                    </span>
+                    <ToneTile icon={Check} size="portal" />
                     <h1 className="text-title-portal">Recibimos su queja</h1>
                     <p className="text-muted-foreground">
                         Le confirmaremos que alguien la leyó a más tardar el{' '}

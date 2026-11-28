@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { CircleCheck } from 'lucide-react';
 import Initials from '@/components/humetria/initials';
 import PosterQr from '@/components/humetria/poster-qr';
 
@@ -62,12 +62,10 @@ export default function PosterSheet({
                         key={promise}
                         className="flex items-center gap-3 text-lg"
                     >
-                        <span
+                        <CircleCheck
                             aria-hidden
-                            className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
-                        >
-                            <Check className="size-3.5" />
-                        </span>
+                            className="size-6 shrink-0 text-primary"
+                        />
                         {promise}
                     </li>
                 ))}

@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import StepNumber from '@/components/humetria/step-number';
 import WorkerFrame from '@/components/worker-frame';
 import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import { phaseRows } from '@/lib/attendance/punch-phase';
@@ -60,7 +60,7 @@ export default function PunchProgress({
                     puede tardar unos segundos.
                 </p>
                 <ol className="mt-2 flex w-full flex-col gap-3.5 card p-6 text-left">
-                    {phaseRows(phase).map(({ label, state }) => (
+                    {phaseRows(phase).map(({ label, state }, index) => (
                         <li
                             key={label}
                             aria-current={
@@ -72,22 +72,23 @@ export default function PunchProgress({
                                 state === 'pending' && 'text-muted-foreground',
                             )}
                         >
-                            <span
-                                aria-hidden
-                                className={cn(
-                                    'flex size-6 shrink-0 items-center justify-center rounded-full',
-                                    state === 'done' &&
-                                        'bg-primary text-primary-foreground',
-                                    state === 'current' &&
-                                        'animate-spin border-2 border-input border-t-primary motion-reduce:animate-none',
-                                    state === 'pending' &&
-                                        'border-2 border-track',
-                                )}
-                            >
-                                {state === 'done' && (
-                                    <Check className="size-4" />
-                                )}
-                            </span>
+                            {state === 'done' ? (
+                                <StepNumber
+                                    number={index + 1}
+                                    tone="done"
+                                    size="sm"
+                                />
+                            ) : (
+                                <span
+                                    aria-hidden
+                                    className={cn(
+                                        'size-6 shrink-0 rounded-full border-2',
+                                        state === 'current'
+                                            ? 'animate-spin border-input border-t-primary motion-reduce:animate-none'
+                                            : 'border-track',
+                                    )}
+                                />
+                            )}
                             {label}
                             <span className="sr-only">: {STATE[state]}</span>
                         </li>

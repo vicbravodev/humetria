@@ -1,9 +1,9 @@
-import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
+import StepNumber from '@/components/humetria/step-number';
 
 /**
- * One thing to review before launching (pantalla Eval-Borrador): a check when it is ready as it is, its number when it
- * still asks for a choice.
+ * One thing to review before launching (pantalla Eval-Borrador): StepNumber `done` when it is ready as it is, its number
+ * when it still asks for a choice.
  */
 export default function ReviewStep({
     number,
@@ -16,20 +16,18 @@ export default function ReviewStep({
     children: ReactNode;
 }) {
     return (
-        <li className="grid grid-cols-[28px_minmax(0,1fr)] gap-4 border-t py-5 first:border-t-0">
-            {number === undefined ? (
-                <span className="inline-flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <span className="sr-only">Listo: </span>
-                    <Check aria-hidden="true" className="size-4" />
-                </span>
-            ) : (
-                <span className="inline-flex size-7 items-center justify-center rounded-full border-[1.5px] border-primary text-caption text-primary">
-                    <span className="sr-only">Paso </span>
-                    {number}
-                </span>
-            )}
+        <li className="grid grid-cols-[32px_minmax(0,1fr)] gap-4 border-t py-5 first:border-t-0">
+            <StepNumber
+                number={number ?? ''}
+                tone={number === undefined ? 'done' : 'accent'}
+            />
             <div className="flex min-w-0 flex-col gap-2.5">
-                <h3 className="font-semibold">{title}</h3>
+                <h3 className="font-semibold">
+                    <span className="sr-only">
+                        {number === undefined ? 'Listo: ' : `Paso ${number}: `}
+                    </span>
+                    {title}
+                </h3>
                 {children}
             </div>
         </li>

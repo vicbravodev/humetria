@@ -1,14 +1,14 @@
-import { Check } from 'lucide-react';
 import { Fragment } from 'react';
+import StepNumber from '@/components/humetria/step-number';
 import { cn } from '@/lib/utils';
 
 const STEPS = ['Sube el archivo', 'Revisa', 'Confirma'];
 
-const MARK = {
-    done: 'bg-primary text-primary-foreground',
-    current: 'bg-primary text-primary-foreground',
-    next: 'border-[1.5px] border-input text-muted-foreground',
-};
+const TONE = {
+    done: 'done',
+    current: 'current',
+    next: 'pending',
+} as const;
 
 const LABEL = {
     done: 'font-medium max-sm:sr-only',
@@ -53,18 +53,7 @@ export default function ImportSteps({ step }: { step: 1 | 2 | 3 }) {
                             }
                             className="flex shrink-0 items-center gap-2.5"
                         >
-                            <span
-                                className={cn(
-                                    'inline-flex size-7 items-center justify-center rounded-full text-caption',
-                                    MARK[state],
-                                )}
-                            >
-                                {state === 'done' ? (
-                                    <Check aria-hidden className="size-4" />
-                                ) : (
-                                    index + 1
-                                )}
-                            </span>
+                            <StepNumber number={index + 1} tone={TONE[state]} />
                             <span
                                 className={cn(
                                     'text-sm leading-5',

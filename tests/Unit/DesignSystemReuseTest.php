@@ -40,7 +40,7 @@ it('answers a screen and heads a row with ToneTile and IconTile, not a tile of i
     // a row. Only the check that confirms a QR read stays apart, floating over the live camera and not on the page, and the
     // landing, another family of design.
     expect(array_values(array_diff(
-        filesCopying('/size-(?:9|12|14|16|20|24) (?:shrink-0 )?(?:animate-in )?items-center justify-center rounded-(?:full|lg|xl|2xl) (?:[^"\'\n]* )?bg-(?:accent|muted|warning|primary|risk)/'),
+        filesCopying('/size-(?:9|12|14|16|20|24|\[\d+px\]) (?:shrink-0 )?(?:animate-in )?items-center justify-center rounded-(?:full|lg|xl|2xl) (?:[^"\'\n]* )?bg-(?:accent|muted|warning|primary|risk)/'),
         ['qr-viewfinder.tsx', 'demo-next-steps.tsx'],
     )))->toBe([]);
 });
@@ -364,4 +364,33 @@ it('fills how much of a few steps something reached with StageBar, not dots of i
     // segments of StageBar say the same (done, pending), as the stages of a route and of a complaint do.
     expect(filesCopying('/^(?=[^\n]*(?<![\w:-])size-(?:1|1\.5|2)(?![\w.-]))(?=[^\n]*(?<![\w:-])rounded-full(?![\w-]))(?![^\n]*(?:before|after):)/m'))->toBe([])
         ->and((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/attendance/report-evidence.tsx'))->toContain('<StageBar');
+});
+
+it('marks what is done or missing with StepNumber, CircleCheck and CircleDashed, not a circle of its own', function (): void {
+    // A check in a filled circle (a step taken, a thing ready, a promise of a poster) is StepNumber `done` in a numbered
+    // list and CircleCheck in primary in a list without numbers; what is missing, CircleDashed (design-system.md, «El
+    // número de un paso»). By hand they came in 24, 28 and 52 px, with their check from 14 to 26 px.
+    expect(array_values(array_diff(
+        filesCopying('/rounded-full[^<]*(?:<span[^>]*>[^<]*<\/span>[^<]*)?<Check\b/', true),
+        [
+            // The check that confirms a QR read, floating over the live camera and not on the page.
+            'qr-viewfinder.tsx',
+            // The node of a stage of a route, a piece of its own on the line that joins the stages: 44 px and, where the
+            // center is, ringed with a halo of 5 px in accent (boards V2-Ruta-N037 and V2-Ruta-Silla), neither of them a
+            // size or a tone of StepNumber.
+            'route-stage.tsx',
+            // The landing draws its own marks, another family of design outside the panel.
+            'inspection-line.tsx',
+            'results-visual.tsx',
+        ],
+    )))->toBe([])
+        ->and(array_values(array_diff(
+            filesCopying('/rounded-full[^"\'\n]*border-dashed|border-dashed[^"\'\n]*rounded-full/', true),
+            [
+                // The place of Initials while there is nobody yet: an invitation not accepted (its envelope inside) and a
+                // kind of complaint no one receives. An empty avatar of 32 px, not a mark of a list.
+                'member-invitation-row.tsx',
+                'coverage-receivers.tsx',
+            ],
+        )))->toBe([]);
 });

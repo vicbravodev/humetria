@@ -1,3 +1,4 @@
+import { CircleDashed } from 'lucide-react';
 import { inspectionGaps } from '@/lib/nom035/route';
 import type { RouteRow } from '@/types';
 
@@ -16,9 +17,9 @@ export default function Nom035InspectionGaps({ rows }: { rows: RouteRow[] }) {
                     key={title}
                     className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-2.5"
                 >
-                    <span
+                    <CircleDashed
                         aria-hidden
-                        className="mt-0.5 size-4 rounded-full border-[1.5px] border-dashed border-risk-alto"
+                        className="mt-0.5 size-5 text-risk-alto"
                     />
                     <span>{title}</span>
                 </li>
