@@ -35,7 +35,7 @@ export default function ContractTermField({
                     id={id}
                     name={name}
                     rows={3}
-                    maxLength={2000}
+                    maxLength={5000}
                     defaultValue={value ?? ''}
                     aria-invalid={invalid}
                 />

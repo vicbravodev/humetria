@@ -400,3 +400,10 @@ it('the acknowledgement is logged with ids only, never the key, the signature no
 
     Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context): bool => $event === 'onboarding.contract_acknowledged' && $context === ['file_id' => $this->file->id])->once();
 });
+
+it('takes services as long as a vacancy description can be (5000), and not one more', function (int $length, bool $passes): void {
+    $response = $this->put(route('tenant.onboarding.contract.update', [$this->a, $this->file->id]), contractTerms(['services' => str_repeat('a', $length)]));
+
+    $passes ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('services');
+})->with(['5000' => [5000, true], '5001' => [5001, false]]);
+

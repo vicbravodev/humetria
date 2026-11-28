@@ -35,7 +35,7 @@ function contractBrowserSetup(object $test, bool $complete = true): string
     resolve(IdentityDocuments::class)->record($person->id, new IdentityDocumentsData('GODE561231HDFRRN00', 'HEGG560427AB1', '12345678903'));
     EmploymentContract::query()->create(['tenant_id' => $tenant->id, 'onboarding_file_id' => $test->file->id, 'marital_status' => 'single', 'nationality' => 'Mexicana',
         'address' => 'Río Bravo 214, Valle del Mezquital, Apodaca, N.L.', 'beneficiaries' => [['name' => 'María Flores Garza', 'relationship' => 'Madre', 'percent' => 100]],
-        'contract_type' => 'indefinite', 'probation_days' => 30, 'services' => 'Mantenimiento preventivo de montacargas.', 'schedule' => 'Diurna de 48 horas a la semana.',
+        'contract_type' => 'indefinite', 'probation_days' => 30, 'services' => "Mantenimiento preventivo de montacargas.\nRevisión de tableros.", 'schedule' => 'Diurna de 48 horas a la semana.',
         'salary_cents' => 2_000_000, 'salary_unit' => 'MONTH', ...($complete ? ['pay_day' => 'Por quincena', 'pay_place' => 'por transferencia'] : [])]);
 
     return "{$url}/onboarding/files/{$test->file->id}/contract";
@@ -64,7 +64,9 @@ it('print page renders with the letterhead', function (): void {
     // On paper: only the sheet; no notice, no button.
     $page->assertScript('() => document.querySelector(\'[data-slot="notice"]\').checkVisibility()', false)
         ->assertScript('() => [...document.querySelectorAll("main button")].every((button) => !button.checkVisibility())', true)
-        ->assertScript('() => document.querySelector(\'[aria-label="Hoja del contrato"]\').innerText.includes("Gerardo Treviño Flores\nLa persona trabajadora")', true);
+        ->assertScript('() => document.querySelector(\'[aria-label="Hoja del contrato"]\').innerText.includes("Gerardo Treviño Flores\nLa persona trabajadora")', true)
+        // A vacancy's description keeps its lines on paper.
+        ->assertScript('() => document.querySelector(\'[aria-label="Hoja del contrato"]\').innerText.includes("Mantenimiento preventivo de montacargas.\nRevisión de tableros.")', true);
 });
 
 it('completes the day and place of payment, and then it prints', function (): void {

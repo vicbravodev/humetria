@@ -40,7 +40,7 @@ final class ContractRequest extends FormRequest
             'ends_on' => ['nullable', 'date_format:Y-m-d'],
             'probation_days' => ['nullable', 'integer', 'min:0'],
             'management_or_specialist' => ['nullable', 'boolean'],
-            'services' => ['nullable', 'string', 'max:2000'],
+            'services' => ['nullable', 'string', 'max:5000'],
             'schedule' => ['nullable', 'string', 'max:2000'],
             'salary' => ['nullable', 'regex:/^\d{1,9}(\.\d{1,2})?$/', 'not_regex:/^0+(\.0+)?$/'],
             'salary_unit' => ['nullable', 'required_with:salary', Rule::in(ContractTerms::SALARY_UNITS)],

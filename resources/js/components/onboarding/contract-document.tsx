@@ -29,7 +29,7 @@ export default function ContractDocument({
                         <span className="font-semibold">
                             {fraction.number}.
                         </span>
-                        <span>
+                        <span className="whitespace-pre-line">
                             <strong className="font-semibold">
                                 {fraction.title}.
                             </strong>{' '}
