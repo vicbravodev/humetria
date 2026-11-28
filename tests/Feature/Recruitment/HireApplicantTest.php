@@ -411,6 +411,9 @@ it('tells Onboarding the accepted offer and the CV of whom it hired', function (
     CandidateFile::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->candidate->id, 'kind' => 'cv', 'path' => 'cv/old.pdf', 'mime' => 'application/pdf', 'original_name' => 'cv-viejo.pdf', 'created_at' => now()->subDay()]);
     CandidateFile::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->candidate->id, 'kind' => 'cv', 'path' => 'cv/new.pdf', 'mime' => 'application/pdf', 'original_name' => 'cv-gerardo.pdf']);
 
+    $this->vacancy->update(['schedule' => 'Lunes a viernes de 8:00 a 17:00', 'description' => 'Mantener los tableros eléctricos del CEDIS.', 'work_mode' => 'hybrid']);
+    Offer::query()->where('application_id', $this->application->id)->update(['management_or_specialist' => true]);
+
     $result = resolve(HireApplicant::class)->handle($this->application, $this->owner->id);
     $offer = resolve(HiredOffers::class)->forEmployee((string) $result->employeeId);
     $cv = resolve(HiredFiles::class)->cvFor((string) $result->employeeId);
@@ -423,6 +426,10 @@ it('tells Onboarding the accepted offer and the CV of whom it hired', function (
         ->and($offer?->contractType)->toBe('indefinite')
         ->and($offer?->probationDays)->toBe(30)
         ->and($offer?->conditions)->toBe('Vales de despensa')
+        ->and($offer?->managementOrSpecialist)->toBeTrue()
+        ->and($offer?->schedule)->toBe('Lunes a viernes de 8:00 a 17:00')
+        ->and($offer?->description)->toBe('Mantener los tableros eléctricos del CEDIS.')
+        ->and($offer?->workMode)->toBe('hybrid')
         ->and($cv?->filename)->toBe('cv-gerardo.pdf')
         ->and($cv?->mime)->toBe('application/pdf')
         ->and($cv?->contents)->toBe('%PDF-new')
