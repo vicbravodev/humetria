@@ -7,3 +7,5 @@ Botón de acción; mapea 1:1 al `Button` de shadcn/ui con las variantes `default
 - `outline` usa el borde `input` (≥ 3:1), no `border`.
 - Botón de solo ícono: siempre con `aria-label`.
 - Nada de sombras ni degradados; el hover oscurece el fondo un 12 %.
+- Con ícono, solo el lado del ícono reduce su padding (`has-[>svg:first-child]:ps-*`, `has-[>svg:last-child]:pe-*`): el ícono
+  puede ir al inicio o al final y el lado del texto conserva el suyo. El ícono va como hijo directo, sin envolverlo.

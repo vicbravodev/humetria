@@ -62,6 +62,32 @@ it('sizes buttons as Button.md requires', function (string $size, string $classe
     'icon 44x44' => ['icon', 'size-11'],
 ]);
 
+it('trims only the side of a button that holds its icon, at either end', function (string $size, string $classes): void {
+    $sizes = explode('size: {', uiComponent('button'), 2)[1] ?? '';
+    preg_match('/\b'.$size.':\s*"([^"]*)"/', $sizes, $match);
+
+    expect(explode(' ', $match[1] ?? ''))
+        ->toContain(...explode(' ', $classes))
+        ->not->toContain('has-[>svg]:px-3', 'has-[>svg]:px-2.5', 'has-[>svg]:px-4');
+})->with([
+    'default' => ['default', 'px-4 has-[>svg:first-child]:ps-3 has-[>svg:last-child]:pe-3'],
+    'sm' => ['sm', 'px-3 has-[>svg:first-child]:ps-2.5 has-[>svg:last-child]:pe-2.5'],
+    'lg' => ['lg', 'px-6 has-[>svg:first-child]:ps-4 has-[>svg:last-child]:pe-4'],
+]);
+
+it('gives the text of a pill back the strip its round end hides: (1 − π/4) of the radius', function (): void {
+    // The dot sits concentric in the start's curve (10 px + 3 px = r = 13 px); the text side adds the strip.
+    expect(uiComponent('badge'))
+        ->toContain('h-[26px]')
+        ->toContain('ps-2.5 pe-[calc(0.625rem+(1-pi/4)*13px)]')
+        ->toContain('before:size-1.5')
+        ->not->toContain(' px-2.5 ');
+
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/topic-chips.tsx'))
+        ->toContain('h-[30px]')
+        ->toContain('px-[calc(0.625rem+(1-pi/4)*15px)]');
+});
+
 it('styles the dialog as Dialog.md requires', function (): void {
     expect(uiComponent('dialog'))
         ->toContain('bg-black/48')

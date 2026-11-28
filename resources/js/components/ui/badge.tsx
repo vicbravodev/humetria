@@ -4,8 +4,11 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+// The dot sits concentric in the start's curve: 10 px of padding + half its 6 px = the 13 px radius. The round end at the
+// text hides (1 − π/4) of the radius on average, so that side adds the strip back and reads as 10 px. A new height
+// redoes both numbers (DESIGN.md, «Badges»).
 const badgeVariants = cva(
-  "inline-flex h-[26px] items-center justify-center gap-1.5 rounded-full border px-2.5 text-[13px] leading-[18px] font-medium w-fit whitespace-nowrap shrink-0 before:size-1.5 before:shrink-0 before:rounded-full before:content-[''] [&>svg]:size-3 [&>svg]:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
+  "inline-flex h-[26px] items-center justify-center gap-1.5 rounded-full border ps-2.5 pe-[calc(0.625rem+(1-pi/4)*13px)] text-[13px] leading-[18px] font-medium w-fit whitespace-nowrap shrink-0 before:size-1.5 before:shrink-0 before:rounded-full before:content-[''] [&>svg]:size-3 [&>svg]:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
   {
     variants: {
       variant: {
