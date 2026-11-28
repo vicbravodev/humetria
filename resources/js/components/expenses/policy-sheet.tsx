@@ -3,6 +3,7 @@ import PolicyCapsFields from '@/components/expenses/policy-caps-fields';
 import PolicyTargetFields from '@/components/expenses/policy-target-fields';
 import FormSheet from '@/components/humetria/form-sheet';
 import InputError from '@/components/humetria/input-error';
+import SwitchField from '@/components/humetria/switch-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -84,6 +85,13 @@ export default function PolicySheet({
                         policy={policy}
                         categories={categories}
                         errors={errors}
+                    />
+                    <SwitchField
+                        id="policy-accept-up-to-cap"
+                        name="accept_up_to_cap"
+                        label="Al pasar el tope, permitir aceptar hasta el tope"
+                        hint="Contabilidad puede aceptar un comprobante que se pasa por el monto del tope: la diferencia la cubre la persona. Apagado, solo se acepta completo o se rechaza."
+                        defaultChecked={policy?.acceptUpToCap ?? true}
                     />
                 </div>
             )}

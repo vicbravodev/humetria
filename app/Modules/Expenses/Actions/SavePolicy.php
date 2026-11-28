@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * A policy of expenses (diseño §5.5), added or changed: whom it goes to (the whole company, a staff group or a job grade,
  * one policy each) and its caps, in whole cents: the most per line of each category in use and the most without invoice.
- * The caps it is saved with replace the ones it had.
+ * The caps it is saved with replace the ones it had. Whether a receipt over its cap may be accepted for the cap (on by default).
  */
 final readonly class SavePolicy
 {
@@ -30,7 +30,7 @@ final readonly class SavePolicy
      *
      * @throws ValidationException
      */
-    public function handle(string $name, PolicyScope $scope, ?string $staffGroup, ?string $jobGradeId, ?int $noInvoiceCapCents, array $caps, ?string $policyId = null): ExpensePolicy
+    public function handle(string $name, PolicyScope $scope, ?string $staffGroup, ?string $jobGradeId, ?int $noInvoiceCapCents, array $caps, bool $acceptUpToCap = true, ?string $policyId = null): ExpensePolicy
     {
         $policy = $policyId === null ? new ExpensePolicy(['tenant_id' => $this->tenant->id()]) : ExpensePolicy::query()->findOrFail($policyId);
         $target = [
@@ -43,8 +43,8 @@ final readonly class SavePolicy
 
         try {
             // Its own savepoint: a target taken in between fails only this save, not the caller's transaction.
-            DB::transaction(function () use ($policy, $name, $target, $noInvoiceCapCents, $caps): void {
-                $policy->fill(['name' => trim($name), ...$target, 'no_invoice_cap_cents' => $noInvoiceCapCents])->save();
+            DB::transaction(function () use ($policy, $name, $target, $noInvoiceCapCents, $caps, $acceptUpToCap): void {
+                $policy->fill(['name' => trim($name), ...$target, 'no_invoice_cap_cents' => $noInvoiceCapCents, 'accept_up_to_cap' => $acceptUpToCap])->save();
                 $policy->caps()->delete();
 
                 foreach ($caps as $categoryId => $maxCents) {

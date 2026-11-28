@@ -190,3 +190,21 @@ it('opens a new policy with a cap per category, and says what to do when there a
         ->assertSee('Hospedaje')
         ->assertNoJavaScriptErrors();
 });
+
+it('turns off accepting a receipt over its cap up to the cap with a switch that says what it does', function (): void {
+    [$tenant, $url] = expensesBrowserCompany();
+    $policy = ExpensePolicy::factory()->create(['tenant_id' => $tenant->id, 'name' => 'General']);
+
+    visitPage('expenses/policies', "{$url}/policies")
+        ->press('Cambiar')
+        ->assertSee('Al pasar el tope, permitir aceptar hasta el tope')
+        ->assertSee('la diferencia la cubre la persona')
+        ->assertAttribute('[role=switch][aria-labelledby=policy-accept-up-to-cap]', 'aria-checked', 'true')
+        ->click('[role=switch][aria-labelledby=policy-accept-up-to-cap]')
+        ->assertAttribute('[role=switch][aria-labelledby=policy-accept-up-to-cap]', 'aria-checked', 'false')
+        ->press('Guardar')
+        ->waitForText('Política guardada')
+        ->assertNoJavaScriptErrors();
+
+    expect($policy->refresh()->accept_up_to_cap)->toBeFalse();
+});

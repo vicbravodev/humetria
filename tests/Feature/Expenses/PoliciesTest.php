@@ -47,7 +47,7 @@ it('lives under the Gastos of the company and lists its policies, the default fi
     expect(collect($props['policies']['data'])->pluck('name')->all())->toBe(['General', 'Sindicato', 'Gerentes'])
         ->and($props['policies']['data'][0])->toBe([
             'id' => $default->id, 'name' => 'General', 'scope' => 'default', 'staffGroup' => null, 'jobGradeId' => null,
-            'target' => 'Toda la empresa', 'noInvoiceCap' => '300.00', 'caps' => [$this->lodging->id => '1500.50'], 'deletable' => false,
+            'target' => 'Toda la empresa', 'noInvoiceCap' => '300.00', 'caps' => [$this->lodging->id => '1500.50'], 'acceptUpToCap' => true, 'deletable' => false,
         ])
         ->and($props['policies']['data'][1]['target'])->toBe('Sindicalizados')
         ->and($props['policies']['data'][2])->toMatchArray(['id' => $grade->id, 'jobGradeId' => $this->g3->id, 'target' => 'Gerencia · G3', 'noInvoiceCap' => null, 'caps' => []])
@@ -64,6 +64,16 @@ it('adds a policy with a cap per category and a cap without invoice, in cents', 
         ->and($policy->no_invoice_cap_cents)->toBe(30_000)
         ->and(ExpensePolicyCap::query()->pluck('max_cents', 'category_id')->all())->toBe([$this->lodging->id => 150_050]);
 });
+
+it('lets a policy accept a receipt over its cap up to the cap, on unless it is turned off', function (array $form, bool $on): void {
+    $this->actingAs($this->hr)->post(route('tenant.expenses.policies.store', $this->tenant), expensePolicyForm($form))->assertSessionHasNoErrors();
+
+    expect(ExpensePolicy::query()->sole()->accept_up_to_cap)->toBe($on);
+})->with([
+    'not sent' => [[], true],
+    'on' => [['accept_up_to_cap' => '1'], true],
+    'off' => [['accept_up_to_cap' => '0'], false],
+]);
 
 it('changes a policy, its target and its caps, keeping one cap per category', function (): void {
     $policy = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 30_000]);

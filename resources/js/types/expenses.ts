@@ -49,6 +49,8 @@ export type ExpensePolicyRow = {
     target: string;
     noInvoiceCap: string | null;
     caps: Partial<Record<string, string>>;
+    /** Whether accounting may accept a receipt over its cap for the cap, the rest the person's. */
+    acceptUpToCap: boolean;
     /** The general one never is: it is the rule of whoever has no other. */
     deletable: boolean;
 };

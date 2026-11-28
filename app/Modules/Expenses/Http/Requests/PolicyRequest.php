@@ -51,6 +51,7 @@ final class PolicyRequest extends FormRequest
                 }
             }],
             'caps.*' => ['nullable', 'string', $amount],
+            'accept_up_to_cap' => ['nullable', 'boolean'],
         ];
     }
 
@@ -84,6 +85,12 @@ final class PolicyRequest extends FormRequest
     public function jobGradeId(): ?string
     {
         return $this->filled('job_grade_id') ? $this->string('job_grade_id')->toString() : null;
+    }
+
+    /** Whether a receipt over its cap may be accepted for the cap: on when the form does not say. */
+    public function acceptUpToCap(): bool
+    {
+        return $this->boolean('accept_up_to_cap', true);
     }
 
     public function noInvoiceCapCents(): ?int

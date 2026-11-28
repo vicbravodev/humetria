@@ -26,10 +26,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $staff_group
  * @property string|null $job_grade_id
  * @property int|null $no_invoice_cap_cents
+ * @property bool $accept_up_to_cap
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'name', 'scope', 'staff_group', 'job_grade_id', 'no_invoice_cap_cents'])]
+#[Fillable(['tenant_id', 'name', 'scope', 'staff_group', 'job_grade_id', 'no_invoice_cap_cents', 'accept_up_to_cap'])]
 #[UseFactory(ExpensePolicyFactory::class)]
 final class ExpensePolicy extends Model
 {
@@ -49,6 +50,6 @@ final class ExpensePolicy extends Model
      */
     protected function casts(): array
     {
-        return ['scope' => PolicyScope::class, 'no_invoice_cap_cents' => 'integer'];
+        return ['scope' => PolicyScope::class, 'no_invoice_cap_cents' => 'integer', 'accept_up_to_cap' => 'boolean'];
     }
 }

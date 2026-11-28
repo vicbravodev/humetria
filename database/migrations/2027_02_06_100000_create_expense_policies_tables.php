@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Gastos: the caps of the company by scope (diseño §5.5), as in Vacaciones: one policy for the whole company and others for
  * a staff group or a job grade; the most specific wins. Each holds an optional cap per line for each category and an
- * optional cap for an expense without invoice, in whole cents. One policy per target.
+ * optional cap for an expense without invoice, in whole cents, and whether a receipt over its cap may be accepted for the cap.
+ * One policy per target.
  */
 return new class extends Migration
 {
@@ -24,6 +25,8 @@ return new class extends Migration
             $table->string('staff_group', 9)->nullable();
             $table->uuid('job_grade_id')->nullable();
             $table->bigInteger('no_invoice_cap_cents')->nullable();
+            // A receipt over its cap may be accepted for the cap, the rest the person's (decided by Victor): on unless turned off.
+            $table->boolean('accept_up_to_cap')->default(true);
             $table->timestampsTz();
 
             $table->foreign(['job_grade_id', 'tenant_id'])->references(['id', 'tenant_id'])->on('job_grades')->restrictOnDelete();
