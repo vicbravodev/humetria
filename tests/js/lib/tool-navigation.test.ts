@@ -73,6 +73,20 @@ describe('operationsNavItems', () => {
         ]);
     });
 
+    it('lists the pages of Reclutamiento under it, Métricas after the offers', () => {
+        expect(
+            operationsNavItems(acme())
+                .find((item) => item.title === 'Reclutamiento')
+                ?.children?.map((item) => [item.title, toUrl(item.href)]),
+        ).toEqual([
+            ['Vacantes', '/admin/acme/recruitment/vacancies'],
+            ['Requisiciones', '/admin/acme/recruitment/requisitions'],
+            ['Ofertas', '/admin/acme/recruitment/offers'],
+            ['Métricas', '/admin/acme/recruitment/metrics'],
+            ['Ajustes', '/admin/acme/recruitment/settings'],
+        ]);
+    });
+
     it('lists the pages of the org chart under it', () => {
         expect(
             operationsNavItems(acme())

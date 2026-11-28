@@ -13,6 +13,7 @@ use App\Modules\Recruitment\Http\Controllers\Panel\CareersPageController;
 use App\Modules\Recruitment\Http\Controllers\Panel\HireController;
 use App\Modules\Recruitment\Http\Controllers\Panel\HiringManagerController;
 use App\Modules\Recruitment\Http\Controllers\Panel\InterviewController;
+use App\Modules\Recruitment\Http\Controllers\Panel\MetricsController;
 use App\Modules\Recruitment\Http\Controllers\Panel\OfferController;
 use App\Modules\Recruitment\Http\Controllers\Panel\OptionsController;
 use App\Modules\Recruitment\Http\Controllers\Panel\PipelineController;
@@ -96,6 +97,9 @@ Route::post('admin/{tenant:slug}/recruitment/candidates/{candidate}/merge', [Can
 Route::get('admin/{tenant:slug}/recruitment/requisitions', [RequisitionController::class, 'index'])->where('tenant', $notReserved)->name('tenant.recruitment.requisitions.index');
 Route::post('admin/{tenant:slug}/recruitment/requisitions/{requisition}/decision', [RequisitionController::class, 'decide'])->where('tenant', $notReserved)->whereUuid('requisition')->name('tenant.recruitment.requisitions.decide');
 Route::post('admin/{tenant:slug}/recruitment/requisitions/{requisition}/changes', [RequisitionController::class, 'changes'])->where('tenant', $notReserved)->whereUuid('requisition')->name('tenant.recruitment.requisitions.changes');
+
+// The metrics of hiring (design §6.8): counts of processes, for whoever sees recruitment.
+Route::get('admin/{tenant:slug}/recruitment/metrics', MetricsController::class)->where('tenant', $notReserved)->name('tenant.recruitment.metrics');
 
 // The offers (design §6.3, §6.6): the list for whoever makes or approves them; writing, sending, withdrawing and recording
 // the answer by hand for whoever manages vacancies; approving one for whoever may approve offers. Each version replaces the

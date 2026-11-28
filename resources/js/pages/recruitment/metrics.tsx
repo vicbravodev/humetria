@@ -1,0 +1,49 @@
+import { Head, setLayoutProps } from '@inertiajs/react';
+import { ChartColumn } from 'lucide-react';
+import EmptyState from '@/components/humetria/empty-state';
+import PageHeader from '@/components/humetria/page-header';
+import MetricsFilters from '@/components/recruitment/metrics-filters';
+import MetricsReport from '@/components/recruitment/metrics-report';
+import { recruitmentTrail } from '@/lib/recruitment/trail';
+import type { RecruitmentMetricsProps } from '@/types';
+
+/**
+ * Métricas de reclutamiento (board Métricas): three KPI, the conversion by stage, where the hires came from and the time to
+ * fill by month, each with how it is calculated (ISO/TS 30430). Counts of processes: no minimum per group.
+ */
+export default function RecruitmentMetrics(props: RecruitmentMetricsProps) {
+    setLayoutProps({ breadcrumbs: recruitmentTrail('Métricas') });
+
+    return (
+        <>
+            <Head title="Métricas de reclutamiento" />
+            <div className="flex w-full flex-col gap-6 px-4 py-6 md:gap-8 md:px-10 md:pt-8 md:pb-16">
+                <PageHeader
+                    title="Métricas de reclutamiento"
+                    description={props.summary}
+                />
+                <MetricsFilters
+                    filters={props.filters}
+                    periods={props.periods}
+                />
+                {props.empty ? (
+                    <EmptyState
+                        icon={ChartColumn}
+                        title="Sin movimiento en el periodo"
+                    >
+                        Nadie se postuló, avanzó ni recibió una oferta con estos
+                        filtros. Prueba otro periodo, o todos los centros y
+                        áreas.
+                    </EmptyState>
+                ) : (
+                    <MetricsReport {...props} />
+                )}
+                <p className="max-w-155 text-sm text-muted-foreground">
+                    Son conteos de procesos de selección, no respuestas de
+                    personas: no aplica el mínimo por grupo. El costo por
+                    contratación llegará cuando se capturen los costos.
+                </p>
+            </div>
+        </>
+    );
+}
