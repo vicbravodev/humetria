@@ -35,7 +35,7 @@ export default function EvaluationHistory({
                             <span className="text-sm font-medium">
                                 {item.title}
                             </span>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-caption text-muted-foreground">
                                 {item.date}
                             </span>
                         </span>

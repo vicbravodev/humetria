@@ -29,7 +29,7 @@ export default function InvitationPreview({
                             <span className="truncate text-sm font-semibold">
                                 {company}
                             </span>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-caption text-muted-foreground">
                                 Correo
                             </span>
                         </span>

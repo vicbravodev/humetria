@@ -305,3 +305,23 @@ it('lets caption bring its own weight and tracking', function (): void {
 
     expect($offenders)->toBe([]);
 });
+
+// Nothing reads below caption (13 px), the minimum of the system (tokens.json): Tailwind's text-xs (12 px) is out too, in
+// counters, initials and the axis of a chart alike. components/ui is held to it by ShadcnAdjustmentsTest.
+it('writes nothing below caption', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (! str_starts_with($path, 'components/landing/')
+            && ! str_starts_with($path, 'components/blog/')
+            && preg_match('/(?<![\w-])text-xs(?![\w-])/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    sort($offenders);
+
+    expect($offenders)->toBe([]);
+});

@@ -385,7 +385,7 @@ const sidebarMenuButtonVariants = cva(
       },
       size: {
         default: "h-11",
-        sm: "h-7 text-xs",
+        sm: "h-7 text-caption",
         lg: "h-12 group-data-[collapsible=icon]:p-1!",
       },
     },
@@ -455,7 +455,7 @@ function SidebarMenuBadge({
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        "bg-accent text-primary pointer-events-none absolute right-2.5 flex h-5 min-w-5 items-center justify-center rounded-full px-[7px] text-xs font-semibold tabular-nums select-none",
+        "bg-accent text-primary pointer-events-none absolute right-2.5 flex h-5 min-w-5 items-center justify-center rounded-full px-[7px] text-caption tabular-nums select-none",
         "peer-data-[size=sm]/menu-button:top-1",
         "peer-data-[size=default]/menu-button:top-3",
         "peer-data-[size=lg]/menu-button:top-2.5",
@@ -521,7 +521,7 @@ function SidebarMenuSubButton({
         "relative flex h-10 min-w-0 items-center gap-2 rounded-md px-3 text-sm leading-5 font-normal text-muted-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent hover:text-sidebar-accent-foreground after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:size-5 [&>svg]:shrink-0",
         // The page's child is the only pill, marked on the guide.
         "data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground data-[active=true]:before:absolute data-[active=true]:before:inset-y-2.5 data-[active=true]:before:-left-2.5 data-[active=true]:before:w-0.5 data-[active=true]:before:rounded-full data-[active=true]:before:bg-sidebar-primary data-[active=true]:before:content-['']",
-        size === "sm" && "text-xs",
+        size === "sm" && "text-caption",
         "group-data-[collapsible=icon]:hidden",
         className
       )}

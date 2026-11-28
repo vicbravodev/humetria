@@ -61,6 +61,8 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
 - `caption` (13/18, 500, 0.02em) trae su peso y su tracking en el token, como los títulos: junto a `text-caption` no va
   ningún `font-*` ni `tracking-*` (`DesignTokensOnlyTest`). Una ayuda en 400 bajo una etiqueta es `small` (`text-sm`), no
   una caption más ligera.
+- Nada baja de `caption` (13 px), el mínimo del sistema: ni `text-xs` (12 px) ni un tamaño menor a mano. Un contador,
+  las iniciales, el eje de una gráfica o el número de un paso van en `text-caption`.
 - El título de una página va en `h1` (30/38, 600, −0.01em) con `text-h1`, que trae su peso y su tracking: `PageHeader`,
   `StatusMessage`, `CertificateSheet`, el acceso y las hojas que se imprimen. Un `text-3xl` escrito a mano lo rechaza
   `DesignTokensOnlyTest`; solo el reloj de una corrección queda fuera, porque no es un título.

@@ -40,7 +40,7 @@ export default function RecoveryCodesList({ recoveryCodesList, ref }: Props) {
                 )}
             </div>
 
-            <div className="text-xs text-muted-foreground select-none">
+            <div className="text-caption text-muted-foreground select-none">
                 <p id="regenerate-warning">
                     Cada código de recuperación se puede usar una sola vez para
                     entrar a tu cuenta y se elimina después de usarlo. Si

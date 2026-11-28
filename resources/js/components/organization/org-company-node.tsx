@@ -27,7 +27,7 @@ export default function OrgCompanyNode({ data }: NodeProps<CompanyFlowNode>) {
                 <span className="truncate text-sm leading-5 font-semibold">
                     {data.name}
                 </span>
-                <span className="text-xs leading-4 text-muted-foreground">
+                <span className="text-caption leading-4 text-muted-foreground">
                     {countOf(data.people, 'persona', 'personas')}
                 </span>
             </span>

@@ -39,7 +39,7 @@ export function NavGroup({
                         {badge > 0 && (
                             <span
                                 data-sidebar="group-badge"
-                                className="rounded-full bg-sidebar-accent px-[7px] text-xs leading-5 font-medium tracking-normal text-sidebar-foreground tabular-nums group-data-[state=open]/family:hidden"
+                                className="rounded-full bg-sidebar-accent px-[7px] text-caption leading-5 text-sidebar-foreground tabular-nums group-data-[state=open]/family:hidden"
                             >
                                 {badge}
                             </span>

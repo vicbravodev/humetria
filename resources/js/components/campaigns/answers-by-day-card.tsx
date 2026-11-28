@@ -38,7 +38,7 @@ export default function AnswersByDayCard({
                     </ol>
                     <div
                         aria-hidden
-                        className="flex justify-between text-xs text-muted-foreground"
+                        className="flex justify-between text-caption text-muted-foreground"
                     >
                         <span>{monthOf(days[0]?.date ?? '')}</span>
                         <span>{monthOf(days.at(-1)?.date ?? '')}</span>

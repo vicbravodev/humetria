@@ -8,7 +8,7 @@ export default function BenefitName({ benefit }: { benefit: BenefitRow }) {
             <p className="flex flex-wrap items-center gap-2 font-medium">
                 {benefit.name}
                 {benefit.is_base && (
-                    <Badge variant="secondary" className="h-5 px-2 text-xs">
+                    <Badge variant="secondary" className="h-5 px-2 text-caption">
                         Base
                     </Badge>
                 )}

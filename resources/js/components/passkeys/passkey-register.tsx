@@ -91,7 +91,7 @@ export default function PasskeyRegistration({ onSuccess, onCancel }: Props) {
                     className="mt-1 block w-full border-foreground/20"
                     autoFocus
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-caption text-muted-foreground">
                     Un nombre te ayuda a reconocer esta llave de acceso después.
                 </p>
             </div>
