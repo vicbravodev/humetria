@@ -80,11 +80,8 @@ it('switches the views of a list with CountTabs, not a track of its own', functi
 });
 
 it('draws progress against a target with ProgressBar, not a bar of its own', function (): void {
-    // The deadline of a complaint turns terracotta when it is due: a tone ProgressBar does not have.
-    expect(array_values(array_diff(
-        filesCopying('/h-1\.5 overflow-hidden rounded-full bg-track/'),
-        ['due-bar.tsx'],
-    )))->toBe([]);
+    // The deadline of a complaint that is due takes ProgressBar's urgent tone.
+    expect(filesCopying('/h-(?:1\.5|2) overflow-hidden rounded-full bg-(?:track|muted)/'))->toBe([]);
 });
 
 it('raises what a portal task asks for with BottomSheet, not a sheet from the bottom of its own', function (): void {
