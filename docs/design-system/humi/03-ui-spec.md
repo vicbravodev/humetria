@@ -62,7 +62,7 @@ Los valores viven en `resources/css/app.css`; no se duplican. Ahí están tambi�
 - **Encabezado**: avatar de Humi, "Humi", subtítulo con el contexto ("Campaña Planta Apodaca"), menú (nueva conversación, abrir en página completa, borrar).
 - **Estado vacío**: Humi en `hola`, una línea de presentación y 3 o 4 sugerencias **según la pantalla** (en una campaña: "¿Cómo va la participación?", "¿Dónde está el riesgo más alto?"; en el resumen: "¿Qué me falta para estar al día?"). Las sugerencias son botones, no texto decorativo.
 - **Mensaje del usuario**: burbuja a la derecha, color `accent`, texto `foreground`.
-- **Mensaje de Humi**: avatar de 24 px a la izquierda, sin burbuja (texto sobre el fondo), markdown sanitizado, tablas con estilo del design system, listas, código en línea. Enlaces a pantallas internas como chips.
+- **Mensaje de Humi**: avatar de 24 px a la izquierda, sin burbuja (texto sobre el fondo), markdown sanitizado, tablas con estilo del design system, listas, código en línea. Enlaces a pantallas internas como enlaces en línea (`primary`, subrayados, con el contorno de foco `radius-sm`), no como píldoras: una píldora se lee como un estado (`Badge`).
 - **Pie del composer**: textarea que crece hasta 6 líneas, `Enter` envía, `Shift+Enter` salto de línea, botón enviar que se convierte en **Detener** mientras hay stream. Debajo, en `muted-foreground`: "Humi puede equivocarse. Verifica las cifras antes de reportarlas."
 
 ## Estados de Humi (el personaje comunica el estado)

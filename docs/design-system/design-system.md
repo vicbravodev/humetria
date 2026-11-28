@@ -108,8 +108,8 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
 - `touch-min` (44 px) es el área táctil mínima de botones, inputs, filas de checkbox, elementos del sidebar y pestañas. Lo que mide menos a la vista extiende su área a 44 con `touch-hit`: el botón `sm` (36 px), las pestañas (38 px) y las filas del sidebar en una pantalla de 900 px de alto o menos (36 px).
 - Radio base 10 px (`radius`): `radius-md` 8 px para botones e inputs, `radius-lg` 10 px para opciones y la tarjeta de la empresa en el sidebar, `radius-xl` 14 px para tarjetas (`Card` y la utilidad `card`), el panel de la página, estados vacíos y diálogos, y `radius-full` para radios, barras y badges. Es un eco de los remates redondos del logo, sin llegar a lo infantil.
   Dos radios más, cada uno con un solo uso: `radius-mark` (3 px, `rounded-mark`) para toda marca de menos de 16 px (la
-  muestra de una leyenda, un segmento de `RiskLevel` o `LevelBar`, la columna de una gráfica, una tecla `kbd`, un bloque
-  del día) y `radius-sm` (6 px) para el contorno de foco de un enlace en línea, que abraza su texto. Ningún radio se escribe
+  muestra de una leyenda, un segmento de `RiskLevel` o `LevelBar`, la columna de una gráfica, una tecla `kbd`, el código en
+  línea y la clave de un criterio de Humi, un bloque del día) y `radius-sm` (6 px) para el contorno de foco de un enlace en línea, que abraza su texto. Ningún radio se escribe
   a mano (`rounded-[3px]`, `rounded`, `rounded-2xl`): lo rechaza `DesignTokensOnlyTest`, salvo los dibujos de un
   teléfono, que llevan el radio del aparato.
 - Profundidad en dos niveles. `shadow-raised`: el panel de la página, que se levanta sobre el marco del sidebar, las barras inferiores flotantes del celular y la pastilla activa de un control segmentado. `shadow-float`: lo que flota sobre la página (popover, select abierto, diálogo, tooltip, toast). Botones, inputs y tarjetas no llevan sombra: su borde basta. En oscuro la sombra no se ve, así que la profundidad sale de un filo superior iluminado y de un marco más oscuro que el panel.
