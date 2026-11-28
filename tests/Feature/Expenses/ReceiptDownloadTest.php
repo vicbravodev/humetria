@@ -88,6 +88,37 @@ it('serves each kind of receipt from the panel as an attachment of its own type'
     expect($response->streamedContent())->toBe("contenido {$kind}");
 })->with('receipt kinds');
 
+it('shows a PDF or a photo inside the review of the panel when asked inline: framed only by its own origin, still audited', function (string $kind, string $extension, string $type): void {
+    $line = receiptLine($this->request, [$kind => $extension]);
+    $this->actingAs(memberOf($this->tenant, TenantRole::Accounting));
+
+    $response = $this->get(route('tenant.expenses.lines.file', [$this->tenant, $this->request->id, $line->id, $kind, 'inline' => 1]));
+
+    $short = substr($line->id, 0, 8);
+    $response->assertOk()
+        ->assertHeader('Content-Type', $type)
+        ->assertHeader('Content-Disposition', "inline; filename=\"comprobante-{$short}.{$extension}\"")
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+        ->assertHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'");
+    expect($response->streamedContent())->toBe("contenido {$kind}")
+        ->and(AuditEntry::query()->where('event', 'expenses.receipt_viewed')->sole()->metadata)->toEqual(['line_id' => $line->id, 'kind' => $kind]);
+})->with([
+    'the PDF' => ['pdf', 'pdf', 'application/pdf'],
+    'a JPEG photo' => ['photo', 'jpg', 'image/jpeg'],
+    'a PNG photo' => ['photo', 'png', 'image/png'],
+]);
+
+it('never shows the XML inline: it leaves as a file to keep, framed by nobody', function (): void {
+    $this->actingAs(memberOf($this->tenant, TenantRole::Accounting));
+
+    $response = $this->get(route('tenant.expenses.lines.file', [$this->tenant, $this->request->id, $this->line->id, 'xml', 'inline' => 1]));
+
+    assertReceipt($response, $this->line, 'xml', 'application/octet-stream');
+    $response->assertHeader('X-Frame-Options', 'DENY');
+});
+
 it('keeps in the audit trail who downloaded which receipt from the panel, with ids and its kind only', function (): void {
     $carla = memberOf($this->tenant, TenantRole::Accounting);
     $this->actingAs($carla)->get(route('tenant.expenses.lines.file', [$this->tenant, $this->request->id, $this->line->id, 'pdf']))->streamedContent();

@@ -28,6 +28,12 @@ final readonly class ReceiptFiles
     /** The type each kept file leaves with: an XML as bytes to save, never as XML a browser would show. */
     private const array TYPES = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'png' => 'image/png', 'xml' => 'application/octet-stream'];
 
+    /**
+     * What a receipt shown inside the panel's review carries instead of the app's DENY: only its own origin may frame it
+     * (the review's preview of a PDF), and nothing in it runs (SecurityHeaders keeps a header a response already has).
+     */
+    private const array FRAMED = ['X-Frame-Options' => 'SAMEORIGIN', 'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'"];
+
     public function __construct(private StorageGuard $storage) {}
 
     /**
@@ -117,20 +123,23 @@ final readonly class ReceiptFiles
     }
 
     /**
-     * A receipt as a file to keep, `{name}.{extension}`: never shown in the page (a browser would render an XML), never
-     * sniffed into another type and never kept by a browser or a proxy. Its type is the one of the extension the server
-     * gave it when it kept it; a file gone from the disk is a 404.
+     * A receipt as a file to keep, `{name}.{extension}`: never sniffed into another type and never kept by a browser or a
+     * proxy. Its type is the one of the extension the server gave it when it kept it; a file gone from the disk is a 404.
+     * `$inline` shows a PDF or a photo inside the review of the panel (a frame or an image of its own origin only, with a
+     * policy that runs nothing); an XML is always a file to keep, since a browser would render it.
      */
-    public function stream(string $path, string $name): StreamedResponse
+    public function stream(string $path, string $name, bool $inline = false): StreamedResponse
     {
         $extension = pathinfo($path, PATHINFO_EXTENSION);
         abort_unless(isset(self::TYPES[$extension]) && $this->disk()->exists($path), 404);
+        $inline = $inline && $extension !== 'xml';
 
         return $this->disk()->response($path, null, [
             'Content-Type' => self::TYPES[$extension],
-            'Content-Disposition' => "attachment; filename=\"{$name}.{$extension}\"",
+            'Content-Disposition' => ($inline ? 'inline' : 'attachment')."; filename=\"{$name}.{$extension}\"",
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
+            ...($inline ? self::FRAMED : []),
         ]);
     }
 

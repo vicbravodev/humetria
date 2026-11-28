@@ -22,12 +22,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class ReceiptsController extends Controller
 {
-    public function panel(mixed $tenant, string $expenseRequest, string $line, string $kind, ReceiptFiles $files, RecordAudit $audit): StreamedResponse
+    /** `?inline=1` shows a PDF or a photo inside the review (ReceiptFiles::stream), audited the same as a download. */
+    public function panel(Request $http, mixed $tenant, string $expenseRequest, string $line, string $kind, ReceiptFiles $files, RecordAudit $audit): StreamedResponse
     {
         Gate::authorize('view-expenses');
         $request = ExpenseRequest::query()->findOrFail($expenseRequest, ['id']);
         $found = ExpenseLine::query()->where('request_id', $request->id)->findOrFail($line);
-        $response = self::serve($found, $kind, $files);
+        $response = self::serve($found, $kind, $files, $http->boolean('inline'));
         $audit->handle('expenses.receipt_viewed', $request, ['line_id' => $found->id, 'kind' => $kind]);
 
         return $response;
@@ -57,7 +58,7 @@ final class ReceiptsController extends Controller
         return is_string($kind) ? $kind : '';
     }
 
-    private static function serve(ExpenseLine $line, string $kind, ReceiptFiles $files): StreamedResponse
+    private static function serve(ExpenseLine $line, string $kind, ReceiptFiles $files, bool $inline = false): StreamedResponse
     {
         $path = match ($kind) {
             'xml' => $line->xml_path,
@@ -66,6 +67,6 @@ final class ReceiptsController extends Controller
             default => null,
         };
 
-        return $files->stream($path ?? abort(404), 'comprobante-'.substr($line->id, 0, 8));
+        return $files->stream($path ?? abort(404), 'comprobante-'.substr($line->id, 0, 8), $inline);
     }
 }
