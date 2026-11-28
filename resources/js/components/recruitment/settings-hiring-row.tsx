@@ -64,7 +64,7 @@ export default function SettingsHiringRow({
                             open={removing}
                             onOpenChange={setRemoving}
                             title={`¿Quitarle la marca a ${manager.name}?`}
-                            description="Deja de ver «Contratación» en su portal. Sus vacantes lo conservan como jefe que contrata hasta que las edites."
+                            description="Deja de ver «Contratación» en su portal y sale del equipo de las vacantes que no están cerradas. Sus evaluaciones enviadas se conservan."
                             confirmLabel="Quitar la marca"
                             form={destroy.form({
                                 tenant: tenantSlug,

@@ -17,19 +17,21 @@ use Illuminate\Validation\Rule;
 
 /**
  * «Enviar mi evaluación» of a boss from the portal, in usted: 1 to 4 by question of the kit, the overall call and their
- * notes. Only someone on that interview gives it (`employee:{uuid}`): anyone else, and an interview of another company,
+ * notes. Only someone on that interview gives it (`employee:{uuid}`), of a candidate still in their reach (HiringScope, never a
+ * blocked one): anyone else, and an interview of another company,
  * gets a 404 before anything sent is read.
  */
 final class PortalScorecardRequest extends FormRequest
 {
     private ?Interview $interview = null;
 
-    public function authorize(WorkerSession $session): bool
+    public function authorize(WorkerSession $session, HiringScope $scope): bool
     {
         $person = $session->current() ?? abort(404);
         $id = $this->route('interview');
         $this->interview = is_string($id) ? Interview::query()->whereKey($id)
-            ->whereIn('id', InterviewInterviewer::query()->select('interview_id')->where('interviewer_key', HiringScope::key($person->employeeId)))->first() : null;
+            ->whereIn('id', InterviewInterviewer::query()->select('interview_id')->where('interviewer_key', HiringScope::key($person->employeeId)))
+            ->whereIn('application_id', $scope->applications($person->employeeId)->select('id'))->first() : null;
 
         abort_if($this->interview === null, 404);
 

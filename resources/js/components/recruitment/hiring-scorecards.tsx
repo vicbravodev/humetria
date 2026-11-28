@@ -21,12 +21,12 @@ export default function HiringScorecards({
                 Las evaluaciones
             </h2>
             <ul className="flex flex-col gap-3">
-                {scorecards.map((card) => {
+                {scorecards.map((card, index) => {
                     const tag = recommendationTag(card.recommendation);
 
                     return (
                         <li
-                            key={`${card.who}-${card.stage}`}
+                            key={index}
                             className="flex flex-col gap-1.5 card p-4"
                         >
                             <span className="flex flex-wrap items-center justify-between gap-2">

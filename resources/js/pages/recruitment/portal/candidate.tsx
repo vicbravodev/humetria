@@ -49,7 +49,8 @@ export default function HiringPortalCandidate({
                 )
             }
         >
-            <Head title={candidate.name} />
+            {/* Not the name: the tab and the history of a shared phone would keep it. */}
+            <Head title="Candidato" />
             <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <ShieldCheck aria-hidden className="size-4 shrink-0" />
                 Ver esta ficha queda registrado.

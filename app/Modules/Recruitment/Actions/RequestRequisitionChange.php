@@ -15,7 +15,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * «Pedir un cambio al jefe» (ruling R16): RH sends a waiting requisition back with what to change. It is not an answer:
  * nothing goes to `requisition_approvals`; the manager reads the note in their portal, edits it and sends it again
- * (ResubmitRequisition). The manager is told by email; the note goes to the audit trail with the requisition, never to logs.
+ * (ResubmitRequisition). The manager is told by email; the audit trail records the request and the note stays on the
+ * requisition, never in logs.
  */
 final readonly class RequestRequisitionChange
 {

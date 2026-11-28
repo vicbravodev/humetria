@@ -124,20 +124,47 @@ section('the «Jefes que contratan» tab', function (): void {
             ->and(fn () => resolve(EnableHiringManager::class)->handle($gone->id, $this->owner->id))->toThrow(ValidationException::class);
     });
 
-    it('RH takes the mark away: the vacancies keep their hiring manager, and it goes to the audit trail', function (): void {
+    it('RH takes the mark away: it leaves the team of every vacancy not closed (R22), and it goes to the audit trail', function (): void {
         markHiringManager($this, $this->boss);
-        $vacancy = Vacancy::factory()->create(['tenant_id' => $this->a->id, 'hiring_manager_employee_id' => $this->boss->id]);
+        $key = "employee:{$this->boss->id}";
+        $laura = memberOf($this->a, TenantRole::Recruiter);
+        $draft = Vacancy::factory()->create(['tenant_id' => $this->a->id, 'status' => 'draft', 'work_center_id' => $this->center->id, 'hiring_manager_employee_id' => $this->boss->id]);
+        $open = Vacancy::factory()->open()->create(['tenant_id' => $this->a->id]);
+        $closed = Vacancy::factory()->create(['tenant_id' => $this->a->id, 'status' => 'closed', 'hiring_manager_employee_id' => $this->boss->id]);
+        foreach ([$draft, $open, $closed] as $vacancy) {
+            VacancyInterviewer::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $vacancy->id, 'interviewer_key' => $key]);
+        }
+        VacancyInterviewer::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $draft->id, 'interviewer_key' => "user:{$laura->id}"]);
+        $held = hiringInterview(hiringApplicant(hiringVacancy($this->a, 'Electricista'), 'Raúl Peña'), [$key]);
+        $card = Scorecard::factory()->create(['tenant_id' => $this->a->id, 'interview_id' => $held->id, 'interviewer_key' => $key]);
         $logs = hiringLogs();
 
-        $this->delete(route('tenant.recruitment.settings.hiring-managers.destroy', [$this->a, $this->boss->id]))->assertSessionHasNoErrors()->assertRedirect();
+        $this->delete(route('tenant.recruitment.settings.hiring-managers.destroy', [$this->a, $this->boss->id]))
+            ->assertSessionHasNoErrors()->assertRedirect()->assertInertiaFlash('toast.message', 'Se quitó de 2 vacantes.');
         workIn($this->a);
 
         expect(HiringManager::query()->count())->toBe(0)
-            ->and($vacancy->refresh()->hiring_manager_employee_id)->toBe($this->boss->id)
-            ->and(AuditEntry::query()->where('event', 'recruitment.hiring_manager_disabled')->sole()->metadata)->toBe(['employee_id' => $this->boss->id])
+            ->and($draft->refresh()->hiring_manager_employee_id)->toBeNull()
+            ->and(VacancyInterviewer::query()->where('interviewer_key', $key)->pluck('vacancy_id')->all())->toBe([$closed->id])
+            ->and($closed->refresh()->hiring_manager_employee_id)->toBe($this->boss->id)
+            ->and(VacancyInterviewer::query()->where('vacancy_id', $draft->id)->pluck('interviewer_key')->all())->toBe(["user:{$laura->id}"])
+            ->and(InterviewInterviewer::query()->where('interview_id', $held->id)->where('interviewer_key', $key)->exists())->toBeTrue()
+            ->and($card->refresh()->interviewer_key)->toBe($key)
+            ->and(AuditEntry::query()->where('event', 'recruitment.hiring_manager_disabled')->sole()->metadata)->toEqual(['employee_id' => $this->boss->id, 'vacancies' => 2])
             ->and(array_values(array_filter($logs->getArrayCopy(), fn (array $line): bool => $line[0] === 'recruitment.hiring_manager_disabled')))
-            ->toBe([['recruitment.hiring_manager_disabled', ['employee_id' => $this->boss->id, 'by' => $this->owner->id]]]);
+            ->toBe([['recruitment.hiring_manager_disabled', ['employee_id' => $this->boss->id, 'vacancies' => 2, 'by' => $this->owner->id]]]);
         $this->delete(route('tenant.recruitment.settings.hiring-managers.destroy', [$this->a, $this->boss->id]))->assertNotFound();
+
+        // The editor opens without them and saves as it is.
+        $page = $this->get(route('tenant.recruitment.vacancies.edit', [$this->a, $draft->id]))->assertInertia(fn (Assert $page) => $page->where('vacancy.hiringManagerEmployeeId', null));
+        $interviewers = $page->inertiaProps('vacancy.interviewers');
+        expect($interviewers)->toBe(["user:{$laura->id}"]);
+        $this->put(route('tenant.recruitment.vacancies.update', [$this->a, $draft->id]), [
+            'title' => 'Técnico electricista', 'work_center_id' => $this->center->id, 'work_mode' => 'onsite', 'employment_type' => 'FULL_TIME',
+            'openings_count' => 1, 'audience' => 'external', 'ai_enabled' => false, 'interviewers' => $interviewers,
+        ])->assertSessionHasNoErrors();
+        workIn($this->a);
+        expect($draft->refresh()->title)->toBe('Técnico electricista');
     });
 
     it('searches the active people not marked yet, by name only', function (): void {
@@ -383,7 +410,7 @@ section('«Contratación» in the portal', function (): void {
 
         $this->get(route('portal.hiring.applications.show', [$slug, $internal->id]))->assertNotFound();
         $this->get(route('portal.hiring.show', $slug))->assertInertia(fn (Assert $page) => $page->where('vacancies.total', 3));
-        Notification::assertNothingSentTo(new AnonymousNotifiable);
+        Notification::assertNothingSent();
 
         // Unless they interview for that same vacancy.
         VacancyInterviewer::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->other->id, 'interviewer_key' => $this->key]);
@@ -423,6 +450,30 @@ section('the scorecard from the portal', function (): void {
 
         $this->post(route('portal.hiring.scorecards.store', [asPerson($this->boss->id), $sofias->id]), ['recommendation' => 'yes'])->assertNotFound();
         expect(Scorecard::query()->count())->toBe(0);
+    });
+
+    it('a blocked candidate is scored no more', function (): void {
+        hiringTeam($this);
+        Candidate::query()->whereKey($this->daniel->candidate_id)->update(['blocked_at' => now()]);
+
+        $this->post(route('portal.hiring.scorecards.store', [asPerson($this->boss->id), $this->interview->id]), ['scores' => [$this->question->id => 3], 'recommendation' => 'yes'])->assertNotFound();
+        expect(Scorecard::query()->count())->toBe(0);
+    });
+
+    it('a boss of another company reaches nothing of this one, by its ids nor by its slug', function (): void {
+        hiringTeam($this);
+        $b = Tenant::factory()->create(['slug' => 'otra']);
+        $theirs = Employee::factory()->create(['tenant_id' => $b->id]);
+        workIn($b);
+        HiringManager::factory()->create(['tenant_id' => $b->id, 'employee_id' => $theirs->id]);
+        $slug = asPerson($theirs->id);
+
+        $this->get(route('portal.hiring.show', $slug))->assertOk()->assertInertia(fn (Assert $page) => $page->where('vacancies.total', 0)->where('nextInterview', null));
+        $this->get(route('portal.hiring.vacancies.show', [$slug, $this->mine->id]))->assertNotFound();
+        $this->get(route('portal.hiring.applications.show', [$slug, $this->daniel->id]))->assertNotFound();
+        $this->get(route('portal.hiring.applications.cv', [$slug, $this->daniel->id]))->assertNotFound();
+        $this->post(route('portal.hiring.scorecards.store', [$slug, $this->interview->id]), [])->assertNotFound();
+        $this->get(route('portal.hiring.show', 'acme'))->assertRedirect(route('worker.home', 'acme'));
     });
 });
 

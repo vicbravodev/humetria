@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Users } from 'lucide-react';
+import EmptyState from '@/components/humetria/empty-state';
 import Initials from '@/components/humetria/initials';
 import Pagination from '@/components/humetria/pagination';
 import SearchField from '@/components/humetria/search-field';
@@ -35,11 +36,18 @@ export default function HiringCandidates({
                 onChange={type}
             />
             {candidates.total === 0 ? (
-                <p className="text-muted-foreground">
+                <EmptyState
+                    icon={Users}
+                    title={
+                        filters.q === ''
+                            ? 'Todavía no hay candidatos en el proceso'
+                            : 'Nadie se llama así en esta vacante'
+                    }
+                >
                     {filters.q === ''
-                        ? 'Todavía no hay candidatos en el proceso.'
-                        : 'Nadie se llama así en esta vacante.'}
-                </p>
+                        ? 'Cuando Recursos Humanos pase a alguien a esta vacante, lo verá aquí.'
+                        : 'Revise cómo lo escribió o borre la búsqueda.'}
+                </EmptyState>
             ) : (
                 <ul className="flex flex-col gap-3">
                     {candidates.data.map((candidate) => (

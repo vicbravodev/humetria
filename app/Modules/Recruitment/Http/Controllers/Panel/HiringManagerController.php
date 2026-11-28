@@ -35,8 +35,8 @@ final readonly class HiringManagerController
     public function destroy(Request $request, mixed $tenant, string $employee, DisableHiringManager $disable): RedirectResponse
     {
         Gate::authorize('manage-recruitment-settings');
-        $disable->handle(HiringManager::query()->where('employee_id', $employee)->firstOrFail(), $request->user()->id ?? abort(403));
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Le quitamos la marca. Sus vacantes lo conservan como jefe que contrata hasta que las edites.']);
+        $left = $disable->handle(HiringManager::query()->where('employee_id', $employee)->firstOrFail(), $request->user()->id ?? abort(403));
+        Inertia::flash('toast', ['type' => 'success', 'message' => $left === 1 ? 'Se quitó de 1 vacante.' : "Se quitó de {$left} vacantes."]);
 
         return back();
     }

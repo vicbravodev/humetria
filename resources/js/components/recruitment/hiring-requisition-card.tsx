@@ -1,5 +1,5 @@
-import { Form } from '@inertiajs/react';
 import { useState } from 'react';
+import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import HiringRequisitionSheet from '@/components/recruitment/hiring-requisition-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -51,17 +51,18 @@ export default function HiringRequisitionCard({
                             Cambiar y mandar de nuevo
                         </Button>
                     )}
-                    <Form
-                        {...withdraw.form({
+                    <ConfirmDialog
+                        trigger={<Button variant="outline">Retirar</Button>}
+                        title={`¿Retirar su solicitud de ${requisition.title}?`}
+                        description="Recursos Humanos ya no la verá por responder. Si la necesita de nuevo, tendrá que pedirla otra vez."
+                        confirmLabel="Retirar solicitud"
+                        dismissLabel="Volver"
+                        form={withdraw.form({
                             tenant: slug,
                             requisition: requisition.id,
                         })}
-                        options={{ preserveScroll: true }}
-                    >
-                        <Button type="submit" variant="outline">
-                            Retirar
-                        </Button>
-                    </Form>
+                        preserveScroll
+                    />
                 </div>
             )}
             {requisition.form !== null && (
