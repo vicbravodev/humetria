@@ -102,7 +102,7 @@ export default function ExpenseRequestPage({
                 <RequestApprovals approvals={approvals} />
                 <PortalRequestLines
                     lines={lines.filter((line) => line.phase === 'estimate')}
-                    title="Estimado"
+                    title="Conceptos estimados"
                     id="expense-estimates"
                 />
                 <PortalRequestLines

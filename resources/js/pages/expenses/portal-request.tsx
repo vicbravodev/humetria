@@ -51,6 +51,7 @@ export default function ExpensesPortalRequest({
             <PortalRequestError />
             <PortalRequestLines
                 lines={lines.filter((line) => line.phase === 'estimate')}
+                title="Conceptos estimados"
             />
             <PortalRequestLines
                 lines={lines.filter((line) => line.phase === 'actual')}

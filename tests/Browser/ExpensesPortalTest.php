@@ -75,6 +75,7 @@ it('shows a request with its lines and who has it', function (bool $dark, bool $
         ->assertSee('Anticipo de $4,200.00')
         ->assertSee('La tiene Beto Ruiz.')
         ->assertSee('Visita a la planta de Monterrey')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"] h2', 'Conceptos estimados')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Hospedaje')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Excede la política')
         ->assertNoJavaScriptErrors()

@@ -74,11 +74,13 @@ it('tells an empty tab that nothing waits', function (): void {
 
 it('opens a request with its approvals, its lines and what the SAT said', function (bool $dark, bool $mobile): void {
     $panel = expenseRequestsPanel();
+    ExpenseLine::factory()->create(['tenant_id' => $panel['line']->tenant_id, 'request_id' => $panel['request']->id, 'category_id' => $panel['line']->category_id, 'amount_cents' => 4_200_00]);
 
     visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}", $dark, $mobile)
         ->assertSee('Anticipo de $4,200.00')
         ->assertSee('Con contabilidad')
         ->assertSeeIn('section[aria-labelledby="expense-approvals"]', 'Nivel 1 · Beto Ruiz')
+        ->assertSeeIn('#expense-estimates', 'Conceptos estimados')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Excede la política')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'No está en el SAT')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'De una factura por $10,403.20')
