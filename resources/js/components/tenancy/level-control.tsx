@@ -42,8 +42,7 @@ export default function LevelControl({
                                 // The chosen option of the design system, the same for every level: «Sin acceso» too.
                                 'has-checked:bg-accent has-checked:font-medium has-checked:ring-2 has-checked:ring-primary has-checked:ring-inset has-checked:hover:bg-accent',
                                 'has-disabled:cursor-not-allowed has-disabled:hover:bg-transparent',
-                                below &&
-                                    'bg-muted text-muted-foreground',
+                                below && 'bg-muted text-muted-foreground',
                             )}
                         >
                             <input

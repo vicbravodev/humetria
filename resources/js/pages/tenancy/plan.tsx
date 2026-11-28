@@ -40,7 +40,10 @@ export default function Plan({
                         icon={Layers}
                         title="Tu empresa aún no tiene un plan asignado"
                         action={
-                            <SupportLink button subject="Quiero contratar un plan">
+                            <SupportLink
+                                button
+                                subject="Quiero contratar un plan"
+                            >
                                 Escríbenos para contratar uno
                             </SupportLink>
                         }
