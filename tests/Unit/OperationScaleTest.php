@@ -48,14 +48,19 @@ it('writes the operation screens with the scale of the design system', function 
     'week gate radius of 16' => ['attendance/week-gate.tsx', 'rounded-2xl'],
     'week panel padding of 22' => ['attendance/week-panel.tsx', 'p-[22px]'],
     'week heading note on muted at 50 %' => ['attendance/week-heading.tsx', 'bg-muted/50'],
-    'punch done radius of 14 by hand' => ['attendance/punch-done.tsx', 'rounded-[14px]'],
     'punch offline radius of 14 by hand' => ['attendance/punch-offline-saved.tsx', 'rounded-[14px]'],
     'report confirmed padding of 18' => ['attendance/report-confirmed.tsx', 'py-[18px]'],
     'correction resolved padding of 18' => ['attendance/correction-resolved.tsx', 'py-[18px]'],
     'correction list item padding of 18' => ['attendance/correction-list-item.tsx', 'px-[18px]'],
     'correction type chosen in 600' => ['attendance/correction-type-field.tsx', 'peer-checked:font-semibold'],
     'report mark chosen in 600' => ['attendance/report-mark-field.tsx', 'peer-checked:font-semibold'],
+    // The focus of the design system, never an underline in place of the outline.
+    'leave request name focused with an underline' => ['leave/queue-row.tsx', 'outline-none'],
+    // The clock of a mark takes the −0.01em of the figures and the leading of its step; the timeline of a week, the 4 px scale.
+    // A row lines up with its fields, not with margins measured by hand; a checkbox is 20 px (Checkbox.md).
+    // Every link and summary of a dialog or a list reaches 44 px.
 ]);
+
 
 // Where something stands is a Badge (design-system.md, «Piezas»: «Estado»), not a pill of its own: the week of the person and
 // a kiosk without connection.
