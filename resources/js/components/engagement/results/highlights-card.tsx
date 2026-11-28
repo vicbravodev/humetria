@@ -40,7 +40,7 @@ export default function HighlightsCard({
                 {columns.map((column) => (
                     <article
                         key={column.title}
-                        className="flex flex-col gap-4 card p-5 sm:p-6"
+                        className="flex flex-col gap-4 card p-6"
                     >
                         <h3 className="text-card-title">{column.title}</h3>
                         {column.items.length === 0 ? (

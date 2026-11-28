@@ -74,7 +74,7 @@ export default function ReceiptCard({
                         {acknowledgeBy}.
                     </p>
                 </div>
-                <div className="flex flex-col gap-4 card p-5">
+                <div className="flex flex-col gap-4 card p-6">
                     <CodeRow label="Su referencia" code={receipt.reference} />
                     <CodeRow label="Su clave" code={receipt.key} />
                 </div>

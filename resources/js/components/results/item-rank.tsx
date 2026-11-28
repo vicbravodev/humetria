@@ -25,7 +25,7 @@ export default function ItemRank({
             <h3 className="font-semibold">
                 Las {worst.length} preguntas con más respuestas desfavorables
             </h3>
-            <ol className="@container divide-y card p-4 sm:p-5">
+            <ol className="@container divide-y card p-6">
                 {worst.map((item) => (
                     <ItemRow
                         key={item.number}

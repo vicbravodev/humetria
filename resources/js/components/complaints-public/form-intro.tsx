@@ -32,7 +32,7 @@ export default function FormIntro({
             </div>
             <section
                 aria-label="Qué protegemos y qué no"
-                className="flex flex-col gap-3 card p-4 text-base"
+                className="flex flex-col gap-3 card p-6 text-base"
             >
                 <p className="flex items-start gap-3">
                     <Clock aria-hidden className="mt-0.5 size-5 shrink-0" />

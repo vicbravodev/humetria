@@ -57,7 +57,7 @@ export default function RiskResultsSections({
                     caption="Calificación final por área"
                 />
             ) : (
-                <section className="flex flex-col gap-2 card p-5 sm:p-6">
+                <section className="flex flex-col gap-2 card p-6">
                     <h2 className="text-card-title">Por área</h2>
                     <p className="text-sm text-muted-foreground">
                         Ninguna área se muestra: se necesitan al menos{' '}

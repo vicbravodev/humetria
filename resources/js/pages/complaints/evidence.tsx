@@ -58,7 +58,7 @@ export default function Evidence({
                     <h2 className="text-card-title">
                         Procedimiento por escrito
                     </h2>
-                    <p className="card p-5 whitespace-pre-line">
+                    <p className="card p-6 whitespace-pre-line">
                         {channel.procedure}
                     </p>
                 </section>

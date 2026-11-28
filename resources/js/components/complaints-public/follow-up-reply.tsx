@@ -19,7 +19,7 @@ export default function FollowUpReply({
 
     return (
         <form
-            className="flex flex-col gap-3 card p-5"
+            className="flex flex-col gap-3 card p-6"
             onSubmit={(event) => {
                 event.preventDefault();
                 onReply(text, () => setText(''));

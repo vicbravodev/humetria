@@ -64,7 +64,7 @@ export default function ReportSummary({
                 )}
             </div>
             <div
-                className="flex break-inside-avoid flex-wrap gap-10 card p-6 motion-safe:animate-report-rise md:p-8"
+                className="flex break-inside-avoid flex-wrap gap-10 card p-6 motion-safe:animate-report-rise"
                 style={{ animationDelay: '320ms' }}
             >
                 <div className="flex flex-[1_1_400px] flex-col gap-5">

@@ -46,7 +46,7 @@ export default function PolicyVersionPage({
                         </Link>
                     </Button>
                 </PageHeader>
-                <div className="card p-5 md:p-6">
+                <div className="card p-6">
                     <PolicySections sections={version.sections} />
                 </div>
             </div>

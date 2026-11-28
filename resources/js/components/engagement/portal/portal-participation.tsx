@@ -14,7 +14,7 @@ export default function PortalParticipation({
     return (
         <section
             aria-label="Participación"
-            className="grid gap-4 card p-5 sm:grid-cols-2"
+            className="grid gap-4 card p-6 sm:grid-cols-2"
         >
             <div className="grid gap-2">
                 <p className="text-base text-muted-foreground">

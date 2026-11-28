@@ -31,7 +31,7 @@ export default function SummaryThemes({
     return (
         <section
             aria-labelledby="summary-themes"
-            className="flex flex-col gap-4 card p-5 sm:p-6"
+            className="flex flex-col gap-4 card p-6"
         >
             <h2 id="summary-themes" className="text-xl font-semibold">
                 Resumen de los comentarios

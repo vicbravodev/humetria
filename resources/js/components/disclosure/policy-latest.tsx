@@ -12,7 +12,7 @@ export default function PolicyLatest({ latest }: { latest: PolicyVersion }) {
     return (
         <section
             aria-labelledby="policy-latest"
-            className="grid gap-5 card p-5 md:p-6"
+            className="grid gap-5 card p-6"
         >
             <header className="flex flex-wrap items-center gap-3">
                 <IconTile icon={FileText} />

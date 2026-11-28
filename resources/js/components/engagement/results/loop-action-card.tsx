@@ -16,7 +16,7 @@ export default function LoopActionCard({
     return (
         <section
             aria-label="Mejoras vistas"
-            className="flex flex-col gap-3 card p-5 sm:p-6"
+            className="flex flex-col gap-3 card p-6"
         >
             <h2 className="text-card-title">Mejoras vistas</h2>
             {loopAction.shown ? (

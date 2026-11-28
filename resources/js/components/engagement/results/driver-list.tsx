@@ -38,7 +38,7 @@ export default function DriverList({
                         ` La marca vertical es el compromiso de toda la empresa: ${reference} %.`}
                 </p>
             </div>
-            <div className="flex flex-col gap-5 card p-5 sm:p-6">
+            <div className="flex flex-col gap-5 card p-6">
                 <ol className="flex flex-col divide-y">
                     {main.map((topic, index) => (
                         <DriverRow

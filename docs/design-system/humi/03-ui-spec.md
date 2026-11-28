@@ -82,7 +82,7 @@ Las animaciones respetan `prefers-reduced-motion`.
 - El texto aparece conforme llega. Sin cursor parpadeante; un punto pequeño de `primary` al final del texto mientras fluye, estático con reduced motion.
 - Renderiza markdown incremental sin saltos: no re-renderices todo el mensaje en cada token (memoiza los bloques ya cerrados).
 - **Pasos de herramientas** como líneas compactas sobre la respuesta: "Consultando avance de campañas" que pasan a "Consulté avance de campañas" al terminar. Colapsables.
-- **Tarjetas ricas**: cuando una herramienta devuelve `render`, el front pinta el componente (medidor de riesgo de 5 segmentos con color, texto y etiqueta; barras de avance; tabla compacta) en lugar de prosa. Cada tarjeta tiene su enlace "Ver en el panel".
+- **Tarjetas ricas**: cuando una herramienta devuelve `render`, el front pinta el componente (medidor de riesgo de 5 segmentos con color, texto y etiqueta; barras de avance; tabla compacta) en lugar de prosa. Cada tarjeta tiene su enlace "Ver en el panel". Viven dentro del hilo de un panel de 400 px, junto al texto de Humi, así que son más compactas que una tarjeta de página: `rounded-lg`, borde y `p-4` (`HumiCardFrame`, `HumiChoicesCard`), no la utilidad `card` con `p-6`.
 - Auto-scroll anclado al final solo si el usuario no subió; si subió, muestra un botón "Ir al final".
 - **Detener** corta el stream, deja el texto parcial y lo marca como detenido.
 - Tras terminar: acciones por mensaje (copiar, pulgar arriba o abajo con motivo opcional, regenerar la última respuesta).

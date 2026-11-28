@@ -20,7 +20,7 @@ export default function ManagerItems({
     return (
         <section
             aria-labelledby="manager-items"
-            className="flex flex-col gap-4 card p-5 sm:p-6"
+            className="flex flex-col gap-4 card p-6"
         >
             <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h2 id="manager-items" className="text-xl font-semibold">

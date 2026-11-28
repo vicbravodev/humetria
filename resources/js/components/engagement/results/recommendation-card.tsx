@@ -25,7 +25,7 @@ export default function RecommendationCard({
     return (
         <section
             aria-labelledby="recommendation-index"
-            className="flex min-w-0 flex-col gap-5 card p-5 sm:p-6"
+            className="flex min-w-0 flex-col gap-5 card p-6"
         >
             <h2 id="recommendation-index" className="text-card-title">
                 Índice de recomendación

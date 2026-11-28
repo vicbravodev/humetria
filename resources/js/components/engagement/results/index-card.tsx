@@ -27,7 +27,7 @@ export default function IndexCard({
     return (
         <section
             aria-labelledby="engagement-index"
-            className="flex min-w-0 flex-col gap-5 card p-5 sm:p-6"
+            className="flex min-w-0 flex-col gap-5 card p-6"
         >
             <h2 id="engagement-index" className="text-card-title">
                 Índice de compromiso

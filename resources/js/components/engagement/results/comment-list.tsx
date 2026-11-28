@@ -15,7 +15,7 @@ export default function CommentList({
     return (
         <section
             aria-labelledby="comment-list"
-            className="flex max-w-[760px] flex-col gap-4 card p-5 sm:p-6"
+            className="flex max-w-[760px] flex-col gap-4 card p-6"
         >
             <h2 id="comment-list" className="text-xl font-semibold">
                 {heading}

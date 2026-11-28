@@ -28,7 +28,7 @@ export default function ContentCard({ block }: { block: ContentBlock }) {
     return (
         <section
             aria-labelledby={`block-${block.kind}`}
-            className="grid gap-4 card p-5 md:p-6"
+            className="grid gap-4 card p-6"
         >
             <header className="flex flex-wrap items-center gap-3">
                 <h2

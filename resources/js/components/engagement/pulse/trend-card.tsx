@@ -27,7 +27,7 @@ export default function TrendCard({
     return (
         <article
             className={cn(
-                'flex min-w-0 flex-col gap-4 card p-5 sm:p-6',
+                'flex min-w-0 flex-col gap-4 card p-6',
                 prominent && 'border-primary',
             )}
         >

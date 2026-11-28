@@ -16,7 +16,7 @@ export default function PageLinkCard({ link }: { link: PageLinkData }) {
     return (
         <section
             aria-labelledby="page-link"
-            className="flex flex-col gap-4 card p-5 md:p-6"
+            className="flex flex-col gap-4 card p-6"
         >
             <div className="flex flex-wrap items-center gap-3">
                 <Link2 aria-hidden className="size-5 text-primary" />

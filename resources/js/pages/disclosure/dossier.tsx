@@ -40,7 +40,7 @@ export default function Dossier(data: DossierProps) {
                         <PrintButton />
                     </div>
                 </PageHeader>
-                <section aria-label="Requisitos" className="card p-5">
+                <section aria-label="Requisitos" className="card p-6">
                     <ul>
                         {requirements.map((requirement) => (
                             <RequirementRow

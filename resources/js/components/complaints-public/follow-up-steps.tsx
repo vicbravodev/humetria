@@ -23,7 +23,7 @@ export default function FollowUpSteps({ view }: { view: FollowUp }) {
     ];
 
     return (
-        <ol aria-label="Cómo va" className="flex flex-col gap-3 card p-4">
+        <ol aria-label="Cómo va" className="flex flex-col gap-3 card p-6">
             {steps.map((step) => (
                 <li key={step.label} className="flex items-center gap-3">
                     <span

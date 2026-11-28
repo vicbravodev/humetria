@@ -15,7 +15,7 @@ export default function DriverSection({
     return (
         <section
             aria-labelledby={`section-${section.key}`}
-            className="flex flex-col gap-5 card p-5 sm:p-6"
+            className="flex flex-col gap-5 card p-6"
         >
             <div className="flex flex-col gap-1">
                 <h2 id={`section-${section.key}`} className="text-card-title">

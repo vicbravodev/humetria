@@ -1,7 +1,6 @@
 import OptionCard from '@/components/humetria/option-card';
 import NotifyEmailField from '@/components/complaints-public/notify-email-field';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import ReporterFields from '@/components/complaints-public/reporter-fields';
 import type { Draft } from '@/lib/complaints/form';
 import { NOTICE } from '@/lib/complaints/form';
 
@@ -62,41 +61,14 @@ export default function IdentityStep({
                     </span>
                 }
                 className="min-h-14"
+                body={
+                    draft.identityMode === 'confidential' ? (
+                        <ReporterFields draft={draft} onChange={onChange} />
+                    ) : undefined
+                }
             >
                 Confidencial
             </OptionCard>
-            {draft.identityMode === 'confidential' && (
-                <div className="grid gap-4 rounded-lg border bg-card p-4">
-                    <div className="grid gap-2">
-                        <Label htmlFor="reporter-name">Su nombre</Label>
-                        <Input
-                            id="reporter-name"
-                            value={draft.reporterName}
-                            maxLength={150}
-                            autoComplete="off"
-                            onChange={(event) =>
-                                onChange({ reporterName: event.target.value })
-                            }
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="reporter-contact">
-                            Cómo contactarle (opcional)
-                        </Label>
-                        <Input
-                            id="reporter-contact"
-                            value={draft.reporterContact}
-                            maxLength={200}
-                            autoComplete="off"
-                            onChange={(event) =>
-                                onChange({
-                                    reporterContact: event.target.value,
-                                })
-                            }
-                        />
-                    </div>
-                </div>
-            )}
             <div className="mt-2">
                 <NotifyEmailField
                     value={draft.notifyEmail}
