@@ -1,4 +1,5 @@
 import { CornerDownLeft } from 'lucide-react';
+import Kbd from '@/components/humetria/kbd';
 import { groupCommands } from '@/lib/commands';
 import type { PaletteCommand } from '@/lib/palette-commands';
 import { cn } from '@/lib/utils';
@@ -83,12 +84,11 @@ export function CommandPaletteResults({
                                     {label}
                                 </span>
                                 {index === active && (
-                                    <kbd
-                                        aria-hidden
-                                        className="flex h-[18px] items-center rounded-mark border bg-muted px-1.5 text-muted-foreground"
-                                    >
-                                        <CornerDownLeft className="size-3" />
-                                    </kbd>
+                                    <span aria-hidden className="flex">
+                                        <Kbd>
+                                            <CornerDownLeft />
+                                        </Kbd>
+                                    </span>
                                 )}
                             </div>
                         ),

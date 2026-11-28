@@ -74,6 +74,11 @@ it('says what needs a look with Notice, not a sand box of its own', function ():
     ])))->toBe([]);
 });
 
+it('draws a key of the keyboard with Kbd, not a kbd of its own', function (): void {
+    // The palette, its search, its results and the top bar drew their keys by hand, from 18 to 20 px and in two radii.
+    expect(filesCopying('/<kbd\\b/'))->toBe([]);
+});
+
 it('prints a page with PrintButton, not a button of its own', function (): void {
     expect(filesCopying('/onClick=\{\(\) => window\.print\(\)\}/'))->toBe([]);
 });

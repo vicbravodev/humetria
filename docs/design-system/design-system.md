@@ -110,7 +110,7 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
 - `touch-min` (44 px) es el área táctil mínima de botones, inputs, filas de checkbox, elementos del sidebar y pestañas. Lo que mide menos a la vista extiende su área a 44 con `touch-hit`: el botón `sm` (36 px), las pestañas (38 px) y las filas del sidebar en una pantalla de 900 px de alto o menos (36 px).
 - Radio base 10 px (`radius`): `radius-md` 8 px para botones e inputs, `radius-lg` 10 px para opciones y la tarjeta de la empresa en el sidebar, `radius-xl` 14 px para tarjetas (`Card` y la utilidad `card`), el panel de la página, estados vacíos y diálogos, y `radius-full` para radios, barras y badges. Es un eco de los remates redondos del logo, sin llegar a lo infantil.
   Tres radios más, cada uno con un solo uso: `radius-mark` (3 px, `rounded-mark`) para toda marca de menos de 16 px (la
-  muestra de una leyenda, un segmento de `RiskLevel` o `LevelBar`, la columna de una gráfica, una tecla `kbd`, el código en
+  muestra de una leyenda, un segmento de `RiskLevel` o `LevelBar`, la columna de una gráfica, una tecla (`Kbd`), el código en
   línea y la clave de un criterio de Humi, un bloque del día); `radius-sm` (6 px) para el contorno de foco de un enlace en
   línea, que abraza su texto; y `radius-device` (32 px, `rounded-device`) para el dibujo de un teléfono en una vista
   previa (la invitación de una evaluación, un contenido de difusión y los resultados que se comparten), con su marco de
