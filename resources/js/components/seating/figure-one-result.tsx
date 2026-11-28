@@ -1,3 +1,4 @@
+import StepNumber from '@/components/humetria/step-number';
 import { cn } from '@/lib/utils';
 
 const RESULTS = [
@@ -47,16 +48,11 @@ export default function FigureOneResult({
                                 : 'text-muted-foreground',
                         )}
                     >
-                        <span
-                            className={cn(
-                                'inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-xl font-semibold',
-                                on
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'bg-muted',
-                            )}
-                        >
-                            {each.letter}
-                        </span>
+                        <StepNumber
+                            number={each.letter}
+                            tone={on ? 'current' : 'pending'}
+                            size="lg"
+                        />
                         <span className="flex flex-col">
                             <span
                                 className={cn(

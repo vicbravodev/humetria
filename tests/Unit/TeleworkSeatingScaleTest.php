@@ -141,3 +141,24 @@ it('writes the big buttons of the portal and the sentence under a verdict of NOM
 
     expect($offenders)->toBe([]);
 });
+
+// A mark is a piece of the design system (design-system.md, «Piezas»): the place of a step, done or not, is StepNumber;
+// a letter of a result too; what is done or missing in a list, CircleCheck and CircleDashed as in PasswordChecklist; a
+// button of 44 px, Button. Circles and squares of 24 to 44 px drawn by hand drifted in size, border and tone.
+it('draws no mark of NOM-037 and Ley Silla by hand', function (): void {
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $offenders = [];
+
+    foreach (['components/telework', 'components/seating', 'pages/telework', 'pages/seating'] as $folder) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$folder}")) as $file) {
+            if (str_ends_with((string) $file, '.tsx')
+                && preg_match('/(?:inline-)?flex size-(?:6|7|9|10|11) (?:shrink-0 )?items-center justify-center rounded-/', (string) file_get_contents((string) $file)) === 1) {
+                $offenders[] = substr((string) $file, strlen($root) + 1);
+            }
+        }
+    }
+
+    sort($offenders);
+
+    expect($offenders)->toBe([]);
+});

@@ -38,14 +38,8 @@ export default function AssessmentScoreField({
                 {condition.letter}) {condition.title}
             </legend>
             <div className="flex flex-col items-start gap-1.5">
-                <p className="flex items-start gap-2 font-medium">
-                    <span
-                        aria-hidden
-                        className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border bg-muted text-sm"
-                    >
-                        {condition.letter}
-                    </span>
-                    {condition.title}
+                <p className="font-medium">
+                    {condition.letter}) {condition.title}
                 </p>
                 <Badge variant="outline">{source.label}</Badge>
                 {source.unanswered && (

@@ -1,7 +1,6 @@
-import { Check } from 'lucide-react';
+import { CircleCheck, CircleDashed } from 'lucide-react';
 import AssessmentSign from '@/components/seating/assessment-sign';
 import { describeDate } from '@/lib/calendar-date';
-import { cn } from '@/lib/utils';
 
 /**
  * «Antes de firmar» (board LS-Evaluacion): what the signature needs, ticked as it is there, and the signature itself. What
@@ -58,16 +57,17 @@ export default function AssessmentChecklist({
                         key={item.label}
                         className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-3 text-sm"
                     >
-                        <span
-                            aria-hidden
-                            className={cn(
-                                'inline-flex size-6 items-center justify-center rounded-full border-[1.5px] border-input',
-                                item.done &&
-                                    'border-primary bg-primary text-primary-foreground',
-                            )}
-                        >
-                            {item.done && <Check className="size-3.5" />}
-                        </span>
+                        {item.done ? (
+                            <CircleCheck
+                                aria-hidden
+                                className="size-6 text-primary"
+                            />
+                        ) : (
+                            <CircleDashed
+                                aria-hidden
+                                className="size-6 text-muted-foreground"
+                            />
+                        )}
                         <span>{item.label}</span>
                         <span className="text-muted-foreground">
                             {item.value}
