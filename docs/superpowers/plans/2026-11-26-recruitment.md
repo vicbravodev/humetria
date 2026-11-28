@@ -375,6 +375,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
 - Produces: `CreateVacancy::handle(VacancyData $data, int $by): Vacancy`. Copia las etapas de la plantilla elegida y crea `openings_count` filas en `vacancy_openings`.
 - Produces: `CloseVacancy::handle(Vacancy $v, string $reason, int $by): void`. Despacha `NotifyClosedApplications` y `JobIndex::removed` (Tarea 12).
 - Produces: `VacancyData`, interno, con `title, jobCategory, jobLevel, workCenterId, area, workMode, employmentType, salaryMinCents, salaryMaxCents, salaryUnit ('MONTH'|'DAY'|'HOUR'), description, audience, openingsCount, pipelineTemplateId, hiringManagerEmployeeId, interviewerIds, aiEnabled`.
+- **Ampliación [Victor, 2026-11-27, diseño público aprobado]:** `VacancyData` suma `schedule` (texto: horario o turno), `contractType` y `probationDays` (los mismos valores que `offers`), `dailyTasks` (lista de hasta 10 textos), `benefits` (lista de hasta 12 textos), `reportsTo` (texto: puesto, nunca un nombre) y `teamSize` (entero opcional), y `extraSteps` (pasos propios del proceso, texto + plazo). Migración nueva que agrega esas columnas a `vacancies` (listas en `jsonb`, todas opcionales). La página pública oculta cada sección vacía.
 
 - [ ] **Step 1: Write the failing tests:**
   - `lists vacancies paginated with tabs Abiertas/Borradores/Cerradas and their counts`;
@@ -385,7 +386,8 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `a vacancy from an approved requisition cannot change level, openings or range`;
   - `closing writes recruitment.vacancy_closed and an audit entry`;
   - `an area-scoped recruiter only sees vacancies of their areas`;
-  - `B gets 404 on A's vacancy`.
+  - `B gets 404 on A's vacancy`;
+  - `day-to-day tasks and benefits are capped and trimmed, and empty items are dropped`.
   - Browser: lista y edición en los cuatro aspectos.
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Implement.** La lista parte de `pages/leave/requests.tsx` (`CountTabs`, `PageHeader`, `Pagination`). El formulario va por secciones: Puesto, Salario, Perfil y criterios, Preguntas, Equipo, Publicación. El slug sale del título y, si choca, se le agrega un número.
@@ -463,6 +465,32 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
 - [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS). DOCX: `ZipArchive` lee `word/document.xml`; `strip_tags` después de convertir `</w:p>` en saltos de línea.
 - [ ] **Step 5: Commit** `Reclutamiento: texto del CV y limpieza de datos personales antes de la IA`.
 
+### Task 12a: Contenido de la página de empleos [Victor, 2026-11-27]
+
+Lo pide el diseño público aprobado (Tarea D, revisión de Victor). Va antes de la Tarea 12, que lo muestra.
+
+**Files:**
+- Create: migración `careers_pages` (una por tenant) y `careers_page_photos`; `careers_locations` (una por centro de trabajo que la empresa quiera mostrar: `work_center_id`, `public_address`, `how_to_get_there`, `photo_path` nulo); `Models/{CareersPage,CareersPagePhoto,CareersLocation}`; `Actions/{SaveCareersPage,AddCareersPhoto,RemoveCareersPhoto,SaveCareersLocation}.php`; `Support/CareersImages.php`; la pestaña «Página de empleos» en `pages/recruitment/settings.tsx` con sus componentes.
+- Test: `tests/Feature/Recruitment/CareersPageContentTest.php`; las tablas en `TenantScopedModelsTest`.
+
+**Interfaces:**
+- `careers_pages`: `headline` (≤ 90), `pitch` (≤ 600), `facts` jsonb (hasta 3 `{value,label}`), `values` jsonb (hasta 4 `{icon,title,text}`, `icon` de una lista cerrada), `benefits` jsonb (hasta 12 textos), `steps` jsonb (hasta 6 `{title,time}`; por omisión los 4 del diseño), `testimonials` jsonb (hasta 3 `{text,name,role,tenure,consent_at}`; sin `consent_at` no se publica), `cover_path` nulo.
+- La foto del centro vive en Recruitment (`careers_locations`), no en Tenancy: es contenido de la página de empleos y así no se toca otro módulo.
+- `CareersImages::put(UploadedFile, tenantId, kind)`: JPG, PNG o WebP por contenido, máx. 5 MB, se recodifica con GD a WebP de ancho ≤ 2000 px (quita metadatos, como `EvidenceStore`), disco público propio `careers_images` porque la página es pública y sin sesión; cuenta en `StorageGuard`. Hasta 6 fotos de equipo, cada una con pie (≤ 120).
+- Cada sección de la página pública se oculta si está vacía; una empresa sin contenido ve una página sencilla con su marca, sus vacantes y el proceso por omisión. Ajustes muestra cuánto falta («3 de 7 secciones con contenido»).
+
+- [ ] **Step 1: Write the failing tests:**
+  - `an image is re-encoded to webp without exif`;
+  - `a pdf renamed to jpg is refused`;
+  - `more than 6 team photos is refused`;
+  - `a testimonial without consent is saved but not published`;
+  - `removing a photo deletes the file and releases storage`;
+  - `B cannot change A's careers page (404)`;
+  - `viewer gets 403 before validation`;
+  - `writes recruitment.careers_page_updated`.
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado → run (PASS).
+- [ ] **Step 5: Commit** `Reclutamiento: contenido e imágenes de la página de empleos`.
+
 ### Task 12: Página pública de vacantes, JSON-LD e Indexing API
 
 **Files:**
@@ -501,7 +529,7 @@ database/factories/{Recruitment,Onboarding}/, database/seeders/Demo/Stories/{Rec
   - `without credentials nothing is sent`;
   - `a Google error is logged as recruitment.job_index_failed and retried, never shown to HR`.
   - Browser: las dos páginas en los cuatro aspectos, sin errores de CSP, con axe.
-- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS). La marca sale de `CompanySummary` (logo y `brandColor`); el header y el pie vienen de la página pública de denuncias.
+- [ ] **Step 2–4:** run (FAIL) → implement replicando el diseño aprobado de la Tarea D → run (PASS). La marca sale de `CompanySummary` (logo y `brandColor`); el header y el pie vienen de la página pública de denuncias. El contenido sale de la Tarea 12a y cada sección vacía se oculta; test `empty sections are not rendered and no placeholder ever reaches the public page`.
 - [ ] **Step 5: Commit** `Reclutamiento: página pública de vacantes para Google for Jobs`.
 
 ### Task 13: Postulación pública
