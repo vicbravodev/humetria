@@ -30,7 +30,7 @@ export default function KioskHeader({
             <div className="flex items-center gap-3">
                 <ToneTile icon={Building2} />
                 <div className="flex flex-col">
-                    <p className="text-xl font-semibold">{company}</p>
+                    <p className="text-h3">{company}</p>
                     <p className="text-lg text-muted-foreground">{center}</p>
                 </div>
             </div>

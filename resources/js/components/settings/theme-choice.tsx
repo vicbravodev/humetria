@@ -16,7 +16,7 @@ export default function ThemeChoice() {
     return (
         <section aria-labelledby="theme-title" className="flex flex-col gap-4">
             <div className="flex flex-col">
-                <h2 id="theme-title" className="text-xl font-semibold">
+                <h2 id="theme-title" className="text-h3">
                     Tema
                 </h2>
                 <p className="text-sm text-muted-foreground">

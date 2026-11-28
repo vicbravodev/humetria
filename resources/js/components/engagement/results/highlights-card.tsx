@@ -29,7 +29,7 @@ export default function HighlightsCard({
     return (
         <section aria-labelledby="highlights" className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
-                <h2 id="highlights" className="text-xl font-semibold">
+                <h2 id="highlights" className="text-h3">
                     Fortalezas y oportunidades
                 </h2>
                 <p className={cn('text-muted-foreground', small)}>

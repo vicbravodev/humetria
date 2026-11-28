@@ -27,7 +27,7 @@ export default function DriverTrendList({
             className="flex flex-col gap-3"
         >
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                <h2 id="trend-drivers" className="text-xl font-semibold">
+                <h2 id="trend-drivers" className="text-h3">
                     Por tema
                 </h2>
                 <p className="text-sm text-muted-foreground">

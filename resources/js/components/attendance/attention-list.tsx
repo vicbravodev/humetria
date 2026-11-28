@@ -43,7 +43,7 @@ export default function AttentionList({
             className="flex min-w-0 flex-col gap-3"
         >
             <div>
-                <h2 id="atencion" className="text-xl leading-7 font-semibold">
+                <h2 id="atencion" className="text-h3">
                     Necesita tu atención
                 </h2>
                 <p className="text-sm text-muted-foreground">

@@ -23,10 +23,7 @@ export default function CompanyUsage({
         <section aria-labelledby="company-usage" className="grid gap-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="grid gap-1">
-                    <h2
-                        id="company-usage"
-                        className="text-xl font-semibold tracking-[-0.01em]"
-                    >
+                    <h2 id="company-usage" className="text-h3">
                         Consumo de Humi
                     </h2>
                     <p className="max-w-[620px] text-sm text-muted-foreground">

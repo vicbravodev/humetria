@@ -28,7 +28,7 @@ export default function CoverageTable({
             className="@container overflow-hidden card"
         >
             <header className="flex flex-col gap-1 px-6 pt-6 pb-5">
-                <h2 id="coverage" className="text-xl leading-7 font-semibold">
+                <h2 id="coverage" className="text-h3">
                     A quién llega cada queja
                 </h2>
                 <p className="text-muted-foreground">

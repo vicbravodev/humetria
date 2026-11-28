@@ -35,7 +35,7 @@ export default function ChoiceField<V extends string | number>({
             <legend
                 className={
                     large
-                        ? 'mb-3 text-xl leading-7 font-semibold tracking-[-0.01em] text-balance md:text-2xl md:leading-8'
+                        ? 'mb-3 text-h3 text-balance md:text-2xl md:leading-8'
                         : 'mb-1 text-sm font-medium'
                 }
             >

@@ -47,7 +47,7 @@ export default function SeatingIndex({
                 </PageHeader>
                 <section aria-labelledby="each" className="flex flex-col gap-3">
                     <div>
-                        <h2 id="each" className="text-xl font-semibold">
+                        <h2 id="each" className="text-h3">
                             En cada centro
                         </h2>
                         <p className="text-sm text-muted-foreground">

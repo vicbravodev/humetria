@@ -16,10 +16,7 @@ export default function ChecklistConsent({
             aria-labelledby="consent-title"
             className="grid gap-3 card p-6"
         >
-            <h2
-                id="consent-title"
-                className="flex items-center gap-2 text-xl font-semibold"
-            >
+            <h2 id="consent-title" className="flex items-center gap-2 text-h3">
                 <ShieldCheck aria-hidden className="size-5 text-primary" />
                 Consentimiento
             </h2>

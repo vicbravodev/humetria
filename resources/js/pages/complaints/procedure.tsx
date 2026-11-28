@@ -56,10 +56,7 @@ export default function Procedure({
                     className="flex flex-col gap-5 card p-6"
                 >
                     <div className="flex flex-col gap-1">
-                        <h2
-                            id="procedure"
-                            className="text-xl leading-7 font-semibold"
-                        >
+                        <h2 id="procedure" className="text-h3">
                             Lo que leen las personas
                         </h2>
                         <p className="text-muted-foreground">
@@ -81,7 +78,7 @@ export default function Procedure({
                     aria-labelledby="how"
                     className="flex flex-col gap-4 card p-6"
                 >
-                    <h2 id="how" className="text-xl leading-7 font-semibold">
+                    <h2 id="how" className="text-h3">
                         Cómo atiendes un caso
                     </h2>
                     <ol className="flex flex-col gap-3">

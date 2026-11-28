@@ -21,7 +21,7 @@ export default function PortalStatements({
         <section aria-labelledby="leave-statements" className="grid gap-3">
             <h2
                 id="leave-statements"
-                className="flex items-center gap-2 text-xl font-semibold"
+                className="flex items-center gap-2 text-h3"
             >
                 Espera su confirmación
                 <Badge variant="count">{statements.length}</Badge>

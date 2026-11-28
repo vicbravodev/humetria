@@ -33,7 +33,7 @@ export default function SummaryThemes({
             aria-labelledby="summary-themes"
             className="flex flex-col gap-4 card p-6"
         >
-            <h2 id="summary-themes" className="text-xl font-semibold">
+            <h2 id="summary-themes" className="text-h3">
                 Resumen de los comentarios
             </h2>
             {summary.themes === null ? (

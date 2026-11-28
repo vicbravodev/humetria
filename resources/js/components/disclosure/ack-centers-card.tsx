@@ -37,7 +37,7 @@ export default function AckCentersCard({
             className="flex flex-col gap-5 card p-6"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="acks" className="text-xl leading-7 font-semibold">
+                <h2 id="acks" className="text-h3">
                     Quién confirmó que leyó la política
                 </h2>
                 <p className="text-sm text-muted-foreground">

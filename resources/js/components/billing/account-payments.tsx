@@ -23,10 +23,7 @@ export default function AccountPayments({
 
     return (
         <section aria-labelledby="account-payments" className="grid gap-4">
-            <h2
-                id="account-payments"
-                className="text-xl font-semibold tracking-[-0.01em]"
-            >
+            <h2 id="account-payments" className="text-h3">
                 Pagos
             </h2>
             <Table>

@@ -9,7 +9,7 @@ export default function PortalTeamManager({
 }) {
     return (
         <section aria-labelledby="team-manager" className="grid gap-3">
-            <h2 id="team-manager" className="text-xl font-semibold">
+            <h2 id="team-manager" className="text-h3">
                 Su jefe directo
             </h2>
             {manager === null ? (

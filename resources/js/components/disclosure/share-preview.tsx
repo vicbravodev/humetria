@@ -36,7 +36,7 @@ export default function SharePreview({
                         {props.campaign.closedOn ?? ''} ·{' '}
                         {props.workCenter.name}
                     </p>
-                    <p className="text-xl leading-7 font-semibold">
+                    <p className="text-h3">
                         Resultados de la evaluación de riesgo psicosocial
                     </p>
                     <p>

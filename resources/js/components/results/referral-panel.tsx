@@ -48,7 +48,7 @@ export default function ReferralPanel({
             <header className="flex items-center gap-3.5">
                 <Initials name={person.name} className="size-11" />
                 <div className="min-w-0">
-                    <h2 id="referral-person" className="text-xl font-semibold">
+                    <h2 id="referral-person" className="text-h3">
                         {person.name}
                     </h2>
                     <p className="text-sm text-muted-foreground">

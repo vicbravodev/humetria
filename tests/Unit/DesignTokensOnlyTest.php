@@ -162,7 +162,7 @@ it('puts the type steps of tokens.json in app.css with their size and leading', 
     expect($css)
         ->toContain("--text-{$step}: ".$rem((string) data_get($styles->get($step), 'fontSize')).';')
         ->toContain("--text-{$step}--line-height: ".$rem((string) data_get($styles->get($step), 'lineHeight')).';');
-})->with(['caption', 'lead', 'question', 'h1', 'card-title', 'title-portal', 'report-title', 'kpi']);
+})->with(['caption', 'lead', 'question', 'h1', 'h3', 'card-title', 'title-portal', 'report-title', 'kpi']);
 
 // Titles and figures take their weight and tracking from the token alone (no font-semibold next to text-title-portal), so
 // those two lines of app.css are what keeps every portal title at 600 and −0.01em.
@@ -265,6 +265,56 @@ it('writes every 30 px title with text-h1', function (): void {
 
     expect($offenders)->toBe([]);
 });
+
+// A title in 20 px is h3 (20/28, 600) and goes by its token: by hand it came as text-xl with and without leading-7 and with
+// and without a tracking of −0.01em, the shadcn dialog's title included. tokens.json gives h3 no tracking of its own, like h2
+// and card-title: only the titles of 26 px or more (h1, title-portal, report-title) and the figures carry −0.01em.
+it('gives h3 the weight of tokens.json and no tracking of its own', function (): void {
+    $tokens = json_decode((string) file_get_contents(__DIR__.'/../../docs/design-system/tokens.json'), true, flags: JSON_THROW_ON_ERROR);
+    $style = collect(data_get($tokens, 'type.groups.*.styles'))->flatten(1)->firstWhere('name', 'h3');
+    $css = (string) file_get_contents(__DIR__.'/../../resources/css/app.css');
+
+    expect(data_get($style, 'letterSpacing'))->toBeNull()
+        ->and($css)->toContain('--text-h3--font-weight: '.data_get($style, 'fontWeight').';')
+        ->and($css)->not->toContain('--text-h3--letter-spacing');
+});
+
+/** A file that keeps text-xl by hand, with the reason it is not a title. */
+const TEXT_XL_EXCEPTIONS = [
+    'components/attendance/kiosk-code-panel.tsx' => 'The instructions of the kiosk, 20 → 24 px, read from a few steps away like what is printed: not a title.',
+    'components/attendance/kiosk-offline.tsx' => 'The sentence of the kiosk without network, in 400, read from a few steps away: not a title.',
+    'components/settings/profile-form.tsx' => 'The initials inside the 64 px avatar of the profile: not a title.',
+    'components/complaints-public/code-row.tsx' => 'The reference and the key a person copies, in font-mono, read character by character: not a title.',
+    'components/compensation/report-liability.tsx' => 'A figure of a row of figures, under kpi, with tabular-nums: not a title.',
+    'components/compensation/scenario-start-row.tsx' => 'The cost of a scenario at the end of its row, with tabular-nums: not a title.',
+];
+
+it('writes every 20 px title with text-h3', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+        $source = (string) file_get_contents((string) $file);
+
+        if (str_starts_with($path, 'components/landing/') || str_starts_with($path, 'components/blog/')) {
+            continue;
+        }
+
+        if ((! array_key_exists($path, TEXT_XL_EXCEPTIONS) && preg_match('/(?<![\w:-])text-xl(?![\w-])/', $source) === 1)
+            || preg_match('/["\'`][^"\'`\n]*(?<![\w-])text-h3(?![\w-])[^"\'`\n]*(?<![\w:-])(?:font-semibold|leading-\S+|tracking-\S+)[^"\'`\n]*["\'`]|["\'`][^"\'`\n]*(?<![\w:-])(?:font-semibold|leading-\S+|tracking-\S+)[^"\'`\n]*(?<![\w-])text-h3(?![\w-])/', $source) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    sort($offenders);
+
+    expect($offenders)->toBe([])
+        ->and((string) file_get_contents(__DIR__.'/../../resources/js/components/ui/dialog.tsx'))->toContain('"text-h3"')->not->toContain('text-xl');
+});
+
+it('keeps only text-xl exceptions that still write it', function (string $path): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/'.$path))->toMatch('/(?<![\w:-])text-xl(?![\w-])/');
+})->with(array_keys(TEXT_XL_EXCEPTIONS));
 
 // caption (13/18, 500, 0.02em) brings its weight and tracking from the token, like the titles: a weight or a tracking
 // beside it is how it drifted (0.025em with tracking-wide, 0.06em, 600). A hint at 400 under a label is small (text-sm),

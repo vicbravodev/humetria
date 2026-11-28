@@ -62,9 +62,7 @@ export default function Comments({
                         text: 'Sin quién lo escribió · se muestran con 10 o más',
                     }}
                 />
-                <h2 className="text-xl font-semibold">
-                    Comentarios sobre la empresa
-                </h2>
+                <h2 className="text-h3">Comentarios sobre la empresa</h2>
                 {sensitiveMentions && (
                     <Notice>
                         <strong>

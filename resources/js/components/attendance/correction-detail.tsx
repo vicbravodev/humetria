@@ -38,7 +38,7 @@ export default function CorrectionDetail({
             <div className="flex items-center gap-3.5">
                 <Initials name={detail.person.name} />
                 <div className="flex min-w-0 flex-col">
-                    <h2 className="text-xl leading-7 font-semibold text-balance">
+                    <h2 className="text-h3 text-balance">
                         {detail.person.name} pide{' '}
                         {adds ? 'agregar' : 'corregir'} su{' '}
                         {markName(detail.type).toLowerCase()}

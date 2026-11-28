@@ -21,7 +21,7 @@ export default function PortalNoticesList({
 
     return (
         <section aria-labelledby="portal-notices-sent" className="grid gap-3">
-            <h2 id="portal-notices-sent" className="text-xl font-semibold">
+            <h2 id="portal-notices-sent" className="text-h3">
                 Avisos enviados
             </h2>
             <ul className="grid gap-3">

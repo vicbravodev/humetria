@@ -21,9 +21,7 @@ export default function DayStatusCard({ status }: { status: DayStatus }) {
         >
             <ToneTile icon={icon} tone={tone} />
             <div className="flex min-w-0 flex-col">
-                <p className="text-xl leading-7 font-semibold">
-                    {status.title}
-                </p>
+                <p className="text-h3">{status.title}</p>
                 <p className="text-base text-muted-foreground">{status.text}</p>
             </div>
         </section>

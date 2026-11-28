@@ -27,7 +27,7 @@ export default function DriverList({
     return (
         <section aria-labelledby="act-first" className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
-                <h2 id="act-first" className="text-xl font-semibold">
+                <h2 id="act-first" className="text-h3">
                     Dónde actuar primero
                 </h2>
                 <p className="text-sm text-muted-foreground">

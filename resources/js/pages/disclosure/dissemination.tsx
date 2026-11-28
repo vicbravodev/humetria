@@ -78,10 +78,7 @@ export default function Dissemination(props: DisseminationProps) {
                         aria-labelledby="people"
                         className="flex flex-col gap-4"
                     >
-                        <h2
-                            id="people"
-                            className="text-xl leading-7 font-semibold"
-                        >
+                        <h2 id="people" className="text-h3">
                             Persona por persona
                         </h2>
                         <DisseminationSummary

@@ -73,16 +73,19 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
 - El canal público de denuncias se lee como el portal, a 16 px: sus ayudas, errores, fechas y conteos van en `body`,
   nunca en `small`, `meta` ni `caption` (`ListeningScaleTest`).
 - Cifras en `kpi` (32/40) con `font-variant-numeric: tabular-nums`: dentro de `KpiCard` cuando la tarjeta es etiqueta, cifra y nota; con `text-kpi tabular-nums` cuando la cifra vive en otra pieza (dentro de un `ArcMeter`, en una fila «N de M», en un panel de costo). En tablas también con cifras tabulares, alineadas a la derecha.
-- Títulos con tracking −0.01em; nunca más de una línea de `display` por pantalla.
+- Los títulos de 26 px o más (`h1`, `title-portal`, `report-title`, `display`) y las cifras llevan tracking −0.01em en su
+  token; `h2`, `h3` y `card-title` no llevan tracking propio (`tokens.json`). Nunca más de una línea de `display` por pantalla.
 - `caption` (13/18, 500, 0.02em) trae su peso y su tracking en el token, como los títulos: junto a `text-caption` no va
   ningún `font-*` ni `tracking-*` (`DesignTokensOnlyTest`). Una ayuda en 400 bajo una etiqueta es `small` (`text-sm`), no
   una caption más ligera.
 - Nada baja de `caption` (13 px), el mínimo del sistema: ni `text-xs` (12 px) ni un tamaño menor a mano. Un contador,
   las iniciales, el eje de una gráfica o el número de un paso van en `text-caption`.
 - El título de una tarjeta o de un bloque dentro de ella va en `card-title` (18/26, 600, `text-card-title`), el paso que
-  la app ya usaba en sus tarjetas; `h3` (20/28) queda para el título de un diálogo, de un estado vacío, de una etapa de
+  la app ya usaba en sus tarjetas; `h3` (20/28, 600, `text-h3`, que trae su peso) queda para el título de un diálogo, de un estado vacío, de una etapa de
   la ruta y de una sección de página con tarjetas o una tabla debajo, y `h4` (18/26, 500) para un subtítulo bajo el título de la tarjeta. Un `h2`–`h6` en `text-lg font-semibold`
-  escrito a mano lo rechaza `DesignTokensOnlyTest`.
+  escrito a mano lo rechaza `DesignTokensOnlyTest`, y también un `text-xl` fuera de su lista de excepciones (el kiosco, las
+  iniciales del perfil, la clave que se copia y las cifras de una fila), igual que un `font-semibold`, `leading-*` o
+  `tracking-*` junto a `text-h3`.
 - El título de una página va en `h1` (30/38, 600, −0.01em) con `text-h1`, que trae su peso y su tracking: `PageHeader`,
   `StatusMessage`, `CertificateSheet`, el acceso y las hojas que se imprimen. Un `text-3xl` escrito a mano lo rechaza
   `DesignTokensOnlyTest`; solo el reloj de una corrección queda fuera, porque no es un título.

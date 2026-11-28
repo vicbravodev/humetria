@@ -25,7 +25,7 @@ export default function HumiEmptyState({
                     className="shrink-0"
                 />
                 <div className="flex flex-col gap-0.5">
-                    <h2 className="text-xl font-semibold">Hola, soy Humi</h2>
+                    <h2 className="text-h3">Hola, soy Humi</h2>
                     <p className="text-sm text-muted-foreground">
                         Leo el cumplimiento de tu empresa y te explico la norma.
                         No cambio datos.

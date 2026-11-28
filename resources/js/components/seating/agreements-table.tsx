@@ -47,9 +47,7 @@ export default function AgreementsTable({
             className="flex flex-col gap-4"
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
-                    Acuerdos de pausas
-                </h2>
+                <h2 className="text-h3">Acuerdos de pausas</h2>
                 {register('outline')}
             </div>
             {agreements.total === 0 && missing.length === 0 ? (

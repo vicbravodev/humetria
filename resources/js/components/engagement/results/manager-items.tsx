@@ -23,7 +23,7 @@ export default function ManagerItems({
             className="flex flex-col gap-4 card p-6"
         >
             <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <h2 id="manager-items" className="text-xl font-semibold">
+                <h2 id="manager-items" className="text-h3">
                     Pregunta por pregunta
                 </h2>
                 <ul className={cn('flex gap-4 text-muted-foreground', small)}>

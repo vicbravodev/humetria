@@ -29,9 +29,7 @@ export default function EmptyState({
             <span className="mb-4 flex size-12 items-center justify-center rounded-xl bg-accent text-primary">
                 <Icon aria-hidden className="size-6" />
             </span>
-            <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
-                {title}
-            </h2>
+            <h2 className="text-h3">{title}</h2>
             <p className="mt-1 max-w-md text-muted-foreground">{children}</p>
             {steps !== undefined && (
                 <ol className="mt-6 grid w-full max-w-3xl gap-4 text-left sm:grid-cols-3">

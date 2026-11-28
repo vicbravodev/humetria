@@ -33,9 +33,7 @@ export default function SurveyCard({
             )}
             <div className="flex min-w-0 flex-1 flex-col gap-4">
                 <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-xl leading-7 font-semibold">
-                        {survey.name}
-                    </h2>
+                    <h2 className="text-h3">{survey.name}</h2>
                     <SurveyStatusBadge
                         status={survey.status}
                         label={survey.statusLabel}

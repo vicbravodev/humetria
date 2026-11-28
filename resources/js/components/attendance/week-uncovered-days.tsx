@@ -23,10 +23,7 @@ export default function WeekUncoveredDays({
             aria-labelledby="week-uncovered-title"
             className="flex flex-col gap-3 card p-6"
         >
-            <h2
-                id="week-uncovered-title"
-                className="text-xl leading-7 font-semibold"
-            >
+            <h2 id="week-uncovered-title" className="text-h3">
                 Días sin cubrir
             </h2>
             <ul className="flex flex-col divide-y">

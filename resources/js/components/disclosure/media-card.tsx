@@ -25,7 +25,7 @@ export default function MediaCard({
             className="flex flex-col gap-4 card p-6"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="media" className="text-xl leading-7 font-semibold">
+                <h2 id="media" className="text-h3">
                     Medios físicos
                 </h2>
                 <p className="text-sm text-muted-foreground">

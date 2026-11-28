@@ -45,10 +45,7 @@ export default function CompareDistance({
                 <p className="text-caption text-primary uppercase">
                     La distancia a negociar
                 </p>
-                <h2
-                    id="compare-distance"
-                    className="text-xl leading-7 font-semibold text-balance"
-                >
+                <h2 id="compare-distance" className="text-h3 text-balance">
                     Entre «{distance.from}» y «{distance.to}» hay{' '}
                     {distance.first_year_text} el primer año
                 </h2>

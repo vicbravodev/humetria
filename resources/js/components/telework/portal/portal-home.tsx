@@ -33,7 +33,7 @@ export default function PortalHome({
                     aria-labelledby="portal-pending"
                     className="grid gap-3"
                 >
-                    <h2 id="portal-pending" className="text-xl font-semibold">
+                    <h2 id="portal-pending" className="text-h3">
                         Por contestar
                     </h2>
                     <ul className="grid gap-3">
@@ -50,7 +50,7 @@ export default function PortalHome({
             )}
             {pending.sent.length > 0 && (
                 <section aria-labelledby="portal-sent" className="grid gap-3">
-                    <h2 id="portal-sent" className="text-xl font-semibold">
+                    <h2 id="portal-sent" className="text-h3">
                         Ya enviado
                     </h2>
                     <ul className="grid gap-3">

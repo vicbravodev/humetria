@@ -14,7 +14,7 @@ export default function SurveyProgress({
 }) {
     return (
         <section className="grid max-w-[880px] gap-3 card p-6">
-            <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
+            <h2 className="text-h3">
                 {survey.status === 'active'
                     ? 'La encuesta está en curso'
                     : 'Encuesta cerrada'}

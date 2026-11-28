@@ -30,10 +30,7 @@ export default function ChannelProcedure({
         >
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex max-w-[560px] flex-col gap-1">
-                    <h2
-                        id="procedure"
-                        className="text-xl leading-7 font-semibold"
-                    >
+                    <h2 id="procedure" className="text-h3">
                         Cómo se atiende
                     </h2>
                     <p className="text-muted-foreground">

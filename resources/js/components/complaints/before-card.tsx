@@ -24,10 +24,7 @@ export default function BeforeCard({
                 <p className="text-caption text-risk-alto-fg uppercase">
                     {eyebrow}
                 </p>
-                <h2
-                    id="before-card"
-                    className="text-xl leading-7 font-semibold"
-                >
+                <h2 id="before-card" className="text-h3">
                     {title}
                 </h2>
                 <div className="text-pretty text-muted-foreground">

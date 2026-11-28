@@ -26,10 +26,7 @@ export default function FirstTimeSteps() {
     return (
         <section aria-labelledby="first-steps" className="grid gap-5 card p-6">
             <div className="grid gap-1">
-                <h2
-                    id="first-steps"
-                    className="text-xl leading-7 font-semibold"
-                >
+                <h2 id="first-steps" className="text-h3">
                     Antes de costear, 3 pasos
                 </h2>
                 <p className="text-muted-foreground">

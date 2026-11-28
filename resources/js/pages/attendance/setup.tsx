@@ -57,7 +57,7 @@ export default function AttendanceSetup({ setup }: AttendanceSetupProps) {
                     aria-labelledby="avance"
                     className="flex flex-col gap-3"
                 >
-                    <h2 id="avance" className="text-xl leading-7 font-semibold">
+                    <h2 id="avance" className="text-h3">
                         {ready
                             ? 'Todo listo para que marquen'
                             : 'Falta poco para que todos puedan marcar'}

@@ -32,10 +32,7 @@ export default function Companies({
                         aria-labelledby="companies"
                         className="flex flex-col gap-3"
                     >
-                        <h2
-                            id="companies"
-                            className="text-xl leading-7 font-semibold"
-                        >
+                        <h2 id="companies" className="text-h3">
                             {companies.total === 1
                                 ? 'Tu empresa'
                                 : `Tus ${companies.total} empresas`}

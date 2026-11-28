@@ -16,7 +16,7 @@ export default function TrainingList({
 }) {
     return (
         <section className="grid gap-3" aria-labelledby="trainings-title">
-            <h2 id="trainings-title" className="text-xl font-semibold">
+            <h2 id="trainings-title" className="text-h3">
                 Capacitaciones registradas
             </h2>
             {trainings.total === 0 ? (

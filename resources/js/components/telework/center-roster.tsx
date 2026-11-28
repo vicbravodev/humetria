@@ -21,7 +21,7 @@ export default function CenterRoster({
             className="grid gap-3"
             aria-labelledby="roster-title"
         >
-            <h2 id="roster-title" className="text-xl font-semibold">
+            <h2 id="roster-title" className="text-h3">
                 Padrón de personas teletrabajadoras
             </h2>
             {people.total === 0 ? (

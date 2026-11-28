@@ -19,10 +19,7 @@ export default function AccountTransfers({
 }) {
     return (
         <section aria-labelledby="account-transfers" className="grid gap-4">
-            <h2
-                id="account-transfers"
-                className="text-xl font-semibold tracking-[-0.01em]"
-            >
+            <h2 id="account-transfers" className="text-h3">
                 Traslados
             </h2>
             <Table>

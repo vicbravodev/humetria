@@ -30,9 +30,7 @@ export default function AreaCard({
         >
             <div className="flex items-baseline justify-between gap-3">
                 <div className="flex flex-col gap-0.5">
-                    <h3 className="text-xl leading-7 font-semibold">
-                        {area.name}
-                    </h3>
+                    <h3 className="text-h3">{area.name}</h3>
                     <span className="text-sm text-muted-foreground">
                         {area.answered} cuestionarios
                     </span>

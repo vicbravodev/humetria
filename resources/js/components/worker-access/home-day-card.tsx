@@ -45,9 +45,7 @@ export default function HomeDayCard({
             <div className="flex items-center gap-3.5">
                 <ToneTile icon={icon} tone={tone} />
                 <div className="flex min-w-0 flex-col">
-                    <p className="text-xl leading-7 font-semibold">
-                        {status.title}
-                    </p>
+                    <p className="text-h3">{status.title}</p>
                     <p className="text-base text-muted-foreground">
                         {status.text}
                     </p>

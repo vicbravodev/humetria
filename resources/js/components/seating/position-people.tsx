@@ -35,9 +35,7 @@ export default function PositionPeople({
             aria-label="Personas del puesto"
             className="flex flex-col gap-4"
         >
-            <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
-                Personas en este puesto
-            </h2>
+            <h2 className="text-h3">Personas en este puesto</h2>
             {canManage && <AssignPersonForm positionId={positionId} />}
             {people.total === 0 ? (
                 <EmptyState icon={Users} title="Sin personas asignadas">

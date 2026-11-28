@@ -11,7 +11,7 @@ export default function NoticesSection({
 }) {
     return (
         <section className="grid gap-3" aria-labelledby="notices-title">
-            <h2 id="notices-title" className="text-xl font-semibold">
+            <h2 id="notices-title" className="text-h3">
                 Avisos de la persona
             </h2>
             {teleworker.notices.length === 0 ? (

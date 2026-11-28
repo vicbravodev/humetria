@@ -14,7 +14,7 @@ export default function AckCommittee({
 
     return (
         <section aria-labelledby="ack-committee" className="grid gap-3">
-            <h2 id="ack-committee" className="text-xl font-semibold">
+            <h2 id="ack-committee" className="text-h3">
                 Comisión de seguridad e higiene
             </h2>
             <ul className="flex flex-col divide-y rounded-lg border bg-card">

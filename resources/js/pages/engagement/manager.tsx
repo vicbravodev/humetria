@@ -76,7 +76,7 @@ export default function Manager({
                     <ManagerNav surveyId={survey.id} {...neighbors} />
                 </PageHeader>
                 {reading !== null && (
-                    <h2 className="max-w-[760px] text-xl leading-7 font-semibold text-pretty">
+                    <h2 className="max-w-[760px] text-h3 text-pretty">
                         {reading}
                     </h2>
                 )}

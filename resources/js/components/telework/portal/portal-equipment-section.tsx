@@ -15,7 +15,7 @@ export default function PortalEquipmentSection({
 
     return (
         <section aria-labelledby="portal-equipment" className="grid gap-3">
-            <h2 id="portal-equipment" className="text-xl font-semibold">
+            <h2 id="portal-equipment" className="text-h3">
                 Equipo por confirmar
             </h2>
             <ul className="grid gap-3">

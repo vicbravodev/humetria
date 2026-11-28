@@ -37,10 +37,7 @@ export default function ContractDataFrame({
                 >
                     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                         <div className="grid max-w-[640px] gap-1">
-                            <h2
-                                id="contract-data-title"
-                                className="text-xl leading-7 font-semibold"
-                            >
+                            <h2 id="contract-data-title" className="text-h3">
                                 {title}
                             </h2>
                             <p className="text-muted-foreground">{lead}</p>

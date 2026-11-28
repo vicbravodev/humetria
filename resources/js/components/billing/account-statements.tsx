@@ -31,10 +31,7 @@ export default function AccountStatements({
     return (
         <section aria-labelledby="account-statements" className="grid gap-4">
             <div className="flex flex-wrap items-end justify-between gap-4">
-                <h2
-                    id="account-statements"
-                    className="text-xl font-semibold tracking-[-0.01em]"
-                >
+                <h2 id="account-statements" className="text-h3">
                     Estados de cuenta
                 </h2>
                 {auth.isSuperadmin && (

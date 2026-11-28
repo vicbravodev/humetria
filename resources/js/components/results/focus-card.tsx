@@ -39,9 +39,7 @@ export default function FocusCard({
                 />
             </div>
             <div className="flex min-h-[92px] flex-col gap-1">
-                <h3 className="text-xl leading-7 font-semibold">
-                    {domain.label}
-                </h3>
+                <h3 className="text-h3">{domain.label}</h3>
                 <span className="text-caption text-muted-foreground">
                     {category}
                 </span>

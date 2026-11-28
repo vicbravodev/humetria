@@ -14,7 +14,7 @@ export default function ChecklistGroup({
 }) {
     return (
         <section className="grid gap-1 card px-6 pt-6">
-            <h2 className="text-xl font-semibold">{heading}</h2>
+            <h2 className="text-h3">{heading}</h2>
             {questions.map((question) => (
                 <ChecklistQuestion
                     key={question.id}

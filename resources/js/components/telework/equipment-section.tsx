@@ -14,7 +14,7 @@ export default function EquipmentSection({
     return (
         <section className="grid gap-3" aria-labelledby="equipment-title">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="equipment-title" className="text-xl font-semibold">
+                <h2 id="equipment-title" className="text-h3">
                     Equipo entregado
                 </h2>
                 {!ended && (

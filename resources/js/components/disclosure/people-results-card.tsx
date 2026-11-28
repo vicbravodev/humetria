@@ -31,10 +31,7 @@ export default function PeopleResultsCard({
             className="flex flex-col gap-4 card p-6"
         >
             <div className="flex flex-col gap-1">
-                <h2
-                    id="people-results"
-                    className="text-xl leading-7 font-semibold"
-                >
+                <h2 id="people-results" className="text-h3">
                     Resultados para las personas
                 </h2>
                 <p className="text-sm text-muted-foreground">

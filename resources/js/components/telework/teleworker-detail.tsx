@@ -50,7 +50,7 @@ export default function TeleworkerDetail({
             <NoticesSection teleworker={teleworker} />
             <section className="grid gap-3" aria-labelledby="workplaces-title">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 id="workplaces-title" className="text-xl font-semibold">
+                    <h2 id="workplaces-title" className="text-h3">
                         Lugares de trabajo
                     </h2>
                     {!ended && (

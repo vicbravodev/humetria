@@ -36,9 +36,7 @@ export default function PositionsList({
     return (
         <section aria-label="Puestos de pie" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
-                    Puestos de pie
-                </h2>
+                <h2 className="text-h3">Puestos de pie</h2>
                 {positions.total > 0 && add}
             </div>
             {positions.total === 0 ? (

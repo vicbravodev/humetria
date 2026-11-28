@@ -30,10 +30,7 @@ export default function OnboardingCenter({
             className="flex flex-col gap-5 card p-6"
         >
             <div>
-                <h2
-                    id={`center-${center.id}`}
-                    className="text-xl font-semibold"
-                >
+                <h2 id={`center-${center.id}`} className="text-h3">
                     {center.name}
                 </h2>
                 <p className="text-sm text-muted-foreground">
