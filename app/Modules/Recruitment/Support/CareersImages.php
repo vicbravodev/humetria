@@ -53,7 +53,7 @@ final readonly class CareersImages
             throw ValidationException::withMessages([$field => 'La imagen debe pesar como máximo 5 MB.']);
         }
 
-        $bytes = $this->webp($this->open($file, $field));
+        $bytes = $this->webp($this->open($file, $field), $field);
         $path = "{$kind}/{$tenantId}/".Str::uuid().'.webp';
         $this->storage->admit($path, strlen($bytes));
 
@@ -119,7 +119,12 @@ final readonly class CareersImages
         return $turned instanceof GdImage ? $turned : $image;
     }
 
-    private function webp(GdImage $image): string
+    /**
+     * Encoded before any quota is taken: an image GD cannot write as WebP (taller than its 16 383 px) is refused on the field.
+     *
+     * @throws ValidationException when the encoder writes nothing.
+     */
+    private function webp(GdImage $image, string $field): string
     {
         if (imagesx($image) > self::MAX_WIDTH) {
             $scaled = imagescale($image, self::MAX_WIDTH);
@@ -130,9 +135,14 @@ final readonly class CareersImages
         imagepalettetotruecolor($image);
         imagesavealpha($image, true);
         ob_start();
-        imagewebp($image, null, 82);
+        $encoded = @imagewebp($image, null, 82);
+        $bytes = ob_get_clean();
 
-        return (string) ob_get_clean();
+        if (! $encoded || $bytes === false || $bytes === '') {
+            throw ValidationException::withMessages([$field => 'No pudimos procesar la imagen. Prueba con otra foto.']);
+        }
+
+        return $bytes;
     }
 
     private function disk(): FilesystemAdapter

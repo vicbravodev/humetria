@@ -159,6 +159,24 @@ it('takes a palette png, as a screenshot or an export often is', function (): vo
         ->and(getimagesizefromstring($stored)[0] ?? null)->toBe(30);
 });
 
+it('refuses an image WebP cannot hold, without storing it nor taking quota', function (): void {
+    config(['billing.versions.v2.plans.cumplimiento.quotas.storage_bytes' => 10 * 1024 * 1024]);
+    [, $account] = paidCompany();
+    $tenant = planFor($account);
+    $this->actingAs(memberOf($tenant, TenantRole::Owner));
+    // Narrow enough to keep its width, taller than the 16 383 px WebP allows.
+    $image = imagecreatetruecolor(10, 17000);
+    ob_start();
+    imagepng($image);
+    $tall = UploadedFile::fake()->createWithContent('larga.png', (string) ob_get_clean());
+
+    $this->post(route('tenant.recruitment.settings.careers.photos.store', $tenant), ['photo' => $tall, 'caption' => 'Larga'])
+        ->assertSessionHasErrors(['photo' => 'No pudimos procesar la imagen. Prueba con otra foto.']);
+
+    expect(careersDisk()->allFiles())->toBe([])
+        ->and((int) UsageCounter::query()->where('tenant_id', $tenant->id)->where('meter', 'storage_bytes')->sum('used'))->toBe(0);
+});
+
 it('refuses an unknown kind of image', function (): void {
     expect(fn () => resolve(CareersImages::class)->put(careersJpeg(), $this->a->id, '../logos'))->toThrow(InvalidArgumentException::class);
 });
