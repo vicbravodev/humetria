@@ -7,6 +7,7 @@ import { useClipboard } from '@/hooks/use-clipboard';
 import { copyText, keyNote } from '@/lib/complaints/receipt';
 import type { Receipt } from '@/lib/complaints/receipt';
 import { show } from '@/routes/complaints/follow-up';
+import Notice from '@/components/humetria/notice';
 
 /**
  * «Recibimos su queja» (board V4-Quejas-Form, decisión A9): shown once, the reference and the key the system generated to
@@ -67,9 +68,7 @@ export default function ReceiptCard({
                     >
                         <Check className="size-6" />
                     </span>
-                    <h1 className="text-title-portal">
-                        Recibimos su queja
-                    </h1>
+                    <h1 className="text-title-portal">Recibimos su queja</h1>
                     <p className="text-muted-foreground">
                         Le confirmaremos que alguien la leyó a más tardar el{' '}
                         {acknowledgeBy}.
@@ -79,14 +78,10 @@ export default function ReceiptCard({
                     <CodeRow label="Su referencia" code={receipt.reference} />
                     <CodeRow label="Su clave" code={receipt.key} />
                 </div>
-                <p className="flex items-start gap-3 rounded-lg bg-warning px-4 py-3 text-base text-warning-foreground">
-                    <KeyRound aria-hidden className="mt-1 size-4 shrink-0" />
-                    <span>
-                        Guárdela ahora: no se vuelve a mostrar. Si el
-                        dispositivo no es suyo, cierre esta pantalla al
-                        terminar. {keyNote(named)}
-                    </span>
-                </p>
+                <Notice size="portal" icon={KeyRound}>
+                    Guárdela ahora: no se vuelve a mostrar. Si el dispositivo no
+                    es suyo, cierre esta pantalla al terminar. {keyNote(named)}
+                </Notice>
                 <ShareReceipt receipt={receipt} />
             </section>
         </PublicFrame>

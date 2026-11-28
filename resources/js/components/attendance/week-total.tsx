@@ -2,6 +2,7 @@ import { TriangleAlert } from 'lucide-react';
 import WeekRibbon from '@/components/humetria/week-ribbon';
 import type { WeekView } from '@/lib/attendance/week';
 import { ribbonDays, weekNotices, weekTotal } from '@/lib/attendance/week-text';
+import Notice from '@/components/humetria/notice';
 
 /**
  * The week at a glance (board «Asistencia: su semana»): the total with its seven bars, ordinary and extra in a line each and
@@ -42,17 +43,13 @@ export default function WeekTotal({ week }: { week: WeekView }) {
                 <WeekRibbon days={ribbonDays(week.days)} size="md" />
             </section>
             {notices.length > 0 && (
-                <ul className="flex flex-col gap-2 rounded-xl bg-warning px-3.5 py-3 text-base text-warning-foreground">
-                    {notices.map((notice) => (
-                        <li key={notice} className="flex items-start gap-2.5">
-                            <TriangleAlert
-                                aria-hidden
-                                className="mt-0.5 size-5 shrink-0"
-                            />
-                            {notice}
-                        </li>
-                    ))}
-                </ul>
+                <Notice size="portal" icon={TriangleAlert}>
+                    <ul className="flex flex-col gap-2">
+                        {notices.map((notice) => (
+                            <li key={notice}>{notice}</li>
+                        ))}
+                    </ul>
+                </Notice>
             )}
         </>
     );

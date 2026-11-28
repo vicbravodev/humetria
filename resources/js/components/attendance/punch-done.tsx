@@ -7,6 +7,7 @@ import { flagNotice } from '@/lib/attendance/punch';
 import type { DayMark } from '@/lib/attendance/punch';
 import { doneTitle, markClock, markHow } from '@/lib/attendance/punch-view';
 import { dayTitle } from '@/lib/attendance/week-text';
+import Notice from '@/components/humetria/notice';
 
 /**
  * The mark was taken (board «Asistencia: marca registrada»): its name, its time large and its own date in one group; one
@@ -77,13 +78,13 @@ export default function PunchDone({
                     )}
                 </div>
                 {notice !== null && (
-                    <p className="flex w-full items-start gap-2.5 rounded-xl bg-warning px-3.5 py-3 text-left text-base text-warning-foreground">
-                        <TriangleAlert
-                            aria-hidden
-                            className="mt-0.5 size-5 shrink-0"
-                        />
+                    <Notice
+                        size="portal"
+                        icon={TriangleAlert}
+                        className="w-full text-left"
+                    >
                         {notice}
-                    </p>
+                    </Notice>
                 )}
                 <div className="w-full text-left">
                     <DayMarks marks={marks} how={markHow(evidence, flag)} />

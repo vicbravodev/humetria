@@ -56,14 +56,6 @@ it('opens the actions of a row with RowMenu, not a dropdown of its own', functio
 
 it('says what needs a look with Notice, not a sand box of its own', function (): void {
     expect(array_values(array_diff(filesCopying('/rounded-(?:lg|xl) bg-warning (?:p|px)-/'), [
-        // The portal and the public channel read at 16 px; Notice speaks in meta, for the panel.
-        'follow-up-paused.tsx',
-        'key-shared-account-note.tsx',
-        'offline-readiness.tsx',
-        'punch-done.tsx',
-        'punch-offline-notes.tsx',
-        'receipt-card.tsx',
-        'week-total.tsx',
         // A message under a field or inside a question, not a notice of the page.
         'checklist-question.tsx',
         'org-edit-message.tsx',
@@ -71,8 +63,6 @@ it('says what needs a look with Notice, not a sand box of its own', function ():
         // Humi says it in its own chat; a figure in sand is a tile, not a notice.
         'humi-failure.tsx',
         'launch-figures.tsx',
-        // The browser test reads the sand of the box by its data-test, which Notice does not carry.
-        'modules-note.tsx',
     ])))->toBe([]);
 });
 
