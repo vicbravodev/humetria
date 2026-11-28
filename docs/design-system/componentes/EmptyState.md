@@ -42,5 +42,6 @@ Lo que quien mira puede hacer para que la lista tenga algo, en tres casos:
   quien gestiona.
 
   En la administración y la consola es de espera solo la bandeja de demos sin ninguna solicitud (llegan de la landing);
-  la bandeja vacía en un estado lleva a «Ver todas». «Sin plan» no es de espera: su acción es escribirnos para contratar
+  la bandeja vacía en un estado lleva a «Ver todas». En Accesos, sin nadie lleva a Empleados y sin llaves o sin
+  invitaciones en espera a «Sin invitar»; «Todas las personas tienen llave o invitación» es terminado, sin botón. «Sin plan» no es de espera: su acción es escribirnos para contratar
   uno, `SupportLink` con `button`, que no da botón cuando no hay dirección de soporte.

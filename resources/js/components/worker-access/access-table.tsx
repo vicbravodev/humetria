@@ -1,4 +1,8 @@
+import { Link } from '@inertiajs/react';
+import type { InertiaLinkProps } from '@inertiajs/react';
 import { KeyRound } from 'lucide-react';
+import type { ReactNode } from 'react';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 import EmptyState from '@/components/humetria/empty-state';
 import Pagination from '@/components/humetria/pagination';
 import StackedTable from '@/components/humetria/stacked-table';
@@ -8,9 +12,11 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
 import AccessRow from '@/components/worker-access/access-row';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { index as employees } from '@/routes/tenant/employees';
 import type { AccessPerson, AccessView, Paginated } from '@/types';
-import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 
 const EMPTY: Record<AccessView, { title: string; text: string }> = {
     all: {
@@ -31,24 +37,50 @@ const EMPTY: Record<AccessView, { title: string; text: string }> = {
     },
 };
 
-/** The people of one tab with their keys, a page at a time, or why there is nobody. */
+const link = (href: NonNullable<InertiaLinkProps['href']>, label: string) => (
+    <Button asChild variant="outline">
+        <Link href={href}>{label}</Link>
+    </Button>
+);
+
+/** The people of one tab with their keys, a page at a time, or why there is nobody and where to go for them. */
 export default function AccessTable({
     people,
     status,
     searching,
     canManage,
+    notInvitedHref,
 }: {
     people: Paginated<AccessPerson>;
     status: AccessView;
     searching: boolean;
     canManage: boolean;
+    /** The tab «Sin invitar», in the same center: where a key or an invitation starts. */
+    notInvitedHref: NonNullable<InertiaLinkProps['href']>;
 }) {
+    const tenantSlug = useTenantSlug();
+
     if (people.total === 0) {
+        // All with a key or an invitation is done: nothing to do until someone new is registered.
+        const next: Record<AccessView, ReactNode> = {
+            all: link(employees(tenantSlug), 'Ir a Empleados'),
+            with_key: link(notInvitedHref, 'Ver «Sin invitar»'),
+            invited: link(notInvitedHref, 'Ver «Sin invitar»'),
+            not_invited: undefined,
+        };
+        let action: ReactNode = undefined;
+
+        if (searching) {
+            action = <ClearFiltersAction />;
+        } else if (canManage) {
+            action = next[status];
+        }
+
         return (
             <EmptyState
                 icon={KeyRound}
                 title={searching ? 'Nadie con ese nombre' : EMPTY[status].title}
-                {...(searching ? { action: <ClearFiltersAction /> } : {})}
+                action={action}
             >
                 {searching
                     ? 'Revisa cómo lo escribiste o busca con otra parte del nombre.'

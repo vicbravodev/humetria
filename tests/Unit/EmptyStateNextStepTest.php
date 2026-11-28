@@ -85,6 +85,13 @@ it('leads an inbox emptied by its state back to every request', function (): voi
         ->toContain('Ver todas');
 });
 
+it('leads an empty view of Accesos to whom it can still invite', function (): void {
+    // With nobody, to Empleados; with no key or no invitation waiting, to «Sin invitar». All with a key or an invitation is done.
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/worker-access/access-table.tsx'))
+        ->toContain('Ir a Empleados')
+        ->toContain('Ver «Sin invitar»');
+});
+
 it('keeps an empty state of waiting without a button, for its reason', function (string $file): void {
     $source = (string) file_get_contents(__DIR__.'/../../resources/js/'.$file);
     [$waiting] = WAITING_EMPTY_STATES[$file];
