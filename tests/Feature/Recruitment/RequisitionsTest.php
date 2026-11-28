@@ -178,6 +178,17 @@ it('rejecting needs a note', function (): void {
     expect(fn () => resolve(DecideRequisition::class)->handle(askRequisition($this), false, '  ', $this->owner->id))->toThrow(ValidationException::class);
 });
 
+it('the reason of a rejection is 5 to 500 characters', function (): void {
+    $requisition = askRequisition($this);
+    $reject = fn (string $note) => $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'reject', 'note' => $note]);
+
+    $reject('Nope')->assertSessionHasErrors('note');
+    $reject(str_repeat('a', 501))->assertSessionHasErrors('note');
+    $reject(str_repeat('a', 500))->assertSessionHasNoErrors();
+    $another = askRequisition($this);
+    $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $another->id]), ['decision' => 'reject', 'note' => 'Nunca'])->assertSessionHasNoErrors();
+});
+
 it('deciding twice is refused', function (): void {
     $requisition = askRequisition($this);
     $this->post(route('tenant.recruitment.requisitions.decide', [$this->a, $requisition->id]), ['decision' => 'approve'])->assertSessionHasNoErrors();
@@ -223,7 +234,9 @@ it('the requesting manager gets an email with the decision', function (): void {
         ->and($mails[0]->introLines)->toBe(['Su requisición de Auxiliar de almacén fue rechazada.', 'Motivo: Se cubre con la agencia.'])
         ->and($mails[0]->viewData['company']->tradeName)->toBe('Aceros del Norte')
         ->and($mails[1]->subject)->toBe('Su requisición fue aprobada')
-        ->and($mails[1]->introLines)->toBe(['Su requisición de Analista de calidad fue aprobada. RH ya prepara la vacante.']);
+        ->and($mails[1]->introLines)->toBe(['Su requisición de Analista de calidad fue aprobada. RH ya prepara la vacante.'])
+        ->and($mails[1]->actionText)->toBe('Ir a mi portal')
+        ->and($mails[1]->actionUrl)->toBe(route('worker.home', 'acme'));
 });
 
 it('a manager without an email is told nothing, and it is logged', function (): void {
@@ -249,8 +262,8 @@ it('audit entry on each decision', function (): void {
     workIn($this->a);
     $vacancy = Vacancy::query()->sole();
 
-    expect(AuditEntry::query()->where('event', 'recruitment.requisition_approved')->sole()->only(['tenant_id', 'subject_id']))->toBe(['tenant_id' => $this->a->id, 'subject_id' => $approved->id])
-        ->and(AuditEntry::query()->where('event', 'recruitment.requisition_rejected')->sole()->only(['tenant_id', 'subject_id']))->toBe(['tenant_id' => $this->a->id, 'subject_id' => $rejected->id])
+    expect(AuditEntry::query()->where('event', 'recruitment.requisition_approved')->sole()->only(['tenant_id', 'subject_id', 'metadata']))->toBe(['tenant_id' => $this->a->id, 'subject_id' => $approved->id, 'metadata' => ['vacancy_id' => $vacancy->id]])
+        ->and(AuditEntry::query()->where('event', 'recruitment.requisition_rejected')->sole()->only(['tenant_id', 'subject_id', 'metadata']))->toBe(['tenant_id' => $this->a->id, 'subject_id' => $rejected->id, 'metadata' => ['reason' => 'Se cubre con la agencia.']])
         ->and(array_values(array_filter($logs->getArrayCopy(), fn (array $line): bool => str_starts_with($line[0], 'recruitment.requisition_'))))->toBe([
             ['recruitment.requisition_approved', ['requisition_id' => $approved->id, 'vacancy_id' => $vacancy->id, 'by' => $this->owner->id]],
             ['recruitment.requisition_rejected', ['requisition_id' => $rejected->id, 'by' => $this->owner->id]],
