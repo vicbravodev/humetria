@@ -14,6 +14,7 @@ export default function AssistantIndex({
     return (
         <>
             <Head title="Humi" />
+            <h1 className="sr-only">Humi</h1>
             <HumiPage conversations={conversations} filters={filters} />
         </>
     );

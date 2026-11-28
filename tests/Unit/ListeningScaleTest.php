@@ -58,3 +58,8 @@ it('writes no type step of the climate survey in rem or px by hand', function ()
 it('gives the full Humi page its breadcrumb', function (): void {
     expect(listeningSource('pages/assistant/index.tsx'))->toContain("breadcrumbs: [{ title: 'Humi' }]");
 });
+
+// Every page has its h1: Humi's header says its name in an h2 of the panel's chat, so the page names itself for a reader.
+it('titles the full Humi page with an h1', function (): void {
+    expect(listeningSource('pages/assistant/index.tsx'))->toContain('<h1 className="sr-only">Humi</h1>');
+});
