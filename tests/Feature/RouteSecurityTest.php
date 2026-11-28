@@ -100,6 +100,13 @@ function publicRouteNames(): array
         'careers.index', // guest: Página pública de vacantes de la empresa, sin sesión ni datos personales; el slug de la empresa no es credencial; una empresa desconocida, bloqueada o sin Reclutamiento da el mismo 404; throttled por una huella de la dirección
         'careers.show', // guest: Página pública de vacantes de la empresa, sin sesión ni datos personales: una vacante abierta y pública; cerrada, en pausa o en borrador da 410; interna o ajena, 404; throttled por una huella de la dirección
         'careers.apply', // guest: Postulación sin cuenta: boleto firmado, trampa para bots y tope por dirección; sin sesión ni cookies; una vacante cerrada o en pausa da 410, una que nunca se publicó, 404
+        'careers.status.enter', // guest: el enlace personal del candidato desde su correo: un token aleatorio de un solo uso que vence en 7 días; abrirlo no lo gasta (solo muestra «Ver mi postulación»); throttled por dirección y por enlace
+        'careers.status.open', // guest: «Ver mi postulación» gasta el enlace (un UPDATE condicional: de dos a la vez solo uno gana) y abre una cookie firmada de una hora, solo bajo /empleos/{company}/seguimiento; desde este sitio
+        'careers.status.show', // guest: el estado de las postulaciones del candidato de la cookie firmada (de esta empresa y de su hora); sin ella, la misma pantalla de enlace vencido; sin sesión ni nombres internos de etapas
+        'careers.status.withdraw', // guest: el candidato de la cookie retira una postulación activa suya; una ajena o ya cerrada da 404; desde este sitio
+        'careers.status.data', // guest: el candidato de la cookie pide sus datos (ARCO); una abierta no se repite; desde este sitio
+        'careers.status.ai', // guest: el candidato de la cookie se opone a la revisión con IA; desde este sitio
+        'careers.status.link', // guest: pedir un enlace nuevo por correo: la misma respuesta exista o no el correo; throttled por dirección y por correo; desde este sitio
         'compensation.report.shared', // guest: the report of a contract scenario from a temporary link (7 days at most, revocable); groups under the minimum folded into Otros, no annex, nobody named; the token is the credential; throttled
     ];
 }
@@ -173,7 +180,7 @@ test('the sessionless routes take no session, cookies nor forgery check', functi
         ->and($middleware)->not->toContain(Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class)
         ->and($middleware)->not->toContain(Illuminate\View\Middleware\ShareErrorsFromSession::class)
         ->and($middleware)->not->toContain(Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
-})->with(['worker.app.manifest', 'worker.app.sw', 'worker.app.offline', 'careers.index', 'careers.show', 'careers.apply']);
+})->with(['worker.app.manifest', 'worker.app.sw', 'worker.app.offline', 'careers.index', 'careers.show', 'careers.apply', 'careers.status.enter', 'careers.status.open', 'careers.status.show', 'careers.status.withdraw', 'careers.status.data', 'careers.status.ai', 'careers.status.link']);
 
 test('the person\'s pages that take their session also enter the company of their address first', function () {
     $pages = collect(appRoutes())->filter(fn (LaravelRoute $route): bool => in_array(RequireWorkerSession::class, Route::gatherRouteMiddleware($route), true));
@@ -238,6 +245,13 @@ function credentialAddresses(): array
         'careers.index' => 'no es credencial: el slug público de la empresa, el mismo para todo el mundo',
         'careers.show' => 'no es credencial: los slugs públicos de la empresa y de la vacante',
         'careers.apply' => 'no es credencial: los mismos slugs públicos; el boleto firmado va en el cuerpo',
+        'careers.status.enter' => 'el enlace personal del candidato: un solo uso, vence en 7 días; mostrarlo no lo gasta',
+        'careers.status.open' => 'gasta el mismo enlace al abrir la cookie de una hora: de dos a la vez solo uno gana',
+        'careers.status.show' => 'no es credencial: el slug público de la empresa; la credencial es la cookie firmada',
+        'careers.status.withdraw' => 'no es credencial: el slug de la empresa y el id de la postulación; la credencial es la cookie firmada',
+        'careers.status.data' => 'no es credencial: el slug público de la empresa; la credencial es la cookie firmada',
+        'careers.status.ai' => 'no es credencial: el slug público de la empresa; la credencial es la cookie firmada',
+        'careers.status.link' => 'no es credencial: el slug público de la empresa; el correo va en el cuerpo',
         'demo.door' => 'la puerta de la empresa demo: el código es de una sesión en vivo, no de una persona; vence en horas, la sala la cierra y cada escaneo recibe un enlace de entrada de un solo uso',
     ];
 }

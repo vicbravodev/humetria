@@ -58,7 +58,6 @@ final readonly class Apply
             ExtractFileText::dispatch($vacancy->tenant_id, $fileId);
         }
 
-        // Seam: Tarea 14 issues the candidate's personal link here (CandidateLinks::issue) and ApplicationReceived carries it.
         ApplicationReceived::dispatch($vacancy->tenant_id, $application->id);
 
         Log::info('recruitment.application_received', [

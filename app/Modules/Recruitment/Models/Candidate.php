@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Models;
 
 use App\Concerns\BelongsToCurrentTenant;
+use App\Modules\Recruitment\Enums\ConsentPurpose;
 use Carbon\CarbonImmutable;
 use Database\Factories\Recruitment\CandidateFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -36,6 +37,18 @@ final class Candidate extends Model
 {
     /** @use HasFactory<CandidateFactory> */
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+
+    /**
+     * Whether the person opposed the review of their CV with AI (LFPDPPP 26 fr. II): their latest notice of the AI is
+     * revoked, from the application's form or from their personal link. No AI assessment runs for them.
+     */
+    public function opposesAi(): bool
+    {
+        $latest = CandidateConsent::query()->where('candidate_id', $this->id)->where('purpose', ConsentPurpose::AiAssessmentNotice)
+            ->orderByDesc('given_at')->orderByDesc('created_at')->first();
+
+        return $latest?->revoked_at !== null;
+    }
 
     /**
      * @return array<string, string>

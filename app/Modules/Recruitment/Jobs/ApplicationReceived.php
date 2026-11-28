@@ -10,6 +10,7 @@ use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\RecruitmentSetting;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Notifications\ApplicationReceived as ApplicationReceivedMail;
+use App\Modules\Recruitment\Support\CandidateLinks;
 use App\Modules\Recruitment\Support\RecruitmentDefaults;
 use App\Modules\Tenancy\Contracts\Companies;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -18,8 +19,9 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Tells the candidate, by email and in the company's words, that their application arrived. Everything is read again when
- * it runs: the name is the one the company keeps, never the one a later form typed.
+ * Tells the candidate, by email and in the company's words, that their application arrived, with their personal link.
+ * Everything is read again when it runs: the name is the one the company keeps, never the one a later form typed. The link
+ * is issued here, not when applying, so no token waits in the queue; a retry issues another and voids the one before.
  */
 final class ApplicationReceived implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -33,7 +35,7 @@ final class ApplicationReceived implements ShouldQueue, ShouldQueueAfterCommit
 
     public function __construct(public readonly string $tenantId, public readonly string $applicationId) {}
 
-    public function handle(Companies $companies): void
+    public function handle(Companies $companies, CandidateLinks $links): void
     {
         $company = $companies->enter($this->tenantId);
         $application = Application::query()->find($this->applicationId);
@@ -46,9 +48,8 @@ final class ApplicationReceived implements ShouldQueue, ShouldQueueAfterCommit
 
         $template = RecruitmentSetting::query()->first()?->email_templates[EmailTemplate::Received->value] ?? RecruitmentDefaults::emailTemplates()[EmailTemplate::Received->value];
 
-        // Seam: Tarea 14 passes the personal link (CandidateLinks::issue) and the mail shows it as its action.
         Notification::route('mail', $candidate->email)->notify(new ApplicationReceivedMail(
-            $company, $template['subject'], $template['body'], ['candidato' => $candidate->name, 'vacante' => $vacancy->title, 'empresa' => $company->tradeName],
+            $company, $template['subject'], $template['body'], ['candidato' => $candidate->name, 'vacante' => $vacancy->title, 'empresa' => $company->tradeName], $links->issue($candidate),
         ));
     }
 }

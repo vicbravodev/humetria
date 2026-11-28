@@ -1,3 +1,4 @@
+import type { StageState } from '@/types/dashboard';
 import type { Paginated } from '@/types/demos';
 import type { CareersValueIcon } from '@/types/recruitment';
 import type { Seo } from '@/types/seo';
@@ -133,4 +134,37 @@ export type CareersClosedProps = {
     company: string;
     title: string;
     boardUrl: string;
+};
+
+/** One application as its candidate follows it (board estado-candidato): its stage in their words, never the company's. */
+export type CandidateApplication = {
+    id: string;
+    vacancy: string;
+    state: 'active' | 'withdrawn' | 'ended' | 'hired';
+    stage: string;
+    step: number;
+    stages: StageState[];
+    message: string;
+    withdrawUrl: string | null;
+    offer: CandidateOffer | null;
+};
+
+export type CandidateOffer = {
+    version: number;
+    expiresOn: string | null;
+    terms: { label: string; value: string }[];
+};
+
+export type CandidateStatusProps = {
+    company: string;
+    applications: CandidateApplication[];
+    dataRequest: { receivedOn: string; dueOn: string } | null;
+    opposesAi: boolean;
+    dataRequestDays: number;
+    urls: { data: string; ai: string };
+};
+
+export type CandidateLinkExpiredProps = {
+    company: string;
+    requestUrl: string;
 };

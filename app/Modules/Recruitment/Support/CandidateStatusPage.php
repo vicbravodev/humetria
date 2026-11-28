@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Recruitment\Support;
+
+use App\Modules\Recruitment\Enums\DataRequestType;
+use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Enums\OfferStatus;
+use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\DataRequest;
+use App\Modules\Recruitment\Models\Offer;
+use App\Modules\Recruitment\Models\PipelineStage;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Tenancy\Data\CompanySummary;
+use Carbon\CarbonImmutable;
+
+/**
+ * What the candidate sees of their own process (board estado-candidato): each application with its stage in their words,
+ * never the company's name for it nor why a process ended; the offer in force, when there is one; and their requests.
+ */
+final class CandidateStatusPage
+{
+    /** By stage type: the badge and what it means for the person. */
+    private const array STAGES = [
+        'applied' => ['Recibida', 'Recibimos su postulación. La empresa la revisará pronto.'],
+        'screening' => ['En revisión', 'La empresa está revisando su perfil.'],
+        'interview' => ['Entrevista', 'La empresa quiere conocerle en una entrevista. Le escribirá para acordar el día y la hora.'],
+        'assessment' => ['Evaluación', 'Está en la etapa de evaluación. La empresa le dirá qué sigue.'],
+        'offer' => ['Oferta', 'Le hicimos una oferta. Revísela y díganos si la acepta.'],
+        'hired' => ['Contratación', 'La empresa decidió contratarle. Le escribirá con los siguientes pasos.'],
+    ];
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function show(Candidate $candidate, CompanySummary $company): array
+    {
+        $applications = Application::query()->where('candidate_id', $candidate->id)->orderBy('applied_at')->orderBy('id')->get();
+        $vacancies = Vacancy::query()->whereIn('id', $applications->pluck('vacancy_id'))->get(['id', 'title'])->keyBy('id');
+        $stages = PipelineStage::query()->whereIn('id', $applications->pluck('pipeline_stage_id'))->get(['id', 'type'])->keyBy('id');
+        $offers = Offer::query()->whereIn('application_id', $applications->pluck('id'))->where('status', OfferStatus::Sent)->get()->keyBy('application_id');
+        $request = DataRequest::query()->where('candidate_id', $candidate->id)->where('type', DataRequestType::Access)->where('status', 'open')->latest('received_at')->first();
+
+        return [
+            'company' => $company->tradeName,
+            'applications' => $applications->map(function (Application $application) use ($company, $vacancies, $stages, $offers): array {
+                $type = $stages->get($application->pipeline_stage_id)->type ?? StageType::Applied;
+                $step = array_search($type, StageType::cases(), true) + 1;
+                $active = $application->disposition === Disposition::Active;
+                $offer = $offers[$application->id] ?? null;
+
+                return [
+                    'id' => $application->id,
+                    'vacancy' => $vacancies->get($application->vacancy_id)->title ?? '',
+                    'state' => $this->state($application->disposition),
+                    'stage' => self::STAGES[$type->value][0],
+                    'step' => $step,
+                    'stages' => array_map(fn (int $index): string => match ($index <=> $step) {
+                        -1 => 'done', 0 => 'current', 1 => 'pending'
+                    }, range(1, count(StageType::cases()))),
+                    'message' => $this->message($application, $type),
+                    'withdrawUrl' => $active ? route('careers.status.withdraw', [$company->slug, $application->id]) : null,
+                    'offer' => $active && $offer instanceof Offer ? $this->offer($offer) : null,
+                ];
+            })->values()->all(),
+            'dataRequest' => $request === null ? null : ['receivedOn' => self::day($request->received_at), 'dueOn' => self::date($request->due_on)],
+            'opposesAi' => $candidate->opposesAi(),
+            'dataRequestDays' => config()->integer('recruitment.data_request_days'),
+            'urls' => ['data' => route('careers.status.data', $company->slug), 'ai' => route('careers.status.ai', $company->slug)],
+        ];
+    }
+
+    private function state(Disposition $disposition): string
+    {
+        return match ($disposition) {
+            Disposition::Active => 'active',
+            Disposition::Withdrawn => 'withdrawn',
+            Disposition::Rejected => 'ended',
+            Disposition::Hired => 'hired',
+        };
+    }
+
+    private function message(Application $application, StageType $type): string
+    {
+        return match ($application->disposition) {
+            Disposition::Active => self::STAGES[$type->value][1],
+            Disposition::Hired => self::STAGES['hired'][1],
+            Disposition::Rejected => 'El proceso terminó. Gracias por su interés.',
+            Disposition::Withdrawn => 'Retiró su postulación el '.self::day($application->disposed_at ?? CarbonImmutable::now()).'.',
+        };
+    }
+
+    /**
+     * The terms of the offer sent, as the candidate reads them.
+     *
+     * @return array{version: int, expiresOn: string|null, terms: list<array{label: string, value: string}>}
+     */
+    private function offer(Offer $offer): array
+    {
+        // Seam: Tarea 20 adds «Acepto» and «Declino» (their addresses) and the full terms of the offer.
+        return [
+            'version' => $offer->version,
+            'expiresOn' => $offer->expires_at === null ? null : self::day($offer->expires_at),
+            'terms' => [
+                ['label' => 'Salario', 'value' => '$'.number_format($offer->salary_cents / 100, 2)],
+                ['label' => 'Fecha de inicio', 'value' => self::date($offer->start_on)],
+            ],
+        ];
+    }
+
+    /** A moment, on its day in Mexico. */
+    private static function day(CarbonImmutable $moment): string
+    {
+        return self::date($moment->setTimezone(config()->string('app.display_timezone')));
+    }
+
+    /** A calendar date, as it is (a date column has no time zone to move it by). */
+    private static function date(CarbonImmutable $date): string
+    {
+        return $date->translatedFormat('j \\d\\e F \\d\\e Y');
+    }
+}

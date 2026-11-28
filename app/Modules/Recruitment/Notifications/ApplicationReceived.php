@@ -23,6 +23,7 @@ final class ApplicationReceived extends Notification implements MailBag
         private readonly string $subject,
         private readonly string $body,
         private readonly array $variables,
+        private readonly string $statusUrl,
     ) {}
 
     /**
@@ -44,7 +45,7 @@ final class ApplicationReceived extends Notification implements MailBag
             $mail->line($paragraph);
         }
 
-        return $mail;
+        return $mail->action('Ver mi postulación', $this->statusUrl);
     }
 
     public function mailBag(): string

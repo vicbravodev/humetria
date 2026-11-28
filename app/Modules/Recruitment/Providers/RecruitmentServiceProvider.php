@@ -33,5 +33,19 @@ final class RecruitmentServiceProvider extends ServiceProvider
             Limit::perHour(config()->integer('recruitment.rate_limits.applications_per_hour'))->by(AddressKey::for($request)),
             Limit::perDay(config()->integer('recruitment.rate_limits.applications_per_day'))->by('day:'.AddressKey::for($request)),
         ]);
+        // The candidate's personal link: per address and per link (only its hash names the counter).
+        RateLimiter::for('careers-link', fn (Request $request): array => [
+            Limit::perMinute(30)->by('link:'.AddressKey::for($request)),
+            Limit::perMinute(10)->by('link-token:'.hash('sha256', is_string($token = $request->route('token')) ? $token : '')),
+        ]);
+        // Asking for a new link: per address and per email, whatever the address.
+        RateLimiter::for('careers-link-request', function (Request $request): array {
+            $email = $request->input('email');
+
+            return [
+                Limit::perHour(config()->integer('recruitment.rate_limits.link_requests_per_hour'))->by('link-request:'.AddressKey::for($request)),
+                ...(is_string($email) ? [Limit::perHour(config()->integer('recruitment.rate_limits.link_requests_per_email_per_hour'))->by('link-request-email:'.hash('sha256', mb_strtolower(trim($email))))] : []),
+            ];
+        });
     }
 }

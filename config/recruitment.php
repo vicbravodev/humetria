@@ -21,7 +21,22 @@ return [
         // Applications: a few per hour and per day from one address, so a bot cannot fill the company's candidates.
         'applications_per_hour' => (int) env('RECRUITMENT_APPLICATIONS_PER_HOUR', 10),
         'applications_per_day' => (int) env('RECRUITMENT_APPLICATIONS_PER_DAY', 20),
+        // Asking for a new personal link: per address and per email (only its hash names the counter).
+        'link_requests_per_hour' => 10,
+        'link_requests_per_email_per_hour' => 5,
     ],
+
+    /*
+    | The candidate's personal link (CandidateLinks): good once for 7 days, it opens a cookie of an hour that only the
+    | addresses of their status (/empleos/{company}/seguimiento) receive.
+    */
+    'candidate_link' => ['days' => 7, 'cookie_minutes' => 60],
+
+    /*
+    | An ARCO request is answered within these natural days of its arrival (LFPDPPP art. 32 says 20 days and the research
+    | (§8) leaves open whether they are working days: the shorter reading never misses the deadline).
+    */
+    'data_request_days' => 20,
 
     /*
     | The signed ticket of the application form, in place of the session's forgery token (ApplicationTicket): sent sooner
