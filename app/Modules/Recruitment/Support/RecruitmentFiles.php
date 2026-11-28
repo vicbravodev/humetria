@@ -18,7 +18,7 @@ use ZipArchive;
 /**
  * The private disk of a candidate's files: the CV, attachments and the signed offer letter. The name and the client's MIME
  * type prove nothing, so the content decides: a PDF starts with `%PDF-`, a DOCX is a ZIP holding `[Content_Types].xml` and
- * `word/document.xml`. Every byte counts against the company's storage quota. Nothing here is a public URL: files leave only
+ * `word/document.xml`; a signed offer letter may also be a photo or a scan (JPEG, PNG). Every byte counts against the company's storage quota. Nothing here is a public URL: files leave only
  * through `stream()`, always as a download, after the caller checked who may see them. It stores; the caller keeps the row.
  */
 final readonly class RecruitmentFiles
@@ -31,13 +31,18 @@ final readonly class RecruitmentFiles
 
     private const string DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
+    /** The first bytes of the images a signed letter may be. */
+    private const array IMAGES = ['image/jpeg' => "\xFF\xD8\xFF", 'image/png' => "\x89PNG\r\n\x1A\n"];
+
+    private const array EXTENSIONS = [self::PDF => '.pdf', self::DOCX => '.docx', 'image/jpeg' => '.jpg', 'image/png' => '.png'];
+
     public function __construct(private StorageGuard $storage) {}
 
     /**
      * @param  string  $kind  'cv', 'attachment' or 'offer_letter'.
      *
      * @throws InvalidArgumentException when the kind is none of those.
-     * @throws ValidationException on `$field` when it is not a PDF or a DOCX, or it weighs more than 10 MB.
+     * @throws ValidationException on `$field` when it is not a PDF or a DOCX (or, for a letter, a JPEG or PNG), or it weighs more than 10 MB.
      * @throws RuntimeException when the plan's storage cannot hold it or the disk could not write it.
      */
     public function put(UploadedFile $file, string $tenantId, string $kind, string $field = 'file'): StoredFile
@@ -50,10 +55,12 @@ final readonly class RecruitmentFiles
             throw ValidationException::withMessages([$field => 'El archivo debe pesar como máximo 10 MB.']);
         }
 
-        $mime = $this->typeOf($file) ?? throw ValidationException::withMessages([$field => 'El archivo debe ser un PDF o un documento de Word (.docx).']);
+        $mime = $this->typeOf($file, $kind === 'offer_letter') ?? throw ValidationException::withMessages([$field => $kind === 'offer_letter'
+            ? 'La carta debe ser un PDF, un documento de Word (.docx) o una foto JPG o PNG.'
+            : 'El archivo debe ser un PDF o un documento de Word (.docx).']);
         $contents = $file->getContent();
         $bytes = strlen($contents);
-        $path = "recruitment/{$tenantId}/{$kind}/".Str::uuid().($mime === self::PDF ? '.pdf' : '.docx');
+        $path = "recruitment/{$tenantId}/{$kind}/".Str::uuid().self::EXTENSIONS[$mime];
 
         $this->storage->admit($path, $bytes);
 
@@ -94,7 +101,7 @@ final readonly class RecruitmentFiles
         }
     }
 
-    private function typeOf(UploadedFile $file): ?string
+    private function typeOf(UploadedFile $file, bool $images): ?string
     {
         $path = $file->getRealPath();
 
@@ -102,8 +109,16 @@ final readonly class RecruitmentFiles
             return null;
         }
 
-        if (file_get_contents($path, length: 5) === '%PDF-') {
+        $head = file_get_contents($path, length: 8) ?: '';
+
+        if (str_starts_with($head, '%PDF-')) {
             return self::PDF;
+        }
+
+        foreach ($images ? self::IMAGES : [] as $mime => $magic) {
+            if (str_starts_with($head, $magic)) {
+                return $mime;
+            }
         }
 
         $zip = new ZipArchive;

@@ -81,6 +81,12 @@ it('refuses a viewer before validating what they sent', function (string $method
     'move an interview' => ['put', 'tenant.recruitment.applications.interviews.update', ['interview' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'send a scorecard' => ['post', 'tenant.recruitment.applications.scorecards.store', ['interview' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'mark a candidate as an employee' => ['post', 'tenant.recruitment.candidates.internal', ['candidate' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'make an offer' => ['post', 'tenant.recruitment.offers.store', ['application' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'make a new version of an offer' => ['post', 'tenant.recruitment.offers.revise', ['offer' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'approve an offer' => ['post', 'tenant.recruitment.offers.approve', ['offer' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'send an offer' => ['post', 'tenant.recruitment.offers.send', ['offer' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'withdraw an offer' => ['post', 'tenant.recruitment.offers.withdraw', ['offer' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'record the answer to an offer' => ['post', 'tenant.recruitment.offers.answer', ['offer' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
 ]);
 
 it('answers 404 to whoever is not on the staff before a console request validates', function (string $method, string $route): void {

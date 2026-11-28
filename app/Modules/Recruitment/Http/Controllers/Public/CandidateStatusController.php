@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Http\Controllers\Public;
 
+use App\Modules\Recruitment\Actions\AnswerOffer;
 use App\Modules\Recruitment\Actions\FileDataRequest;
 use App\Modules\Recruitment\Actions\OpposeAi;
 use App\Modules\Recruitment\Actions\WithdrawApplication;
@@ -13,6 +14,7 @@ use App\Modules\Recruitment\Http\Requests\CandidateLinkRequest;
 use App\Modules\Recruitment\Jobs\SendCandidateLink;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Support\CandidateLinks;
 use App\Modules\Recruitment\Support\CandidateStatusPage;
 use Illuminate\Http\JsonResponse;
@@ -75,6 +77,18 @@ final readonly class CandidateStatusController
         return redirect()->route('careers.status.show', $company);
     }
 
+    /** «Acepto la oferta». */
+    public function acceptOffer(Request $request, string $company, string $offer, AnswerOffer $answer): RedirectResponse
+    {
+        return $this->answer($request, $company, $offer, true, $answer);
+    }
+
+    /** «Declino la oferta»: no reason asked. */
+    public function declineOffer(Request $request, string $company, string $offer, AnswerOffer $answer): RedirectResponse
+    {
+        return $this->answer($request, $company, $offer, false, $answer);
+    }
+
     public function dataRequest(Request $request, string $company, FileDataRequest $file): RedirectResponse
     {
         return $this->asCandidate($request, $company, $file->handle(...));
@@ -97,6 +111,22 @@ final readonly class CandidateStatusController
         Log::info('recruitment.candidate_link_requested', ['matched' => $candidate !== null]);
 
         return response()->json(['requested' => true], 202)->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * Only an offer of one of their own applications, else a 404; one no longer open to an answer (replaced, expired, already
+     * answered) answers nothing, and the page shows where it stands.
+     */
+    private function answer(Request $request, string $company, string $offer, bool $accept, AnswerOffer $answer): RedirectResponse
+    {
+        $candidate = $this->links->candidate($request);
+
+        if ($candidate !== null) {
+            $found = Offer::query()->whereIn('application_id', Application::query()->where('candidate_id', $candidate->id)->select('id'))->find($offer) ?? abort(404);
+            $answer->handle($found, $accept, $request->ip() ?? '', $request->userAgent() ?? '');
+        }
+
+        return redirect()->route('careers.status.show', $company);
     }
 
     /** @param  callable(Candidate): mixed  $action */

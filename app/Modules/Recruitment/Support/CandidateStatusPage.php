@@ -39,9 +39,11 @@ final class CandidateStatusPage
     public function show(Candidate $candidate, CompanySummary $company): array
     {
         $applications = Application::query()->where('candidate_id', $candidate->id)->orderBy('applied_at')->orderBy('id')->get();
-        $vacancies = Vacancy::query()->whereIn('id', $applications->pluck('vacancy_id'))->get(['id', 'title'])->keyBy('id');
+        $vacancies = Vacancy::query()->whereIn('id', $applications->pluck('vacancy_id'))->get(['id', 'title', 'schedule'])->keyBy('id');
         $stages = PipelineStage::query()->whereIn('id', $applications->pluck('pipeline_stage_id'))->get(['id', 'type'])->keyBy('id');
-        $offers = Offer::query()->whereIn('application_id', $applications->pluck('id'))->where('status', OfferStatus::Sent)->get()->keyBy('application_id');
+        // The offer the person has seen: the latest sent, whether they answered it or not (a withdrawn one is gone).
+        $offers = Offer::query()->whereIn('application_id', $applications->pluck('id'))->whereIn('status', [OfferStatus::Sent, OfferStatus::Accepted, OfferStatus::Declined])
+            ->orderBy('version')->get()->keyBy('application_id');
         $request = DataRequest::query()->where('candidate_id', $candidate->id)->where('type', DataRequestType::Access)->where('status', 'open')->latest('received_at')->first();
 
         return [
@@ -63,7 +65,7 @@ final class CandidateStatusPage
                     }, range(1, count(StageType::cases()))),
                     'message' => $this->message($application, $type),
                     'withdrawUrl' => $active ? route('careers.status.withdraw', [$company->slug, $application->id]) : null,
-                    'offer' => $active && $offer instanceof Offer ? $this->offer($offer) : null,
+                    'offer' => $offer instanceof Offer && ($active || $offer->status === OfferStatus::Accepted) ? $this->offer($offer, $company, $active, $vacancies->get($application->vacancy_id)->schedule ?? null) : null,
                 ];
             })->values()->all(),
             'dataRequest' => $request === null ? null : ['receivedOn' => self::day($request->received_at), 'dueOn' => self::date($request->due_on)],
@@ -94,20 +96,29 @@ final class CandidateStatusPage
     }
 
     /**
-     * The terms of the offer sent, as the candidate reads them.
+     * The offer sent, as the candidate reads it: its terms, until when it may be answered and where it stands. The buttons
+     * only while they may still answer it.
      *
-     * @return array{version: int, expiresOn: string|null, terms: list<array{label: string, value: string}>}
+     * @return array{version: int, sentOn: string|null, expiresAt: string|null, state: string, answeredOn: string|null, terms: list<array{label: string, value: string}>, acceptUrl: string|null, declineUrl: string|null}
      */
-    private function offer(Offer $offer): array
+    private function offer(Offer $offer, CompanySummary $company, bool $active, ?string $schedule): array
     {
-        // Seam: Tarea 20 adds «Acepto» and «Declino» (their addresses) and the full terms of the offer.
+        $open = $active && $offer->awaitsAnswer();
+
         return [
             'version' => $offer->version,
-            'expiresOn' => $offer->expires_at === null ? null : self::day($offer->expires_at),
-            'terms' => [
-                ['label' => 'Salario', 'value' => '$'.number_format($offer->salary_cents / 100, 2)],
-                ['label' => 'Fecha de inicio', 'value' => self::date($offer->start_on)],
-            ],
+            'sentOn' => $offer->sent_at === null ? null : self::day($offer->sent_at),
+            'expiresAt' => $offer->expires_at === null ? null : OfferWording::moment($offer->expires_at),
+            'state' => match (true) {
+                $offer->status === OfferStatus::Accepted => 'accepted',
+                $offer->status === OfferStatus::Declined => 'declined',
+                $open => 'open',
+                default => 'expired',
+            },
+            'answeredOn' => $offer->answered_at === null ? null : self::day($offer->answered_at),
+            'terms' => OfferWording::terms($offer, $schedule),
+            'acceptUrl' => $open ? route('careers.status.offers.accept', [$company->slug, $offer->id]) : null,
+            'declineUrl' => $open ? route('careers.status.offers.decline', [$company->slug, $offer->id]) : null,
         ];
     }
 

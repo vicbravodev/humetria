@@ -1,3 +1,4 @@
+import CandidateOfferAnswer from '@/components/recruitment/candidate-offer-answer';
 import type { CandidateOffer } from '@/types';
 
 /** The offer in force of an application, as its candidate reads it (board estado-candidato, «Su oferta»). */
@@ -18,11 +19,9 @@ export default function CandidateOfferCard({
                 <h2 id={`offer-${id}`} className="text-2xl font-semibold">
                     Su oferta
                 </h2>
-                {offer.expiresOn !== null && (
-                    <p className="text-base text-muted-foreground">
-                        Versión {offer.version}. Vence el {offer.expiresOn}.
-                    </p>
-                )}
+                <p className="text-base text-muted-foreground">
+                    {offerLine(offer)}
+                </p>
             </div>
             <dl className="flex flex-col">
                 {offer.terms.map((term) => (
@@ -37,7 +36,21 @@ export default function CandidateOfferCard({
                     </div>
                 ))}
             </dl>
-            {/* Seam: Tarea 20 adds «Acepto la oferta» and «Declino la oferta» here, with the note of what is kept as proof. */}
+            <CandidateOfferAnswer offer={offer} />
         </section>
     );
+}
+
+/** «Versión 2, del 25 de noviembre de 2026. Vence el 30 de noviembre de 2026 a las 23:59.» */
+function offerLine(offer: CandidateOffer): string {
+    const sent =
+        offer.sentOn === null
+            ? `Versión ${offer.version}.`
+            : `Versión ${offer.version}, del ${offer.sentOn}.`;
+
+    if (offer.expiresAt === null || offer.state !== 'open') {
+        return sent;
+    }
+
+    return `${sent} Vence el ${offer.expiresAt}.`;
 }

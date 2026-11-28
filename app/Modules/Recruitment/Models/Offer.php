@@ -37,15 +37,31 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $accepted_user_agent
  * @property string|null $answered_by
  * @property int|null $approved_by_user_id
+ * @property string|null $signed_letter_file_id
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'application_id', 'version', 'status', 'salary_cents', 'salary_unit', 'start_on', 'contract_type', 'probation_days', 'management_or_specialist', 'conditions', 'expires_at', 'sent_at', 'answered_at', 'accepted_ip', 'accepted_user_agent', 'answered_by', 'approved_by_user_id'])]
+#[Fillable(['tenant_id', 'application_id', 'version', 'status', 'salary_cents', 'salary_unit', 'start_on', 'contract_type', 'probation_days', 'management_or_specialist', 'conditions', 'expires_at', 'sent_at', 'answered_at', 'accepted_ip', 'accepted_user_agent', 'answered_by', 'approved_by_user_id', 'signed_letter_file_id'])]
 #[UseFactory(OfferFactory::class)]
 final class Offer extends Model
 {
     /** @use HasFactory<OfferFactory> */
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+
+    /** The states of the one offer an application has in play (a partial unique index keeps it one). */
+    public const array IN_PLAY = [OfferStatus::Draft, OfferStatus::PendingApproval, OfferStatus::Approved, OfferStatus::Sent];
+
+    /** The offer the candidate accepted, if any: what hiring (Task 21) starts from. */
+    public static function acceptedFor(string $applicationId): ?self
+    {
+        return self::query()->where('application_id', $applicationId)->where('status', OfferStatus::Accepted)->first();
+    }
+
+    /** Sent and still in time: the candidate may answer it. */
+    public function awaitsAnswer(): bool
+    {
+        return $this->status === OfferStatus::Sent && $this->expires_at?->isFuture() === true;
+    }
 
     /**
      * @return array<string, string>

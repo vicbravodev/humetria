@@ -43,10 +43,13 @@ final readonly class CandidateController
             ...$profile->show($model, $focus, 'user:'.($request->user()->id ?? abort(403))),
             // «Unir las dos candidaturas», offered when marking as internal an employee who already has one.
             'canMerge' => Gate::allows('manage-candidate-privacy'),
+            // «Hacer oferta», for whoever makes offers.
+            'canOffer' => Gate::allows('manage-vacancies'),
+            'today' => now(config()->string('app.display_timezone'))->toDateString(),
         ]);
     }
 
-    /** A CV or an attachment of this candidate, always as a download; an offer letter goes out with its offer (Task 20). */
+    /** A CV or an attachment of this candidate, always as a download; a signed offer letter goes out with its offer (OfferController::letter). */
     public function file(mixed $tenant, string $candidate, string $file, RecruitmentFiles $files, RecordAudit $audit): StreamedResponse
     {
         Gate::authorize('review-candidates');

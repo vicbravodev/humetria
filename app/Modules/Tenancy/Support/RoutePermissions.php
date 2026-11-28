@@ -175,6 +175,8 @@ final class RoutePermissions
         'tenant.recruitment.requisitions.decide' => 'approve-requisitions',
         'tenant.recruitment.requisitions.changes' => 'approve-requisitions',
         'tenant.recruitment.offers.approve' => 'approve-offers',
+        // The list of offers: its counts for whoever sees recruitment; names and pay only for whoever makes or approves them.
+        'tenant.recruitment.offers.index' => 'view-recruitment',
         'tenant.recruitment.settings.*' => 'manage-recruitment-settings',
         'tenant.recruitment.privacy.*' => 'manage-candidate-privacy',
         'tenant.recruitment.*' => 'manage-vacancies',

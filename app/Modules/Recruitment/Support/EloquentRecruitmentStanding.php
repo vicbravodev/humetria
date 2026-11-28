@@ -55,6 +55,7 @@ final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
                 ->whereNotExists(fn (Builder $sent) => $sent->selectRaw('1')->from('scorecards')->whereColumn('scorecards.interview_id', 'interviews.id')
                     ->whereColumn('scorecards.interviewer_key', 'interview_interviewers.interviewer_key')->whereNotNull('scorecards.submitted_at'))
                 ->count(),
+            Offer::query()->where('status', OfferStatus::PendingApproval->value)->count(),
         );
     }
 }

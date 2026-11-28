@@ -114,6 +114,8 @@ it('the status addresses resolve to the status routes, not to the vacancy page',
     ['POST', '/empleos/acme/seguimiento/'.str_repeat('a1', 32), 'careers.status.open'],
     ['POST', '/empleos/acme/seguimiento/datos', 'careers.status.data'],
     ['POST', '/empleos/acme/seguimiento/ia', 'careers.status.ai'],
+    ['POST', '/empleos/acme/seguimiento/ofertas/0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b/aceptar', 'careers.status.offers.accept'],
+    ['POST', '/empleos/acme/seguimiento/ofertas/0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b/declinar', 'careers.status.offers.decline'],
     ['POST', '/empleos/acme/seguimiento/nuevo-enlace', 'careers.status.link'],
     ['POST', '/empleos/acme/seguimiento/0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b/retirar', 'careers.status.withdraw'],
 ]);
@@ -129,6 +131,7 @@ it('a company without Reclutamiento answers 404 on every status address', functi
     ['GET', '/empleos/acme/seguimiento'],
     ['POST', '/empleos/acme/seguimiento/datos'],
     ['POST', '/empleos/acme/seguimiento/ia'],
+    ['POST', '/empleos/acme/seguimiento/ofertas/0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b/aceptar'],
     ['POST', '/empleos/acme/seguimiento/0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b/retirar'],
     ['POST', '/empleos/acme/seguimiento/nuevo-enlace'],
 ]);

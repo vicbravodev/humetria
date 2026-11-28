@@ -65,6 +65,7 @@ final readonly class RecruitmentReader implements ComplianceReader
     {
         return array_values(array_filter([
             $standing->pendingRequisitions > 0 ? trans_choice('{1} :count requisición por aprobar.|[2,*] :count requisiciones por aprobar.', $standing->pendingRequisitions) : '',
+            $standing->offersPendingApproval > 0 ? trans_choice('{1} :count oferta por aprobar.|[2,*] :count ofertas por aprobar.', $standing->offersPendingApproval) : '',
             $standing->offersAwaitingAnswer > 0 ? trans_choice('{1} :count oferta por responder.|[2,*] :count ofertas por responder.', $standing->offersAwaitingAnswer) : '',
             $standing->dataRequestsDueSoon > 0 ? trans_choice('{1} :count solicitud de derechos ARCO vence en 5 días o menos.|[2,*] :count solicitudes de derechos ARCO vencen en 5 días o menos.', $standing->dataRequestsDueSoon) : '',
             $standing->interviewsUpcoming > 0 ? trans_choice('{1} :count entrevista por venir.|[2,*] :count entrevistas por venir.', $standing->interviewsUpcoming) : '',

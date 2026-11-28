@@ -52,6 +52,8 @@ Route::withoutMiddleware([
     });
     Route::middleware(RejectCrossSiteRequests::class)->group(function () use ($slug): void {
         Route::post('empleos/{company}/seguimiento/{application}/retirar', [CandidateStatusController::class, 'withdraw'])->where('company', $slug)->whereUuid('application')->name('careers.status.withdraw');
+        Route::post('empleos/{company}/seguimiento/ofertas/{offer}/aceptar', [CandidateStatusController::class, 'acceptOffer'])->where('company', $slug)->whereUuid('offer')->name('careers.status.offers.accept');
+        Route::post('empleos/{company}/seguimiento/ofertas/{offer}/declinar', [CandidateStatusController::class, 'declineOffer'])->where('company', $slug)->whereUuid('offer')->name('careers.status.offers.decline');
         Route::post('empleos/{company}/seguimiento/datos', [CandidateStatusController::class, 'dataRequest'])->where('company', $slug)->name('careers.status.data');
         Route::post('empleos/{company}/seguimiento/ia', [CandidateStatusController::class, 'opposeAi'])->where('company', $slug)->name('careers.status.ai');
         Route::post('empleos/{company}/seguimiento/nuevo-enlace', [CandidateStatusController::class, 'requestLink'])->where('company', $slug)

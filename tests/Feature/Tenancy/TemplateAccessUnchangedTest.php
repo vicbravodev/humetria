@@ -78,6 +78,7 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.work-centers.index', 'tenant.work-centers.options', 'tenant.work-centers.route',
         'tenant.worker-access.index', 'tenant.recruitment.settings.show', 'tenant.recruitment.vacancies.index', 'tenant.recruitment.vacancies.ad',
         'tenant.recruitment.options.centers', 'tenant.recruitment.requisitions.index', 'tenant.recruitment.vacancies.show',
+        'tenant.recruitment.offers.index',
     ]],
     // Comisión: inside its three tools, what its Gates let it do; the panel only to be sent on to NOM-037.
     'committee' => ['committee', [
@@ -131,6 +132,8 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.recruitment.candidates.employees', 'tenant.recruitment.vacancies.kits.update',
         'tenant.recruitment.applications.interviews.store', 'tenant.recruitment.applications.interviews.update',
         'tenant.recruitment.applications.scorecards.store',
+        'tenant.recruitment.offers.index', 'tenant.recruitment.offers.store', 'tenant.recruitment.offers.revise', 'tenant.recruitment.offers.approve',
+        'tenant.recruitment.offers.send', 'tenant.recruitment.offers.withdraw', 'tenant.recruitment.offers.answer', 'tenant.recruitment.offers.letter',
     ]],
 ]);
 

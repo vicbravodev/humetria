@@ -1,0 +1,64 @@
+export type OfferTab = 'pending' | 'sent' | 'accepted' | 'declined' | 'all';
+
+export type OfferStatus =
+    | 'draft'
+    | 'pending_approval'
+    | 'approved'
+    | 'sent'
+    | 'accepted'
+    | 'declined'
+    | 'withdrawn'
+    | 'superseded';
+
+/** What «Hacer una versión nueva» starts from: the terms of the offer as they are, days as Y-m-d. */
+export type OfferTermsValues = {
+    salary: number;
+    salaryUnit: string;
+    startOn: string;
+    contractType: string;
+    probationDays: number;
+    managementOrSpecialist: boolean;
+    conditions: string;
+    expiresOn: string;
+    sentOn?: string | null;
+};
+
+/** The offer section of a candidate's page, as the server sends it. */
+export type ProfileOfferSection = {
+    offer: import('./recruitment-candidate').ProfileOffer | null;
+    offerId: string | null;
+    /** What «Hacer oferta» starts from; null while one is in play or accepted, or the application left the process. */
+    offerDraft: OfferTermsValues | null;
+    canOffer: boolean;
+    today: string;
+};
+
+export type OfferRow = {
+    id: string;
+    applicationId: string;
+    candidateId: string;
+    candidate: string;
+    vacancy: string;
+    /** «$21,000 al mes». */
+    pay: string;
+    version: number;
+    startOn: string;
+    status: OfferStatus;
+    /** Under its state: «Vence el 30 nov», «Aceptó en su enlace el 24 nov». */
+    note: string;
+    hasLetter: boolean;
+    terms: OfferTermsValues;
+};
+
+export type OfferVersion = {
+    id: string;
+    version: number;
+    status: OfferStatus;
+    line: string;
+};
+
+export type SelectedOffer = OfferRow & {
+    /** Why it waits for «Aprobar ofertas»; null when it does not. */
+    approvalReason: string | null;
+    versions: OfferVersion[];
+};

@@ -15,7 +15,7 @@ use App\Modules\Tenancy\Data\CompanySummary;
 final readonly class PublicVacancy
 {
     /** The values of the panel's contract field (resources/js/lib/recruitment/vacancies.ts). */
-    private const array CONTRACTS = [
+    public const array CONTRACTS = [
         'indefinite' => 'Por tiempo indeterminado',
         'fixed_term' => 'Por tiempo determinado',
         'specific_work' => 'Por obra determinada',
@@ -23,7 +23,7 @@ final readonly class PublicVacancy
         'initial_training' => 'De capacitación inicial',
     ];
 
-    private const array UNITS = ['MONTH' => 'al mes', 'DAY' => 'al día', 'HOUR' => 'por hora'];
+    public const array UNITS = ['MONTH' => 'al mes', 'DAY' => 'al día', 'HOUR' => 'por hora'];
 
     /**
      * @param  list<string>  $required  its indispensable criteria
@@ -112,7 +112,7 @@ final readonly class PublicVacancy
             ->translatedFormat('\P\u\b\l\i\c\a\d\a \e\l j \d\e F');
     }
 
-    private static function money(int $cents): string
+    public static function money(int $cents): string
     {
         return '$'.number_format($cents / 100, $cents % 100 === 0 ? 0 : 2);
     }

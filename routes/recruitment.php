@@ -11,6 +11,7 @@ use App\Modules\Recruitment\Http\Controllers\Panel\CandidateController;
 use App\Modules\Recruitment\Http\Controllers\Panel\CareersPageController;
 use App\Modules\Recruitment\Http\Controllers\Panel\HiringManagerController;
 use App\Modules\Recruitment\Http\Controllers\Panel\InterviewController;
+use App\Modules\Recruitment\Http\Controllers\Panel\OfferController;
 use App\Modules\Recruitment\Http\Controllers\Panel\OptionsController;
 use App\Modules\Recruitment\Http\Controllers\Panel\PipelineController;
 use App\Modules\Recruitment\Http\Controllers\Panel\RequisitionController;
@@ -85,6 +86,18 @@ Route::post('admin/{tenant:slug}/recruitment/candidates/{candidate}/merge', [Can
 Route::get('admin/{tenant:slug}/recruitment/requisitions', [RequisitionController::class, 'index'])->where('tenant', $notReserved)->name('tenant.recruitment.requisitions.index');
 Route::post('admin/{tenant:slug}/recruitment/requisitions/{requisition}/decision', [RequisitionController::class, 'decide'])->where('tenant', $notReserved)->whereUuid('requisition')->name('tenant.recruitment.requisitions.decide');
 Route::post('admin/{tenant:slug}/recruitment/requisitions/{requisition}/changes', [RequisitionController::class, 'changes'])->where('tenant', $notReserved)->whereUuid('requisition')->name('tenant.recruitment.requisitions.changes');
+
+// The offers (design §6.3, §6.6): the list for whoever makes or approves them; writing, sending, withdrawing and recording
+// the answer by hand for whoever manages vacancies; approving one for whoever may approve offers. Each version replaces the
+// one before. A file goes by POST: PHP does not read the body of a multipart PUT.
+Route::get('admin/{tenant:slug}/recruitment/offers', [OfferController::class, 'index'])->where('tenant', $notReserved)->name('tenant.recruitment.offers.index');
+Route::post('admin/{tenant:slug}/recruitment/applications/{application}/offers', [OfferController::class, 'store'])->where('tenant', $notReserved)->whereUuid('application')->name('tenant.recruitment.offers.store');
+Route::post('admin/{tenant:slug}/recruitment/offers/{offer}/versions', [OfferController::class, 'revise'])->where('tenant', $notReserved)->whereUuid('offer')->name('tenant.recruitment.offers.revise');
+Route::post('admin/{tenant:slug}/recruitment/offers/{offer}/approve', [OfferController::class, 'approve'])->where('tenant', $notReserved)->whereUuid('offer')->name('tenant.recruitment.offers.approve');
+Route::post('admin/{tenant:slug}/recruitment/offers/{offer}/send', [OfferController::class, 'send'])->where('tenant', $notReserved)->whereUuid('offer')->name('tenant.recruitment.offers.send');
+Route::post('admin/{tenant:slug}/recruitment/offers/{offer}/withdraw', [OfferController::class, 'withdraw'])->where('tenant', $notReserved)->whereUuid('offer')->name('tenant.recruitment.offers.withdraw');
+Route::post('admin/{tenant:slug}/recruitment/offers/{offer}/answer', [OfferController::class, 'answer'])->where('tenant', $notReserved)->whereUuid('offer')->name('tenant.recruitment.offers.answer');
+Route::get('admin/{tenant:slug}/recruitment/offers/{offer}/letter', [OfferController::class, 'letter'])->where('tenant', $notReserved)->whereUuid('offer')->name('tenant.recruitment.offers.letter');
 
 // The option lists of the fields of a vacancy, from the contracts of the organization (whoever recruits may not see its pages).
 Route::get('admin/{tenant:slug}/recruitment/options/centers', [OptionsController::class, 'centers'])->where('tenant', $notReserved)->name('tenant.recruitment.options.centers');

@@ -151,8 +151,15 @@ export type CandidateApplication = {
 
 export type CandidateOffer = {
     version: number;
-    expiresOn: string | null;
+    sentOn: string | null;
+    /** «30 de noviembre de 2026 a las 23:59». */
+    expiresAt: string | null;
+    state: 'open' | 'expired' | 'accepted' | 'declined';
+    answeredOn: string | null;
     terms: { label: string; value: string }[];
+    /** Only while the person may still answer it. */
+    acceptUrl: string | null;
+    declineUrl: string | null;
 };
 
 export type CandidateStatusProps = {

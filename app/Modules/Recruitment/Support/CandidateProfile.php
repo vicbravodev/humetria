@@ -23,7 +23,6 @@ use App\Modules\Recruitment\Models\InterviewInterviewer;
 use App\Modules\Recruitment\Models\InterviewKit;
 use App\Modules\Recruitment\Models\JobCriterion;
 use App\Modules\Recruitment\Models\KitQuestion;
-use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\RejectionReason;
 use App\Modules\Recruitment\Models\Scorecard;
@@ -57,7 +56,7 @@ final readonly class CandidateProfile
         'assessment' => 'Evaluación', 'offer' => 'Oferta', 'hired' => 'Contratados',
     ];
 
-    public function __construct(private Roster $roster, private VacancyTeam $team) {}
+    public function __construct(private Roster $roster, private VacancyTeam $team, private ProfileOffer $offer) {}
 
     /** The application asked for when it is of this person, else their latest. */
     public function focus(Candidate $candidate, string $asked): ?Application
@@ -107,7 +106,7 @@ final readonly class CandidateProfile
             'interviews' => $focus === null ? [] : $this->interviews($focus, $viewer),
             'evaluation' => $focus === null ? null : $this->evaluation($focus, $viewer),
             'scheduling' => $focus === null || $focus->disposition !== Disposition::Active ? null : $this->scheduling($focus, $focusStages),
-            'offer' => $focus === null ? null : $this->offer($focus),
+            ...$this->offer->of($focus),
             'privacy' => $this->privacy($candidate),
             // The active reasons of the catalog, for «Rechazar con motivo».
             'reasons' => RejectionReason::query()->whereNull('archived_at')->orderBy('position')->get(['id', 'name'])
@@ -163,6 +162,7 @@ final readonly class CandidateProfile
                 TransitionEvent::Rejected => ['what' => "Rechazada en {$stage}", 'who' => $who],
                 TransitionEvent::Restored => ['what' => "Volvió al proceso en {$stage}", 'who' => $who],
                 TransitionEvent::Withdrawn => ['what' => 'Se retiró del proceso', 'who' => $who],
+                TransitionEvent::Offer => ['what' => "Pasó a {$stage} al enviarle la oferta", 'who' => $who],
             }];
         }
 
@@ -380,21 +380,6 @@ final readonly class CandidateProfile
             'stageId' => ($interviewStages->firstWhere('id', $focus->pipeline_stage_id) ?? $interviewStages->first())?->id,
             'stages' => array_values($interviewStages->map(fn (PipelineStage $stage): array => ['value' => $stage->id, 'label' => $stage->name])->all()),
             'team' => array_values(array_filter($this->team->interviewers(), fn (array $person): bool => in_array($person['value'], $team, true))),
-        ];
-    }
-
-    /**
-     * The latest version of its offer.
-     *
-     * @return array{version: int, status: string, salaryCents: int, salaryUnit: string, startOn: string}|null
-     */
-    private function offer(Application $focus): ?array
-    {
-        $offer = Offer::query()->where('application_id', $focus->id)->orderByDesc('version')->first(['version', 'status', 'salary_cents', 'salary_unit', 'start_on']);
-
-        return $offer === null ? null : [
-            'version' => $offer->version, 'status' => $offer->status->value, 'salaryCents' => $offer->salary_cents,
-            'salaryUnit' => $offer->salary_unit, 'startOn' => $offer->start_on->toDateString(),
         ];
     }
 

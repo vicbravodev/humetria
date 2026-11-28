@@ -86,6 +86,18 @@ const LABELS: Record<string, string> = {
     'recruitment.hiring_manager_enabled':
         'Persona marcada como jefe que contrata',
     'recruitment.hiring_manager_disabled': 'Marca de jefe que contrata quitada',
+    'recruitment.offer_drafted': 'Oferta redactada',
+    'recruitment.offer_revised': 'Versión nueva de una oferta',
+    'recruitment.offer_submitted': 'Oferta lista o enviada a aprobación',
+    'recruitment.offer_approved': 'Oferta aprobada',
+    'recruitment.offer_sent': 'Oferta enviada al candidato',
+    'recruitment.offer_withdrawn': 'Oferta retirada',
+    'recruitment.offer_accepted': 'Oferta aceptada por el candidato',
+    'recruitment.offer_declined': 'Oferta declinada por el candidato',
+    'recruitment.offer_answer_recorded':
+        'Respuesta a una oferta registrada a mano',
+    'recruitment.offer_letter_downloaded':
+        'Carta firmada de una oferta descargada',
     'recruitment.requisition_changes_requested':
         'Cambio pedido al jefe en una requisición',
     'nom035.dossier_viewed': 'Expediente de NOM-035 consultado',

@@ -1,10 +1,11 @@
 import { BriefcaseBusiness } from 'lucide-react';
+import { index as offers } from '@/routes/tenant/recruitment/offers';
 import { index as requisitions } from '@/routes/tenant/recruitment/requisitions';
 import { show as recruitmentSettings } from '@/routes/tenant/recruitment/settings';
 import { index as vacancies } from '@/routes/tenant/recruitment/vacancies';
 import type { NavItem, NavTenant } from '@/types';
 
-/** Reclutamiento's entry: the vacancies first, the requisitions, then the settings; whoever sees recruitment reads them. */
+/** Reclutamiento's entry: the vacancies first, the requisitions, the offers, then the settings; whoever sees recruitment reads them. */
 const recruitment = (tenant: NavTenant): NavItem => ({
     title: 'Reclutamiento',
     href: vacancies(tenant.slug),
@@ -12,6 +13,7 @@ const recruitment = (tenant: NavTenant): NavItem => ({
     children: [
         { title: 'Vacantes', href: vacancies(tenant.slug) },
         { title: 'Requisiciones', href: requisitions(tenant.slug) },
+        { title: 'Ofertas', href: offers(tenant.slug) },
         { title: 'Ajustes', href: recruitmentSettings(tenant.slug) },
     ],
 });

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Support;
 
 use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Enums\OfferStatus;
 use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\WorkMode;
 use App\Modules\Recruitment\Models\AiAssessment;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\Interview;
+use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\RejectionReason;
 use App\Modules\Recruitment\Models\Source;
@@ -143,6 +145,9 @@ final readonly class PipelineBoard
         $ai = AiAssessment::query()->toBase()->whereIn('application_id', $ids)->orderBy('application_id')->orderByDesc('created_at')
             ->selectRaw('distinct on (application_id) application_id, met_count, criteria_count')->get()->keyBy('application_id');
         $interviews = $this->interviews($ids);
+        // The offer of each card that still says something: the one in play, or the one accepted.
+        $offers = Offer::query()->toBase()->whereIn('application_id', $ids)->whereIn('status', [OfferStatus::PendingApproval->value, OfferStatus::Approved->value, OfferStatus::Sent->value, OfferStatus::Accepted->value])
+            ->get(['application_id', 'status', 'expires_at'])->keyBy('application_id');
         $reasons = RejectionReason::query()->whereIn('id', $rows->pluck('rejection_reason_id')->filter()->all())->pluck('name', 'id');
         $now = CarbonImmutable::now();
         $lanes = [];
@@ -163,7 +168,7 @@ final readonly class PipelineBoard
                 'name' => self::text($names[self::text($row->candidate_id)] ?? ''),
                 'source' => self::text($sources[self::text($row->source_id)] ?? ''),
                 'stageId' => $stageId,
-                'next' => $this->next($disposition, $type, $late, $meeting, self::text($reasons[self::text($row->rejection_reason_id)] ?? '')),
+                'next' => $this->offerNext($disposition, $offers[$id] ?? null) ?? $this->next($disposition, $type, $late, $meeting, self::text($reasons[self::text($row->rejection_reason_id)] ?? '')),
                 'score' => match (true) {
                     in_array($type, [StageType::Interview, StageType::Assessment], true) && $meeting !== null && $meeting['expected'] > 0 => ['label' => 'Evaluaciones', 'met' => $meeting['received'], 'of' => $meeting['expected']],
                     $assessment !== null && self::number($assessment->criteria_count) > 0 => ['label' => 'IA · requisitos', 'met' => self::number($assessment->met_count), 'of' => self::number($assessment->criteria_count)],
@@ -210,8 +215,32 @@ final readonly class PipelineBoard
     }
 
     /**
-     * What the card waits for, from what exists: its interviews, else its stage. The offers (Task 20) and a hire's first
-     * day (Task 21) make this more precise later.
+     * What a card in the process waits for when it has an offer: its approval, being sent, the candidate's answer, or its hire.
+     *
+     * @return array{text: string, icon: string}|null
+     */
+    private function offerNext(Disposition $disposition, ?object $offer): ?array
+    {
+        if ($disposition !== Disposition::Active || $offer === null) {
+            return null;
+        }
+
+        $expires = isset($offer->expires_at) ? CarbonImmutable::parse(self::text($offer->expires_at)) : null;
+
+        return match (self::text($offer->status ?? '')) {
+            OfferStatus::PendingApproval->value => ['text' => 'Por aprobar', 'icon' => 'alert'],
+            OfferStatus::Approved->value => ['text' => 'Oferta lista para enviar', 'icon' => 'mail'],
+            OfferStatus::Sent->value => $expires !== null && $expires->isPast()
+                ? ['text' => 'La oferta venció el '.OfferWording::short($expires), 'icon' => 'alert']
+                : ['text' => 'Oferta enviada · vence el '.OfferWording::short($expires ?? CarbonImmutable::now()), 'icon' => 'mail'],
+            OfferStatus::Accepted->value => ['text' => 'Aceptó la oferta', 'icon' => 'check'],
+            default => null,
+        };
+    }
+
+    /**
+     * What the card waits for, from what exists: its interviews, else its stage (an offer speaks first: offerNext). A hire's
+     * first day (Task 21) makes this more precise later.
      *
      * @param  array{next: CarbonImmutable|null, last: CarbonImmutable|null, expected: int, received: int}|null  $meeting
      * @return array{text: string, icon: string}

@@ -22,7 +22,7 @@ import type {
     ProfileFocus,
     ProfileInterview,
     ProfileMoment,
-    ProfileOffer,
+    ProfileOfferSection,
     ProfilePrivacy,
     ProfileScheduling,
     ProfileScorecard,
@@ -45,10 +45,10 @@ export default function RecruitmentCandidate({
     interviews,
     scheduling,
     evaluation,
-    offer,
     privacy,
     reasons,
-}: {
+    ...offerSection
+}: ProfileOfferSection & {
     candidate: ProfileCandidate;
     focus: ProfileFocus | null;
     applications: ProfileApplication[];
@@ -60,7 +60,6 @@ export default function RecruitmentCandidate({
     interviews: ProfileInterview[];
     scheduling: ProfileScheduling | null;
     evaluation: ProfileEvaluation | null;
-    offer: ProfileOffer | null;
     privacy: ProfilePrivacy;
     reasons: Option[];
 }) {
@@ -102,7 +101,10 @@ export default function RecruitmentCandidate({
                             interviews={interviews}
                             evaluation={evaluation}
                         />
-                        <CandidateProfileOffer offer={offer} />
+                        <CandidateProfileOffer
+                            applicationId={focus?.id ?? null}
+                            section={offerSection}
+                        />
                         <CandidateProfileHistory history={history} />
                     </div>
                     <aside className="flex min-w-0 flex-col gap-6">
