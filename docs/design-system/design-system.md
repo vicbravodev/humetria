@@ -62,6 +62,10 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
 ## Tipografía
 
 - Una familia: **Figtree** 400, 500 y 600 (`--font-sans`). Nada de cursivas ni pesos 700+.
+  La única otra es `font-mono`, y solo para lo que la persona copia o dicta carácter por carácter: la referencia y la
+  clave de una queja (en el canal público, en su recibo y en el caso del panel), una dirección, un identificador de
+  soporte, un dominio y los códigos de recuperación. Ahí cada carácter ocupa lo mismo y la clave se lee en grupos de
+  cuatro sin perder la cuenta. Va sin tracking propio, porque ya es ancha (`DesignTokensOnlyTest`).
 - Cuerpo en `body` (16/24). Inputs en 16 px también en móvil, para que iOS no haga zoom.
 - La encuesta usa `question` (20/30, 500, `text-question`) para el enunciado, también en el portal (la pregunta de Ley Silla) y en `QuestionHeading`, y `body-lg` (18/28) para opciones e instrucción. `small` y `caption` no se usan en la encuesta.
 - El canal público de denuncias se lee como el portal, a 16 px: sus ayudas, errores, fechas y conteos van en `body`,

@@ -486,3 +486,22 @@ it('rounds every corner with a radius of the scale', function (): void {
 it('puts the radius of a mark in the scale of app.css', function (): void {
     expect((string) file_get_contents(__DIR__.'/../../resources/css/app.css'))->toContain('--radius-mark: 3px;');
 });
+
+// Figtree is the one family; font-mono is kept only for what a person copies or dictates character by character (the
+// reference and the key of a complaint, an address, a support id, recovery codes), where every character takes the same
+// room (design-system.md, «Tipografía»), and a `<code>` is in it already. It brings no tracking of its own: it is
+// already wide.
+it('writes font-mono without a tracking of its own', function (): void {
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file, strlen((string) realpath(__DIR__.'/../../resources/js')) + 1);
+
+        if (! str_starts_with($path, 'components/landing/')
+            && preg_match('/["\'`][^"\'`\n]*(?:font-mono[^"\'`\n]*tracking-|tracking-[^"\'`\n]*font-mono)[^"\'`\n]*["\'`]|<code\b[^>]*\btracking-/', (string) file_get_contents((string) $file)) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
