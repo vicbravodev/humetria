@@ -42,7 +42,7 @@ export default function WeekMark({
                         )}
                     </span>
                     {how.length > 0 && (
-                        <small className="text-sm text-muted-foreground">
+                        <small className="text-base text-muted-foreground">
                             {how.join(' · ')}
                         </small>
                     )}
@@ -59,12 +59,12 @@ export default function WeekMark({
                 )}
             </div>
             {mark.reviewNote !== undefined && (
-                <p className="pb-2 text-sm text-muted-foreground">
+                <p className="pb-2 text-base text-muted-foreground">
                     Lo que RH encontró: {mark.reviewNote}
                 </p>
             )}
             {mark.reason !== null && (
-                <p className="pb-2 text-sm text-muted-foreground">
+                <p className="pb-2 text-base text-muted-foreground">
                     Motivo de la corrección: {mark.reason}
                 </p>
             )}

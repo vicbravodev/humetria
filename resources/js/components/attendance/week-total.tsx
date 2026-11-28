@@ -21,7 +21,7 @@ export default function WeekTotal({ week }: { week: WeekView }) {
                 <div className="flex min-w-0 flex-col">
                     <h2
                         id="week-total-title"
-                        className="text-caption text-muted-foreground uppercase"
+                        className="text-base font-medium text-muted-foreground"
                     >
                         Total de la semana
                     </h2>
@@ -35,7 +35,7 @@ export default function WeekTotal({ week }: { week: WeekView }) {
                         </p>
                     ))}
                     {detail !== null && (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-base text-muted-foreground">
                             {detail}
                         </p>
                     )}

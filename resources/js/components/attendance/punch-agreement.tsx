@@ -51,7 +51,7 @@ export default function PunchAgreement({
         >
             <div className="flex w-full max-w-md flex-col gap-5">
                 <div className="flex flex-col gap-2">
-                    <p className="text-caption text-primary uppercase">
+                    <p className="text-base font-medium text-primary">
                         Acuerdo de registro · versión {agreement.version}
                     </p>
                     <h1 className="text-title-portal text-balance">

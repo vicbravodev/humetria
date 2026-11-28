@@ -71,7 +71,7 @@ export default function OfflineQueueItem({
             {!canAsk && (
                 <p
                     id={`${mark.seq}-offline`}
-                    className="text-meta text-muted-foreground"
+                    className="text-base text-muted-foreground"
                 >
                     Necesita internet para pedirla
                 </p>

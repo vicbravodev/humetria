@@ -20,7 +20,7 @@ export default function DayMarks({
         >
             <h2
                 id="day-marks-title"
-                className="text-caption text-muted-foreground uppercase"
+                className="text-base font-medium text-muted-foreground"
             >
                 Su día
             </h2>
@@ -38,7 +38,7 @@ export default function DayMarks({
                             <span className="flex flex-col">
                                 {markName(mark.type)}
                                 {how !== null && index === marks.length - 1 && (
-                                    <small className="text-sm text-muted-foreground">
+                                    <small className="text-base text-muted-foreground">
                                         {how}
                                     </small>
                                 )}

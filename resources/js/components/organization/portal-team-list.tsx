@@ -33,7 +33,7 @@ export default function PortalTeamList({
                         >
                             <Initials
                                 name={person.name}
-                                className="size-10 text-sm"
+                                className="size-10 text-base"
                             />
                             <p className="flex min-w-0 flex-col">
                                 <span className="text-base font-semibold">

@@ -75,7 +75,7 @@ export default function RequestForm({
                             rows={2}
                             maxLength={500}
                         />
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-base text-muted-foreground">
                             La leerá quien responda su solicitud.
                         </p>
                         <InputError message={errors['note']} />

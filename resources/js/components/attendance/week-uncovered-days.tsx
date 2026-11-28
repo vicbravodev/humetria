@@ -49,7 +49,7 @@ export default function WeekUncoveredDays({
                     </li>
                 ))}
             </ul>
-            <p className="text-meta text-pretty text-muted-foreground">
+            <p className="text-base text-pretty text-muted-foreground">
                 Si ese día no trabajó, pida a Recursos Humanos que lo registre
                 como permiso. Cuando lo registren, el día quedará cubierto.
             </p>

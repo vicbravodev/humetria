@@ -57,7 +57,7 @@ export default function PunchOfflineSaved({
                     notices={[]}
                     online={online}
                 />
-                <p className="text-meta text-muted-foreground">
+                <p className="text-base text-muted-foreground">
                     {LOSS_WARNING}
                 </p>
             </div>

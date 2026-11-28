@@ -17,7 +17,7 @@ export default function PunchHint({
     qr?: boolean | null;
 }) {
     return (
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-center text-base text-muted-foreground">
             {hintText({ mode, scannedAt, readInApp, qr })}
         </p>
     );

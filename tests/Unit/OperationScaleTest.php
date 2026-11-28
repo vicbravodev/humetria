@@ -184,3 +184,79 @@ it('keeps only card padding exceptions that still pad otherwise', function (stri
 it('titles the kiosk in report-title', function (string $path): void {
     expect(operationSource($path))->toContain('<h1 className="text-report-title')->not->toMatch('/text-(?:4xl|5xl)/');
 })->with(['attendance/kiosk-code-panel.tsx', 'attendance/kiosk-offline.tsx']);
+
+/**
+ * What the portal pages of attendance, leave and organization render, from their pages and from the screens of Marcar
+ * with no network: each component they import of those modules, and what those import in turn.
+ *
+ * @return list<string>
+ */
+function operationPortalComponents(): array
+{
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $pending = ['pages/attendance/punch.tsx', 'pages/attendance/week.tsx', 'pages/leave/portal.tsx', 'pages/leave/portal-team.tsx', 'pages/leave/portal-statement.tsx', 'pages/organization/portal-team.tsx'];
+
+    foreach (frontendSourceFiles('components/attendance') as $file) {
+        if (str_contains((string) file_get_contents((string) $file), '<OfflineFrame')) {
+            $pending[] = substr((string) $file, strlen($root) + 1);
+        }
+    }
+
+    $seen = [];
+
+    while ($pending !== []) {
+        $path = array_pop($pending);
+
+        if (isset($seen[$path]) || ! is_file($root.'/'.$path)) {
+            continue;
+        }
+
+        $seen[$path] = true;
+        preg_match_all("#from '@/(components/(?:attendance|leave|organization)/[\w/-]+)'#", (string) file_get_contents($root.'/'.$path), $imports);
+
+        foreach ($imports[1] as $import) {
+            $pending[] = $import.'.tsx';
+        }
+    }
+
+    $found = array_keys($seen);
+    sort($found);
+
+    return $found;
+}
+
+// The portal reads at 16 px (design-system.md, «Portal de la persona trabajadora»): nothing of Marcar, «Mi semana», the
+// vacations of the portal or the team of a boss goes in small, meta or caption, nor in capitals. Only the statement keeps
+// the scale of its sheet: it is the printed page, the same in the panel and in the portal.
+it('reads the portal of attendance, leave and organization at 16 px', function (): void {
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $offenders = [];
+
+    foreach (operationPortalComponents() as $path) {
+        if ($path !== 'components/leave/statement-sheet.tsx'
+            && preg_match('/(?<![\w:-])(?:[a-z]+:)?(?:text-(?:xs|sm|meta|caption)|uppercase)(?![\w-])/', (string) file_get_contents($root.'/'.$path)) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect(operationPortalComponents())->toContain('components/attendance/week-mark.tsx', 'components/leave/request-form.tsx', 'components/attendance/punch-offline-form.tsx')
+        ->and($offenders)->toBe([]);
+});
+
+// The title of a screen of the portal is title-portal (26/34), the problem of a mark too, not 24 px by hand.
+it('titles every screen of the portal of attendance, leave and organization in title-portal', function (): void {
+    $root = (string) realpath(__DIR__.'/../../resources/js');
+    $offenders = [];
+
+    foreach (operationPortalComponents() as $path) {
+        preg_match_all('/<h1\b[^>]*className="([^"]*)"/', (string) file_get_contents($root.'/'.$path), $titles);
+
+        foreach ($titles[1] as $class) {
+            if (! str_contains($class, 'text-title-portal') && ! str_contains($class, 'sr-only') && $path !== 'components/leave/statement-sheet.tsx') {
+                $offenders[] = $path.': '.$class;
+            }
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});

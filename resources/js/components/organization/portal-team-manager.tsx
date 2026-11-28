@@ -19,7 +19,7 @@ export default function PortalTeamManager({
                 </p>
             ) : (
                 <div className="flex items-center gap-3.5 card p-6">
-                    <Initials name={manager.name} className="size-10 text-sm" />
+                    <Initials name={manager.name} className="size-10 text-base" />
                     <p className="flex min-w-0 flex-col">
                         <span className="text-base font-semibold">
                             {manager.name}

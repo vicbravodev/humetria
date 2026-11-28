@@ -86,7 +86,7 @@ export default function PunchDone({
                 <div className="w-full text-left">
                     <DayMarks marks={marks} how={markHow(evidence, flag)} />
                 </div>
-                <p className="text-meta text-muted-foreground">
+                <p className="text-base text-muted-foreground">
                     Su registro no se puede borrar. Si hay un error,{' '}
                     <Link
                         href={weekUrl}

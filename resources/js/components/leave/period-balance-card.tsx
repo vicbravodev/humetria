@@ -22,7 +22,7 @@ export default function PeriodBalanceCard({ period }: { period: LeavePeriod }) {
                 <span className="text-2xl leading-8 font-semibold tabular-nums">
                     {period.available}
                 </span>
-                <span className="text-sm text-muted-foreground">
+                <span className="text-base text-muted-foreground">
                     {plural(period.available, 'disponible', 'disponibles')}
                 </span>
             </p>
