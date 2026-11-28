@@ -275,3 +275,12 @@ it('heads every table on muted, save the heat map of a climate survey', function
     // tone next to the scale of the cells. No other table leaves its header transparent.
     expect(filesCopying('/<TableHead\b[^>]*\bbg-transparent\b/'))->toBe(['group-map-table.tsx']);
 });
+
+// Notice also informs (Alert.md): `tone="info"`, accent with its icon in primary.
+it('gives Notice an info tone, documented in Alert.md and among the pieces', function (): void {
+    $root = dirname(__DIR__, 2);
+
+    expect((string) file_get_contents($root.'/resources/js/components/humetria/notice.tsx'))->toContain("'info'")
+        ->and((string) file_get_contents($root.'/docs/design-system/componentes/Alert.md'))->toContain('tone="info"')
+        ->and((string) file_get_contents($root.'/docs/design-system/design-system.md'))->toContain('`tone="info"`');
+});

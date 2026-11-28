@@ -10,3 +10,10 @@ Mensaje en línea que la persona debe leer sin interrumpir su tarea (`components
 alarma: caja `muted` con el candado en `primary` (Iconografía: el candado de confidencialidad va en `primary`) y, a la
 derecha, la nota de que la consulta quedó registrada. Así van el aviso sobre las quejas (bandeja y caso) y el de los
 tamizajes de la Guía I; ninguno se arma a mano (`DesignSystemReuseTest`).
+
+**`Notice` informativo.** Con `tone="info"`, `Notice` dice algo que conviene saber y que no hay que arreglar (qué pasa al
+guardar, dónde se cargan las filas sin centro, que la persona ya confirmó): caja `accent` con el ícono en `primary` (por
+omisión `Info`; otro de Lucide si dice mejor qué es, como el candado o la palomita), los mismos rellenos que el aviso
+(`size="portal"` en el portal y el canal, a 16 px) y una acción opcional a la derecha. Se lee con la página: no se anuncia
+salvo que aparezca tras algo que hizo la persona (un mensaje copiado, una cola sin conexión), y entonces lleva
+`role="status"`. Ninguna nota de `accent` o `muted` con su ícono se arma a mano (`DesignSystemReuseTest`).
