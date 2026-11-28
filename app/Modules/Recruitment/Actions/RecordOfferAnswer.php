@@ -61,16 +61,13 @@ final readonly class RecordOfferAnswer
                     'application_id' => $locked->application_id, 'kind' => 'offer_letter', 'path' => $stored->path, 'mime' => $stored->mime,
                     'bytes' => $stored->bytes, 'original_name' => $stored->originalName, 'text_status' => 'unreadable',
                 ]);
-                $today = $day->isSameDay(CarbonImmutable::now($zone));
+                $answeredAt = $day->isSameDay(CarbonImmutable::now($zone)) ? CarbonImmutable::now() : $day->utc()->max($locked->sent_at);
                 $locked->update([
                     'status' => $answer->accept ? OfferStatus::Accepted : OfferStatus::Declined,
-                    'answered_at' => $today ? CarbonImmutable::now() : $day->utc()->max($locked->sent_at), 'answered_by' => "user:{$by}",
+                    'answered_at' => $answeredAt, 'answered_by' => "user:{$by}",
                     'signed_letter_file_id' => $letter?->id,
                 ]);
-
-                if ($answer->accept && $locked->answered_at !== null) {
-                    StageTransition::accepted($application, "user:{$by}", $locked->answered_at);
-                }
+                StageTransition::answered($application, $answer->accept, "user:{$by}", $answeredAt);
                 $this->audit->handle('recruitment.offer_answer_recorded', $locked, [
                     'application_id' => $locked->application_id, 'version' => $locked->version, 'status' => $locked->status->value, 'signed_letter' => $letter !== null,
                 ]);

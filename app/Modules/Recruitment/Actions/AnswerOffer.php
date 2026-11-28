@@ -44,9 +44,7 @@ final readonly class AnswerOffer
                 'accepted_ip' => Str::limit($ip, 45, ''), 'accepted_user_agent' => Str::limit($userAgent, 500, ''),
             ]);
 
-            if ($accept) {
-                StageTransition::accepted($application, 'candidate', $now);
-            }
+            StageTransition::answered($application, $accept, 'candidate', $now);
             $this->audit->handle($accept ? 'recruitment.offer_accepted' : 'recruitment.offer_declined', $locked, ['application_id' => $locked->application_id, 'version' => $locked->version]);
 
             return true;

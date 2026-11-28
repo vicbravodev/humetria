@@ -272,11 +272,15 @@ it('names each step by what happened and the real stage, even between two interv
     ]));
 });
 
-it('the history says the candidate accepted the offer, and who recorded it when RH did', function (string $actor, string $who): void {
-    StageTransition::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'application_id' => $this->application->id, 'event' => TransitionEvent::Accepted, 'from_type' => StageType::Offer, 'to_type' => StageType::Offer, 'source_id' => $this->application->source_id, 'actor_key' => $actor === 'owner' ? "user:{$this->owner->id}" : 'candidate', 'occurred_at' => now()->addHour()]);
+it('the history says the candidate accepted or declined the offer, and who recorded it when RH did', function (TransitionEvent $event, string $what, string $actor, string $who): void {
+    StageTransition::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'application_id' => $this->application->id, 'event' => $event, 'from_type' => StageType::Offer, 'to_type' => StageType::Offer, 'source_id' => $this->application->source_id, 'actor_key' => $actor === 'owner' ? "user:{$this->owner->id}" : 'candidate', 'occurred_at' => now()->addHour()]);
 
-    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('history.0', ['when' => '27 nov, 13:00', 'what' => 'Aceptó la oferta', 'who' => $who === 'owner' ? $this->owner->name : $who]));
-})->with(['from their link' => ['candidate', 'La persona candidata'], 'recorded by RH' => ['owner', 'owner']]);
+    profilePage($this)->assertInertia(fn (Assert $page) => $page->where('history.0', ['when' => '27 nov, 13:00', 'what' => $what, 'who' => $who === 'owner' ? $this->owner->name : $who]));
+})->with([
+    'accepted from their link' => [TransitionEvent::Accepted, 'Aceptó la oferta', 'candidate', 'La persona candidata'],
+    'accepted, recorded by RH' => [TransitionEvent::Accepted, 'Aceptó la oferta', 'owner', 'owner'],
+    'declined from their link' => [TransitionEvent::Declined, 'Declinó la oferta', 'candidate', 'La persona candidata'],
+]);
 
 it('a person RH added by hand shows who added them', function (): void {
     $brenda = Candidate::factory()->create(['tenant_id' => $this->a->id]);
