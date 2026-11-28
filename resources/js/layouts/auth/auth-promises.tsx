@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { CircleCheck } from 'lucide-react';
 
 // True of every tool on the platform, not only NOM-035.
 const PROMISES = [
@@ -51,10 +51,11 @@ export default function AuthPromises() {
                 </p>
                 <ul className="flex flex-col gap-4">
                     {PROMISES.map((promise) => (
-                        <li key={promise.title} className="flex gap-3.5">
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-card text-primary">
-                                <Check aria-hidden className="size-4" />
-                            </span>
+                        <li key={promise.title} className="flex gap-3">
+                            <CircleCheck
+                                aria-hidden
+                                className="mt-0.5 size-5 shrink-0 text-primary"
+                            />
                             <span className="flex flex-col">
                                 <span className="font-medium">
                                     {promise.title}

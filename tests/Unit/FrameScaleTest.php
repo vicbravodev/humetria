@@ -38,11 +38,22 @@ it('writes the frame with the scale of the design system', function (string $pat
     'access promise in 32 px' => ['layouts/auth/auth-promises.tsx', 'text-[32px]'],
     'access panel radius of 18' => ['layouts/auth/auth-promises.tsx', 'rounded-[18px]'],
     'access promises gap of 18' => ['layouts/auth/auth-promises.tsx', 'gap-[18px]'],
+    // What is promised is done: CircleCheck in primary, never a circle drawn by hand around a check.
+    'access promise check in a circle by hand' => ['layouts/auth/auth-promises.tsx', 'rounded-full bg-card'],
+    'access promise gap of 14' => ['layouts/auth/auth-promises.tsx', 'gap-3.5'],
+    // The manual key of 2FA is a field with its button inside the box (Input.md): InputGroup, not a box of its own.
+    'manual 2FA key box by hand' => ['components/two-factor/two-factor-setup-step.tsx', 'rounded-xl border border-border'],
+    'manual 2FA key with no focus' => ['components/two-factor/two-factor-setup-step.tsx', 'outline-none'],
     'panel blocks 36 px apart' => ['pages/dashboard.tsx', 'gap-9'],
     // The actions stuck to the foot of the portal, on the 4 px scale: 10 px pushed the bar of Marcar past its 200 px.
     'portal actions 10 px apart' => ['components/person-frame.tsx', 'flex-col gap-2.5'],
     'portal actions with no network 10 px apart' => ['components/attendance/offline-frame.tsx', 'flex-col gap-2.5'],
 ]);
+
+it('draws the promises of the access with CircleCheck and the manual 2FA key with InputGroup', function (): void {
+    expect(frameSource('layouts/auth/auth-promises.tsx'))->toContain('<CircleCheck')
+        ->and(frameSource('components/two-factor/two-factor-setup-step.tsx'))->toContain('<InputGroup')->toContain('size-11');
+});
 
 it('titles an access screen in h1 with its icon in IconTile', function (): void {
     expect(frameSource('components/auth-heading.tsx'))
@@ -104,6 +115,7 @@ const INWARD_FOCUS = [
     'components/attendance/zone-place-search.tsx' => 'A result of the search of places, inside its scrolling list.',
     'components/compensation/scenario-start-row.tsx' => 'A row that fills the card of the ways to start a scenario.',
     'components/demos/demo-request-item.tsx' => 'A row that fills the card of the demo requests.',
+    'components/humetria/section-tabs.tsx' => 'A tab of the parts of a long report, inside the bar that scrolls sideways.',
     'components/mobile-tab-control.tsx' => 'A tab of the floating bar of the phone, which clips its pills.',
     'components/results/screened-row.tsx' => 'A row that fills the card of the people of Guía I.',
     'components/telework/question-group.tsx' => 'A question of the checklist that fills its group, which clips its corners.',

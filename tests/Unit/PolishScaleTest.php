@@ -18,6 +18,9 @@ it('writes every screen with the radii, paddings and depth of the design system'
     expect(polishSource($path))->not->toContain($byHand);
 })->with([
     'count tabs radius of 10 by hand' => ['humetria/count-tabs.tsx', 'rounded-[10px]'],
+    // A number typed in a field is a field (Input.md): 44 px high in radius-md, like InputGroup, not 48 px in the radius of an option.
+    'number stepper 48 px high' => ['humetria/number-stepper.tsx', 'min-h-12'],
+    'number stepper in the radius of an option' => ['humetria/number-stepper.tsx', 'rounded-lg'],
     'group participation radius of 10 by hand' => ['engagement/cut-participation.tsx', 'rounded-[10px]'],
     'employee form note radius of 10 by hand' => ['organization/employee-form-fields.tsx', 'rounded-[10px]'],
     'Humi invitation radius of 10 by hand' => ['assistant/humi-invitation.tsx', 'rounded-[10px]'],
