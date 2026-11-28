@@ -44,6 +44,15 @@ describe('cn', () => {
         expect(cn('pill-11', 'xl:pill-9')).toBe('pill-11 xl:pill-9');
     });
 
+    it('lets a pill replace the height, radius and padding of a piece it lands on, as a Button', () => {
+        expect(cn('h-9 rounded-md px-3', 'pill-9 pill-pad-4')).toBe(
+            'pill-9 pill-pad-4',
+        );
+        expect(cn('ps-2.5', 'pill-lead-4')).toBe('pill-lead-4');
+        expect(cn('pe-2.5', 'pill-trail-3.5')).toBe('pill-trail-3.5');
+        expect(cn('max-sm:h-11', 'max-sm:pill-11')).toBe('max-sm:pill-11');
+    });
+
     it('keeps non-conflicting Tailwind classes', () => {
         expect(cn('px-2', 'py-4')).toBe('px-2 py-4');
     });

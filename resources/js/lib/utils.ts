@@ -17,6 +17,12 @@ const twMerge = extendTailwindMerge<
             'pill-lead': [{ 'pill-lead': [validators.isNumber] }],
             'pill-trail': [{ 'pill-trail': [validators.isNumber] }],
         },
+        // A pill on a piece with its own height, radius and padding (a Button) takes their place.
+        conflictingClassGroups: {
+            'pill-h': ['h', 'rounded', 'px', 'ps', 'pe'],
+            'pill-lead': ['ps'],
+            'pill-trail': ['pe'],
+        },
     },
 });
 
