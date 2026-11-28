@@ -229,6 +229,7 @@ Las pantallas completas son las de la app (las maquetas de `pantallas/` se retir
 | Algo que revisar, sin alarma | `Notice` | El dato en negritas primero y la acción a la derecha. `ReadOnlyNotice` cuando el rol no puede cambiar nada; `PlanLimitNotice` para el límite del plan. |
 | Lista vacía | `EmptyState` | Ícono, título, qué la llena y el botón al siguiente paso. |
 | Pantalla de error o bloqueo | `StatusMessage` | 403, 404, enlace vencido, sin acceso. |
+| Un envío que no llegó | `SaveError` | Qué pasó, que nada se perdió y «Reintentar». Con `formal`, de «usted», en las páginas públicas (encuesta, postulación). |
 | Un ajuste | `SettingRow` | Ícono en cuadro suave, nombre con estado, una frase y su acción a la derecha. |
 | Elegir de una lista corta | `ChoiceField` (tarjetas), `OptionRows` (filas de 52 px, radio o casilla), `PillChoice` (Sí / No en fila) | En pantallas nuevas no se rehace el estilo de tarjeta elegida: se usa una de estas. |
 | Elegir de una lista larga | `Combobox` (con `serverSource` si crece) | |

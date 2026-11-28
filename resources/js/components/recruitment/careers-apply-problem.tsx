@@ -34,7 +34,7 @@ export default function CareersApplyProblem({
 
     return (
         <div className="flex flex-col gap-4">
-            <SaveError onRetry={onRetry} processing={processing} />
+            <SaveError formal onRetry={onRetry} processing={processing} />
             <Notice>
                 <strong>Lo que escribió sigue aquí.</strong> Su nombre, correo,
                 respuestas y CV se quedan en esta página: vuelva a enviar cuando

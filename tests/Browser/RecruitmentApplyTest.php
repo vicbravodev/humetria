@@ -40,19 +40,19 @@ function fillApplication(Pest\Browser\Api\AwaitableWebpage $page): Pest\Browser\
         ->click('#consent_process');
 }
 
-it('a candidate applies from the phone with a PDF and gets the receipt', function (): void {
-    fillApplication(visitPage('recruitment/public/vacancy', '/empleos/acme/tecnico', mobile: true))
+it('a candidate applies from the phone with a PDF and gets the receipt', function (bool $dark): void {
+    $page = fillApplication(visitPage('recruitment/public/vacancy', '/empleos/acme/tecnico', $dark, mobile: true))
         ->press('Enviar mi postulación')
         ->assertSee('Recibimos su postulación')
-        ->assertSee('Le enviamos un correo con la confirmación.')
-        ->assertNoJavaScriptErrors();
+        ->assertSee('Le enviamos un correo con la confirmación.');
+    pageIsHealthy($page, true);
 
     $candidate = Candidate::query()->withoutGlobalScopes()->sole();
 
     expect($candidate->only(['name', 'email', 'mobile']))->toBe(['name' => 'Rogelio Cantú Villarreal', 'email' => 'rogelio.cantu@example.com', 'mobile' => '+528112345678'])
         ->and(Application::query()->withoutGlobalScopes()->sole()->answers)->toHaveCount(1)
         ->and(CandidateFile::query()->withoutGlobalScopes()->sole()->original_name)->toBe('cv.pdf');
-});
+})->with(['light' => [false], 'dark' => [true]]);
 
 it('keeps what the person wrote on the page when the application does not arrive', function (): void {
     $page = fillApplication(visitPage('recruitment/public/vacancy', '/empleos/acme/tecnico', mobile: true));
@@ -62,8 +62,8 @@ it('keeps what the person wrote on the page when the application does not arrive
         ->assertSee('Esta vacante ya no recibe postulaciones.')
         ->assertValue('#name', 'Rogelio Cantú Villarreal')
         ->assertValue('#email', 'rogelio.cantu@example.com')
-        ->assertSee('cv.pdf')
-        ->assertNoJavaScriptErrors();
+        ->assertSee('cv.pdf');
+    pageIsHealthy($page, true);
 
     expect(Candidate::query()->withoutGlobalScopes()->count())->toBe(0);
 });

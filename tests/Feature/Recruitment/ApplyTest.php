@@ -309,7 +309,9 @@ it('asks for a name, a valid email and a CV, and a phone only if it is one', fun
     $form = applicationForm($this->vacancy, ['name' => '  ', 'email' => 'no-es-correo', 'mobile' => '123']);
     unset($form['cv']);
 
-    applyTo($form)->assertUnprocessable()->assertJsonValidationErrors(['name', 'email', 'mobile', 'cv']);
+    applyTo($form)->assertUnprocessable()->assertJsonValidationErrors(['name', 'email', 'mobile', 'cv' => 'Suba su CV en PDF o Word.']);
+    applyTo(applicationForm($this->vacancy, ['cv' => UploadedFile::fake()->create('cv.pdf', 10 * 1024 + 1, 'application/pdf')]))->assertUnprocessable()
+        ->assertJsonValidationErrors(['cv' => 'El archivo debe pesar como máximo 10 MB.']);
     applyTo(applicationForm($this->vacancy, ['mobile' => '']))->assertCreated();
 
     expect(storedCandidate()->mobile)->toBeNull();
@@ -356,7 +358,7 @@ it('takes each question as RH set it: a closed one must be answered with one of 
     applyTo(applicationForm($this->vacancy, ['answers' => []]))->assertUnprocessable()
         ->assertJsonValidationErrors(["answers.{$this->shifts->id}" => 'Conteste esta pregunta.', "answers.{$years->id}"]);
     applyTo(applicationForm($this->vacancy, ['answers' => [$this->shifts->id => 'yes', $years->id => '1 a 3', $about->id => str_repeat('a', 2001)]]))->assertUnprocessable()
-        ->assertJsonValidationErrors("answers.{$about->id}");
+        ->assertJsonValidationErrors(["answers.{$about->id}" => 'El campo respuesta no debe tener más de 2000 caracteres.']);
 
     applyTo(applicationForm($this->vacancy, ['answers' => [$this->shifts->id => 'yes', $years->id => '1 a 3', $about->id => '  ']]))->assertCreated();
 
@@ -455,7 +457,9 @@ it('expired or too-fast ticket fails', function (string $case): void {
     expect(Candidate::query()->withoutGlobalScopes()->count())->toBe(0);
 })->with(['too fast', 'expired', 'of another vacancy', 'forged', 'missing']);
 
-it('the vacancy page carries a ticket of its own vacancy for the form', function (): void {
+it('the vacancy page carries a ticket of its own vacancy for the form, and no cache keeps the page', function (): void {
+    expect($this->get('/empleos/acme/tecnico')->headers->get('Cache-Control'))->not->toContain('public')->not->toContain('s-maxage');
+
     $this->get('/empleos/acme/tecnico')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('form.ticket', fn (string $ticket): bool => str_starts_with($ticket, now()->getTimestamp().'.')));
 

@@ -73,6 +73,8 @@ final class ApplyRequest extends FormRequest
     {
         return [
             'ticket.required' => self::STALE_PAGE,
+            'cv.required' => 'Suba su CV en PDF o Word.',
+            'cv.max' => 'El archivo debe pesar como máximo 10 MB.',
             'source_id.uuid' => self::PICK_ONE,
             'consent_process.accepted' => 'Para postularse, acepte que usen sus datos para este proceso de selección.',
             'answers.*.required' => 'Conteste esta pregunta.',

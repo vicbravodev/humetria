@@ -457,6 +457,13 @@ return [
         'email' => 'correo electrónico',
         'consent' => 'consentimiento',
         'consent_text' => 'texto de consentimiento',
+        // Reclutamiento: the public application form.
+        'cv' => 'CV',
+        'source_id' => 'dónde vio la vacante',
+        'answers.*' => 'respuesta',
+        'consent_process' => 'consentimiento del proceso',
+        'talent_pool' => 'bolsa de talento',
+        'opposes_ai' => 'oposición a la revisión con IA',
         'employee_id' => 'persona',
         'date' => 'fecha',
         'employee_ids' => 'personas',
