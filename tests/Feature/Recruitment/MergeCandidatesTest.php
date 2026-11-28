@@ -202,3 +202,22 @@ it('the page of a candidate says whether the viewer may join two candidates', fu
     $this->actingAs(memberOf($this->a, TenantRole::Recruiter));
     $page()->assertInertia(fn ($page) => $page->where('canMerge', false));
 });
+
+it('a link to download the data survives the merge and exports the person they became', function (): void {
+    $request = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->source->id, 'status' => 'answered', 'answered_at' => now()]);
+    $url = resolve(App\Modules\Recruitment\Support\DataDownloadLinks::class)->issue($request);
+
+    mergeInto($this)->assertSessionHasNoErrors();
+
+    $download = $this->post((string) parse_url($url, PHP_URL_PATH), [], ['Sec-Fetch-Site' => 'same-origin'])->assertOk();
+    $zip = new ZipArchive;
+    $path = (string) tempnam(sys_get_temp_dir(), 'merged');
+    file_put_contents($path, $download->streamedContent());
+    $zip->open($path);
+    $data = json_decode((string) $zip->getFromName('datos.json'), true, flags: JSON_THROW_ON_ERROR);
+    $zip->close();
+    unlink($path);
+
+    expect($data['contacto']['nombre'])->toBe('Pedro Salinas Ortiz')
+        ->and(AuditEntry::query()->where('event', 'recruitment.candidate_exported')->sole()->subject_id)->toBe($this->target->id);
+});
