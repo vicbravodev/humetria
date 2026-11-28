@@ -97,6 +97,20 @@ it('styles the dialog as Dialog.md requires', function (): void {
         ->not->toContain('focus:ring-2');
 });
 
+it('slides a sheet in within 300 ms on the drawer curve, floating, with the system focus on its close button', function (): void {
+    expect(uiComponent('sheet'))
+        ->toContain('shadow-float')
+        ->toContain('ease-drawer')
+        ->toContain('data-[state=open]:duration-300')
+        ->toContain('data-[state=closed]:duration-200')
+        ->toContain('focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring')
+        ->not->toContain('shadow-lg')
+        ->not->toContain('ease-in-out')
+        ->not->toContain('duration-500')
+        ->not->toContain('focus:ring')
+        ->not->toContain('focus:outline-hidden');
+});
+
 it('puts the safe action of a confirmation dialog in an outline button', function (string $component): void {
     $source = (string) file_get_contents(__DIR__."/../../resources/js/components/{$component}.tsx");
 

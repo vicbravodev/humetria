@@ -286,7 +286,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 ### Forms: diálogo, panel lateral o página
 
 - **Diálogo centrado** (`ConfirmDialog`, `FormDialog`): confirmar, destruir, o una acción de uno o dos campos sobre algo que ya existe.
-- **Panel lateral derecho** (`FormSheet`, 520 px; todo el ancho en el celular): alta o edición de tres campos o más, con la lista detrás.
+- **Panel lateral derecho** (`FormSheet`, 520 px; todo el ancho en el celular): alta o edición de tres campos o más, con la lista detrás. Todo `Sheet` entra en 300 ms y sale en 200 con la curva de cajón (`ease-drawer`), con `shadow-float`.
 - **Página propia:** un flujo largo o de varios pasos.
 - **Portal:** los datos de una tarea suben en una hoja desde abajo; nunca una hoja sobre otra.
 - Es la regla para lo nuevo; las altas que hoy son diálogo pasan a revisión.
