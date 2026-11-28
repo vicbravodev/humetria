@@ -48,7 +48,7 @@ export default function TrendCard({
                                 'tabular-nums',
                                 prominent
                                     ? 'text-kpi'
-                                    : 'text-2xl font-semibold tracking-[-0.02em]',
+                                    : 'text-2xl font-semibold',
                             )}
                         >
                             {columnsOf([latest], series.kind)[0]?.valueText}

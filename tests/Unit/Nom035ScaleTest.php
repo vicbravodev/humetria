@@ -48,6 +48,12 @@ it('writes the NOM-035 screens with the scale of the design system', function (s
     'contact channel count in 12 px' => ['campaigns/contact-channel-row.tsx', 'text-xs'],
     'contact channel radius of 10 by hand' => ['campaigns/contact-channel-row.tsx', 'rounded-[10px]'],
     'share results blocks 28 px apart' => ['../pages/disclosure/share-results.tsx', 'gap-7'],
+    // The sentence of a closed evaluation reads in body-lg (18/28): 24 px in 500 is no step of the scale.
+    'closed summary sentence in 24/500' => ['campaigns/closed-summary.tsx', 'text-2xl font-medium'],
+    // The outline of a square of the waffle stands 2 px off it, as every outline of the design system.
+    'waffle square outline 1 px off' => ['results/waffle-chart.tsx', 'outline-offset-1'],
+    // The eyebrow of the policy in the portal reads at 16 px, without capitals: only caption takes them.
+    'portal policy eyebrow in 14 px tracked' => ['disclosure/portal-policy-intro.tsx', 'tracking-wide'],
 ]);
 
 it('titles the survey screens in title-portal', function (string $path): void {

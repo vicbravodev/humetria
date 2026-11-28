@@ -29,6 +29,8 @@ it('writes the listening screens with the scale of the design system', function 
     'close case option in the decorative border' => ['components/complaints/close-case-dialog.tsx', 'rounded-lg border px-4'],
     // «Detener» is a Button variant, not foreground painted by hand.
     'Humi stop button painted by hand' => ['components/assistant/humi-composer.tsx', 'bg-foreground'],
+    // A figure takes the tracking of its step: text-2xl has none of its own beyond the titles' −0.01em.
+    'pulse trend figure tracked −0.02em' => ['components/engagement/pulse/trend-card.tsx', 'tracking-[-0.02em]'],
 ]);
 
 it('titles the climate survey screens in title-portal', function (string $path): void {
