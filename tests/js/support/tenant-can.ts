@@ -39,6 +39,7 @@ export const can = (manage_organization: boolean, manage_members: boolean) => ({
     view_worker_access: true,
     manage_worker_access: manage_organization,
     view_recruitment: manage_organization,
+    manage_candidate_privacy: manage_organization,
     ...coverage,
 });
 

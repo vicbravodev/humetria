@@ -359,6 +359,7 @@ it('data request starts the legal clock', function (): void {
         return $to->routes['mail'] === $owner->email
             && $message->subject === 'Un candidato pidió sus datos'
             && str_contains(implode(' ', $message->introLines), 'Tienes hasta el 17 de diciembre de 2026 para responder.')
+            && $message->actionText === 'Atender en Privacidad' && $message->actionUrl === route('tenant.recruitment.privacy.index', 'acme')
             && ! str_contains(implode(' ', $message->introLines), 'Rogelio');
     });
 

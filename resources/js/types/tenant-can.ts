@@ -35,4 +35,5 @@ export type TenantCan = {
     view_nom035_route: boolean;
     view_telework: boolean;
     view_recruitment: boolean;
+    manage_candidate_privacy: boolean;
 };

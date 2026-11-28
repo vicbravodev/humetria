@@ -73,7 +73,7 @@ describe('operationsNavItems', () => {
         ]);
     });
 
-    it('lists the pages of Reclutamiento under it, Métricas after the offers', () => {
+    it('lists the pages of Reclutamiento under it, Métricas after the offers and Privacidad for whoever attends it', () => {
         expect(
             operationsNavItems(acme())
                 .find((item) => item.title === 'Reclutamiento')
@@ -83,8 +83,17 @@ describe('operationsNavItems', () => {
             ['Requisiciones', '/admin/acme/recruitment/requisitions'],
             ['Ofertas', '/admin/acme/recruitment/offers'],
             ['Métricas', '/admin/acme/recruitment/metrics'],
+            ['Privacidad', '/admin/acme/recruitment/privacy'],
             ['Ajustes', '/admin/acme/recruitment/settings'],
         ]);
+        expect(
+            operationsNavItems({
+                ...acme(),
+                can: { ...acme().can, manage_candidate_privacy: false },
+            })
+                .find((item) => item.title === 'Reclutamiento')
+                ?.children?.map((item) => item.title),
+        ).not.toContain('Privacidad');
     });
 
     it('lists the pages of the org chart under it', () => {

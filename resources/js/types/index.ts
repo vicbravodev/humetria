@@ -21,6 +21,7 @@ export type * from './pipeline';
 export type * from './recruitment';
 export type * from './recruitment-candidate';
 export type * from './recruitment-offers';
+export type * from './recruitment-privacy';
 export type * from './recruitment-metrics';
 export type * from './recruitment-hiring';
 export type * from './careers';

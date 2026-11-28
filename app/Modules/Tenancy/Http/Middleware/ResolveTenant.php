@@ -142,6 +142,7 @@ final class ResolveTenant
                 'view_nom035_route' => $user->can('view-nom035-route'),
                 'view_telework' => $user->can('view-telework'),
                 'view_recruitment' => $user->can('view-recruitment'),
+                'manage_candidate_privacy' => $user->can('manage-candidate-privacy'),
             ], $status->isReadOnly()),
             'permissions' => $permissions,
         ]);

@@ -1,0 +1,304 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\AuditEntry;
+use App\Modules\Recruitment\Actions\AnswerDataRequest;
+use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
+use App\Modules\Recruitment\Actions\ExportCandidateData;
+use App\Modules\Recruitment\Actions\FileDataRequest;
+use App\Modules\Recruitment\Contracts\RecruitmentStanding;
+use App\Modules\Recruitment\Enums\ConsentPurpose;
+use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Enums\QuestionType;
+use App\Modules\Recruitment\Enums\Recommendation;
+use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Models\AiAssessment;
+use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\CandidateConsent;
+use App\Modules\Recruitment\Models\CandidateFile;
+use App\Modules\Recruitment\Models\DataRequest;
+use App\Modules\Recruitment\Models\Interview;
+use App\Modules\Recruitment\Models\InterviewKit;
+use App\Modules\Recruitment\Models\JobCriterion;
+use App\Modules\Recruitment\Models\KitQuestion;
+use App\Modules\Recruitment\Models\Offer;
+use App\Modules\Recruitment\Models\PipelineStage;
+use App\Modules\Recruitment\Models\Scorecard;
+use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Recruitment\Models\VacancyQuestion;
+use App\Modules\Recruitment\Notifications\DataRequestAnswered;
+use App\Modules\Recruitment\Support\CandidateArchive;
+use App\Modules\Recruitment\Support\PrivacyPage;
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+use Carbon\CarbonImmutable;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
+
+mutates(AnswerDataRequest::class, ExportCandidateData::class, CandidateArchive::class, PrivacyPage::class);
+
+// «Privacidad» (design §6.9, board Privacidad): the ARCO requests of the candidates with the 20 natural days the law gives,
+// the first due on top; answering one emails the person, with a copy of their data when they asked for it. The copy is a
+// ZIP with datos.json and their files, and every copy goes to the bitácora. The blocked show only as how many and when
+// they are erased, never who.
+
+beforeEach(function (): void {
+    // 18:00 in UTC is 12:00 in Mexico City.
+    $this->travelTo('2026-11-27 18:00:00');
+    Notification::fake();
+    Storage::fake(config()->string('filesystems.recruitment_files'));
+    $this->a = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Aceros del Norte']);
+    $this->actingAs($this->owner = memberOf($this->a, TenantRole::Owner));
+    workIn($this->a);
+    resolve(EnsureRecruitmentDefaults::class)->handle();
+    $this->vacancy = Vacancy::factory()->open()->create(['tenant_id' => $this->a->id, 'title' => 'Técnico electricista']);
+    $this->itzel = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Itzel Garza Ochoa', 'email' => 'i.garza@correo.mx', 'mobile' => '+528112345678']);
+});
+
+/** The entries of a ZIP, by name. @return array<string, string> */
+function arcoEntries(string $bytes): array
+{
+    $path = tempnam(sys_get_temp_dir(), 'arco') ?: throw new RuntimeException('No temporary file.');
+    file_put_contents($path, $bytes);
+    $zip = new ZipArchive;
+    $zip->open($path);
+    $entries = [];
+
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $name = (string) $zip->getNameIndex($i);
+        $entries[$name] = (string) $zip->getFromIndex($i);
+    }
+
+    $zip->close();
+    unlink($path);
+
+    return $entries;
+}
+
+/** Everything a person leaves in a process: answers, two CVs and an attachment, an interview with its scorecard, the AI's reading, an offer. */
+function arcoProcess(object $test): Application
+{
+    $disk = Storage::disk(config()->string('filesystems.recruitment_files'));
+    $question = VacancyQuestion::factory()->create(['tenant_id' => $test->a->id, 'vacancy_id' => $test->vacancy->id, 'text' => '¿Cuántos años de experiencia tiene?', 'type' => QuestionType::Text, 'position' => 1]);
+    $license = VacancyQuestion::factory()->create(['tenant_id' => $test->a->id, 'vacancy_id' => $test->vacancy->id, 'text' => 'Adjunte su licencia', 'type' => QuestionType::File, 'position' => 2]);
+    $application = Application::factory()->create(['tenant_id' => $test->a->id, 'candidate_id' => $test->itzel->id, 'vacancy_id' => $test->vacancy->id]);
+    $disk->put('recruitment/old.pdf', '%PDF-viejo');
+    $disk->put('recruitment/new.pdf', '%PDF-nuevo');
+    $disk->put('recruitment/license.pdf', '%PDF-licencia');
+    CandidateFile::factory()->create(['tenant_id' => $test->a->id, 'candidate_id' => $test->itzel->id, 'kind' => 'cv', 'path' => 'recruitment/old.pdf', 'original_name' => 'cv.pdf', 'created_at' => now()->subMonth()]);
+    CandidateFile::factory()->create(['tenant_id' => $test->a->id, 'candidate_id' => $test->itzel->id, 'kind' => 'cv', 'path' => 'recruitment/new.pdf', 'original_name' => 'cv.pdf']);
+    $attachment = CandidateFile::factory()->create(['tenant_id' => $test->a->id, 'candidate_id' => $test->itzel->id, 'application_id' => $application->id, 'kind' => 'attachment', 'path' => 'recruitment/license.pdf', 'original_name' => 'licencia.pdf']);
+    $application->update(['answers' => [$question->id => '7', $license->id => $attachment->id]]);
+    $stage = PipelineStage::query()->where('vacancy_id', $test->vacancy->id)->where('type', StageType::Applied)->value('id');
+    $kit = InterviewKit::factory()->create(['tenant_id' => $test->a->id, 'pipeline_stage_id' => $stage]);
+    $criterion = JobCriterion::factory()->create(['tenant_id' => $test->a->id, 'vacancy_id' => $test->vacancy->id, 'text' => 'Lee planos eléctricos']);
+    $kitQuestion = KitQuestion::factory()->create(['tenant_id' => $test->a->id, 'interview_kit_id' => $kit->id, 'job_criterion_id' => $criterion->id, 'text' => 'Cuénteme de un plano que leyó']);
+    $interview = Interview::factory()->create(['tenant_id' => $test->a->id, 'application_id' => $application->id, 'pipeline_stage_id' => $stage, 'location' => 'Planta Apodaca']);
+    Scorecard::factory()->create(['tenant_id' => $test->a->id, 'interview_id' => $interview->id, 'interviewer_key' => 'user:'.$test->owner->id, 'scores' => [$kitQuestion->id => 3], 'recommendation' => Recommendation::Yes, 'notes' => 'Explica con claridad.']);
+    AiAssessment::factory()->create(['tenant_id' => $test->a->id, 'application_id' => $application->id, 'requested_by_user_id' => $test->owner->id, 'met_count' => 1, 'criteria_count' => 1,
+        'verdicts' => [['criterion_id' => $criterion->id, 'verdict' => 'meets', 'quote' => 'Leí planos de la subestación']]]);
+    Offer::factory()->sent()->create(['tenant_id' => $test->a->id, 'application_id' => $application->id]);
+    CandidateConsent::factory()->create(['tenant_id' => $test->a->id, 'candidate_id' => $test->itzel->id, 'purpose' => ConsentPurpose::TalentPool]);
+
+    return $application;
+}
+
+function arcoExport(Candidate $candidate): TestResponse
+{
+    return test()->get(route('tenant.recruitment.privacy.export', ['acme', $candidate->id]));
+}
+
+it('export contains everything and is audited', function (): void {
+    arcoProcess($this);
+    DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]);
+
+    $response = arcoExport($this->itzel)->assertOk()->assertHeader('Content-Type', 'application/zip');
+    $entries = arcoEntries($response->streamedContent());
+    $data = json_decode($entries['datos.json'], true, flags: JSON_THROW_ON_ERROR);
+
+    expect($response->headers->get('Content-Disposition'))->toContain('attachment')->toContain('.zip')->not->toContain('Itzel')
+        ->and(array_keys($entries))->toEqualCanonicalizing(['datos.json', 'archivos/cv.pdf', 'archivos/cv (2).pdf', 'archivos/licencia.pdf'])
+        ->and($entries['archivos/cv.pdf'])->toBe('%PDF-viejo')
+        ->and($entries['archivos/cv (2).pdf'])->toBe('%PDF-nuevo')
+        ->and($data['empresa'])->toBe('Aceros del Norte')
+        ->and($data['contacto'])->toBe(['nombre' => 'Itzel Garza Ochoa', 'correo' => 'i.garza@correo.mx', 'celular' => '+528112345678', 'linkedin' => null])
+        ->and($data['postulaciones'][0]['vacante'])->toBe('Técnico electricista')
+        ->and($data['postulaciones'][0]['respuestas'])->toBe([
+            ['pregunta' => '¿Cuántos años de experiencia tiene?', 'respuesta' => '7'],
+            ['pregunta' => 'Adjunte su licencia', 'respuesta' => 'archivos/licencia.pdf'],
+        ])
+        ->and($data['postulaciones'][0]['entrevistas'][0]['lugar'])->toBe('Planta Apodaca')
+        ->and($data['postulaciones'][0]['entrevistas'][0]['evaluaciones'])->toBe([[
+            'calificaciones' => [['pregunta' => 'Cuénteme de un plano que leyó', 'calificacion' => 3]],
+            'recomendacion' => 'Sí', 'notas' => 'Explica con claridad.', 'enviada' => '2026-11-27T18:00:00+00:00',
+        ]])
+        ->and($data['postulaciones'][0]['evaluaciones_ia'][0]['veredictos'])->toBe([['criterio' => 'Lee planos eléctricos', 'veredicto' => 'meets', 'cita' => 'Leí planos de la subestación']])
+        ->and($data['postulaciones'][0]['ofertas'][0]['estado'])->toBe('sent')
+        ->and(array_column($data['consentimientos'], 'finalidad'))->toBe(['Bolsa de talento'])
+        ->and($data['solicitudes'][0]['tipo'])->toBe('Acceso a sus datos')
+        ->and(array_column($data['archivos'], 'archivo'))->toEqualCanonicalizing(['archivos/cv.pdf', 'archivos/cv (2).pdf', 'archivos/licencia.pdf']);
+    // Who else took part is theirs, not the candidate's: no interviewer nor user of the company.
+    expect($entries['datos.json'])->not->toContain('user:')->not->toContain((string) $this->owner->email);
+
+    $audit = AuditEntry::query()->where('event', 'recruitment.candidate_exported')->sole();
+    expect($audit->subject_id)->toBe($this->itzel->id)
+        ->and($audit->actor_id)->toBe($this->owner->id)
+        ->and($audit->metadata)->toBe(['count' => 3]);
+});
+
+it('exports only for whoever attends the privacy of candidates, only of the company', function (): void {
+    $this->actingAs(memberOf($this->a, TenantRole::Recruiter));
+    arcoExport($this->itzel)->assertForbidden();
+
+    $this->actingAs($this->owner);
+    $other = Candidate::factory()->create(['tenant_id' => Tenant::factory()->create()->id]);
+    arcoExport($other)->assertNotFound();
+    expect(AuditEntry::query()->where('event', 'recruitment.candidate_exported')->exists())->toBeFalse();
+});
+
+it('a blocked candidate is exported only to answer a request still open', function (): void {
+    $this->itzel->update(['blocked_at' => now()]);
+    arcoExport($this->itzel)->assertNotFound();
+
+    DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]);
+    arcoExport($this->itzel)->assertOk();
+});
+
+it('ARCO due in 5 days shows in Humi standing', function (): void {
+    resolve(FileDataRequest::class)->handle($this->itzel);
+    $standing = fn (): int => resolve(RecruitmentStanding::class)->current()->dataRequestsDueSoon;
+    $received = CarbonImmutable::now();
+
+    $this->travelTo($received->addDays(14));
+    expect($standing())->toBe(0);
+
+    $this->travelTo($received->addDays(15));
+    expect($standing())->toBe(1);
+
+    $this->travelTo($received->addDays(25));
+    expect($standing())->toBe(1);
+
+    DataRequest::query()->update(['status' => 'answered', 'answered_at' => now()]);
+    expect($standing())->toBe(0);
+});
+
+it('answering an access request emails the person a copy of their data, once', function (): void {
+    arcoProcess($this);
+    $request = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]);
+
+    $this->post(route('tenant.recruitment.privacy.answer', ['acme', $request->id]))->assertRedirect();
+    $this->post(route('tenant.recruitment.privacy.answer', ['acme', $request->id]))->assertRedirect();
+
+    expect($request->refresh()->only(['status', 'answered_by_user_id']))->toBe(['status' => 'answered', 'answered_by_user_id' => $this->owner->id])
+        ->and($request->answered_at?->toIso8601String())->toBe(now()->toIso8601String());
+    Notification::assertSentOnDemandTimes(DataRequestAnswered::class, 1);
+    Notification::assertSentOnDemand(DataRequestAnswered::class, function (DataRequestAnswered $mail, array $channels, AnonymousNotifiable $to): bool {
+        $message = $mail->toMail($to);
+        $attachment = $message->rawAttachments[0] ?? null;
+
+        return $to->routes['mail'] === 'i.garza@correo.mx' && $message->subject === 'Respondimos su solicitud sobre sus datos'
+            && str_contains(implode(' ', $message->introLines), 'Aceros del Norte')
+            && $attachment !== null && $attachment['options']['mime'] === 'application/zip'
+            && isset(arcoEntries($attachment['data'])['datos.json']);
+    });
+    expect(AuditEntry::query()->where('event', 'recruitment.data_request_answered')->sole()->metadata)->toBe(['kind' => 'access']);
+});
+
+it('answers only a request of the company, for whoever attends the privacy of candidates', function (): void {
+    $other = Tenant::factory()->create();
+    $foreign = DataRequest::factory()->create(['tenant_id' => $other->id, 'candidate_id' => Candidate::factory()->create(['tenant_id' => $other->id])->id]);
+    $mine = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]);
+
+    $this->post(route('tenant.recruitment.privacy.answer', ['acme', $foreign->id]))->assertNotFound();
+    $this->actingAs(memberOf($this->a, TenantRole::Recruiter))->post(route('tenant.recruitment.privacy.answer', ['acme', $mine->id]))->assertForbidden();
+
+    expect($mine->refresh()->status)->toBe('open');
+    Notification::assertNothingSent();
+});
+
+it('answering twice at once answers once', function (): void {
+    $request = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]);
+
+    expect(resolve(AnswerDataRequest::class)->handle($request, $this->owner->id))->toBeTrue()
+        ->and(resolve(AnswerDataRequest::class)->handle($request, $this->owner->id))->toBeFalse();
+});
+
+it('lists the open requests, the first due on top, with their 20-day clock', function (): void {
+    $fernando = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Fernando Leal Ibarra', 'email' => 'fleal@correo.mx']);
+    DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $fernando->id, 'received_at' => now()->subDays(8), 'due_on' => '2026-12-09']);
+    DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id, 'received_at' => now()->subDays(16), 'due_on' => '2026-12-01']);
+    DataRequest::factory()->answered()->create(['tenant_id' => $this->a->id, 'candidate_id' => $fernando->id, 'type' => 'opposition']);
+    DataRequest::factory()->create(['tenant_id' => Tenant::factory()->create()->id]);
+
+    $this->get(route('tenant.recruitment.privacy.index', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('recruitment/privacy')
+        ->where('tab', 'open')
+        ->where('counts', ['open' => 2, 'answered' => 1, 'blocked' => 0])
+        ->where('today', '2026-11-27')
+        ->where('dataRequestDays', 20)
+        ->has('requests.data', 2)
+        ->where('requests.data.0.who', 'Itzel Garza Ochoa')
+        ->where('requests.data.0.email', 'i.garza@correo.mx')
+        ->where('requests.data.0.kind', 'Acceso a sus datos')
+        ->where('requests.data.0.receivedOn', '11 nov')
+        ->where('requests.data.0.dueOn', '2026-12-01')
+        ->where('requests.data.0.exportUrl', route('tenant.recruitment.privacy.export', ['acme', $this->itzel->id]))
+        ->where('requests.data.0.answerUrl', fn (string $url): bool => str_ends_with($url, '/answer'))
+        ->where('requests.data.1.who', 'Fernando Leal Ibarra')
+        ->where('blocked', []));
+
+    $this->get(route('tenant.recruitment.privacy.index', ['acme', 'tab' => 'answered']))->assertInertia(fn (Assert $page) => $page
+        ->has('requests.data', 1)
+        ->where('requests.data.0.kind', 'Oposición al uso de sus datos')
+        ->where('requests.data.0.answeredOn', '27 nov'));
+
+    $this->get(route('tenant.recruitment.privacy.index', ['acme', 'q' => 'fleal']))->assertInertia(fn (Assert $page) => $page
+        ->has('requests.data', 1)
+        ->where('requests.data.0.who', 'Fernando Leal Ibarra'));
+});
+
+it('the blocked show as how many are erased on each day, never who', function (): void {
+    foreach (['2026-11-20 18:00:00', '2026-11-20 20:00:00', '2026-11-25 18:00:00'] as $blocked) {
+        Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Mónica Saldaña Ríos', 'email' => 'monica'.md5($blocked).'@example.com', 'blocked_at' => $blocked]);
+    }
+    $hidden = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Diana Quiroga Peña', 'email' => 'diana@example.com', 'blocked_at' => now()]);
+    DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $hidden->id]);
+
+    $response = $this->get(route('tenant.recruitment.privacy.index', ['acme', 'tab' => 'blocked']))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('counts.blocked', 4)
+        ->where('blocked', [['deletesOn' => '20 dic', 'count' => 2], ['deletesOn' => '25 dic', 'count' => 1], ['deletesOn' => '27 dic', 'count' => 1]])
+        ->has('requests.data', 0));
+    $open = $this->get(route('tenant.recruitment.privacy.index', 'acme'))->assertInertia(fn (Assert $page) => $page
+        ->where('requests.data.0.who', 'Candidato bloqueado')
+        ->where('requests.data.0.email', null));
+
+    foreach ([$response, $open] as $page) {
+        expect($page->getContent())->not->toContain('Mónica')->not->toContain('Diana')->not->toContain('monica')->not->toContain('diana@');
+    }
+});
+
+it('the privacy page is for whoever attends the privacy of candidates', function (): void {
+    $this->actingAs(memberOf($this->a, TenantRole::Recruiter))->get(route('tenant.recruitment.privacy.index', 'acme'))->assertForbidden();
+});
+
+it('the candidates to export are searched on the server, a few at a time, never the blocked', function (): void {
+    Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Itzel Bloqueada', 'blocked_at' => now()]);
+    Candidate::factory()->create(['tenant_id' => Tenant::factory()->create()->id, 'name' => 'Itzel de otra empresa']);
+
+    $this->getJson(route('tenant.recruitment.privacy.candidates', ['acme', 'q' => 'itzel']))->assertOk()
+        ->assertExactJson([['value' => $this->itzel->id, 'label' => 'Itzel Garza Ochoa · i.garza@correo.mx']]);
+});
+
+it('a candidate in a process or hired is exported too, with what they have', function (): void {
+    Application::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id, 'vacancy_id' => $this->vacancy->id, 'disposition' => Disposition::Hired, 'disposed_at' => now()]);
+
+    $data = json_decode(arcoEntries(arcoExport($this->itzel)->assertOk()->streamedContent())['datos.json'], true, flags: JSON_THROW_ON_ERROR);
+
+    expect($data['postulaciones'][0]['estado'])->toBe('Contratada')
+        ->and($data['archivos'])->toBe([]);
+});

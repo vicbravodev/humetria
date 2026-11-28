@@ -17,6 +17,7 @@ use App\Modules\Recruitment\Http\Controllers\Panel\MetricsController;
 use App\Modules\Recruitment\Http\Controllers\Panel\OfferController;
 use App\Modules\Recruitment\Http\Controllers\Panel\OptionsController;
 use App\Modules\Recruitment\Http\Controllers\Panel\PipelineController;
+use App\Modules\Recruitment\Http\Controllers\Panel\PrivacyController;
 use App\Modules\Recruitment\Http\Controllers\Panel\RequisitionController;
 use App\Modules\Recruitment\Http\Controllers\Panel\SettingsController;
 use App\Modules\Recruitment\Http\Controllers\Panel\VacancyController;
@@ -100,6 +101,13 @@ Route::post('admin/{tenant:slug}/recruitment/requisitions/{requisition}/changes'
 
 // The metrics of hiring (design §6.8): counts of processes, for whoever sees recruitment.
 Route::get('admin/{tenant:slug}/recruitment/metrics', MetricsController::class)->where('tenant', $notReserved)->name('tenant.recruitment.metrics');
+
+// «Privacidad» (design §6.9): the ARCO requests of the candidates and the copy of their data, for whoever attends the
+// privacy of candidates (tenant.recruitment.privacy.*).
+Route::get('admin/{tenant:slug}/recruitment/privacy', [PrivacyController::class, 'index'])->where('tenant', $notReserved)->name('tenant.recruitment.privacy.index');
+Route::get('admin/{tenant:slug}/recruitment/privacy/candidates', [PrivacyController::class, 'candidates'])->where('tenant', $notReserved)->name('tenant.recruitment.privacy.candidates');
+Route::get('admin/{tenant:slug}/recruitment/privacy/candidates/{candidate}/export', [PrivacyController::class, 'export'])->where('tenant', $notReserved)->whereUuid('candidate')->name('tenant.recruitment.privacy.export');
+Route::post('admin/{tenant:slug}/recruitment/privacy/requests/{request}/answer', [PrivacyController::class, 'answer'])->where('tenant', $notReserved)->whereUuid('request')->name('tenant.recruitment.privacy.answer');
 
 // The offers (design §6.3, §6.6): the list for whoever makes or approves them; writing, sending, withdrawing and recording
 // the answer by hand for whoever manages vacancies; approving one for whoever may approve offers. Each version replaces the

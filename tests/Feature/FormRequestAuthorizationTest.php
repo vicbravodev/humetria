@@ -88,6 +88,7 @@ it('refuses a viewer before validating what they sent', function (string $method
     'withdraw an offer' => ['post', 'tenant.recruitment.offers.withdraw', ['offer' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'record the answer to an offer' => ['post', 'tenant.recruitment.offers.answer', ['offer' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'hire a candidate' => ['post', 'tenant.recruitment.hires.store', ['application' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'answer an ARCO request of a candidate' => ['post', 'tenant.recruitment.privacy.answer', ['request' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
 ]);
 
 it('answers 404 to whoever is not on the staff before a console request validates', function (string $method, string $route): void {

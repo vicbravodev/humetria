@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
+use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\DataRequest;
+use App\Modules\Tenancy\Models\Tenant;
+
+// Light and dark, on a desktop and on a phone.
+$looks = [
+    'light' => [false, false],
+    'dark' => [true, false],
+    'light, phone' => [false, true],
+    'dark, phone' => [true, true],
+];
+
+/** A candidate asked for their data 16 days ago: 4 days left. */
+function askedForDataInBrowser(): void
+{
+    signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    workIn($tenant);
+    resolve(EnsureRecruitmentDefaults::class)->handle();
+    $candidate = Candidate::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Itzel Garza Ochoa', 'email' => 'i.garza@correo.mx']);
+    DataRequest::factory()->create(['tenant_id' => $tenant->id, 'candidate_id' => $candidate->id, 'received_at' => now()->subDays(16), 'due_on' => now(config()->string('app.display_timezone'))->addDays(4)->toDateString()]);
+}
+
+it('shows the ARCO requests with their written clock and the request due first', function (bool $dark, bool $mobile): void {
+    askedForDataInBrowser();
+
+    visitPage('recruitment/privacy', '/admin/acme/recruitment/privacy', $dark, $mobile)
+        ->assertSee('Privacidad de candidatos')
+        ->assertSee('1 solicitud abierta')
+        ->assertSee('La solicitud de acceso a sus datos de Itzel Garza Ochoa vence en 4 días.')
+        ->assertSee('Faltan 4 días')
+        ->assertSee('Exportar datos de un candidato')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('answers a request from its notice', function (): void {
+    askedForDataInBrowser();
+
+    visitPage('recruitment/privacy', '/admin/acme/recruitment/privacy', false, false)
+        ->click('Atender ahora')
+        ->assertSee('¿Registrar la respuesta?')
+        ->click('Registrar respuesta')
+        ->assertSee('Registramos la respuesta y le escribimos a la persona.')
+        ->assertNoJavaScriptErrors();
+
+    expect(DataRequest::query()->withoutGlobalScopes()->sole()->status)->toBe('answered');
+});

@@ -35,8 +35,7 @@ final class DataRequestReceived implements ShouldQueue, ShouldQueueAfterCommit
             return;
         }
 
-        // Seam: Tarea 25 adds the action to «Privacidad» (tenant.recruitment.privacy.*), the page that answers it.
-        $mail = new DataRequestReceivedMail($company, $request->due_on);
+        $mail = new DataRequestReceivedMail($company, $request->due_on, route('tenant.recruitment.privacy.index', $company->slug));
 
         foreach ($members->holding('manage-candidate-privacy') as $member) {
             Notification::route('mail', $member->email)->notify($mail);

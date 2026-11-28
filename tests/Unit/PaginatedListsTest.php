@@ -169,6 +169,7 @@ const ARRAY_PROPS = [
     'recruitment/candidate:interviews' => 'resumen corto: las entrevistas de una sola postulación, una por cada vez que se agendó',
     'recruitment/candidate:scorecards' => 'resumen corto: las evaluaciones enviadas de una postulación, una por entrevistador y entrevista',
     'recruitment/vacancy:sources' => 'catálogo corto: las fuentes activas de la empresa, para elegir de dónde llegó un candidato',
+    'recruitment/privacy:blocked' => 'resumen corto: cuántos candidatos bloqueados se borran cada día, un renglón por día de los block_days del bloqueo (30 por omisión), sin nombres',
     'recruitment/settings:careersPhotos' => 'resumen corto: las fotos del equipo de la página de empleos, seis a lo más (AddCareersPhoto las topa)',
 ];
 
