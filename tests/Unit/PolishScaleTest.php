@@ -19,6 +19,8 @@ it('writes every screen with the radii, paddings and depth of the design system'
 })->with([
     'count tabs radius of 10 by hand' => ['humetria/count-tabs.tsx', 'rounded-[10px]'],
     // A number typed in a field is a field (Input.md): 44 px high in radius-md, like InputGroup, not 48 px in the radius of an option.
+    // Card.md: a card pads 24 px, on a phone too; the guide to install the app sits in the start of the portal.
+    'install guide card in 16 px' => ['humetria/install-guide.tsx', 'card p-4'],
     'number stepper 48 px high' => ['humetria/number-stepper.tsx', 'min-h-12'],
     'number stepper in the radius of an option' => ['humetria/number-stepper.tsx', 'rounded-lg'],
     'group participation radius of 10 by hand' => ['engagement/cut-participation.tsx', 'rounded-[10px]'],
