@@ -7,14 +7,14 @@ declare(strict_types=1);
  * piece never reaches it. Each case names the markup that gives a copy away and the component that replaces it.
  */
 
-/** @return list<string> the files under resources/js, outside components/humetria and the shadcn primitives (components/ui), whose source matches */
-function filesCopying(string $pattern): array
+/** @return list<string> the files under resources/js, outside the shadcn primitives (components/ui) and, unless `$pieces`, components/humetria, whose source matches */
+function filesCopying(string $pattern, bool $pieces = false): array
 {
     $found = [];
     $files = frontendSourceFiles();
 
     foreach ($files as $file) {
-        if (! str_contains((string) $file, '/components/humetria/')
+        if (($pieces || ! str_contains((string) $file, '/components/humetria/'))
             && ! str_contains((string) $file, '/components/ui/')
             && preg_match($pattern, (string) file_get_contents((string) $file)) === 1) {
             $found[] = $file->getFilename();
@@ -162,9 +162,10 @@ it('marks a chosen option with a piece of the design system, not a card of its o
     // The chosen card (2 px border in primary, accent fill, weight 500) is drawn by the five pieces of the design system
     // that share its look in lib/option-card.ts: OptionCard, OptionCardGroup, OptionRows, ChoiceField and PillChoice. A
     // border in primary on a checked input outside them is a copy, `has-[input…:checked]` too. These others are not an
-    // option of a form drawn as a card:
+    // option of a form drawn as a card. The pieces of components/humetria are looked at too: a piece that draws an option
+    // of its own (the dossier of an inspection did) drifts from the five as much as a module does.
     expect(array_values(array_diff(
-        filesCopying('/(?:has|peer)-checked:border-primary|has-\[input(?:\[[^\]]*\])?:checked\]:border-primary|border-2 border-primary bg-accent/'),
+        filesCopying('/(?:has|peer)-checked:border-primary|has-\[input(?:\[[^\]]*\])?:checked\]:border-primary|border-2 border-primary bg-accent/', true),
         [
             // The look itself, shared by OptionCard and OptionCardGroup.
             'option-card.ts',

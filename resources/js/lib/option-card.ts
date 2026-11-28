@@ -2,8 +2,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * The look of an option drawn as a card, shared by the five pieces of the design system that draw one: OptionCard,
- * OptionCardGroup, ChoiceField, OptionRows and PillChoice. Only they use it: anywhere else the card is drawn with them
- * (DesignSystemReuseTest).
+ * OptionCardGroup, ChoiceField, OptionRows and PillChoice, and by a piece that holds its own options (the dossier of an
+ * inspection: a piece does not import another). A module never uses it: it draws the card with them (DesignSystemReuseTest).
  */
 const CARD =
     'flex min-h-11 cursor-pointer gap-3 rounded-lg border border-input bg-card py-2.5 transition-colors duration-100 ease-out hover:bg-muted has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:py-[9px]';

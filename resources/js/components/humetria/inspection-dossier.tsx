@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { FileDown } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { optionCardClass, optionInputClass } from '@/lib/option-card';
 
 const OPTIONS = [
     {
@@ -34,18 +34,17 @@ export default function InspectionDossier({ href }: { href: string }) {
                 renglón y su fecha. Lo imprimes o lo guardas en PDF desde tu
                 navegador.
             </p>
-            <fieldset className="flex flex-col gap-2">
+            <fieldset className="grid gap-2">
                 <legend className="mb-1 text-sm font-medium">
                     Qué incluye
                 </legend>
                 {OPTIONS.map((option) => (
                     <label
                         key={option.value}
-                        className={cn(
-                            'flex cursor-pointer items-start gap-3 rounded-lg border border-input bg-card px-4 py-3 hover:bg-muted',
-                            'has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:px-[15px] has-checked:py-[11px]',
-                            'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
-                        )}
+                        className={optionCardClass({
+                            compact: false,
+                            withHint: true,
+                        })}
                     >
                         <input
                             type="radio"
@@ -53,13 +52,14 @@ export default function InspectionDossier({ href }: { href: string }) {
                             value={option.value}
                             checked={choice === option.value}
                             onChange={() => setChoice(option.value)}
-                            className="mt-1 size-4 shrink-0 accent-primary"
+                            className={optionInputClass({
+                                hidden: false,
+                                withHint: true,
+                            })}
                         />
-                        <span>
-                            <span className="block font-medium">
-                                {option.title}
-                            </span>
-                            <span className="block text-sm text-muted-foreground">
+                        <span className="flex min-w-0 flex-col">
+                            <span className="font-medium">{option.title}</span>
+                            <span className="text-sm font-normal text-muted-foreground">
                                 {option.text}
                             </span>
                         </span>
