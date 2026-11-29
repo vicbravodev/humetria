@@ -318,6 +318,20 @@ describe('duplicating', function (): void {
         Log::shouldHaveReceived('info')->with('surveys.duplicated', ['survey_id' => $copy->id, 'source_id' => $source->id, 'mode' => 'identified'])->once();
     });
 
+    it('keeps its main question, on its new key, and its goal', function (): void {
+        $source = surveyWith($this->tenant, $this->hr, 'main-scale-goal-floor', SurveyMode::Anonymous, frozen: true);
+        $source->versions()->sole()->update(['definition' => [...$source->versions()->sole()->definition, 'goal' => 80]]);
+
+        $this->actingAs($this->hr)->postJson(route('tenant.surveys.duplicate', [$this->tenant, $source]), ['name' => 'Copia', 'mode' => 'anonymous'])->assertRedirect();
+
+        workIn($this->tenant);
+        $copy = Survey::query()->where('name', 'Copia')->sole()->versions()->sole()->definition;
+        $clarity = collect($copy['sections'][0]['questions'])->firstWhere('title', 'El instructor explicó con claridad');
+        expect($copy['mainQuestionKey'])->toBe($clarity['key'])
+            ->and($copy['mainQuestionKey'])->not->toBe('q_clarity1')
+            ->and($copy['goal'])->toBe(80);
+    });
+
     it('duplicates a survey with nothing built yet', function (): void {
         $source = authoredSurvey($this->tenant, $this->hr);
 

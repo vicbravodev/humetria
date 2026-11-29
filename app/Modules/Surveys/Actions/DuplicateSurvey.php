@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * A new survey of the company from the latest version of another, in the mode chosen: its own survey, so every section,
- * question and field takes a new key (and each rule, the new key of its question). Its version 1 is a draft that must fit
+ * question and field takes a new key (each rule and the main question, the new key of theirs; the goal stays). Its version 1 is a draft that must fit
  * the new mode, question by question.
  */
 final readonly class DuplicateSurvey
@@ -53,7 +53,10 @@ final readonly class DuplicateSurvey
         }
         $fields = array_map(fn (array $field): array => [...$field, 'key' => self::key('f')], self::records($definition['fields'] ?? null));
 
-        return ['sections' => $sections, 'fields' => $fields];
+        // The main question on its new key, and its goal; neither when the source has none.
+        $main = $definition['mainQuestionKey'] ?? null;
+
+        return array_filter(['sections' => $sections, 'fields' => $fields, 'mainQuestionKey' => is_string($main) ? $renamed[$main] ?? null : null, 'goal' => $definition['goal'] ?? null], fn (mixed $value): bool => $value !== null);
     }
 
     private static function key(string $prefix): string
