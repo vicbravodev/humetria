@@ -47,21 +47,34 @@ export default function PipelineClosedSummary({
                 {closed.reason === null ? '.' : `: ${closed.reason}`}
             </p>
             <ul className="flex flex-wrap gap-x-8 gap-y-2">
-                {outcomes.map((outcome) => (
-                    <li key={outcome.label}>
-                        <Link
-                            href={outcome.href}
-                            className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                        >
+                {outcomes.map((outcome) => {
+                    const text = (
+                        <>
                             <b className="text-xl font-semibold tabular-nums">
                                 {outcome.count}
                             </b>{' '}
                             <span className="text-muted-foreground">
                                 {outcome.label}
                             </span>
-                        </Link>
-                    </li>
-                ))}
+                        </>
+                    );
+
+                    // A count of none is a fact, not a way to a view.
+                    return (
+                        <li key={outcome.label}>
+                            {outcome.count === 0 ? (
+                                text
+                            ) : (
+                                <Link
+                                    href={outcome.href}
+                                    className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                >
+                                    {text}
+                                </Link>
+                            )}
+                        </li>
+                    );
+                })}
             </ul>
         </section>
     );

@@ -128,6 +128,8 @@ it('sums up a closed vacancy above its board, with the way to how each applicati
     visitPage('recruitment/vacancy', "/admin/acme/recruitment/vacancies/{$vacancy->id}", $dark)
         ->assertSeeIn('[aria-label="Cierre de la vacante"]', 'Se cerró el 20 de noviembre de 2026: Se canceló el turno nocturno.')
         ->assertSeeIn('[aria-label="Cierre de la vacante"]', 'rechazadas o cerradas')
+        // Nobody hired: the count is a fact, not a way to a view.
+        ->assertScript('() => [...document.querySelectorAll(\'[aria-label="Cierre de la vacante"] a\')].some((a) => a.textContent.includes("contratada"))', false)
         ->assertSee('Rogelio Cantú Villarreal')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
