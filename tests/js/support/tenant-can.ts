@@ -6,6 +6,23 @@ export const coverage = {
     view_telework: true,
 };
 
+/** The tools beyond compliance, all off: for tests that look only at the compliance pages. */
+export const noTools = {
+    view_attendance: false,
+    manage_attendance: false,
+    view_org_chart: false,
+    manage_org_chart: false,
+    view_vacations: false,
+    manage_vacations: false,
+    view_climate: false,
+    manage_climate: false,
+    view_pulse: false,
+    manage_pulse: false,
+    view_surveys: false,
+    manage_surveys: false,
+    view_all_surveys: false,
+};
+
 /** What a role may do in a company, as the server shares it with every page (`tenant.can`). */
 export const can = (manage_organization: boolean, manage_members: boolean) => ({
     manage_organization,
