@@ -7,15 +7,20 @@ import GroupHeading from '@/components/humetria/group-heading';
 import GroupedList from '@/components/humetria/grouped-list';
 import ListRow from '@/components/humetria/list-row';
 import { Badge } from '@/components/ui/badge';
+import { companyPaid } from '@/lib/expenses/paid-with';
 import { shortDate } from '@/lib/leave/format';
 import { file } from '@/routes/portal/expenses/lines';
 import type { PortalExpenseLine } from '@/types';
 
-/** «12 nov · Fiesta Inn»: the day of a line and what it was, or who issued its invoice. */
+/** «12 nov · Fiesta Inn · Tarjeta de la empresa»: the day of a line, what it was (or who issued its invoice) and what the company paid. */
 function metaOf(line: PortalExpenseLine): string {
     const what = line.description ?? line.invoice?.issuer ?? null;
 
-    return [line.spentOn === null ? null : shortDate(line.spentOn), what]
+    return [
+        line.spentOn === null ? null : shortDate(line.spentOn),
+        what,
+        companyPaid(line.paidWith),
+    ]
         .filter((part) => part !== null)
         .join(' · ');
 }

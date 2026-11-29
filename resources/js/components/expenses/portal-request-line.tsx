@@ -7,6 +7,7 @@ import LineVerdict from '@/components/expenses/line-verdict';
 import { Badge } from '@/components/ui/badge';
 import { pesosWithCode } from '@/lib/expenses/pesos';
 import { shortDate } from '@/lib/leave/format';
+import { companyPaid } from '@/lib/expenses/paid-with';
 import type { PortalExpenseLine } from '@/types';
 
 /**
@@ -47,6 +48,7 @@ export default function PortalRequestLine({
                     {line.description !== null && ` · ${line.description}`}
                 </span>
             )}
+            <LineNote label="Pagado con:" text={companyPaid(line.paidWith)} />
             <LineNote label="Por qué se pasó:" text={line.overrunReason} />
             {line.invoice !== undefined && line.invoice !== null ? (
                 <LineInvoice invoice={line.invoice} />

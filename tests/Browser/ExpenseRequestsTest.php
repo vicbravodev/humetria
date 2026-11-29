@@ -306,6 +306,31 @@ it('shows the taxes of the invoice beside its receipt and in the viewer: the IVA
     'light, desktop' => [false, 1350],
 ]);
 
+// C-27: what the company paid is never set against what was given, and its card's invoice of another form is told.
+it('tells accounting how each receipt was paid, sets apart what the company paid and tells a card invoice of another form', function (bool $dark, int $width): void {
+    $panel = expenseTaxedReview();
+    $panel['request']->forceFill(['kind' => 'advance', 'released_cents' => 5_000_00])->save();
+    $facts = CfdiReader::read(strtr((string) file_get_contents(__DIR__.'/../Fixtures/expenses/cfdi40-hotel.xml'), ['FormaPago="04"' => 'FormaPago="03"']));
+    $panel['line']->forceFill(['paid_with' => 'company_card', 'cfdi' => $facts->breakdown?->toArray()])->save();
+    ExpenseLine::query()->where('request_id', $panel['request']->id)->whereKeyNot($panel['line']->id)->update(['paid_with' => 'company_wallet']);
+    $open = 'aside[aria-label="Comprobante abierto"]';
+
+    resizeTo(visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}", $dark), $width)
+        ->assertSee('Cuadre del anticipo')
+        ->assertSeeIn('section[aria-labelledby="review-balance"]', 'Pagó la empresa')
+        ->assertSeeIn('section[aria-labelledby="review-balance"]', '$3,350.00')
+        ->assertScript("() => [...document.querySelectorAll('{$open} dd')].some((fact) => fact.textContent === 'Tarjeta de la empresa')", true)
+        ->assertSeeIn("{$open} ul[aria-label=\"Avisos para contabilidad\"]", 'Pagado con la tarjeta de la empresa, pero la factura dice forma de pago 03')
+        ->click("{$open} button[aria-label=\"Comprobante siguiente\"]")
+        ->assertScript("() => [...document.querySelectorAll('{$open} dd')].some((fact) => fact.textContent === 'Monedero de la empresa: concíliese con el estado de cuenta')", true)
+        ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with([
+    'light, phone' => [false, 375],
+    'dark, desktop' => [true, 1350],
+]);
+
 // C-10: while the SAT check is off, an invoice carries no mark; it is never called a receipt without invoice.
 it('never says an invoice the SAT was not asked about has no invoice', function (): void {
     $panel = expenseReviewPanel();

@@ -1,11 +1,12 @@
 import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { paidWithText } from '@/lib/expenses/paid-with';
 import { shortDate } from '@/lib/leave/format';
 import type { ReviewExpenseLine } from '@/types';
 
 const FILE_NAMES = { xml: 'XML', pdf: 'PDF', photo: 'Foto' } as const;
 
-/** What a receipt is: its concept, why it went past the policy, the day it was spent, its files to download and why it was rejected. */
+/** What a receipt is: its concept, why it went past the policy, the day it was spent, how it was paid, its files to download and why it was rejected. */
 export default function ReviewFacts({
     line,
     href,
@@ -20,6 +21,8 @@ export default function ReviewFacts({
             'Fecha del gasto',
             line.spentOn === null ? null : shortDate(line.spentOn),
         ],
+        // What the company paid is never owed to the person (C-27); its wallet is reconciled with the statement.
+        ['Pagado con', paidWithText(line.paidWith)],
     ];
 
     return (

@@ -1,15 +1,19 @@
 import { Camera, FileText } from 'lucide-react';
+import { useState } from 'react';
+import PortalPaidWithField from '@/components/expenses/portal-paid-with-field';
 import PortalReceiptSheet from '@/components/expenses/portal-receipt-sheet';
 import PortalSpentLineFields from '@/components/expenses/portal-spent-line-fields';
 import FileDropZone from '@/components/humetria/file-drop-zone';
 import GroupHeading from '@/components/humetria/group-heading';
 import { usePortalReceipt } from '@/hooks/use-portal-receipt';
+import { paidWithPolicy } from '@/lib/expenses/paid-with';
 import { store } from '@/routes/portal/expenses/lines';
-import type { ExpenseOption, PortalPolicy } from '@/types';
+import type { ExpenseOption, ExpensePaidWith, PortalPolicy } from '@/types';
 
 /**
  * «Agregar gasto» of an advance being proven (lienzo PortalComprobar): the camera first, straight to the back of the phone,
- * or the invoice from the phone's files; either opens the sheet with it ready, to say how much, of what and which day.
+ * or the invoice from the phone's files; either opens the sheet with it ready, to say how it was paid (C-27), how much, of
+ * what and which day. What the company wallet paid is never held to the caps without invoice.
  */
 export default function PortalAddExpense({
     slug,
@@ -25,6 +29,7 @@ export default function PortalAddExpense({
     policy: PortalPolicy;
 }) {
     const receipt = usePortalReceipt();
+    const [paidWith, setPaidWith] = useState<ExpensePaidWith>('own');
 
     return (
         <section aria-labelledby="expense-add" className="grid gap-3">
@@ -67,12 +72,22 @@ export default function PortalAddExpense({
                 receipt={receipt}
             >
                 {(errors) => (
-                    <PortalSpentLineFields
-                        categories={categories}
-                        today={today}
-                        receipt={{ invoiced: receipt.invoiced, policy }}
-                        errors={errors}
-                    />
+                    <>
+                        <PortalPaidWithField
+                            value={paidWith}
+                            onChange={setPaidWith}
+                            error={errors['lines.0.paid_with']}
+                        />
+                        <PortalSpentLineFields
+                            categories={categories}
+                            today={today}
+                            receipt={{
+                                invoiced: receipt.invoiced,
+                                policy: paidWithPolicy(policy, paidWith),
+                            }}
+                            errors={errors}
+                        />
+                    </>
                 )}
             </PortalReceiptSheet>
         </section>

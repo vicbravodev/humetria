@@ -4,6 +4,7 @@ import ReviewAccept from '@/components/expenses/review-accept';
 import ReviewTaxes from '@/components/expenses/review-taxes';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { paidWithText } from '@/lib/expenses/paid-with';
 import { pesosWithCode } from '@/lib/expenses/pesos';
 import { satLabel, satTone } from '@/lib/expenses/sat';
 import type { ReviewExpenseLine } from '@/types';
@@ -97,7 +98,7 @@ export default function ReviewViewerSide({
     );
 }
 
-/** Who issued the invoice, its RFC, folio fiscal and total (when it has one), against what is claimed and what was recognized. */
+/** Who issued the invoice, its RFC, folio fiscal and total (when it has one), against what is claimed, how it was paid and what was recognized. */
 function factsOf(line: ReviewExpenseLine): [string, string][] {
     return [
         ...(line.invoice === null || line.invoice === undefined
@@ -109,6 +110,7 @@ function factsOf(line: ReviewExpenseLine): [string, string][] {
                   ['Total factura', pesosWithCode(line.invoice.total)],
               ] satisfies [string, string][])),
         ['Se reclama', pesosWithCode(line.amount)],
+        ['Pagado con', paidWithText(line.paidWith)],
         ...(line.accepted === null
             ? []
             : ([['Reconocido', pesosWithCode(line.accepted)]] satisfies [

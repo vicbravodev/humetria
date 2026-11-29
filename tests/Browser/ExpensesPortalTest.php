@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\SatStatus;
@@ -404,6 +405,43 @@ it('takes the XML of an invoice from «Subir factura» and says what the policy 
 
     expect(ExpenseLine::query()->where('phase', 'actual')->whereNotNull('xml_path')->sole()->deductible)->toBeTrue();
 });
+
+// C-27: the person says how they paid what they spent; what the company wallet paid is never held to the caps without
+// invoice, and what the company paid is never proven of the advance.
+it('lets a person say the company wallet paid an expense, never asks why past the caps without invoice, and sets it apart of the advance', function (bool $dark): void {
+    Storage::fake(config()->string('filesystems.expense_files'));
+    $portal = expensesPortal('Atrás');
+    ExpensePolicy::factory()->create(['tenant_id' => $portal['ana']->tenant_id, 'no_invoice_cap_cents' => 500_00]);
+    $advance = releasedAdvance($portal);
+    $advance->forceFill(['released_cents' => 4_200_00])->save();
+
+    visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", $dark, true, $portal['enter'])
+        ->attach('#expense-photo', __DIR__.'/../Fixtures/policy.pdf')
+        ->assertScript('() => document.querySelector(\'[role=dialog] fieldset:has(input[name="lines[0][paid_with]"]) legend\').textContent', '¿Cómo lo pagó?')
+        ->assertScript('() => document.querySelector(\'[role=dialog] input[name="lines[0][paid_with]"]:checked\').value', 'own')
+        ->assertSeeIn('[role=dialog]', 'Su empresa acepta hasta $500.00 por gasto sin factura')
+        ->click('[role=dialog] label:has-text("Monedero")')
+        ->assertDontSeeIn('[role=dialog]', 'Su empresa acepta hasta')
+        // Three choices side by side, each a target of 48 px, inside the sheet of a phone.
+        ->assertScript('() => [...document.querySelectorAll(\'[role=dialog] fieldset:has(input[name="lines[0][paid_with]"]) label\')].every((choice) => choice.getBoundingClientRect().height >= 48 && choice.getBoundingClientRect().right <= document.querySelector("[role=dialog]").getBoundingClientRect().right)', true)
+        ->click('#expense-line-0-category')
+        ->click('[role="option"]:has-text("Hospedaje")')
+        ->type('[id="expense-line-0-lines[0][amount]"]', '900')
+        ->assertDontSee('¿Por qué se pasó de su política?')
+        ->click('#expense-line-0-spent-on')
+        ->click('[data-state="open"] [data-day="2026-11-02"] button')
+        ->assertScript(calendarClosed(), true)
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Agregamos el gasto. Envíe la comprobación cuando tenga todos.')
+        ->assertSeeIn('section[aria-labelledby="expense-proof"]', 'Monedero de la empresa')
+        ->assertSee('Pagó la empresa')
+        ->assertSee('$900.00')
+        ->assertSee('Le quedan por comprobar')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect(ExpenseLine::query()->where('phase', 'actual')->sole()->only(['paid_with', 'exceeds_policy']))->toBe(['paid_with' => PaidWith::CompanyWallet, 'exceeds_policy' => false]);
+})->with(['light' => [false], 'dark' => [true]]);
 
 // C-17: past the policy, the person says why, asked as soon as the amount goes past the cap and never optional.
 it('asks why an expense goes past the policy as it is typed, and keeps it', function (bool $dark): void {
