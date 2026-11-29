@@ -4,7 +4,6 @@ import ImportProblems from '@/components/compensation/import-problems';
 import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 /**
  * Loading a file of salaries (board V4-Comp-Datos, C4): the CSV is dropped on the zone or chosen from it, read whole and written
@@ -57,8 +56,7 @@ export default function CsvImportCard({
                             message={errors['file']}
                         />
                         <div className="flex flex-wrap items-center gap-3">
-                            <Button type="submit" disabled={processing}>
-                                {processing && <Spinner />}
+                            <Button loading={processing} type="submit">
                                 Importar
                             </Button>
                             <Button variant="ghost" asChild>

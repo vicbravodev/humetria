@@ -4,7 +4,6 @@ import StatusLine from '@/components/worker-access/status-line';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import type { useRecentProof } from '@/hooks/use-recent-proof';
 import { codeMessage, codeSentMessage } from '@/lib/worker-access/proof';
 
@@ -33,11 +32,10 @@ export default function ProofCodeForm({
                     Le enviaremos un código de seis números a su correo.
                 </p>
                 <Button
-                    className="h-14 w-full text-lead font-semibold"
-                    disabled={proof.working}
+                    loading={proof.working}
+                    className="h-14 w-full text-lead font-semibold [&>[data-slot=button-spinner]>svg]:size-6"
                     onClick={() => void proof.askCode()}
                 >
-                    {proof.working && <Spinner className="size-6" />}
                     Enviarme un código
                 </Button>
                 {failure}
@@ -61,11 +59,10 @@ export default function ProofCodeForm({
                 className="h-14 text-center font-mono text-2xl"
             />
             <Button
+                loading={proof.working}
                 type="submit"
-                className="h-14 w-full text-lead font-semibold"
-                disabled={proof.working}
+                className="h-14 w-full text-lead font-semibold [&>[data-slot=button-spinner]>svg]:size-6"
             >
-                {proof.working && <Spinner className="size-6" />}
                 Confirmar código
             </Button>
             <Button

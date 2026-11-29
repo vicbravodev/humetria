@@ -1,4 +1,4 @@
-import { useCountUp } from '@/hooks/use-count-up';
+import CountingFigure from '@/components/humetria/counting-figure';
 import { figureText } from '@/lib/compensation/report';
 import type { SummaryFigure } from '@/lib/compensation/report';
 import { growDelay } from '@/lib/chart';
@@ -12,7 +12,6 @@ export default function ReportFigure({
     figure: SummaryFigure;
     index: number;
 }) {
-    const shown = useCountUp(figure.value);
     const lead = index === 0;
 
     return (
@@ -22,17 +21,15 @@ export default function ReportFigure({
                 growDelay(index),
             )}
         >
-            <dt className="text-caption text-muted-foreground uppercase">
+            <dt className="text-caption caps text-muted-foreground">
                 {figure.caption}
             </dt>
             <dd className={cn('text-kpi tabular-nums', lead && 'text-primary')}>
-                {/* On paper the final figure shows from the start: the count is for the screen only. */}
-                <span className="print:hidden">
-                    {figureText(figure.unit, shown)}
-                </span>
-                <span className="hidden print:inline">
-                    {figureText(figure.unit, figure.value)}
-                </span>
+                <CountingFigure
+                    value={figure.value}
+                    text={figureText(figure.unit, figure.value)}
+                    format={(value) => figureText(figure.unit, value)}
+                />
             </dd>
             <dd className="text-sm text-muted-foreground">{figure.note}</dd>
         </div>

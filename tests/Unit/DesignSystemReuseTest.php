@@ -57,6 +57,10 @@ it('holds a form in a dialog with the FormDialog of the design system, not a cop
     expect(filesCopying('/export default function FormDialog\\b/'))->toBe([]);
 });
 
+it('holds the width of a chosen label with SteadyText, not a copy of its invisible twin', function (): void {
+    expect(filesCopying('/after:content-\\[attr\\(data-label\\)\\]/'))->toBe([]);
+});
+
 it('opens the actions of a row with RowMenu, not a dropdown of its own', function (): void {
     // An item that opens its own dialog sets it open on select; a group apart (the restrictions of a company) is `apart`.
     expect(filesCopying('/data-\[state=open\]:bg-accent data-\[state=open\]:text-foreground|<Ellipsis\b/'))->toBe([]);
@@ -118,7 +122,7 @@ it('raises what a portal task asks for with BottomSheet, not a sheet from the bo
 
 it('rounds the top of every sheet from the bottom with radius-xl, the largest of the scale', function (): void {
     expect(filesCopying('/rounded-t-(?:2xl|3xl)/'))->toBe([])
-        ->and((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/humetria/bottom-sheet.tsx'))->toContain('rounded-t-xl');
+        ->and((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/humetria/phone-sheet.tsx'))->toContain('rounded-t-xl');
 });
 
 it('numbers a step with StepNumber, not a circle of its own', function (): void {

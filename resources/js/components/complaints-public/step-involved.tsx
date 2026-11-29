@@ -11,8 +11,8 @@ export default function InvolvedField({
 }) {
     return (
         <div className="grid gap-2">
-            <Label htmlFor="complaint-involved">
-                Nombres de las personas involucradas, si las hay (opcional)
+            <Label htmlFor="complaint-involved" optional>
+                Nombres de las personas involucradas, si las hay
             </Label>
             <Textarea
                 id="complaint-involved"

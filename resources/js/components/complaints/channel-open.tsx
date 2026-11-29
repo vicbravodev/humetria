@@ -68,7 +68,7 @@ export default function ChannelOpen({
                     {first.text}
                 </BeforeCard>
             )}
-            <div className="grid items-start gap-8 min-[1240px]:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="grid items-start gap-8 wide:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="flex min-w-0 flex-col gap-6">
                     <CoverageTable
                         coverage={coverage}

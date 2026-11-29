@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
+import CountingFigure from '@/components/humetria/counting-figure';
 import KpiCard from '@/components/humetria/kpi-card';
-import { useCountUp } from '@/hooks/use-count-up';
 import { shareOf } from '@/lib/results';
 import { cn } from '@/lib/utils';
+
+const percentText = (value: number): string => `${value}\u00a0%`;
 
 /** One figure of the summary (design system: KpiCard): a share, its bar, and the counts behind it. */
 export default function ReportKpi({
@@ -23,7 +25,6 @@ export default function ReportKpi({
     children: ReactNode;
 }) {
     const share = shareOf(value, of);
-    const shown = useCountUp(Math.round(share));
 
     return (
         <KpiCard
@@ -34,11 +35,11 @@ export default function ReportKpi({
                 <span
                     className={cn(tone === 'alarm' && 'text-risk-muy-alto-fg')}
                 >
-                    {/* On paper the final figure shows from the start: the count is for the screen only. */}
-                    <span className="print:hidden">{shown}&nbsp;%</span>
-                    <span className="hidden print:inline">
-                        {Math.round(share)}&nbsp;%
-                    </span>
+                    <CountingFigure
+                        value={Math.round(share)}
+                        text={percentText(Math.round(share))}
+                        format={percentText}
+                    />
                 </span>
             }
             meter={

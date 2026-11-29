@@ -1,3 +1,4 @@
+import SteadyText from '@/components/humetria/steady-text';
 import { cn } from '@/lib/utils';
 
 /**
@@ -36,7 +37,7 @@ export default function LevelControl({
                             key={level.key}
                             data-test={`level-${name}-${level.key}`}
                             className={cn(
-                                'relative flex min-h-11 cursor-pointer items-center justify-center px-3.5 text-center text-sm whitespace-nowrap transition-colors duration-100 ease-out first:rounded-l-[inherit] last:rounded-r-[inherit] hover:bg-muted',
+                                'relative flex min-h-11 cursor-pointer items-center justify-center px-3.5 text-center text-sm whitespace-nowrap transition-colors duration-instant ease-out first:rounded-l-[inherit] last:rounded-r-[inherit] hover:bg-muted',
                                 index > 0 && 'border-l border-input',
                                 'has-focus-visible:z-10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
                                 // The chosen option of the design system, the same for every level: «Sin acceso» too.
@@ -54,7 +55,7 @@ export default function LevelControl({
                                 onChange={() => onChange?.(level.key)}
                                 className="sr-only"
                             />
-                            {level.label}
+                            <SteadyText text={level.label} weight="medium" />
                             {own && index > 0 && (
                                 <span className="ml-1 font-normal">
                                     · su rol

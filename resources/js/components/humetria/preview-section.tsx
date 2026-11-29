@@ -20,7 +20,7 @@ export default function PreviewSection({
     return (
         <div
             className={cn(
-                '-mx-3 flex flex-col gap-1 rounded-lg px-3 py-2.5 transition-colors duration-150 motion-reduce:transition-none',
+                '-mx-3 flex flex-col gap-1 rounded-lg px-3 py-2.5 transition-colors duration-base motion-reduce:transition-none',
                 current && 'bg-accent',
             )}
         >

@@ -42,7 +42,7 @@ export default function CompareDistance({
             className="grid gap-6 card p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center"
         >
             <div className="grid gap-2">
-                <p className="text-caption text-primary uppercase">
+                <p className="text-caption caps text-primary">
                     La distancia a negociar
                 </p>
                 <h2 id="compare-distance" className="text-h3 text-balance">

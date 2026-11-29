@@ -96,6 +96,7 @@ export default function EmployeesToolbar({
             </div>
             <div className="xl:ml-auto xl:shrink-0">
                 <CountTabs
+                    prefetch
                     label="Estado de las personas"
                     tabs={[
                         { label: 'Activos', ...tab('active') },

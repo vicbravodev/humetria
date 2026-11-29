@@ -26,9 +26,10 @@ export default function ChosenChip({
         <li
             data-slot="chosen-chip"
             className={cn(
-                'inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-accent text-caption text-primary',
-                leading === undefined ? 'pl-3' : 'pl-1',
-                onRemove === undefined ? 'pr-3' : 'pr-1',
+                // A 32 px pill: what goes before and «Quitar», 24 px each, sit concentric with its round ends.
+                'inline-flex pill-8 max-w-full items-center gap-1.5 bg-accent text-caption text-primary',
+                leading !== undefined && 'pill-lead-6',
+                onRemove !== undefined && 'pill-trail-6',
             )}
         >
             {leading !== undefined && (
@@ -43,7 +44,7 @@ export default function ChosenChip({
                     type="button"
                     aria-label={removeLabel ?? `Quitar ${label}`}
                     onClick={onRemove}
-                    className="touch-hit inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors duration-150 ease-out hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="touch-hit inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors duration-fast ease-out hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     <X aria-hidden className="size-3.5" />
                 </button>

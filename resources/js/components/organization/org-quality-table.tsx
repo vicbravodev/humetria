@@ -33,18 +33,10 @@ export default function OrgQualityTable({
                 </TableCaption>
                 <TableHeader className="bg-muted">
                     <TableRow>
-                        <TableHead className="text-caption uppercase">
-                            Persona
-                        </TableHead>
-                        <TableHead className="text-caption uppercase">
-                            Jefe directo
-                        </TableHead>
-                        <TableHead className="text-caption uppercase">
-                            Centro · Área
-                        </TableHead>
-                        <TableHead className="text-right text-caption uppercase">
-                            Directos
-                        </TableHead>
+                        <TableHead>Persona</TableHead>
+                        <TableHead>Jefe directo</TableHead>
+                        <TableHead>Centro · Área</TableHead>
+                        <TableHead className="text-right">Directos</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>

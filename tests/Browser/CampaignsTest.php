@@ -234,6 +234,44 @@ it('says by channel how the draft reaches people when the company writes by What
         ->assertNoJavaScriptErrors();
 });
 
+// «Lanzar e invitar» grows into its dialog in one view transition (decisión del dueño): the button holds the shared name
+// as it is photographed, the dialog takes it, and the page is marked only while it runs.
+it('grows the launch button into its dialog, and opens it plainly with reduced motion', function (): void {
+    $tenant = campaignsCompany();
+    $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']);
+    staffOf($tenant, $plant, 2);
+    $this->post(route('tenant.campaigns.store', $tenant), ['work_center_id' => $plant->id]);
+    $campaign = Campaign::query()->withoutGlobalScopes()->sole();
+    $watch = <<<'JS'
+        () => {
+            window.morphs = [];
+            const start = document.startViewTransition.bind(document);
+            document.startViewTransition = (update) => {
+                window.morphs.push([document.documentElement.dataset.morph, getComputedStyle(document.querySelector('[data-morph-target]')).viewTransitionName]);
+                const transition = start(update);
+                transition.finished.then(() => setTimeout(() => window.morphs.push(document.documentElement.dataset.morph === undefined)));
+                return transition;
+            };
+            return true;
+        }
+        JS;
+
+    visit("/admin/acme/campaigns/{$campaign->id}")
+        ->assertScript($watch, true)
+        ->click('Lanzar e invitar a 2 personas')
+        ->assertSeeIn('[role="dialog"]', '¿Lanzar la evaluación?')
+        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(JSON.stringify(window.morphs)), 600))', '[["","launch"],true]')
+        ->assertScript('() => document.querySelector("[data-morph-target]") === null', true)
+        ->assertNoJavaScriptErrors();
+
+    visit("/admin/acme/campaigns/{$campaign->id}", ['reducedMotion' => 'reduce'])
+        ->assertScript($watch, true)
+        ->click('Lanzar e invitar a 2 personas')
+        ->assertSeeIn('[role="dialog"]', '¿Lanzar la evaluación?')
+        ->assertScript('() => JSON.stringify(window.morphs)', '[]')
+        ->assertNoJavaScriptErrors();
+});
+
 it('highlights the figures of the launch dialog: the emails that go and the people with none', function (): void {
     $tenant = campaignsCompany();
     $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']);
@@ -924,12 +962,10 @@ it('prints the final figures of the report, not a frame of their count', functio
     App\Modules\Responses\Models\AnonymousResponse::factory()->count(5)->create(['campaign_id' => $campaign->id, 'answers' => nom035Answers('nom035.guide-ii', 'always')]);
 
     visit("/admin/acme/campaigns/{$campaign->id}/results")
-        // The frames of the count come a minute apart, so it has not moved from 0 when the print starts.
-        ->assertScript('(() => { window.requestAnimationFrame = (callback) => setTimeout(() => callback(performance.now()), 60000); return true; })()', true)
         ->click('Informe 7.7')
         ->assertSee('Diagnóstico de factores de riesgo psicosocial')
-        ->assertScript("[...document.querySelectorAll('p.tabular-nums')].map((figure) => figure.innerText).join()", "0\u{00a0}%,0\u{00a0}%,0\u{00a0}%")
-        ->assertScript("(async () => { window.dispatchEvent(new Event('beforeprint')); await new Promise((resolve) => setTimeout(resolve, 300)); return [...document.querySelectorAll('p.tabular-nums')].map((figure) => figure.innerText).join(); })()", "0\u{00a0}%,100\u{00a0}%,100\u{00a0}%");
+        // While the figures count (CountingFigure), what a screen reader hears, and what paper prints, is already the final one.
+        ->assertScript("[...document.querySelectorAll('p.tabular-nums .sr-only')].map((figure) => figure.textContent).join()", "0\u{00a0}%,100\u{00a0}%,100\u{00a0}%");
 });
 
 it('writes the summary figures of the report in the kpi step of KpiCard, still counting up', function (): void {
@@ -941,7 +977,7 @@ it('writes the summary figures of the report in the kpi step of KpiCard, still c
         ->click('Informe 7.7')
         ->assertSee('Diagnóstico de factores de riesgo psicosocial')
         ->assertScript(inKpiStep('p.tabular-nums'), true)
-        ->assertScript(eventually("() => [...document.querySelectorAll('p.tabular-nums')].map((figure) => figure.innerText).join() === '0\u{00a0}%,100\u{00a0}%,100\u{00a0}%'"), true);
+        ->assertScript(eventually("() => [...document.querySelectorAll('p.tabular-nums [aria-hidden]')].map((figure) => figure.innerText).join() === '0\u{00a0}%,100\u{00a0}%,100\u{00a0}%'"), true);
 });
 
 // H-10: with the print media on (no `beforeprint`), the final figures are in the page from the start.

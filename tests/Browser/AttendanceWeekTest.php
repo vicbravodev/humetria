@@ -212,6 +212,29 @@ it('lets Ana say what is not right, with her reason', function (): void {
     expect(WeeklyConfirmation::query()->sole())->status->toBe(WeekStatus::Disputed)->reason->toBe('El martes salí a las 20:00, no a las 21:00.');
 });
 
+// «Cancelar» of the sheet asks as a pull or Esc do (BottomSheet): with something written, «¿Descartar los cambios?»; untouched, it closes.
+it('asks before «Cancelar» throws away the reason Ana wrote, and closes at once when she wrote nothing', function (): void {
+    $page = anaSeesHerWeek();
+
+    $page->press('No estoy de acuerdo')
+        ->waitForText('¿Qué no está bien en su semana?')
+        ->fill('reason', 'El martes salí a las 20:00.')
+        ->press('Cancelar')
+        ->assertSee('Lo que escribió se pierde si cierra ahora.')
+        ->press('Seguir editando')
+        ->assertValue('#dispute-reason', 'El martes salí a las 20:00.')
+        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(document.querySelectorAll("[role=dialog]").length), 400))', 1)
+        ->press('Cancelar')
+        ->press('Descartar')
+        ->assertMissing('[data-bottom-sheet]')
+        ->press('No estoy de acuerdo')
+        ->waitForText('¿Qué no está bien en su semana?')
+        ->press('Cancelar')
+        ->assertMissing('[data-bottom-sheet]')
+        ->assertDontSee('¿Descartar los cambios?')
+        ->assertNoJavaScriptErrors();
+});
+
 it('shows Ana her week again when RH corrected it after she opened it, and lets her confirm the new one', function (): void {
     $page = anaSeesHerWeek();
     $tuesdayEnd = AttendanceMark::query()->where('type', MarkType::End)->orderByDesc('marked_at')->firstOrFail();

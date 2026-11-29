@@ -27,7 +27,7 @@ export default function EmployeeManagerField({
             <EmployeeChoiceField
                 name="manager_id"
                 label="Jefe directo"
-                placeholder="Opcional"
+                optional
                 source={serverSource(url, [
                     { value: '', label: 'Sin jefe directo' },
                     ...(manager === null ? [] : [manager]),

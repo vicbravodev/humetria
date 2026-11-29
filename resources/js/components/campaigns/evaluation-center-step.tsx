@@ -2,7 +2,6 @@ import { Link } from '@inertiajs/react';
 import Combobox from '@/components/humetria/combobox';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { useEvaluationCandidate } from '@/hooks/use-evaluation-candidate';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { serverSource } from '@/lib/server-options';
@@ -54,15 +53,15 @@ export default function EvaluationCenterStep({
                     <Link href={index(tenantSlug)}>Cancelar</Link>
                 </Button>
                 <Button
+                    loading={loading}
                     type="button"
-                    disabled={found === null || loading}
+                    disabled={found === null}
                     onClick={() => {
                         if (found !== null) {
                             onNext(found);
                         }
                     }}
                 >
-                    {loading && <Spinner />}
                     Siguiente: guías y muestra
                 </Button>
             </div>

@@ -40,7 +40,7 @@ export default function PosterSheet({
                 )}
             </header>
             <div className="flex flex-col gap-4">
-                <p className="text-caption text-primary uppercase">
+                <p className="text-caption caps text-primary">
                     Para las personas trabajadoras
                 </p>
                 <h1 className="text-report-title text-balance">

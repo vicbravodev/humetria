@@ -5,7 +5,7 @@ import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import FormSheet from '@/components/humetria/form-sheet';
 import TextField from '@/components/interventions/text-field';
-import { Label } from '@/components/ui/label';
+import { Label, OptionalMark } from '@/components/ui/label';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { nextStatuses } from '@/lib/action-form';
 import { store } from '@/routes/tenant/campaigns/program/progress';
@@ -68,12 +68,16 @@ export default function ProgressDialog({
                     </div>
                     <TextField
                         name="note"
-                        label="Nota (opcional)"
+                        label="Nota"
+                        optional
                         error={errors['note']}
                         multiline
                     />
                     <div className="grid gap-2">
-                        <p className="font-medium">Evidencia (opcional)</p>
+                        <p className="font-medium">
+                            Evidencia
+                            <OptionalMark />
+                        </p>
                         <FileDropZone
                             id="progress-evidence"
                             name="evidence"

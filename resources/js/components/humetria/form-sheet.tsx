@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
+import DiscardChangesDialog from '@/components/humetria/discard-changes-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -11,15 +12,24 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
-import { Spinner } from '@/components/ui/spinner';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
+import { openerOf } from '@/lib/dialog-origin';
 import { cn } from '@/lib/utils';
 
 type Errors = Partial<Record<string, string>>;
+
+/** An item of a menu goes away with the menu: the button that opened the menu takes its place. */
+function opener(): HTMLElement | null {
+    const origin = openerOf(document.activeElement, document);
+
+    return origin instanceof HTMLElement ? origin : null;
+}
 
 /**
  * The side panel that holds the form to add or edit a record, with its list still in view behind it (pantalla
  * Empleados-Alta; docs/design-system/componentes/Sheet.md). The whole width of a phone, 520 px from the tablet up, and
  * 880 px from 1024 px when it is `wide`. It closes when the server accepts the form; the page behind keeps its scroll.
+ * Closed with changes, it asks first.
  */
 export default function FormSheet({
     wide = false,
@@ -57,75 +67,75 @@ export default function FormSheet({
     // Opened from a menu or a row, not from its own trigger: Escape gives the focus back to what had it (the menu's
     // button), not to the page.
     const returnTo = useRef<HTMLElement | null>(null);
+    const { form: formRef, ...guard } = useDiscardGuard(onOpenChange);
 
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
-            {trigger}
-            <SheetContent
-                onOpenAutoFocus={() => {
-                    // An item of a menu goes away with the menu: the button that opened the menu takes its place.
-                    const active = document.activeElement;
-                    const menu = active?.closest('[role="menu"]');
-                    const origin = menu
-                        ? document.querySelector(`[aria-controls="${menu.id}"]`)
-                        : active;
-                    returnTo.current =
-                        origin instanceof HTMLElement ? origin : null;
-                }}
-                onCloseAutoFocus={(event) => {
-                    if (
-                        trigger === undefined &&
-                        returnTo.current?.isConnected === true
-                    ) {
-                        event.preventDefault();
-                        returnTo.current.focus();
-                    }
-                }}
-                className={cn(
-                    'w-full gap-0 bg-popover sm:inset-y-2 sm:right-2 sm:h-auto sm:max-w-[520px] sm:rounded-xl sm:border-0 sm:shadow-float',
-                    wide && 'lg:max-w-[880px]',
-                )}
-            >
-                <SheetHeader className="gap-0.5 border-b px-6 pt-5 pb-4">
-                    <SheetTitle className="text-2xl">{title}</SheetTitle>
-                    <SheetDescription>{description}</SheetDescription>
-                </SheetHeader>
-                <Form
-                    {...form}
-                    noValidate
-                    options={{ preserveScroll: true }}
-                    onSuccess={() => {
-                        onOpenChange(false);
-                        onSuccess?.();
+        <>
+            <Sheet open={open} onOpenChange={guard.requestOpenChange}>
+                {trigger}
+                <SheetContent
+                    onOpenAutoFocus={() => {
+                        returnTo.current = opener();
+                        guard.remember();
                     }}
-                    className="flex min-h-0 flex-1 flex-col"
-                >
-                    {({ processing, errors, clearErrors }) => (
-                        <>
-                            <div className="grid flex-1 content-start gap-6 overflow-y-auto px-6 py-5 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
-                                {children(errors, clearErrors)}
-                            </div>
-                            <SheetFooter className="flex-row justify-end gap-2 border-t px-6 py-4">
-                                <SheetClose asChild>
-                                    <Button variant="outline">Cancelar</Button>
-                                </SheetClose>
-                                <Button
-                                    type="submit"
-                                    variant={
-                                        tone === 'destructive'
-                                            ? 'destructive'
-                                            : 'default'
-                                    }
-                                    disabled={processing}
-                                >
-                                    {processing && <Spinner />}
-                                    {submit}
-                                </Button>
-                            </SheetFooter>
-                        </>
+                    onCloseAutoFocus={(event) => {
+                        if (
+                            trigger === undefined &&
+                            returnTo.current?.isConnected === true
+                        ) {
+                            event.preventDefault();
+                            returnTo.current.focus();
+                        }
+                    }}
+                    className={cn(
+                        'w-full gap-0 bg-popover sm:inset-y-2 sm:right-2 sm:h-auto sm:max-w-[520px] sm:rounded-xl sm:border-0 sm:shadow-float sm:[&>[data-sheet-close]]:rounded-lg',
+                        wide && 'lg:max-w-[880px]',
                     )}
-                </Form>
-            </SheetContent>
-        </Sheet>
+                >
+                    <SheetHeader className="gap-0.5 border-b px-6 pt-5 pb-4">
+                        <SheetTitle className="text-2xl">{title}</SheetTitle>
+                        <SheetDescription>{description}</SheetDescription>
+                    </SheetHeader>
+                    <Form
+                        {...form}
+                        ref={formRef}
+                        noValidate
+                        options={{ preserveScroll: true }}
+                        onSuccess={() => {
+                            onOpenChange(false);
+                            onSuccess?.();
+                        }}
+                        className="flex min-h-0 flex-1 flex-col"
+                    >
+                        {({ processing, errors, clearErrors }) => (
+                            <>
+                                <div className="grid flex-1 content-start gap-6 overflow-y-auto px-6 py-5 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
+                                    {children(errors, clearErrors)}
+                                </div>
+                                <SheetFooter className="flex-row justify-end gap-2 border-t px-6 py-4">
+                                    <SheetClose asChild>
+                                        <Button variant="outline">
+                                            Cancelar
+                                        </Button>
+                                    </SheetClose>
+                                    <Button
+                                        loading={processing}
+                                        type="submit"
+                                        variant={tone}
+                                    >
+                                        {submit}
+                                    </Button>
+                                </SheetFooter>
+                            </>
+                        )}
+                    </Form>
+                </SheetContent>
+            </Sheet>
+            <DiscardChangesDialog
+                open={guard.asking}
+                onOpenChange={guard.setAsking}
+                onDiscard={guard.discard}
+            />
+        </>
     );
 }

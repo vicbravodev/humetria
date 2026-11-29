@@ -2,7 +2,6 @@ import { Form } from '@inertiajs/react';
 import { ClipboardList } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { programStartText } from '@/lib/interventions';
 import { store } from '@/routes/tenant/campaigns/program';
@@ -32,8 +31,7 @@ export default function ProgramStart({
                 canManage && requirement !== 'not_required' ? (
                     <Form {...store.form([tenantSlug, campaignId])}>
                         {({ processing }) => (
-                            <Button type="submit" disabled={processing}>
-                                {processing && <Spinner />}
+                            <Button loading={processing} type="submit">
                                 Crear el Programa
                             </Button>
                         )}

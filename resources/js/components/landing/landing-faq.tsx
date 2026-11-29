@@ -80,7 +80,7 @@ export default function LandingFaq() {
                                 {faq.question}
                                 <ChevronDown
                                     aria-hidden
-                                    className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-open:rotate-180 motion-reduce:transition-none"
+                                    className="size-5 shrink-0 text-muted-foreground transition-transform duration-base ease-out group-open:rotate-180 motion-reduce:transition-none"
                                 />
                             </summary>
                             <p className="max-w-[70ch] enter-details pb-5 leading-relaxed text-pretty text-muted-foreground">

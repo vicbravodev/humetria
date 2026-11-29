@@ -40,8 +40,9 @@ export default function FlowProgress({
                 className="h-1.5 w-full overflow-hidden rounded-full bg-track"
             >
                 <div
-                    className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
-                    style={{ width: `${percent}%` }}
+                    className="h-full w-full rounded-full bg-primary transition-transform duration-slow ease-out motion-reduce:transition-none"
+                    // The fill is the whole track slid back out of it: transform, not width, so the bar never reflows.
+                    style={{ transform: `translateX(-${100 - percent}%)` }}
                 />
             </div>
         </div>

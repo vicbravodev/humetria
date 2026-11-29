@@ -3,7 +3,6 @@ import { DoorClosed, DoorOpen } from 'lucide-react';
 import RoomShareLink from '@/components/demos/room-share-link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { close, open } from '@/routes/demo-room/door';
 import type { DemoDoor } from '@/types';
 
@@ -44,11 +43,10 @@ export default function RoomDoor({ door }: { door: DemoDoor }) {
             >
                 {({ processing }) => (
                     <Button
+                        loading={processing}
                         type="submit"
                         variant={door.open ? 'outline' : 'default'}
-                        disabled={processing}
                     >
-                        {processing && <Spinner />}
                         {!processing &&
                             (door.open ? (
                                 <DoorClosed aria-hidden />

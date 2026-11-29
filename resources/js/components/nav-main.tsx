@@ -16,6 +16,7 @@ import { activeChild } from '@/lib/app-navigation';
 import { entryLit } from '@/lib/company-settings';
 import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
+import { countPill } from '@/lib/count-pill';
 
 export function NavMain({
     label,
@@ -73,7 +74,9 @@ export function NavMain({
                             )}
                         </SidebarMenuButton>
                         {item.badge !== undefined && item.badge > 0 && (
-                            <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>
+                            <SidebarMenuBadge className={countPill(item.badge)}>
+                                {item.badge}
+                            </SidebarMenuBadge>
                         )}
                     </SidebarMenuItem>
                 );

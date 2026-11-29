@@ -46,6 +46,7 @@ export default function BenefitsToolbar({
             </div>
             <div className="sm:ml-auto sm:shrink-0">
                 <CountTabs
+                    prefetch
                     label="Estado de las prestaciones"
                     tabs={[
                         { label: 'Activas', ...tab('active') },

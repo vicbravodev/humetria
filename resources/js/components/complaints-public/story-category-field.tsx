@@ -24,8 +24,8 @@ export default function StoryCategoryField({
 
     return (
         <div className="grid gap-2">
-            <Label htmlFor="complaint-category">
-                ¿De qué tipo es? (opcional)
+            <Label htmlFor="complaint-category" optional>
+                ¿De qué tipo es?
             </Label>
             <Select
                 value={value === '' ? 'none' : value}

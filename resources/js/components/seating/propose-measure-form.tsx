@@ -5,7 +5,6 @@ import SettingRow from '@/components/humetria/setting-row';
 import SeatChoiceField from '@/components/seating/seat-choice-field';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { propose } from '@/routes/tenant/seating/measures';
@@ -57,11 +56,10 @@ export default function ProposeMeasureForm({
                             <InputError message={errors['note']} />
                         </div>
                         <Button
+                            loading={processing}
                             variant="outline"
                             className="w-fit"
-                            disabled={processing}
                         >
-                            {processing && <Spinner />}
                             Proponer medida
                         </Button>
                     </>

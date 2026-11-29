@@ -7,7 +7,7 @@ pantalla vaya en tarjetas.
 
 **Recibe:** `columns` (`{key, label, align, render}`), `rows` y `caption` (para lectores de pantalla).
 
-- Encabezado en estilo `caption` sobre `muted`; filas de 52 px con divisor `border`.
+- Encabezado en estilo `caption` sobre `muted`, en mayúsculas con `caps` (`TableHead` lo pone; la celda no lo repite); filas de 52 px con divisor `border`.
 - Única excepción: el mapa por grupo de una encuesta de clima (`engagement/results/group-map-table`), un mapa de calor
   cuyas celdas ya llevan el color de su escala; su cabecera se lee sobre la tarjeta, sin la franja `muted`, que sería un
   tercer tono junto a los de las celdas. Lo fija `DesignSystemReuseTest`.

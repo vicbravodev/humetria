@@ -54,8 +54,8 @@ export default function GrantModuleDialog({
                         />
                         <TenantReasonField error={errors['reason']} />
                         <div className="grid gap-2">
-                            <Label htmlFor="grant-until">
-                                Último día (opcional)
+                            <Label htmlFor="grant-until" optional>
+                                Último día
                             </Label>
                             <DatePicker
                                 id="grant-until"

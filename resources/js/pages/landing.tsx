@@ -1,4 +1,3 @@
-import { domMax, LazyMotion, MotionConfig } from 'motion/react';
 import AudienceSection from '@/components/landing/audience-section';
 import ComplianceSection from '@/components/landing/compliance-section';
 import DemoSection from '@/components/landing/demo-section';
@@ -15,7 +14,6 @@ import ToolsSection from '@/components/landing/tools-section';
 import TrustStrip from '@/components/landing/trust-strip';
 import { useLandingMeasurement } from '@/hooks/use-landing-measurement';
 import { useScrollReveal } from '@/hooks/use-scroll-reveal';
-import { cspNonce } from '@/lib/csp-nonce';
 import type { Seo } from '@/types';
 
 export default function Landing({ seo }: { seo: Seo }) {
@@ -23,28 +21,23 @@ export default function Landing({ seo }: { seo: Seo }) {
     useLandingMeasurement();
 
     return (
-        <LazyMotion features={domMax} strict>
-            <MotionConfig
-                reducedMotion="user"
-                {...(cspNonce === undefined ? {} : { nonce: cspNonce })}
-            >
-                <SeoHead seo={seo} />
-                <LandingHeader />
-                <main data-smooth-scroll>
-                    <LandingHero />
-                    <TrustStrip />
-                    <LegalCalendar />
-                    <ToolsSection />
-                    <HowItWorksSection />
-                    <InspectionSection />
-                    <ComplianceSection />
-                    <HumiSection />
-                    <AudienceSection />
-                    <LandingFaq />
-                    <DemoSection />
-                </main>
-                <LandingFooter />
-            </MotionConfig>
-        </LazyMotion>
+        <>
+            <SeoHead seo={seo} />
+            <LandingHeader />
+            <main data-smooth-scroll>
+                <LandingHero />
+                <TrustStrip />
+                <LegalCalendar />
+                <ToolsSection />
+                <HowItWorksSection />
+                <InspectionSection />
+                <ComplianceSection />
+                <HumiSection />
+                <AudienceSection />
+                <LandingFaq />
+                <DemoSection />
+            </main>
+            <LandingFooter />
+        </>
     );
 }

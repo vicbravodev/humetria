@@ -66,7 +66,7 @@ export default function ArcMeter({
                 <path
                     d={ARC}
                     fill="none"
-                    className="stroke-primary transition-[stroke-dashoffset] duration-300 ease-out motion-reduce:transition-none"
+                    className="stroke-primary transition-[stroke-dashoffset] duration-slow ease-out motion-reduce:transition-none"
                     strokeWidth={5.22}
                     strokeLinecap="round"
                     pathLength={100}

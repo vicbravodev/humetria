@@ -25,7 +25,7 @@ export default function ProfileForm({
             options={{ preserveScroll: true }}
             className="flex flex-col gap-6"
         >
-            {({ processing, errors }) => (
+            {({ processing, errors, recentlySuccessful }) => (
                 <>
                     <div className="flex items-center gap-4">
                         <Initials
@@ -97,7 +97,8 @@ export default function ProfileForm({
                     )}
                     <div className="flex justify-end border-t pt-5">
                         <Button
-                            disabled={processing}
+                            loading={processing}
+                            done={recentlySuccessful}
                             data-test="update-profile-button"
                         >
                             Guardar cambios

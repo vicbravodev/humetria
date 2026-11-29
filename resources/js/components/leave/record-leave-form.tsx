@@ -90,7 +90,9 @@ export default function RecordLeaveForm({
                         errors={errors}
                     />
                     <div className="grid gap-2">
-                        <Label htmlFor="record-note">Nota (opcional)</Label>
+                        <Label htmlFor="record-note" optional>
+                            Nota
+                        </Label>
                         <Textarea
                             id="record-note"
                             name="note"

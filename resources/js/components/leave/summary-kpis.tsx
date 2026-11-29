@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { CalendarClock, Hourglass, Inbox } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import CountingFigure from '@/components/humetria/counting-figure';
 import KpiCard from '@/components/humetria/kpi-card';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { countOf, plural } from '@/lib/plural';
@@ -8,6 +9,8 @@ import { index as balances } from '@/routes/tenant/vacations/balances';
 import { index as requests } from '@/routes/tenant/vacations/requests';
 import type { LeaveSummary } from '@/types';
 
+const WHOLE = new Intl.NumberFormat('es-MX');
+const whole = (value: number): string => WHOLE.format(value);
 const LINK = 'touch-hit underline-offset-4 hover:underline';
 
 function label(Icon: LucideIcon, text: string) {
@@ -37,7 +40,13 @@ export default function SummaryKpis({ summary }: { summary: LeaveSummary }) {
             <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
                 <KpiCard
                     label={label(Inbox, 'Esperan tu respuesta')}
-                    value={summary.escalated}
+                    value={
+                        <CountingFigure
+                            value={summary.escalated}
+                            text={whole(summary.escalated)}
+                            format={whole}
+                        />
+                    }
                     note={
                         summary.pending > 0 ? (
                             <Link
@@ -57,14 +66,24 @@ export default function SummaryKpis({ summary }: { summary: LeaveSummary }) {
                 />
                 <KpiCard
                     label={label(CalendarClock, 'Ventanas por cerrar')}
-                    value={summary.windowsClosing}
+                    value={
+                        <CountingFigure
+                            value={summary.windowsClosing}
+                            text={whole(summary.windowsClosing)}
+                            format={whole}
+                        />
+                    }
                     note="Periodos con plazo por vencer o vencido"
                 />
                 <KpiCard
                     label={label(Hourglass, 'Días por disfrutar')}
-                    value={new Intl.NumberFormat('es-MX').format(
-                        summary.liabilityDays,
-                    )}
+                    value={
+                        <CountingFigure
+                            value={summary.liabilityDays}
+                            text={whole(summary.liabilityDays)}
+                            format={whole}
+                        />
+                    }
                     note={
                         <>
                             {countOf(summary.periods, 'periodo', 'periodos')} ·{' '}

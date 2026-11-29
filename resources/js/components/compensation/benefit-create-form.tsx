@@ -6,7 +6,6 @@ import BenefitPayFields from '@/components/compensation/benefit-pay-fields';
 import BenefitReachFields from '@/components/compensation/benefit-reach-fields';
 import FormField from '@/components/form-field';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useLivePreview } from '@/hooks/use-live-preview';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { parseBenefitPreview } from '@/lib/compensation/benefit-draft';
@@ -54,7 +53,7 @@ export default function BenefitCreateForm({
                 return (
                     <div
                         ref={live.anchorRef}
-                        className="grid items-start gap-8 min-[1240px]:grid-cols-[minmax(0,1fr)_360px]"
+                        className="grid items-start gap-8 wide:grid-cols-[minmax(0,1fr)_360px]"
                     >
                         <div className="grid gap-6 card p-6">
                             <FormField
@@ -93,8 +92,7 @@ export default function BenefitCreateForm({
                                         Cancelar
                                     </Link>
                                 </Button>
-                                <Button type="submit" disabled={processing}>
-                                    {processing && <Spinner />}
+                                <Button loading={processing} type="submit">
                                     Guardar prestación
                                 </Button>
                             </div>

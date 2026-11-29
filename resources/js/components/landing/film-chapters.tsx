@@ -33,7 +33,7 @@ export default function FilmChapters({
                         aria-current={active === index ? 'true' : undefined}
                         onClick={() => onJump(index)}
                         className={cn(
-                            'relative flex min-h-12 w-full items-center gap-2 px-3 py-3 text-left text-xs leading-4 font-medium transition-colors focus-visible:z-1 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current motion-reduce:transition-none sm:text-sm',
+                            'relative flex min-h-12 w-full items-center gap-2 px-3 py-3 text-left text-caption leading-4 font-medium transition-colors focus-visible:z-1 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current motion-reduce:transition-none sm:text-sm',
                             active === index
                                 ? 'bg-primary text-primary-foreground'
                                 : 'bg-card text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -52,7 +52,7 @@ export default function FilmChapters({
                                 <rect
                                     width={`${chapterProgress(timing, index, time) * 100}%`}
                                     height="100%"
-                                    className="fill-primary-foreground/70 transition-[width] duration-300 ease-linear motion-reduce:transition-none"
+                                    className="fill-primary-foreground/70 transition-[width] duration-slow ease-linear motion-reduce:transition-none"
                                 />
                             </svg>
                         )}

@@ -26,7 +26,7 @@ export default function OrgIntroNote() {
                 type="button"
                 aria-label="Cerrar esta nota"
                 onClick={dismiss}
-                className="relative -m-1 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 before:absolute before:-inset-1.5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="relative -m-1 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast before:absolute before:-inset-1.5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
                 <X aria-hidden className="size-4" />
             </button>

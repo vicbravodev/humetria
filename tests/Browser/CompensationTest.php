@@ -517,6 +517,26 @@ it('opens a dialog with a fade only when the person asks for reduced motion', fu
         ->assertNoJavaScriptErrors();
 });
 
+// A dialog comes from its button (design-system.md, «Movimiento»): it starts 10 px off center toward what opened it.
+it('opens a dialog from the side of the button that opened it', function (): void {
+    $url = signInToPanel();
+    $scenario = reportScenario(Tenant::query()->where('slug', 'acme')->sole());
+
+    visit("{$url}/compensation/scenarios/{$scenario->id}/report")
+        ->click('Compartir')
+        ->assertScript(<<<'JS'
+            () => {
+                const dialog = document.querySelector("[data-slot=dialog-content]");
+                const button = [...document.querySelectorAll("button")].find((each) => each.textContent.trim() === "Compartir").getBoundingClientRect();
+                const x = parseFloat(dialog.style.getPropertyValue("--tw-enter-translate-x"));
+                const y = parseFloat(dialog.style.getPropertyValue("--tw-enter-translate-y"));
+                const toward = Math.sign(button.left + button.width / 2 - innerWidth / 2) === Math.sign(x) && Math.sign(button.top + button.height / 2 - innerHeight / 2) === Math.sign(y);
+                return Math.round(Math.hypot(x, y)) === 10 && toward;
+            }
+            JS, true)
+        ->assertNoJavaScriptErrors();
+});
+
 it('opens the report of a scenario from its list', function (): void {
     $url = signInToPanel();
     $tenant = Tenant::query()->where('slug', 'acme')->sole();

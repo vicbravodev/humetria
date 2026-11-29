@@ -22,6 +22,7 @@ export default function HumiEmptyState({
                     expression="hola"
                     size={64}
                     animated
+                    floats
                     className="shrink-0"
                 />
                 <div className="flex flex-col gap-0.5">

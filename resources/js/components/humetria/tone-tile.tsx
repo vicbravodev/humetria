@@ -45,7 +45,8 @@ export default function ToneTile({
                 'flex shrink-0 items-center justify-center rounded-xl',
                 SIZES[size].box,
                 TONES[tone],
-                appear && 'animate-in duration-200 ease-out fade-in zoom-in-96',
+                appear &&
+                    'animate-in duration-base ease-out fade-in zoom-in-96',
             )}
         >
             <Icon className={SIZES[size].icon} />

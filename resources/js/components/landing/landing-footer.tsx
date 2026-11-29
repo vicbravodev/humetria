@@ -39,10 +39,7 @@ export default function LandingFooter({
             >
                 <div className="grid content-start gap-3">
                     <Logo className="h-7" />
-                    <nav
-                        aria-label="Pie"
-                        className="flex flex-wrap gap-x-[22px]"
-                    >
+                    <nav aria-label="Pie" className="flex flex-wrap gap-x-6">
                         {links.map((link) => (
                             <a
                                 key={link.href}

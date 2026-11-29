@@ -26,6 +26,7 @@ export default function ScenariosToolbar({
     return (
         <div className="flex sm:justify-end">
             <CountTabs
+                prefetch
                 label="Estado de los escenarios"
                 tabs={[
                     { label: 'Activos', ...tab('active') },

@@ -16,7 +16,9 @@ tal cual.
   lugar de 16); `test` para su `data-test`. `className` solo coloca la tarjeta: nunca su estado elegido.
 - **`OptionRows`**: filas de 52 px de una pregunta de un flujo (`FlowAnswer`), radio para una opción o casilla para varias.
 - **`ChoiceField`**: tarjetas controladas para una lista corta y fija; grande, su leyenda es la pregunta de la página.
-- **`PillChoice`**: pastillas en fila para una pregunta corta (Sí / No). `legendHidden` cuando la página ya hace la
+- **`PillChoice`**: pastillas en fila para una pregunta corta (Sí / No). La elegida va en 500 sin cambiar de ancho:
+  una copia invisible del texto en 500 reserva su lugar (`SteadyText`, de `components/humetria`), así elegir no empuja a las
+  vecinas. Toda pieza de ancho libre que cambia de peso al elegirse usa `SteadyText`. `legendHidden` cuando la página ya hace la
   pregunta (un título arriba) y la leyenda solo se lee en voz alta; `size="portal"` en el portal: pastillas de 48 px a
   16 px que se reparten la fila desde `sm` y se apilan en el celular («Acepto / No acepto» del consentimiento de NOM-037).
 - **`LevelControl`** (`components/tenancy/level-control.tsx`): el nivel de acceso de un área en un rol («Sin acceso · Ver

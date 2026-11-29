@@ -20,7 +20,7 @@ export default function DemoBoardColumn({
             aria-label={column.label}
             className="flex flex-col gap-2.5 rounded-lg bg-muted p-3"
         >
-            <h2 className="flex justify-between px-1 text-caption text-muted-foreground uppercase">
+            <h2 className="flex justify-between px-1 text-caption caps text-muted-foreground">
                 {column.label}
                 <span className="tabular-nums">{column.total}</span>
             </h2>

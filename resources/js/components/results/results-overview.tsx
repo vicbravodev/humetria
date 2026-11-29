@@ -1,8 +1,13 @@
 import ArcMeter from '@/components/humetria/arc-meter';
+import CountingFigure from '@/components/humetria/counting-figure';
 import RiskSummary from '@/components/results/risk-summary';
 import { withheldText } from '@/lib/group-minimum';
 import { percentText } from '@/lib/results';
 import type { Participation, RiskLevelInfo, RiskResults } from '@/types';
+
+/** The share that answered, as a whole percent: what the figure counts to. */
+const sharePercent = ({ answered, invited }: Participation): number =>
+    invited === 0 ? 0 : Math.round((answered / invited) * 100);
 
 /**
  * The evaluation at a glance (pantallas: Eval-Cerrada): the final score of the Guía II or III in one sentence and one
@@ -61,10 +66,14 @@ export default function ResultsOverview({
                     size="lg"
                 >
                     <span className="text-kpi tabular-nums">
-                        {percentText(
-                            participation.answered,
-                            participation.invited,
-                        )}
+                        <CountingFigure
+                            value={sharePercent(participation)}
+                            text={percentText(
+                                participation.answered,
+                                participation.invited,
+                            )}
+                            format={(value) => percentText(value, 100)}
+                        />
                     </span>
                     <span className="max-w-[100px] text-caption leading-4 text-muted-foreground">
                         {answered}

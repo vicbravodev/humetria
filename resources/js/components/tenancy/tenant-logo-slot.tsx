@@ -3,6 +3,7 @@ import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
+import { OptionalMark } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import type { RouteFormDefinition } from '@/wayfinder';
 
@@ -19,6 +20,7 @@ export default function TenantLogoSlot({
     remove,
     onDark = false,
     error,
+    optional = false,
 }: {
     id: string;
     name: string;
@@ -28,10 +30,15 @@ export default function TenantLogoSlot({
     remove: RouteFormDefinition<'post'>;
     onDark?: boolean;
     error: string | undefined;
+    /** Marks it «opcional», as a Label does. */
+    optional?: boolean;
 }) {
     return (
         <div className="grid gap-2">
-            <p className="text-base font-medium">{label}</p>
+            <p className="text-base font-medium">
+                {label}
+                {optional && <OptionalMark />}
+            </p>
             {current !== null && (
                 <div
                     className={cn(

@@ -35,7 +35,7 @@ export default function CompanySettingsFrame({
                             href={item.href}
                             aria-current={current ? 'page' : undefined}
                             className={cn(
-                                'flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-meta transition-colors duration-150 ease-out hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:size-5 [&>svg]:text-muted-foreground',
+                                'flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-meta transition-colors duration-fast ease-out hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:size-5 [&>svg]:text-muted-foreground',
                                 item.title === 'Por herramienta' &&
                                     'mt-2 border-t pt-2',
                                 current &&

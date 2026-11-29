@@ -3,7 +3,6 @@ import { MailCheck } from 'lucide-react';
 import AuthHeading from '@/components/auth-heading';
 import AuthStatus from '@/components/auth-status';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { logout } from '@/routes';
 import { send } from '@/routes/verification';
 
@@ -27,8 +26,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
             <Form {...send.form()} className="flex flex-wrap gap-2.5">
                 {({ processing }) => (
                     <>
-                        <Button variant="outline" disabled={processing}>
-                            {processing && <Spinner />}
+                        <Button loading={processing} variant="outline">
                             Reenviar correo de verificación
                         </Button>
                         <Button variant="ghost" asChild>

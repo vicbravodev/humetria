@@ -65,7 +65,7 @@ export default function CorrectionListItem({
                 onSuccess={showDetail}
                 aria-current={selected ? 'true' : undefined}
                 className={cn(
-                    'flex items-start gap-3 px-5 py-4 text-left transition-colors duration-100 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                    'flex items-start gap-3 px-5 py-4 text-left transition-colors duration-instant hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                     selected && 'bg-accent hover:bg-accent',
                 )}
             >

@@ -38,7 +38,6 @@ export default function CorrectionSheet({
                     ask={ask}
                     working={working}
                     onSend={onSend}
-                    onCancel={onClose}
                 />
             )}
         </BottomSheet>

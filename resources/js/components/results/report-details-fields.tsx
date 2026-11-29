@@ -67,7 +67,8 @@ export default function ReportFields({
             />
             <ReportField
                 name="responsible_license"
-                label="Cédula profesional (opcional)"
+                label="Cédula profesional"
+                optional
                 value={form.responsible_license}
                 error={errors['responsible_license']}
             />

@@ -46,7 +46,7 @@ export default function SettingsTools() {
                 return (
                     own.length > 0 && (
                         <section key={family} className="flex flex-col gap-3">
-                            <h2 className="text-caption text-muted-foreground uppercase">
+                            <h2 className="text-caption caps text-muted-foreground">
                                 {family}
                             </h2>
                             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">

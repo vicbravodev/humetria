@@ -6,7 +6,9 @@ import {
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar';
+import { countPill } from '@/lib/count-pill';
 import { counterClass } from '@/lib/counter';
+import { cn } from '@/lib/utils';
 
 /**
  * A family of tools in the sidebar (Cumple la norma…): folded until its name is pressed, so the sidebar shows the
@@ -42,13 +44,16 @@ export function NavGroup({
                                 data-sidebar="group-badge"
                                 className={counterClass(
                                     'sidebar',
-                                    'group-data-[state=open]/family:hidden',
+                                    cn(
+                                        countPill(badge),
+                                        'group-data-[state=open]/family:hidden',
+                                    ),
                                 )}
                             >
                                 {badge}
                             </span>
                         )}
-                        <ChevronRight className="ml-auto transition-transform duration-200 ease-out group-data-[state=open]/family:rotate-90" />
+                        <ChevronRight className="ml-auto transition-transform duration-base ease-out group-data-[state=open]/family:rotate-90" />
                     </CollapsibleTrigger>
                 </SidebarGroupLabel>
                 {/* Under the family's icon, a guide line its tools hang from. */}

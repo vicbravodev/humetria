@@ -192,12 +192,27 @@
 }
 
 @theme {
+    /* 1240 px: a page's side column drops under its content below it (`wide:`). In rem, like Tailwind's own, so they sort. */
+    --breakpoint-wide: 77.5rem;
+}
+
+@theme {
     /* Strong curves: Tailwind's ease-out / ease-in-out read as these everywhere. */
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
     /* A transition that names no curve takes the same strong ease-out. */
-    --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    --default-transition-timing-function: var(--ease-out);
+
+    /*
+     * Named durations (duration-instant … duration-slow; MotionGrammarTest forbids loose numbers): color on hover or
+     * press and the exit of menus; a press, a check, a tooltip, a dialog leaving; a menu, popover or dialog arriving; what
+     * is big and unfolds (a sheet, the sidebar), the ceiling of the interface.
+     */
+    --transition-duration-instant: 100ms;
+    --transition-duration-fast: 150ms;
+    --transition-duration-base: 200ms;
+    --transition-duration-slow: 300ms;
 }
 
 @theme inline {
@@ -278,6 +293,33 @@ li[data-sonner-toast] {
     transition-property: transform, height, box-shadow;
 }
 
+/*
+ * «Deshacer» (componentes/Toast.md): the accent, the radius, the text and the focus ring of a Button, not sonner's black or
+ * white chip. 32 px tall, a finger reaches 44 through an invisible ::before, as a small Button does.
+ */
+li[data-sonner-toast][data-styled='true'] button[data-button] {
+    position: relative;
+    height: calc(var(--spacing) * 8);
+    padding: 0 calc(var(--spacing) * 3);
+    border-radius: var(--radius-md);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: var(--text-sm);
+    font-weight: 500;
+}
+
+li[data-sonner-toast][data-styled='true'] button[data-button]::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--spacing) * -1.5) 0;
+}
+
+li[data-sonner-toast][data-styled='true'] button[data-button]:focus-visible {
+    box-shadow: none;
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
 @layer base {
     * {
         @apply border-border outline-ring;
@@ -302,7 +344,16 @@ li[data-sonner-toast] {
         @apply font-semibold;
     }
 
-    /* Every Lucide icon draws at 1.75 px (Icon.md), over its own default of 2 and any strokeWidth it was given. */
+    /* Lucide draws 2 units on a 24 viewBox, so the stroke grew with the icon (1 px at 12, 3.33 at 40). It stops scaling and
+       the default is 1.75 px at any size (componentes/Icon.md); a stroke utility is then real pixels. */
+    .lucide * {
+        vector-effect: non-scaling-stroke;
+    }
+    .lucide[stroke-width='2'] {
+        stroke-width: 1.75px;
+    }
+    /* And no strokeWidth prop changes it: a heavier icon says so with a stroke utility (`stroke-[2.75px]`), which wins
+       over this base rule. */
     svg.lucide {
         stroke-width: 1.75;
     }
@@ -336,6 +387,50 @@ li[data-sonner-toast] {
     border-radius: var(--radius-xl);
     border: 1px solid var(--color-border);
     background-color: var(--color-card);
+}
+
+/* Capitals read crowded at their natural spacing: they always open up 0.06 em (DESIGN.md, «Caption»). */
+@utility caps {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+/* Through --tw-tracking too, so it also wins over the tracking a text token brings (`text-caption`, +0.02em). */
+@utility caps {
+    --tw-tracking: 0.06em;
+}
+
+/*
+ * The pill (DESIGN.md, «Badges»): a fixed height with round ends. A round end hides on average (1 − π/4) of its radius
+ * (≈ 0.215·r), so the text beside it adds that strip to its padding and reads as wide as the base. `pill-{h}` takes the
+ * height (`pill-8`, `pill-[26px]`); `pill-pad-{n}` the base padding (10 px by default); `pill-lead-{size}` puts a dot or
+ * icon of that size at the start concentric with the curve, its center a radius from the edge, with no strip on that side;
+ * `pill-trail-{size}` does the same at the end (a chevron, a button).
+ */
+@utility pill-* {
+    --pill-h: --value([length]);
+    --pill-h: calc(var(--spacing) * --value(number));
+    height: var(--pill-h);
+    border-radius: calc(var(--pill-h) / 2);
+    padding-inline: calc(
+        var(--pill-pad, 0.625rem) + (1 - pi / 4) * var(--pill-h) / 2
+    );
+}
+
+@utility pill-pad-* {
+    --pill-pad: calc(var(--spacing) * --value(number));
+}
+
+@utility pill-lead-* {
+    padding-inline-start: calc(
+        (var(--pill-h) - var(--spacing) * --value(number)) / 2
+    );
+}
+
+@utility pill-trail-* {
+    padding-inline-end: calc(
+        (var(--pill-h) - var(--spacing) * --value(number)) / 2
+    );
 }
 
 /*
@@ -383,8 +478,8 @@ li[data-sonner-toast] {
 }
 
 /*
- * Page changes (lib/page-transition.ts): the sidebar stays put and only the panel's content cross-fades,
- * the new page rising 4 px. Fast exit, slightly longer entry.
+ * Page changes (lib/page-transition.ts): the frame stays put and only its content (`page`) cross-fades, the new page rising
+ * 4 px. In the panel, the portal, the access screens and the survey. Fast exit, slightly longer entry.
  */
 ::view-transition-old(page) {
     animation: 120ms var(--ease-out) both page-out;
@@ -401,7 +496,8 @@ li[data-sonner-toast] {
 
 /*
  * The frame around the content is made of layers of its own: the sidebar (on a phone, its sheet and veil) and the top bar
- * (app-sidebar.tsx, app-sidebar-layout.tsx), the phone's menu bar, Humi and the first steps button (mobile-tab-bar.tsx, humi-launcher.tsx, first-steps-launcher.tsx). The content's layer is
+ * (app-sidebar.tsx, app-sidebar-layout.tsx), the phone's menu bar, Humi and the first steps button (mobile-tab-bar.tsx, humi-launcher.tsx, first-steps-launcher.tsx); in the portal, its tab bar and a task's fixed actions
+ * (portal-tab-bar.tsx, person-frame.tsx). The content's layer is
  * painted above the page and is not clipped by its frame, so without them a tall or wide page would cover them while it
  * cross-fades. They show their new, live state at once, so the bar's chip glides in place instead of blending two places.
  */
@@ -410,7 +506,8 @@ li[data-sonner-toast] {
 ::view-transition-old(top-bar),
 ::view-transition-old(tab-bar),
 ::view-transition-old(humi),
-::view-transition-old(first-steps) {
+::view-transition-old(first-steps),
+::view-transition-old(portal-actions) {
     display: none;
 }
 
@@ -419,7 +516,8 @@ li[data-sonner-toast] {
 ::view-transition-new(top-bar),
 ::view-transition-new(tab-bar),
 ::view-transition-new(humi),
-::view-transition-new(first-steps) {
+::view-transition-new(first-steps),
+::view-transition-new(portal-actions) {
     animation: none;
 }
 
@@ -434,6 +532,46 @@ li[data-sonner-toast] {
         opacity: 0;
         transform: translateY(4px);
     }
+}
+
+/*
+ * «Lanzar e invitar» grows into its dialog (lib/view-morph.ts; decisión del dueño, a prototype in one place). While the page
+ * is marked `data-morph` every other layer stands down, so the frame and the page change at once under the veil, and the
+ * button and the dialog share one name: the browser carries the button's box into the dialog's, cross-fading the two. The
+ * dialog's own entrance waits for it. It is already on screen and moves, so it travels on ease-in-out, in the slow duration.
+ */
+:root[data-morph] * {
+    view-transition-name: none !important;
+}
+
+:root[data-morph] [data-morph-target],
+:root[data-morph] [data-slot='dialog-content'] {
+    view-transition-name: launch !important;
+}
+
+:root[data-morph] [data-slot='dialog-content'] {
+    animation: none !important;
+}
+
+::view-transition-group(launch) {
+    animation-duration: var(--transition-duration-slow);
+    animation-timing-function: var(--ease-in-out);
+}
+
+/*
+ * WCAG 2.4.11 (C43): the document scrolls under fixed bars, so a focused control or a section a link jumps to stops clear
+ * of them. The panel: its 64 px top bar above; the phone's tab bar or the desktop's fixed pagination below. The portal:
+ * its tab bar, or the fixed actions of a task (up to two 44 px buttons). The landing and the blog keep their scroll-margin.
+ */
+html:has([data-slot='app-topbar']) {
+    scroll-padding-top: 4rem;
+    scroll-padding-bottom: var(--tab-bar-clearance);
+}
+html:has([data-slot='worker-tab-bar']) {
+    scroll-padding-bottom: var(--tab-bar-clearance);
+}
+html:has([data-slot='portal-actions']) {
+    scroll-padding-bottom: 8rem;
 }
 
 /* The landing glides to the part a link names instead of jumping; with reduced motion it jumps (rule below). */
@@ -458,6 +596,41 @@ html:has([data-smooth-scroll]) {
         --tw-enter-translate-y: 0 !important;
         --tw-exit-translate-x: 0 !important;
         --tw-exit-translate-y: 0 !important;
+    }
+}
+
+/*
+ * The survey between screens (hooks/use-step-slide.ts): after «Siguiente» the new screen slides in from the right, after
+ * «Anterior» from the left, 24 px and fading in, then it rests. Only after the press: on arriving there is no data-step-enter.
+ * With reduced motion it simply appears.
+ */
+@keyframes step-from-right {
+    from {
+        opacity: 0;
+        transform: translateX(24px);
+    }
+}
+
+@keyframes step-from-left {
+    from {
+        opacity: 0;
+        transform: translateX(-24px);
+    }
+}
+
+[data-step-enter='forward'] {
+    animation: step-from-right var(--transition-duration-base) var(--ease-out)
+        both;
+}
+
+[data-step-enter='back'] {
+    animation: step-from-left var(--transition-duration-base) var(--ease-out)
+        both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-step-enter] {
+        animation: none;
     }
 }
 
@@ -542,16 +715,26 @@ html:has([data-smooth-scroll]) {
     }
 }
 
+/*
+ * The sweep is a band from 8 % to 92 % of the window with the line at its top; the band slides down its own height, so the
+ * line travels with transform (never `top`, which reflows on every frame of a loop on a low-end phone).
+ */
 @keyframes scanner-sweep {
-    from {
-        top: 8%;
-    }
     to {
-        top: 92%;
+        transform: translateY(100%);
     }
 }
 
 .scanner-sweep {
+    animation: scanner-sweep 1.8s var(--ease-in-out) infinite alternate;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        transform: translateY(50%);
+    }
+}
+
+.scanner-line {
     background: linear-gradient(
         90deg,
         transparent,
@@ -560,25 +743,12 @@ html:has([data-smooth-scroll]) {
         transparent
     );
     box-shadow: 0 0 14px 2px var(--scanner-ok);
-    animation: scanner-sweep 1.8s ease-in-out infinite alternate;
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-        top: 50%;
-    }
 }
 
 @keyframes scanner-found {
-    0% {
+    from {
         opacity: 0;
         transform: scale(0.6);
-    }
-    60% {
-        transform: scale(1.08);
-    }
-    100% {
-        opacity: 1;
-        transform: scale(1);
     }
 }
 
@@ -602,7 +772,7 @@ html:has([data-smooth-scroll]) {
 
 .arc-chase {
     stroke-dasharray: 30 70;
-    animation: arc-chase 1.4s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+    animation: arc-chase 1.4s var(--ease-in-out) infinite;
 
     @media (prefers-reduced-motion: reduce) {
         animation: none;
@@ -667,10 +837,9 @@ html:has([data-smooth-scroll]) {
  * (they go through motion-safe:) and never on paper.
  */
 @theme {
-    --animate-report-grow: report-grow 850ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    --animate-report-grow-up: report-grow-up 850ms
-        cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    --animate-report-rise: report-rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    --animate-report-grow: report-grow 850ms var(--ease-out) both;
+    --animate-report-grow-up: report-grow-up 850ms var(--ease-out) both;
+    --animate-report-rise: report-rise 600ms var(--ease-out) both;
     --animate-report-pop: report-pop 380ms var(--ease-out) both;
 
     @keyframes report-grow {
@@ -740,11 +909,11 @@ html:has([data-smooth-scroll]) {
 }
 
 .humi-bob {
-    animation: humi-bob 3.4s ease-in-out infinite;
+    animation: humi-bob 3.4s var(--ease-in-out) infinite;
 }
 
 .humi-change {
-    animation: humi-change 0.25s ease-out;
+    animation: humi-change 250ms var(--ease-out);
     transform-box: fill-box;
     transform-origin: center;
 }
@@ -845,11 +1014,11 @@ html:has([data-smooth-scroll]) {
     .humi-enter,
     .humi-slide-in,
     .humi-pop {
-        animation: humi-fade 160ms linear both;
+        animation: humi-fade 160ms var(--ease-out) both;
     }
 
     .humi-slide-out {
-        animation: humi-fade 160ms linear reverse both;
+        animation: humi-fade 160ms var(--ease-out) reverse both;
     }
 
     .humi-bob,
@@ -1207,17 +1376,6 @@ html:has([data-smooth-scroll]) {
     }
 }
 
-/* A spring of 0.5 s with a 0.3 bounce, as the closest cubic-bezier (it overshoots a little). */
-@utility reveal-pop {
-    --from-transform: scale(0.6);
-    --reveal-duration: 500ms;
-    --reveal-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
-
-    @media (prefers-reduced-motion: reduce) {
-        --from-transform: none;
-    }
-}
-
 @utility reveal-scale {
     --from-transform: scale(0.96);
     --reveal-duration: 900ms;
@@ -1392,5 +1550,5 @@ html:has([data-smooth-scroll]) {
 }
 
 .reason-in {
-    animation: reason-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: reason-in 200ms var(--ease-out);
 }

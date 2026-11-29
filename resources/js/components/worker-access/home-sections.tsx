@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import IconTile from '@/components/humetria/icon-tile';
+import MovingList from '@/components/humetria/moving-list';
 import { sectionIcon } from '@/lib/worker-access/sections';
 import type { WorkerSection } from '@/types';
 import { Badge } from '@/components/ui/badge';
@@ -23,41 +24,42 @@ export default function HomeSections({
             <h2 className="text-base font-medium text-muted-foreground">
                 {label}
             </h2>
-            <ul className="flex flex-col gap-3">
-                {sections.map((section) => (
-                    <li key={section.key}>
-                        <Link
-                            href={section.href}
-                            className="flex min-h-16 items-center gap-3.5 card p-6 transition-[background-color,scale] duration-150 ease-out hover:bg-accent active:scale-[0.99]"
-                        >
-                            <IconTile icon={sectionIcon(section.key)} />
-                            <span className="flex min-w-0 flex-1 flex-col">
-                                <span className="text-base font-semibold">
-                                    {section.label}
-                                </span>
-                                <span className="truncate text-base text-muted-foreground">
-                                    {section.description}
-                                </span>
+            <MovingList
+                items={sections}
+                keyOf={(section) => section.key}
+                className="flex flex-col gap-3"
+            >
+                {(section) => (
+                    <Link
+                        href={section.href}
+                        className="flex min-h-16 items-center gap-3.5 card p-6 transition-[background-color,scale] duration-fast ease-out hover:bg-accent active:scale-[0.99] motion-reduce:active:scale-100"
+                    >
+                        <IconTile icon={sectionIcon(section.key)} />
+                        <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="text-base font-semibold">
+                                {section.label}
                             </span>
-                            {section.pending !== null &&
-                                section.pending > 0 && (
-                                    <Badge variant="count">
-                                        {section.pending}
-                                        <span className="sr-only">
-                                            {section.pending === 1
-                                                ? ' pendiente'
-                                                : ' pendientes'}
-                                        </span>
-                                    </Badge>
-                                )}
-                            <ChevronRight
-                                aria-hidden="true"
-                                className="size-5 shrink-0 text-muted-foreground"
-                            />
-                        </Link>
-                    </li>
-                ))}
-            </ul>
+                            <span className="truncate text-base text-muted-foreground">
+                                {section.description}
+                            </span>
+                        </span>
+                        {section.pending !== null && section.pending > 0 && (
+                            <Badge variant="count">
+                                {section.pending}
+                                <span className="sr-only">
+                                    {section.pending === 1
+                                        ? ' pendiente'
+                                        : ' pendientes'}
+                                </span>
+                            </Badge>
+                        )}
+                        <ChevronRight
+                            aria-hidden="true"
+                            className="size-5 shrink-0 text-muted-foreground"
+                        />
+                    </Link>
+                )}
+            </MovingList>
         </section>
     );
 }

@@ -23,7 +23,7 @@ export default function ReportFixedTip({
             aria-labelledby="report-fixed-tip"
             className="flex break-inside-avoid flex-col gap-2 self-start rounded-xl border bg-muted p-6"
         >
-            <p className="text-caption text-primary uppercase">
+            <p className="text-caption caps text-primary">
                 Para la negociación
             </p>
             <h3 id="report-fixed-tip" className="text-card-title">

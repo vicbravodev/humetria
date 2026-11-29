@@ -15,7 +15,7 @@ export default function CompanyRow({ company }: { company: CompanyLink }) {
         <li className="border-t first:border-t-0">
             <Link
                 href={dashboard(company.slug)}
-                className="flex min-h-16 items-center gap-3.5 px-5 py-3 transition-colors duration-150 ease-out hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                className="flex min-h-16 items-center gap-3.5 px-5 py-3 transition-colors duration-fast ease-out hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-accent"
             >
                 <Initials
                     name={company.trade_name}

@@ -5,7 +5,6 @@ import InputError from '@/components/humetria/input-error';
 import ChannelToggleRow from '@/components/tenancy/channel-toggle-row';
 import WhatsAppChannelRow from '@/components/tenancy/whatsapp-channel-row';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useChannelsChoice } from '@/hooks/use-channels-choice';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { channelsPayload } from '@/lib/channels';
@@ -35,7 +34,7 @@ export default function CompanyChannelsForm({
             options={{ preserveScroll: true }}
             className="flex flex-col gap-6 card p-6"
         >
-            {({ processing, errors }) => (
+            {({ processing, errors, recentlySuccessful }) => (
                 <>
                     <fieldset className="flex flex-col gap-3">
                         <legend className="mb-3 text-card-title">
@@ -88,8 +87,10 @@ export default function CompanyChannelsForm({
                     )}
                     {impersonator === null && (
                         <div className="flex justify-end border-t pt-4">
-                            <Button disabled={processing}>
-                                {processing && <Spinner />}
+                            <Button
+                                loading={processing}
+                                done={recentlySuccessful}
+                            >
                                 Guardar
                             </Button>
                         </div>

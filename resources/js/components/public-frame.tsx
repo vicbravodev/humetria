@@ -89,7 +89,7 @@ export default function PublicFrame({
             )}
             <main
                 className={cn(
-                    'flex w-full flex-1 justify-center px-4 pt-6 pb-6 md:px-6 md:py-10',
+                    'flex w-full flex-1 justify-center overflow-x-clip px-4 pt-6 pb-6 [view-transition-name:page] md:px-6 md:py-10',
                     centered && 'items-center pb-[12dvh] md:pb-[12dvh]',
                 )}
             >

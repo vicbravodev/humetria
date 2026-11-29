@@ -19,9 +19,7 @@ export default function HumiCardFrame({
             className="humi-enter flex flex-col gap-3 rounded-lg border bg-card p-4"
             aria-label={title}
         >
-            <h3 className="text-caption text-muted-foreground uppercase">
-                {title}
-            </h3>
+            <h3 className="text-caption caps text-muted-foreground">{title}</h3>
             {children}
             {note !== null && (
                 <p className="text-sm text-muted-foreground">{note}</p>

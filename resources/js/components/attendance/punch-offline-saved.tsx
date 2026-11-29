@@ -45,7 +45,7 @@ export default function PunchOfflineSaved({
                 <p role="status" className="sr-only">
                     {SAVED_TITLE}. {savedText(declared)}
                 </p>
-                <div className="flex animate-in flex-col items-center gap-1.5 duration-200 ease-out fade-in slide-in-from-bottom-1">
+                <div className="flex animate-in flex-col items-center gap-1.5 duration-base ease-out fade-in slide-in-from-bottom-1">
                     <ToneTile icon={CloudOff} size="portal" />
                     <h1 className="mt-2 text-title-portal">{SAVED_TITLE}</h1>
                     <p className="text-muted-foreground">

@@ -39,7 +39,7 @@ final readonly class SendDisclosureDigests
         $sent = 0;
         $tenants = array_values(array_unique([
             ...array_filter(PageLink::query()->withoutGlobalScopes()->pluck('tenant_id')->all(), is_string(...)),
-            ...array_filter(Document::query()->withoutGlobalScopes()->pluck('tenant_id')->all(), is_string(...)),
+            ...array_filter(Document::query()->withoutGlobalScope('tenant')->pluck('tenant_id')->all(), is_string(...)),
         ]));
         sort($tenants);
 

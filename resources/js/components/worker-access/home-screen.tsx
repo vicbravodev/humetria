@@ -64,7 +64,7 @@ export default function HomeScreen({
         >
             <div
                 key={tab}
-                className="flex w-full animate-in flex-col gap-6 duration-200 ease-out fade-in"
+                className="flex w-full animate-in flex-col gap-6 duration-base ease-out fade-in"
             >
                 {tab === 'start' && (
                     <HomeStart

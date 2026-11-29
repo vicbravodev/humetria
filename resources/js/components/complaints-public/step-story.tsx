@@ -46,10 +46,13 @@ export default function StoryStep({
                 </p>
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="complaint-date">
+                <Label
+                    htmlFor="complaint-date"
+                    optional={draft.type !== NOTICE}
+                >
                     {draft.type === NOTICE
                         ? '¿Cuándo ocurrió?'
-                        : '¿Cuándo pasó, más o menos? (opcional)'}
+                        : '¿Cuándo pasó, más o menos?'}
                 </Label>
                 <DatePicker
                     id="complaint-date"

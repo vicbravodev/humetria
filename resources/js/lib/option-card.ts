@@ -6,16 +6,16 @@ import { cn } from '@/lib/utils';
  * inspection: a piece does not import another). A module never uses it: it draws the card with them (DesignSystemReuseTest).
  */
 const CARD =
-    'flex min-h-11 cursor-pointer gap-3 rounded-lg border border-input bg-card py-2.5 transition-colors duration-100 ease-out hover:bg-muted has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:py-[9px]';
+    'flex min-h-11 cursor-pointer gap-3 rounded-lg border border-input bg-card py-2.5 transition-colors duration-instant ease-out hover:bg-muted has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:py-[9px]';
 
 /**
  * The weight, the focus and the disabled state, read from the card's control: any one inside it, or only its own in a
  * box with fields (whose label takes the weight, so the fields keep theirs).
  */
 const OWN_STATE =
-    'has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:opacity-60 has-disabled:hover:bg-card';
+    'has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:opacity-50 has-disabled:hover:bg-card';
 const BOXED_STATE =
-    'has-[>div>label>input:focus-visible]:outline-2 has-[>div>label>input:focus-visible]:outline-offset-2 has-[>div>label>input:focus-visible]:outline-ring has-[>div>label>input:disabled]:cursor-not-allowed has-[>div>label>input:disabled]:opacity-60 has-[>div>label>input:disabled]:hover:bg-card';
+    'has-[>div>label>input:focus-visible]:outline-2 has-[>div>label>input:focus-visible]:outline-offset-2 has-[>div>label>input:focus-visible]:outline-ring has-[>div>label>input:disabled]:cursor-not-allowed has-[>div>label>input:disabled]:opacity-50 has-[>div>label>input:disabled]:hover:bg-card';
 
 /**
  * The card: the chosen one gives back to its padding the pixel its 2 px border takes. `boxed` is a card that holds fields

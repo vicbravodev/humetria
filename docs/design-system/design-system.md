@@ -24,7 +24,7 @@ Se implementa con **Tailwind CSS v4 + shadcn/ui (Radix)**. Los nombres de los to
 - Errores: di cómo corregir, sin culpar. “Escribe un correo válido, por ejemplo nombre@empresa.mx”.
 - Confirmaciones con el resultado concreto: “Recordatorio enviado · llegará a 44 personas”. Sin signos de exclamación, sin emoji.
 - El nombre se escribe **Humetría**, con acento y mayúscula, en el texto. El logotipo va en minúsculas.
-- En mayúsculas solo van las etiquetas en estilo `caption`.
+- En mayúsculas solo van las etiquetas en estilo `caption`, siempre con la utilidad `caps` (+0.06em de espacio entre letras).
 
 ## Color
 
@@ -125,7 +125,8 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
   sale en `rounded-tl-sm`. Ningún radio se escribe a mano (`rounded-[3px]`, `rounded`, `rounded-2xl`): lo rechaza
   `DesignTokensOnlyTest`, sin excepciones.
 - Profundidad en dos niveles. `shadow-raised`: el panel de la página, que se levanta sobre el marco del sidebar, las barras inferiores flotantes del celular y la pastilla activa de un control segmentado. `shadow-float`: lo que flota sobre la página (popover, select abierto, diálogo, tooltip, toast). Botones, inputs y tarjetas no llevan sombra: su borde basta. En oscuro la sombra no se ve, así que la profundidad sale de un filo superior iluminado y de un marco más oscuro que el panel.
-- Foco: contorno sólido de 2 px en `ring` con 2 px de separación, ≥ 3:1 sobre cualquier superficie. Dentro de una caja
+- Foco: contorno sólido de 2 px en `ring` con 2 px de separación, ≥ 3:1 sobre cualquier superficie, en todo lo que se
+  enfoca (las barras y columnas de las gráficas, la casilla activa del código de un solo uso): nunca un `ring`. Dentro de una caja
   que recorta lo que sale de ella (una fila que llena su tarjeta, una pestaña de la barra flotante, una opción de una
   lista que se desplaza), el contorno va hacia dentro (`-outline-offset-2`), porque hacia
   fuera se cortaría. Solo esos lo dibujan hacia dentro, cada uno con su razón en `tests/Unit/FrameScaleTest.php`.
@@ -136,7 +137,9 @@ Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomad
 
 - **Contenedor de página** (dentro del marco): `flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8`. Entre
   bloques de una página, 32 px (`gap-8`); entre grupos de distinta naturaleza (activas / cerradas), 48 px (`space-12`).
-  Un mismo valor para lo mismo: no se inventa un `gap-9` para una sola página.
+  Un mismo valor para lo mismo: no se inventa un `gap-9` para una sola página. Todo espacio cae en la retícula de 4 px
+  (18 px pasa a 16 o 20, 22 px a 24); las únicas excepciones son los 15, 11 y 9 px que compensan el borde de 2 px de lo
+  elegido y la guía del submenú del sidebar, que cuelga del centro de su ícono (12 + 10 px). Lo exige `DesignSystemTest`.
 - **Dentro de una tarjeta:** padding de 24 px (`p-6`); encabezado (título y una frase) arriba, el contenido a todo lo
   ancho, la acción al pie. Entre tarjetas de una rejilla, 16 px (`gap-4`). Entre campos de un formulario, 16 a 24 px.
 - **Bloque interno:** lo que se agrupa dentro de una tarjeta, un panel lateral, un diálogo o un formulario (una casilla
@@ -152,6 +155,8 @@ Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomad
     contenido en una fila (`componentes/Card.md`). Nunca una columna vacía «para equilibrar».
   - Dos columnas solo cuando las dos tienen contenido propio y se leen juntas (resumen y detalle, lista y su panel). Una
     columna lateral nunca existe solo para el título de una tarjeta.
+  - La columna lateral (resumen, lo que leerá la persona) se pone junto al contenido desde 1240 px, el punto de corte
+    `wide:` (`--breakpoint-wide` en `app.css`); debajo baja tras el contenido. Nunca un `min-[1240px]` suelto.
   - Listas y tableros llenan el marco hasta 1440 px; formularios y lectura van a 880 px a la izquierda. Una tabla de
     tres columnas no se estira a 1440 px: se reduce el contenedor o se agregan datos que sirvan.
   - Con pocos datos, el estado vacío (`EmptyState`) con su siguiente paso ocupa el lugar, en vez de una tabla casi vacía.
@@ -200,21 +205,95 @@ Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomad
 
 ## Movimiento
 
-El movimiento confirma lo que la persona hizo o muestra qué cambió; nunca decora ni se mueve solo.
+El movimiento explica; nunca decora ni se mueve solo. Humetría es un SaaS: en el panel, el portal y la encuesta la
+animación dice **de dónde salió** algo, **a dónde se fue**, **qué cambió**, que **tu acción se registró** o que **el
+sistema trabaja**. Si no cae en una de esas cinco, no se anima. Rápida y casi invisible. `tests/Unit/MotionGrammarTest.php`
+hace cumplir lo que sigue leyendo el código.
 
-- **Curvas:** el tema redefine `ease-out` como `cubic-bezier(0.23, 1, 0.32, 1)` e `ease-in-out` como `cubic-bezier(0.77, 0, 0.175, 1)`; `ease-drawer` (`cubic-bezier(0.32, 0.72, 0, 1)`) es para lo que se despliega, como el sidebar. Nada de `ease-in`, `ease-linear` ni rebotes.
-- **Duraciones:** 100–150 ms para presionar y cambios de color; 150–200 ms para tooltips, menús y el chip del tema; 300 ms para el sidebar; 120 ms de salida y 220 ms de entrada entre páginas. Ninguna interfaz pasa de 300 ms.
-- **Presionar:** todo `Button` baja a `scale(0.97)` mientras se presiona.
-- **Entre páginas:** solo el contenido del panel cambia (View Transitions API): la página vieja se desvanece y la nueva sube 4 px. Envíos de formulario, recargas parciales y cambios dentro de la misma ruta no se animan (`lib/page-transition.ts`).
-- **Diálogos:** entran desde `scale(0.96)` con un desvanecido en 200 ms y salen en 150 ms, centrados.
+- **Duraciones con nombre** (`@theme` de `resources/css/app.css`, `--transition-duration-*`). Ningún `.tsx` escribe
+  milisegundos: `duration-150` no pasa la prueba.
+
+  | Clase | Valor | Para qué |
+  | --- | --- | --- |
+  | `duration-instant` | 100 ms | Color al pasar o presionar; salida de menús y tooltips |
+  | `duration-fast` | 150 ms | Presión, casilla, tooltip, salida de un diálogo, cruce de contenido |
+  | `duration-base` | 200 ms | Entrada de menú, popover, select y diálogo; salida del panel lateral; paso de la encuesta |
+  | `duration-slow` | 300 ms | Lo grande que se despliega (panel lateral, sidebar), barras de avance. **Tope de la interfaz** |
+
+  Con nombre propio en el CSS: 120 / 220 ms entre páginas; el informe al abrirse (ver abajo). Única excepción en el
+  código: el cursor de `ui/input-otp.tsx`, que parpadea cada segundo como el de texto.
+- **Curvas:** el tema redefine `ease-out` como `cubic-bezier(0.23, 1, 0.32, 1)` (entrar, salir, responder) e
+  `ease-in-out` como `cubic-bezier(0.77, 0, 0.175, 1)` (lo que ya está en pantalla y va de un lugar a otro); `ease-drawer`
+  (`cubic-bezier(0.32, 0.72, 0, 1)`) es para lo que se despliega. Son las tres únicas curvas: en CSS crudo siempre
+  `var(--ease-*)`, nunca la palabra clave (`ease-out` a secas es la curva débil del navegador). Nada de `ease-in`,
+  `ease-linear` (salvo la barra del capítulo de un video, que sigue su reloj) ni rebotes, tampoco en la landing.
+- **Resorte `glide`** (`lib/motion.ts`, `GLIDE`: 350 ms, sin rebote) para lo que viaja entre dos lugares con Motion: la
+  ficha de `CountTabs` (también dentro de la misma página: la tabla cambia en seco, solo la ficha se desliza), la línea de
+  `SectionTabs`, la cápsula de las barras del celular (`GlideChips`), la de la landing, la hoja inferior que regresa a su
+  lugar y los vecinos que cierran el hueco en una `MovingList`. Ningún otro archivo escribe un resorte. Junto a él, tres
+  tweens con nombre: `COUNT` (600 ms, `ease-out`: una cifra que cuenta), `ARRIVE` (200 ms) y `LEAVE` (150 ms) para lo que
+  entra o sale de una lista.
+- **Qué se anima:** `transform` y `opacity` (y color). Las barras de avance se deslizan con `translateX`, no con su ancho.
+  Excepciones con nombre: el sidebar (ancho), `unfold` (alto), el trazo del arco (`stroke-dashoffset`) y la barra del video.
+  Nunca `transition-all`. **Qué no:** cargas de tabla y de tablero, paginación, filtros, lo que dispara el teclado, el
+  cambio de tema, y nada en bucle salvo los indicadores de estado (spinner, escáner, «pensando»).
+- **Entrada y salida:** entra desde ≥ 0.96 de escala y ≤ 8 px de desplazamiento; sale más rápido de lo que entró; lo que
+  flota nace de su disparador; nada sobrepasa su escala final.
+- **Presionar:** todo `Button` baja a `scale(0.97)` mientras se presiona; también las pestañas (`CountTabs`,
+  `SectionTabs`) y las opciones (`PillChoice`). Las tarjetas que son enlace y `OptionRows` bajan a `0.99`; las filas planas
+  de una lista solo se oscurecen (`active:bg-accent`): una fila a todo lo ancho que se encoge parece una falla. Siempre
+  con `motion-reduce:active:scale-100`.
+- **Sin espera que animar:** las vistas de una lista (`CountTabs prefetch`) se precargan al pasar el puntero. Nunca en una
+  vista cuyo GET escribe «visto» en la bitácora (resultados, un caso, comentarios, un programa): el paso del puntero no es
+  una consulta (la prueba nombra esas vistas).
+- **Entre páginas:** solo el contenido cambia (View Transitions API, `view-transition-name: page`): la página vieja se
+  desvanece en 120 ms y la nueva sube 4 px en 220. En el panel, el portal (`PersonFrame`), el acceso
+  (`AuthSplitLayout`) y la encuesta (`SurveyShell`). El marco no parpadea: sidebar, barras, Humi y las acciones fijas del
+  portal son capas propias. Los nombres salen de una lista cerrada (un nombre repetido cancela la transición). Envíos,
+  recargas parciales y cambios dentro de la misma ruta no cruzan (`lib/page-transition.ts`).
+- **Encuesta:** entre pantallas desliza de lado (24 px, 200 ms) **solo después del toque** en «Siguiente» u «Omitir
+  pregunta» (entra por la derecha) o «Anterior» (por la izquierda); al llegar o al retomar no se mueve, y nunca avanza
+  sola (`hooks/use-step-slide.ts`). Con movimiento reducido, sin desplazamiento.
+- **Diálogos: nacen de su botón.** Centrados, entran desde `scale(0.96)` y 10 px hacia el lado de lo que los abrió
+  (`lib/dialog-origin.ts`; el botón del menú cuando lo abrió una opción), en 200 ms, y salen hacia allá en 150. Sin un
+  botón conocido, o con movimiento reducido, solo se desvanecen. **«Lanzar e invitar»** (`campaigns/launch-confirm.tsx`)
+  es el único botón que se transforma en su diálogo (View Transitions, `lib/view-morph.ts`, 300 ms en `ease-in-out`): el
+  resto de las capas se queda quieto mientras ocurre; sin la API o con movimiento reducido, entra como cualquier diálogo.
+- **Acuse en el lugar:** en un formulario que se queda en pantalla (perfil, contraseña, ajustes, mínimo por grupo), el
+  botón pasa por el spinner y luego muestra una palomita un segundo (`Button done`, del `recentlySuccessful` de Inertia),
+  del mismo ancho. La palomita es solo visual: el aviso del servidor ya dice qué se guardó y es el que oye el lector de
+  pantalla; dos anuncios dirían lo mismo. En `FormSheet` y `FormDialog` no hay palomita: el panel se cierra al guardar y
+  el aviso queda.
+- **Optimista:** lo que se cambia con un toque y casi nunca falla se ve al instante (`optimistic` de Inertia); si la
+  petición no llega, regresa sola y un aviso lo dice (`lib/optimistic.ts`); si el servidor la rechaza con su página de
+  error (403, 404, 500), se ve esa página. Hoy: ocultar los primeros pasos. Nunca en lanzar, cobrar ni nada que vaya a la bitácora.
+- **Listas que se mueven:** en una lista corta de tarjetas cuyos elementos van y vienen por lo que hace la persona
+  (`MovingList`: lo que espera en el portal), lo que se va se desvanece en 150 ms y sus vecinos cierran el hueco con
+  `glide`; al abrir la página nada se mueve. Nunca en una tabla ni en una lista paginada. Si lo que se va tenía el foco,
+  el foco pasa al que toma su lugar (o al de arriba, o a la lista), nunca al `body`.
+- **Cifras que cuentan** (`CountingFigure`): al abrir un tablero o un informe, desde el 70 % de su valor (un 0 se leería
+  como dato), y al cambiar por tu acción (el costo de un escenario), desde la que mostraba; 600 ms con `COUNT`, cifras
+  tabulares. Guarda el ancho de la final mientras cuenta (una copia invisible en su misma columna, como `SteadyText`):
+  un formato que pluraliza no empuja el texto vecino. El lector de pantalla y el papel reciben la final de inmediato; con
+  movimiento reducido no cuenta. Escribe
+  directo en el elemento, sin un render por cuadro, y va enmascarada en la grabación.
+- **Hoja inferior** (`BottomSheet`, solo el portal): en el celular se jala hacia abajo desde su asa o su encabezado para
+  cerrarla (ver `componentes/BottomSheet.md`); en la tableta y la computadora es un diálogo.
 - **Menús, select y popovers:** crecen desde su disparador (`origin-(--radix-…-content-transform-origin)`), 200 ms al abrir y 100 ms al cerrar.
 - **Calendario:** al cambiar de mes las semanas entran de lado y las anteriores salen hacia el otro.
-- **Tooltips:** crecen desde su disparador (`origin-(--radix-tooltip-content-transform-origin)`); una vez abierto uno, los siguientes aparecen sin animación.
-- **Gráficas del informe (la única excepción a los 300 ms):** al abrir el informe, una sola vez, las barras crecen desde su eje (`animate-report-grow`, 850 ms, escalonadas 70 ms por fila), los cuadros del resumen aparecen uno tras otro (`animate-report-pop`), cada bloque sube a su lugar (`animate-report-rise`) y los KPI cuentan hacia arriba en 1.2 s (`useCountUp`). Nada de esto pasa con `prefers-reduced-motion` ni al imprimir.
-- **Humi (la única excepción a «nunca se mueve solo»):** en reposo solo parpadea (`.humi-blink`), suave y espaciado. No
-  rebota ni mira a los lados en reposo; sus expresiones cambian solo cuando cambia su estado (escucha, calcula, listo).
-  Sus botones respetan los 44 px (`touch-hit` cuando miden menos a la vista).
-- Con `prefers-reduced-motion` desaparecen los desplazamientos y escalas; quedan los desvanecidos.
+- **Tooltips:** crecen desde su disparador (`origin-(--radix-tooltip-content-transform-origin)`); el primero espera 300 ms
+  (`TooltipProvider`); mientras uno está abierto, o en los 300 ms tras cerrarse, el siguiente aparece al instante.
+- **Humi (la única excepción a «nunca se mueve solo»):** en reposo solo parpadea (`.humi-blink`), suave y espaciado;
+  flota (`humi-bob`) solo en la landing y en su estado vacío. No mira a los lados en reposo; sus expresiones cambian
+  solo cuando cambia su estado (escucha, calcula, listo). Sus botones respetan los 44 px (`touch-hit` cuando miden menos a la vista).
+- **Gráficas del informe (la única excepción a los 300 ms):** al abrir el informe, una sola vez, las barras crecen desde su eje (`animate-report-grow`, 850 ms, escalonadas 70 ms por fila), los cuadros del resumen aparecen uno tras otro (`animate-report-pop`), cada bloque sube a su lugar (`animate-report-rise`) y los KPI cuentan (`CountingFigure`, 600 ms). Nada de esto pasa con `prefers-reduced-motion` ni al imprimir.
+- **Motion o CSS:** CSS y View Transitions primero. Motion solo para lo que CSS no puede (viaje entre dos lugares con
+  `layoutId`, salida de algo que React desmonta, reacomodo con `layout`, el arrastre de la hoja inferior, una cifra que cuenta) y siempre bajo el único proveedor,
+  `components/humetria/motion-provider.tsx` (montado en `app.tsx`): pasa el nonce de la CSP, respeta el movimiento
+  reducido y descarga las funciones de Motion (`lib/motion-features.ts`, `domMax`) después del primer pintado, fuera del
+  arranque. Hasta que llegan, un elemento `m` se pinta quieto en su lugar final.
+- Con `prefers-reduced-motion` desaparecen los desplazamientos y escalas; quedan los desvanecidos. Todo `@keyframes` que
+  mueve o escala dice en la prueba cómo se detiene.
 
 ## Iconografía
 
@@ -268,7 +347,7 @@ Sin sidebar ni migas: una columna para el celular. Lo pinta `PersonFrame` (`comp
   etiquetas van en `body` 500. Solo `PortalTabBar` nombra sus pestañas bajo su ícono en `caption`, como la barra de
   pestañas que dibuja el teléfono, donde el ícono y la cápsula dicen el lugar; el conteo de Pendientes va en `caption`
   como todo contador.
-- **Tareas** (vacaciones, Ley Silla, políticas…): «Atrás» arriba y una acción fija abajo, sin barra; lo que pide datos sube como hoja desde abajo (`BottomSheet`, ver `componentes/Sheet.md`). Las pantallas de estado usan `StateMessage` centrado.
+- **Tareas** (vacaciones, Ley Silla, políticas…): «Atrás» arriba y una acción fija abajo, sin barra; lo que pide datos sube como hoja desde abajo que se jala para cerrar (`BottomSheet`, ver `componentes/Sheet.md`). Las pantallas de estado usan `StateMessage` centrado.
 - **Pantallas anónimas** (encuestas, canal de denuncias, la página de las personas de cada centro) no llevan barra, nombre ni enlace al portal: un solo marco, `PublicFrame` (`components/public-frame.tsx`), también para el enlace que no abre.
 - El portal trata de «usted», como la encuesta.
 
@@ -289,7 +368,7 @@ web.dev, MDN, Apple (barras de pestañas) y Material (hojas y diálogos); se apl
 - **Primero el celular:** columna de una mano (`max-w-md`), áreas táctiles de 44 px, campos de 16 px (iOS no hace zoom),
   la información que importa en la primera pantalla. En escritorio es la misma columna con más aire.
 - **Se siente nativo:** los botones, pestañas y menús no se seleccionan como texto; la transición entre pantallas es la
-  del sistema de movimiento (corta, sin rebote); el estado de carga deja ver la forma de la pantalla.
+  del sistema de movimiento (el cruce de `page`, corto y sin rebote); el estado de carga deja ver la forma de la pantalla.
 - **Sin conexión, dicho y útil:** una pantalla propia que dice qué sí funciona (las marcas se guardan y se envían
   después) y qué no, nunca la página de error del navegador.
 - **Instalar y avisos no interrumpen:** `InstallGuide` y la oferta de avisos van al final del inicio, nunca como ventana

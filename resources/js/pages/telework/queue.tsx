@@ -24,7 +24,7 @@ export default function TeleworkQueue({
     return (
         <>
             <Head title="Mis pendientes de la Comisión" />
-            <div className="grid w-full gap-8 px-4 py-6 min-[1240px]:grid-cols-[minmax(0,1fr)_320px] md:px-10 md:py-8">
+            <div className="grid w-full gap-8 px-4 py-6 md:px-10 md:py-8 wide:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="flex min-w-0 flex-col gap-6">
                     <PageHeader
                         title={greeting(name)}

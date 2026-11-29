@@ -38,7 +38,7 @@ export default function QuestionGroup({
                     </span>
                     <ChevronDown
                         aria-hidden
-                        className="size-4 shrink-0 transition-transform duration-100 ease-out group-data-[state=open]:rotate-180"
+                        className="size-4 shrink-0 transition-transform duration-instant ease-out group-data-[state=open]:rotate-180"
                     />
                 </CollapsibleTrigger>
             </h3>

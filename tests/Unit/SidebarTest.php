@@ -17,7 +17,7 @@ it('labels a group in caption, not 13 px by hand', function (): void {
     expect(sidebarSource('components/ui/sidebar.tsx'))
         ->not->toContain('text-[13px]')
         ->not->toContain('text-caption font-medium')
-        ->toContain('text-caption uppercase');
+        ->toContain('text-caption caps');
 });
 
 it('hovers every row in secondary, an open parent too', function (): void {

@@ -771,3 +771,28 @@ it('shows a toast at full contrast from its first frame: it slides in, it does n
     visitPage('organization/org-chart-quality', '/admin/acme/org-chart/quality')
         ->assertScript('() => { const toast = document.createElement("li"); toast.setAttribute("data-sonner-toast", ""); toast.setAttribute("data-mounted", "true"); document.body.appendChild(toast); const property = getComputedStyle(toast).transitionProperty; toast.remove(); return property; }', 'transform, height, box-shadow');
 });
+
+// «Deshacer» of a notice (Toast.md) is reached by a finger as a small Button is: 44 px of touch around its 32 px, with the
+// Button's radius and text from their tokens. Built on the page, like the toast above.
+it('gives «Deshacer» of a notice the touch, the radius and the text of a small Button', function (): void {
+    acmeOrgChart();
+
+    visitPage('organization/org-chart-quality', '/admin/acme/org-chart/quality')
+        ->assertScript(<<<'JS'
+            () => {
+                const toast = document.createElement('li');
+                toast.setAttribute('data-sonner-toast', '');
+                toast.setAttribute('data-styled', 'true');
+                const button = document.createElement('button');
+                button.setAttribute('data-button', '');
+                button.textContent = 'Deshacer';
+                toast.appendChild(button);
+                document.body.appendChild(toast);
+                const touch = getComputedStyle(button, '::before');
+                const look = getComputedStyle(button);
+                const measured = [touch.content, touch.position, button.getBoundingClientRect().height - parseFloat(touch.top) - parseFloat(touch.bottom), look.borderRadius, look.fontSize].join(' ');
+                toast.remove();
+                return measured;
+            }
+            JS, '"" absolute 44 8px 14px');
+});

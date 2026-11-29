@@ -9,7 +9,7 @@ import type { DemoGuideStep } from '@/types/demo-guide';
 // The step done on the presenter's own computer, in a person's portal (Demos\Support\Tours\LeaveTour).
 const PORTAL_STEP = 'leave.key';
 
-const LABEL = 'text-caption text-muted-foreground uppercase';
+const LABEL = 'text-caption caps text-muted-foreground';
 
 /** The current step: where it stands, «Qué hacer», «Qué está pasando», «Por qué importa» and what the presenter can do. */
 export default function GuideStep({

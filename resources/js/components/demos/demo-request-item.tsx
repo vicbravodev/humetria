@@ -20,7 +20,7 @@ export default function DemoRequestItem({
                 aria-current={chosen ? 'true' : undefined}
                 onClick={onChoose}
                 className={cn(
-                    'flex w-full flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3.5 text-left transition-colors duration-150 ease-out hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:px-6',
+                    'flex w-full flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3.5 text-left transition-colors duration-fast ease-out hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:px-6',
                     chosen && 'bg-accent hover:bg-accent',
                 )}
             >

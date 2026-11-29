@@ -1,4 +1,6 @@
+import SteadyText from '@/components/humetria/steady-text';
 import { optionCardClass, optionInputClass } from '@/lib/option-card';
+import { cn } from '@/lib/utils';
 
 /**
  * A short question answered with pills in a row (board V3-Onboarding: Sí, No; the sector): native radios, so the arrows
@@ -42,9 +44,12 @@ export default function PillChoice<V extends string>({
                         key={option.value}
                         className={optionCardClass(
                             { compact: false, withHint: false },
-                            portal
-                                ? 'min-h-12 justify-center text-base sm:flex-1'
-                                : 'inline-flex',
+                            cn(
+                                'transition-[color,background-color,border-color,scale] active:scale-[0.97] motion-reduce:active:scale-100',
+                                portal
+                                    ? 'min-h-12 justify-center text-base sm:flex-1'
+                                    : 'inline-flex',
+                            ),
                         )}
                     >
                         <input
@@ -58,7 +63,7 @@ export default function PillChoice<V extends string>({
                                 withHint: false,
                             })}
                         />
-                        {option.label}
+                        <SteadyText text={option.label} weight="medium" />
                     </label>
                 ))}
             </div>

@@ -40,7 +40,7 @@ export default function OrgMoreNode({ data }: NodeProps<MoreFlowNode>) {
                         : `${text}: personas del equipo`
                 }
                 onClick={() => onMore(data.parentId)}
-                className="nodrag flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-card text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="nodrag flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-card text-sm font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
                 {data.status === 'loading' && <Spinner className="size-4" />}
                 {text}
