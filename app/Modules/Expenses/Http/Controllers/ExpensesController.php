@@ -10,6 +10,7 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\DashboardCsv;
 use App\Modules\Expenses\Support\DashboardFilters;
 use App\Modules\Expenses\Support\DashboardPages;
+use App\Modules\Expenses\Support\InvoicesCsv;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
@@ -37,6 +38,23 @@ final class ExpensesController extends Controller
      */
     public function export(Request $request, DashboardPages $pages, DashboardCsv $csv, RecordAudit $audit): StreamedResponse
     {
+        return $this->download($request, $pages, $audit, 'expenses.exported', 'gastos', $csv->write(...));
+    }
+
+    /** «Facturas para contabilidad»: the invoices of the dashboard, one row each with their taxes and notices, the same way. */
+    public function invoices(Request $request, DashboardPages $pages, InvoicesCsv $csv, RecordAudit $audit): StreamedResponse
+    {
+        return $this->download($request, $pages, $audit, 'expenses.invoices_exported', 'facturas', $csv->write(...));
+    }
+
+    /**
+     * A CSV of the dashboard with its filters, written by `$write` (it says the rows it wrote): only whoever manages Gastos;
+     * audited before the first row, logged with the rows at the end.
+     *
+     * @param  callable(array{filters: DashboardFilters, askers: array<string, RosterEntry>, people: list<string>|null, centers: array<string, string>, categories: array<string, string>, projects: array<string, string>}, resource): int  $write
+     */
+    private function download(Request $request, DashboardPages $pages, RecordAudit $audit, string $event, string $name, callable $write): StreamedResponse
+    {
         Gate::authorize('manage-expenses');
         $scope = $pages->scope(DashboardFilters::read($request->query->all()));
         $filters = $scope['filters'];
@@ -50,17 +68,17 @@ final class ExpensesController extends Controller
             'project_id' => $filters->projectId,
         ];
 
-        return response()->streamDownload(function () use ($csv, $audit, $scope, $metadata): void {
+        return response()->streamDownload(function () use ($write, $audit, $scope, $metadata, $event): void {
             ignore_user_abort(true);
-            $audit->handle('expenses.exported', null, $metadata);
+            $audit->handle($event, null, $metadata);
             $out = fopen('php://output', 'wb');
 
             if ($out !== false) {
-                $rows = $csv->write($scope, $out);
+                $rows = $write($scope, $out);
                 fclose($out);
-                Log::info('expenses.exported', [...$metadata, 'rows' => $rows]);
+                Log::info($event, [...$metadata, 'rows' => $rows]);
             }
-        }, "gastos-{$metadata['from']}-{$metadata['to']}.csv", ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store']);
+        }, "{$name}-{$metadata['from']}-{$metadata['to']}.csv", ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store']);
     }
 
     /**

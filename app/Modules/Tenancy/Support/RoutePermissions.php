@@ -206,6 +206,8 @@ final class RoutePermissions
         'tenant.expenses.people.search' => 'view-expenses',
         // Exporting the dashboard is the manager's (decision of the plan), never only whoever views it.
         'tenant.expenses.export' => 'manage-expenses',
+        // So are the invoices for accounting, with their taxes.
+        'tenant.expenses.invoices-export' => 'manage-expenses',
         'tenant.expenses.requests.index' => 'view-expenses',
         'tenant.expenses.requests.show' => 'view-expenses',
         // Its receipts too: whoever reads a request downloads what proves it (audited).

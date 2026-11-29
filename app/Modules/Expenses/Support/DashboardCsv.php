@@ -75,9 +75,11 @@ final readonly class DashboardCsv
     }
 
     /**
+     * A row of a CSV of Gastos, each cell kept from running as a formula.
+     *
      * @param  list<string>  $cells
      */
-    private static function line(array $cells): string
+    public static function line(array $cells): string
     {
         return implode(',', array_map(self::cell(...), $cells))."\n";
     }

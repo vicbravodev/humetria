@@ -1,5 +1,6 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
-import { Download, Receipt } from 'lucide-react';
+import { Receipt } from 'lucide-react';
+import DashboardExports from '@/components/expenses/dashboard-exports';
 import DashboardFilters from '@/components/expenses/dashboard-filters';
 import DashboardGroups from '@/components/expenses/dashboard-groups';
 import DashboardLines from '@/components/expenses/dashboard-lines';
@@ -11,8 +12,7 @@ import EmptyState from '@/components/humetria/empty-state';
 import PageHeader from '@/components/humetria/page-header';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { dashboardQuery, summaryDescription } from '@/lib/expenses/dashboard';
-import { exportMethod } from '@/routes/tenant/expenses';
+import { summaryDescription } from '@/lib/expenses/dashboard';
 import { show as settings } from '@/routes/tenant/expenses/settings';
 import type {
     ExpenseDashboardFilters,
@@ -27,7 +27,8 @@ import type {
 
 /**
  * RH's dashboard of Gastos: four KPIs with their trends (approved, proven, advances given, overdue), where it was proven
- * the most by category, what asks for a look, the other groups, then every line, paged; narrowed by center, area, person, category and project. A company whose people
+ * the most by category, what asks for a look, the other groups, then every line, paged; narrowed by center, area, person, category and project.
+ * Whoever manages Gastos downloads its lines, and its invoices with their taxes for accounting, with the same filters. A company whose people
  * have asked for nothing yet sees what to set up first.
  */
 export default function ExpensesIndex({
@@ -69,21 +70,7 @@ export default function ExpensesIndex({
                     description={summaryDescription(hasRequests, filters)}
                 >
                     {canManage && hasRequests && (
-                        <Button
-                            asChild
-                            variant="outline"
-                            className="max-sm:h-11 max-sm:w-full"
-                        >
-                            <a
-                                href={exportMethod.url(tenantSlug, {
-                                    query: dashboardQuery(filters),
-                                })}
-                                download
-                            >
-                                <Download aria-hidden />
-                                Exportar CSV
-                            </a>
-                        </Button>
+                        <DashboardExports filters={filters} />
                     )}
                 </PageHeader>
                 {hasRequests ? (

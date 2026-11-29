@@ -62,6 +62,8 @@ it('shows what was approved and proven in the month, where, and line by line', f
         ->assertSee('Ana Solís')
         ->assertSee('Hospedaje')
         ->assertSee('Exportar CSV')
+        // The invoices for accounting download with the same filters as the page.
+        ->assertAttributeContains('a:has-text("Facturas para contabilidad")', 'href', '/expenses/invoices-export?')
         // The header of the lines says the currency; on a phone the table turns into cards without it, so the amount says it itself.
         ->assertScript('() => document.querySelector("section[aria-labelledby=expenses-lines] thead").textContent.includes("Monto (MXN)")', true)
         ->assertScript('() => document.querySelector("section[aria-labelledby=expenses-lines] tbody").innerText.includes("$4,200.50\u00a0MXN")', $mobile)

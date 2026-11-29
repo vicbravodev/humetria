@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('admin/{tenant:slug}/expenses', [ExpensesController::class, 'index'])->where('tenant', $notReserved)->name('tenant.expenses.index');
 // The lines of the dashboard as a CSV, with its filters: only whoever manages Gastos.
 Route::get('admin/{tenant:slug}/expenses/export', [ExpensesController::class, 'export'])->where('tenant', $notReserved)->name('tenant.expenses.export');
+// The invoices of the dashboard, one row each with their taxes («Facturas para contabilidad»): only whoever manages Gastos.
+Route::get('admin/{tenant:slug}/expenses/invoices-export', [ExpensesController::class, 'invoices'])->where('tenant', $notReserved)->name('tenant.expenses.invoices-export');
 // Whom the dashboard can be narrowed to: anyone who views expenses searches the people.
 Route::get('admin/{tenant:slug}/expenses/people/search', [ExpensesController::class, 'people'])->where('tenant', $notReserved)->name('tenant.expenses.people.search');
 
