@@ -133,8 +133,10 @@ it('lets a person ask for an advance from the phone and see it with their manage
         ->press('Nueva solicitud')
         ->assertButtonEnabled('Enviar solicitud')
         ->type('#expense-reason', 'Visita a la planta de Monterrey')
-        // «Del» and «Al» picked on the design system's calendar, «Al» never before «Del», each a target of 48 px.
+        // «Del» and «Al» picked on the design system's calendar, «Al» never before «Del», each a target of 48 px, in usted.
         ->click('#expense-starts-on')
+        ->assertSee('Escriba la fecha o tóquela en el calendario.')
+        ->assertDontSee('Escribe la fecha')
         ->click('[data-state="open"] [data-day="2026-11-09"] button')
         ->assertScript(calendarClosed(), true)
         ->click('#expense-ends-on')
