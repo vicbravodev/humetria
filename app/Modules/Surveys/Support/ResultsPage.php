@@ -142,7 +142,8 @@ final readonly class ResultsPage
     private function read(Survey $survey, Application $application, SurveyDefinition $definition, ?CutAttribute $cut, int $minGroup): array
     {
         $questions = ResultsBuilder::forApplication($application, $cut);
-        $names = $cut === null ? [] : $this->groupNames($cut, self::groupIds($questions));
+        $invited = $cut === null ? [] : self::invitedGroups($application, $cut);
+        $names = $cut === null ? [] : $this->groupNames($cut, array_values(array_unique([...self::groupIds($questions), ...$invited])));
         $previous = MainIndicator::previous($application);
 
         return [
@@ -155,7 +156,7 @@ final readonly class ResultsPage
             'previous' => $previous?->name,
             'findings' => array_map(fn (Finding $finding): array => self::finding($finding, $definition, $names), Insights::for($application, $cut)),
             'matrix' => self::matrix(PriorityMatrix::for($application), $definition),
-            'questions' => array_map(fn (QuestionResult $result): array => self::question($result, $names), $questions),
+            'questions' => array_map(fn (QuestionResult $result): array => self::question($result, $names, $invited), $questions),
             'trend' => null,
         ];
     }
@@ -366,14 +367,17 @@ final readonly class ResultsPage
 
     /**
      * @param  array<string, string>  $names  the names of the groups of the cut, by id
+     * @param  list<string>  $invited  every group the application invited under the cut: the protected ones are named from it
      * @return array<string, mixed>
      */
-    private static function question(QuestionResult $result, array $names): array
+    private static function question(QuestionResult $result, array $names, array $invited = []): array
     {
         $groups = null;
         foreach ($result->groups ?? [] as $id => $group) {
-            $groups[] = ['id' => (string) $id, 'name' => $names[(string) $id] ?? 'Sin nombre', 'result' => self::question($group, [])];
+            $groups[] = ['id' => (string) $id, 'name' => $names[(string) $id] ?? null, 'result' => self::question($group, [])];
         }
+        // Named from who was invited, never from who answered: the same list on every question, less the groups it shows.
+        $hidden = $result->groups === null ? [] : array_values(array_filter($invited, fn (string $id): bool => ! isset($result->groups[$id])));
 
         return [
             'key' => $result->key,
@@ -390,8 +394,21 @@ final readonly class ResultsPage
             'groups' => $result->groups === null ? null : $groups ?? [],
             'hasHiddenGroups' => $result->hasHiddenGroups,
             'applications' => null,
-            'hiddenGroups' => array_map(fn (string $id): array => ['id' => $id, 'name' => $names[$id] ?? 'Sin nombre'], $result->hiddenGroups),
+            'hiddenGroups' => array_map(fn (string $id): array => ['id' => $id, 'name' => $names[$id] ?? null], $hidden),
+            'restHidden' => $result->restHidden,
         ];
+    }
+
+    /**
+     * Every group the application invited under the cut, from its invitations' snapshot: who answered never changes it.
+     *
+     * @return list<string>
+     */
+    private static function invitedGroups(Application $application, CutAttribute $cut): array
+    {
+        $groups = Invitation::query()->where('application_id', $application->id)->whereNotNull($cut->column())->distinct()->orderBy($cut->column())->pluck($cut->column())->all();
+
+        return array_values(array_map(strval(...), array_filter($groups, fn (mixed $group): bool => is_string($group) && $group !== '')));
     }
 
     /**
@@ -404,7 +421,7 @@ final readonly class ResultsPage
     {
         $ids = [];
         foreach ($questions as $result) {
-            foreach ([...array_keys($result->groups ?? []), ...$result->hiddenGroups] as $id) {
+            foreach (array_keys($result->groups ?? []) as $id) {
                 $ids[(string) $id] = (string) $id;
             }
         }

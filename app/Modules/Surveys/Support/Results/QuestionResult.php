@@ -20,7 +20,7 @@ final readonly class QuestionResult
      * @param  int|null  $textCount  open texts: how many there are (the texts are read apart)
      * @param  array<string, self>|null  $groups  under a cut: the groups that may be shown, by the value of the attribute
      * @param  bool  $hasHiddenGroups  under a cut: whether any group was left out (never how many)
-     * @param  list<string>  $hiddenGroups  under a cut: the groups left out that may be named (never what they hold); the answers with no group are never among them
+     * @param  bool  $restHidden  under a cut: whether answers with no group (a person with no center or area) are among what is left out
      */
     public function __construct(
         public string $key,
@@ -36,15 +36,14 @@ final readonly class QuestionResult
         public ?int $textCount = null,
         public ?array $groups = null,
         public bool $hasHiddenGroups = false,
-        public array $hiddenGroups = [],
+        public bool $restHidden = false,
     ) {}
 
     /**
      * @param  array<string, self>  $groups
-     * @param  list<string>  $named  the hidden groups that may be named
      */
-    public function withGroups(array $groups, bool $hasHidden, array $named = []): self
+    public function withGroups(array $groups, bool $hasHidden, bool $restHidden = false): self
     {
-        return new self($this->key, $this->type, $this->title, $this->wordingChanged, $this->hidden, $this->base, $this->options, $this->favorable, $this->matrix, $this->recommend, $this->textCount, $groups, $hasHidden, $named);
+        return new self($this->key, $this->type, $this->title, $this->wordingChanged, $this->hidden, $this->base, $this->options, $this->favorable, $this->matrix, $this->recommend, $this->textCount, $groups, $hasHidden, $restHidden);
     }
 }

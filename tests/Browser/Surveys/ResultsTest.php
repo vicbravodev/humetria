@@ -73,7 +73,9 @@ it('cuts the detail by area, one cut at a time, and protects the small groups', 
     foreach ([['Producción', 12, 5], ['Almacén', 10, 2], ['Mantenimiento', 3, 4]] as [$name, $times, $clarity]) {
         $area = App\Modules\Organization\Models\Area::factory()->create(['tenant_id' => $tenant->id, 'name' => $name]);
         insightsAnswer($application, $times, ['q_nps00001' => 8, 'q_clarity1' => $clarity, 'q_useful01' => 4], ['area_id' => $area->id]);
+        App\Modules\Surveys\Models\Invitation::factory()->count($times)->create(['tenant_id' => $tenant->id, 'application_id' => $application->id, 'area_id' => $area->id, 'answered' => true]);
     }
+    insightsAnswer($application, 2, ['q_nps00001' => 8, 'q_clarity1' => 4]);
 
     visitPage('surveys/results', browserResultsUrl($survey, $application), mobile: $mobile)
         ->click('Área')
@@ -81,7 +83,7 @@ it('cuts the detail by area, one cut at a time, and protects the small groups', 
         ->assertSee('Producción')
         ->assertSee('Mantenimiento')
         ->assertSee('Protegido')
-        ->assertDontSee('Otros grupos')
+        ->assertSee('Otros grupos')
         ->assertNoJavaScriptErrors();
 })->with(['desktop' => [false], 'mobile' => [true]]);
 

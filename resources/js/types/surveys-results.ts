@@ -23,10 +23,14 @@ export type SurveyQuestionResult = {
     } | null;
     textCount: number | null;
     /** Under a cut: the groups that may be shown, by name; never which ones were left out. */
-    groups: { id: string; name: string; result: SurveyQuestionResult }[] | null;
+    groups:
+        | { id: string; name: string | null; result: SurveyQuestionResult }[]
+        | null;
     hasHiddenGroups: boolean;
-    /** Under a cut: the groups left out, by name only (never what they hold). */
-    hiddenGroups: { id: string; name: string }[];
+    /** Under a cut: every group invited that this question does not show, by name only (never what they hold). */
+    hiddenGroups: { id: string; name: string | null }[];
+    /** Under a cut: whether answers with no group are among what is left out (shown as «Otros grupos»). */
+    restHidden: boolean;
     /** In a sum: how many of its applications entered this question, of how many. */
     applications: { entered: number; of: number } | null;
 };

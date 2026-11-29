@@ -2,7 +2,10 @@ import ProtectedCell from '@/components/humetria/protected-cell';
 import { groupFigure, groupsTitle } from '@/lib/surveys/results-text';
 import type { SurveyQuestionResult } from '@/types';
 
-/** A question under a cut: each group that may be shown with its figure; each protected one by name only, never counted. */
+/** What a group the company no longer names (an area deleted) is called. */
+const UNNAMED = 'Sin nombre';
+
+/** A question under a cut: each group that may be shown with its figure; every group invited that it does not show, by name only and never counted; answers with no group, as «Otros grupos». */
 export default function GroupList({
     result,
     cut,
@@ -30,7 +33,7 @@ export default function GroupList({
                             className="flex items-baseline justify-between gap-4 text-sm"
                         >
                             <span className="min-w-0">
-                                {group.name}{' '}
+                                {group.name ?? UNNAMED}{' '}
                                 <span className="text-muted-foreground">
                                     · {group.result.base ?? 0} respuestas
                                 </span>
@@ -53,13 +56,15 @@ export default function GroupList({
                         key={group.id}
                         className="flex items-baseline justify-between gap-4 text-sm"
                     >
-                        <span className="min-w-0">{group.name}</span>
+                        <span className="min-w-0">{group.name ?? UNNAMED}</span>
                         <ProtectedCell className="shrink-0" />
                     </li>
                 ))}
-                {result.hasHiddenGroups && result.hiddenGroups.length === 0 && (
+                {result.hasHiddenGroups && result.restHidden && (
                     <li className="flex items-baseline justify-between gap-4 text-sm">
-                        <span className="text-muted-foreground">Sin grupo</span>
+                        <span className="text-muted-foreground">
+                            Otros grupos
+                        </span>
                         <ProtectedCell className="shrink-0" />
                     </li>
                 )}

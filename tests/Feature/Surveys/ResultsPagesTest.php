@@ -198,6 +198,37 @@ function resultsByArea(string $entry = 'roster'): array
     foreach ([['Producción', 12, 5], ['Almacén', 10, 2], ['Mantenimiento', 8, 4], ['Calidad', 3, 4]] as [$name, $times, $clarity]) {
         $area = Area::factory()->create(['tenant_id' => test()->tenant->id, 'name' => $name]);
         insightsAnswer($application, $times, ['q_nps00001' => 8, 'q_clarity1' => $clarity, 'q_useful01' => 4], ['area_id' => $area->id]);
+        Invitation::factory()->count($times)->create(['tenant_id' => test()->tenant->id, 'application_id' => $application->id, 'area_id' => $area->id, 'answered' => true]);
+    }
+
+    return [$survey, $application];
+}
+
+/**
+ * A course whose section «Más» opens only for who answered yes to the gate, and an optional scale. Producción (12) and
+ * Almacén (10) answer yes and everything; Duo (2) and Trio (3) yes, skipping the optional one; the one person of Solo answers
+ * no, so never sees «Más», and skips the optional one too; Compras was invited and nobody of it answered.
+ *
+ * @return array{Survey, App\Modules\Surveys\Models\Application}
+ */
+function resultsGatedByArea(): array
+{
+    $definition = ['fields' => [], 'mainQuestionKey' => null, 'goal' => null, 'sections' => [
+        ['key' => 's_general1', 'title' => '', 'visibleWhen' => null, 'questions' => [
+            ['key' => 'q_gate0001', 'type' => 'yes_no', 'title' => '¿Usó el equipo?', 'required' => true],
+            ['key' => 'q_opt00001', 'type' => 'scale', 'title' => 'Opcional', 'required' => false, 'scaleLabels' => ['Nada', 'Mucho']],
+        ]],
+        ['key' => 's_more0001', 'title' => 'Más', 'visibleWhen' => ['questionKey' => 'q_gate0001', 'equals' => 'yes'], 'questions' => [
+            ['key' => 'q_more0001', 'type' => 'scale', 'title' => '¿Funcionó?', 'required' => true, 'scaleLabels' => ['Nada', 'Mucho']],
+        ]],
+    ]];
+    $survey = insightsSurvey(SurveyMode::Anonymous, $definition, test()->tenant);
+    $application = insightsApplication($survey);
+    foreach ([['Producción', 12, true, true], ['Almacén', 10, true, true], ['Duo', 2, true, false], ['Trio', 3, true, false], ['Solo', 1, false, false], ['Compras', 0, true, true]] as [$name, $times, $yes, $optional]) {
+        $area = Area::factory()->create(['tenant_id' => test()->tenant->id, 'name' => $name]);
+        $answers = $yes ? ['q_gate0001' => 'yes', 'q_more0001' => 4] : ['q_gate0001' => 'no'];
+        insightsAnswer($application, $times, $optional ? [...$answers, 'q_opt00001' => 5] : $answers, ['area_id' => $area->id]);
+        Invitation::factory()->count(max(2, $times))->create(['tenant_id' => test()->tenant->id, 'application_id' => $application->id, 'area_id' => $area->id, 'answered' => $times > 0]);
     }
 
     return [$survey, $application];
@@ -220,16 +251,29 @@ describe('one cut at a time', function (): void {
                     && collect($hidden)->every(fn (array $group): bool => array_keys($group) === ['id', 'name'])));
     });
 
-    it('names no group that nobody of it answered, and never the answers without a group', function (): void {
+    it('names the same protected groups on every question, whatever each person answered or skipped', function (): void {
+        [$survey, $application] = resultsGatedByArea();
+
+        $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'area']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('questions', function ($questions): bool {
+                    $named = collect($questions)->map(fn (array $question): array => collect($question['hiddenGroups'])->pluck('name')->sort()->values()->all());
+                    $shown = collect($questions)->map(fn (array $question): array => collect($question['groups'])->pluck('name')->sort()->values()->all());
+
+                    return $named->unique()->values()->all() === [['Compras', 'Duo', 'Solo', 'Trio']]
+                        && $shown->unique()->values()->all() === [['Almacén', 'Producción']];
+                }));
+    });
+
+    it('never names the answers without a group: it says only that other groups are protected', function (): void {
         [$survey, $application] = resultsByArea();
-        Area::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Compras']);
-        // Two answers with no area: with Calidad (3) they are the two hidden, so Mantenimiento no longer needs hiding.
         insightsAnswer($application, 2, ['q_nps00001' => 8, 'q_clarity1' => 4]);
 
         $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'area']))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('questions.1.hiddenGroups', [['id' => Area::query()->where('name', 'Calidad')->value('id'), 'name' => 'Calidad']])
-                ->where('questions.1.hasHiddenGroups', true));
+                ->where('questions.1.restHidden', true)
+                ->where('questions.1.hiddenGroups', fn ($hidden): bool => collect($hidden)->every(fn (array $group): bool => is_string($group['id']) && $group['id'] !== '__rest'))
+                ->where('questions.0.restHidden', true));
     });
 
     it('never cuts the texts, nor an application by open link', function (): void {

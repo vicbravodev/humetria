@@ -105,10 +105,9 @@ final class ResultsBuilder
             }
         }
 
-        // The groups left out are named, as Engagement names them; their figures and sizes never leave here.
-        $named = array_values(array_filter(array_map(strval(...), array_keys($byGroup)), fn (string $group): bool => $group !== self::REST && ! isset($shown[$group])));
-
-        return $result->withGroups($shown, count($shown) !== count($byGroup), $named);
+        // Which groups are left out is never told from here: that depends on who answered. Only whether the answers with no
+        // group are among them, so a page can say «otros grupos» instead of pinning them on a named one.
+        return $result->withGroups($shown, count($shown) !== count($byGroup), isset($byGroup[self::REST]));
     }
 
     /** The definition of the survey's last launched version: the one sums and trends follow. */
