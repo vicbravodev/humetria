@@ -6,7 +6,7 @@ Pestañas para alternar vistas del mismo contexto. En la app no hay un `Tabs` de
 - **`SectionTabs`** (`components/humetria/section-tabs.tsx`): las partes de un reporte largo, fijas arriba mientras se
   lee; la parte en pantalla va subrayada y las acciones a la derecha.
 
-- La pestaña activa es una pastilla `card` sobre la pista `muted` (38 px de alto, 3 px de relleno), sin color de acento.
+- La pestaña activa es una pastilla `card` sobre la pista `muted` (38 px de alto, 3 px de relleno), sin color de acento. La pastilla es una ficha aparte que se desliza a la pestaña elegida con el resorte `glide`, aunque la página sea la misma; el contenido cambia en seco. En `SectionTabs`, la línea `primary` bajo la parte que se lee hace lo mismo.
   La pista mide 10 px de radio y la pestaña 6 (10 − 1 de borde − 3 de relleno), para que el hueco de la esquina mida
   lo mismo que el de los lados.
   La flecha de «Otros filtros» lleva `-me-1`, como la de `Select`.

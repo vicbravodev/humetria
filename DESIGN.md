@@ -180,7 +180,7 @@ El sistema rechaza lo infantil, lo frío y el gris corporativo, lo cargado, el c
 - Tarjetas con borde y sin sombra; solo el panel de la página, las barras flotantes y lo que flota llevan sombra.
 - Riesgo en tres señales: medidor de 5 segmentos, texto y color sobrio.
 - Figtree 400/500/600, cuerpo de 16 px, sin cursivas ni pesos 700+.
-- Movimiento que confirma lo hecho, máximo 300 ms; con `prefers-reduced-motion` solo quedan desvanecidos.
+- Movimiento que explica (de dónde viene, a dónde fue, qué cambió, que tu acción se registró), máximo 300 ms, con duraciones con nombre (`duration-instant` 100, `fast` 150, `base` 200, `slow` 300), tres curvas con token y un solo resorte, `glide` (350 ms, sin rebote), para lo que viaja entre dos lugares; con `prefers-reduced-motion` solo quedan desvanecidos.
 - Claro y oscuro con la misma jerarquía.
 - Espacio: la página llena hasta 1440 px centrada; formularios y lectura a 880 px a la izquierda; 32 px entre bloques, 48 px entre grupos; margen lateral de 16 px en el celular y 40 px desde `md`.
 
@@ -367,4 +367,4 @@ Hoja de la encuesta con radio 14px, avance por sección visible, aviso de confid
 - **Don't** encerrar contenido en cajas con scroll propio ni tablas de altura fija dentro de la página (excepciones: un espacio de trabajo de altura completa, lo que flota, una tabla ancha en el celular).
 - **Don't** usar rojo ni verde de semáforo, ni comunicar un nivel solo con color.
 - **Don't** usar `border-left` o `border-right` mayor a 1px como acento de tarjeta o alerta (las líneas que estructuran sí: la guía y la marca del submenú del sidebar, los conectores del organigrama, la cita de un comentario), texto con degradado, glassmorphism decorativo (única excepción: las barras inferiores flotantes del celular) ni tarjetas dentro de tarjetas.
-- **Don't** animar propiedades de layout, usar rebotes ni pasar de 300 ms (salvo el informe al abrirse); nunca avanzar la encuesta sola.
+- **Don't** animar propiedades de layout, usar rebotes (tampoco en la landing), escribir milisegundos sueltos o `transition-all`, ni pasar de 300 ms (salvo el informe al abrirse); nunca avanzar la encuesta sola: solo desliza después del toque.

@@ -127,18 +127,62 @@ Lo que hace que una pantalla se vea diseñada y no armada al azar. Valores tomad
 
 ## Movimiento
 
-El movimiento confirma lo que la persona hizo o muestra qué cambió; nunca decora ni se mueve solo.
+El movimiento explica; nunca decora ni se mueve solo. Humetría es un SaaS: en el panel, el portal y la encuesta la
+animación dice **de dónde salió** algo, **a dónde se fue**, **qué cambió**, que **tu acción se registró** o que **el
+sistema trabaja**. Si no cae en una de esas cinco, no se anima. Rápida y casi invisible. `tests/Unit/MotionGrammarTest.php`
+hace cumplir lo que sigue leyendo el código.
 
-- **Curvas:** el tema redefine `ease-out` como `cubic-bezier(0.23, 1, 0.32, 1)` e `ease-in-out` como `cubic-bezier(0.77, 0, 0.175, 1)`; `ease-drawer` (`cubic-bezier(0.32, 0.72, 0, 1)`) es para lo que se despliega, como el sidebar. Nada de `ease-in`, `ease-linear` ni rebotes.
-- **Duraciones:** 100–150 ms para presionar y cambios de color; 150–200 ms para tooltips, menús y el chip del tema; 300 ms para el sidebar; 120 ms de salida y 220 ms de entrada entre páginas. Ninguna interfaz pasa de 300 ms. Un tooltip espera 300 ms antes de aparecer (`TooltipProvider`); mientras uno está abierto, o en los 300 ms tras cerrarse, el siguiente aparece al instante.
+- **Duraciones con nombre** (`@theme` de `resources/css/app.css`, `--transition-duration-*`). Ningún `.tsx` escribe
+  milisegundos: `duration-150` no pasa la prueba.
+
+  | Clase | Valor | Para qué |
+  | --- | --- | --- |
+  | `duration-instant` | 100 ms | Color al pasar o presionar; salida de menús y tooltips |
+  | `duration-fast` | 150 ms | Presión, casilla, tooltip, salida de un diálogo, cruce de contenido |
+  | `duration-base` | 200 ms | Entrada de menú, popover, select y diálogo; salida del panel lateral; paso de la encuesta |
+  | `duration-slow` | 300 ms | Lo grande que se despliega (panel lateral, sidebar), barras de avance. **Tope de la interfaz** |
+
+  Con nombre propio en el CSS: 120 / 220 ms entre páginas; el informe al abrirse (ver abajo). Única excepción en el
+  código: el cursor de `ui/input-otp.tsx`, que parpadea cada segundo como el de texto.
+- **Curvas:** el tema redefine `ease-out` como `cubic-bezier(0.23, 1, 0.32, 1)` (entrar, salir, responder) e
+  `ease-in-out` como `cubic-bezier(0.77, 0, 0.175, 1)` (lo que ya está en pantalla y va de un lugar a otro); `ease-drawer`
+  (`cubic-bezier(0.32, 0.72, 0, 1)`) es para lo que se despliega. Son las tres únicas curvas: en CSS crudo siempre
+  `var(--ease-*)`, nunca la palabra clave (`ease-out` a secas es la curva débil del navegador). Nada de `ease-in`,
+  `ease-linear` (salvo la barra del capítulo de un video, que sigue su reloj) ni rebotes, tampoco en la landing.
+- **Resorte `glide`** (`lib/motion.ts`, `GLIDE`: 350 ms, sin rebote) para lo que viaja entre dos lugares con Motion: la
+  ficha de `CountTabs` (también dentro de la misma página: la tabla cambia en seco, solo la ficha se desliza), la línea de
+  `SectionTabs`, la cápsula de las barras del celular (`GlideChips`) y la de la landing. `SETTLE` (sobreamortiguado) es
+  la cifra que llega a su valor. Ningún otro archivo escribe un resorte.
+- **Qué se anima:** `transform` y `opacity` (y color). Las barras de avance se deslizan con `translateX`, no con su ancho.
+  Excepciones con nombre: el sidebar (ancho), `unfold` (alto), el trazo del arco (`stroke-dashoffset`) y la barra del video.
+  Nunca `transition-all`. **Qué no:** cargas de tabla y de tablero, paginación, filtros, lo que dispara el teclado, el
+  cambio de tema, y nada en bucle salvo los indicadores de estado (spinner, escáner, «pensando»).
+- **Entrada y salida:** entra desde ≥ 0.96 de escala y ≤ 8 px de desplazamiento; sale más rápido de lo que entró; lo que
+  flota nace de su disparador; nada sobrepasa su escala final.
 - **Presionar:** todo `Button` baja a `scale(0.97)` mientras se presiona.
-- **Entre páginas:** solo el contenido del panel cambia (View Transitions API): la página vieja se desvanece y la nueva sube 4 px. Envíos de formulario, recargas parciales y cambios dentro de la misma ruta no se animan (`lib/page-transition.ts`).
+- **Entre páginas:** solo el contenido cambia (View Transitions API, `view-transition-name: page`): la página vieja se
+  desvanece en 120 ms y la nueva sube 4 px en 220. En el panel, el portal (`PersonFrame`), el acceso
+  (`AuthSplitLayout`) y la encuesta (`SurveyShell`). El marco no parpadea: sidebar, barras, Humi y las acciones fijas del
+  portal son capas propias. Los nombres salen de una lista cerrada (un nombre repetido cancela la transición). Envíos,
+  recargas parciales y cambios dentro de la misma ruta no cruzan (`lib/page-transition.ts`).
+- **Encuesta:** entre pantallas desliza de lado (24 px, 200 ms) **solo después del toque** en «Siguiente» u «Omitir
+  pregunta» (entra por la derecha) o «Anterior» (por la izquierda); al llegar o al retomar no se mueve, y nunca avanza
+  sola (`hooks/use-step-slide.ts`). Con movimiento reducido, sin desplazamiento.
 - **Diálogos:** entran desde `scale(0.96)` con un desvanecido en 200 ms y salen en 150 ms, centrados.
 - **Menús, select y popovers:** crecen desde su disparador (`origin-(--radix-…-content-transform-origin)`), 200 ms al abrir y 100 ms al cerrar.
 - **Calendario:** al cambiar de mes las semanas entran de lado y las anteriores salen hacia el otro.
-- **Tooltips:** crecen desde su disparador (`origin-(--radix-tooltip-content-transform-origin)`); una vez abierto uno, los siguientes aparecen sin animación.
+- **Tooltips:** crecen desde su disparador (`origin-(--radix-tooltip-content-transform-origin)`); el primero espera 300 ms
+  (`TooltipProvider`); mientras uno está abierto, o en los 300 ms tras cerrarse, el siguiente aparece al instante.
+- **Humi** flota (`floats`) solo en la landing y en su estado vacío; en el resto queda quieto y solo parpadea o mira
+  («pensando»).
 - **Gráficas del informe (la única excepción a los 300 ms):** al abrir el informe, una sola vez, las barras crecen desde su eje (`animate-report-grow`, 850 ms, escalonadas 70 ms por fila), los cuadros del resumen aparecen uno tras otro (`animate-report-pop`), cada bloque sube a su lugar (`animate-report-rise`) y los KPI cuentan hacia arriba en 1.2 s (`useCountUp`). Nada de esto pasa con `prefers-reduced-motion` ni al imprimir.
-- Con `prefers-reduced-motion` desaparecen los desplazamientos y escalas; quedan los desvanecidos.
+- **Motion o CSS:** CSS y View Transitions primero. Motion solo para lo que CSS no puede (viaje entre dos lugares con
+  `layoutId`, salida de algo que React desmonta, una cifra en resorte) y siempre bajo el único proveedor,
+  `components/humetria/motion-provider.tsx` (montado en `app.tsx`): pasa el nonce de la CSP, respeta el movimiento
+  reducido y descarga las funciones de Motion (`lib/motion-features.ts`, `domMax`) después del primer pintado, fuera del
+  arranque. Hasta que llegan, un elemento `m` se pinta quieto en su lugar final.
+- Con `prefers-reduced-motion` desaparecen los desplazamientos y escalas; quedan los desvanecidos. Todo `@keyframes` que
+  mueve o escala dice en la prueba cómo se detiene.
 
 ## Iconografía
 
@@ -201,7 +245,7 @@ web.dev, MDN, Apple (barras de pestañas) y Material (hojas y diálogos); se apl
 - **Primero el celular:** columna de una mano (`max-w-md`), áreas táctiles de 44 px, campos de 16 px (iOS no hace zoom),
   la información que importa en la primera pantalla. En escritorio es la misma columna con más aire.
 - **Se siente nativo:** los botones, pestañas y menús no se seleccionan como texto; la transición entre pantallas es la
-  del sistema de movimiento (corta, sin rebote); el estado de carga deja ver la forma de la pantalla.
+  del sistema de movimiento (el cruce de `page`, corto y sin rebote); el estado de carga deja ver la forma de la pantalla.
 - **Sin conexión, dicho y útil:** una pantalla propia que dice qué sí funciona (las marcas se guardan y se envían
   después) y qué no, nunca la página de error del navegador.
 - **Instalar y avisos no interrumpen:** `InstallGuide` y la oferta de avisos van al final del inicio, nunca como ventana
