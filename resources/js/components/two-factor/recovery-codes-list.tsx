@@ -1,4 +1,5 @@
 import type { Ref } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type Props = {
     recoveryCodesList: string[];
@@ -30,9 +31,9 @@ export default function RecoveryCodesList({ recoveryCodesList, ref }: Props) {
                         aria-label="Cargando códigos de recuperación"
                     >
                         {Array.from({ length: 8 }, (_, index) => (
-                            <div
+                            <Skeleton
                                 key={index}
-                                className="h-4 animate-pulse rounded bg-muted-foreground/20"
+                                className="h-4"
                                 aria-hidden="true"
                             />
                         ))}
@@ -40,12 +41,14 @@ export default function RecoveryCodesList({ recoveryCodesList, ref }: Props) {
                 )}
             </div>
 
-            <div className="text-xs text-muted-foreground select-none">
+            <div className="text-caption text-muted-foreground select-none">
                 <p id="regenerate-warning">
                     Cada código de recuperación se puede usar una sola vez para
                     entrar a tu cuenta y se elimina después de usarlo. Si
                     necesitas más, elige{' '}
-                    <span className="font-bold">Generar códigos nuevos</span>{' '}
+                    <span className="font-semibold">
+                        Generar códigos nuevos
+                    </span>{' '}
                     arriba.
                 </p>
             </div>

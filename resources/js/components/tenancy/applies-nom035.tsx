@@ -3,7 +3,7 @@ import { useState } from 'react';
 import ChoiceField from '@/components/humetria/choice-field';
 import AppliesResult from '@/components/tenancy/applies-result';
 import { Button } from '@/components/ui/button';
-import { nom035Result, RANGES } from '@/lib/applicability';
+import { nom035Result, RANGES, staffNote } from '@/lib/applicability';
 import type { Range } from '@/lib/applicability';
 import type { NavItem } from '@/types';
 
@@ -27,7 +27,7 @@ export default function AppliesNom035({
     return (
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-12">
             <div className="flex flex-col gap-3.5">
-                <p className="text-[17px] leading-[26px] text-muted-foreground">
+                <p className="text-lead text-muted-foreground">
                     La NOM-035 aplica a todos los centros de trabajo. El número
                     de personas decide qué cuestionarios contestan.
                 </p>
@@ -40,9 +40,7 @@ export default function AppliesNom035({
                     size="lg"
                 />
                 <p className="text-sm text-muted-foreground">
-                    Tienes {people} registradas en {center}. Lo marcamos por ti;
-                    las guías de cada evaluación salen de las personas que
-                    registres.
+                    {staffNote(people, center, range)}
                 </p>
             </div>
             <AppliesResult

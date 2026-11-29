@@ -622,6 +622,28 @@ it('opens the case with the reference and the key, and writes in it', function (
     expect(App\Modules\Complaints\Models\ComplaintEntry::query()->withoutGlobalScopes()->where('complaint_id', $complaint->id)->where('kind', 'reporter_message')->count())->toBe(1);
 })->with([[false], [true]]);
 
+// The thread pages without an address (the follow-up is a POST with the key), with Pagination's buttons: the count of
+// the page and the way to the older messages, in the 16 px of the public channel.
+it('pages the messages of a followed complaint with the buttons of Pagination', function (): void {
+    [$channel, $complaint] = followedComplaint();
+    $handler = ComplaintHandler::query()->withoutGlobalScopes()->where('tenant_id', $channel->tenant_id)->value('user_id');
+    foreach (range(2, 22) as $position) {
+        App\Modules\Complaints\Models\ComplaintEntry::factory()->create(['tenant_id' => $channel->tenant_id, 'complaint_id' => $complaint->id, 'position' => $position, 'kind' => 'handler_message', 'body' => "Mensaje {$position}.", 'author_id' => $handler]);
+    }
+
+    visit("/c/{$channel->access_code}/follow-up")
+        ->fill('#follow-up-reference', 'ABCD2345')
+        ->fill('#follow-up-key', 'KEYK1234KEYK5678KEYK')
+        ->press('Ver mi queja')
+        ->assertSee('1–20 de 22 · Página 1 de 2')
+        ->assertScript('() => getComputedStyle(document.querySelector("nav[aria-label=\'Páginas de mensajes\'] p")).fontSize', '16px')
+        ->assertScript('() => document.querySelector("nav[aria-label=\'Páginas de mensajes\'] button").disabled', true)
+        ->press('Ver más antiguos')
+        ->assertSee('21–22 de 22 · Página 2 de 2')
+        ->assertSee('Acusamos recibo de su queja.')
+        ->assertNoJavaScriptErrors();
+});
+
 it('says the same when the key is wrong, and lets the person withdraw their complaint', function (): void {
     [$channel, $complaint] = followedComplaint();
 

@@ -26,26 +26,26 @@ export default function SeatingDocuments({
             title: 'Documentos',
         }),
     });
+    const register = canManage ? (
+        <DocumentForm
+            workCenterId={workCenter.id}
+            kinds={kinds}
+            incisos={incisos}
+        />
+    ) : null;
 
     return (
         <>
             <Head title={`Documentos · ${workCenter.name}`} />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Documentos"
                     description="Lo que muestras en una inspección: el reglamento, las actas de la Comisión y el diagnóstico y programa. Solo PDF; nada se borra."
                     facts={[{ icon: Factory, text: workCenter.name }]}
-                />
-                <DocumentsTable documents={documents} />
-                {canManage && (
-                    <div className="max-w-[880px] card p-6">
-                        <DocumentForm
-                            workCenterId={workCenter.id}
-                            kinds={kinds}
-                            incisos={incisos}
-                        />
-                    </div>
-                )}
+                >
+                    {register}
+                </PageHeader>
+                <DocumentsTable documents={documents} register={register} />
             </div>
         </>
     );

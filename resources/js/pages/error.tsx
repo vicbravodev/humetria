@@ -8,7 +8,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import ErrorPageAction from '@/components/error-page-action';
-import Logo from '@/components/humetria/logo';
+import CompanyMark from '@/components/company-mark';
 import StatusMessage from '@/components/humetria/status-message';
 import RequestIdNote from '@/components/request-id-note';
 import { errorMessage, roleLimit } from '@/lib/error-page';
@@ -48,13 +48,16 @@ export default function ErrorPage({
             <Head title={message.title} />
             <header className="px-4 py-7 sm:px-10">
                 {survey ? (
-                    <Logo className="h-[26px]" />
+                    <CompanyMark className="h-8" humetriaClassName="h-[26px]" />
                 ) : (
                     <a
                         href={home().url}
                         className="touch-hit inline-block rounded-md"
                     >
-                        <Logo className="h-[26px]" />
+                        <CompanyMark
+                            className="h-8"
+                            humetriaClassName="h-[26px]"
+                        />
                     </a>
                 )}
             </header>

@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import Initials from '@/components/humetria/initials';
 import { Button } from '@/components/ui/button';
 import {
@@ -68,25 +68,26 @@ export default function CommitteeMembersTable({
                         </TableCell>
                         <TableCell className="w-px text-right">
                             {canManage && (
-                                <Form
-                                    {...destroy.form({
-                                        tenant: tenantSlug,
-                                        workCenter: workCenterId,
-                                        user: member.id,
-                                    })}
-                                    options={{ preserveScroll: true }}
-                                >
-                                    {({ processing }) => (
+                                <ConfirmDialog
+                                    trigger={
                                         <Button
                                             variant="ghost"
                                             size="sm"
-                                            disabled={processing}
                                             aria-label={`Quitar a ${member.name} de la Comisión`}
                                         >
                                             Quitar
                                         </Button>
-                                    )}
-                                </Form>
+                                    }
+                                    title={`¿Quitar a ${member.name} de la Comisión?`}
+                                    description="Deja de integrar la Comisión de este centro. Puedes volver a sumarle cuando quieras."
+                                    confirmLabel="Quitar de la Comisión"
+                                    form={destroy.form({
+                                        tenant: tenantSlug,
+                                        workCenter: workCenterId,
+                                        user: member.id,
+                                    })}
+                                    preserveScroll
+                                />
                             )}
                         </TableCell>
                     </TableRow>

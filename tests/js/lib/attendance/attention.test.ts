@@ -94,7 +94,7 @@ describe('attentionItems: what asks for RH', () => {
         expect(items[4]).toMatchObject({
             title: '2 centros sin zonas',
             action: 'Agregar zonas',
-            href: '#centros',
+            href: '/admin/acme/attendance/centers',
         });
     });
 });

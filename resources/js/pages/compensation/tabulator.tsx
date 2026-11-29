@@ -12,7 +12,7 @@ import type { ContractStatus } from '@/lib/compensation/start';
 import { index } from '@/routes/tenant/compensation';
 import type { Paginated, SalaryFilters, TabulatorRow } from '@/types';
 
-/** «Tabulador» among the data of the contract (board V4-Comp-Datos): a category without salary is captured in its row, and a CSV is dropped below. */
+/** «Tabulador» among the data of the contract (board V4-Comp-Datos): a category without salary is captured in its row, and a CSV is imported from the header. */
 export default function Tabulator({
     grades,
     filters,
@@ -38,13 +38,18 @@ export default function Tabulator({
     return (
         <>
             <Head title="Tabulador · Compensación" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <ContractDataFrame
                     status={status}
                     current="tabulator"
                     title="Tabulador"
                     lead="El salario diario de cada categoría y nivel. Cada cambio guarda su fecha; los anteriores quedan en el historial."
-                    action={<NewSalaryButton />}
+                    action={
+                        <>
+                            <TabulatorImport maxRows={max_rows} />
+                            <NewSalaryButton />
+                        </>
+                    }
                 >
                     {(grades.total > 15 || filters.q !== '') && (
                         <SearchField
@@ -55,7 +60,11 @@ export default function Tabulator({
                         />
                     )}
                     {grades.data.length === 0 ? (
-                        <TabulatorEmpty filtered={filters.q !== ''} />
+                        <TabulatorEmpty
+                            filtered={filters.q !== ''}
+                            onClear={() => type('')}
+                            create={<NewSalaryButton />}
+                        />
                     ) : (
                         <TabulatorTable grades={grades.data} today={today} />
                     )}
@@ -64,7 +73,6 @@ export default function Tabulator({
                         label="Páginas del tabulador"
                         pinned={false}
                     />
-                    <TabulatorImport maxRows={max_rows} />
                 </ContractDataFrame>
             </div>
         </>

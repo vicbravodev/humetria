@@ -28,12 +28,12 @@ export default function ContentCard({ block }: { block: ContentBlock }) {
     return (
         <section
             aria-labelledby={`block-${block.kind}`}
-            className="grid gap-4 card p-5 md:p-6"
+            className="grid gap-4 card p-6"
         >
             <header className="flex flex-wrap items-center gap-3">
                 <h2
                     id={`block-${block.kind}`}
-                    className="min-w-0 flex-1 text-lg font-semibold"
+                    className="min-w-0 flex-1 text-card-title"
                 >
                     <span className="mr-2 text-base font-medium text-muted-foreground">
                         {block.inciso})

@@ -18,14 +18,14 @@ export default function ProgressCard({
     const caption = arcCaption(progress);
 
     return (
-        <article className="flex flex-col items-center gap-[18px] card p-6">
+        <article className="flex flex-col items-center gap-4 card p-6">
             <ArcMeter
                 value={progress.completed}
                 max={progress.target}
                 label={`${progress.completed} ${caption}`}
                 size="lg"
             >
-                <span className="text-[46px] leading-none font-semibold tracking-[-0.03em] tabular-nums">
+                <span className="text-kpi tabular-nums">
                     {progress.completed}
                 </span>
                 <span className="max-w-[116px] text-caption leading-4 text-muted-foreground">
@@ -38,7 +38,7 @@ export default function ProgressCard({
                         key={instrument.key}
                         className="flex min-w-0 flex-col gap-1.5"
                     >
-                        <h3 className="text-xs text-muted-foreground">
+                        <h3 className="text-caption text-muted-foreground">
                             {instrument.title}
                         </h3>
                         <p className="text-sm font-semibold tabular-nums">
@@ -49,7 +49,7 @@ export default function ProgressCard({
                             max={instrument.invited}
                             label={`Respuestas de la ${instrument.title}`}
                         />
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-caption text-muted-foreground">
                             {guideBreakdown(instrument)}
                         </p>
                     </div>

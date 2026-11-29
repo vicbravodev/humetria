@@ -11,6 +11,7 @@ import { hidesSmallGroups, NO_GROUP_MINIMUM } from '@/lib/group-minimum';
 import { staffText } from '@/lib/work-centers';
 import { store } from '@/routes/tenant/campaigns';
 import type { WorkCenterEvaluation } from '@/types';
+import Notice from '@/components/humetria/notice';
 
 /**
  * Second step of a new evaluation (pantalla NOM035-Nueva): the guides its people call for and, with Guía III, the
@@ -30,29 +31,33 @@ export default function EvaluationGuidesStep({
         <Form {...store.form(tenantSlug)} noValidate>
             {({ processing, errors }) => (
                 <>
-                    <div className="flex flex-col gap-[18px] px-6 py-[22px]">
-                        <div className="flex items-center gap-3 rounded-lg bg-accent px-4 py-3.5">
-                            <Building2
-                                aria-hidden
-                                className="size-5 shrink-0 text-primary"
-                            />
-                            <span className="flex grow flex-col">
+                    <div className="flex flex-col gap-4 px-6 py-6">
+                        <Notice
+                            tone="info"
+                            icon={Building2}
+                            action={
+                                <Button
+                                    type="button"
+                                    variant="link"
+                                    className="touch-hit h-auto px-0 font-medium"
+                                    onClick={onBack}
+                                >
+                                    Cambiar
+                                </Button>
+                            }
+                        >
+                            <span className="flex flex-col">
                                 <span className="font-medium">
                                     {center.name} · {staffText(center.workers)}
                                 </span>
                                 <span className="text-sm text-muted-foreground">
-                                    {guidesReason(center.guides)}
+                                    {guidesReason(
+                                        center.guides,
+                                        center.workers,
+                                    )}
                                 </span>
                             </span>
-                            <Button
-                                type="button"
-                                variant="link"
-                                className="touch-hit h-auto px-0 font-medium"
-                                onClick={onBack}
-                            >
-                                Cambiar
-                            </Button>
-                        </div>
+                        </Notice>
                         <input
                             type="hidden"
                             name="work_center_id"

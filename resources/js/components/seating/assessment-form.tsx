@@ -86,7 +86,7 @@ export default function AssessmentForm({
                         </div>
                     </div>
                     {editable && (
-                        <div className="flex justify-end border-t pt-[18px]">
+                        <div className="flex justify-end border-t pt-4">
                             <Button variant="outline" disabled={processing}>
                                 {processing && <Spinner />}
                                 Guardar borrador

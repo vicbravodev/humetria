@@ -14,12 +14,15 @@ export default function CsvImportCard({
     form,
     templateUrl,
     columns,
+    onImported,
     children,
 }: {
     form: { action: string; method: 'post' };
     templateUrl: string;
     /** The columns of the file, as it names them. */
     columns: string;
+    /** What happens once a file was imported whole (the dialog that holds it closes); not when it imported nothing. */
+    onImported?: () => void;
     /** What else to know before loading it. */
     children: string;
 }) {
@@ -31,6 +34,11 @@ export default function CsvImportCard({
                 {...form}
                 options={{ preserveScroll: true }}
                 resetOnSuccess
+                onSuccess={(page) => {
+                    if (page.flash.salary_import?.status !== 'invalid') {
+                        onImported?.();
+                    }
+                }}
                 className="grid gap-3"
             >
                 {({ processing, errors }) => (

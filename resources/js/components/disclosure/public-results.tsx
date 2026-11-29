@@ -38,7 +38,7 @@ export default function PublicResultsBlock({
             )}
             {published?.state === 'available' && (
                 <>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-muted-foreground">
                         Evaluación cerrada el {published.closedOn}. Los números
                         cuentan cuántos cuestionarios quedan en cada nivel de
                         riesgo; no son un promedio.
@@ -59,9 +59,7 @@ export default function PublicResultsBlock({
                         aria-label="Categorías"
                         className="flex flex-col gap-3"
                     >
-                        <h3 className="text-base font-semibold">
-                            Por categoría
-                        </h3>
+                        <h3 className="text-card-title">Por categoría</h3>
                         <ul className="flex flex-col gap-3">
                             {published.categories.map((group) => (
                                 <PublicRiskGroupRow
@@ -76,7 +74,7 @@ export default function PublicResultsBlock({
                         aria-label="Dominios"
                         className="flex flex-col gap-3"
                     >
-                        <h3 className="text-base font-semibold">Por dominio</h3>
+                        <h3 className="text-card-title">Por dominio</h3>
                         <ul className="flex flex-col gap-3">
                             {published.domains.map((group) => (
                                 <PublicRiskGroupRow

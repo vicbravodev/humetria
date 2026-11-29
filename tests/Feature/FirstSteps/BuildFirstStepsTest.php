@@ -144,6 +144,10 @@ it('gives three steps to a company with no evaluation tool and Humi off', functi
     expect(array_map(fn ($step) => $step->key, stepsOf($this->tenant, $this->owner)->steps))->toBe(['work_centers', 'people', 'team']);
 });
 
+it('sends the NOM-035 step to the new evaluation page', function (): void {
+    expect(stepsOf($this->tenant, $this->owner)->steps[2]->href)->toBe("/admin/{$this->tenant->slug}/campaigns/new");
+});
+
 it('sends the questions step to the work centers while there is none', function (): void {
     givePlan($this->tenant, ['nom037']);
 

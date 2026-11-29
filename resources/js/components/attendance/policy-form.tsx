@@ -31,7 +31,7 @@ export default function PolicyForm({
                 {({ processing, errors }) => (
                     <fieldset
                         disabled={!canManage}
-                        className="flex flex-col gap-7"
+                        className="flex flex-col gap-8"
                     >
                         <legend className="sr-only">
                             Política de asistencia

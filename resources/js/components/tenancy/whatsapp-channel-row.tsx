@@ -36,7 +36,7 @@ export default function WhatsAppChannelRow({
             ) : (
                 <Notice>{page.costNotice}</Notice>
             )}
-            <div className="flex items-center gap-3">
+            <div className="flex min-h-11 items-center gap-3">
                 <Checkbox
                     id="channel-whatsapp"
                     checked={choice.whatsapp && !blocked}

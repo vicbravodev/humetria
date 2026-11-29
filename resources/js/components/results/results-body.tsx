@@ -45,7 +45,7 @@ export default function ResultsBody({
             />
             <ItemsResults sections={items} minGroup={minGroup} />
             <section className="flex flex-col gap-4">
-                <h2 className="text-lg font-semibold">
+                <h2 className="text-card-title">
                     Qué pide la norma en cada nivel
                 </h2>
                 <RiskScale levels={levels} />

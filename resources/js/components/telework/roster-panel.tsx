@@ -24,13 +24,13 @@ export default function RosterPanel({
 
     return (
         <section
-            className="flex flex-wrap items-center justify-between gap-4 card p-5"
+            className="flex flex-wrap items-center justify-between gap-4 card p-6"
             aria-labelledby="roster-title"
         >
             <div className="flex items-center gap-3">
                 <IconTile icon={Icon} />
                 <div>
-                    <h2 id="roster-title" className="text-base font-semibold">
+                    <h2 id="roster-title" className="text-card-title">
                         {aspirant
                             ? 'Aún no está en el padrón'
                             : 'En el padrón de teletrabajo'}

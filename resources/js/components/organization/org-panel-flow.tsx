@@ -5,7 +5,7 @@ export default function OrgPanelFlow() {
             aria-labelledby="org-panel-flow"
             className="grid gap-1 rounded-lg bg-muted p-3"
         >
-            <h3 id="org-panel-flow" className="text-sm font-semibold">
+            <h3 id="org-panel-flow" className="text-card-title">
                 Qué sale de aquí
             </h3>
             <p className="text-sm text-muted-foreground">

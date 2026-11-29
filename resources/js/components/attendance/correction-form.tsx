@@ -65,7 +65,6 @@ export default function CorrectionForm({
             <div className="flex min-h-11 items-center gap-3">
                 <Checkbox
                     id="correction-next-day"
-                    className="size-[22px]"
                     checked={nextDay}
                     onCheckedChange={(checked) => setNextDay(checked === true)}
                 />
@@ -77,7 +76,7 @@ export default function CorrectionForm({
             <div className="flex flex-col gap-2.5">
                 <Button
                     type="submit"
-                    className="h-14 w-full text-[17px] font-semibold"
+                    className="h-14 w-full text-lead font-semibold"
                     disabled={working}
                 >
                     Enviar solicitud
@@ -85,7 +84,7 @@ export default function CorrectionForm({
                 <Button
                     type="button"
                     variant="outline"
-                    className="h-14 w-full text-[17px]"
+                    className="h-14 w-full text-lead"
                     disabled={working}
                     onClick={onCancel}
                 >

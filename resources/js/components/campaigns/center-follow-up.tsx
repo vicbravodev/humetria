@@ -1,9 +1,8 @@
 import { Link } from '@inertiajs/react';
-import NewEvaluationDialog from '@/components/campaigns/new-evaluation-dialog';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { centerFollowUp } from '@/lib/evaluation-centers';
-import { results, show } from '@/routes/tenant/campaigns';
+import { create, results, show } from '@/routes/tenant/campaigns';
 import type { WorkCenterEvaluation } from '@/types';
 
 /**
@@ -13,11 +12,9 @@ import type { WorkCenterEvaluation } from '@/types';
 export default function CenterFollowUp({
     center,
     canManage,
-    minGroup,
 }: {
     center: WorkCenterEvaluation;
     canManage: boolean;
-    minGroup: number;
 }) {
     const tenantSlug = useTenantSlug();
     const draft = center.openCampaign;
@@ -61,15 +58,16 @@ export default function CenterFollowUp({
                     </Button>
                 )}
                 {canManage && center.eligible && (
-                    <NewEvaluationDialog
-                        workCenter={center}
-                        minGroup={minGroup}
-                    >
-                        <Button size="sm">
+                    <Button size="sm" asChild>
+                        <Link
+                            href={create(tenantSlug, {
+                                query: { work_center: center.id },
+                            })}
+                        >
                             Evaluar
                             <span className="sr-only"> {center.name}</span>
-                        </Button>
-                    </NewEvaluationDialog>
+                        </Link>
+                    </Button>
                 )}
             </div>
         </div>

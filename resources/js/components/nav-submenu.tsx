@@ -12,6 +12,7 @@ import {
     SidebarMenuSubButton,
     SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
+import { counterClass } from '@/lib/counter';
 import { cn } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
@@ -40,7 +41,7 @@ export function NavSubmenu({
                         {item.badge !== undefined && item.badge > 0 && (
                             <span
                                 data-sidebar="menu-badge"
-                                className="ml-auto rounded-full bg-sidebar-accent px-[7px] text-xs leading-5 font-medium tabular-nums"
+                                className={counterClass('accent', 'ml-auto')}
                             >
                                 {item.badge}
                             </span>

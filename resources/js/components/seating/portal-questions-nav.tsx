@@ -20,7 +20,7 @@ export default function PortalQuestionsNav({
                     type="button"
                     size="lg"
                     variant="outline"
-                    className="h-14 text-lg"
+                    className="h-14 text-lead"
                     onClick={() => onStep(1)}
                 >
                     Anterior
@@ -32,7 +32,7 @@ export default function PortalQuestionsNav({
                     key="next"
                     type="button"
                     size="lg"
-                    className="h-14 flex-1 text-lg font-semibold"
+                    className="h-14 flex-1 text-lead font-semibold"
                     disabled={!ready}
                     onClick={() => onStep(2)}
                 >
@@ -42,7 +42,7 @@ export default function PortalQuestionsNav({
                 <Button
                     key="send"
                     size="lg"
-                    className="h-14 flex-1 text-lg font-semibold"
+                    className="h-14 flex-1 text-lead font-semibold"
                     disabled={processing || !ready}
                 >
                     {processing && <Spinner />}

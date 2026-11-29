@@ -21,12 +21,9 @@ export default function WeekUncoveredDays({
     return (
         <section
             aria-labelledby="week-uncovered-title"
-            className="flex flex-col gap-3 card p-5"
+            className="flex flex-col gap-3 card p-6"
         >
-            <h2
-                id="week-uncovered-title"
-                className="text-xl leading-7 font-semibold"
-            >
+            <h2 id="week-uncovered-title" className="text-h3">
                 Días sin cubrir
             </h2>
             <ul className="flex flex-col divide-y">
@@ -49,7 +46,7 @@ export default function WeekUncoveredDays({
                     </li>
                 ))}
             </ul>
-            <p className="text-meta text-pretty text-muted-foreground">
+            <p className="text-base text-pretty text-muted-foreground">
                 Si ese día no trabajó, pida a Recursos Humanos que lo registre
                 como permiso. Cuando lo registren, el día quedará cubierto.
             </p>

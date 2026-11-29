@@ -8,9 +8,9 @@ export default function CompareCard({
     scenario: CompareScenario;
 }) {
     return (
-        <article className="grid content-start gap-4 card p-5">
+        <article className="grid content-start gap-4 card p-6">
             <div className="grid gap-1.5">
-                <h2 className="font-semibold">{scenario.name}</h2>
+                <h2 className="text-card-title">{scenario.name}</h2>
                 <p className="text-sm text-muted-foreground">
                     {scenario.raise_text} ·{' '}
                     {retroText(scenario.retroactive_months)}
@@ -18,7 +18,7 @@ export default function CompareCard({
             </div>
             <div className="grid gap-1 border-t pt-4">
                 <p className="text-sm text-muted-foreground">Primer año</p>
-                <p className="text-3xl leading-10 font-semibold tracking-[-0.015em] tabular-nums">
+                <p className="text-kpi tabular-nums">
                     {scenario.first_year_text}
                 </p>
                 {scenario.above_lowest_text !== null && (

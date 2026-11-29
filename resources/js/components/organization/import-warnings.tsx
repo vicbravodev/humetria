@@ -10,10 +10,7 @@ export default function ImportWarnings({
     return (
         <section aria-labelledby="import-warnings" className="grid gap-3">
             <div>
-                <h2
-                    id="import-warnings"
-                    className="text-lg leading-[26px] font-semibold"
-                >
+                <h2 id="import-warnings" className="text-card-title">
                     {countOf(warnings.length, 'fila', 'filas')} con un aviso
                 </h2>
                 <p className="text-sm text-muted-foreground">

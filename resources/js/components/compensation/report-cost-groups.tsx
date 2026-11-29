@@ -11,7 +11,7 @@ export default function ReportCostGroups({
     const unchanged = unchangedNote(report);
 
     return (
-        <div className="flex break-inside-avoid flex-col gap-4 card p-5 sm:p-6">
+        <div className="flex break-inside-avoid flex-col gap-4 card p-6">
             <ul className="flex flex-col gap-4">
                 {costGroups(report).map((group, index) => (
                     <li

@@ -3,14 +3,19 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Demos\Actions\DiscardDemoRequest;
+use App\Modules\Demos\Actions\ListDemoRequests;
+use App\Modules\Demos\Actions\ScheduleDemo;
 use App\Modules\Demos\Enums\DemoProfile;
 use App\Modules\Demos\Enums\Tool;
 use App\Modules\Demos\Enums\Workforce;
 use App\Modules\Demos\Models\DemoRequest;
+use App\Modules\Demos\Support\DemoCardTime;
+use App\Modules\Demos\Support\DemoOwners;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(DemoRequest::class);
+mutates(DemoRequest::class, ListDemoRequests::class, DemoCardTime::class, DemoOwners::class, ScheduleDemo::class, DiscardDemoRequest::class);
 
 it('lives at /admin/demo-requests', function (): void {
     expect(route('demo-requests.index', absolute: false))->toBe('/admin/demo-requests');
@@ -38,6 +43,7 @@ it('keeps the query string in the links between pages', function (): void {
 });
 
 it('lists every field of a demo request for the superadmin, labelled and in Mexico City time', function (): void {
+    $this->travelTo(Carbon::parse('2026-10-27 18:05:00', 'UTC'));
     $demoRequest = DemoRequest::factory()->create([
         'name' => 'Ana López',
         'email' => 'ana@empresa.mx',
@@ -75,6 +81,15 @@ it('lists every field of a demo request for the superadmin, labelled and in Mexi
                 // Where it came from (piece 8): nobody knew, so "no data", which is not direct traffic.
                 'arrived_by' => null,
                 'first_contact' => null,
+                // The funnel: who of the staff owns it and what comes next; nobody yet.
+                'owner' => null,
+                'next_step' => null,
+                // Not scheduled nor discarded.
+                'scheduled_for' => null,
+                'discard_reason' => null,
+                // The funnel's card (tablero Demos): its origin and how long it has waited.
+                'origin' => 'Sin dato',
+                'waiting' => ['label' => 'Hace 2 h', 'tone' => 'secondary'],
             ]]));
 });
 
@@ -217,4 +232,27 @@ it('lists a request that left its profile, size and tools empty, without labels 
             ->where('demoRequests.data.0.profile', null)
             ->where('demoRequests.data.0.workforce', null)
             ->where('demoRequests.data.0.tools', []));
+});
+
+// Toda lista se busca en el servidor (design-system.md, «Piezas»: SearchField): by name, company or email, accents aside.
+it('searches the requests by name, company or email, ignoring accents, within the status chosen', function (): void {
+    DemoRequest::factory()->create(['name' => 'José Pérez', 'company' => 'Aceros del Norte', 'email' => 'jose@aceros.mx']);
+    DemoRequest::factory()->create(['name' => 'Ana Ruiz', 'company' => 'Textiles Sur', 'email' => 'ana@textiles.mx', 'status' => 'contacted']);
+
+    $this->actingAs(superadmin())
+        ->get(route('demo-requests.index', ['q' => 'jose']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters', ['status' => 'all', 'q' => 'jose', 'view' => 'list', 'origin' => '', 'owner' => '', 'size' => ''])
+            ->has('demoRequests.data', 1)
+            ->where('demoRequests.data.0.name', 'José Pérez')
+            // The tabs keep counting every request: the search narrows the list, not the inbox.
+            ->where('counts.all', 2));
+
+    $this->actingAs(superadmin())
+        ->get(route('demo-requests.index', ['q' => 'textiles', 'status' => 'new']))
+        ->assertInertia(fn (Assert $page) => $page->has('demoRequests.data', 0));
+
+    $this->actingAs(superadmin())
+        ->get(route('demo-requests.index', ['q' => 'ana@textiles']))
+        ->assertInertia(fn (Assert $page) => $page->where('demoRequests.data.0.name', 'Ana Ruiz'));
 });

@@ -1,7 +1,5 @@
 import { ArrowDown, ArrowUp, CornerDownLeft } from 'lucide-react';
-
-const KEY =
-    'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] border bg-muted px-1 text-xs text-muted-foreground';
+import Kbd from '@/components/humetria/kbd';
 
 /** The keys the palette answers to, under its results (pantalla Paleta). Hidden on a phone, which has no keyboard. */
 export function CommandPaletteFooter() {
@@ -11,22 +9,22 @@ export function CommandPaletteFooter() {
             className="hidden items-center gap-4 border-t bg-muted px-4 py-2.5 text-caption text-muted-foreground sm:flex"
         >
             <span className="flex items-center gap-1.5">
-                <kbd className={KEY}>
-                    <ArrowUp className="size-3" />
-                </kbd>
-                <kbd className={KEY}>
-                    <ArrowDown className="size-3" />
-                </kbd>
+                <Kbd>
+                    <ArrowUp />
+                </Kbd>
+                <Kbd>
+                    <ArrowDown />
+                </Kbd>
                 moverte
             </span>
             <span className="flex items-center gap-1.5">
-                <kbd className={KEY}>
-                    <CornerDownLeft className="size-3" />
-                </kbd>
+                <Kbd>
+                    <CornerDownLeft />
+                </Kbd>
                 abrir
             </span>
             <span className="ml-auto flex items-center gap-1.5">
-                <kbd className={KEY}>⌘K</kbd>
+                <Kbd>⌘K</Kbd>
                 abrir desde cualquier pantalla
             </span>
         </div>

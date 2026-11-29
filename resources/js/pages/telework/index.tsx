@@ -1,14 +1,15 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { Building2 } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
+import PageHeader from '@/components/humetria/page-header';
 import Pagination from '@/components/humetria/pagination';
-import CenterRouteRow from '@/components/telework/center-route-row';
+import CentersTable from '@/components/telework/centers-table';
 import CentersCompany from '@/components/telework/centers-company';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { centersIntro } from '@/lib/telework/centers';
 import { dashboard } from '@/routes/tenant';
-import { onboarding } from '@/routes/tenant/work-centers';
+import { index as workCenters, onboarding } from '@/routes/tenant/work-centers';
 import type {
     CenterCard as Card,
     Paginated,
@@ -39,16 +40,11 @@ export default function TeleworkIndex({
     return (
         <>
             <Head title="NOM-037" />
-            <div className="flex w-full flex-col gap-10 px-4 py-6 md:px-10 md:py-10">
-                <header className="flex flex-wrap items-end justify-between gap-4">
-                    <div className="flex max-w-[760px] flex-col gap-2">
-                        <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em]">
-                            Teletrabajo en tus centros
-                        </h1>
-                        <p className="text-lg text-muted-foreground">
-                            {centersIntro(summary)}
-                        </p>
-                    </div>
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+                <PageHeader
+                    title="Teletrabajo en tus centros"
+                    description={centersIntro(summary)}
+                >
                     {canManage && (
                         <Button asChild variant="outline">
                             <Link href={onboarding(tenantSlug)}>
@@ -56,13 +52,13 @@ export default function TeleworkIndex({
                             </Link>
                         </Button>
                     )}
-                </header>
+                </PageHeader>
                 {centers.total > 0 && (
                     <CentersCompany company={company} canManage={canManage} />
                 )}
                 <section aria-labelledby="each" className="flex flex-col gap-3">
                     <div>
-                        <h2 id="each" className="text-xl font-semibold">
+                        <h2 id="each" className="text-h3">
                             En cada centro
                         </h2>
                         <p className="text-sm text-muted-foreground">
@@ -74,28 +70,27 @@ export default function TeleworkIndex({
                         <EmptyState
                             icon={Building2}
                             title="Sin centros de trabajo"
+                            {...(canManage
+                                ? {
+                                      action: (
+                                          <Button asChild>
+                                              <Link
+                                                  href={workCenters.url(
+                                                      tenantSlug,
+                                                  )}
+                                              >
+                                                  Ir a centros de trabajo
+                                              </Link>
+                                          </Button>
+                                      ),
+                                  }
+                                : {})}
                         >
-                            NOM-037 se lleva por centro de trabajo. Cuando haya
-                            uno a tu cargo, aparecerá aquí.
+                            NOM-037 se lleva por centro de trabajo. Da de alta
+                            el primero para empezar.
                         </EmptyState>
                     ) : (
-                        <div className="@container overflow-hidden card">
-                            <div
-                                aria-hidden
-                                className="hidden grid-cols-[minmax(160px,1.3fr)_80px_minmax(150px,1fr)_minmax(0,1.6fr)_140px] gap-x-4 bg-muted px-5 py-3 text-sm text-muted-foreground @[860px]:grid"
-                            >
-                                <span>Centro</span>
-                                <span>Personas</span>
-                                <span>Dónde va</span>
-                                <span>Lo siguiente</span>
-                                <span />
-                            </div>
-                            <ul className="[&>li:first-child]:border-t-0 @[860px]:[&>li:first-child]:border-t">
-                                {centers.data.map((card) => (
-                                    <CenterRouteRow key={card.id} card={card} />
-                                ))}
-                            </ul>
-                        </div>
+                        <CentersTable centers={centers.data} />
                     )}
                     <Pagination
                         page={centers}

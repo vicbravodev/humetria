@@ -6,15 +6,13 @@ import { agreementSections } from '@/lib/attendance/punch-agreement';
  */
 export default function AgreementCard({ body }: { body: string }) {
     return (
-        <div className="flex flex-col divide-y card px-4">
+        <div className="flex flex-col divide-y card px-6">
             {agreementSections(body).map(({ title, text }) => (
                 <section key={title + text} className="py-4">
                     {title !== '' && (
-                        <h2 className="mb-1 text-[17px] leading-[26px] font-semibold">
-                            {title}
-                        </h2>
+                        <h2 className="mb-1 text-card-title">{title}</h2>
                     )}
-                    <p className="text-[17px] leading-[26px]">{text}</p>
+                    <p className="text-lg">{text}</p>
                 </section>
             ))}
         </div>

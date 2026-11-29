@@ -192,6 +192,23 @@ it('keeps company A out of company B by address', function (): void {
     $this->actingAs($rivalOwner)->get(route('tenant.telework.center', [$this->tenant, $this->center->id]))->assertNotFound();
 });
 
+it('opens on the roster and shows the 17 rows of table 10.3 in their own tab', function (?string $asked, string $active): void {
+    centerPerson();
+
+    $this->actingAs($this->owner)->get(route('tenant.telework.center', [$this->tenant, $this->center->id, ...($asked === null ? [] : ['tab' => $asked])]))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('tab', $active)
+        ->where('tabs', fn ($tabs) => collect($tabs)->filter(fn ($tab): bool => $tab['active'])->pluck('key')->all() === [$active])
+        ->has('rows', 17)
+            // «Por cumplir» counts the rows missing or partial: neither the ones met nor the ones that do not apply.
+        ->where('tabs.1.count', fn (int $count): bool => $count === collect($page->toArray()['props']['rows'])->whereIn('state', ['missing', 'partial'])->count() && $count > 0 && $count < 17));
+})->with([
+    'nothing asked: the roster' => [null, 'people'],
+    'the roster' => ['people', 'people'],
+    'table 10.3' => ['inspection', 'inspection'],
+    'unknown: the roster' => ['everything', 'people'],
+]);
+
 it('offers each role only the tabs it can open, with counts', function (string $who, array $expected): void {
     centerPerson();
     centerCommittee();
@@ -201,9 +218,9 @@ it('offers each role only the tabs it can open, with counts', function (string $
     $this->actingAs($this->{$who})->get(centerUrl())->assertInertia(fn (Assert $page) => $page
         ->where('tabs', fn ($tabs) => collect($tabs)->map(fn ($tab): string => "{$tab['key']}:{$tab['count']}")->all() === $expected));
 })->with([
-    'owner' => ['owner', ['people:1', 'documents:1', 'trainings:0', 'notices:0', 'committee:1']],
-    'viewer' => ['viewer', ['people:1', 'documents:1']],
-    'committee' => ['cora', ['people:1', 'review:1', 'documents:1', 'notices:0', 'committee:1']],
+    'owner' => ['owner', ['people:1', 'inspection:10', 'documents:1', 'trainings:0', 'notices:0', 'committee:1']],
+    'viewer' => ['viewer', ['people:1', 'inspection:10', 'documents:1']],
+    'committee' => ['cora', ['people:1', 'inspection:10', 'review:1', 'documents:1', 'notices:0', 'committee:1']],
 ]);
 
 it('asserts the query count of the center page and does not grow with people or documents', function (bool $more): void {
@@ -306,6 +323,16 @@ it('links the dossier from the center dashboard only to whoever may open it', fu
     'viewer' => ['viewer', false],
 ]);
 
+it('gives the empty roster the way to register a person only to whoever manages NOM-037', function (string $who, bool $linked): void {
+    $this->actingAs($this->{$who})->get(centerUrl())->assertInertia(fn (Assert $page) => $page
+        ->where('registerHref', $linked ? route('tenant.telework.teleworkers.create', [$this->tenant, $this->center->id]) : null));
+})->with([
+    'owner' => ['owner', true],
+    'hr' => ['hr', true],
+    'committee' => ['cora', false],
+    'viewer' => ['viewer', false],
+]);
+
 it('links each row to where each role fixes it, and nowhere for the viewer', function (string $who): void {
     $center = $this->center->id;
     $documents = [route('tenant.telework.documents.index', [$this->tenant, 'center' => $center]), 'Ver documentos'];
@@ -383,13 +410,14 @@ it('sends each tab with its label, count, link and whether it is the page itself
 
     $this->actingAs($this->cora)->get(centerUrl())->assertInertia(fn (Assert $page) => $page->where('tabs', [
         ['key' => 'people', 'label' => 'Padrón', 'count' => 1, 'href' => centerUrl(), 'active' => true],
+        ['key' => 'inspection', 'label' => 'Por cumplir (10.3)', 'count' => 11, 'href' => route('tenant.telework.center', [$this->tenant, $center, 'tab' => 'inspection']), 'active' => false],
         ['key' => 'review', 'label' => 'Por validar', 'count' => 0, 'href' => route('tenant.telework.reviews.index', [$this->tenant, $center]), 'active' => false],
         ['key' => 'documents', 'label' => 'Documentos', 'count' => 0, 'href' => route('tenant.telework.documents.index', [$this->tenant, 'center' => $center]), 'active' => false],
         ['key' => 'notices', 'label' => 'Avisos', 'count' => 0, 'href' => route('tenant.telework.notices.index', [$this->tenant, 'center' => $center]), 'active' => false],
         ['key' => 'committee', 'label' => 'Comisión', 'count' => 1, 'href' => route('tenant.telework.committee.show', [$this->tenant, $center]), 'active' => false],
     ]));
     $this->actingAs($this->owner)->get(centerUrl())->assertInertia(fn (Assert $page) => $page
-        ->where('tabs.2', ['key' => 'trainings', 'label' => 'Capacitación', 'count' => 0, 'href' => route('tenant.telework.trainings.index', [$this->tenant, 'center' => $center]), 'active' => false]));
+        ->where('tabs.3', ['key' => 'trainings', 'label' => 'Capacitación', 'count' => 0, 'href' => route('tenant.telework.trainings.index', [$this->tenant, 'center' => $center]), 'active' => false]));
 });
 
 it('lists the aspirants after the active people, each with every field and their places as a list', function (): void {

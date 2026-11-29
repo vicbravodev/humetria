@@ -28,7 +28,7 @@ export default function PolicyVersionPage({
             <Head
                 title={`Política de prevención · versión ${version.version}`}
             />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full max-w-[880px] flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     caption="Política de prevención"
                     title={`Versión ${version.version}`}
@@ -46,7 +46,7 @@ export default function PolicyVersionPage({
                         </Link>
                     </Button>
                 </PageHeader>
-                <div className="card p-5 md:p-6">
+                <div className="card p-6">
                     <PolicySections sections={version.sections} />
                 </div>
             </div>

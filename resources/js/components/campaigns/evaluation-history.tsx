@@ -10,17 +10,14 @@ export default function EvaluationHistory({
 }) {
     return (
         <section aria-labelledby="history-title" className="card p-6">
-            <h2
-                id="history-title"
-                className="mb-[18px] text-lg leading-7 font-semibold"
-            >
+            <h2 id="history-title" className="mb-4 text-card-title">
                 Historial
             </h2>
             <ol>
                 {historyItems(campaign).map((item) => (
                     <li
                         key={item.title}
-                        className="relative flex gap-3.5 pb-[18px] before:absolute before:top-5 before:-bottom-1.5 before:left-[5px] before:w-0.5 before:bg-border last:before:hidden"
+                        className="relative flex gap-3.5 pb-4 before:absolute before:top-5 before:-bottom-1.5 before:left-[5px] before:w-0.5 before:bg-border last:before:hidden"
                     >
                         <span
                             aria-hidden
@@ -35,7 +32,7 @@ export default function EvaluationHistory({
                             <span className="text-sm font-medium">
                                 {item.title}
                             </span>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-caption text-muted-foreground">
                                 {item.date}
                             </span>
                         </span>

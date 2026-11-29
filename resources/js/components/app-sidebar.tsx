@@ -24,6 +24,7 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { Badge } from '@/components/ui/badge';
 import { useNavTenant } from '@/hooks/use-nav-tenant';
 import { useCloseMenuOnVisit } from '@/hooks/use-close-menu-on-visit';
 import { useScrollEdges } from '@/hooks/use-scroll-edges';
@@ -39,6 +40,7 @@ const familyIcons: Partial<Record<NavSectionKey, LucideIcon>> = {
     operations: Briefcase,
     admin: Settings2,
     console: Building2,
+    clients: Building2,
     sales: HandCoins,
     platform: ServerCog,
 };
@@ -75,12 +77,15 @@ export function AppSidebar() {
                     className="flex min-h-11 w-fit items-center rounded-md px-1.5 transition-[padding] duration-300 ease-drawer group-data-[collapsible=icon]:px-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     <span className="flex items-center gap-2.5 group-data-[collapsible=icon]:hidden">
-                        <CompanyMark className="h-16" humetriaClassName="h-7" />
+                        {/* Without a logo, only the initials: TenantSwitcher, right below, names the company. */}
+                        <CompanyMark
+                            initialsOnly
+                            className="h-16"
+                            humetriaClassName="h-7"
+                        />
                         {/* Humetría staff outside any company: the platform console (pantalla Consola-Empresas). */}
                         {auth.isStaff && tenant === null && (
-                            <span className="inline-flex h-[26px] items-center rounded-full bg-warning px-2.5 text-caption font-medium text-warning-foreground">
-                                Consola
-                            </span>
+                            <Badge variant="warning">Consola</Badge>
                         )}
                     </span>
                     <span className="hidden group-data-[collapsible=icon]:contents">
@@ -94,10 +99,11 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            {/* No scrollbar: the list fades where it continues. On a short screen the rows tighten so it fits more often. */}
+            {/* No scrollbar: the list fades where it continues. On a short screen the rows tighten to 36 px so it fits more often,
+                each still touched 44 px tall (`touch-hit`, unclipped while the sidebar is open: folded, a row is 44 px anyway). */}
             <SidebarContent
                 ref={nav}
-                className="scroll-fade gap-4 px-1 [@media(min-width:768px)_and_(max-height:900px)]:gap-2 [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:h-9"
+                className="scroll-fade gap-4 px-1 [@media(min-width:768px)_and_(max-height:900px)]:gap-2 [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:touch-hit [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:h-9 [@media(min-width:768px)_and_(max-height:900px)]:group-data-[state=expanded]:[&_[data-sidebar=menu-button]]:overflow-visible"
             >
                 {/* The company's own pages go without a heading; each family of tools under its name. */}
                 {sections.map((section) =>
@@ -107,6 +113,7 @@ export function AppSidebar() {
                         <NavMain
                             key={section.label}
                             label={section.label}
+                            pinned={section.key === 'clients'}
                             icon={
                                 section.key === undefined
                                     ? undefined

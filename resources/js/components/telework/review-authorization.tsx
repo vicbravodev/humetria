@@ -43,7 +43,7 @@ export default function ReviewAuthorization({
                         <>
                             {' · '}
                             <a
-                                className="underline"
+                                className="rounded-sm underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                 href={
                                     show({
                                         tenant: tenantSlug,

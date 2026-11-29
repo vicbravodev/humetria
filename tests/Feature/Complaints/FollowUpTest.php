@@ -10,6 +10,7 @@ use App\Modules\Complaints\Models\Complaint;
 use App\Modules\Complaints\Models\ComplaintAssignment;
 use App\Modules\Complaints\Models\ComplaintChannel;
 use App\Modules\Complaints\Models\ComplaintEntry;
+use App\Modules\Complaints\Support\CaseThread;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Support\Carbon;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(OpenFollowUp::class, SendReporterMessage::class, WithdrawComplaint::class);
+mutates(OpenFollowUp::class, SendReporterMessage::class, WithdrawComplaint::class, CaseThread::class);
 
 const REFERENCE = 'ABCD2345';
 const KEY = 'KEYK1234KEYK5678KEYK';
@@ -209,6 +210,17 @@ it('pages the thread of the person in the server, the newest first', function ()
 
     expect($first['data'])->toHaveCount(20)->and($first['data'][0]['text'])->toBe('Mensaje 21')->and($first['total'])->toBe(21)->and($first['last_page'])->toBe(2)
         ->and($second['data'])->toHaveCount(1)->and($second['data'][0]['text'])->toBe('Mensaje 1');
+});
+
+it('says which messages of the thread the page holds, for the count of its pagination', function (): void {
+    foreach (range(1, 21) as $n) {
+        ComplaintEntry::factory()->fromReporter('2026-11-20')->create(['tenant_id' => $this->tenant->id, 'complaint_id' => $this->complaint->id, 'position' => $n, 'body' => "Mensaje {$n}"]);
+    }
+
+    $first = followUp($this, '')->json('entries');
+    $second = followUp($this, '', ['page' => 2])->json('entries');
+
+    expect([$first['from'], $first['to'], $second['from'], $second['to']])->toBe([1, 20, 21, 21]);
 });
 
 it('stops the thirty-first consultation of an hour from one address, and nobody else\'s', function (): void {

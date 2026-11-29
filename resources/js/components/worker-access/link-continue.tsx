@@ -2,7 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { MailCheck } from 'lucide-react';
 import LinkFirstUse from '@/components/worker-access/link-first-use';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import StateMessage from '@/components/worker-access/state-message';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -35,7 +35,7 @@ export default function LinkContinue({
             centered={!firstUse}
             actions={
                 <Button
-                    className="h-14 w-full text-lg font-semibold"
+                    className="h-14 w-full text-lead font-semibold"
                     disabled={working}
                     onClick={open}
                 >

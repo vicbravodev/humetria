@@ -31,7 +31,7 @@ export default function ReferralsSection({
                                 {referral.referred
                                     ? 'Se canalizó a atención médica'
                                     : 'Evaluada, sin canalización'}
-                                <span className="ml-2 text-caption font-normal text-muted-foreground">
+                                <span className="ml-2 text-sm font-normal text-muted-foreground">
                                     {shortDate(referral.referredOn)}
                                 </span>
                             </p>

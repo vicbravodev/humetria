@@ -1,7 +1,11 @@
+import { Link } from '@inertiajs/react';
+import { Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import GuideStatusBadge from '@/components/campaigns/guide-status-badge';
 import PersonChannel from '@/components/campaigns/person-channel';
+import EmptyState from '@/components/humetria/empty-state';
 import Initials from '@/components/humetria/initials';
+import { Button } from '@/components/ui/button';
 import { peopleEmpty } from '@/lib/evaluation';
 import {
     Table,
@@ -22,14 +26,36 @@ export default function PeopleTable({
     people,
     filters,
     action,
+    clearFilters,
 }: {
     people: CampaignPerson[];
     /** What narrowed the list: an empty one then says whether nobody matched or why the view has nobody (C7). */
     filters: PeopleFilters;
     /** What can be done for one person, like sending their link again. */
     action?: (person: CampaignPerson) => ReactNode;
+    /** The same view without the search and the area: where «Quitar filtros» goes when they found nobody. */
+    clearFilters: string;
 }) {
-    const empty = peopleEmpty(filters);
+    if (people.length === 0) {
+        const empty = peopleEmpty(filters);
+        const filtered = filters.q.trim() !== '' || filters.area !== null;
+
+        return (
+            <EmptyState
+                icon={Users}
+                title={empty.title}
+                action={
+                    filtered ? (
+                        <Button asChild variant="outline">
+                            <Link href={clearFilters}>Quitar filtros</Link>
+                        </Button>
+                    ) : undefined
+                }
+            >
+                {empty.text}
+            </EmptyState>
+        );
+    }
 
     return (
         <Table>
@@ -79,19 +105,6 @@ export default function PeopleTable({
                         )}
                     </TableRow>
                 ))}
-                {people.length === 0 && (
-                    <TableRow>
-                        <TableCell
-                            colSpan={action === undefined ? 4 : 5}
-                            className="py-10 text-center whitespace-normal"
-                        >
-                            <p className="font-semibold">{empty.title}</p>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                {empty.text}
-                            </p>
-                        </TableCell>
-                    </TableRow>
-                )}
             </TableBody>
         </Table>
     );

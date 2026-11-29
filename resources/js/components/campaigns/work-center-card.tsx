@@ -19,11 +19,9 @@ import type { WorkCenterEvaluation } from '@/types';
 export default function WorkCenterCard({
     center,
     canManage,
-    minGroup,
 }: {
     center: WorkCenterEvaluation;
     canManage: boolean;
-    minGroup: number;
 }) {
     const tenantSlug = useTenantSlug();
     const status = centerStatus(center);
@@ -34,12 +32,10 @@ export default function WorkCenterCard({
     ];
 
     return (
-        <article className="flex flex-col gap-[18px] card p-[22px]">
+        <article className="flex flex-col gap-4 card p-6">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                    <h3 className="text-lg leading-[26px] font-semibold">
-                        {center.name}
-                    </h3>
+                    <h3 className="text-h3">{center.name}</h3>
                     <p className="text-sm text-muted-foreground">
                         {center.activity}
                     </p>
@@ -53,7 +49,7 @@ export default function WorkCenterCard({
                 </div>
                 <Badge variant={status.variant}>{status.label}</Badge>
             </div>
-            <dl className="grid grid-cols-3 gap-3 border-b pb-[18px]">
+            <dl className="grid grid-cols-3 gap-3 border-b pb-4">
                 {facts.map(([term, value]) => (
                     <div key={term} className="flex flex-col gap-0.5">
                         <dt className="text-caption text-muted-foreground">
@@ -66,11 +62,7 @@ export default function WorkCenterCard({
             {center.openCampaign?.status === 'active' ? (
                 <CenterProgress campaign={center.openCampaign} />
             ) : (
-                <CenterFollowUp
-                    center={center}
-                    canManage={canManage}
-                    minGroup={minGroup}
-                />
+                <CenterFollowUp center={center} canManage={canManage} />
             )}
         </article>
     );

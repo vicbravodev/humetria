@@ -80,7 +80,7 @@ export default function MatrixReach({
                 ) : (
                     <span className="flex flex-col gap-3">
                         <span className="flex items-baseline gap-2">
-                            <span className="text-3xl font-semibold text-foreground">
+                            <span className="text-kpi text-foreground tabular-nums">
                                 {reach.confirmed}
                             </span>
                             de {reach.people} personas · {percent} %

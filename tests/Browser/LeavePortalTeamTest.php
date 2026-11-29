@@ -104,7 +104,7 @@ it('takes a manager from «Mis vacaciones» to the requests that wait for them',
         ->click('Solicitudes de su equipo')
         ->assertPathEndsWith('/vacations/team')
         ->assertSee('Solicitudes de mi equipo')
-        ->click('Volver a mis vacaciones')
+        ->click('Atrás')
         ->assertPathEndsWith('/vacations')
         ->assertNoJavaScriptErrors();
 });

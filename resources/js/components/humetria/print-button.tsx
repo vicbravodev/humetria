@@ -10,7 +10,12 @@ export default function PrintButton({
     label?: string;
 }) {
     return (
-        <Button type="button" variant={variant} onClick={() => window.print()}>
+        <Button
+            type="button"
+            variant={variant}
+            onClick={() => window.print()}
+            className="print:hidden"
+        >
             <Printer aria-hidden="true" />
             {label}
         </Button>

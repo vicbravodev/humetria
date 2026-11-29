@@ -37,7 +37,7 @@ export default function PeopleWeeks({
 
     return (
         <section aria-labelledby="personas" className="flex flex-col gap-4">
-            <h2 id="personas" className="text-xl leading-7 font-semibold">
+            <h2 id="personas" className="text-h3">
                 Persona por persona
             </h2>
             <div className="flex flex-wrap items-center justify-between gap-4">

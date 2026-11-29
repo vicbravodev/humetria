@@ -171,6 +171,16 @@ function suspension(): array
     return ['restriction' => 'suspended', 'restriction_reason' => 'Suspendida', 'restricted_at' => now()];
 }
 
+/**
+ * What entering a real company as support asks: the reason and how long (the demo company asks neither).
+ *
+ * @return array{reason: string, minutes: int}
+ */
+function supportEntry(): array
+{
+    return ['reason' => 'Revisar una invitación rebotada', 'minutes' => 30];
+}
+
 function signInAsSuperadmin(): void
 {
     test()->actingAs(superadmin());
@@ -612,10 +622,11 @@ function pageIsHealthy(AwaitableWebpage $page, bool $mobile): AwaitableWebpage
  * A script that names the controls a finger can hardly hit: less than 44 px tall, counting the invisible area a
  * pseudo-element (`touch-hit`, the small buttons) or its input group adds around them. Left out, as WCAG 2.5.8 leaves
  * them: a link or button inside a sentence, and a checkbox or radio whose label also toggles it. Empty when every control is big enough.
+ * `$within`, a selector, looks only inside that part of the page.
  */
-function smallTouchTargets(): string
+function smallTouchTargets(string $within = 'body'): string
 {
-    return <<<'JS'
+    return str_replace('__WITHIN__', json_encode($within, JSON_THROW_ON_ERROR), <<<'JS'
         () => {
             const reach = (element) => {
                 const box = element.getBoundingClientRect();
@@ -631,7 +642,7 @@ function smallTouchTargets(): string
             };
             const labelled = (element) => element.closest('label') !== null || (element.id !== '' && document.querySelector(`label[for="${element.id}"]`) !== null);
 
-            return Array.from(document.querySelectorAll('a[href], button, summary, [role="tab"], [role="combobox"], input:not([type="hidden"]), select, textarea')).filter((element) => {
+            return Array.from(document.querySelector(__WITHIN__).querySelectorAll('a[href], button, summary, [role="tab"], [role="combobox"], input:not([type="hidden"]), select, textarea')).filter((element) => {
                 const box = element.getBoundingClientRect();
                 if (box.width <= 1 || box.height <= 1 || getComputedStyle(element).visibility === 'hidden' || element.closest('[aria-hidden="true"], [inert]')) return false;
                 if (element.matches('a, button') && Array.from(element.parentElement.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '')) return false;
@@ -639,7 +650,7 @@ function smallTouchTargets(): string
                 return reach(element) < 43.5;
             }).map((element) => `${element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 40)} (${Math.round(reach(element))} px)`).join(' | ');
         }
-        JS;
+        JS);
 }
 
 /**
@@ -1321,6 +1332,28 @@ function climateManagerSurvey(Tenant $tenant, array $groups): App\Modules\Engage
 }
 
 /**
+ * A script that answers whether every figure the selector finds is set in the design system's `kpi` step (32/40, 600,
+ * tabular figures), as `KpiCard` and `text-kpi` write it. Use it as `->assertScript(inKpiStep('main p.tabular-nums'), true)`.
+ */
+function inKpiStep(string $selector): string
+{
+    $source = json_encode($selector, JSON_THROW_ON_ERROR);
+
+    return <<<JS
+        () => {
+            const figures = [...document.querySelectorAll({$source})];
+
+            return figures.length > 0 && figures.every((figure) => {
+                const style = getComputedStyle(figure);
+
+                return style.fontSize === '32px' && style.lineHeight === '40px' && style.fontWeight === '600'
+                    && style.fontVariantNumeric.includes('tabular-nums');
+            });
+        }
+        JS;
+}
+
+/**
  * Switches the page to the print media, as the browser does for paper or a PDF, without firing `beforeprint`.
  * Pest's browser plugin has no emulateMedia, so this sends Playwright's own message to the page.
  */
@@ -1358,4 +1391,35 @@ function buttonLinesOfRow(string $text): string
     $text = json_encode($text, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 
     return "() => { const row = [...document.querySelectorAll('tr')].find((tr) => tr.textContent.includes({$text})); return new Set([...row.querySelectorAll('button, a[data-slot=\"button\"]')].map((button) => ((box) => Math.round((box.top + box.bottom) / 2))(button.getBoundingClientRect()))).size; }";
+}
+
+/** Makes entering the company `$tenantId` fail, as a sweep over every company meets it; the others enter as always. */
+function failToEnter(string $tenantId): void
+{
+    $directory = resolve(App\Modules\Tenancy\Contracts\Companies::class);
+
+    app()->instance(App\Modules\Tenancy\Contracts\Companies::class, new readonly class($directory, $tenantId) implements App\Modules\Tenancy\Contracts\Companies
+    {
+        public function __construct(private App\Modules\Tenancy\Contracts\Companies $directory, private string $failing) {}
+
+        public function enter(string $tenantId): App\Modules\Tenancy\Data\CompanySummary
+        {
+            return $tenantId === $this->failing ? throw new RuntimeException('The company could not be entered.') : $this->directory->enter($tenantId);
+        }
+
+        public function enterBySlug(string $slug): ?App\Modules\Tenancy\Data\CompanySummary
+        {
+            return $this->directory->enterBySlug($slug);
+        }
+
+        public function current(): App\Modules\Tenancy\Data\CompanySummary
+        {
+            return $this->directory->current();
+        }
+
+        public function contact(): ?string
+        {
+            return $this->directory->contact();
+        }
+    });
 }

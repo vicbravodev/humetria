@@ -28,7 +28,7 @@ export default function OnboardingSummary({
         <aside
             aria-labelledby="summary"
             aria-live="polite"
-            className="flex flex-col gap-3.5 card p-5 md:p-6"
+            className="flex flex-col gap-3.5 card p-6"
         >
             <p id="summary" className="text-sm font-semibold text-primary">
                 Lo que te toca

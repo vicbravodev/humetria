@@ -9,6 +9,8 @@ import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { page } from '@/routes/tenant/disclosure';
 import { publish } from '@/routes/tenant/disclosure/results';
 import type { ResultsRow } from '@/types';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 
 /**
  * Publishes the results of an evaluation to the people (num. 7.8; criterio C-54), after saying who will see them. RH may add the
@@ -62,14 +64,17 @@ export default function PublishResultsButton({
                                     </AlertDescription>
                                 </Alert>
                             )}
-                            <label className="flex cursor-pointer items-start gap-3">
-                                <input
-                                    type="checkbox"
+                            <div className="flex min-h-11 items-start gap-3 py-3">
+                                <Checkbox
+                                    id="publish-show-measures"
                                     name="show_measures"
                                     value="1"
-                                    className="mt-0.5 size-5 shrink-0 accent-primary"
+                                    className="mt-0.5"
                                 />
-                                <span>
+                                <Label
+                                    htmlFor="publish-show-measures"
+                                    className="block text-base font-normal"
+                                >
                                     Mostrar también las medidas del Programa de
                                     intervención que son para todo el centro.
                                     <span className="block text-sm text-muted-foreground">
@@ -78,8 +83,8 @@ export default function PublishResultsButton({
                                         las de atención individual. No escribas
                                         nombres en los títulos.
                                     </span>
-                                </span>
-                            </label>
+                                </Label>
+                            </div>
                             <InputError message={errors['campaign']} />
                         </>
                     )}

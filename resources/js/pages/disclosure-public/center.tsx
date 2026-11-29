@@ -36,7 +36,7 @@ export default function PublicCenter({
                 others && (
                     <Link
                         href={show(token)}
-                        className="touch-hit shrink-0 text-sm font-medium text-primary"
+                        className="touch-hit shrink-0 rounded-sm text-base font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         Otro centro
                     </Link>
@@ -46,12 +46,10 @@ export default function PublicCenter({
             <Head title={`${center.name} · ${company}`} />
             <div className="flex w-full max-w-xl flex-col gap-4">
                 <div className="flex flex-col gap-1.5 pb-1">
-                    <p className="text-caption font-semibold tracking-[0.06em] text-primary uppercase">
+                    <p className="font-medium text-primary">
                         Para las personas trabajadoras
                     </p>
-                    <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
-                        {center.name}
-                    </h1>
+                    <h1 className="text-title-portal">{center.name}</h1>
                     <p className="text-muted-foreground">
                         Lo que la empresa le informa sobre su bienestar en el
                         trabajo.
@@ -61,7 +59,7 @@ export default function PublicCenter({
                     <PublicComplaintCard channel={channel} block={complaint} />
                 )}
                 {policy === null ? (
-                    <section className="card p-5 text-muted-foreground">
+                    <section className="card p-6 text-muted-foreground">
                         Este centro de trabajo todavía no publica su política de
                         prevención.
                     </section>
@@ -75,9 +73,7 @@ export default function PublicCenter({
                     channelOpen={channel !== null}
                 />
                 {later !== null && (
-                    <p className="pt-1 text-sm text-muted-foreground">
-                        {later}
-                    </p>
+                    <p className="pt-1 text-muted-foreground">{later}</p>
                 )}
             </div>
         </WorkersShell>

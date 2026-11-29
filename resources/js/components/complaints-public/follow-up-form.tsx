@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import PublicShell from '@/components/complaints-public/public-shell';
+import PublicFrame from '@/components/public-frame';
 import InputError from '@/components/humetria/input-error';
 import PasswordInput from '@/components/humetria/password-input';
 import { Button } from '@/components/ui/button';
@@ -32,7 +32,7 @@ export default function FollowUpForm({
     const ready = reference.trim() !== '' && key.trim() !== '';
 
     return (
-        <PublicShell
+        <PublicFrame
             company={company}
             actions={
                 <Button
@@ -57,7 +57,7 @@ export default function FollowUpForm({
                     }}
                 >
                     <div className="flex flex-col gap-1.5">
-                        <h1 className="text-[26px] leading-8 font-semibold tracking-[-0.01em]">
+                        <h1 className="text-title-portal">
                             Ver cómo va su queja
                         </h1>
                         <p className="text-muted-foreground">
@@ -89,14 +89,14 @@ export default function FollowUpForm({
                             onChange={(event) => setKey(event.target.value)}
                         />
                     </div>
-                    <InputError message={error} />
-                    <p className="text-sm text-muted-foreground">
+                    <InputError message={error} className="text-base" />
+                    <p className="text-muted-foreground">
                         Si perdió la clave no podemos recuperarla. Puede
                         presentar la queja de nuevo y mencionar la referencia
                         anterior.
                     </p>
                 </form>
             </div>
-        </PublicShell>
+        </PublicFrame>
     );
 }

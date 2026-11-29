@@ -64,8 +64,8 @@ export default function RecordHero({
                 </ol>
             </div>
             <div className="flex flex-col gap-4">
-                <div className="flex flex-1 flex-col gap-1 card p-5">
-                    <p className="text-[24px] leading-8 font-semibold tabular-nums">
+                <div className="flex flex-1 flex-col gap-1 card p-6">
+                    <p className="text-2xl font-semibold tabular-nums">
                         {advanced}
                     </p>
                     <p className="text-meta text-muted-foreground">
@@ -73,7 +73,7 @@ export default function RecordHero({
                     </p>
                 </div>
                 {open !== null && (
-                    <div className="flex flex-1 flex-col items-start gap-2 card p-5">
+                    <div className="flex flex-1 flex-col items-start gap-2 card p-6">
                         <p className="text-meta">
                             Constancia {open.year} · sin acuse
                         </p>

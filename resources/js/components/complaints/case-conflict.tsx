@@ -27,7 +27,7 @@ export default function CaseConflict({
             aria-labelledby="case-conflict"
             className="flex flex-col gap-4 card p-6"
         >
-            <h2 id="case-conflict" className="text-lg font-semibold">
+            <h2 id="case-conflict" className="text-card-title">
                 Si no te corresponde
             </h2>
             <p className="text-sm text-muted-foreground">

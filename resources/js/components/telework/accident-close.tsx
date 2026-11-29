@@ -28,7 +28,7 @@ export default function AccidentClose({ notice }: { notice: AccidentNotice }) {
                 {notice.evidenceHref !== null && (
                     <a
                         href={notice.evidenceHref}
-                        className="touch-hit inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                        className="touch-hit inline-flex items-center gap-2 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         <FileCheck aria-hidden className="size-4" />
                         Ver la evidencia

@@ -18,7 +18,7 @@ export default function PortalTeamList({
 }) {
     return (
         <section aria-labelledby={id} className="grid gap-3">
-            <h2 id={id} className="text-xl font-semibold">
+            <h2 id={id} className="text-h3">
                 {title}
             </h2>
             {people.data.length === 0 ? (
@@ -33,7 +33,7 @@ export default function PortalTeamList({
                         >
                             <Initials
                                 name={person.name}
-                                className="size-10 text-sm"
+                                className="size-10 text-base"
                             />
                             <p className="flex min-w-0 flex-col">
                                 <span className="text-base font-semibold">
@@ -47,7 +47,7 @@ export default function PortalTeamList({
                     ))}
                 </ul>
             )}
-            <Pagination page={people} label={title} pinned={false} />
+            <Pagination page={people} label={title} pinned={false} portal />
         </section>
     );
 }

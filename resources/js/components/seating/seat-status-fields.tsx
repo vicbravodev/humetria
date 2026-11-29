@@ -3,7 +3,7 @@ import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import SettingRow from '@/components/humetria/setting-row';
 import SeatChoiceField from '@/components/seating/seat-choice-field';
-import { CHOICE_CLASS } from '@/lib/seating/choice-class';
+import OptionCard from '@/components/humetria/option-card';
 import type { SeatEditing, SeatOption } from '@/types';
 
 type Errors = Partial<Record<string, string>>;
@@ -32,17 +32,15 @@ export default function SeatStatusFields({
                     value={seat?.condition}
                     error={errors['condition']}
                 />
-                <label className={CHOICE_CLASS}>
-                    <input type="hidden" name="signposted" value="0" />
-                    <input
-                        type="checkbox"
-                        name="signposted"
-                        value="1"
-                        defaultChecked={seat?.signposted ?? false}
-                        className="size-5 shrink-0 accent-primary"
-                    />
+                <input type="hidden" name="signposted" value="0" />
+                <OptionCard
+                    type="checkbox"
+                    name="signposted"
+                    value="1"
+                    defaultChecked={seat?.signposted ?? false}
+                >
                     El área está señalizada
-                </label>
+                </OptionCard>
                 <div className="grid gap-2">
                     <p className="font-medium">
                         Foto

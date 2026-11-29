@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Building2 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import EmptyState from '@/components/humetria/empty-state';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/companies';
@@ -9,9 +10,12 @@ import type { TenantFilters } from '@/types';
 export default function TenantsEmpty({
     filtered,
     filters,
+    create,
 }: {
     filtered: boolean;
     filters: TenantFilters;
+    /** The same «Dar de alta empresa» as the page's header, for whoever may. */
+    create: ReactNode;
 }) {
     return filtered ? (
         <EmptyState
@@ -30,7 +34,11 @@ export default function TenantsEmpty({
             Prueba con otro nombre o RFC, o con otro estado.
         </EmptyState>
     ) : (
-        <EmptyState icon={Building2} title="Aún no hay empresas">
+        <EmptyState
+            icon={Building2}
+            title="Aún no hay empresas"
+            {...(create === null ? {} : { action: create })}
+        >
             Cuando des de alta una empresa, aparecerá aquí con su estado.
         </EmptyState>
     );

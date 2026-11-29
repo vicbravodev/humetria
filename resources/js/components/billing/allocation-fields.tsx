@@ -39,7 +39,7 @@ export default function AllocationFields({
                 >
                     <Label htmlFor={`allocation-${statement.id}`}>
                         {statement.label}
-                        <span className="block text-caption font-normal text-muted-foreground">
+                        <span className="block text-sm font-normal text-muted-foreground">
                             Saldo {statement.balance}
                         </span>
                     </Label>

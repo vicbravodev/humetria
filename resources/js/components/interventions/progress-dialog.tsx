@@ -3,7 +3,7 @@ import ChoiceField from '@/components/humetria/choice-field';
 import DatePicker from '@/components/humetria/date-picker';
 import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
-import FormDialog from '@/components/humetria/form-dialog';
+import FormSheet from '@/components/humetria/form-sheet';
 import TextField from '@/components/interventions/text-field';
 import { Label } from '@/components/ui/label';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -35,7 +35,7 @@ export default function ProgressDialog({
     );
 
     return (
-        <FormDialog
+        <FormSheet
             open={open}
             onOpenChange={onOpenChange}
             title="Registrar avance"
@@ -98,6 +98,6 @@ export default function ProgressDialog({
                     </div>
                 </>
             )}
-        </FormDialog>
+        </FormSheet>
     );
 }

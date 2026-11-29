@@ -2,7 +2,9 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { ShieldCheck, UserPlus } from 'lucide-react';
 import Pagination from '@/components/humetria/pagination';
 import PageHeader from '@/components/humetria/page-header';
+import MembersEmpty from '@/components/tenancy/members-empty';
 import MembersTable from '@/components/tenancy/members-table';
+import MembersToolbar from '@/components/tenancy/members-toolbar';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { create } from '@/routes/tenant/members/invitations';
@@ -10,15 +12,18 @@ import { index as rolesIndex } from '@/routes/tenant/roles';
 import type {
     MemberInvitationRow,
     MemberRow,
+    MembersFilters,
     Paginated,
     RoleOption,
 } from '@/types';
 
 export default function Members({
+    filters,
     members,
     invitations,
     roles,
 }: {
+    filters: MembersFilters;
     members: Paginated<MemberRow>;
     invitations: Paginated<MemberInvitationRow>;
     roles: RoleOption[];
@@ -27,11 +32,12 @@ export default function Members({
     const { tenant } = usePage().props;
     const tradeName = tenant?.trade_name ?? '';
     const tenantSlug = useTenantSlug();
+    const shown = filters.view === 'members' ? members : invitations;
 
     return (
         <>
             <Head title="Usuarios" />
-            <div className="flex flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Usuarios"
                     description={`Quién entra a Humetría por ${tradeName} y qué puede hacer.`}
@@ -49,25 +55,45 @@ export default function Members({
                         </Link>
                     </Button>
                 </PageHeader>
-                <div className="flex flex-col gap-3">
-                    <MembersTable
-                        members={members.data}
-                        invitations={invitations.data}
-                        roles={roles}
-                    />
-                    <Pagination
-                        page={members}
-                        label="Páginas de usuarios"
-                        pinned={false}
-                    />
-                    <Pagination
-                        previous="Ver más recientes"
-                        next="Ver más antiguas"
-                        page={invitations}
-                        label="Páginas de invitaciones"
-                        pinned={false}
-                    />
-                </div>
+                <MembersToolbar
+                    filters={filters}
+                    counts={{
+                        members: members.total,
+                        invitations: invitations.total,
+                    }}
+                />
+                {shown.total === 0 ? (
+                    <MembersEmpty filters={filters} />
+                ) : (
+                    <div className="flex flex-col gap-3">
+                        <MembersTable
+                            members={
+                                filters.view === 'members' ? members.data : []
+                            }
+                            invitations={
+                                filters.view === 'invitations'
+                                    ? invitations.data
+                                    : []
+                            }
+                            roles={roles}
+                        />
+                        {filters.view === 'members' ? (
+                            <Pagination
+                                page={members}
+                                label="Páginas de usuarios"
+                                pinned={false}
+                            />
+                        ) : (
+                            <Pagination
+                                previous="Ver más recientes"
+                                next="Ver más antiguas"
+                                page={invitations}
+                                label="Páginas de invitaciones"
+                                pinned={false}
+                            />
+                        )}
+                    </div>
+                )}
             </div>
         </>
     );

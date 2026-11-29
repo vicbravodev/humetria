@@ -1,11 +1,17 @@
+import Combobox from '@/components/humetria/combobox';
 import InputError from '@/components/humetria/input-error';
-import { Input } from '@/components/ui/input';
+import OptionCard from '@/components/humetria/option-card';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { catalogOption, clearableOptions } from '@/lib/employee-form';
 import type { ChecklistQuestion, RequirementOption } from '@/types';
-
-const selectClass =
-    'h-11 w-full rounded-lg border border-input bg-card px-3 text-meta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /** The fields a question is written with; `prefix` keeps ids unique when several forms are open. */
 export default function QuestionFields({
@@ -19,6 +25,11 @@ export default function QuestionFields({
     requirements: RequirementOption[];
     errors: Record<string, string>;
 }) {
+    const options = requirements.map((option) => ({
+        value: option.value,
+        label: `${option.value} · ${option.label}`,
+    }));
+
     return (
         <>
             <div className="grid gap-2 sm:col-span-2">
@@ -36,48 +47,54 @@ export default function QuestionFields({
                 <Label htmlFor={`${prefix}-favorable`}>
                     Respuesta favorable
                 </Label>
-                <select
-                    id={`${prefix}-favorable`}
+                <Select
                     name="favorable"
                     defaultValue={question?.favorable ?? 'yes'}
-                    className={selectClass}
                 >
-                    <option value="yes">Sí</option>
-                    <option value="no">No</option>
-                    <option value="informative">Solo informativa</option>
-                </select>
+                    <SelectTrigger
+                        id={`${prefix}-favorable`}
+                        className="w-full"
+                    >
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="yes">Sí</SelectItem>
+                        <SelectItem value="no">No</SelectItem>
+                        <SelectItem value="informative">
+                            Solo informativa
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
                 <InputError message={errors['favorable']} />
             </div>
             <div className="grid gap-2">
                 <Label htmlFor={`${prefix}-requirement`}>
                     Requisito que cubre
                 </Label>
-                <select
+                <Combobox
                     id={`${prefix}-requirement`}
                     name="requirement"
-                    defaultValue={question?.requirement ?? ''}
-                    className={selectClass}
-                >
-                    <option value="">Ninguno</option>
-                    {requirements.map((option) => (
-                        <option key={option.value} value={option.value}>
-                            {option.value} · {option.label}
-                        </option>
-                    ))}
-                </select>
+                    source={{ options: clearableOptions(options, 'Ninguno') }}
+                    defaultValue={catalogOption(
+                        options,
+                        question?.requirement ?? '',
+                    )}
+                    placeholder="Ninguno"
+                    invalid={errors['requirement'] !== undefined}
+                />
                 <InputError message={errors['requirement']} />
             </div>
-            <label className="flex items-center gap-2 text-meta sm:col-span-2">
-                <Input
-                    type="checkbox"
-                    name="sensitive"
-                    value="1"
-                    defaultChecked={question?.sensitive}
-                    className="size-4"
-                />
+            <OptionCard
+                type="checkbox"
+                name="sensitive"
+                value="1"
+                defaultChecked={question?.sensitive}
+                className="sm:col-span-2"
+                test={`${prefix}-sensitive`}
+            >
                 Pregunta sensible (dato de salud): se contesta solo con
                 consentimiento
-            </label>
+            </OptionCard>
         </>
     );
 }

@@ -52,3 +52,35 @@ export const EditWithError = () => (
         )}
     </FormSheet>
 );
+
+export const WideWithPreview = () => (
+    <FormSheet
+        wide
+        open
+        onOpenChange={() => {}}
+        title="Cambiar plan"
+        description="Aceros del Norte pasa al plan nuevo desde el siguiente corte."
+        form={{ action: '/admin/accounts/12/subscription', method: 'put' }}
+        submit="Cambiar plan"
+    >
+        {() => (
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+                <div className="grid content-start gap-6">
+                    <div className="grid gap-2">
+                        <Label htmlFor="plan-seats">Personas</Label>
+                        <Input id="plan-seats" name="seats" defaultValue="180" />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="plan-centers">Centros de trabajo</Label>
+                        <Input id="plan-centers" name="centers" defaultValue="3" />
+                    </div>
+                </div>
+                <aside className="grid content-start gap-2 rounded-lg border bg-muted p-4">
+                    <p className="text-card-title">Así queda</p>
+                    <p className="text-sm text-muted-foreground">180 personas en 3 centros, cobro mensual.</p>
+                    <p className="text-kpi tabular-nums">$7,200</p>
+                </aside>
+            </div>
+        )}
+    </FormSheet>
+);

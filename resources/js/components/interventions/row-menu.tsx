@@ -1,14 +1,8 @@
-import { Ellipsis, FileText, Plus } from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 import { useState } from 'react';
+import RowMenu from '@/components/humetria/row-menu';
 import ActionSheet from '@/components/interventions/action-sheet';
 import AnalysisDialog from '@/components/interventions/analysis-dialog';
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/campaigns/program/actions';
 import type { ProgramRow, ProgramTools } from '@/types';
@@ -16,7 +10,7 @@ import type { ProgramRow, ProgramTools } from '@/types';
 type Opened = 'action' | 'analysis' | null;
 
 /** What HR does on a row: add an action to it, or write its analysis (the menu opens a side panel or a dialog). */
-export default function RowMenu({
+export default function ProgramRowMenu({
     row,
     campaignId,
     tools,
@@ -35,28 +29,21 @@ export default function RowMenu({
 
     return (
         <>
-            <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Acciones de ${row.label}`}
-                        className="text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
-                    >
-                        <Ellipsis className="size-5" />
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-48">
-                    <DropdownMenuItem onSelect={() => setOpened('action')}>
-                        <Plus aria-hidden />
-                        Agregar acción
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setOpened('analysis')}>
-                        <FileText aria-hidden />
-                        Escribir el análisis
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
+            <RowMenu
+                label={`Acciones de ${row.label}`}
+                items={[
+                    {
+                        label: 'Agregar acción',
+                        icon: Plus,
+                        onSelect: () => setOpened('action'),
+                    },
+                    {
+                        label: 'Escribir el análisis',
+                        icon: FileText,
+                        onSelect: () => setOpened('analysis'),
+                    },
+                ]}
+            />
             {opened === 'action' && (
                 <ActionSheet
                     open

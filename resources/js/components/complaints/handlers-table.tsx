@@ -1,4 +1,4 @@
-import { UserMinus, Users } from 'lucide-react';
+import { UserMinus, UserPlus, Users } from 'lucide-react';
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import EmptyState from '@/components/humetria/empty-state';
 import { Button } from '@/components/ui/button';
@@ -18,14 +18,26 @@ import type { HandlerRow } from '@/types';
 /** The people who handle the complaints, with the scope each was designated for and the way to end it. */
 export default function HandlersTable({
     handlers,
+    onDesignate,
 }: {
     handlers: HandlerRow[];
+    /** Opens «Designar a alguien»: the next step of a channel nobody handles. */
+    onDesignate: () => void;
 }) {
     const tenantSlug = useTenantSlug();
 
     if (handlers.length === 0) {
         return (
-            <EmptyState icon={Users} title="Nadie atiende quejas todavía">
+            <EmptyState
+                icon={Users}
+                title="Nadie atiende quejas todavía"
+                action={
+                    <Button onClick={onDesignate}>
+                        <UserPlus aria-hidden />
+                        Designar a alguien
+                    </Button>
+                }
+            >
                 Al activar el canal quedas designada o designado. Después puedes
                 sumar a otras personas, incluso de fuera de la empresa.
             </EmptyState>

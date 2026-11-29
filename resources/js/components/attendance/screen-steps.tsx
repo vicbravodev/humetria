@@ -1,3 +1,5 @@
+import StepNumber from '@/components/humetria/step-number';
+
 const STEPS = [
     {
         title: 'Abre el enlace en la tableta',
@@ -16,15 +18,13 @@ const STEPS = [
 /** The three things to do with a screen just issued, until one shows the code (board A2). */
 export default function ScreenSteps() {
     return (
-        <ol className="flex flex-col gap-4 card p-5">
+        <ol className="flex flex-col gap-4 card p-6">
             {STEPS.map((step, index) => (
                 <li key={step.title} className="flex items-start gap-3.5">
-                    <span
-                        aria-hidden
-                        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold first:bg-primary first:text-primary-foreground"
-                    >
-                        {index + 1}
-                    </span>
+                    <StepNumber
+                        number={index + 1}
+                        tone={index === 0 ? 'current' : 'pending'}
+                    />
                     <div className="flex flex-col">
                         <span className="font-semibold">{step.title}</span>
                         <span className="text-sm text-muted-foreground">

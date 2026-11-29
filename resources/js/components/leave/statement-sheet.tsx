@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { countOf } from '@/lib/plural';
 import type { StatementSheetData } from '@/types';
+import Notice from '@/components/humetria/notice';
 
 /**
  * The annual vacation statement (LFT art. 81) as it is read and printed on a letter sheet: who it is for, their seniority,
@@ -15,14 +16,12 @@ export default function StatementSheet({
     children?: ReactNode;
 }) {
     return (
-        <article className="flex w-full max-w-[760px] flex-col gap-7 card p-6 [page:certificate] md:p-12 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
+        <article className="flex w-full max-w-[760px] flex-col gap-8 card p-6 [page:certificate] md:p-12 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
             <header className="flex flex-col gap-2">
                 <p className="text-sm font-semibold text-primary">
                     {sheet.company}
                 </p>
-                <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em]">
-                    Constancia de vacaciones
-                </h1>
+                <h1 className="text-h1">Constancia de vacaciones</h1>
             </header>
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[160px_minmax(0,1fr)]">
                 <dt className="text-sm text-muted-foreground">Persona</dt>
@@ -51,9 +50,9 @@ export default function StatementSheet({
                 artículo 81 de la Ley Federal del Trabajo.
             </p>
             {children !== undefined && (
-                <div className="rounded-xl bg-muted px-4 py-3 print:hidden">
+                <Notice tone="info" size="portal" className="print:hidden">
                     {children}
-                </div>
+                </Notice>
             )}
             <div className="mt-6 grid gap-1 border-t pt-3 sm:w-80">
                 <p className="text-sm text-muted-foreground">

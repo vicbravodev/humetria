@@ -106,6 +106,10 @@ it('shows the tabulator with the salary of each category and level', function (b
         ->assertSee('Operador')
         ->assertSee('$524.65')
         ->assertSee('nadie todavía')
+        // Importing is an action of the header, beside «Nuevo salario», not a card nor a button under the table.
+        ->assertDontSee('Arrastra aquí tu CSV o elige un archivo')
+        ->assertScript('() => { const button = [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Importar CSV")); return button.getBoundingClientRect().top < document.querySelector("table").getBoundingClientRect().top; }', true)
+        ->press('Importar CSV')
         ->assertSee('Arrastra aquí tu CSV o elige un archivo')
         ->assertSee('Descargar plantilla');
 })->with($looks);
@@ -168,8 +172,9 @@ it('imports a tabulator file from its page and lists the new categories', functi
     $path = salaryCsvOnDisk("categoria,nivel,salario_diario,vigencia\nOperador,A,524.65,2020-01-01\nTécnico,B,700,2020-01-01\n");
 
     visit("{$url}/compensation/tabulator")
+        ->press('Importar CSV')
         ->attach('file', $path)
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
         ->assertSee('Se importó el tabulador: 2 salarios.')
         ->assertSee('Operador')
         ->assertSee('$700.00')
@@ -201,8 +206,10 @@ it('lists the rows of a tabulator file to fix and imports nothing', function (bo
     $path = salaryCsvOnDisk("categoria,nivel,salario_diario,vigencia\nOperador,A,0,2020-01-01\n");
 
     visitPage('compensation/tabulator', "{$url}/compensation/tabulator", $dark, $mobile, fn ($page) => $page
+        ->press('Importar CSV')
         ->attach('file', $path)
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
+        // The dialog stays open with the rows to fix.
         ->assertSee('No se importó nada'))
         ->assertSee('Corrige 1 fila')
         ->assertSeeIn('[aria-labelledby="import-problems"] tbody tr', 'Fila 2')
@@ -225,7 +232,9 @@ it('shows the people with an individual salary and what they have earned', funct
         ->assertSee('Operador · A')
         ->assertSee('$650.25')
         ->assertSee('Convenio de planta')
-        ->assertSee('Sin persona que costear');
+        ->assertSee('Sin persona que costear')
+        // Importing is an action of the header, not a card nor a button under the table.
+        ->assertScript('() => { const button = [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Importar CSV")); return button.getBoundingClientRect().top < document.querySelector("table").getBoundingClientRect().top; }', true);
 })->with($looks);
 
 it('saves the individual salary of a person from its sheet', function (): void {
@@ -257,8 +266,9 @@ it('imports a file of individual salaries from its page', function (): void {
     $path = salaryCsvOnDisk("id_de_la_empresa,salario_diario,vigencia\nE-001,650.25,2020-01-01\n");
 
     visit("{$url}/compensation/overrides")
+        ->press('Importar CSV')
         ->attach('file', $path)
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
         ->assertSee('Se importó 1 sueldo individual.')
         ->assertSee('$650.25')
         ->assertNoJavaScriptErrors();
@@ -271,8 +281,10 @@ it('lists the rows of an individual salaries file to fix and imports nothing', f
     $path = salaryCsvOnDisk("id_de_la_empresa,salario_diario,vigencia\nE-404,650.25,2020-01-01\n");
 
     visitPage('compensation/overrides', "{$url}/compensation/overrides", $dark, $mobile, fn ($page) => $page
+        ->press('Importar CSV')
         ->attach('file', $path)
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
+        // The dialog stays open with the rows to fix.
         ->assertSee('No se importó nada'))
         ->assertSee('Corrige 1 fila')
         ->assertSeeIn('[aria-labelledby="import-problems"] tbody tr', 'Fila 2')
@@ -369,6 +381,16 @@ it('shows the report of a scenario with its analysis, one notice of accuracy and
         ->assertSee('Prima de antigüedad')
         ->assertDontSee('Valor para la persona y costo para la empresa');
 })->with($looks);
+
+// Jerarquía por pantalla (design-system.md): at most three KPIs; what each $1 of raise costs goes in a line below them.
+it('sums the report up in three figures and says what each $1 of raise costs below them', function (): void {
+    $url = signInToPanel();
+    $scenario = reportScenario(Tenant::query()->where('slug', 'acme')->sole());
+
+    visitPage('compensation/report', "{$url}/compensation/scenarios/{$scenario->id}/report")
+        ->assertScript('() => document.querySelectorAll("#resumen .text-kpi").length', 3)
+        ->assertSee('Cada $1 de aumento cuesta');
+});
 
 it('has the final figures of the report in print without waiting for the count', function (): void {
     $url = signInToPanel();
@@ -533,7 +555,10 @@ it('shares the report from its page, shows the link once and revokes it', functi
 
     expect(ReportShare::query()->withoutGlobalScopes()->sole()->scenario_id)->toBe($scenario->id);
 
+    // The open links live in «Compartir», where they are made: not at the end of the report.
     visit("{$url}/compensation/scenarios/{$scenario->id}/report")
+        ->assertDontSee('Enlaces abiertos')
+        ->click('Compartir')
         ->assertSee('Enlaces abiertos')
         ->click('[aria-label^="Revocar el enlace"]')
         ->press('Revocar enlace')
@@ -597,8 +622,9 @@ it('takes a union from its roster to a report shared with someone who has no acc
 
     // 2. The tabulator, from its CSV.
     visit('/admin/sindicato/compensation/tabulator')
+        ->press('Importar CSV')
         ->attach('file', salaryCsvOnDisk("categoria,nivel,salario_diario,vigencia\nOperador,A,500,2018-01-01\n"))
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
         ->assertSee('Se importó el tabulador: 1 salario.')
         ->assertNoJavaScriptErrors();
 
@@ -653,6 +679,21 @@ it('shows the editor of a new scenario with its assumptions', function (bool $da
         ->click('Revisar')
         ->assertSee('Meta de inflación del Banco de México');
 })->with($looks);
+
+// Every panel page carries its h1 through PageHeader (design-system.md, «Piezas»); the name is a field under it.
+it('titles the editor of a scenario with its h1 and asks for its name in a field under it', function (): void {
+    $url = signInToPanel();
+    $scenario = Scenario::factory()->create(['tenant_id' => Tenant::query()->where('slug', 'acme')->sole()->id, 'name' => 'Revisión 2027']);
+
+    visit("{$url}/compensation/scenarios/create")
+        ->assertScript('() => document.querySelector("main h1")?.textContent', 'Nuevo escenario')
+        ->assertScript('() => document.getElementById("scenario-name").labels[0].textContent', 'Nombre del escenario');
+
+    visit("{$url}/compensation/scenarios/{$scenario->id}")
+        ->assertScript('() => document.querySelector("main h1")?.textContent', 'Revisión 2027')
+        ->assertValue('name', 'Revisión 2027')
+        ->assertNoJavaScriptErrors();
+});
 
 it('reads the start date of a scenario in one line beside the retroactive and the years, at 1440 px', function (): void {
     $url = signInToPanel();

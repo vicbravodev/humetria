@@ -27,7 +27,7 @@ export default function CenterField({
                 {...(value === null ? {} : { defaultValue: value })}
                 onChange={onChange}
             />
-            <p className="text-caption text-muted-foreground">
+            <p className="text-muted-foreground">
                 Si su centro es pequeño, decirlo puede acotar quién es usted.
                 Déjelo vacío si prefiere no indicarlo.
             </p>

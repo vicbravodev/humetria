@@ -29,7 +29,7 @@ export default function NotifyEmailField({
                 aria-describedby="notify-email-hint"
                 onChange={(event) => onChange(event.target.value)}
             />
-            <p id="notify-email-hint" className="text-sm text-muted-foreground">
+            <p id="notify-email-hint" className="text-muted-foreground">
                 Le escribimos solo que la recibimos y cuando haya novedades, sin
                 la referencia ni nada de su queja. Nadie lo ve, ni quien la
                 atiende, y lo borramos 30 días después de cerrarla. Un correo

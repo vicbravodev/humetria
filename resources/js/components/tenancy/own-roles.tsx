@@ -10,6 +10,7 @@ import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import type { PermissionArea } from '@/lib/permission-areas';
 import { create, index } from '@/routes/tenant/roles';
 import type { CompanyRoleRow, Paginated } from '@/types';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 
 const toQuery = ({ q }: { q: string }) =>
     q.trim() === '' ? {} : { q: q.trim() };
@@ -79,7 +80,11 @@ export default function OwnRoles({
                     reparte el trabajo tu empresa.
                 </EmptyState>
             ) : (
-                <EmptyState icon={SearchX} title="Ningún rol se llama así">
+                <EmptyState
+                    icon={SearchX}
+                    title="Ningún rol se llama así"
+                    action={<ClearFiltersAction />}
+                >
                     Prueba con otra parte del nombre.
                 </EmptyState>
             )}

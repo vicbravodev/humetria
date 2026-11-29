@@ -156,8 +156,39 @@
     /* The two small sizes of the type scale (tokens-shadcn.md): table headers, badges and hints; page facts and crumbs. */
     --text-caption: 0.8125rem;
     --text-caption--line-height: 1.125rem;
+    --text-caption--font-weight: 500;
+    --text-caption--letter-spacing: 0.02em;
     --text-meta: 0.9375rem;
     --text-meta--line-height: 1.375rem;
+    /* The steps outside Tailwind's scale (tokens.json): the phrase under a page title, a survey's question, a page title (h1), the title of a card, portal and survey titles, the
+       report's cover title and KPI figures. Titles and figures bring their weight and tracking. */
+    --text-lead: 1.0625rem;
+    --text-lead--line-height: 1.5rem;
+    --text-question: 1.25rem;
+    --text-question--line-height: 1.875rem;
+    --text-question--font-weight: 500;
+    --text-h1: 1.875rem;
+    --text-h1--line-height: 2.375rem;
+    --text-h1--font-weight: 600;
+    --text-h1--letter-spacing: -0.01em;
+    --text-h3: 1.25rem;
+    --text-h3--line-height: 1.75rem;
+    --text-h3--font-weight: 600;
+    --text-card-title: 1.125rem;
+    --text-card-title--line-height: 1.625rem;
+    --text-card-title--font-weight: 600;
+    --text-title-portal: 1.625rem;
+    --text-title-portal--line-height: 2.125rem;
+    --text-title-portal--font-weight: 600;
+    --text-title-portal--letter-spacing: -0.01em;
+    --text-report-title: 2.75rem;
+    --text-report-title--line-height: 3.25rem;
+    --text-report-title--font-weight: 600;
+    --text-report-title--letter-spacing: -0.01em;
+    --text-kpi: 2rem;
+    --text-kpi--line-height: 2.5rem;
+    --text-kpi--font-weight: 600;
+    --text-kpi--letter-spacing: -0.01em;
 }
 
 @theme {
@@ -165,6 +196,8 @@
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    /* A transition that names no curve takes the same strong ease-out. */
+    --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @theme inline {
@@ -173,6 +206,10 @@
     --radius-md: calc(var(--radius) - 2px); /* 8px */
     --radius-lg: var(--radius); /* 10px */
     --radius-xl: calc(var(--radius) + 4px); /* 14px */
+    /* Every mark under 16 px: a swatch of a legend, a segment, a bar of a chart, a key. */
+    --radius-mark: 3px;
+    /* A drawing of a phone (the previews of an invitation, a content and the shared results): the corner of the device. */
+    --radius-device: 2rem; /* 32px */
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-card: var(--card);
@@ -245,10 +282,29 @@ li[data-sonner-toast] {
     * {
         @apply border-border outline-ring;
     }
+
+    /* The focus of the design system (2 px in ring, 2 px apart) on every control with no focus style of its own, instead of
+       the browser's `auto` ring. :where() keeps it at no specificity, so a control's own focus-visible utilities win.
+       `tabindex="-1"` is where a script moves focus (a dialog, the main region), not a control. */
+    :where(a, button, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+        outline: 2px solid var(--color-ring);
+        outline-offset: 2px;
+    }
     body {
         @apply bg-background text-foreground;
         font-size: 16px;
         line-height: 24px;
+    }
+
+    /* An unclassed b or strong reads at 600, the heaviest weight of the system, not the browser's bolder (700). */
+    b,
+    strong {
+        @apply font-semibold;
+    }
+
+    /* Every Lucide icon draws at 1.75 px (Icon.md), over its own default of 2 and any strokeWidth it was given. */
+    svg.lucide {
+        stroke-width: 1.75;
     }
 
     /* The installed app behaves like one: no pull-down bounce that reloads or scrolls the page behind, no grey flash on a tap, and
@@ -431,10 +487,12 @@ html:has([data-smooth-scroll]) {
 
 /*
  * What unfolds in the sidebar (a family of tools, a tool's pages): it grows to its height and back with the strong ease-out,
- * instead of popping in. With reduced motion it just appears.
+ * instead of popping in. With reduced motion it just appears. It clips 4 px past its edge, so the touch of its first and
+ * last rows (`touch-hit`, 44 px around a row of 36) still reaches beyond what shows.
  */
 @utility unfold {
-    overflow: hidden;
+    overflow: clip;
+    overflow-clip-margin: 4px;
 
     &[data-state='open'] {
         animation: 200ms var(--ease-out) collapsible-down;
@@ -668,7 +726,8 @@ html:has([data-smooth-scroll]) {
 }
 
 /* A report prints alone: no sidebar, no top bar, no panel frame, and anything marked print:hidden stays on screen. */
-/* Humi, the assistant: the colors of its face follow the theme, and it floats and blinks softly. */
+/* Humi, the assistant: the colors of its face follow the theme. In the app it only blinks softly at rest; the float
+ * (`humi-bob`) is left to the landing's Humi. */
 :root {
     --humi-eye: var(--primary-foreground);
     --humi-pupil: var(--foreground);
@@ -697,16 +756,6 @@ html:has([data-smooth-scroll]) {
     }
 }
 
-@keyframes humi-look {
-    25% {
-        transform: translateX(-7px);
-    }
-
-    75% {
-        transform: translateX(7px);
-    }
-}
-
 @keyframes humi-change {
     from {
         opacity: 0.35;
@@ -716,10 +765,6 @@ html:has([data-smooth-scroll]) {
 
 .humi-bob {
     animation: humi-bob 3.4s ease-in-out infinite;
-}
-
-.humi-look {
-    animation: humi-look 1.6s ease-in-out infinite;
 }
 
 .humi-change {
@@ -833,7 +878,6 @@ html:has([data-smooth-scroll]) {
 
     .humi-bob,
     .humi-blink,
-    .humi-look,
     .humi-change {
         animation: none;
     }

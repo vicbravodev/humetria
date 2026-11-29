@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { splitByAction } from '@/lib/count-tabs';
+import { splitByAction, tabAfterKey } from '@/lib/count-tabs';
 
 const tab = (
     label: string,
@@ -55,5 +55,25 @@ describe('splitByAction', () => {
         expect(splitByAction([tab('Ajustes', undefined)]).shown).toHaveLength(
             1,
         );
+    });
+});
+
+describe('tabAfterKey', () => {
+    it('moves along a row of views with the arrows, wrapping around', () => {
+        expect(tabAfterKey('ArrowRight', 0, 3)).toBe(1);
+        expect(tabAfterKey('ArrowRight', 2, 3)).toBe(0);
+        expect(tabAfterKey('ArrowLeft', 0, 3)).toBe(2);
+        expect(tabAfterKey('ArrowLeft', 2, 3)).toBe(1);
+    });
+
+    it('jumps to the first and the last with Home and End', () => {
+        expect(tabAfterKey('Home', 2, 4)).toBe(0);
+        expect(tabAfterKey('End', 0, 4)).toBe(3);
+    });
+
+    it('leaves any other key, the vertical arrows included, to the page', () => {
+        expect(tabAfterKey('ArrowDown', 1, 3)).toBeNull();
+        expect(tabAfterKey('Enter', 1, 3)).toBeNull();
+        expect(tabAfterKey('a', 1, 3)).toBeNull();
     });
 });

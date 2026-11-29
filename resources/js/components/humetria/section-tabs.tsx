@@ -38,7 +38,7 @@ export default function SectionTabs({
                             active === section.id ? 'location' : undefined
                         }
                         className={cn(
-                            '-mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm whitespace-nowrap transition-colors duration-150 ease-out',
+                            '-mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm whitespace-nowrap transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                             active === section.id
                                 ? 'border-primary font-medium text-foreground'
                                 : 'border-transparent text-muted-foreground hover:text-foreground',

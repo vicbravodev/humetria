@@ -7,7 +7,8 @@ import PrintButton from '@/components/humetria/print-button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { dossierNote } from '@/lib/nom035/dossier';
 import { nom035Crumbs } from '@/lib/nom035/crumbs';
-import { inspection } from '@/routes/tenant/nom035';
+import { Button } from '@/components/ui/button';
+import { inspection, route } from '@/routes/tenant/nom035';
 import type { Nom035DossierProps } from '@/types';
 
 /** The printable NOM-035 dossier of a center: one section per row of the inspection table, with its evidence. */
@@ -25,7 +26,7 @@ export default function Nom035Dossier({
     return (
         <>
             <Head title={`Expediente NOM-035 · ${center.name}`} />
-            <div className="flex w-full max-w-[960px] flex-col gap-6 px-4 py-6 [page:dossier] md:px-10 md:py-8 print:max-w-none print:p-0">
+            <div className="flex w-full max-w-[960px] flex-col gap-8 px-4 py-6 [page:dossier] md:px-10 md:py-8 print:max-w-none print:p-0">
                 <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
                     <Link
                         href={inspection([tenantSlug, center.id])}
@@ -41,9 +42,7 @@ export default function Nom035Dossier({
                     <p className="text-meta text-muted-foreground">
                         Expediente NOM-035 para la inspección
                     </p>
-                    <h1 className="text-3xl leading-[38px] font-semibold tracking-[-0.01em] text-balance">
-                        {center.name}
-                    </h1>
+                    <h1 className="text-h1 text-balance">{center.name}</h1>
                     {center.address !== '' && (
                         <p className="text-meta">{center.address}</p>
                     )}
@@ -55,6 +54,13 @@ export default function Nom035Dossier({
                     <EmptyState
                         icon={ClipboardList}
                         title="Todavía no hay nada que mostrar"
+                        action={
+                            <Button asChild>
+                                <Link href={route([tenantSlug, center.id])}>
+                                    Ir a la ruta del centro
+                                </Link>
+                            </Button>
+                        }
                     >
                         Empieza por lo que falta en la ruta del centro y vuelve
                         a abrir el expediente.

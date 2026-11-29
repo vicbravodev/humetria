@@ -29,8 +29,8 @@ export default function RegisterAspirantForm({
                     <AspirantPersonFields route={route} errors={errors} />
                     <InputError message={errors['work_center']} />
                     {Array.from({ length: places }, (_, index) => (
-                        <fieldset key={index} className="grid gap-4 card p-5">
-                            <legend className="px-1 text-base font-semibold">
+                        <fieldset key={index} className="grid gap-4 card p-6">
+                            <legend className="px-1 text-card-title">
                                 {places === 1
                                     ? 'Lugar de trabajo'
                                     : `Lugar ${index + 1}`}
@@ -43,7 +43,7 @@ export default function RegisterAspirantForm({
                         </fieldset>
                     ))}
                     <InputError message={errors['workplaces']} />
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-[18px]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                         <Button
                             type="button"
                             variant="outline"

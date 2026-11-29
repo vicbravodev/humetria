@@ -46,7 +46,7 @@ export default function WaterfallChart({
                                     role="img"
                                     aria-label={bar.tooltip}
                                     tabIndex={0}
-                                    className="block h-44 rounded-t-sm border-b outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-56"
+                                    className="block h-44 rounded-t-mark border-b focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:h-56"
                                 >
                                     <svg
                                         aria-hidden
@@ -76,7 +76,7 @@ export default function WaterfallChart({
                             </TooltipTrigger>
                             <TooltipContent>{bar.tooltip}</TooltipContent>
                         </Tooltip>
-                        <span className="flex flex-col items-center text-center text-xs leading-4 sm:text-sm sm:leading-5">
+                        <span className="flex flex-col items-center text-center text-caption leading-4 sm:text-sm sm:leading-5">
                             <span
                                 className={cn(
                                     'text-pretty [overflow-wrap:anywhere]',

@@ -1,10 +1,13 @@
 import CenterPicker from '@/components/disclosure/center-picker';
 import FormDialog from '@/components/humetria/form-dialog';
 import InputError from '@/components/humetria/input-error';
+import OptionCardGroup from '@/components/humetria/option-card-group';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { INCISOS } from '@/lib/disclosure';
 import type { Option } from '@/lib/option-search';
 import { publish } from '@/routes/tenant/disclosure/policy';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 
 /**
  * Publishes the draft as the next version (criteria C-50 and C-51): the centers, the incisos of 5.1 it contemplates and the
@@ -49,53 +52,46 @@ export default function PublishDialog({
                             errors['work_center_ids.0']
                         }
                     />
-                    <fieldset className="grid gap-2">
-                        <legend className="mb-1 text-sm font-medium">
-                            La política contempla (numeral 5.1)
-                        </legend>
-                        {INCISOS.map(({ value, label }) => (
-                            <label
-                                key={value}
-                                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-input bg-card px-4 py-2.5 hover:bg-muted has-checked:border-primary has-checked:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
-                            >
-                                <input
-                                    type="checkbox"
-                                    name="covers[]"
-                                    value={value}
-                                    defaultChecked
-                                    className="size-5 shrink-0 accent-primary"
-                                />
+                    <OptionCardGroup
+                        type="checkbox"
+                        name="covers[]"
+                        legend="La política contempla (numeral 5.1)"
+                        options={INCISOS.map(({ value, label }) => ({
+                            value,
+                            label: (
                                 <span>
                                     <span className="mr-1 font-medium">
                                         {value})
                                     </span>
                                     {label}
                                 </span>
-                            </label>
-                        ))}
-                        <InputError
-                            message={
-                                errors['covers'] ??
-                                errors['covers.0'] ??
-                                errors['covers.1'] ??
-                                errors['covers.2']
-                            }
-                        />
-                    </fieldset>
+                            ),
+                        }))}
+                        defaultValue={INCISOS.map(({ value }) => value)}
+                        error={
+                            errors['covers'] ??
+                            errors['covers.0'] ??
+                            errors['covers.1'] ??
+                            errors['covers.2']
+                        }
+                    />
                     <div className="grid gap-2">
-                        <label className="flex cursor-pointer items-start gap-3">
-                            <input
-                                type="checkbox"
+                        <div className="flex min-h-11 items-start gap-3 py-3">
+                            <Checkbox
+                                id="publish-reviewed"
                                 name="reviewed"
                                 value="1"
-                                className="mt-0.5 size-5 shrink-0 accent-primary"
+                                className="mt-0.5"
                                 aria-describedby="publish-reviewed-error"
                             />
-                            <span>
+                            <Label
+                                htmlFor="publish-reviewed"
+                                className="text-base font-normal"
+                            >
                                 Revisé que cada compromiso y principio es cierto
                                 en mis centros.
-                            </span>
-                        </label>
+                            </Label>
+                        </div>
                         <InputError
                             id="publish-reviewed-error"
                             message={errors['reviewed']}

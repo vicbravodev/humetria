@@ -26,7 +26,7 @@ export default function Plan({
     return (
         <>
             <Head title="Plan y uso" />
-            <div className="flex flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Plan y uso"
                     description={
@@ -39,12 +39,16 @@ export default function Plan({
                     <EmptyState
                         icon={Layers}
                         title="Tu empresa aún no tiene un plan asignado"
+                        action={
+                            <SupportLink
+                                button
+                                subject="Quiero contratar un plan"
+                            >
+                                Escríbenos para contratar uno
+                            </SupportLink>
+                        }
                     >
-                        Mientras tanto usas todas las herramientas sin tope.{' '}
-                        <SupportLink subject="Quiero contratar un plan">
-                            Escríbenos para contratar uno
-                        </SupportLink>
-                        .
+                        Mientras tanto usas todas las herramientas sin tope.
                     </EmptyState>
                 )}
                 <PlanUsage centers={usage.centers} people={usage.people} />

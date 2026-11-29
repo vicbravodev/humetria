@@ -10,7 +10,7 @@ export default function ShareLink({ link }: { link: ReportLink }) {
     const [copied, copy] = useClipboard();
 
     return (
-        <div className="grid gap-2 rounded-lg border bg-accent/40 p-4">
+        <div className="grid gap-2 rounded-lg border bg-accent p-4">
             <Label htmlFor="compensation-report-link">Enlace al reporte</Label>
             <div className="flex gap-2">
                 <Input

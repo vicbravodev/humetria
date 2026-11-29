@@ -1,5 +1,6 @@
 import { Camera, Users } from 'lucide-react';
 import type { DisseminationRecordRow } from '@/types';
+import IconTile from '@/components/humetria/icon-tile';
 
 /** A means recorded (board V4-Difusion-Registro): what it was, where, what it covered and when, and its file to see. */
 export default function MediaRow({
@@ -9,16 +10,10 @@ export default function MediaRow({
 }) {
     return (
         <li className="flex items-center gap-3 px-4 py-3">
-            <span
-                aria-hidden
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
-            >
-                {record.signatures === null ? (
-                    <Camera className="size-4" />
-                ) : (
-                    <Users className="size-4" />
-                )}
-            </span>
+            <IconTile
+                icon={record.signatures === null ? Camera : Users}
+                tone="muted"
+            />
             <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-medium">
                     {record.mediumLabel}

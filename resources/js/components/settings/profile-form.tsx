@@ -23,7 +23,7 @@ export default function ProfileForm({
         <Form
             {...ProfileController.update.form()}
             options={{ preserveScroll: true }}
-            className="flex flex-col gap-[22px]"
+            className="flex flex-col gap-6"
         >
             {({ processing, errors }) => (
                 <>
@@ -95,7 +95,7 @@ export default function ProfileForm({
                             )}
                         </p>
                     )}
-                    <div className="flex justify-end border-t pt-[18px]">
+                    <div className="flex justify-end border-t pt-5">
                         <Button
                             disabled={processing}
                             data-test="update-profile-button"

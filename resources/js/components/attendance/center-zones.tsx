@@ -31,7 +31,7 @@ export default function CenterZones({
     // The map is drawn again only when the zones change, not when the dialog opens.
     const mapped = useMemo(() => mapZones(zones.data), [zones.data]);
     const add = canManage ? (
-        <Button onClick={() => setAdding(true)}>
+        <Button onClick={() => setAdding(true)} data-tour="attendance-add-zone">
             <Plus aria-hidden />
             Agregar zona
         </Button>
@@ -41,7 +41,7 @@ export default function CenterZones({
         <section aria-labelledby="zonas" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h2 id="zonas" className="text-xl leading-7 font-semibold">
+                    <h2 id="zonas" className="text-h3">
                         Zonas
                     </h2>
                     <p className="text-sm text-muted-foreground">

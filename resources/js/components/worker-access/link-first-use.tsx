@@ -48,10 +48,8 @@ export default function LinkFirstUse({
     return (
         <div className="flex w-full max-w-md flex-col gap-6">
             <div className="flex flex-col gap-1.5">
-                <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.01em]">
-                    Le damos la bienvenida
-                </h1>
-                <p className="text-lg text-muted-foreground">
+                <h1 className="text-title-portal">Le damos la bienvenida</h1>
+                <p className="text-lead text-muted-foreground">
                     Son tres pasos y se hacen una sola vez.
                 </p>
             </div>
@@ -59,7 +57,7 @@ export default function LinkFirstUse({
                 {[...STEPS, LAST[firstStep]].map((step, index) => (
                     <li
                         key={step.title}
-                        className="flex items-center gap-3.5 card p-4"
+                        className="flex items-center gap-3.5 card p-6"
                     >
                         <IconTile icon={step.icon} />
                         <span className="flex min-w-0 flex-col">

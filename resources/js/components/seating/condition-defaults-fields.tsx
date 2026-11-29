@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from 'lucide-react';
 import InputError from '@/components/humetria/input-error';
 import SettingRow from '@/components/humetria/setting-row';
-import { CHOICE_CLASS } from '@/lib/seating/choice-class';
+import OptionCard from '@/components/humetria/option-card';
 import type { ConditionOption, StandingPosition } from '@/types';
 
 type Errors = Partial<Record<string, string>>;
@@ -56,19 +56,12 @@ export default function ConditionDefaultsFields({
                                 {condition.letter}) {condition.title}
                             </legend>
                             {condition.options.map((option) => (
-                                <label
+                                <OptionCard
                                     key={option.points}
-                                    className={CHOICE_CLASS}
+                                    name={field?.name ?? condition.key}
+                                    value={option.points}
+                                    defaultChecked={current === option.points}
                                 >
-                                    <input
-                                        type="radio"
-                                        name={field?.name ?? condition.key}
-                                        value={option.points}
-                                        defaultChecked={
-                                            current === option.points
-                                        }
-                                        className="size-5 shrink-0 accent-primary"
-                                    />
                                     <span>
                                         {option.text}
                                         <span className="ml-2 text-caption text-muted-foreground">
@@ -78,7 +71,7 @@ export default function ConditionDefaultsFields({
                                                 : 'puntos'}
                                         </span>
                                     </span>
-                                </label>
+                                </OptionCard>
                             ))}
                             <InputError message={errors[field?.name ?? '']} />
                         </fieldset>

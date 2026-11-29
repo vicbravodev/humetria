@@ -22,12 +22,12 @@ export default function ReportIncises({ report }: { report: NomReport }) {
             description="Los ocho apartados que pide la NOM-035-STPS-2018 para el informe de resultados."
             pageBreak
         >
-            <div className="rounded-lg border bg-card">
+            <div className="card">
                 <ReportIncise code="a" title="Datos del centro de trabajo">
                     <dl className="flex flex-col gap-1">
                         {centerFacts.map(([label, value]) => (
                             <div key={label} className="flex flex-wrap gap-x-3">
-                                <dt className="min-w-[140px] text-sm leading-[22px] text-muted-foreground">
+                                <dt className="min-w-[140px] text-sm text-muted-foreground">
                                     {label}
                                 </dt>
                                 <dd className="flex-[1_1_320px]">{value}</dd>

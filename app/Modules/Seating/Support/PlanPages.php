@@ -29,9 +29,12 @@ final readonly class PlanPages
     public function __construct(private Members $members, private ComplianceRows $rows) {}
 
     /**
+     * The plan of a center: it opens on its measures; the pause agreements, another list with its own pages, are the other
+     * tab (`agreements`), never under the board.
+     *
      * @return array<string, mixed>
      */
-    public function index(mixed $tenant, WorkCenterSummary $center, ?string $editing): array
+    public function index(mixed $tenant, WorkCenterSummary $center, ?string $editing, string $tab = 'measures'): array
     {
         $manage = Gate::allows('manage-seating');
         $people = $manage ? $this->members->all() : [];
@@ -44,6 +47,7 @@ final readonly class PlanPages
 
         return [
             'workCenter' => ['id' => $center->id, 'name' => $center->name],
+            'tab' => $tab === 'agreements' ? 'agreements' : 'measures',
             // Board LS-Plan: whether each assessment of a medium or high level has its measure (R7).
             'measuresRule' => ['state' => $rule->state->value, 'count' => $rule->count],
             'withoutAgreement' => $this->withoutAgreement($center->id),

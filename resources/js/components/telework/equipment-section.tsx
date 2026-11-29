@@ -14,7 +14,7 @@ export default function EquipmentSection({
     return (
         <section className="grid gap-3" aria-labelledby="equipment-title">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="equipment-title" className="text-xl font-semibold">
+                <h2 id="equipment-title" className="text-h3">
                     Equipo entregado
                 </h2>
                 {!ended && (
@@ -25,7 +25,7 @@ export default function EquipmentSection({
                 )}
             </div>
             {teleworker.equipment.length === 0 ? (
-                <p className="flex items-center gap-3 card p-4 text-meta text-muted-foreground">
+                <p className="flex items-center gap-3 card p-6 text-meta text-muted-foreground">
                     <Armchair aria-hidden className="size-5 shrink-0" />
                     {teleworker.noEquipmentReason ??
                         'Aún no hay equipo registrado para esta persona.'}

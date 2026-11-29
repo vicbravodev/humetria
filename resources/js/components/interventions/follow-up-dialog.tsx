@@ -1,7 +1,7 @@
 import Combobox from '@/components/humetria/combobox';
 import DatePicker from '@/components/humetria/date-picker';
 import InputError from '@/components/humetria/input-error';
-import FormDialog from '@/components/humetria/form-dialog';
+import FormSheet from '@/components/humetria/form-sheet';
 import TextField from '@/components/interventions/text-field';
 import { Label } from '@/components/ui/label';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -35,7 +35,7 @@ export default function FollowUpDialog({
     }));
 
     return (
-        <FormDialog
+        <FormSheet
             open={open}
             onOpenChange={onOpenChange}
             title="Evaluación posterior"
@@ -97,6 +97,6 @@ export default function FollowUpDialog({
                     )}
                 </>
             )}
-        </FormDialog>
+        </FormSheet>
     );
 }

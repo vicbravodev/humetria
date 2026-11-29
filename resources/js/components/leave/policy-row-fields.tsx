@@ -74,7 +74,7 @@ export default function PolicyRowFields({
                     onChange={(days) => onChange({ days })}
                 />
                 {tier && (
-                    <p className="text-caption text-muted-foreground sm:mt-[30px]">
+                    <p className="text-caption text-muted-foreground sm:flex sm:min-h-11 sm:items-center sm:self-end">
                         {floorText(floors, row.yearTo) ||
                             'Escribe el último año para ver el mínimo de la ley.'}
                     </p>
@@ -85,7 +85,7 @@ export default function PolicyRowFields({
                     size="icon"
                     aria-label="Quitar renglón"
                     onClick={onRemove}
-                    className="sm:mt-[26px]"
+                    className="sm:self-end"
                 >
                     <Trash2 />
                 </Button>
