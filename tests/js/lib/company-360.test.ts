@@ -101,7 +101,7 @@ describe('overdueBadge and overdueLine', () => {
     it('say what is past due and for how long', () => {
         expect(overdueBadge(payer)).toBe('Saldo vencido · 38 d');
         expect(overdueLine(payer)).toBe(
-            'Saldo vencido de $12,800 desde hace 38 días.',
+            'Saldo vencido de $12,800.00\u00A0MXN desde hace 38 días.',
         );
     });
 
@@ -114,7 +114,7 @@ describe('overdueBadge and overdueLine', () => {
                 days_past_due: 1,
             }),
         ).toBe(
-            'La cuenta de Consultores Delta, que paga esta empresa, tiene $12,800 vencidos desde hace 1 día.',
+            'La cuenta de Consultores Delta, que paga esta empresa, tiene $12,800.00\u00A0MXN vencidos desde hace 1 día.',
         );
     });
 

@@ -1,4 +1,4 @@
-import { pesos } from '@/lib/overview';
+import { mxnWithCode } from '@/lib/mxn';
 import { countOf } from '@/lib/plural';
 import type { BadgeVariant, TenantFilters, TenantRow } from '@/types';
 
@@ -71,7 +71,7 @@ export function companiesSummary(
     const parts = [countOf(total, 'empresa', 'empresas')];
 
     if (revenueCents > 0) {
-        parts.push(`${pesos(revenueCents)} al mes contratado`);
+        parts.push(`${mxnWithCode(revenueCents)} al mes contratado`);
     }
 
     if (endingSoon > 0) {

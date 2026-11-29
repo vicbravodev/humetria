@@ -1,4 +1,4 @@
-import { pesos } from '@/lib/overview';
+import { mxnText, mxnWithCode } from '@/lib/mxn';
 
 /** A column of «Ingreso mensual»: the shape the chart of the design system draws. */
 export type BilledColumn = {
@@ -37,7 +37,7 @@ function thousands(cents: number): string {
     const pesosValue = cents / 100;
 
     return pesosValue < 1000
-        ? pesos(cents)
+        ? mxnText(cents)
         : `$${Math.round(pesosValue / 1000)}k`;
 }
 
@@ -54,7 +54,7 @@ export function billedColumns(
             key: month,
             label: SHORT.format(date).replace('.', ''),
             valueText: thousands(cents),
-            tooltip: `${LONG.format(date).replace(' de ', ' ')}: ${pesos(cents)} facturado`,
+            tooltip: `${LONG.format(date).replace(' de ', ' ')}: ${mxnWithCode(cents)} facturado`,
             percent: highest === 0 ? 0 : Math.round((cents / highest) * 100),
         };
     });

@@ -1,4 +1,4 @@
-import { pesos } from '@/lib/overview';
+import { mxnText } from '@/lib/mxn';
 import { countOf } from '@/lib/plural';
 import type {
     CompanyDetail,
@@ -30,7 +30,7 @@ export function monthlyText(plan: TenantPlan | null): string {
 
     return plan.monthly_cents === null
         ? 'No paga aún'
-        : pesos(plan.monthly_cents);
+        : mxnText(plan.monthly_cents);
 }
 
 /** The line under a company's name: its RFC and who owns it. */

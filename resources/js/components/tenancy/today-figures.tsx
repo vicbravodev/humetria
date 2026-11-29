@@ -1,5 +1,5 @@
 import CountingFigure from '@/components/humetria/counting-figure';
-import { pesos } from '@/lib/overview';
+import { mxnWithCode } from '@/lib/mxn';
 import { countOf } from '@/lib/plural';
 import type { PlatformOverviewData } from '@/types';
 
@@ -24,7 +24,7 @@ export default function TodayFigures({
         {
             label: 'Por cobrar vencido',
             amount: overdue.cents,
-            format: pesos,
+            format: mxnWithCode,
             caption: countOf(overdue.accounts.length, 'cuenta', 'cuentas'),
         },
     ];
