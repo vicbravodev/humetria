@@ -1,5 +1,5 @@
-import { Info } from 'lucide-react';
 import InputError from '@/components/humetria/input-error';
+import Notice from '@/components/humetria/notice';
 import AnswerInput from '@/components/surveys/respond/answer-input';
 import type { SurveyResponse } from '@/hooks/use-survey-response';
 import type { Question } from '@/lib/survey-definition';
@@ -19,13 +19,9 @@ export default function RespondQuestion({
 
     if (question.type === 'info') {
         return (
-            <div className="flex items-start gap-3 rounded-xl bg-muted px-4 py-3.5 text-base leading-6">
-                <Info
-                    aria-hidden="true"
-                    className="mt-0.5 size-5 shrink-0 text-primary"
-                />
+            <Notice tone="info" size="portal">
                 <p>{question.title}</p>
-            </div>
+            </Notice>
         );
     }
 
@@ -36,9 +32,7 @@ export default function RespondQuestion({
                     Pregunta {number}
                     {question.required && ' · Obligatoria'}
                 </p>
-                <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em] text-balance md:text-2xl md:leading-8">
-                    {question.title}
-                </h2>
+                <h2 className="text-question text-balance">{question.title}</h2>
             </div>
             <AnswerInput
                 question={question}

@@ -1,5 +1,6 @@
 import { Lock, TriangleAlert, UserRound } from 'lucide-react';
 import InputError from '@/components/humetria/input-error';
+import Notice from '@/components/humetria/notice';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { groupNoticeText } from '@/lib/group-minimum';
@@ -28,29 +29,21 @@ export default function RespondWelcome({
     return (
         <section className="flex w-full flex-col gap-5">
             <div className="flex flex-col gap-2">
-                <p className="text-caption font-medium tracking-[0.02em] text-primary uppercase">
+                <p className="text-caption caps text-primary">
                     Encuesta · {questions}{' '}
                     {questions === 1 ? 'pregunta' : 'preguntas'}
                 </p>
-                <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] text-balance">
+                <h1 className="text-title-portal text-balance">
                     {survey.title}
                 </h1>
             </div>
-            <div className="flex items-start gap-3 rounded-xl bg-accent px-4 py-3.5 text-base leading-6 text-accent-foreground">
-                <Icon
-                    aria-hidden="true"
-                    className="mt-0.5 size-5 shrink-0 text-primary"
-                />
+            <Notice tone="info" size="portal" icon={Icon}>
                 <p className="font-medium">{survey.notice}</p>
-            </div>
+            </Notice>
             {survey.minGroupWarning && (
-                <div className="flex items-start gap-3 rounded-xl bg-warning px-4 py-3.5 text-base leading-6 text-warning-foreground">
-                    <TriangleAlert
-                        aria-hidden="true"
-                        className="mt-0.5 size-5 shrink-0"
-                    />
+                <Notice size="portal" icon={TriangleAlert}>
                     <p>{groupNoticeText(1)}</p>
-                </div>
+                </Notice>
             )}
             {survey.askName && (
                 <div className="flex flex-col gap-2">

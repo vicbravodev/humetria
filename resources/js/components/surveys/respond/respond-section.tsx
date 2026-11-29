@@ -29,7 +29,7 @@ export default function RespondSection({
             <h1
                 ref={focusOnMount}
                 tabIndex={-1}
-                className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] text-balance focus:outline-none"
+                className="text-title-portal text-balance focus:outline-none"
             >
                 {section.title === '' ? surveyTitle : section.title}
             </h1>

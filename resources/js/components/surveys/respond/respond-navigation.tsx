@@ -1,6 +1,5 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 /**
  * The actions of the screen, at the bottom: «Empezar» alone on the welcome; then «Atrás» and «Siguiente» («Enviar
@@ -23,7 +22,7 @@ export default function RespondNavigation({
         return (
             <Button
                 size="lg"
-                className="h-14 w-full rounded-[10px] text-[17px] font-semibold"
+                className="h-14 w-full text-lead"
                 onClick={onNext}
             >
                 Empezar
@@ -36,7 +35,7 @@ export default function RespondNavigation({
             <Button
                 variant="ghost"
                 size="lg"
-                className="min-h-12 px-2 text-[17px]"
+                className="min-h-12 px-2 text-lead"
                 onClick={onBack}
                 disabled={sending}
             >
@@ -44,12 +43,11 @@ export default function RespondNavigation({
                 Atrás
             </Button>
             <Button
+                loading={sending}
                 size="lg"
-                className="min-h-[3.25rem] flex-1 rounded-[10px] text-[17px]"
+                className="min-h-[3.25rem] flex-1 text-lead"
                 onClick={onNext}
-                disabled={sending}
             >
-                {sending && <Spinner />}
                 {last ? 'Enviar respuestas' : 'Siguiente'}
                 {!last && <ArrowRight aria-hidden="true" />}
             </Button>

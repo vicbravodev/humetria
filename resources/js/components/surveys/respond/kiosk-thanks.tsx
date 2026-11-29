@@ -28,7 +28,7 @@ export default function KioskThanks({
         <section className="flex w-full flex-col items-center gap-5">
             <ToneTile icon={CircleCheck} tone="ok" size="portal" appear />
             <div role="status" className="flex flex-col gap-3">
-                <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] text-balance">
+                <h1 className="text-title-portal text-balance">
                     Gracias. Su respuesta llegó.
                 </h1>
                 <p className="text-muted-foreground">

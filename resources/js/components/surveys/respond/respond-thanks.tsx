@@ -7,7 +7,7 @@ export default function RespondThanks({ mode }: { mode: SurveyMode }) {
     return (
         <section role="status" className="flex flex-col items-center gap-4">
             <ToneTile icon={CircleCheck} tone="ok" size="portal" appear />
-            <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] text-balance">
+            <h1 className="text-title-portal text-balance">
                 Gracias por contestar
             </h1>
             <p className="text-muted-foreground">

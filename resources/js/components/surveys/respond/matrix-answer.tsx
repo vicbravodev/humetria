@@ -1,5 +1,5 @@
+import OptionCard from '@/components/humetria/option-card';
 import type { MatrixQuestion } from '@/lib/survey-definition';
-import { cn } from '@/lib/utils';
 
 const POINTS = [1, 2, 3, 4, 5];
 
@@ -34,32 +34,26 @@ export default function MatrixAnswer({
                     <legend className="mb-2 font-medium">{row}</legend>
                     <div className="grid grid-cols-5 gap-2">
                         {POINTS.map((point) => (
-                            <label
+                            <OptionCard
                                 key={point}
-                                className={cn(
-                                    'flex min-h-12 cursor-pointer items-center justify-center rounded-[10px] border border-input bg-card font-medium tabular-nums transition-colors duration-150 ease-out hover:bg-muted',
-                                    'has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:font-semibold',
-                                    'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
-                                )}
+                                name={`${question.key}-${index}`}
+                                value={point}
+                                checked={values[index] === point}
+                                hideInput
+                                compact
+                                className="min-h-12 justify-center tabular-nums"
+                                onChange={() =>
+                                    onChange(
+                                        question.rows.map((_, at) =>
+                                            at === index
+                                                ? point
+                                                : (values[at] ?? null),
+                                        ),
+                                    )
+                                }
                             >
-                                <input
-                                    type="radio"
-                                    name={`${question.key}-${index}`}
-                                    value={point}
-                                    checked={values[index] === point}
-                                    onChange={() =>
-                                        onChange(
-                                            question.rows.map((_, at) =>
-                                                at === index
-                                                    ? point
-                                                    : (values[at] ?? null),
-                                            ),
-                                        )
-                                    }
-                                    className="sr-only"
-                                />
                                 {point}
-                            </label>
+                            </OptionCard>
                         ))}
                     </div>
                 </fieldset>
