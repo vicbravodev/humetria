@@ -127,3 +127,15 @@ it('names the company logo, and leaves out what the vacancy does not say', funct
         ->and($schema)->not->toHaveKey('employmentType')
         ->and($schema['description'])->not->toContain('día a día')->not->toContain('Prestaciones');
 });
+
+it('names every type of contract and every salary unit the panel offers', function (string $type, string $unit, string $contract, string $per): void {
+    $posting = postingOf(['contract_type' => $type, 'probation_days' => null, 'salary_unit' => $unit]);
+
+    expect($posting->contract())->toBe($contract)->and($posting->salaryUnit())->toBe($per);
+})->with([
+    ['indefinite', 'MONTH', 'Por tiempo indeterminado', 'al mes'],
+    ['fixed_term', 'DAY', 'Por tiempo determinado', 'al día'],
+    ['specific_work', 'HOUR', 'Por obra determinada', 'por hora'],
+    ['seasonal', 'MONTH', 'De temporada', 'al mes'],
+    ['initial_training', 'MONTH', 'De capacitación inicial', 'al mes'],
+]);

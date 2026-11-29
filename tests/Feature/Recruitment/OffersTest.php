@@ -795,3 +795,7 @@ it('words the probation of the contract by its days', function (int $days, strin
     'one day' => [1, 'Por tiempo indeterminado, con 1 día de prueba'],
     'two days' => [2, 'Por tiempo indeterminado, con 2 días de prueba'],
 ]);
+
+it('abbreviates every month of a short date', function (int $month, string $says): void {
+    expect(App\Modules\Recruitment\Support\OfferWording::short(Carbon\CarbonImmutable::create(2027, $month, 15), isDate: true))->toBe("15 {$says}");
+})->with([[1, 'ene'], [2, 'feb'], [3, 'mar'], [4, 'abr'], [5, 'may'], [6, 'jun'], [7, 'jul'], [8, 'ago'], [9, 'sep'], [10, 'oct'], [11, 'nov'], [12, 'dic']]);
