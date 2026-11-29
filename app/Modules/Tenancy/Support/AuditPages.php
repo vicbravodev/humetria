@@ -47,6 +47,7 @@ final class AuditPages
         'nom035' => 'NOM-035', // @pest-mutate-ignore: RemoveArrayItem
         'disclosure' => 'Difusión', // @pest-mutate-ignore: RemoveArrayItem
         'engagement' => 'Clima', // @pest-mutate-ignore: RemoveArrayItem
+        'surveys' => 'Encuestas', // @pest-mutate-ignore: RemoveArrayItem
         'seating' => 'Ley Silla', // @pest-mutate-ignore: RemoveArrayItem
         'telework' => 'Teletrabajo', // @pest-mutate-ignore: RemoveArrayItem
         'attendance' => 'Asistencia', // @pest-mutate-ignore: RemoveArrayItem
