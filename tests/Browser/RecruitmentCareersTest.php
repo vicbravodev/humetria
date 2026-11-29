@@ -151,3 +151,12 @@ it('says a closed vacancy no longer takes applications, with the way to the othe
         ->assertSee('Analista de nómina ya no recibe postulaciones.')
         ->assertSee('Ver otras vacantes');
 })->with($looks);
+
+it('keeps the summary of a vacancy in sight beside the page on a desk, without the facts the page already says', function (): void {
+    careersCompany();
+    $page = resizeTo(visitPage('recruitment/public/vacancy', '/empleos/acme/tecnico'), 1350);
+
+    $page->assertDontSeeIn('[aria-label="Resumen de la vacante"]', '$18,000 a $22,000')
+        ->assertSeeIn('[aria-label="Resumen de la vacante"]', 'Postularme')
+        ->assertScript('() => { window.scrollTo(0, 1500); return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => { const top = document.querySelector(\'[aria-label="Resumen de la vacante"]\').getBoundingClientRect().top; resolve(top >= 0 && top < 200); }))); }', true);
+});
