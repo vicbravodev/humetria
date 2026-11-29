@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import InputError from '@/components/humetria/input-error';
 import PillChoice from '@/components/humetria/pill-choice';
+import ContractTermDate from '@/components/onboarding/contract-term-date';
 import ContractTermField from '@/components/onboarding/contract-term-field';
 import ContractTermSelect from '@/components/onboarding/contract-term-select';
 import type { ContractTermsValues } from '@/types';
@@ -37,10 +38,9 @@ export default function ContractTermsFields({
                 value={terms.contractType}
                 error={errors['contract_type']}
             />
-            <ContractTermField
+            <ContractTermDate
                 name="ends_on"
                 label="Fecha de término, si es por tiempo u obra determinados"
-                type="date"
                 value={terms.endsOn}
                 error={errors['ends_on']}
             />

@@ -19,7 +19,7 @@ export default function ContractTermField({
     label: string;
     value: string | null;
     error: string | undefined;
-    type?: 'text' | 'date' | 'number';
+    type?: 'text' | 'number';
     multiline?: boolean;
     placeholder?: string;
     inputMode?: HTMLAttributes<HTMLInputElement>['inputMode'];
