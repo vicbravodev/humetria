@@ -120,12 +120,14 @@ export default function RecruitmentCandidate({
                             section={offerSection}
                         />
                         <CandidateProfileHistory history={history} />
-                        {ai === null && aiAssess === 'off' && (
-                            <p className="text-sm text-muted-foreground">
-                                La IA está apagada para esta vacante o para la
-                                empresa.
-                            </p>
-                        )}
+                        {ai === null &&
+                            aiAssess === 'off' &&
+                            focus?.disposition === 'active' && (
+                                <p className="text-sm text-muted-foreground">
+                                    La IA está apagada para esta vacante o para
+                                    la empresa.
+                                </p>
+                            )}
                     </div>
                     <aside className="flex min-w-0 flex-col gap-6">
                         <CandidateProfileCv
