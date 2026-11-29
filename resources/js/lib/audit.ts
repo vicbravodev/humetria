@@ -1,4 +1,7 @@
+import { EXPENSES_AUDIT_LABELS } from '@/lib/expenses/audit-labels';
+
 const LABELS: Record<string, string> = {
+    ...EXPENSES_AUDIT_LABELS,
     'tenant.created': 'Empresa dada de alta',
     'tenant.updated': 'Empresa actualizada',
     'tenant.activated': 'Empresa activada',
@@ -280,21 +283,6 @@ const LABELS: Record<string, string> = {
     'leave.request_recorded_by_hr': 'Solicitud de vacaciones registrada por RH',
     'leave.policy_saved': 'Política de vacaciones guardada',
     'leave.request_cancelled': 'Solicitud de vacaciones cancelada',
-    'expenses.advance_released': 'Anticipo liberado por contabilidad',
-    'expenses.advance_rejected': 'Anticipo rechazado por contabilidad',
-    'expenses.receipt_accepted':
-        'Comprobante de gasto aceptado por contabilidad',
-    'expenses.receipt_rejected':
-        'Comprobante de gasto rechazado por contabilidad',
-    'expenses.marked_paid': 'Reembolso marcado como pagado',
-    'expenses.return_confirmed': 'Devolución de anticipo confirmada',
-    'expenses.overdue_resolved': 'Anticipo vencido resuelto',
-    'expenses.exported': 'Gastos exportados a CSV',
-    'expenses.invoices_exported':
-        'Facturas de gastos exportadas para contabilidad',
-    'expenses.receipt_viewed': 'Comprobante de gasto descargado',
-    'expenses.decided_by_owner':
-        'Gasto resuelto por el dueño en lugar de contabilidad',
     'leave.opening_balances_imported':
         'Saldos iniciales de vacaciones importados',
     'leave.balance_adjusted': 'Saldo de vacaciones ajustado',
