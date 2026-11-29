@@ -21,9 +21,9 @@ use App\Modules\Surveys\Support\Definition\SurveyDefinition;
  * that takes part in the suppression and is never shown. Texts are never cut.
  *
  * A sum or a trend follows the questions of the survey's last launched version. An application enters a question only
- * when its own question is comparable with that one and, in that application alone, met the minimum per group it froze:
- * so subtracting one sum from another never reveals a group under the minimum. The type's floors (texts, index) apply to
- * the sum.
+ * when its own question is comparable with that one and, in that application alone, met the minimum per group it froze (its
+ * texts, the floor of texts too): so subtracting one sum from another never reveals what an application hid. The floors
+ * of texts and of the index also apply to the sum.
  */
 final class ResultsBuilder
 {
@@ -144,15 +144,16 @@ final class ResultsBuilder
     }
 
     /**
-     * Whether the question met, in its application alone, the minimum per group the application froze. The floors of a
-     * type (the texts, the index) are for the sum: under them an application already shows the distribution the index
-     * comes from.
+     * Whether the question may enter a sum from its application alone. A number met the minimum per group the application
+     * froze: under the index's floor the application already shows the distribution the index comes from. A text, which
+     * can tell who wrote it, needs its own floor of texts in its application, or one sum minus another would show texts
+     * no application showed.
      */
     private static function standsAlone(ApplicationAnswers $answers, Question $own): bool
     {
         $isText = $own->type === QuestionType::ShortText || $own->type === QuestionType::LongText;
 
-        return $answers->thresholds->met($isText ? $answers->textCount($own->key) : count($answers->values($own->key)));
+        return $isText ? $answers->thresholds->texts($answers->textCount($own->key)) : $answers->thresholds->met(count($answers->values($own->key)));
     }
 
     private static function reworded(Question $own, Question $reference): bool

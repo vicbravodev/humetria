@@ -307,27 +307,50 @@ it('sums only the applications where the question stood on its own: subtracting 
         ->and($onlyA['q_lab00001']->base)->toBe(10);
 });
 
-it('sums the texts of the applications that reached the minimum per group on their own, and counts them from 10 in the sum', function (): void {
+/**
+ * The summed texts of a survey whose applications by Laura Pérez have these texts (10 answers each).
+ *
+ * @param  list<int>  $texts
+ */
+function resultsPooledTexts(array $texts): QuestionResult
+{
     $version = resultsSurvey();
-    foreach ([6, 6, 4] as $texts) {
+    foreach ($texts as $count) {
         $application = resultsGiven($version, 'Laura Pérez');
         resultsAnswer($application, 10, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
-        resultsComment($application, $texts);
-    }
-    $other = resultsSurvey();
-    foreach ([5, 4] as $texts) {
-        $application = resultsGiven($other, 'Laura Pérez');
-        resultsAnswer($application, 10, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
-        resultsComment($application, $texts);
+        resultsComment($application, $count);
     }
 
-    $short = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($other->survey()->firstOrFail(), 'f_teacher1', 'Laura Pérez')))['q_notes001'];
-    workIn(Tenant::query()->findOrFail($version->tenant_id));
-    $pool = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($version->survey()->firstOrFail(), 'f_teacher1', 'Laura Pérez')))['q_notes001'];
+    return resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($version->survey()->firstOrFail(), 'f_teacher1', 'Laura Pérez')))['q_notes001'];
+}
 
-    expect($pool->textCount)->toBe(12)
-        ->and($short->hidden)->toBeTrue()
-        ->and($short->textCount)->toBeNull();
+it('sums the texts of an application only when it has 10 on its own: 5 and 5 make nothing', function (): void {
+    $pool = resultsPooledTexts([5, 5]);
+
+    expect($pool->hidden)->toBeTrue()
+        ->and($pool->textCount)->toBeNull();
+});
+
+it('sums only the application that reached 10 texts: 10 and 6 show 10', function (): void {
+    expect(resultsPooledTexts([10, 6])->textCount)->toBe(10);
+});
+
+it('never reveals the texts of an application under 10 by subtracting one sum from another', function (): void {
+    $version = resultsSurvey();
+    $a = resultsGiven($version, 'Laura Pérez');
+    resultsAnswer($a, 10, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+    resultsComment($a, 7);
+    $b = resultsGiven($version, 'Laura Pérez');
+    resultsAnswer($b, 10, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+    resultsComment($b, 12);
+    $survey = $version->survey()->firstOrFail();
+
+    $both = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($survey, 'f_teacher1', 'Laura Pérez')))['q_notes001'];
+    $a->update(['field_values' => ['f_teacher1' => 'Otra persona']]);
+    $onlyB = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($survey, 'f_teacher1', 'Laura Pérez')))['q_notes001'];
+
+    expect($both->textCount)->toBe(12)
+        ->and($both->textCount)->toBe($onlyB->textCount);
 });
 
 it('leaves out of the sum the applications still open and those of another value', function (): void {
