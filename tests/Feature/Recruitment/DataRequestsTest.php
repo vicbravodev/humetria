@@ -490,3 +490,39 @@ it('a candidate in a process or hired is exported too, with what they have', fun
     expect($data['postulaciones'][0]['estado'])->toBe('Contratada')
         ->and($data['archivos'])->toBe([]);
 });
+
+it('names in Spanish every state, recommendation, kind of file, purpose and request the copy carries', function (): void {
+    foreach (Disposition::cases() as $n => $disposition) {
+        $vacancy = Vacancy::factory()->open()->create(['tenant_id' => $this->a->id]);
+        $application = Application::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id, 'vacancy_id' => $vacancy->id, 'disposition' => $disposition,
+            'disposed_at' => $disposition === Disposition::Active ? null : now(), 'applied_at' => now()->subDays(10 - $n)]);
+    }
+    // One offer in play per application: each state on an application of its own, after those five.
+    foreach (App\Modules\Recruitment\Enums\OfferStatus::cases() as $n => $status) {
+        $offered = Application::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id, 'vacancy_id' => Vacancy::factory()->open()->create(['tenant_id' => $this->a->id])->id, 'applied_at' => now()->addMinutes($n)]);
+        Offer::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $offered->id, 'version' => 1, 'status' => $status]);
+    }
+    $interview = Interview::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $application->id]);
+    foreach (Recommendation::cases() as $n => $recommendation) {
+        Scorecard::factory()->create(['tenant_id' => $this->a->id, 'interview_id' => $interview->id, 'interviewer_key' => "employee:0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5{$n}", 'scores' => [], 'recommendation' => $recommendation, 'submitted_at' => now()->addMinutes($n)]);
+    }
+    foreach (['cv', 'attachment', 'offer_letter'] as $n => $kind) {
+        Storage::disk(config()->string('filesystems.recruitment_files'))->put("recruitment/{$kind}.pdf", '%PDF-1.4');
+        CandidateFile::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id, 'kind' => $kind, 'path' => "recruitment/{$kind}.pdf", 'created_at' => now()->addMinutes($n)]);
+    }
+    foreach (ConsentPurpose::cases() as $n => $purpose) {
+        CandidateConsent::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id, 'purpose' => $purpose, 'given_at' => now()->subMinutes(10 - $n)]);
+    }
+    foreach (App\Modules\Recruitment\Enums\DataRequestType::cases() as $n => $type) {
+        DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id, 'type' => $type, 'received_at' => now()->subMinutes(10 - $n)]);
+    }
+
+    $data = json_decode(arcoEntries(arcoExport($this->itzel)->assertOk()->streamedContent())['datos.json'], true, flags: JSON_THROW_ON_ERROR);
+
+    expect(array_column(array_slice($data['postulaciones'], 0, 5), 'estado'))->toBe(['En proceso', 'Terminó sin contratación', 'Retirada', 'Contratada', 'Terminó al cerrarse la vacante'])
+        ->and(array_column(array_merge(...array_column(array_slice($data['postulaciones'], 5), 'ofertas')), 'estado'))->toBe(['Borrador', 'Por aprobar', 'Aprobada', 'Enviada', 'Aceptada', 'Declinada', 'Retirada', 'Reemplazada'])
+        ->and(array_column($data['postulaciones'][4]['entrevistas'][0]['evaluaciones'], 'recomendacion'))->toBe(['Definitivamente no', 'No', 'Sí', 'Definitivamente sí'])
+        ->and(array_column($data['archivos'], 'tipo'))->toBe(['CV', 'Adjunto', 'Carta de oferta firmada'])
+        ->and(array_column($data['consentimientos'], 'finalidad'))->toBe(['Proceso de selección', 'Bolsa de talento', 'Aviso de revisión con IA'])
+        ->and(array_column($data['solicitudes'], 'tipo'))->toBe(['Acceso a sus datos', 'Rectificación de sus datos', 'Cancelación de sus datos', 'Oposición al uso de sus datos']);
+});
