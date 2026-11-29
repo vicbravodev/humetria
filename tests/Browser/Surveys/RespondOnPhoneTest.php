@@ -191,3 +191,19 @@ it('says it closed when it closed while the person answered', function (): void 
 
     expect(AnonymousResponse::query()->count())->toBe(0);
 });
+
+it('takes the person to the first question still missing, far down the section', function (): void {
+    respondSurvey();
+
+    $page = visit('/s/'.RESPOND_LINK)->resize(375, 812)->click('Empezar');
+    $page->script(chooseAnswer('q_complete', 'yes'));
+    $page->script(chooseAnswer('q_format01', 'Presencial'));
+    $page->click('Siguiente');
+    foreach ([['q_clarity1', '4'], ['q_matrix01-0', '5'], ['q_matrix01-1', '3']] as [$key, $value]) {
+        $page->script(chooseAnswer($key, $value));
+    }
+    $page->script('() => { window.scrollTo(0, 0); return true; }');
+    $page->click('Siguiente')
+        ->assertSee('Sección 2 de 3')
+        ->assertScript('() => new Promise((done) => setTimeout(() => { const box = document.querySelector("[role=alert]").getBoundingClientRect(); done(box.top >= 0 && box.bottom <= window.innerHeight); }, 400))', true);
+});

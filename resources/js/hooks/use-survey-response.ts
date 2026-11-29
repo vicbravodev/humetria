@@ -1,5 +1,7 @@
+import type { RequestPayload } from '@inertiajs/core';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { afterRender, revealFirstError } from '@/lib/focus';
 import { answerPayload, sectionIssues } from '@/lib/survey-answers';
 import type { Answer, Answers, OtherTexts } from '@/lib/survey-answers';
 import { visibleSections } from '@/lib/survey-definition';
@@ -23,6 +25,23 @@ function sectionOfError(
             section.questions.some((question) => question.key === key),
         )?.key ?? null
     );
+}
+
+/** Sends the whole survey once, keeping the screen as it is while it goes. */
+function postAnswers(
+    url: string,
+    data: RequestPayload,
+    on: {
+        sending: (sending: boolean) => void;
+        refused: (errors: Record<string, string>) => void;
+    },
+): void {
+    router.post(url, data, {
+        preserveState: true,
+        onStart: () => on.sending(true),
+        onFinish: () => on.sending(false),
+        onError: on.refused,
+    });
 }
 
 /**
@@ -58,18 +77,16 @@ export function useSurveyResponse(
     }
 
     function send(): void {
-        router.post(
+        postAnswers(
             submitUrl,
             {
                 answers: answerPayload(definition, answers, others),
                 respondent_name: askName ? name : null,
             },
             {
-                preserveState: true,
-                onStart: () => setSending(true),
-                onFinish: () => setSending(false),
+                sending: setSending,
                 // What the server refused takes the person to where it is.
-                onError: (refused) => {
+                refused: (refused) => {
                     const target = sectionOfError(definition, refused);
                     if (target !== undefined) {
                         moveTo(target);
@@ -93,6 +110,8 @@ export function useSurveyResponse(
         const found = sectionIssues(section, answers, others);
         if (Object.keys(found).length > 0) {
             setIssues(found);
+            // On a phone «Siguiente» stays at the bottom while what is missing may be far up or down.
+            afterRender(() => revealFirstError(document));
 
             return;
         }
