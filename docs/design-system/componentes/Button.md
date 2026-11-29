@@ -12,7 +12,8 @@ Botón de acción; mapea 1:1 al `Button` de shadcn/ui con las variantes `default
   un `size-*` propio del ícono manda sobre ambos.
 - Un botón en píldora (los del encabezado del sitio público) no escribe `rounded-full px-*`: lleva `pill-{alto}` y
   `pill-pad-{n}` (`pill-9 pill-pad-4 max-sm:pill-11`), que en `cn` reemplazan su `h-*`, `rounded-md` y `px-*`.
-- Mientras guarda, `loading`: el botón queda deshabilitado y con `aria-busy`, el spinner gira encima y el contenido sigue en
+- Mientras guarda, `loading`: el botón queda con `aria-disabled` y `aria-busy` (no `disabled`: conserva el foco si se
+  activó con el teclado y no se atenúa al 50 %), un clic o Enter en un campo no manda nada, el spinner gira encima, pleno, y el contenido sigue en
   su lugar, transparente, así el botón no cambia de ancho ni mueve a sus vecinos, y su texto sigue siendo su nombre para un
   lector de pantalla. Nunca escribas `{processing && <Spinner />}` dentro de un `Button`. Con `asChild` `loading` no aplica: un `Slot`
   pinta un solo hijo y no tiene dónde poner el spinner; un enlace no carga.

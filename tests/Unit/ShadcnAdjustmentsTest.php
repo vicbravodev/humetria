@@ -96,10 +96,14 @@ it('trims only the side of a button that holds its icon, at either end', functio
 // Loading keeps the button exactly as wide (auditoria-ui-ux.md, §5): its content stays in the flow with its text
 // transparent (still the button's name for a screen reader) and its icons hidden, the spinner turns on top of it, and the
 // spinner goes last so a leading icon is still the first child; a trailing icon is then the one before the spinner.
-it('keeps a loading button as wide as it was, busy and disabled', function (): void {
+// It is never `disabled` while loading: a disabled button drops the focus to the body when it was pressed from the keyboard,
+// and fades to 50 % with its spinner. It says so with `aria-disabled` and a click (or Enter in a field) sends nothing.
+it('keeps a loading button as wide as it was, busy, with its focus and its spinner in full', function (): void {
     expect(uiComponent('button'))
         ->toContain('loading?: boolean')
-        ->toContain('disabled={props.disabled === true || loading}')
+        ->not->toContain('disabled={props.disabled === true || loading}')
+        ->toContain('aria-disabled={loading || props["aria-disabled"]}')
+        ->toMatch('/onClick=\{\(event\) => \{\s*if \(loading\) \{\s*event\.preventDefault\(\)\s*return\s*\}\s*props\.onClick\?\.\(event\)/')
         ->toContain('aria-busy={loading || undefined}')
         ->toContain('relative [-webkit-text-fill-color:transparent] [&>svg]:invisible')
         ->toContain('data-slot="button-spinner" className="absolute inset-0 grid place-items-center"')

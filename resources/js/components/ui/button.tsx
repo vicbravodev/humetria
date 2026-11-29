@@ -53,7 +53,10 @@ function Button({
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
-    /** Busy and disabled, as wide as at rest, with the spinner on top. Does not apply with asChild (Button.md). */
+    /**
+     * Busy, as wide as at rest, with the spinner on top in full: `aria-disabled`, not `disabled`, so it keeps the focus,
+     * and a click or Enter in a field sends nothing. Does not apply with asChild (Button.md).
+     */
     loading?: boolean
     /** Just saved (the form's `recentlySuccessful`): a check in place of the text for a moment, as wide as at rest. */
     done?: boolean
@@ -79,8 +82,15 @@ function Button({
         className
       )}
       {...props}
-      disabled={props.disabled === true || loading}
+      aria-disabled={loading || props["aria-disabled"]}
       aria-busy={loading || undefined}
+      onClick={(event) => {
+        if (loading) {
+          event.preventDefault()
+          return
+        }
+        props.onClick?.(event)
+      }}
     >
       {children}
       {loading && (
