@@ -39,6 +39,8 @@ final class TemplateRegistry
             'campaign_participant' => 'survey_invite_v1',
             'engagement_invitation' => 'engagement_invite_v1',
             'worker_access_link' => 'worker_invite_v1',
+            'survey_invitation_anonymous' => 'custom_survey_invite_anonymous_v1',
+            'survey_invitation_identified' => 'custom_survey_invite_identified_v1',
             default => throw new InvalidArgumentException("No WhatsApp template for invitation type [{$invitationType}]."),
         });
 
@@ -68,6 +70,9 @@ final class TemplateRegistry
             $this->template('engagement_invite_v1', $language, "{$greeting} Queremos saber cómo le va en su trabajo con esta encuesta anónima: nadie verá sus respuestas individuales. Tiene hasta el {{fecha_limite}} para contestarla y su enlace es personal.", 'Encuesta anónima de clima', $invite('engagement.survey.show')),
             $this->template('survey_reminder_v1', $language, $reminder('evaluación'), null, [$link('Continuar', 'survey.show'), $stop]),
             $this->template('engagement_reminder_v1', $language, $reminder('encuesta anónima'), null, [$link('Continuar', 'engagement.survey.show'), $stop]),
+            // The surveys a company writes: never their name nor a question (a chat is not private), only what the mode means.
+            $this->template('custom_survey_invite_anonymous_v1', $language, "{$greeting} Tiene una encuesta anónima pendiente: nadie verá sus respuestas individuales. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", null, $invite('surveys.respond.show'), self::ACCENTED_FOOTER),
+            $this->template('custom_survey_invite_identified_v1', $language, "{$greeting} Tiene una encuesta pendiente. Sus respuestas llevan su nombre. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", null, $invite('surveys.respond.show'), self::ACCENTED_FOOTER),
         ];
     }
 

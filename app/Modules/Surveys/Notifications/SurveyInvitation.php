@@ -6,6 +6,8 @@ namespace App\Modules\Surveys\Notifications;
 
 use App\Modules\Billing\Contracts\MailBag;
 use App\Modules\Messaging\Contracts\ChannelPicker;
+use App\Modules\Messaging\Contracts\TracksDelivery;
+use App\Modules\Messaging\Data\InvitationReference;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Support\SurveyClock;
@@ -21,7 +23,7 @@ use Illuminate\Notifications\Notification;
  * it says of who sees the answers is the truth of the mode: an identified survey keeps the name. The plain token lives only
  * here and in the link.
  */
-final class SurveyInvitation extends Notification implements MailBag
+final class SurveyInvitation extends Notification implements MailBag, TracksDelivery
 {
     public function __construct(
         private readonly bool $reminder,
@@ -34,15 +36,30 @@ final class SurveyInvitation extends Notification implements MailBag
         /** The minimum of people per group the application froze when it launched: the number promised to whoever answers. */
         private readonly int $minGroup,
         private readonly ?string $portalUrl = null,
+        private readonly ?InvitationReference $reference = null,
     ) {}
 
     /**
-     * The one channel a person is reached by first, or null when no channel the company has on reaches them. A reminder never
-     * goes through WhatsApp: the person already has their link.
+     * How a person is reached: at most one route, the channel the company put first among the ones it has on for which the
+     * person has a contact (every one that works in the demo). A reminder never goes through WhatsApp: the person already has
+     * their link.
+     *
+     * @return array<string, string>
      */
+    public static function routes(RosterEntry $person, bool $reminder): array
+    {
+        return resolve(ChannelPicker::class)->route($person->email, $person->mobile, ! $reminder);
+    }
+
+    /** The one channel a person is reached by first, or null when no channel the company has on reaches them. */
     public static function channel(RosterEntry $person, bool $reminder): ?string
     {
-        return array_key_first(resolve(ChannelPicker::class)->route($person->email, $person->mobile, ! $reminder));
+        return array_key_first(self::routes($person, $reminder));
+    }
+
+    public function deliveryReference(): ?InvitationReference
+    {
+        return $this->reference;
     }
 
     /**

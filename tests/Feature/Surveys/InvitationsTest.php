@@ -279,7 +279,7 @@ describe('sending the links', function (): void {
             ->and($jobs[0]->applicationId)->toBe($application->id)
             ->and($jobs[0]->invitationBatch)->toBe($jobs[1]->invitationBatch)
             ->and(Invitation::query()->where('invitation_status', InvitationStatus::Queued)->where('invitation_batch', $jobs[0]->invitationBatch)->count())->toBe(51);
-        Log::shouldHaveReceived('info')->with('surveys.invitations_queued', ['application_id' => $application->id, 'queued' => 51, 'unreachable' => 0, 'waiting_for_whatsapp' => 0])->once();
+        Log::shouldHaveReceived('info')->with('surveys.invitations_queued', ['application_id' => $application->id, 'queued' => 51, 'unreachable' => 0, 'by_whatsapp' => 0])->once();
     });
 
     it('queues nothing until the launch commits', function (): void {
@@ -393,7 +393,10 @@ describe('sending the links', function (): void {
         Notification::assertSentOnDemandTimes(SurveyInvitation::class, 5);
     });
 
-    it('leaves to the WhatsApp of Task 11 whoever the company reaches first by WhatsApp: no link, no mail, nothing held', function (): void {
+    it('queues in the same batch whoever the company reaches first by WhatsApp, held from its WhatsApp quota, and sends them there', function (): void {
+        config(['billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 1]);
+        [, $account] = paidCompany();
+        planFor($account, [], $this->tenant);
         // The company puts WhatsApp first: whoever has a phone is reached there.
         $this->app->instance(App\Modules\Messaging\Contracts\ChannelPicker::class, new class implements App\Modules\Messaging\Contracts\ChannelPicker
         {
@@ -412,13 +415,15 @@ describe('sending the links', function (): void {
         [$application, $jobs] = ($this->launch)(0);
 
         $waiting = Invitation::query()->where('employee_id', $byWhatsApp->id)->sole();
-        expect($waiting->invitation_status)->toBeNull()
-            ->and($waiting->token_hash)->toBeNull()
-            ->and($waiting->invited_at)->toBeNull()
-            ->and($jobs[0]->invitationIds)->not->toContain($waiting->id);
-        Log::shouldHaveReceived('info')->with('surveys.invitations_queued', ['application_id' => $application->id, 'queued' => 4, 'unreachable' => 0, 'waiting_for_whatsapp' => 1])->once();
+        expect($waiting->invitation_status)->toBe(InvitationStatus::Queued)
+            ->and($jobs)->toHaveCount(1)
+            ->and($jobs[0]->invitationIds)->toContain($waiting->id)
+            ->and((int) App\Modules\Billing\Models\UsageCounter::query()->where('meter', 'whatsapp')->sum('reserved'))->toBe(1);
+        Log::shouldHaveReceived('info')->with('surveys.invitations_queued', ['application_id' => $application->id, 'queued' => 5, 'unreachable' => 0, 'by_whatsapp' => 1])->once();
         $jobs[0]->handle();
-        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 4);
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 5);
+        Notification::assertSentOnDemand(SurveyInvitation::class, fn (SurveyInvitation $message, array $channels, AnonymousNotifiable $notifiable): bool => $channels === ['whatsapp'] && $notifiable->routes === ['whatsapp' => $byWhatsApp->mobile]);
+        expect($waiting->refresh()->invited_via)->toBe('whatsapp')->and($waiting->token_hash)->toBe(Invitation::hashToken($waiting->surveyToken()));
     });
 
     it('leaves to a newer batch whoever it queued again', function (): void {
@@ -707,7 +712,7 @@ describe('who the job cannot reach by mail when it runs', function (): void {
         Bus::fake();
         resolve(App\Modules\Surveys\Actions\RemindPending::class)->handle($this->application);
         $reminder = surveyBatchJobs()[0];
-        $hashes = Invitation::query()->pluck('token_hash', 'id')->all();
+        $hashes = Invitation::query()->orderBy('id')->pluck('token_hash', 'id')->all();
         Notification::fake();
         $this->app->instance(App\Modules\Messaging\Contracts\ChannelPicker::class, new class implements App\Modules\Messaging\Contracts\ChannelPicker
         {
@@ -722,7 +727,7 @@ describe('who the job cannot reach by mail when it runs', function (): void {
 
         Notification::assertNothingSent();
         expect(Invitation::query()->where('invitation_status', InvitationStatus::Sent)->count())->toBe(5)
-            ->and(Invitation::query()->pluck('token_hash', 'id')->all())->toBe($hashes);
+            ->and(Invitation::query()->orderBy('id')->pluck('token_hash', 'id')->all())->toBe($hashes);
         Log::shouldHaveReceived('info')->with('surveys.invitations_sent', ['application_id' => $this->application->id, 'sent' => 0, 'skipped_reminders' => 5])->once();
     });
 

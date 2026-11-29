@@ -76,9 +76,9 @@ final class SendInvitations implements ShouldQueue
         foreach ($waiting as $invitation) {
             $person = $people[$invitation->employee_id] ?? null;
             $reminder = $invitation->invited_at !== null;
-            $channel = $person === null ? null : SurveyInvitation::channel($person, $reminder);
+            $routes = $person === null ? [] : SurveyInvitation::routes($person, $reminder);
 
-            if ($person === null || $channel !== 'mail') {
+            if ($person === null || $routes === []) {
                 // A reminder has nobody to go to when the person is reached only by WhatsApp: they already hold their link.
                 if ($person !== null && $reminder && SurveyInvitation::channel($person, false) !== null) {
                     $invitation->update(['invitation_status' => InvitationStatus::Sent]);
@@ -93,18 +93,21 @@ final class SendInvitations implements ShouldQueue
             }
 
             // Counted first and then compared, in one atomic step, so workers sending at once never pass the limit together.
-            if (RateLimiter::hit(self::LIMITER) > config()->integer('campaigns.invitations_per_minute')) {
+            // Only mail is capped here (the provider's per-minute limit); WhatsApp has its own limiter in its queue.
+            if (isset($routes['mail']) && RateLimiter::hit(self::LIMITER) > config()->integer('campaigns.invitations_per_minute')) {
                 $this->release(RateLimiter::availableIn(self::LIMITER));
 
                 return;
             }
 
-            // The hash first, the rest once the email left: a retry after a failed send is still the invitation, with the same link.
+            // The hash and the channel first, the rest once the message left: a retry after a failed send is still the invitation,
+            // with the same link. The channel is written before, so a WhatsApp failure that falls back to mail while this one runs
+            // (its listener sets mail and rotates the link) is never written over. A first send writes the channel it goes out by
+            // now (an attempt that died may have written another); a reminder does not change how the invitation went out.
             $token = $invitation->surveyToken();
-            $invitation->update(['token_hash' => Invitation::hashToken($token)]);
-            Notification::route('mail', (string) $person->email)->notify($composer->compose($application, $survey, $person, $token, $reminder));
-            // A reminder does not change how the invitation went out: invited_via is the channel of the invitation.
-            $invitation->update(['invited_at' => $invitation->invited_at ?? now(), 'invited_via' => $invitation->invited_via ?? $channel, 'invitation_status' => InvitationStatus::Sent]);
+            $invitation->update(['token_hash' => Invitation::hashToken($token), 'invited_via' => $reminder ? ($invitation->invited_via ?? array_key_first($routes)) : array_key_first($routes)]);
+            Notification::routes($routes)->notify($composer->compose($invitation, $application, $survey, $person, $token, $reminder));
+            $invitation->update(['invited_at' => $invitation->invited_at ?? now(), 'invitation_status' => InvitationStatus::Sent]);
         }
 
         Log::info('surveys.invitations_sent', ['application_id' => $application->id, 'sent' => $waiting->count() - $skippedReminders, 'skipped_reminders' => $skippedReminders]);
@@ -131,7 +134,7 @@ final class SendInvitations implements ShouldQueue
     }
 
     /**
-     * Who of this block is still waiting in this job's batch.
+     * Who of this block is still waiting in this job's batch, always in the same order, so a release resumes where it stopped.
      *
      * @return Builder<Invitation>
      */
@@ -141,6 +144,7 @@ final class SendInvitations implements ShouldQueue
             ->whereKey($this->invitationIds)
             ->where('cancelled', false)
             ->where('invitation_status', InvitationStatus::Queued)
-            ->where('invitation_batch', $this->invitationBatch);
+            ->where('invitation_batch', $this->invitationBatch)
+            ->orderBy('id');
     }
 }
