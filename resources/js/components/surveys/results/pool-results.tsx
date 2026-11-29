@@ -5,27 +5,36 @@ import PoolEmpty from '@/components/surveys/results/pool-empty';
 import PoolFilter from '@/components/surveys/results/pool-filter';
 import ResultsBody from '@/components/surveys/results/results-body';
 import TrendSection from '@/components/surveys/results/trend-section';
-import { NO_GROUP_MINIMUM } from '@/lib/group-minimum';
+import { hidesSmallGroups, NO_GROUP_MINIMUM } from '@/lib/group-minimum';
 import { poolText } from '@/lib/surveys/results-text';
 import type { PageFact, SurveyResultsPage } from '@/types';
 
 type Pool = Extract<SurveyResultsPage['scope'], { kind: 'pool' }>;
 
-function poolFacts(pool: Pool, anonymous: boolean): PageFact[] {
+/** What the sum keeps out, in a few words: no promise of protection without a minimum per group. */
+function keptOut(minimum: number | null): string {
+    if (minimum === null) {
+        return 'Identificada: se suma en vivo';
+    }
+
+    return hidesSmallGroups(minimum)
+        ? 'Solo aplicaciones cerradas que llegaron a su mínimo'
+        : 'Solo aplicaciones cerradas · sin mínimo por grupo';
+}
+
+function poolIntro(minimum: number | null): string {
+    return minimum !== null && hidesSmallGroups(minimum)
+        ? 'Las comparaciones usan solo aplicaciones que llegaron a su mínimo.'
+        : '';
+}
+
+function poolFacts(pool: Pool, minimum: number | null): PageFact[] {
     const chosen =
         pool.field !== null && pool.value !== null
             ? [{ icon: Filter, text: `${pool.field.label} = ${pool.value}` }]
             : [];
 
-    return [
-        ...chosen,
-        {
-            icon: Lock,
-            text: anonymous
-                ? 'Solo aplicaciones cerradas que llegaron a su mínimo'
-                : 'Identificada: se suma en vivo',
-        },
-    ];
+    return [...chosen, { icon: Lock, text: keptOut(minimum) }];
 }
 
 /** A survey summed over the applications with one value of a field: the same reading as an application, plus its trend. */
@@ -38,7 +47,8 @@ export default function PoolResults({
 }) {
     const { survey, summary } = page;
     const anonymous = survey.mode === 'anonymous';
-    const facts = poolFacts(pool, anonymous);
+    const minimum = anonymous ? page.minGroup : null;
+    const facts = poolFacts(pool, minimum);
 
     return (
         <>
@@ -57,7 +67,7 @@ export default function PoolResults({
                     fields: pool.fields.length,
                     value: pool.value,
                     applications: pool.applications.length,
-                    anonymous,
+                    minGroup: minimum,
                 })}
             </PoolFilter>
             {page.minGroupWarning && <Notice>{NO_GROUP_MINIMUM}</Notice>}
@@ -70,7 +80,7 @@ export default function PoolResults({
                     reading={{
                         scope: 'pool',
                         against: null,
-                        intro: 'Las comparaciones usan solo aplicaciones que llegaron a su mínimo.',
+                        intro: poolIntro(minimum),
                         cutUrl: null,
                         trend: page.trend !== null && (
                             <TrendSection

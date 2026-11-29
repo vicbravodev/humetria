@@ -1,3 +1,4 @@
+import { hidesSmallGroups } from '@/lib/group-minimum';
 import type { QuestionType } from '@/lib/survey-definition';
 import type { SurveyFinding, SurveyQuestionResult } from '@/types';
 
@@ -189,17 +190,18 @@ export function groupsTitle(type: QuestionType, cut: string): string {
     return `${GROUPS_TITLE[figureKind(type)]} ${cut}`;
 }
 
-/** Under the filter of a sum: what it sums, or what it needs to. */
+/** Under the filter of a sum: what it sums, or what it needs to; a protection only when the sum has a minimum per group. */
 export function poolText({
     fields,
     value,
     applications,
-    anonymous,
+    minGroup,
 }: {
     fields: number;
     value: string | null;
     applications: number;
-    anonymous: boolean;
+    /** The sum's minimum per group; null in an identified survey, which has none. */
+    minGroup: number | null;
 }): string {
     if (fields === 0) {
         return 'Esta encuesta no tiene campos (Instructor, Curso…): agrégalos en el constructor para sumar sus aplicaciones por valor.';
@@ -208,8 +210,11 @@ export function poolText({
         return 'Elige un campo y uno de sus valores para sumar las aplicaciones que lo tienen.';
     }
     const summed = `Se ${applications === 1 ? 'suma 1 aplicación' : `suman ${applications} aplicaciones`} con resultados de ${value}.`;
+    if (minGroup === null) {
+        return `${summed} Se suma en vivo.`;
+    }
 
-    return anonymous
+    return hidesSmallGroups(minGroup)
         ? `${summed} Una pregunta entra a la suma solo de las aplicaciones que, cada una, llegaron a su mínimo: así restar dos sumas nunca descubre un grupo protegido.`
-        : `${summed} Se suma en vivo.`;
+        : `${summed} Cada pregunta suma las aplicaciones que la tienen.`;
 }

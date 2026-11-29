@@ -9,7 +9,7 @@ describe('what a sum says under its filter', () => {
                 fields: 0,
                 value: null,
                 applications: 0,
-                anonymous: true,
+                minGroup: 5,
             }),
         ).toContain('no tiene campos');
         expect(
@@ -17,7 +17,7 @@ describe('what a sum says under its filter', () => {
                 fields: 1,
                 value: null,
                 applications: 0,
-                anonymous: true,
+                minGroup: 5,
             }),
         ).toBe(
             'Elige un campo y uno de sus valores para sumar las aplicaciones que lo tienen.',
@@ -30,7 +30,7 @@ describe('what a sum says under its filter', () => {
                 fields: 1,
                 value: 'Laura Pérez',
                 applications: 2,
-                anonymous: true,
+                minGroup: 5,
             }),
         ).toMatch(
             /^Se suman 2 aplicaciones con resultados de Laura Pérez\. .*nunca descubre un grupo protegido\.$/,
@@ -40,10 +40,24 @@ describe('what a sum says under its filter', () => {
                 fields: 1,
                 value: 'Laura Pérez',
                 applications: 1,
-                anonymous: false,
+                minGroup: null,
             }),
         ).toBe(
             'Se suma 1 aplicación con resultados de Laura Pérez. Se suma en vivo.',
         );
+    });
+
+    it('promises no protection when the sum has no minimum per group', () => {
+        const text = poolText({
+            fields: 1,
+            value: 'Laura Pérez',
+            applications: 2,
+            minGroup: 1,
+        });
+
+        expect(text).toBe(
+            'Se suman 2 aplicaciones con resultados de Laura Pérez. Cada pregunta suma las aplicaciones que la tienen.',
+        );
+        expect(text).not.toMatch(/proteg|mínimo/i);
     });
 });
