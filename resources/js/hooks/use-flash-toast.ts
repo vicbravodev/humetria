@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
+import { flashToastOptions } from '@/lib/flash-toast';
 
 export function useFlashToast(): void {
     useEffect(() => {
@@ -11,7 +12,12 @@ export function useFlashToast(): void {
                 return;
             }
 
-            toast[data.type](data.message);
+            toast[data.type](
+                data.message,
+                flashToastOptions(data, (url) =>
+                    router.post(url, {}, { preserveScroll: true }),
+                ),
+            );
         });
     }, []);
 }

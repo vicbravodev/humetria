@@ -271,6 +271,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 - **Outline / Ghost:** `outline` es fondo `card` con el contorno de control (#7E8C88); `ghost` no tiene fondo. Las acciones secundarias nunca llevan relleno de acento.
 - **Cargando:** `loading` deshabilita el botón, le pone `aria-busy` y gira el spinner encima del contenido, que queda transparente en su lugar: el botón no cambia de ancho. Nunca un `Spinner` que se suma al texto (`{processing && <Spinner />}`); cambiar el ícono del botón por un spinner del mismo tamaño no mueve nada y se permite.
 - **Destructive:** solo para lo irreversible, siempre detrás de un diálogo.
+- **Reversible → Deshacer; irreversible → diálogo:** lo que se puede deshacer (descartar un borrador de Difusión) ocurre al instante y su aviso ofrece «Deshacer» durante 8 s (`Toast.md`); lo que no (dar de baja a una persona, cancelar una acción del Programa) sigue detrás de un `ConfirmDialog`.
 - Texto en verbo más objeto: «Enviar recordatorio», nunca «Aceptar».
 
 ### Cards / Containers
