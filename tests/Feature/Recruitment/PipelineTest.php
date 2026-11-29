@@ -768,3 +768,11 @@ it('shows five cards a lane, and a card is late from its fifth day in the stage'
         ->where('lanes.0.cards.0.days', 5)->where('lanes.0.cards.0.late', true)
         ->where('lanes.0.cards.1.days', 4)->where('lanes.0.cards.1.late', false));
 });
+
+it('never moves by hand to the offer nor to the hire', function (StageType $type): void {
+    $application = applicant($this->vacancy, 'Rogelio Cantú', StageType::Interview);
+
+    moveOnBoard($this, [$application], laneOf($this->vacancy, $type))
+        ->assertSessionHasErrors(['stage_id' => 'A Oferta se llega al enviar la oferta y a Contratados al contratar: no se mueve a mano.']);
+    expect($application->refresh()->pipeline_stage_id)->toBe(laneOf($this->vacancy, StageType::Interview)->id);
+})->with([StageType::Offer, StageType::Hired]);
