@@ -16,7 +16,7 @@ export default function ReviewLines({
             aria-labelledby="review-lines"
             className="@container flex flex-col gap-2.5"
         >
-            <h2 id="review-lines" className="text-lg font-semibold">
+            <h2 id="review-lines" className="text-card-title">
                 Comprobantes{' '}
                 <span className="font-normal text-muted-foreground">
                     · {lines.length}

@@ -44,7 +44,7 @@ export default function ReviewViewer({
             <DialogContent className="grid h-[min(1020px,calc(100dvh-2rem))] grid-rows-[auto_minmax(0,1fr)] gap-0 p-0 sm:max-w-[1080px]">
                 <header className="flex flex-wrap items-center justify-between gap-3 border-b py-4 pr-14 pl-6">
                     <div className="flex min-w-0 flex-col gap-0.5">
-                        <DialogDescription className="text-caption uppercase">
+                        <DialogDescription className="text-caption caps">
                             {position} · {line.category}
                         </DialogDescription>
                         <DialogTitle className="text-lg leading-7">

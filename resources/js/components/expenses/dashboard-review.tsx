@@ -22,7 +22,7 @@ export default function DashboardReview({
         >
             <h2
                 id="expenses-review"
-                className="text-lg leading-7 font-semibold"
+                className="text-card-title"
             >
                 Para revisar
             </h2>

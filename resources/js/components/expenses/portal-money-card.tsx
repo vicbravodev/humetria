@@ -66,7 +66,7 @@ export default function PortalMoneyCard({
         <section className="flex flex-col gap-3 card p-4">
             <p className="flex flex-col gap-0.5">
                 <span className="text-meta text-muted-foreground">{label}</span>
-                <span className="text-[28px] leading-[34px] font-semibold whitespace-nowrap tabular-nums">
+                <span className="text-kpi whitespace-nowrap tabular-nums">
                     {mxnText(cents)}{' '}
                     <span className="text-meta font-normal text-muted-foreground">
                         MXN

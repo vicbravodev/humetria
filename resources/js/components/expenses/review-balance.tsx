@@ -40,7 +40,7 @@ export default function ReviewBalance({
             className="@container flex flex-col gap-3.5 overflow-hidden card pt-6"
         >
             <div className="flex flex-wrap items-baseline justify-between gap-3 px-6">
-                <h2 id="review-balance" className="text-lg font-semibold">
+                <h2 id="review-balance" className="text-card-title">
                     {advance ? 'Cuadre del anticipo' : 'Cuadre del reembolso'}
                 </h2>
                 <span className="text-meta text-muted-foreground">

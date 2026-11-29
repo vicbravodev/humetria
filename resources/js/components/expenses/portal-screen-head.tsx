@@ -10,7 +10,7 @@ export default function PortalScreenHead({
 }) {
     return (
         <div className="flex flex-col gap-1">
-            <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] break-words">
+            <h1 className="text-title-portal break-words">
                 {title}
             </h1>
             {subtitle !== undefined && (

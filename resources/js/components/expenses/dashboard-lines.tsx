@@ -29,7 +29,7 @@ export default function DashboardLines({
             aria-labelledby="expenses-lines"
             className="flex flex-col gap-3"
         >
-            <h2 id="expenses-lines" className="text-lg leading-7 font-semibold">
+            <h2 id="expenses-lines" className="text-card-title">
                 Gastos del periodo
             </h2>
             {lines.total === 0 ? (

@@ -32,7 +32,7 @@ export default function ReviewViewerFile({
                 />
             )}
             {shown === 'xml' && (
-                <pre className="h-full w-full overflow-auto rounded-sm border bg-card p-4 font-mono text-xs break-all whitespace-pre-wrap">
+                <pre className="h-full w-full overflow-auto rounded-sm border bg-card p-4 font-mono text-caption break-all whitespace-pre-wrap">
                     {xml === undefined
                         ? 'Leyendo el XML…'
                         : (xml ??

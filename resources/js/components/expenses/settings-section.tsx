@@ -21,7 +21,7 @@ export default function SettingsSection({
         <section aria-label={title} className="flex min-w-0 flex-col gap-3">
             <header className="flex flex-wrap items-end justify-between gap-3 px-1">
                 <div className="flex flex-col gap-0.5">
-                    <h2 className="text-lg leading-7 font-semibold">{title}</h2>
+                    <h2 className="text-card-title">{title}</h2>
                     <p className="max-w-[620px] text-meta text-muted-foreground">
                         {description}
                     </p>

@@ -39,7 +39,7 @@ export default function ReviewViewerSide({
             {/* C-10: an invoice the SAT was not asked about (the check is off) carries no mark at all. */}
             {(line.sat !== null || !line.deductible) && (
                 <div className="flex flex-col gap-1.5">
-                    <span className="text-caption text-muted-foreground uppercase">
+                    <span className="text-caption text-muted-foreground caps">
                         Validación del SAT
                     </span>
                     {line.sat === null ? (

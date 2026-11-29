@@ -20,7 +20,7 @@ export default function RequestApprovals({
 }) {
     return (
         <section aria-labelledby="expense-approvals" className="grid gap-3">
-            <h2 id="expense-approvals" className="text-xl font-semibold">
+            <h2 id="expense-approvals" className="text-h3">
                 Aprobaciones
             </h2>
             {approvals.length === 0 ? (

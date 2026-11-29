@@ -18,7 +18,7 @@ export default function DashboardShares({
             <div className="flex flex-col gap-1">
                 <h2
                     id="expenses-groups"
-                    className="text-lg leading-7 font-semibold"
+                    className="text-card-title"
                 >
                     Dónde se comprobó más
                 </h2>
@@ -36,7 +36,7 @@ export default function DashboardShares({
                         <span className="text-muted-foreground">
                             Total comprobado
                         </span>
-                        <span className="text-xl font-semibold whitespace-nowrap tabular-nums">
+                        <span className="text-h3 whitespace-nowrap tabular-nums">
                             {pesosText(shares.total)}
                             {' '}
                             <span className="text-meta font-normal text-muted-foreground">

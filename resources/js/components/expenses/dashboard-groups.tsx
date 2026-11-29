@@ -15,7 +15,7 @@ export default function DashboardGroups({
         >
             <h2
                 id="expenses-more-groups"
-                className="text-lg leading-7 font-semibold"
+                className="text-card-title"
             >
                 Por centro, área, persona y proyecto
             </h2>

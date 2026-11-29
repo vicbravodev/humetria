@@ -24,7 +24,7 @@ export default function ReviewThumb({
             <span className="h-1 w-3/5 rounded-mark bg-muted" />
             <span className="h-1 w-full rounded-mark bg-muted" />
             <span className="h-1 w-4/5 rounded-mark bg-muted" />
-            <span className="absolute bottom-1 left-1 rounded-mark bg-secondary px-1 text-[9px] leading-3.5 font-semibold text-muted-foreground">
+            <span className="absolute bottom-1 left-1 rounded-mark bg-secondary px-1 text-caption text-muted-foreground">
                 {tag}
             </span>
         </span>

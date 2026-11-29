@@ -25,7 +25,7 @@ export default function PortalRequestLines({
 
     return (
         <section aria-labelledby={id} className="grid gap-3">
-            <h2 id={id} className="text-xl font-semibold">
+            <h2 id={id} className="text-h3">
                 {title}
             </h2>
             <ul className="divide-y card">

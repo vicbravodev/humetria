@@ -23,7 +23,7 @@ export default function PortalRequestSummary({
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1
                     id="expense-request"
-                    className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]"
+                    className="text-title-portal"
                 >
                     {request.kindLabel} de{' '}
                     <span className="tabular-nums">

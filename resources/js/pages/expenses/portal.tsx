@@ -71,7 +71,7 @@ export default function ExpensesPortal({
             }
         >
             <Head title="Mis gastos" />
-            <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+            <h1 className="text-title-portal">
                 Mis gastos
             </h1>
             {!canAsk && (

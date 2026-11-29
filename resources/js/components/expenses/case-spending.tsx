@@ -32,7 +32,7 @@ export default function CaseSpending({
             className="@container flex min-w-0 flex-col gap-3.5 card p-6"
         >
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h2 id="case-spending" className="text-lg font-semibold">
+                <h2 id="case-spending" className="text-card-title">
                     En qué se fue
                 </h2>
                 <span className="text-meta text-muted-foreground">

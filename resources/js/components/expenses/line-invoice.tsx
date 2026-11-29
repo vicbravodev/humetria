@@ -15,7 +15,7 @@ export default function LineInvoice({
                 {invoice.rfc}
             </dd>
             <dt>Folio fiscal</dt>
-            <dd className="font-mono text-xs break-all text-foreground sm:text-sm">
+            <dd className="font-mono text-caption break-all text-foreground sm:text-sm">
                 {invoice.uuid}
             </dd>
             <dt>Total de la factura</dt>
