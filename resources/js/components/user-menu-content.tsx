@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { ListChecks, LogOut, Settings } from 'lucide-react';
+import { ListChecks, LogOut, UserRound } from 'lucide-react';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -70,8 +70,8 @@ export function UserMenuContent({ user }: Props) {
                         prefetch
                         onClick={cleanup}
                     >
-                        <Settings className="mr-2" />
-                        Configuración
+                        <UserRound className="mr-2" />
+                        Mi cuenta
                     </Link>
                 </DropdownMenuItem>
             </DropdownMenuGroup>

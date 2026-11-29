@@ -21,14 +21,14 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     return (
         <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
             <PageHeader
-                title="Configuración"
-                description="Tu cuenta personal. Lo de la empresa está en Usuarios."
+                title="Mi cuenta"
+                description="Tu cuenta personal. Lo de la empresa está en Configuración."
             />
 
             <div className="flex flex-wrap items-start gap-8">
                 <nav
                     className="flex w-full flex-col gap-0.5 md:max-w-[220px] md:flex-[1_1_200px]"
-                    aria-label="Configuración"
+                    aria-label="Mi cuenta"
                 >
                     {settingsNavItems(impersonator !== null).map((item) => {
                         const current = isCurrentOrParentUrl(item.href);

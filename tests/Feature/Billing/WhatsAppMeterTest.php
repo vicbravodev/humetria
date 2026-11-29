@@ -97,16 +97,31 @@ it('lets the next launch use what the last one released', function (): void {
     expect(whatsAppCounter($tenant)->reserved)->toBe(1);
 });
 
-it('cuts at the cap the owner set when it is lower than the plan, and at the plan when the cap is higher', function (): void {
+// Every accepted message is charged: the plan's quota is a ceiling, and the owner's own cap replaces it, lower or higher.
+it('cuts at the cap the owner set, lower than the plan or higher, and at the plan without one', function (): void {
     $tenant = whatsAppCompany(100);
     TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create(['monthly_cap' => 10]);
 
     resolve(WhatsAppQuota::class)->reserve(10);
     expect(fn () => resolve(WhatsAppQuota::class)->reserve(1))->toThrow(WhatsAppQuotaExceeded::class);
 
-    $other = whatsAppCompany(20);
-    TenantChannelFactory::new()->for($other)->whatsAppEnabled()->create(['monthly_cap' => 5_000]);
+    $higher = whatsAppCompany(20);
+    TenantChannelFactory::new()->for($higher)->whatsAppEnabled()->create(['monthly_cap' => 50]);
+    resolve(WhatsAppQuota::class)->reserve(50);
+
+    expect(fn () => resolve(WhatsAppQuota::class)->reserve(1))->toThrow(WhatsAppQuotaExceeded::class);
+
+    $plain = whatsAppCompany(20);
+    TenantChannelFactory::new()->for($plain)->whatsAppEnabled()->create(['monthly_cap' => null]);
     resolve(WhatsAppQuota::class)->reserve(20);
+
+    expect(fn () => resolve(WhatsAppQuota::class)->reserve(1))->toThrow(WhatsAppQuotaExceeded::class);
+});
+
+it('gives a company with no plan no WhatsApp, whatever cap it once set', function (): void {
+    $tenant = Tenant::factory()->create();
+    resolve(Companies::class)->enter($tenant->id);
+    TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create(['monthly_cap' => 500]);
 
     expect(fn () => resolve(WhatsAppQuota::class)->reserve(1))->toThrow(WhatsAppQuotaExceeded::class);
 });

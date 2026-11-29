@@ -53,13 +53,18 @@ it('follows a running evaluation and the history from each work center', functio
     staffOf($tenant, $warehouse, 3);
     Campaign::factory()->closed()->create(['tenant_id' => $tenant->id, 'work_center_id' => $warehouse->id]);
 
+    // It opens on the work centers; the closed evaluations are the Historial tab, never under up to 25 cards.
     visitPage('campaigns/index', '/admin/acme/campaigns', $dark, $mobile)
         ->assertSee('En curso')
         ->assertSee('0 de 20')
         ->assertSee('Ver avance')
         ->assertSee('Al día')
         ->assertSee('Ver resultados')
-        ->assertSee('Historial');
+        ->assertSee('Historial')
+        ->assertScript('document.querySelector("[aria-labelledby=history]") === null', true);
+    visitPage('campaigns/index', '/admin/acme/campaigns?tab=history', $dark, $mobile)
+        ->assertScript('document.querySelector("[aria-labelledby=history]")?.textContent.includes("Almacén") === true', true)
+        ->assertDontSee('Ver avance');
 })->with($looks);
 
 it('opens the new evaluation on its own page, at its second step from a work center', function (bool $dark, bool $mobile): void {
@@ -869,15 +874,18 @@ it('shares the report through a temporary link that opens with no account until 
         ->assertSee('Acme compartió este informe contigo')
         ->assertSee('Diagnóstico de factores de riesgo psicosocial');
 
+    // The open links live in «Compartir», where they are made: not at the end of the report.
     $page = visit("/admin/acme/campaigns/{$campaign->id}/report")
+        ->assertDontSee('Enlaces abiertos')
+        ->click('Compartir')
         ->assertSee('Enlaces abiertos')
-        ->click('Revocar')
+        ->click('[aria-label^="Revocar el enlace"]')
         // Nothing is revoked before confirming.
         ->assertSee('¿Revocar este enlace?')
-        ->click('Cancelar')
+        ->press('Cancelar')
         ->assertDontSee('Enlace revocado.')
-        ->click('Revocar')
-        ->click('[role=dialog] button[type=submit]')
+        ->click('[aria-label^="Revocar el enlace"]')
+        ->press('Revocar enlace')
         ->assertSee('Enlace revocado.')
         ->assertDontSee('Enlaces abiertos');
     openPath($page, parse_url($link, PHP_URL_PATH) ?: '')

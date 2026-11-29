@@ -27,7 +27,7 @@ final readonly class StartRoute
     public const array PANEL_NEEDS = ['view-dashboard', self::PANEL_ALSO_NEEDS]; // @pest-mutate-ignore: RemoveArrayItem
 
     /**
-     * The pages the sidebar links to, in its order (resources/js/lib/nav-sections.ts: the company's own pages, then «Cumple
+     * The pages the sidebar links to, in its order (resources/js/lib/nav-sections.ts: the company's own pages, «Configuración» last, then «Cumple
      * la norma», «Escucha a tu gente» and «Ordena tu operación»). The menu is drawn in the browser, so its order is copied
      * here, and tests/Fixtures/navigation/menu-order.json ties both (menu-order.test.ts, StartRouteMenuOrderTest). The
      * complaints entry opens the cases for whoever handles them and the channel for whoever only manages it.
@@ -38,9 +38,6 @@ final readonly class StartRoute
         'tenant.employees.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.worker-access.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.members.index', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.roles.index', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.plan', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.privacy.edit', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.campaigns.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.telework.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.index', // @pest-mutate-ignore: RemoveArrayItem

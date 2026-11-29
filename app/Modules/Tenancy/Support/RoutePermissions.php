@@ -43,6 +43,7 @@ final class RoutePermissions
         'tenant.members.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.roles.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.plan' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.settings.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.privacy.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.sso.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.first-steps.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
@@ -136,6 +137,7 @@ final class RoutePermissions
         'tenant.complaints.*' => 'manage-complaint-channel', // @pest-mutate-ignore: RemoveArrayItem
 
         'tenant.attendance.index' => 'view-attendance', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.attendance.centers' => 'view-attendance', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.attendance.center' => 'view-attendance', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.attendance.setup' => 'view-attendance', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.attendance.corrections.index' => 'view-attendance', // @pest-mutate-ignore: RemoveArrayItem

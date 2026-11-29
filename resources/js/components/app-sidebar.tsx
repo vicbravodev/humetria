@@ -7,7 +7,6 @@ import {
     HandCoins,
     type LucideIcon,
     ServerCog,
-    Settings2,
     ShieldCheck,
 } from 'lucide-react';
 import CompanyMark from '@/components/company-mark';
@@ -38,7 +37,6 @@ const familyIcons: Partial<Record<NavSectionKey, LucideIcon>> = {
     compliance: ShieldCheck,
     listening: Ear,
     operations: Briefcase,
-    admin: Settings2,
     console: Building2,
     clients: Building2,
     sales: HandCoins,

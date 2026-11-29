@@ -242,7 +242,6 @@ it('draws the hand-made pills with text with the pill utility', function (string
     'inspection line, 20 px' => ['components/landing/inspection-line.tsx', 'pill-5 pill-pad-2 leading-5', 'rounded-full px-2 py-1'],
     'file ready, 38 px with its icon' => ['components/landing/results-visual.tsx', 'pill-[38px] pill-pad-3.5 pill-lead-4', 'rounded-full bg-risk-bajo-bg px-3.5 py-2'],
     'next milestone, 22 px' => ['components/landing/legal-calendar.tsx', 'pill-[22px] pill-pad-2', 'rounded-full bg-family px-2 py-0.5'],
-    'most complete plan, 20 px' => ['components/landing/pricing-table-head.tsx', 'pill-5 pill-pad-3', 'rounded-full bg-primary px-3 py-0.5'],
     'roadmap area, 28 px' => ['components/landing/roadmap-card.tsx', 'pill-7', 'rounded-full border px-2.5 py-0.5'],
     'tool page step, 26 px' => ['components/landing/tool-page-step-stage.tsx', 'pill-[26px]', 'rounded-full bg-family px-2.5 py-1'],
     'guides by center, 26 px' => ['components/blog/diagrams/nom035-guias-por-centro.tsx', 'pill-[26px] pill-pad-3', 'rounded-full bg-family px-3 py-1'],

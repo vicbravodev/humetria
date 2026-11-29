@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { History, ShieldCheck } from 'lucide-react';
+import CompanySettingsFrame from '@/components/company-settings-frame';
 import PageHeader from '@/components/humetria/page-header';
 import SettingRow from '@/components/humetria/setting-row';
 import GroupMinimumForm from '@/components/tenancy/group-minimum-form';
@@ -20,10 +21,11 @@ export default function Privacy({
     highest: number;
 }) {
     return (
-        <>
+        <CompanySettingsFrame>
             <Head title="Privacidad de los resultados" />
-            <div className="flex w-full max-w-[880px] flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full max-w-[880px] flex-col gap-8">
                 <PageHeader
+                    caption="Configuración"
                     title="Privacidad de los resultados"
                     description="Cuántas personas necesita un grupo para que veas su resultado en NOM-035, Ley Silla, clima y pulso y el canal de denuncias."
                 />
@@ -55,6 +57,6 @@ export default function Privacy({
                     />
                 </div>
             </div>
-        </>
+        </CompanySettingsFrame>
     );
 }

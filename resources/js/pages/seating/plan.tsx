@@ -5,6 +5,7 @@ import AgreementsTable from '@/components/seating/agreements-table';
 import MeasureForm from '@/components/seating/measure-form';
 import MeasuresBoard from '@/components/seating/measures-board';
 import MeasuresRuleLine from '@/components/seating/measures-rule-line';
+import PlanTabs from '@/components/seating/plan-tabs';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { seatingCrumbs } from '@/lib/seating/crumbs';
 import type { MeasuresRule } from '@/lib/seating/plan';
@@ -16,8 +17,10 @@ import type {
     SeatOption,
 } from '@/types';
 
+/** A center's plan of measures and pauses: it opens on the measures; the pause agreements are the other tab. */
 export default function SeatingPlan({
     workCenter,
+    tab,
     measures,
     measuresRule,
     agreements,
@@ -29,6 +32,7 @@ export default function SeatingPlan({
     owners,
 }: {
     workCenter: { id: string; name: string };
+    tab: 'measures' | 'agreements';
     measures: Paginated<MeasureRow>;
     measuresRule: MeasuresRule;
     agreements: Paginated<AgreementRow>;
@@ -67,12 +71,20 @@ export default function SeatingPlan({
                     {register}
                 </PageHeader>
                 <MeasuresRuleLine rule={measuresRule} />
-                <MeasuresBoard
+                <PlanTabs
                     workCenterId={workCenter.id}
-                    measures={measures}
-                    canManage={canManage}
-                    register={register}
+                    tab={tab}
+                    measures={measures.total}
+                    agreements={agreements.total}
                 />
+                {tab === 'measures' && (
+                    <MeasuresBoard
+                        workCenterId={workCenter.id}
+                        measures={measures}
+                        canManage={canManage}
+                        register={register}
+                    />
+                )}
                 {canManage && editing !== null && (
                     <MeasureForm
                         key={editing.id}
@@ -83,12 +95,14 @@ export default function SeatingPlan({
                         owners={owners}
                     />
                 )}
-                <AgreementsTable
-                    agreements={agreements}
-                    missing={withoutAgreement}
-                    workCenterId={workCenter.id}
-                    canManage={canManage}
-                />
+                {tab === 'agreements' && (
+                    <AgreementsTable
+                        agreements={agreements}
+                        missing={withoutAgreement}
+                        workCenterId={workCenter.id}
+                        canManage={canManage}
+                    />
+                )}
             </div>
         </>
     );
