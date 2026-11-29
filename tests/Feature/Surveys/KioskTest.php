@@ -106,6 +106,18 @@ describe('starting it', function (): void {
             ->and($page)->not->toHaveKey('encryptHistory');
     });
 
+    it('sends its cookie only over https where the session does, never to a script, never from another site', function (bool $secure): void {
+        config(['session.secure' => $secure]);
+        $application = kioskApplication($this->tenant, $this->owner);
+        $this->actingAs($this->owner);
+
+        $cookie = collect(startKiosk($application)->headers->getCookies())->firstOrFail(fn ($cookie): bool => $cookie->getName() === KioskPass::COOKIE);
+
+        expect($cookie->isSecure())->toBe($secure)
+            ->and($cookie->isHttpOnly())->toBeTrue()
+            ->and($cookie->getSameSite())->toBe('strict');
+    })->with(['https, as in production' => true, 'http, as in local' => false]);
+
     it('forgets «recordarme»: the old cookie no longer signs in', function (): void {
         $application = kioskApplication($this->tenant, $this->owner);
         $this->owner->forceFill(['remember_token' => 'recuerdo-de-la-tableta'])->save();
