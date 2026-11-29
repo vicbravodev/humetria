@@ -3,6 +3,7 @@ import { useState } from 'react';
 import PortalLineField from '@/components/expenses/portal-line-field';
 import GroupHeading from '@/components/humetria/group-heading';
 import InputError from '@/components/humetria/input-error';
+import { useRevealAddedLine } from '@/hooks/use-reveal-added-line';
 import { restWithoutInvoice } from '@/lib/expenses/overrun';
 import { linesTotal } from '@/lib/expenses/portal';
 import { mxnText } from '@/lib/mxn';
@@ -10,6 +11,8 @@ import type { ExpenseOption, PortalPolicy } from '@/types';
 
 /** The most lines a request takes (PortalExpenseRequest::MOST_LINES). */
 const MOST_LINES = 20;
+
+const categoryFieldId = (index: number) => `expense-line-${index}-category`;
 
 /**
  * What the request is for (lienzo PortalNueva, «Cuánto estima»): one line per expense in one grouped list, as many as the
@@ -30,6 +33,8 @@ export default function PortalLinesField({
 }) {
     // Each line keeps a key of its own, so taking one out never moves what was typed in the others.
     const [keys, setKeys] = useState([0]);
+    // A concept just added comes into view above the sheet's foot, its category in focus.
+    const revealAdded = useRevealAddedLine(keys.length, categoryFieldId);
     const [amounts, setAmounts] = useState<Record<number, string>>({});
     const [invoiced, setInvoiced] = useState<Record<number, boolean>>({});
     const total = linesTotal(keys.map((key) => amounts[key] ?? ''));
@@ -85,12 +90,13 @@ export default function PortalLinesField({
                         <button
                             type="button"
                             className="flex min-h-14 w-full items-center gap-2 px-4 text-left font-medium text-primary transition-colors duration-fast ease-out hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-                            onClick={() =>
+                            onClick={() => {
+                                revealAdded();
                                 setKeys((current) => [
                                     ...current,
                                     Math.max(...current) + 1,
-                                ])
-                            }
+                                ]);
+                            }}
                         >
                             <Plus aria-hidden className="size-5" />
                             Agregar concepto
