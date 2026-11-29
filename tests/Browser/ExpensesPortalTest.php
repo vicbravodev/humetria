@@ -150,10 +150,13 @@ it('lets a person ask for an advance from the phone and see it with their manage
         ->assertScript("() => [...document.querySelectorAll('[data-slot=date-picker] [data-slot=input-group]')].every((box) => box.getBoundingClientRect().height >= 48)", true)
         ->click('#expense-line-0-category')
         ->click('[role="option"]:has-text("Hospedaje")')
+        ->assertScript(calendarClosed(), true)
         ->type('[id="expense-line-0-lines[0][amount]"]', '3000')
         ->press('Agregar concepto')
+        ->assertScript(settled(), true)
         ->click('#expense-line-1-category')
         ->click('[role="option"]:has-text("Alimentos")')
+        ->assertScript(calendarClosed(), true)
         ->type('[id="expense-line-1-lines[1][amount]"]', '1200.50')
         // The amounts with the decimal keyboard, and the total as it is written.
         ->assertAttribute('[id="expense-line-1-lines[1][amount]"]', 'inputmode', 'decimal')
@@ -197,6 +200,7 @@ it('lets a person ask for a reimbursement from the phone with the receipt of wha
         ->assertScript(calendarClosed(), true)
         ->click('#expense-line-0-category')
         ->click('[role="option"]:has-text("Hospedaje")')
+        ->assertScript(calendarClosed(), true)
         ->type('[id="expense-line-0-lines[0][amount]"]', '350')
         ->click('#expense-line-0-spent-on')
         ->click('[data-state="open"] [data-day="2026-11-02"] button')
@@ -296,6 +300,27 @@ function sheetHeadStaysInView(): string
         JS;
 }
 
+// A concept that is added comes into view above «Enviar solicitud», stuck to the foot of the phone, with the focus on its
+// category: behind that foot its list of categories had no room to open (CI, PR #192).
+it('brings each concept it adds into view above the foot of the sheet, its category in focus', function (bool $dark): void {
+    $portal = expensesPortal();
+
+    $page = visitPage('expenses/portal', $portal['url'], $dark, true, $portal['enter'])
+        ->press('Nueva solicitud');
+
+    foreach ([1, 2, 3] as $line) {
+        $page->press('Agregar concepto')
+            ->assertScript(eventually(<<<JS
+                () => {
+                    const category = document.getElementById('expense-line-{$line}-category');
+                    const foot = [...document.querySelectorAll('[role="dialog"] button')].find((button) => button.textContent.includes('Enviar solicitud'))?.closest('.sticky');
+                    return category !== null && foot != null && document.activeElement === category
+                        && category.getBoundingClientRect().top >= 0 && category.getBoundingClientRect().bottom <= foot.getBoundingClientRect().top;
+                }
+                JS), true);
+    }
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('keeps the title and «Cerrar» of «Nueva solicitud» on top while its form scrolls, as an app sheet', function (bool $dark): void {
     $portal = expensesPortal();
 
@@ -349,6 +374,7 @@ it('lets a person prove their advance from the phone, the camera first, and send
         ->assertScript("() => document.querySelector('[data-slot=date-picker]:has(#expense-line-0-spent-on) [data-slot=input-group]').getBoundingClientRect().height >= 48", true)
         ->click('#expense-line-0-category')
         ->click('[role="option"]:has-text("Hospedaje")')
+        ->assertScript(calendarClosed(), true)
         ->type('[id="expense-line-0-lines[0][amount]"]', '3900')
         ->click('#expense-line-0-spent-on')
         ->assertScript('() => document.querySelector(\'[data-day="2026-11-03"] button\')?.disabled ?? true', true)
@@ -432,6 +458,7 @@ it('lets a person say the company wallet paid an expense, never asks why past th
         ->click('[role=dialog] label:has-text("Monedero")')
         ->click('#expense-line-0-category')
         ->click('[role="option"]:has-text("Hospedaje")')
+        ->assertScript(calendarClosed(), true)
         ->type('[id="expense-line-0-lines[0][amount]"]', '900')
         ->type('#expense-line-0-description', 'Gasolina')
         ->assertDontSee('¿Por qué se pasó de su política?')
@@ -465,6 +492,7 @@ it('asks why an expense goes past the policy as it is typed, and keeps it', func
         ->attach('#expense-photo', __DIR__.'/../Fixtures/policy.pdf')
         ->click('#expense-line-0-category')
         ->click('[role="option"]:has-text("Hospedaje")')
+        ->assertScript(calendarClosed(), true)
         ->type('[id="expense-line-0-lines[0][amount]"]', '3000')
         ->assertDontSee('¿Por qué se pasó de su política?')
         ->type('[id="expense-line-0-lines[0][amount]"]', '3900')
@@ -502,6 +530,7 @@ it('asks why a line of a new request goes past the policy, before sending it', f
         ->assertScript(calendarClosed(), true)
         ->click('#expense-line-0-category')
         ->click('[role="option"]:has-text("Hospedaje")')
+        ->assertScript(calendarClosed(), true)
         ->type('[id="expense-line-0-lines[0][amount]"]', '3000')
         ->assertSee('¿Por qué se pasó de su política?')
         // Sent empty, the server says what is missing, in its words.
