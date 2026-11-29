@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 import { REVERTED, revertWithNotice } from '@/lib/optimistic';
 
 describe('revertWithNotice', () => {
-    it('says the change went back when the server refuses it, instead of the error page', () => {
+    it('says the change went back when the server answers with something that is not a page', () => {
         const notify = vi.fn();
         const { onHttpException } = revertWithNotice(notify);
 

@@ -187,8 +187,8 @@ hace cumplir lo que sigue leyendo el código.
   pantalla; dos anuncios dirían lo mismo. En `FormSheet` y `FormDialog` no hay palomita: el panel se cierra al guardar y
   el aviso queda.
 - **Optimista:** lo que se cambia con un toque y casi nunca falla se ve al instante (`optimistic` de Inertia); si la
-  petición no llega o el servidor la rechaza, regresa solo y un aviso lo dice (`lib/optimistic.ts`). Hoy: ocultar los
-  primeros pasos. Nunca en lanzar, cobrar ni nada que vaya a la bitácora.
+  petición no llega, regresa sola y un aviso lo dice (`lib/optimistic.ts`); si el servidor la rechaza con su página de
+  error (403, 404, 500), se ve esa página. Hoy: ocultar los primeros pasos. Nunca en lanzar, cobrar ni nada que vaya a la bitácora.
 - **Listas que se mueven:** en una lista corta de tarjetas cuyos elementos van y vienen por lo que hace la persona
   (`MovingList`: lo que espera en el portal), lo que se va se desvanece en 150 ms y sus vecinos cierran el hueco con
   `glide`; al abrir la página nada se mueve. Nunca en una tabla ni en una lista paginada.
