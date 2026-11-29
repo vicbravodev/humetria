@@ -452,16 +452,28 @@ describe('the clock', function (): void {
 
     it('closes a scheduled application whose days all went by, in every company, and leaves the rest', function (): void {
         $scheduled = launchedApplication($this->survey, ApplicationStatus::Scheduled, '2027-02-20', '2027-02-27');
-        $draft = draftApplication($this->survey, ['opens_on' => '2027-03-01', 'closes_on' => '2027-03-01']);
+        $draft = draftApplication($this->survey, ['opens_on' => '2027-02-20', 'closes_on' => '2027-02-27']);
+        $closed = launchedApplication($this->survey, ApplicationStatus::Closed, '2027-02-20', '2027-02-27');
         $other = surveysCompany();
         workIn($other);
         $theirs = launchedApplication(applicationsSurvey($other, ownerOf($other)), ApplicationStatus::Open, '2027-02-20', '2027-02-27');
         workIn($this->tenant);
+        Exceptions::fake();
+        // A draft or a closed application is not even locked: the lock would hold its row against the people answering.
+        $locks = 0;
+        DB::listen(function (QueryExecuted $query) use (&$locks): void {
+            $locks += str_contains($query->sql, 'from "survey_applications"') && str_ends_with($query->sql, 'for update') ? 1 : 0;
+        });
 
         $this->artisan('surveys:close-expired')->expectsOutput('Aplicaciones cerradas: 2')->assertSuccessful();
 
+        // A draft or a closed application is never tried: trying it would fail and be reported.
+        Exceptions::assertNothingReported();
+        expect($locks)->toBe(2);
+
         expect($scheduled->refresh()->status)->toBe(ApplicationStatus::Closed)
             ->and($draft->refresh()->status)->toBe(ApplicationStatus::Draft)
+            ->and($closed->refresh()->status)->toBe(ApplicationStatus::Closed)
             ->and(Application::query()->withoutGlobalScopes()->findOrFail($theirs->id)->status)->toBe(ApplicationStatus::Closed)
             ->and(AuditEntry::query()->withoutGlobalScopes()->where('event', 'surveys.application_closed')->pluck('tenant_id')->all())->toEqualCanonicalizing([$this->tenant->id, $other->id]);
     });
