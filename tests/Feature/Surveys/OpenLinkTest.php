@@ -14,13 +14,14 @@ use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
 use App\Modules\Surveys\Support\QrCode;
+use App\Modules\Surveys\Support\RespondPage;
 use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(OpenLinkController::class, NoStoreResponse::class, ApplicationQrController::class, QrCode::class);
+mutates(OpenLinkController::class, RespondPage::class, NoStoreResponse::class, ApplicationQrController::class, QrCode::class);
 
 /*
  * The open link of an application (/s/{token}) serves anyone who has it, many times, only while the application is open:
