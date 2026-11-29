@@ -131,6 +131,7 @@ it('takes every keyframe that moves or scales off the screen with reduced motion
         'humi-slide-out' => 'swapped for humi-fade', 'humi-pop' => 'swapped for humi-fade', 'humi-invite' => 'none',
         // Not a move: the bar that counts what closes the invitation, kept on purpose.
         'humi-countdown' => 'kept: it is the timer',
+        'step-from-right' => 'none', 'step-from-left' => 'none',
         'enter' => 'its utilities drop --from-transform', 'reason-in' => 'motion-reduce:animate-none where used',
     ];
     $moving = array_keys(array_filter(cssKeyframes(), fn (string $body): bool => preg_match('/transform|translate|scale|rotate/', $body) === 1));

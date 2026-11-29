@@ -225,6 +225,39 @@ it('asks up to three questions of a section per screen on a computer, and never 
         ->assertSee('Pregunta 4 de 5');
 });
 
+// Decision of the owner (decisiones.md, «Acabado fino y movimiento»): the screen slides in from the side only after the press.
+it('slides the next screen in from the side after «Siguiente», and back from the other side; never on arriving', function (): void {
+    invitedPerson(['nom035.guide-iii']);
+
+    $page = visit('/survey/the-token')
+        ->click('Comenzar')
+        ->click('Empezar')
+        ->assertSee('Pregunta 1 de 5')
+        ->assertScript("() => document.querySelector('[data-step-enter]') === null", true);
+
+    $page->script(ANSWER_SCREEN);
+
+    $page->assertScript("() => document.querySelector('[data-step-enter]') === null", true)
+        ->click('Siguiente')
+        ->assertSee('Pregunta 4 de 5')
+        ->assertScript("() => document.querySelector('[data-step-enter]').dataset.stepEnter", 'forward')
+        ->assertScript("() => getComputedStyle(document.querySelector('[data-step-enter]')).animationName", 'step-from-right')
+        ->click('Anterior')
+        ->assertSee('Pregunta 1 de 5')
+        ->assertScript("() => getComputedStyle(document.querySelector('[data-step-enter]')).animationName", 'step-from-left');
+});
+
+it('changes the screen without sliding with reduced motion', function (): void {
+    invitedPerson(['nom035.guide-iii']);
+
+    $page = visit('/survey/the-token', ['reducedMotion' => 'reduce'])->click('Comenzar')->click('Empezar');
+    $page->script(ANSWER_SCREEN);
+
+    $page->click('Siguiente')
+        ->assertSee('Pregunta 4 de 5')
+        ->assertScript("() => getComputedStyle(document.querySelector('[data-step-enter]')).animationName", 'none');
+});
+
 it('keeps what was answered on the device after a reload, and picks up at the first unanswered question', function (): void {
     invitedPerson(['nom035.guide-iii']);
 

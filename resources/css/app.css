@@ -505,6 +505,41 @@ html:has([data-smooth-scroll]) {
 }
 
 /*
+ * The survey between screens (hooks/use-step-slide.ts): after «Siguiente» the new screen slides in from the right, after
+ * «Anterior» from the left, 24 px and fading in, then it rests. Only after the press: on arriving there is no data-step-enter.
+ * With reduced motion it simply appears.
+ */
+@keyframes step-from-right {
+    from {
+        opacity: 0;
+        transform: translateX(24px);
+    }
+}
+
+@keyframes step-from-left {
+    from {
+        opacity: 0;
+        transform: translateX(-24px);
+    }
+}
+
+[data-step-enter='forward'] {
+    animation: step-from-right var(--transition-duration-base) var(--ease-out)
+        both;
+}
+
+[data-step-enter='back'] {
+    animation: step-from-left var(--transition-duration-base) var(--ease-out)
+        both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-step-enter] {
+        animation: none;
+    }
+}
+
+/*
  * What unfolds in the sidebar (a family of tools, a tool's pages): it grows to its height and back with the strong ease-out,
  * instead of popping in. With reduced motion it just appears.
  */
