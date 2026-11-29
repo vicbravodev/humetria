@@ -120,6 +120,8 @@ final readonly class SurveyPages
     {
         return array_values(Application::query()
             ->where('status', ApplicationStatus::Open)
+            // One whose last day ended takes no answers, even before the hourly close reaches it (SurveyClock::hasClosed).
+            ->where('closes_on', '>=', SurveyClock::today()->toDateString())
             ->whereIn('survey_id', $visible->select('surveys.id'))
             ->with('survey:id,name,mode')
             ->selectRaw('survey_applications.*, '.self::ANSWERED)

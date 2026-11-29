@@ -144,6 +144,8 @@ describe('the list of surveys', function (): void {
             $make(['name' => "Más tarde {$i}", 'closes_on' => '2026-12-2'.$i]);
         }
         $make(['name' => 'Cerrada'], 'closed');
+        // Its last day ended in Mexico: the hourly close has not reached it yet, but it takes no answers.
+        $make(['name' => 'Ya venció', 'closes_on' => '2026-12-03']);
         $hidden = pageSurvey($this->tenant, null, ['name' => 'Ajena']);
         Application::factory()->open()->create(['tenant_id' => $this->tenant->id, 'survey_id' => $hidden->id, 'version_id' => $hidden->versions()->sole()->id, 'name' => 'De otra encuesta', 'closes_on' => '2026-12-04']);
 
