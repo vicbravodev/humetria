@@ -112,7 +112,7 @@ export default function ExpenseRequestPage({
                         contabilidad o el dueño de la empresa.
                     </Notice>
                 )}
-                <RequestSettlement request={request} />
+                <RequestSettlement request={request} lines={actual} />
                 <ReviewContext
                     request={request}
                     approvals={approvals}

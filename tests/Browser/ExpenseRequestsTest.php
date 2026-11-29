@@ -301,6 +301,9 @@ it('confirms the return of what was left over of an advance', function (bool $da
     visitPage('expenses/request', "{$panel['url']}/{$advance->id}", $dark, $mobile)
         ->assertSee('Por devolver')
         ->assertSee('$800.00')
+        ->assertSee('A Ana le sobraron $800.00 del anticipo')
+        ->assertSeeIn('section[aria-labelledby=case-next]', 'Contabilidad confirma que lo recibió')
+        ->assertSee('En qué se fue')
         ->assertDontSee('Marcar como pagado')
         ->click('Confirmar devolución')
         ->assertSee("¿Ana Solís devolvió \$800.00\u{A0}MXN?")
@@ -308,6 +311,8 @@ it('confirms the return of what was left over of an advance', function (bool $da
         ->assertSee('Devolución confirmada.')
         ->assertSee('Liquidada')
         ->assertSee('Devuelto')
+        ->assertSee('Devolvió $800.00 y el anticipo quedó liquidado.')
+        ->assertSeeIn('section[aria-labelledby=case-next]', 'Contabilidad confirmó que lo recibió')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 
@@ -321,6 +326,9 @@ it('resolves an overdue advance with the payroll', function (bool $dark, bool $m
 
     visitPage('expenses/request', "{$panel['url']}/{$advance->id}", $dark, $mobile)
         ->assertSee('Vencido')
+        ->assertSee('Ana no comprobó $4,200.00 a tiempo')
+        ->assertSee('Falta comprobar')
+        ->assertSeeIn('section[aria-labelledby=case-next]', 'Contabilidad registra cómo se resolvió')
         ->click('Resolver vencido')
         ->assertSee("Ana Solís no comprobó a tiempo su anticipo de \$4,200.00\u{A0}MXN.")
         ->click('[role=dialog] label:has-text("Descuento por nómina")')
@@ -328,9 +336,63 @@ it('resolves an overdue advance with the payroll', function (bool $dark, bool $m
         ->assertSee('Anticipo vencido resuelto.')
         ->assertSee('Liquidada')
         ->assertSee('Descuento por nómina')
+        ->assertSeeIn('section[aria-labelledby=case-next]', 'Se resolvió: Descuento por nómina')
         ->assertDontSee('Resolver vencido')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 
     expect($advance->refresh()->overdue_resolution?->value)->toBe('payroll');
 })->with($looks);
+
+/**
+ * Ana's advance of $3,500.00, settled on 4 November with $4,200.00 of hotel accepted, and the reimbursement of the $700.00
+ * missing with Beto since that day.
+ *
+ * @return array{url: string, advance: ExpenseRequest, reimbursement: ExpenseRequest}
+ */
+function expenseShortfallPanel(): array
+{
+    $panel = expenseRequestsPanel();
+    $advance = $panel['request'];
+    $advance->forceFill(['status' => RequestStatus::Settled, 'released_cents' => 3_500_00, 'released_at' => '2026-10-20 18:00:00', 'proof_due_on' => '2026-11-03', 'settled_at' => '2026-11-04 18:00:00'])->save();
+    ExpenseLine::query()->where('request_id', $advance->id)->update(['status' => 'accepted', 'description' => 'Hotel junto a la planta']);
+    $reimbursement = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::AwaitingManager)->create([
+        'tenant_id' => $advance->tenant_id, 'employee_id' => $advance->employee_id, 'parent_request_id' => $advance->id, 'amount_cents' => 700_00,
+        'approver_employee_id' => Employee::query()->where('name', 'Beto Ruiz')->sole()->id, 'step_started_on' => '2026-11-04', 'created_at' => '2026-11-04 18:00:00',
+    ]);
+
+    return ['url' => $panel['url'], 'advance' => $advance, 'reimbursement' => $reimbursement];
+}
+
+it('tells an advance that ran out: how much more was spent, where it went and where its reimbursement goes', function (bool $dark, bool $mobile): void {
+    $panel = expenseShortfallPanel();
+
+    visitPage('expenses/request', "{$panel['url']}/{$panel['advance']->id}", $dark, $mobile)
+        ->assertSee('Qué pasó')
+        ->assertSee('Ana gastó $700.00 más de lo que se le entregó')
+        ->assertSee('Se le entregó')
+        ->assertSee('Comprobó y se aceptó')
+        ->assertSee('Le falta recibir')
+        ->assertSee('En qué se fue')
+        ->assertSee('1 comprobante aceptado')
+        ->assertSee('Hospedaje: Hotel junto a la planta')
+        ->assertSeeIn('section[aria-labelledby=case-next]', 'Reembolso de $700.00 creado')
+        ->assertSeeIn('section[aria-labelledby=case-next] [aria-current=step]', 'Con su jefe, Beto Ruiz')
+        ->assertSeeIn('section[aria-labelledby=case-next]', 'Contabilidad lo paga')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]')
+        ->click('a:has-text("Ver el reembolso")')
+        ->assertSee('Es el faltante de un anticipo.')
+        ->assertDontSee('Qué pasó')
+        ->assertNoJavaScriptErrors();
+})->with($looks);
+
+it('lays every case on the page without spilling out of it nor splitting an amount', function (int $width): void {
+    $panel = expenseShortfallPanel();
+
+    resizeTo(visitPage('expenses/request', "{$panel['url']}/{$panel['advance']->id}"), $width)
+        ->assertSee('Ana gastó $700.00 más de lo que se le entregó')
+        ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->assertScript('() => [...document.querySelectorAll("section[aria-labelledby=case-headline] .whitespace-nowrap")].every((amount) => amount.getBoundingClientRect().height < 30)', true)
+        ->assertScript('() => [...document.querySelectorAll("main section.card")].every((card) => card.scrollWidth <= card.clientWidth)', true);
+})->with(['a phone' => [375], 'a tablet' => [768], 'a laptop' => [1024], 'a desktop' => [1350], 'a wide screen' => [2000]]);
