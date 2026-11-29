@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Modules\Surveys\Enums\PriorityQuadrant;
 use App\Modules\Surveys\Enums\SurveyMode;
-use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Support\Results\ApplicationPool;
 use App\Modules\Surveys\Support\Results\PriorityMatrix;
 use App\Modules\Surveys\Support\Results\Scope;
@@ -12,21 +11,6 @@ use App\Modules\Surveys\Support\Results\Scope;
 require_once __DIR__.'/insights-helpers.php';
 
 mutates(PriorityMatrix::class, Scope::class);
-
-/**
- * Responses that move together with the recommendation: those who recommend (10) rate clarity 5 and the rows of the
- * instructor 5 and 4, the passives (8) 4, 5 and 3, those who do not (3) 2, 4 and 2; usefulness is 4 or 5 in every group alike.
- *
- * @param  array<string, mixed>  $extra
- */
-function matrixResponses(Application $application, int $promoters = 12, int $passives = 6, int $detractors = 12, array $extra = []): void
-{
-    foreach ([[10, 5, [5, 4], $promoters], [8, 4, [5, 3], $passives], [3, 2, [4, 2], $detractors]] as [$score, $clarity, $matrix, $times]) {
-        $useful = intdiv($times, 2);
-        insightsAnswer($application, $useful, ['q_nps00001' => $score, 'q_clarity1' => $clarity, 'q_useful01' => 4, 'q_matrix01' => $matrix, ...$extra]);
-        insightsAnswer($application, $times - $useful, ['q_nps00001' => $score, 'q_clarity1' => $clarity, 'q_useful01' => 5, 'q_matrix01' => $matrix, ...$extra]);
-    }
-}
 
 /** @return array<string, array{float, PriorityQuadrant}> weight and box by question key and row */
 function matrixPoints(?PriorityMatrix $matrix): array
