@@ -23,6 +23,9 @@ export default function ContractPrint(props: ContractPrintProps) {
     const { fileId, person, contract } = props;
     const tenantSlug = useTenantSlug();
     const missing = contract.missing;
+    const owed = contract.fractions.filter(
+        (fraction) => fraction.missing !== null,
+    ).length;
 
     setLayoutProps({
         breadcrumbs: onboardingTrail(
@@ -59,7 +62,9 @@ export default function ContractPrint(props: ContractPrintProps) {
                                     </Badge>
                                 ) : (
                                     <Badge variant="warning">
-                                        Falta un dato
+                                        {owed === 1
+                                            ? 'Falta 1 fracción'
+                                            : `Faltan ${owed} fracciones`}
                                     </Badge>
                                 )
                             }

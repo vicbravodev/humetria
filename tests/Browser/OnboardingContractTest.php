@@ -51,11 +51,22 @@ it('shows the contract ready to print', function (bool $dark, bool $mobile): voi
 
 it('shows which fraction is missing and does not print', function (bool $dark, bool $mobile): void {
     visitPage('onboarding/contract-print', contractBrowserSetup($this, complete: false), $dark, $mobile)
-        ->assertSee('Falta un dato')
+        ->assertSee('Falta 1 fracción')
         ->assertSee('Falta la fracción VII: el día y el lugar de pago.')
         ->assertSee('Falta el día y el lugar de pago')
+        // The badge of a fraction says only «Falta»; what it misses goes under its name.
+        ->assertScript('() => [...document.querySelectorAll(\'[aria-label="Fracciones del artículo 25"] [data-slot="badge"]\')].every((badge) => ["Listo", "Falta"].includes(badge.textContent))', true)
         ->assertDontSee('Imprimir contrato');
 })->with($looks);
+
+it('counts every fraction that is missing in the header', function (): void {
+    $url = contractBrowserSetup($this, complete: false);
+    EmploymentContract::query()->where('onboarding_file_id', $this->file->id)->update(['beneficiaries' => null]);
+
+    visitPage('onboarding/contract-print', $url)
+        ->assertSee('Faltan 2 fracciones')
+        ->assertDontSee('Falta un dato');
+});
 
 it('print page renders with the letterhead', function (): void {
     $page = visitPage('onboarding/contract-print', contractBrowserSetup($this));

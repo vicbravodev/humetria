@@ -15,17 +15,19 @@ export default function ContractFractions({
                     className="grid min-h-13 grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 border-b py-2 last:border-b-0 sm:grid-cols-[3rem_minmax(0,1fr)_auto]"
                 >
                     <span className="font-semibold">{fraction.number}</span>
-                    <span>{fraction.title}</span>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                        {fraction.title}
+                        {fraction.missing !== null && (
+                            <span className="text-sm text-muted-foreground">
+                                Falta {fraction.missing}
+                            </span>
+                        )}
+                    </span>
                     <span className="col-start-2 sm:col-start-auto">
                         {fraction.missing === null ? (
                             <Badge variant="success">Listo</Badge>
                         ) : (
-                            <Badge
-                                variant="warning"
-                                className="h-auto min-h-[26px] py-1 whitespace-normal"
-                            >
-                                Falta {fraction.missing}
-                            </Badge>
+                            <Badge variant="warning">Falta</Badge>
                         )}
                     </span>
                 </li>
