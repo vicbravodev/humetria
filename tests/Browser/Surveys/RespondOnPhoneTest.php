@@ -207,3 +207,22 @@ it('takes the person to the first question still missing, far down the section',
         ->assertSee('Sección 2 de 3')
         ->assertScript('() => new Promise((done) => setTimeout(() => { const box = document.querySelector("[role=alert]").getBoundingClientRect(); done(box.top >= 0 && box.bottom <= window.innerHeight); }, 400))', true);
 });
+
+it('shows beside its question what the server refused, on the same section, with the name kept', function (): void {
+    respondSurvey(SurveyMode::Identified);
+
+    $page = visit('/s/'.RESPOND_LINK)->resize(375, 812)
+        ->type('#respondent-name', 'Ana López')
+        ->click('Empezar')
+        ->type('#answer-q_number01', 'doce');
+    $page->script(chooseAnswer('q_other001', 'Ventas'));
+    $page->click('Enviar respuestas')
+        ->assertSee('Escriba un número.')
+        ->assertSee('Sección 1 de 1')
+        ->assertValue('#answer-q_number01', 'doce')
+        ->click('Atrás')
+        ->assertValue('#respondent-name', 'Ana López')
+        ->assertNoJavaScriptErrors();
+
+    expect(IdentifiedResponse::query()->count())->toBe(0);
+});

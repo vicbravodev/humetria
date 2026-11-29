@@ -12,6 +12,11 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 final class SubmitOpenLinkRequest extends FormRequest
 {
+    protected function getRedirectUrl(): string
+    {
+        return self::page($this->route('publicToken'));
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -25,6 +30,12 @@ final class SubmitOpenLinkRequest extends FormRequest
     public function answers(): array
     {
         return $this->array('answers');
+    }
+
+    /** Back to the survey's own page: it sends no referrer (NoStoreResponse), so there is no «back» to go to. */
+    public static function page(mixed $token): string
+    {
+        return route('surveys.open.show', is_string($token) ? $token : '');
     }
 
     public function respondentName(): string

@@ -56,8 +56,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Survey answers never go back into the session, even from a submission that fails validation (criterio C-22).
-        $exceptions->dontFlash(['answers', 'comments']);
+        // Survey answers never go back into the session, even from a submission that fails validation (criterio C-22), nor
+        // the name written on an identified open link.
+        $exceptions->dontFlash(['answers', 'comments', 'respondent_name']);
 
         // Before the callbacks below, which stop the chain (return false): a failed query or mail is exactly what must reach
         // PostHog's error tracking, by class and trace only (App\Support\PostHogExceptions). Laravel only calls it for what it reports.

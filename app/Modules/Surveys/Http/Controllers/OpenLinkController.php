@@ -19,6 +19,7 @@ use App\Modules\Surveys\Support\Respondent;
 use App\Modules\Surveys\Support\SendingStop;
 use App\Modules\Tenancy\Contracts\Companies;
 use Carbon\CarbonImmutable;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -43,17 +44,22 @@ final class OpenLinkController extends Controller
         return $this->page($application, $publicToken, $reason->value ?? 'answering');
     }
 
-    /** The thanks once it is in, or why it was not taken; the answers that do not hold go back to the page with their errors. */
+    /**
+     * The thanks once it is in, or why it was not taken. Answers that do not hold go back to the survey's page with their
+     * errors (a JSON request gets them as a 422), never to the session's «previous» page: the page sends no referrer.
+     */
     public function submit(SubmitOpenLinkRequest $request, string $publicToken, SubmitResponse $submit): Response
     {
         $application = $this->enter($publicToken);
         $mode = Survey::query()->findOrFail($application->survey_id)->mode;
-        $respondent = $mode === SurveyMode::Identified ? Respondent::openIdentified($request->respondentName()) : Respondent::openAnonymous();
 
         try {
+            $respondent = $mode === SurveyMode::Identified ? Respondent::openIdentified($request->respondentName()) : Respondent::openAnonymous();
             $submit->handle($application, $respondent, $request->answers());
         } catch (ApplicationUnavailable $unavailable) {
             return $this->page($application, $publicToken, $unavailable->reason->value);
+        } catch (ValidationException $refused) {
+            throw $refused->redirectTo(SubmitOpenLinkRequest::page($publicToken));
         }
 
         return $this->page($application, $publicToken, 'thanks');

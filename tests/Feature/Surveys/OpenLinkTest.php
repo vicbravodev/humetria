@@ -13,7 +13,6 @@ use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
-use App\Modules\Surveys\Providers\SurveysServiceProvider;
 use App\Modules\Surveys\Support\QrCode;
 use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
@@ -21,7 +20,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(OpenLinkController::class, NoStoreResponse::class, SurveysServiceProvider::class, ApplicationQrController::class, QrCode::class);
+mutates(OpenLinkController::class, NoStoreResponse::class, ApplicationQrController::class, QrCode::class);
 
 /*
  * The open link of an application (/s/{token}) serves anyone who has it, many times, only while the application is open:
@@ -250,6 +249,20 @@ describe('answering it', function (): void {
         $this->from($page)->post(route('surveys.open.submit', OPEN_LINK), ['answers' => ['q_complete' => 'no']], ['X-Inertia' => 'true'])
             ->assertRedirect($page)->assertSessionHasErrors(['answers.q_format01']);
     });
+
+    it('sends a refused Inertia submission back to its own page, the browser sending no referrer, and keeps none of it in the session', function (array $body): void {
+        openLinkApplication($this->tenant, SurveyMode::Identified);
+
+        $this->post(route('surveys.open.submit', OPEN_LINK), $body, ['X-Inertia' => 'true'])
+            ->assertRedirect(route('surveys.open.show', OPEN_LINK))
+            ->assertSessionHasErrors();
+
+        expect(session('_old_input'))->toBe([]);
+    })->with([
+        'an answer that does not hold' => [['answers' => ['q_number01' => 'doce', 'q_other001' => 'Ventas'], 'respondent_name' => 'ZZ-Nombre']],
+        'a name too long' => [['answers' => ['q_number01' => 3], 'respondent_name' => str_repeat('a', 121)]],
+        'answers that are not a list' => [['answers' => 'todas', 'respondent_name' => 'ZZ-Nombre']],
+    ]);
 
     it('says it closed when it closed while the person answered, and keeps nothing', function (): void {
         $application = openLinkApplication($this->tenant);
