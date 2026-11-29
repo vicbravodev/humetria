@@ -43,14 +43,20 @@ it('gives one code per company and page, the same every time, opaque and without
 it('only names pages of the person', function (string $routeName): void {
     workIn($this->tenant);
     PortalCode::for($routeName);
-})->with(['dashboard', 'login', 'worker.link.show', 'portal.nope'])->throws(InvalidArgumentException::class);
+})->with(['dashboard', 'login', 'worker.link.show', 'portal.nope', 'worker.leave'])->throws(InvalidArgumentException::class);
+
+it('names a page with an optional part, like the week of attendance', function (): void {
+    workIn($this->tenant);
+
+    $this->get(route('worker.notice.short', PortalCode::for('attendance.device.week.show')))->assertRedirect(route('attendance.device.week.show', 'acme'));
+});
 
 it('answers an unknown code with a plain not found, which says nothing about anyone', function (): void {
     $this->get(route('worker.notice.short', 'not-a-code'))->assertNotFound();
 });
 
 it('throttles the codes per address', function (): void {
-    foreach (range(1, 30) as $_) {
+    foreach (range(1, 300) as $_) {
         $this->get(route('worker.notice.short', 'not-a-code'))->assertNotFound();
     }
 

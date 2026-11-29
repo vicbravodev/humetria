@@ -168,7 +168,7 @@ it('announces a notice the WhatsApp could not deliver, so its module mails it', 
     Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'worker_access.notice_undelivered' && $context === ['notice_id' => $notice->id, 'cause' => 'no_whatsapp_account']);
 });
 
-it('announces nothing when the mail does not take over, the message is not a notice, or the demo already mailed it', function (Closure $event): void {
+it('announces nothing when the message is not a notice or the demo already mailed it', function (Closure $event): void {
     Event::fake([PortalNoticeUndelivered::class]);
     resolve(PortalNotices::class)->send(leaveNotice($this->ana->id));
     $notice = SentNotice::query()->sole();
@@ -177,7 +177,6 @@ it('announces nothing when the mail does not take over, the message is not a not
 
     Event::assertNotDispatched(PortalNoticeUndelivered::class);
 })->with([
-    'a cause that does not fall back' => [fn ($test, SentNotice $notice): WhatsAppMessageFailed => failedNotice($notice, FailureCause::Paused)],
     'an invitation' => [fn ($test, SentNotice $notice): WhatsAppMessageFailed => new WhatsAppMessageFailed((string) Str::uuid(), $test->tenant->id, CarbonImmutable::now(), new InvitationReference(InvitationReference::CAMPAIGN_PARTICIPANT, $notice->id, InvitationReference::CAMPAIGN, $notice->id), FailureCause::NoWhatsappAccount)],
     'a notice that is gone' => [fn ($test, SentNotice $notice): WhatsAppMessageFailed => failedNotice(tap($notice->replicate(), fn (SentNotice $gone) => $gone->id = (string) Str::uuid()), FailureCause::NoWhatsappAccount)],
     'the demo' => [function ($test): WhatsAppMessageFailed {
@@ -187,6 +186,23 @@ it('announces nothing when the mail does not take over, the message is not a not
         return failedNotice(SentNotice::query()->sole(), FailureCause::NoWhatsappAccount);
     }],
 ]);
+
+it('announces it whatever the cause: nobody sends a notice again, and a paused message never goes later', function (FailureCause $cause): void {
+    Event::fake([PortalNoticeUndelivered::class]);
+    resolve(PortalNotices::class)->send(leaveNotice($this->ana->id));
+
+    (new AnnounceUndeliveredNotice)->handle(failedNotice(SentNotice::query()->sole(), $cause));
+
+    Event::assertDispatchedTimes(PortalNoticeUndelivered::class, 1);
+})->with([FailureCause::Paused, FailureCause::SpamLimited, FailureCause::EcosystemBlocked, FailureCause::UnknownError, FailureCause::OptedOut, FailureCause::InvitationClosed]);
+
+it('mails a person without a mobile even when the company switched mail off for its invitations', function (): void {
+    App\Modules\Tenancy\Models\TenantChannel::query()->withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->where('channel', 'mail')->update(['enabled' => false]);
+    app()->forgetScopedInstances();
+    $this->ana->update(['mobile' => null]);
+
+    expect(resolve(PortalNotices::class)->send(leaveNotice($this->ana->id)))->toBe('ana@acme.mx');
+});
 
 it('keeps each company\'s notices apart', function (): void {
     resolve(PortalNotices::class)->send(leaveNotice($this->ana->id));

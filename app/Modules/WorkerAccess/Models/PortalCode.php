@@ -33,12 +33,13 @@ final class PortalCode extends Model
 
     protected $table = 'worker_portal_codes';
 
-    /** The code of a page of the person (`portal.*`, `worker.*`, with the company as its only parameter) in the current company. */
+    /** The code of a page of the person (a GET under `me/{tenant}` that needs nothing else) in the current company. */
     public static function for(string $routeName): string
     {
         $route = Route::getRoutes()->getByName($routeName);
+        preg_match_all('/\{(\w+)(?::\w+)?\}/', $route?->uri() ?? '', $required);
 
-        if ($route === null || ! Str::startsWith($routeName, ['portal.', 'worker.']) || $route->parameterNames() !== ['tenant']) {
+        if ($route === null || ! str_starts_with($route->uri(), 'me/{tenant') || ! in_array('GET', $route->methods(), true) || $required[1] !== ['tenant']) {
             throw new InvalidArgumentException("[{$routeName}] is not a page of the person's portal.");
         }
 

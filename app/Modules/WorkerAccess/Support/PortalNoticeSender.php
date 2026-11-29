@@ -19,8 +19,9 @@ use Illuminate\Support\Facades\Notification;
 
 /**
  * The channel of the person (ChannelPicker: the company's first one that reaches them; in the demo, every one). WhatsApp takes one
- * message of the month first; without it, the notice goes by mail if the company writes by mail. The code of the page is made now,
- * so the message finds it when it runs.
+ * message of the month first. Otherwise the notice goes by mail, to whoever has an address, as it always did: the company's
+ * channels choose between WhatsApp and mail, they never leave a notice of the portal without its mail. The code of the page is made
+ * now, so the message finds it when it runs.
  */
 final readonly class PortalNoticeSender implements PortalNotices
 {
@@ -36,12 +37,9 @@ final readonly class PortalNoticeSender implements PortalNotices
 
         $routes = $this->picker->route($person->email, $person->mobile);
 
-        if (! isset($routes['whatsapp'])) {
-            return $routes['mail'] ?? null;
-        }
-
-        if (! $this->quota->tryReserve(1)) {
-            return $routes['mail'] ?? $this->picker->route($person->email, null)['mail'] ?? null;
+        // The notices went by mail whatever the company's channels said, and still do when WhatsApp does not take them.
+        if (! isset($routes['whatsapp']) || ! $this->quota->tryReserve(1)) {
+            return $person->email;
         }
 
         PortalCode::for($notice->routeName);
