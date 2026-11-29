@@ -1,5 +1,4 @@
 import { Check, Copy, Download } from 'lucide-react';
-import PosterQr from '@/components/humetria/poster-qr';
 import { Button } from '@/components/ui/button';
 import { useClipboard } from '@/hooks/use-clipboard';
 
@@ -20,7 +19,12 @@ export default function QrCard({
             <h2 id="qr" className="text-lg font-semibold">
                 Enlace y QR
             </h2>
-            <PosterQr qr={qrUrl} alt={`Código QR de ${name}`} url={openUrl} />
+            <img
+                src={qrUrl}
+                alt={`Código QR de ${name}`}
+                className="size-[200px] self-center rounded-xl border-2 border-foreground p-2"
+            />
+            <p className="font-mono text-sm break-all">{openUrl}</p>
             <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" asChild>
                     <a href={qrUrl} download={`qr-${name}.svg`}>

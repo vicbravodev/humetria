@@ -43,7 +43,7 @@ export default function ApplicationView(props: ApplicationPageProps) {
                 </div>
             )}
             <OpenLinkNotices entry={application.entry} mode={survey.mode} />
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start">
                 <div className="flex min-w-0 flex-col gap-6">
                     {openLink && application.status !== 'draft' && (
                         <section
