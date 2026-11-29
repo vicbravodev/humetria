@@ -183,6 +183,31 @@ it('shows a consultant\'s portfolio: each company with its plan and cost, and wh
         ->assertSee('Editar plan');
 })->with($looks);
 
+it('shows a company the account pays with its whole name, its plan in at most two lines and its state as a pill, inside the card', function (bool $dark): void {
+    signInAsSuperadmin();
+    $account = BillingAccount::factory()->create();
+    planFor($account, ['plan' => Plan::Integral, 'profile' => Profile::Direct, 'seats' => 300, 'centers' => 3], Tenant::factory()->create(['trade_name' => 'IDHY Ingeniería y Desarrollo Hidráulico S.A. de C.V.']));
+    $row = <<<'JS'
+        () => {
+            const card = document.querySelector('[aria-labelledby="account-companies"]').getBoundingClientRect();
+            const name = document.querySelector('[data-test="company-name"]');
+            const plan = document.querySelector('[data-test="company-plan"]');
+            const lines = Math.round(plan.getBoundingClientRect().height / parseFloat(getComputedStyle(plan).lineHeight));
+            const whole = name.scrollWidth <= name.clientWidth && name.scrollHeight <= name.clientHeight;
+            const inside = [...document.querySelectorAll('[aria-labelledby="account-companies"] li *')].every((element) => {
+                const box = element.getBoundingClientRect();
+                return box.width === 0 || (box.left >= card.left && box.right <= card.right);
+            });
+            const pill = document.querySelector('[aria-labelledby="account-companies"] li [data-slot="badge"]')?.textContent;
+            return `${whole} ${lines <= 2} ${inside} ${pill}`;
+        }
+        JS;
+
+    visitPage('billing/account', "/admin/billing/accounts/{$account->id}", $dark)->resize(1350, 900)
+        ->assertSee('IDHY Ingeniería y Desarrollo Hidráulico S.A. de C.V.')
+        ->assertScript($row, 'true true true Requiere cotización');
+})->with(['light' => false, 'dark' => true]);
+
 it('shows the centers a company may really have, not the ones it contracted below the plan', function (): void {
     signInAsSuperadmin();
     $account = BillingAccount::factory()->consultant()->create();
