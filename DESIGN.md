@@ -230,7 +230,7 @@ Una paleta jade sobria: neutros con un tinte casi imperceptible y un solo acento
 - **Display** (600, 36/44, -0.01em): una vez por pantalla, bienvenida o portada de reporte.
 - **Headline** (600, 30/38, -0.01em): título de página (lo pone `PageHeader`).
 - **Section** (600, 24/32): sección de una página; título de sección en la encuesta.
-- **Title** (600, 20/28): título de tarjeta y de diálogo.
+- **Title** (600, 20/28): título de tarjeta, de diálogo y de la hoja inferior del portal.
 - **Body** (400, 16/24): texto por defecto e inputs (16 px evita el zoom de iOS). Texto corrido con tope ≈ 620 px (65 a 75ch).
 - **Button** (500, 16/24): texto de botones y de la navegación.
 - **Question** (500, 20/30): enunciado de cada pregunta de la encuesta; opciones e instrucción en 18/28.

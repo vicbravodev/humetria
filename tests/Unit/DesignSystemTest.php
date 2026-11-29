@@ -374,3 +374,11 @@ it('keeps spacing on the 4 px grid', function (): void {
 
     expect($offenders)->toBe([]);
 });
+
+// The portal's sheet is titled as a dialog is (DialogTitle, «Title» in DESIGN.md): the same size, line, weight and tracking,
+// so a phone and a computer read the same heading.
+it('titles the sheet of the portal with the dialog title', function (): void {
+    expect(humetriaComponent('phone-sheet'))
+        ->toContain('<SheetTitle className="text-xl leading-7 font-semibold tracking-[-0.01em]">')
+        ->not->toContain('leading-[30px]');
+});

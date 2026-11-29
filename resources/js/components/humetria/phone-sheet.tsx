@@ -106,7 +106,7 @@ export default function PhoneSheet({
                             className="mx-auto mb-3 block h-1 w-10 rounded-full bg-border"
                         />
                         <SheetHeader className="gap-1 p-0 pr-12">
-                            <SheetTitle className="text-xl leading-[30px]">
+                            <SheetTitle className="text-xl leading-7 font-semibold tracking-[-0.01em]">
                                 {title}
                             </SheetTitle>
                             <SheetDescription className="text-base">
