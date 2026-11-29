@@ -276,3 +276,12 @@ it('keeps saving in sight while the editor scrolls, with an index of its section
             ->assertSeeIn('nav[aria-label="Secciones de la vacante"]', 'Según lo guardado');
     }
 })->with([375, 1024, 1350]);
+
+it('lines the interview kits up with the column of the form beside the index', function (): void {
+    $vacancy = openVacancyForBrowser();
+    $page = resizeTo(visitPage('recruitment/vacancy-edit', "/admin/acme/recruitment/vacancies/{$vacancy->id}/edit"), 1350);
+    // The columns of the form (beside the index) and those the kits sit in: the same, so their right edges meet.
+    $columns = '() => [document.querySelector(\'[aria-labelledby="vacancy-job"]\').closest("form"), document.querySelector(\'[data-test="kit-column"]\')].map((box) => getComputedStyle(box).gridTemplateColumns).join(" | ")';
+
+    $page->assertScript("() => { const [form, kits] = ({$columns})().split(' | '); return form !== 'none' && form === kits; }", true);
+});

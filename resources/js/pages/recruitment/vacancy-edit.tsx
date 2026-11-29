@@ -54,7 +54,10 @@ export default function RecruitmentVacancyEdit(props: VacancyEditorProps) {
                     </PageHeader>
                     <VacancyForm page={props} aiVacancyId={aiId} />
                     {vacancy !== null && (
-                        <div className="xl:max-w-[880px]">
+                        <div
+                            data-test="kit-column"
+                            className="xl:grid xl:grid-cols-[minmax(0,880px)_240px] xl:gap-8"
+                        >
                             <InterviewKitSection
                                 vacancyId={vacancy.id}
                                 kits={props.kits}
