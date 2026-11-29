@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Surveys\Providers;
 
+use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\Surveys\Contracts\SurveysStanding;
+use App\Modules\Surveys\Listeners\CancelOnDeactivation;
 use App\Modules\Surveys\Support\SurveysStandingReader;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -18,5 +21,10 @@ final class SurveysServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(SurveysStanding::class, SurveysStandingReader::class);
+    }
+
+    public function boot(): void
+    {
+        Event::listen(EmployeeDeactivated::class, CancelOnDeactivation::class);
     }
 }
