@@ -2,7 +2,6 @@ import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
 import { Download, Pencil } from 'lucide-react';
 import ReportPrintHeader from '@/components/compensation/report-print-header';
 import ReportBody from '@/components/compensation/report-body';
-import ReportShares from '@/components/compensation/report-shares';
 import ShareDialog from '@/components/compensation/share-dialog';
 import PageHeader from '@/components/humetria/page-header';
 import { Button } from '@/components/ui/button';
@@ -74,7 +73,10 @@ export default function Report(report: ScenarioReport) {
                     )}
                     {report.shares !== null && (
                         <span className="print:hidden">
-                            <ShareDialog scenarioId={scenario.id} />
+                            <ShareDialog
+                                scenarioId={scenario.id}
+                                shares={report.shares}
+                            />
                         </span>
                     )}
                 </PageHeader>
@@ -84,14 +86,6 @@ export default function Report(report: ScenarioReport) {
                     shared={false}
                     stickyClassName="top-16"
                 />
-                {report.shares !== null && (
-                    <div className="print:hidden">
-                        <ReportShares
-                            scenarioId={scenario.id}
-                            shares={report.shares}
-                        />
-                    </div>
-                )}
             </div>
         </>
     );

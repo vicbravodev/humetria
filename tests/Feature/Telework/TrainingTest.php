@@ -92,6 +92,17 @@ function joinedOn(string $on, ?App\Modules\Organization\Models\Employee $person 
 }
 
 // R2-compliance-13: registering from a page filtered by a center comes back to that same filter.
+it('opens on the trainings and shows the people of the roster in their own tab', function (?string $asked, string $tab): void {
+    $this->get(route('tenant.telework.trainings.index', [$this->tenant, ...($asked === null ? [] : ['tab' => $asked])]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('telework/trainings')->where('tab', $tab));
+})->with([
+    'nothing asked: the trainings' => [null, 'trainings'],
+    'the trainings' => ['trainings', 'trainings'],
+    'the people' => ['people', 'people'],
+    'unknown: the trainings' => ['everything', 'trainings'],
+]);
+
 it('comes back to the center the page was filtered by after registering a training', function (): void {
     $this->post(trainingUrl(), [...trainingForm(), 'filter_center' => $this->center->id])->assertSessionHasNoErrors()->assertRedirect(route('tenant.telework.trainings.index', [$this->tenant, 'center' => $this->center->id]));
 });

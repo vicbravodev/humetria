@@ -88,6 +88,8 @@ it('shows what the people must know, by center, with the next step', function (b
         ->assertSee('Medidas contra la violencia laboral')
         ->assertSee('Escribir · 5 min')
         ->assertSee('Página de las personas')
+        // The ways to the people's page, the poster and who confirmed come before the matrix, not under its pages.
+        ->assertScript('() => { const reach = [...document.querySelectorAll("main h2, main h3")].find((h) => h.textContent.trim() === "Página de las personas"); const matrix = document.querySelector("[aria-label=\\"Por centro de trabajo\\"]"); return reach.getBoundingClientRect().top < matrix.getBoundingClientRect().top; }', true)
         ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth');
 })->with($looks);
 

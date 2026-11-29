@@ -28,6 +28,7 @@ export default function TeleworkCenter({
     aspirants,
     rows,
     nextStep,
+    tab,
     tabs,
     people,
 }: {
@@ -40,6 +41,8 @@ export default function TeleworkCenter({
     aspirants: number;
     rows: ComplianceRow[];
     nextStep: CenterNextStepData | null;
+    /** The roster, by default, or the rows of table 10.3. */
+    tab: 'people' | 'inspection';
     tabs: CenterTab[];
     /** Null for whoever sees counts only (the viewer). */
     people: Paginated<CenterPerson> | null;
@@ -77,7 +80,9 @@ export default function TeleworkCenter({
                 {nextStep !== null && <CenterNextStep step={nextStep} />}
                 <CenterProgressCard progress={progress} rows={rows} />
                 <CenterTabs tabs={tabs} />
-                {people === null ? (
+                {tab === 'inspection' ? (
+                    <ComplianceRows rows={rows} />
+                ) : people === null ? (
                     <p className="text-meta text-muted-foreground">
                         Tu rol ve el avance y el estado de cada renglón, sin los
                         datos de las personas.
@@ -85,7 +90,6 @@ export default function TeleworkCenter({
                 ) : (
                     <CenterRoster people={people} registerHref={registerHref} />
                 )}
-                <ComplianceRows rows={rows} />
             </div>
         </>
     );

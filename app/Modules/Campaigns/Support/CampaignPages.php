@@ -62,11 +62,12 @@ final readonly class CampaignPages
 
     /**
      * Each work center in use with its evaluations, the open Guía I by event and the closed campaigns (history), each
-     * paged on its own; and how many centers fall in each size the norm sets apart.
+     * paged on its own; and how many centers fall in each size the norm sets apart. The page opens on the work centers
+     * (`centers`); the Guía I by event (`events`) and the history (`history`) are tabs of their own, never under the cards.
      *
-     * @return array{events: LengthAwarePaginator<int, array<string, mixed>>, closed: LengthAwarePaginator<int, array<string, mixed>>, workCenters: LengthAwarePaginator<int, array<string, mixed>>, centersBySize: array{small: int, medium: int, large: int}}
+     * @return array{tab: string, events: LengthAwarePaginator<int, array<string, mixed>>, closed: LengthAwarePaginator<int, array<string, mixed>>, workCenters: LengthAwarePaginator<int, array<string, mixed>>, centersBySize: array{small: int, medium: int, large: int}}
      */
-    public function index(): array
+    public function index(string $tab = 'centers'): array
     {
         $events = Campaign::query()->where('kind', CampaignKind::Nom035Trauma)->whereIn('status', [CampaignStatus::Draft, CampaignStatus::Active])
             ->orderByDesc('created_at')->orderByDesc('id')
@@ -83,6 +84,7 @@ final readonly class CampaignPages
         );
 
         return [
+            'tab' => in_array($tab, ['centers', 'events', 'history'], true) ? $tab : 'centers',
             'events' => $events->through($card),
             'closed' => $closed->through($card),
             'workCenters' => $centers->through(fn (WorkCenterSummary $workCenter): array => $this->workCenterRow(

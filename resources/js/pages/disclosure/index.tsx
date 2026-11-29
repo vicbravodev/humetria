@@ -72,6 +72,8 @@ export default function DisclosureIndex({
                         {next.text}
                     </NextStepCard>
                 )}
+                {/* The ways to the people's page, the poster and who confirmed: before the matrix, never under its pages. */}
+                <MatrixReach reach={reach} manage={can.manage} />
                 {centers.total === 0 ? (
                     <EmptyState
                         icon={Building2}
@@ -102,7 +104,6 @@ export default function DisclosureIndex({
                         />
                     </section>
                 )}
-                <MatrixReach reach={reach} manage={can.manage} />
             </div>
         </>
     );
