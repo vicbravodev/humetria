@@ -1,44 +1,54 @@
 import PortalBeneficiaries from '@/components/onboarding/portal-beneficiaries';
 import PortalIdentityFields from '@/components/onboarding/portal-identity-fields';
 import { Button } from '@/components/ui/button';
-import { useMyOnboardingForm } from '@/hooks/use-my-onboarding-form';
-import type { MyContractData, MyIdentity } from '@/types';
+import type { useMyOnboardingForm } from '@/hooks/use-my-onboarding-form';
 
-/** Sections 2 and 3 of «Mi ingreso», sent together with «Guardar mis datos». */
+/**
+ * Step 2 (`data`) or 3 (`beneficiaries`) of «Mi ingreso»: one form the two share, so saving from either sends both.
+ */
 export default function PortalDataForm({
-    slug,
+    part,
     data,
     maritalStatuses,
+    onError,
 }: {
-    slug: string;
-    data: { identity: MyIdentity; contract: MyContractData };
+    part: 'data' | 'beneficiaries';
+    data: ReturnType<typeof useMyOnboardingForm>;
     maritalStatuses: { value: string; label: string }[];
+    onError: (errors: Record<string, string>) => void;
 }) {
-    const { form, submit, addRow, setRow } = useMyOnboardingForm(
-        slug,
-        data.identity,
-        data.contract,
-    );
+    const { form, submit, addRow, setRow } = data;
 
     return (
         <form
             className="flex flex-col gap-8"
             onSubmit={(event) => {
                 event.preventDefault();
-                submit();
+                submit(onError);
             }}
         >
-            <PortalIdentityFields
-                form={form}
-                maritalStatuses={maritalStatuses}
-            />
-            <PortalBeneficiaries form={form} onAdd={addRow} onChange={setRow} />
+            {part === 'data' ? (
+                <PortalIdentityFields
+                    form={form}
+                    maritalStatuses={maritalStatuses}
+                />
+            ) : (
+                <PortalBeneficiaries
+                    form={form}
+                    onAdd={addRow}
+                    onChange={setRow}
+                />
+            )}
             <Button
                 type="submit"
                 disabled={form.processing}
                 className="h-14 w-full text-lg font-semibold"
             >
-                {form.processing ? 'Guardando…' : 'Guardar mis datos'}
+                {form.processing
+                    ? 'Guardando…'
+                    : part === 'data'
+                      ? 'Guardar mis datos'
+                      : 'Guardar mis beneficiarios'}
             </Button>
         </form>
     );

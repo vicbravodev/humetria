@@ -52,7 +52,8 @@ export function useMyOnboardingForm(
                   })),
     });
 
-    const submit = () => {
+    /** Sends every field, whichever step the person saves from; `onError` hears what came back wrong. */
+    const submit = (onError?: (errors: Record<string, string>) => void) => {
         // A row left blank is no beneficiary.
         form.transform((data) => ({
             ...data,
@@ -63,7 +64,10 @@ export function useMyOnboardingForm(
                     row.percent.trim() !== '',
             ),
         }));
-        form.put(update.url(slug), { preserveScroll: true });
+        form.put(update.url(slug), {
+            preserveScroll: true,
+            ...(onError === undefined ? {} : { onError }),
+        });
     };
 
     const addRow = () =>

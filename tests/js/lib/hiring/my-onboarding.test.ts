@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     beneficiariesTotal,
     curpGender,
+    firstOpenStep,
+    myOnboardingSteps,
     owedText,
 } from '@/lib/hiring/my-onboarding';
 
@@ -79,5 +81,82 @@ describe('owedText', () => {
                 acknowledgement: false,
             }),
         ).toBe('Ya entregó todo. Recursos Humanos lo está revisando.');
+    });
+});
+
+describe('myOnboardingSteps', () => {
+    const owing = {
+        owed: 2,
+        data: false,
+        beneficiaries: false,
+        contract: { printable: false, acknowledged: false },
+    };
+
+    it('names the four steps with how each stands', () => {
+        expect(myOnboardingSteps(owing)).toEqual([
+            {
+                key: 'documents',
+                title: '1. Sus documentos',
+                status: '2 por subir',
+                done: false,
+            },
+            {
+                key: 'data',
+                title: '2. Sus datos para el contrato',
+                status: 'Falta',
+                done: false,
+            },
+            {
+                key: 'beneficiaries',
+                title: '3. Sus beneficiarios',
+                status: 'Falta',
+                done: false,
+            },
+            {
+                key: 'contract',
+                title: '4. Su contrato',
+                status: 'Aún no está listo',
+                done: false,
+            },
+        ]);
+    });
+
+    it('says when each is done, and what the contract waits for', () => {
+        const steps = myOnboardingSteps({
+            owed: 0,
+            data: true,
+            beneficiaries: true,
+            contract: { printable: true, acknowledged: false },
+        });
+
+        expect(steps.map((step) => step.status)).toEqual([
+            'Listo',
+            'Listo',
+            'Listo',
+            'Falta su acuse',
+        ]);
+        expect(
+            myOnboardingSteps({
+                ...owing,
+                owed: 1,
+                contract: { printable: true, acknowledged: true },
+            }).map((step) => step.status),
+        ).toEqual(['1 por subir', 'Falta', 'Falta', 'Listo']);
+    });
+});
+
+describe('firstOpenStep', () => {
+    it('opens the first step still pending, and the contract once everything is done', () => {
+        const steps = myOnboardingSteps({
+            owed: 0,
+            data: true,
+            beneficiaries: false,
+            contract: { printable: false, acknowledged: false },
+        });
+
+        expect(firstOpenStep(steps)).toBe(2);
+        expect(
+            firstOpenStep(steps.map((step) => ({ ...step, done: true }))),
+        ).toBe(3);
     });
 });

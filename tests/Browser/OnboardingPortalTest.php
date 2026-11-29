@@ -67,6 +67,8 @@ it('hands in from the phone the document RH sent back, and sees what the CURP sa
         ->attach("[data-testid=\"document-{$this->rejected->id}\"]", __DIR__.'/../Fixtures/policy.pdf')
         ->assertSee('Recibimos su documento. Recursos Humanos lo revisará.')
         ->assertSee('En revisión')
+        // «Mi ingreso» asks one step at a time: the data come after the documents.
+        ->click('Siguiente')
         ->fill('curp', 'GODE561231HDFRRN00')
         ->assertSee('Su CURP dice que su sexo es hombre.')
         ->assertNoJavaScriptErrors();
@@ -74,3 +76,22 @@ it('hands in from the phone the document RH sent back, and sees what the CURP sa
 
     expect(OnboardingDocument::query()->whereKey($this->rejected->id)->sole())->status->toBe(DocumentStatus::Uploaded)->mime->toBe('application/pdf');
 });
+
+it('asks one step at a time, opening on the first one pending, and moves on only with «Siguiente»', function (bool $dark): void {
+    $person = myOnboardingForBrowser($this);
+
+    visitPage('onboarding/portal/mine', '/me/acme', $dark, true, intoMyOnboarding($person))
+        ->assertSee('Paso 1 de 4')
+        ->assertSeeIn('[aria-label="Pasos de su ingreso"]', '2 por subir')
+        ->assertPresent("[data-testid=\"document-{$this->rejected->id}\"]")
+        ->assertMissing('#curp')
+        ->click('Siguiente')
+        ->assertSee('Paso 2 de 4')
+        ->assertPresent('#curp')
+        ->assertMissing("[data-testid=\"document-{$this->rejected->id}\"]")
+        ->click('[aria-label="Pasos de su ingreso"] button:has-text("3. Sus beneficiarios")')
+        ->assertSee('Paso 3 de 4')
+        ->assertMissing('#curp')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with(['light' => false, 'dark' => true]);

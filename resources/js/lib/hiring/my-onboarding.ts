@@ -62,3 +62,61 @@ function owedParts(documents: number, owed: Owed): string[] {
         ...(owed.acknowledgement ? ['el acuse de su contrato'] : []),
     ];
 }
+
+/** A step of «Mi ingreso», with how it stands in a word or two («2 por subir», «Falta», «Listo»). */
+export type MyOnboardingStep = {
+    key: 'documents' | 'data' | 'beneficiaries' | 'contract';
+    title: string;
+    status: string;
+    done: boolean;
+};
+
+/** The four steps of «Mi ingreso», which the person completes one at a time: documents, data, beneficiaries, contract. */
+export function myOnboardingSteps(state: {
+    /** Documents still to hand in, or sent back. */
+    owed: number;
+    data: boolean;
+    beneficiaries: boolean;
+    contract: { printable: boolean; acknowledged: boolean };
+}): MyOnboardingStep[] {
+    const { contract } = state;
+    const contractStatus = contract.acknowledged
+        ? 'Listo'
+        : contract.printable
+          ? 'Falta su acuse'
+          : 'Aún no está listo';
+
+    return [
+        {
+            key: 'documents',
+            title: '1. Sus documentos',
+            status: state.owed === 0 ? 'Listo' : `${state.owed} por subir`,
+            done: state.owed === 0,
+        },
+        {
+            key: 'data',
+            title: '2. Sus datos para el contrato',
+            status: state.data ? 'Listo' : 'Falta',
+            done: state.data,
+        },
+        {
+            key: 'beneficiaries',
+            title: '3. Sus beneficiarios',
+            status: state.beneficiaries ? 'Listo' : 'Falta',
+            done: state.beneficiaries,
+        },
+        {
+            key: 'contract',
+            title: '4. Su contrato',
+            status: contractStatus,
+            done: contract.acknowledged,
+        },
+    ];
+}
+
+/** The step «Mi ingreso» opens on: the first one still pending; the contract, the last, once everything is done. */
+export function firstOpenStep(steps: MyOnboardingStep[]): number {
+    const open = steps.findIndex((step) => !step.done);
+
+    return open === -1 ? steps.length - 1 : open;
+}

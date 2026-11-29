@@ -1,0 +1,96 @@
+import { useState } from 'react';
+import FlowNav from '@/components/humetria/flow-nav';
+import FlowProgress from '@/components/humetria/flow-progress';
+import ProgressBar from '@/components/humetria/progress-bar';
+import PortalContract from '@/components/onboarding/portal-contract';
+import PortalDataForm from '@/components/onboarding/portal-data-form';
+import PortalDocuments from '@/components/onboarding/portal-documents';
+import PortalStepList from '@/components/onboarding/portal-step-list';
+import { useMyOnboardingForm } from '@/hooks/use-my-onboarding-form';
+import { firstOpenStep, myOnboardingSteps } from '@/lib/hiring/my-onboarding';
+import type { MyOnboardingProps } from '@/types';
+
+/**
+ * «Mi ingreso» one step at a time (documents, data, beneficiaries, contract), opening on the first one still pending: the
+ * list says how each stands and opens any of them; «Anterior» and «Siguiente» move between them and never on their own.
+ * The data and the beneficiaries share one form, so either step saves both.
+ */
+export default function PortalOnboardingSteps({
+    page,
+    owed,
+}: {
+    page: MyOnboardingProps;
+    /** Documents still to hand in, or sent back. */
+    owed: number;
+}) {
+    const { slug, progress, contract, contractSheet } = page;
+    const steps = myOnboardingSteps({
+        owed,
+        data: contract.maritalStatus !== null,
+        beneficiaries: contract.beneficiaries.length > 0,
+        contract: contractSheet,
+    });
+    const [current, setCurrent] = useState(() => firstOpenStep(steps));
+    const form = useMyOnboardingForm(slug, page.identity, contract);
+    const go = (index: number) => {
+        setCurrent(index);
+        document.getElementById('my-step')?.scrollIntoView({ block: 'start' });
+    };
+    // What came back wrong opens its step: the beneficiaries', or the data's.
+    const onError = (errors: Record<string, string>) =>
+        go(
+            Object.keys(errors).every((key) => key.startsWith('beneficiaries'))
+                ? 2
+                : 1,
+        );
+    const key = steps[current]?.key ?? 'documents';
+
+    return (
+        <>
+            <PortalStepList steps={steps} current={current} onOpen={go} />
+            <div id="my-step" className="flex scroll-mt-20 flex-col gap-6">
+                <FlowProgress
+                    label={`Paso ${current + 1} de ${steps.length}`}
+                    left={null}
+                    value={current + 1}
+                    max={steps.length}
+                />
+                {key === 'documents' && (
+                    <>
+                        <div className="flex flex-col gap-2 card p-4">
+                            <span className="font-semibold tabular-nums">
+                                {progress.ready} de {progress.total} documentos
+                                listos
+                            </span>
+                            <ProgressBar
+                                value={progress.ready}
+                                max={progress.total}
+                                label="Documentos listos"
+                            />
+                        </div>
+                        <PortalDocuments
+                            slug={slug}
+                            documents={page.documents}
+                        />
+                    </>
+                )}
+                {(key === 'data' || key === 'beneficiaries') && (
+                    <PortalDataForm
+                        part={key}
+                        data={form}
+                        maritalStatuses={page.maritalStatuses}
+                        onError={onError}
+                    />
+                )}
+                {key === 'contract' && <PortalContract sheet={contractSheet} />}
+                <FlowNav
+                    first={current === 0}
+                    last={current === steps.length - 1}
+                    note="Puede volver a cualquier paso"
+                    onBack={() => go(current - 1)}
+                    onNext={() => go(current + 1)}
+                />
+            </div>
+        </>
+    );
+}

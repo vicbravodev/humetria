@@ -1,9 +1,6 @@
 import { Head } from '@inertiajs/react';
 import PersonHeading from '@/components/humetria/person-heading';
-import ProgressBar from '@/components/humetria/progress-bar';
-import PortalContract from '@/components/onboarding/portal-contract';
-import PortalDataForm from '@/components/onboarding/portal-data-form';
-import PortalDocuments from '@/components/onboarding/portal-documents';
+import PortalOnboardingSteps from '@/components/onboarding/portal-onboarding-steps';
 import WorkerFrame from '@/components/worker-access/worker-frame';
 import { firstDayText } from '@/lib/hiring/onboarding-files';
 import { owedText } from '@/lib/hiring/my-onboarding';
@@ -11,20 +8,12 @@ import { home } from '@/routes/worker';
 import type { MyOnboardingProps } from '@/types';
 
 /**
- * «Mi ingreso» in the person's portal, in usted (artboard mi-ingreso): their documents, each sent from the phone as soon as
- * it is chosen, then their data for the contract and their beneficiaries, saved together, and last their contract to read
- * and acknowledge with their key.
+ * «Mi ingreso» in the person's portal, in usted (artboard mi-ingreso), one step at a time: their documents, each sent from
+ * the phone as soon as it is chosen, their data for the contract, their beneficiaries, and last their contract to read and
+ * acknowledge with their key.
  */
 export default function MyOnboarding(props: MyOnboardingProps) {
-    const {
-        slug,
-        company,
-        center,
-        progress,
-        documents,
-        contract,
-        contractSheet,
-    } = props;
+    const { slug, company, center, documents, contract, contractSheet } = props;
     const owed = documents.filter(
         (document) =>
             document.status === 'pending' || document.status === 'rejected',
@@ -47,23 +36,7 @@ export default function MyOnboarding(props: MyOnboardingProps) {
                         contractSheet.printable && !contractSheet.acknowledged,
                 })}
             </PersonHeading>
-            <div className="flex flex-col gap-2 card p-4">
-                <span className="font-semibold tabular-nums">
-                    {progress.ready} de {progress.total} documentos listos
-                </span>
-                <ProgressBar
-                    value={progress.ready}
-                    max={progress.total}
-                    label="Documentos listos"
-                />
-            </div>
-            <PortalDocuments slug={slug} documents={documents} />
-            <PortalDataForm
-                slug={slug}
-                data={{ identity: props.identity, contract }}
-                maritalStatuses={props.maritalStatuses}
-            />
-            <PortalContract sheet={contractSheet} />
+            <PortalOnboardingSteps page={props} owed={owed} />
         </WorkerFrame>
     );
 }
