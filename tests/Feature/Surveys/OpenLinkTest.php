@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Enums\SurveyMode;
+use App\Modules\Surveys\Http\Controllers\ApplicationQrController;
 use App\Modules\Surveys\Http\Controllers\OpenLinkController;
 use App\Modules\Surveys\Http\Middleware\NoStoreResponse;
 use App\Modules\Surveys\Models\AnonymousResponse;
@@ -13,13 +14,14 @@ use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
 use App\Modules\Surveys\Providers\SurveysServiceProvider;
+use App\Modules\Surveys\Support\QrCode;
 use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(OpenLinkController::class, NoStoreResponse::class, SurveysServiceProvider::class);
+mutates(OpenLinkController::class, NoStoreResponse::class, SurveysServiceProvider::class, ApplicationQrController::class, QrCode::class);
 
 /*
  * The open link of an application (/s/{token}) serves anyone who has it, many times, only while the application is open:
@@ -283,5 +285,55 @@ describe('answering it', function (): void {
         openLinkApplication($this->tenant);
 
         expect(postOpenLink(['answers' => openLinkAnswers()])->headers->get('Cache-Control'))->toContain('no-store');
+    });
+});
+
+describe('its QR', function (): void {
+    /** The application of the test with its token stored as launching stores it, so the QR can be drawn again. */
+    beforeEach(function (): void {
+        $this->application = openLinkApplication($this->tenant, overrides: ['public_token_encrypted' => Illuminate\Support\Facades\Crypt::encryptString(OPEN_LINK)]);
+        $this->survey = Survey::query()->withoutGlobalScopes()->findOrFail($this->application->survey_id);
+    });
+
+    it('draws the exact address of the open link, kept from the browser', function (): void {
+        $response = $this->actingAs(ownerOf($this->tenant))->get(route('tenant.surveys.applications.qr', [$this->tenant, $this->survey, $this->application]));
+
+        $response->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+        expect($response->getContent())->toBe((new QrCode)->svg(route('surveys.open.show', OPEN_LINK)))
+            ->and($response->headers->get('Cache-Control'))->toContain('no-store');
+    });
+
+    it('is drawn for whoever sees the survey, and for nobody else', function (Closure $who, int $status): void {
+        $this->actingAs($who($this->tenant, $this->survey))->get(route('tenant.surveys.applications.qr', [$this->tenant, $this->survey, $this->application]))->assertStatus($status);
+    })->with([
+        'its creator, a viewer' => [function (Tenant $tenant, Survey $survey) {
+            $viewer = memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Viewer);
+            $survey->update(['owner_user_id' => $viewer->id]);
+
+            return $viewer;
+        }, 200],
+        'a viewer it was not shared with' => [fn (Tenant $tenant) => memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Viewer), 404],
+        // view-surveys is the panel's gate (RoutePermissions): without it, a 403 before any survey is looked at.
+        'its creator, without view-surveys' => [function (Tenant $tenant, Survey $survey) {
+            $creator = memberHolding($tenant, ['manage-surveys']);
+            $survey->update(['owner_user_id' => $creator->id]);
+
+            return $creator;
+        }, 403],
+    ]);
+
+    it('is drawn only for an open link of this company that launched', function (array $overrides): void {
+        $this->application->update($overrides);
+
+        $this->actingAs(ownerOf($this->tenant))->get(route('tenant.surveys.applications.qr', [$this->tenant, $this->survey, $this->application]))->assertNotFound();
+    })->with([
+        'by roster' => [['entry' => EntryChannel::Roster]],
+        'a draft, with no token yet' => [['status' => ApplicationStatus::Draft, 'public_token_hash' => null, 'public_token_encrypted' => null]],
+    ]);
+
+    it('is a 404 for another company', function (): void {
+        $other = surveysCompany();
+
+        $this->actingAs(ownerOf($other))->get(route('tenant.surveys.applications.qr', [$other, $this->survey, $this->application]))->assertNotFound();
     });
 });
