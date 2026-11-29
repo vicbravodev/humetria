@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Surveys\Support\Results;
+
+use App\Modules\Surveys\Enums\PriorityQuadrant;
+use App\Modules\Surveys\Models\Application;
+
+/**
+ * «Qué atender primero»: each scale and matrix row the scope shows (see Scope::items()), by its favorable share and its
+ * weight on the main question, the Pearson correlation of their answers within the same anonymous responses (one row is one
+ * response, so nothing links rows to one another nor to anyone). Its boxes are relative to the survey: its average favorable
+ * and its median weight.
+ *
+ * It needs the main question shown with the index's floor of responses (30 by default; in an identified survey too, since a
+ * correlation over fewer says nothing). A row enters with that floor of responses that answered both questions, and never
+ * fewer than the minimum per group; a row whose answers never vary weighs nothing and is left out.
+ */
+final readonly class PriorityMatrix
+{
+    /** @param  list<array{questionKey: string, row: int|null, favorable: int, weight: float, quadrant: PriorityQuadrant}>  $points */
+    private function __construct(public float $average, public float $medianWeight, public array $points) {}
+
+    public static function for(Application|ApplicationPool $of): ?self
+    {
+        $scope = $of instanceof Application ? Scope::application($of) : Scope::pool($of);
+        $main = $scope?->definition->mainQuestion();
+        if ($scope === null || $main === null || ! self::enough($scope, $scope->result($main)->base ?? 0)) {
+            return null;
+        }
+
+        $weighed = [];
+        foreach ($scope->items() as $item) {
+            $pairs = [];
+            foreach ($scope->rows($main, $item['question']) as $answers) {
+                $x = Scope::valueIn($answers, $item['question'], $item['row']);
+                $y = Scope::valueIn($answers, $main);
+                if ($x !== null && $y !== null) {
+                    $pairs[] = [$x, $y];
+                }
+            }
+            $weight = self::enough($scope, count($pairs)) ? self::pearson($pairs) : null;
+            if ($weight !== null) {
+                $weighed[] = ['questionKey' => $item['question']->key, 'row' => $item['row'], 'favorable' => $item['favorable'], 'weight' => round($weight, 2)];
+            }
+        }
+        if ($weighed === []) {
+            return null;
+        }
+
+        $average = round(array_sum(array_column($weighed, 'favorable')) / count($weighed), 1);
+        $median = self::median(array_column($weighed, 'weight'));
+
+        return new self($average, $median, array_map(
+            fn (array $point): array => [...$point, 'quadrant' => self::quadrant($point['favorable'], $point['weight'], $average, $median)],
+            $weighed,
+        ));
+    }
+
+    /**
+     * The Pearson correlation of the pairs, from -1 to 1; null when either side never varies.
+     *
+     * @param  list<array{int|float, int|float}>  $pairs
+     */
+    public static function pearson(array $pairs): ?float
+    {
+        $n = count($pairs);
+        [$sx, $sy, $sxx, $syy, $sxy] = [0, 0, 0, 0, 0];
+        foreach ($pairs as [$x, $y]) {
+            [$sx, $sy, $sxx, $syy, $sxy] = [$sx + $x, $sy + $y, $sxx + $x * $x, $syy + $y * $y, $sxy + $x * $y];
+        }
+        $spread = ($n * $sxx - $sx * $sx) * ($n * $syy - $sy * $sy);
+
+        return $spread > 0 ? ($n * $sxy - $sx * $sy) / sqrt($spread) : null;
+    }
+
+    /** @param  non-empty-list<float>  $values */
+    public static function median(array $values): float
+    {
+        sort($values);
+        $middle = intdiv(count($values), 2);
+
+        return count($values) % 2 === 1 ? $values[$middle] : ($values[$middle - 1] + $values[$middle]) / 2;
+    }
+
+    /** The box of a question: the average counts as above it, the median as weighing much. */
+    public static function quadrant(float $favorable, float $weight, float $average, float $median): PriorityQuadrant
+    {
+        $above = $favorable >= $average;
+
+        return $weight >= $median
+            ? ($above ? PriorityQuadrant::Maintain : PriorityQuadrant::ImproveFirst)
+            : ($above ? PriorityQuadrant::Secondary : PriorityQuadrant::Watch);
+    }
+
+    /** Whether $n responses reach the index's floor and the minimum per group of the scope. */
+    private static function enough(Scope $scope, int $n): bool
+    {
+        return $n >= config()->integer('surveys.min_recommend') && $scope->groups->met($n);
+    }
+}

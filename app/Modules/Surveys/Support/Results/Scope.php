@@ -84,6 +84,52 @@ final readonly class Scope
     }
 
     /**
+     * What may be rated favorable, apart from the main question: each scale and each row of a matrix whose question is
+     * shown, with its favorable share, in the order of the survey.
+     *
+     * @return list<array{question: Question, row: int|null, favorable: int}>
+     */
+    public function items(): array
+    {
+        $main = $this->definition->mainQuestion();
+        $items = [];
+        foreach ($this->definition->questions() as $question) {
+            if ($question->key === $main?->key || ($question->type !== QuestionType::Scale && $question->type !== QuestionType::Matrix)) {
+                continue;
+            }
+            $result = $this->result($question);
+            if ($question->type === QuestionType::Scale && $result->favorable !== null) {
+                $items[] = ['question' => $question, 'row' => null, 'favorable' => $result->favorable];
+            }
+            foreach ($result->matrix ?? [] as $row => $tally) {
+                $items[] = ['question' => $question, 'row' => $row, 'favorable' => $tally['favorable']];
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * What one response answered to a scale, a matrix row or the main question, as a number: a matrix as a whole is the
+     * mean of its rows. Null when it did not answer it.
+     *
+     * @param  array<string, mixed>  $answers
+     */
+    public static function valueIn(array $answers, Question $question, ?int $row = null): int|float|null
+    {
+        $value = $answers[$question->key] ?? null;
+        if (! is_array($value)) {
+            return is_int($value) ? $value : null;
+        }
+        if ($row !== null) {
+            return is_int($value[$row] ?? null) ? $value[$row] : null;
+        }
+        $points = array_values(array_filter($value, is_int(...)));
+
+        return $points === [] ? null : array_sum($points) / count($points);
+    }
+
+    /**
      * The answers of each response, of the applications every one of these questions entered.
      *
      * @return list<array<string, mixed>>
