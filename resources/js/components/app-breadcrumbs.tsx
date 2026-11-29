@@ -8,7 +8,10 @@ import { navTrail } from '@/lib/app-navigation';
 import { navSections } from '@/lib/nav-sections';
 import type { BreadcrumbItem } from '@/types';
 
-/** A trail longer than this keeps its first level and its last two, and folds the rest into «…». */
+/**
+ * A trail longer than this keeps its first level (when it is a page) and its last two, and folds the rest into «…». The
+ * page's own crumb gives way last, with an ellipsis, so it never runs under the search.
+ */
 const WHOLE = 3;
 
 /**
@@ -36,11 +39,13 @@ export function AppBreadcrumbs({ items }: { items: BreadcrumbItem[] }) {
         return null;
     }
 
-    const folded = trail.length > WHOLE ? trail.slice(1, -2) : [];
+    // The first level stays when it is a page; a group of the menu without one folds with the rest.
+    const head = trail[0]?.href === undefined ? 0 : 1;
+    const folded = trail.length > WHOLE ? trail.slice(head, -2) : [];
     const shown =
         folded.length === 0
             ? trail
-            : [...trail.slice(0, 1), ...trail.slice(-2)];
+            : [...trail.slice(0, head), ...trail.slice(-2)];
     const last = shown.length - 1;
 
     return (
@@ -55,7 +60,7 @@ export function AppBreadcrumbs({ items }: { items: BreadcrumbItem[] }) {
                                 className="hidden size-4 shrink-0 text-muted-foreground sm:block"
                             />
                         )}
-                        {index === 1 && folded.length > 0 && (
+                        {index === head && folded.length > 0 && (
                             <>
                                 <li className="hidden shrink-0 sm:block">
                                     <AppBreadcrumbsMore crumbs={folded} />
@@ -69,8 +74,8 @@ export function AppBreadcrumbs({ items }: { items: BreadcrumbItem[] }) {
                         <li
                             className={
                                 index === last
-                                    ? 'max-w-full shrink-0 truncate font-medium'
-                                    : 'hidden min-w-[4ch] truncate text-muted-foreground sm:block'
+                                    ? 'max-w-full min-w-0 truncate font-medium'
+                                    : 'hidden min-w-[4ch] shrink-[1000] truncate text-muted-foreground sm:block'
                             }
                             aria-current={index === last ? 'page' : undefined}
                         >

@@ -247,6 +247,8 @@ it('keeps every crumb of a long trail readable, folding the middle ones into «�
         ->click('nav[aria-label="Ruta"] button[aria-label="Ver la ruta completa"]')
         ->assertSeeIn('[role="menu"]', 'Reclutamiento')
         ->assertSeeIn('[role="menu"]', 'Vacantes')
+        // A group of the menu without its own page folds too: the crumbs on screen are the vacancy and the candidate.
+        ->assertSeeIn('[role="menu"]', 'Ordena tu operación')
         ->assertNoJavaScriptErrors();
 });
 
@@ -319,6 +321,9 @@ it('chooses the area of a hire among the company\'s, starting from the vacancy\'
     $application = Application::query()->where('candidate_id', $candidate->id)->where('disposition', Disposition::Active)->sole();
     Vacancy::query()->whereKey($application->vacancy_id)->update(['area' => 'Mantenimiento']);
     App\Modules\Organization\Models\Area::factory()->create(['tenant_id' => $application->tenant_id, 'name' => 'Producción turno 1']);
+    // The CVs of this setup are rows without a file: the hire would copy them into the onboarding file.
+    CandidateFile::query()->delete();
+    App\Modules\Recruitment\Models\VacancyOpening::factory()->create(['tenant_id' => $application->tenant_id, 'vacancy_id' => $application->vacancy_id]);
     Database\Factories\Recruitment\OfferFactory::new()->accepted()->createOne(['tenant_id' => $application->tenant_id, 'application_id' => $application->id]);
 
     visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
@@ -328,3 +333,41 @@ it('chooses the area of a hire among the company\'s, starting from the vacancy\'
         ->assertSee('Producción turno 1')
         ->assertNoJavaScriptErrors();
 });
+
+it('never runs the last crumb under the search box, shortening it instead', function (): void {
+    $candidate = candidateForBrowser();
+    $candidate->update(['name' => 'Marisol Quintero Aguayo de la Fuente Villarreal']);
+    $page = visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}");
+    // Whether the right edge of the last crumb stays left of the search box.
+    $clear = '() => { const crumbs = [...document.querySelectorAll(\'nav[aria-label="Ruta"] li\')]; const last = crumbs[crumbs.length - 1].getBoundingClientRect(); return last.right <= document.querySelector(\'[data-test="command-palette"]\').getBoundingClientRect().left; }';
+
+    foreach ([1024, 1350] as $width) {
+        resizeTo($page, $width)->assertScript($clear, true);
+    }
+});
+
+it('hires into the area chosen in «Contratar», and into a new one added there', function (string $choice, string $area): void {
+    $candidate = candidateForBrowser();
+    $application = Application::query()->where('candidate_id', $candidate->id)->where('disposition', Disposition::Active)->sole();
+    Vacancy::query()->whereKey($application->vacancy_id)->update(['area' => 'Mantenimiento', 'work_center_id' => App\Modules\Tenancy\Models\WorkCenter::factory()->create(['tenant_id' => $application->tenant_id])->id]);
+    App\Modules\Organization\Models\Area::factory()->create(['tenant_id' => $application->tenant_id, 'name' => 'Producción turno 1']);
+    // The CVs of this setup are rows without a file: the hire would copy them into the onboarding file.
+    CandidateFile::query()->delete();
+    App\Modules\Recruitment\Models\VacancyOpening::factory()->create(['tenant_id' => $application->tenant_id, 'vacancy_id' => $application->vacancy_id]);
+    Database\Factories\Recruitment\OfferFactory::new()->accepted()->createOne(['tenant_id' => $application->tenant_id, 'application_id' => $application->id]);
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->click('header:has(h1) button:has-text("Contratar")')
+        ->click('#hire-area')
+        ->type('[role="dialog"] input[role="combobox"]', $choice)
+        ->click("[role=\"option\"]:has-text(\"{$area}\")")
+        ->click('Mujer')
+        ->click('[role="dialog"] button[type="submit"]')
+        ->assertSee('ya es parte de la empresa')
+        ->assertNoJavaScriptErrors();
+
+    expect(resolve(App\Modules\Organization\Contracts\Roster::class)->find((string) Application::query()->whereKey($application->id)->value('employee_id'))?->areaName)->toBe($area);
+})->with([
+    'an area of the company' => ['Producción', 'Producción turno 1'],
+    'a new one' => ['Almacén norte', 'Almacén norte'],
+]);
