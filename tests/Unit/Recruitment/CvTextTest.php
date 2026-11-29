@@ -85,3 +85,11 @@ test('line breaks, page breaks and tabs of a DOCX keep the words apart', functio
     expect((new CvText)->extract(docxWith(paragraphs($runs)), DOCX_MIME))
         ->toBe("José Pérez\nGómez\nRuiz\nDíaz\t".str_repeat('a', 200));
 });
+
+test('opens a document body of exactly 5 MB, and not one byte more', function (int $bytes, bool $read) {
+    $empty = paragraphs('');
+    $xml = str_replace('<w:t></w:t>', '<w:t>'.str_repeat('a', $bytes - strlen($empty)).'</w:t>', $empty);
+
+    expect(strlen($xml))->toBe($bytes)
+        ->and((new CvText)->extract(docxWith($xml), DOCX_MIME) !== null)->toBe($read);
+})->with(['5 MB' => [5 * 1024 * 1024, true], 'one byte more' => [5 * 1024 * 1024 + 1, false]]);

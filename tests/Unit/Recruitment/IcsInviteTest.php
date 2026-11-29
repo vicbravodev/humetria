@@ -105,3 +105,13 @@ it('escapes a backslash and a line break of a text', function (): void {
 
     expect($found['LOCATION'])->toBe('Planta 2\\\\B\\nPuerta 3');
 });
+
+it('fills each folded line to exactly 75 octets, and each continuation to 74 after its space', function (): void {
+    $ics = IcsInvite::for(icsInterview(), 'laura@acme.mx', 'oscar@example.com', str_repeat('a', 200));
+    $lines = explode("\r\n", $ics);
+    $first = array_search(true, array_map(fn (string $line): bool => str_starts_with($line, 'SUMMARY:'), $lines), true);
+
+    expect(strlen($lines[$first]))->toBe(75)
+        ->and(strlen($lines[$first + 1]))->toBe(75)
+        ->and($lines[$first + 1][0])->toBe(' ');
+});

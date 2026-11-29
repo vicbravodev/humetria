@@ -579,3 +579,7 @@ it('finds a flagged phrase of the vacancy whatever its case, and warns for it', 
     'lowercase phrase, mixed-case text' => ['Solo HOMBRES', 'solo hombres'],
     'uppercase phrase, lowercase text' => ['solo hombres', 'SOLO HOMBRES'],
 ]);
+
+it('takes as a quote of the CV a phrase of twelve letters, never one of eleven', function (string $quote, bool $taken): void {
+    expect(App\Modules\Recruitment\Support\LiteralText::quoted('Constancia abcdefghijkl vigente.', $quote))->toBe($taken);
+})->with(['twelve letters' => ['abcdefghijkl', true], 'eleven letters' => ['bcdefghijkl', false]]);
