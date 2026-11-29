@@ -7,6 +7,7 @@ namespace App\Modules\Recruitment\Support;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\OfferStatus;
 use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Enums\WorkMode;
 use App\Modules\Recruitment\Models\AiAssessment;
 use App\Modules\Recruitment\Models\Application;
@@ -62,7 +63,6 @@ final readonly class PipelineBoard
      */
     public function show(Vacancy $vacancy, string $view, string $search, bool $knockout, string $stage, int $page, bool $canReview): array
     {
-        $view = array_key_exists($view, self::VIEWS) ? $view : 'active';
         // Whoever only sees recruitment sees how many, never who: no cards, and no search, so a typed name cannot tell from
         // the counts whether that person applied.
         $search = $canReview ? $search : '';
@@ -71,15 +71,21 @@ final readonly class PipelineBoard
         $page = max(1, $page);
         $scope = fn (): Builder => Application::query()->where('vacancy_id', $vacancy->id)
             ->whereIn('candidate_id', Candidate::query()->select('id')->whereNull('blocked_at')->matching(['name'], $search));
-        $filtered = fn (): Builder => $scope()->whereIn('disposition', self::VIEWS[$view])->when($knockout, fn (Builder $query) => $query->whereNotNull('knockout_failed_at'));
         $totals = $this->totals($scope());
+        // A closed vacancy with nobody left in its process opens on how its applications ended.
+        $view = array_key_exists($view, self::VIEWS) ? $view : ($vacancy->status === VacancyStatus::Closed && $totals['active'] === 0 ? 'rejected' : 'active');
+        $filtered = fn (): Builder => $scope()->whereIn('disposition', self::VIEWS[$view])->when($knockout, fn (Builder $query) => $query->whereNotNull('knockout_failed_at'));
         $counts = $filtered()->toBase()->groupBy('pipeline_stage_id')->selectRaw('pipeline_stage_id, count(*) as total')->pluck('total', 'pipeline_stage_id');
         $types = $stages->mapWithKeys(fn (PipelineStage $lane): array => [$lane->id => $lane->type])->all();
         $cards = $canReview ? $this->cards($filtered(), $types, [$focus?->id, self::PER_LANE * $page]) : [];
         $reasons = RejectionReason::query()->orderBy('position')->get(['id', 'name', 'archived_at']);
 
         return [
-            'vacancy' => $this->vacancy($vacancy),
+            'vacancy' => [...$this->vacancy($vacancy), 'closed' => $vacancy->status !== VacancyStatus::Closed || $vacancy->closed_at === null ? null : [
+                'on' => $vacancy->closed_at->setTimezone(config()->string('app.display_timezone'))->toDateString(),
+                'reason' => $vacancy->close_reason,
+                'hired' => $totals['hired'],
+            ]],
             'view' => $view,
             'counts' => ['active' => $totals['active'], 'rejected' => $totals['rejected'], 'withdrawn' => $totals['withdrawn']],
             'knockout' => [
@@ -106,18 +112,19 @@ final readonly class PipelineBoard
      * The applications of each view, and those still in process that failed a knockout question, in one query.
      *
      * @param  Builder<Application>  $query
-     * @return array{active: int, rejected: int, withdrawn: int, knockout: int}
+     * @return array{active: int, rejected: int, withdrawn: int, knockout: int, hired: int}
      */
     private function totals(Builder $query): array
     {
         $row = $query->toBase()->selectRaw(
             "count(*) filter (where disposition in ('active', 'hired')) as active, count(*) filter (where disposition in ('rejected', 'closed')) as rejected, "
-            ."count(*) filter (where disposition = 'withdrawn') as withdrawn, count(*) filter (where disposition = 'active' and knockout_failed_at is not null) as knockout",
+            ."count(*) filter (where disposition = 'withdrawn') as withdrawn, count(*) filter (where disposition = 'active' and knockout_failed_at is not null) as knockout, "
+            ."count(*) filter (where disposition = 'hired') as hired",
         )->first();
 
         return [
             'active' => self::number($row->active ?? 0), 'rejected' => self::number($row->rejected ?? 0),
-            'withdrawn' => self::number($row->withdrawn ?? 0), 'knockout' => self::number($row->knockout ?? 0),
+            'withdrawn' => self::number($row->withdrawn ?? 0), 'knockout' => self::number($row->knockout ?? 0), 'hired' => self::number($row->hired ?? 0),
         ];
     }
 

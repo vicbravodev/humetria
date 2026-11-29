@@ -1,6 +1,7 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import AiOpportunities from '@/components/recruitment/ai-opportunities';
 import PipelineBoard from '@/components/recruitment/pipeline-board';
+import PipelineClosedSummary from '@/components/recruitment/pipeline-closed-summary';
 import PipelineHeader from '@/components/recruitment/pipeline-header';
 import PipelineKnockoutNotice from '@/components/recruitment/pipeline-knockout-notice';
 import PipelineToolbar from '@/components/recruitment/pipeline-toolbar';
@@ -70,6 +71,13 @@ export default function RecruitmentVacancy({
                     canManage={canManage}
                     sources={canReview ? sources : null}
                 />
+                {vacancy.closed !== null && (
+                    <PipelineClosedSummary
+                        vacancyId={vacancy.id}
+                        closed={vacancy.closed}
+                        counts={counts}
+                    />
+                )}
                 {aiOpportunities && <AiOpportunities vacancyId={vacancy.id} />}
                 <PipelineToolbar
                     vacancyId={vacancy.id}

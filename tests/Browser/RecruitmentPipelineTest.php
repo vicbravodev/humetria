@@ -119,3 +119,16 @@ it('runs the board to the edges of the page and fades the side that has more lan
         ->assertScript("() => [{$board}.hasAttribute('data-more-start'), {$board}.hasAttribute('data-more-end')]", [false, true])
         ->assertScript("() => new Promise((resolve) => { const board = {$board}; board.scrollLeft = board.scrollWidth; requestAnimationFrame(() => requestAnimationFrame(() => resolve([board.hasAttribute('data-more-start'), board.hasAttribute('data-more-end')]))); })", [true, false]);
 });
+
+it('sums up a closed vacancy above its board, with the way to how each application ended', function (bool $dark): void {
+    $vacancy = pipelineForBrowser();
+    Application::query()->where('vacancy_id', $vacancy->id)->update(['disposition' => 'closed', 'disposed_at' => now()]);
+    $vacancy->update(['status' => App\Modules\Recruitment\Enums\VacancyStatus::Closed, 'closed_at' => '2026-11-20 18:00:00', 'close_reason' => 'Se canceló el turno nocturno.']);
+
+    visitPage('recruitment/vacancy', "/admin/acme/recruitment/vacancies/{$vacancy->id}", $dark)
+        ->assertSeeIn('[aria-label="Cierre de la vacante"]', 'Se cerró el 20 de noviembre de 2026: Se canceló el turno nocturno.')
+        ->assertSeeIn('[aria-label="Cierre de la vacante"]', 'rechazadas o cerradas')
+        ->assertSee('Rogelio Cantú Villarreal')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with(['light' => false, 'dark' => true]);

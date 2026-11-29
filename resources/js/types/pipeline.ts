@@ -49,7 +49,11 @@ export type PipelineVacancy = {
     place: string;
     salary: { min: number; max: number; unit: string | null } | null;
     publishedOn: string | null;
+    /** When and why it closed, and how many were hired; null while it is not closed. */
+    closed: PipelineClosed | null;
 };
+
+export type PipelineClosed = { on: string; reason: string | null; hired: number };
 
 /** Those in process who failed a knockout question, whether only they are shown, and the questions that knock out. */
 export type PipelineKnockout = {

@@ -621,7 +621,7 @@ it('heads the board with the vacancy: its openings, where, its range and when it
 
     board($this)->assertInertia(fn (Assert $page) => $page->where('vacancy', [
         'id' => $this->vacancy->id, 'title' => 'Técnico de mantenimiento eléctrico', 'status' => 'open', 'seats' => ['filled' => 1, 'total' => 3],
-        'place' => 'CEDIS Escobedo · Presencial', 'salary' => ['min' => 1_800_000, 'max' => 2_200_000, 'unit' => 'MONTH'], 'publishedOn' => '2026-10-28',
+        'place' => 'CEDIS Escobedo · Presencial', 'salary' => ['min' => 1_800_000, 'max' => 2_200_000, 'unit' => 'MONTH'], 'publishedOn' => '2026-10-28', 'closed' => null,
     ]));
 });
 
@@ -714,4 +714,19 @@ it('closing locks the vacancy before its applications, as a hire does, so a clos
     $this->post(route('tenant.recruitment.vacancies.close', [$this->a, $this->vacancy->id]), ['reason' => 'Se canceló el puesto'])->assertSessionHasNoErrors();
 
     expect($locks)->toBe(['vacancies', 'applications']);
+});
+
+it('sums up a closed vacancy: when and why it closed and how its applications ended, opening the rejected ones when none is left in process', function (): void {
+    applicant($this->vacancy, 'Rogelio Cantú', StageType::Screening, ['disposition' => Disposition::Closed, 'disposed_at' => now()]);
+    applicant($this->vacancy, 'Itzel Garza', StageType::Screening, ['disposition' => Disposition::Withdrawn, 'disposed_at' => now()]);
+    $this->vacancy->update(['status' => App\Modules\Recruitment\Enums\VacancyStatus::Closed, 'closed_at' => '2026-11-20 18:00:00', 'close_reason' => 'Se canceló el turno nocturno.']);
+
+    board($this)->assertInertia(fn (Assert $page) => $page
+        ->where('view', 'rejected')
+        ->where('vacancy.closed', ['on' => '2026-11-20', 'reason' => 'Se canceló el turno nocturno.', 'hired' => 0]));
+    board($this, ['view' => 'withdrawn'])->assertInertia(fn (Assert $page) => $page->where('view', 'withdrawn'));
+});
+
+it('leaves an open vacancy without a closing summary', function (): void {
+    board($this)->assertInertia(fn (Assert $page) => $page->where('view', 'active')->where('vacancy.closed', null));
 });
