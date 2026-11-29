@@ -63,6 +63,7 @@ export default function ExpensesPortalTeam({
                 page={requests}
                 label="Gastos de su equipo"
                 pinned={false}
+                portal
             />
         </WorkerFrame>
     );

@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { Fragment } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { approvalRoutes } from '@/lib/expenses/rules';
 import type { ExpenseRulesDraft } from '@/lib/expenses/rules';
 
@@ -15,7 +16,7 @@ export default function RulesPreview({ rules }: { rules: ExpenseRulesDraft }) {
             aria-label="Así quedaría"
             className="flex flex-col gap-3.5 card p-6 xl:sticky xl:top-4"
         >
-            <h2 className="text-caption text-muted-foreground caps">
+            <h2 className="text-caption caps text-muted-foreground">
                 Así quedaría
             </h2>
             {routes.map((route) => (
@@ -32,8 +33,8 @@ export default function RulesPreview({ rules }: { rules: ExpenseRulesDraft }) {
                                         className="size-3.5 text-muted-foreground"
                                     />
                                 )}
-                                <li className="rounded-full bg-accent px-2.5 py-1 text-sm font-medium text-primary">
-                                    {chip}
+                                <li>
+                                    <Badge>{chip}</Badge>
                                 </li>
                             </Fragment>
                         ))}
