@@ -440,8 +440,10 @@ it('lets a person say the company wallet paid an expense, never asks why past th
         ->assertScript(calendarClosed(), true)
         ->click('[role=dialog] button[type=submit]')
         ->assertSee('Agregamos el gasto. Envíe la comprobación cuando tenga todos.')
-        // What the company paid goes before what it was, so a long description never cuts it off.
-        ->assertSeeIn('section[aria-labelledby="expense-proof"]', '2 nov 2026 · Monedero de la empresa · Gasolina')
+        // What the company paid goes on a line of its own, read whole on a phone: nothing in the row is cut off.
+        ->assertSeeIn('section[aria-labelledby="expense-proof"]', '2 nov 2026 · Gasolina')
+        ->assertSeeIn('section[aria-labelledby="expense-proof"]', 'Pagado con: Monedero de la empresa')
+        ->assertScript('() => [...document.querySelectorAll(\'section[aria-labelledby="expense-proof"] li .text-meta\')].every((line) => line.scrollWidth <= line.clientWidth)', true)
         ->assertSee('Pagó la empresa')
         ->assertSee('$900.00')
         ->assertSee('Le quedan por comprobar')

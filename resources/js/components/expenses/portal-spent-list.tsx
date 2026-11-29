@@ -12,17 +12,20 @@ import { shortDate } from '@/lib/leave/format';
 import { file } from '@/routes/portal/expenses/lines';
 import type { PortalExpenseLine } from '@/types';
 
-/** «12 nov · Tarjeta de la empresa · Fiesta Inn»: the day of a line, what the company paid before it is cut, and what it was (or who issued its invoice). */
+/** «12 nov · Fiesta Inn»: the day of a line and what it was (or who issued its invoice). */
 function metaOf(line: PortalExpenseLine): string {
     const what = line.description ?? line.invoice?.issuer ?? null;
 
-    return [
-        line.spentOn === null ? null : shortDate(line.spentOn),
-        companyPaid(line.paidWith),
-        what,
-    ]
+    return [line.spentOn === null ? null : shortDate(line.spentOn), what]
         .filter((part) => part !== null)
         .join(' · ');
+}
+
+/** «Pagado con: Tarjeta de la empresa», on a line of its own so it is read whole; nothing when it was their money. */
+function noteOf(line: PortalExpenseLine): string | undefined {
+    const paid = companyPaid(line.paidWith);
+
+    return paid === null ? undefined : `Pagado con: ${paid}`;
 }
 
 /**
@@ -85,6 +88,7 @@ export default function PortalSpentList({
                             </>
                         }
                         meta={metaOf(line)}
+                        note={noteOf(line)}
                         value={<ReviewAmount amount={line.amount} />}
                         onSelect={() => setOpen(line.id)}
                     />

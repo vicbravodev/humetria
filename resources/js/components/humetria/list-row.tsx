@@ -4,13 +4,14 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * A row of a `GroupedList`, 56 px at least: what it is and its state, a line under it, the figure at its right on one line,
+ * A row of a `GroupedList`, 56 px at least: what it is and its state, a line under it (and one that wraps, `note`), the figure at its right on one line,
  * and «›» when it opens something (`href`). The whole row is the target.
  */
 export default function ListRow({
     title,
     badge,
     meta,
+    note,
     value,
     href,
     onSelect,
@@ -18,6 +19,8 @@ export default function ListRow({
     title: ReactNode;
     badge?: ReactNode;
     meta?: ReactNode;
+    /** A line under `meta` that is never cut: it wraps instead. */
+    note?: ReactNode;
     value?: ReactNode;
     href?: string;
     /** Opens what the row is about on the page (a sheet), instead of going somewhere. */
@@ -35,6 +38,11 @@ export default function ListRow({
                 {meta !== undefined && (
                     <span className="truncate text-meta text-muted-foreground">
                         {meta}
+                    </span>
+                )}
+                {note !== undefined && (
+                    <span className="text-meta break-words text-muted-foreground">
+                        {note}
                     </span>
                 )}
             </span>
