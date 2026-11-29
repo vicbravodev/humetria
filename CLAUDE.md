@@ -85,6 +85,7 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   entra con su llave o con un enlace de un solo uso); ninguna dirección suya lleva una credencial que
   sirva más de una vez (`RouteSecurityTest`). El token del enlace es la credencial (con throttle por enlace y por
   dirección) en `survey.php` y `engagement-survey.php`, las encuestas; `complaints-public.php`, el canal de denuncias;
+  `recruitment-public.php`, la página de empleos de cada empresa, la postulación y el seguimiento del candidato;
   `shared-report.php` y `compensation-shared.php`, reportes por enlace temporal; `sso.php`, el inicio de sesión con el proveedor de la empresa (callback con `state`, `nonce` y PKCE); `workers.php`, la página de trabajadores;
   `attendance-device.php`, los checadores: la pantalla del QR de un centro (`/a/{slug}`, con su cookie) y Marcar y Mi semana de la
   persona (`/me/{slug}/…`), firmados por acción; los boletos y la entrega de marcas sin conexión van sin sesión, cookies ni
@@ -114,7 +115,11 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   estados (ver su README).
 - `Notifications`: avisos push (Web Push con VAPID) a la persona trabajadora, que dicen solo de qué tipo son (cifrado, sin nombres ni datos): suscripciones y envío; reacciona a
   eventos públicos de Attendance y WorkerAccess; nunca manda correo (ver su README).
+- `Onboarding`: ingreso de cada persona nueva: expediente, documentos y su revisión, contrato del art. 25 LFT y su acuse con
+  la llave (ver su README).
 - `Organization`: áreas, empleados, niveles de puesto, líneas de reporte (organigrama).
+- `Recruitment`: reclutamiento: requisiciones, vacantes y página de empleos, candidatos y su proceso, entrevistas, ofertas,
+  IA de apoyo, privacidad y retención de candidatos (ver su README).
 - `Responses`: respuestas anónimas y tamizaje de Guía I.
 - `Results`: agregados con mínimo por grupo, reportes, canalización de Guía I.
 - `Seating`: Ley Silla: asientos, evaluación de riesgo, medidas, encuesta.
