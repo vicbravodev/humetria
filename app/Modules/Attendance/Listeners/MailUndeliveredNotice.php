@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Listeners;
 
 use App\Modules\Attendance\Jobs\SendCorrectionAnswer;
+use App\Modules\Attendance\Jobs\SendMarkCorrected;
 use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 
 /** A notice of Asistencia whose WhatsApp could not be delivered goes by email (rule 9 of the WhatsApp design). */
@@ -14,6 +15,7 @@ final class MailUndeliveredNotice
     {
         match ($event->template) {
             SendCorrectionAnswer::TEMPLATE => SendCorrectionAnswer::dispatch($event->tenantId, $event->subjectId, true),
+            SendMarkCorrected::TEMPLATE => SendMarkCorrected::dispatch($event->tenantId, $event->subjectId, true),
             default => null,
         };
     }
