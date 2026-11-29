@@ -87,7 +87,7 @@ it('opens on what waits to be released, the oldest first, with how many each tab
             ->where('q', '')
             ->where('counts', ['open' => 6, 'release' => 2, 'review' => 1, 'pay' => 1, 'overdue' => 1, 'all' => 6])
             ->where('requests.total', 2)
-            ->where('requests.per_page', RequestPages::PER_PAGE)
+            ->where('requests.per_page', 15)
             ->where('requests.data.0', ['id' => $older->id, 'name' => 'Ana Solís', 'kindLabel' => 'Anticipo', 'amount' => '4200.50', 'status' => 'awaiting_accounting', 'statusLabel' => 'Con contabilidad', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'askedOn' => '2026-11-02', 'proofDueOn' => null])
             ->where('requests.data.1.id', $newer->id));
 });
@@ -115,19 +115,19 @@ it('reads «Vencido» of many overdue advances in review waiting on the person i
                 === collect($labels)->only(collect($rows)->pluck('id')->all())->sortKeys()->all()));
 })->with(['overdue' => ['overdue', 3], 'all' => ['all', 4]]);
 
-it('shows each tab what it holds, and an unknown tab as the first', function (string $tab, int $total): void {
+it('shows each tab what it holds, and an unknown tab as the first', function (string $tab, string $shown, int $total): void {
     panelRequest($this->ana, RequestStatus::AwaitingAccounting);
     ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
     panelRequest($this->ana, RequestStatus::Released, ['overdue_at' => '2026-11-04 18:00:00']);
     panelRequest($this->ana, RequestStatus::Released, ['overdue_at' => '2026-11-04 18:00:00', 'overdue_resolution' => 'returned']);
 
     $this->actingAs($this->carla)->get(route('tenant.expenses.requests.index', [$this->tenant, 'tab' => $tab]))
-        ->assertInertia(fn (Assert $page) => $page->where('requests.total', $total));
+        ->assertInertia(fn (Assert $page) => $page->where('tab', $shown)->where('requests.total', $total));
 })->with([
-    'review' => ['review', 1],
-    'overdue, unresolved only' => ['overdue', 1],
-    'all' => ['all', 4],
-    'unknown' => ['nope', 1],
+    'review' => ['review', 'review', 1],
+    'overdue, unresolved only' => ['overdue', 'overdue', 1],
+    'all' => ['all', 'all', 4],
+    'unknown' => ['nope', 'release', 1],
 ]);
 
 // C-22's open requests, the same that keep Gastos on in a center: with a manager or accounting, given, in review, to pay or return.

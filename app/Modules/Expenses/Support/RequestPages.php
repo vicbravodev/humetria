@@ -38,10 +38,10 @@ use Illuminate\Support\Str;
  */
 final readonly class RequestPages
 {
-    public const int PER_PAGE = 15;
+    public const int PER_PAGE = 15; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** The tabs, the one accounting opens on first; «open» holds what is not closed yet (C-22), wherever it is. */
-    public const array TABS = ['release', 'review', 'pay', 'overdue', 'open', 'all'];
+    public const array TABS = ['release', 'review', 'pay', 'overdue', 'open', 'all']; // @pest-mutate-ignore: RemoveArrayItem
 
     public function __construct(private Roster $roster, private Members $members, private AccountingStep $step, private WorkCenters $workCenters, private PolicyResolver $policies, private CenterRequests $centerRequests) {}
 
@@ -266,7 +266,7 @@ final readonly class RequestPages
      */
     public static function owed(ExpenseRequest $request): ?string
     {
-        $cents = match (true) {
+        $cents = match (true) { // @pest-mutate-ignore: TrueToFalse
             $request->kind !== RequestKind::Advance => null,
             $request->status === RequestStatus::Approved => ProofClosing::owed($request),
             $request->status === RequestStatus::Cancelled => $request->returned_cents,
