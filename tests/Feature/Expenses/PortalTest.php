@@ -101,7 +101,7 @@ function expensePortalRequest(Employee $person, array $attributes = []): Expense
 // The session, the company and its modules, the person, the page of requests and its count, the team pending, what needs
 // their attention and its lines, the categories and projects, and the person's policy (its policies, the person and their
 // place, to ask why past a cap as it is typed): the same with one overdue advance in review as with many.
-const EXPENSES_PORTAL_QUERIES = 19;
+const EXPENSES_PORTAL_QUERIES = 18;
 
 it('reads «Vencido» of the person\'s overdue advances in review in the same queries, however many', function (int $overdue): void {
     foreach (range(1, $overdue) as $ignored) {
@@ -119,7 +119,7 @@ it('reads «Vencido» of the person\'s overdue advances in review in the same qu
 
 // The session, the company and its modules, the person, the request (with whether it waits on the person), its lines and
 // their categories, what is to be returned; the layout of the portal. Whether it is overdue costs no query of its own.
-const EXPENSES_PORTAL_REQUEST_QUERIES = 9;
+const EXPENSES_PORTAL_REQUEST_QUERIES = 8;
 
 it('reads one overdue advance in review of the person in a fixed number of queries, never asking again whether it is overdue', function (): void {
     $advance = expensePortalRequest($this->ana, ['status' => RequestStatus::InReview, 'approver_employee_id' => null, 'released_cents' => 1_000_00, 'released_at' => '2026-11-01 18:00:00', 'proof_due_on' => '2026-11-01', 'overdue_at' => '2026-11-02 12:00:00']);

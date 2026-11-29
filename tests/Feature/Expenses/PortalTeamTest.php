@@ -24,11 +24,11 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 mutates(PortalTeamPages::class);
 
-// The company of the address and twice its row, the session (the person's state, the person and their area), whether the
+// The company of the address and twice its row, the session (the person's state and the person), whether the
 // person's own center has Gastos (the person, their area and the center) and, without it, whether something they asked for is
 // still open (final ruling #1), then the count and the page of the requests and, once for the whole page, their people and
 // areas, their projects, their lines and their categories.
-const EXPENSES_PORTAL_TEAM_QUERIES = 17;
+const EXPENSES_PORTAL_TEAM_QUERIES = 16;
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['trade_name' => 'Acme']));
