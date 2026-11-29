@@ -36,7 +36,7 @@ export default function CompanyChannelsForm({
             options={{ preserveScroll: true }}
             className="flex flex-col gap-7"
         >
-            {({ processing, errors }) => (
+            {({ processing, errors, recentlySuccessful }) => (
                 <>
                     <SettingRow
                         icon={Mail}
@@ -87,7 +87,12 @@ export default function CompanyChannelsForm({
                     )}
                     {impersonator === null && (
                         <div className="flex justify-end border-t pt-4">
-                            <Button loading={processing}>Guardar</Button>
+                            <Button
+                                loading={processing}
+                                done={recentlySuccessful}
+                            >
+                                Guardar
+                            </Button>
                         </div>
                     )}
                 </>

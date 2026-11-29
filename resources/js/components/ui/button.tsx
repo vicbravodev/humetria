@@ -1,4 +1,5 @@
 import { Slot } from "@radix-ui/react-slot"
+import { Check } from "lucide-react"
 import { cva, type VariantProps } from "class-variance-authority"
 import * as React from "react"
 
@@ -46,6 +47,7 @@ function Button({
   size,
   asChild = false,
   loading = false,
+  done = false,
   children,
   ...props
 }: React.ComponentProps<"button"> &
@@ -53,6 +55,8 @@ function Button({
     asChild?: boolean
     /** Busy and disabled, as wide as at rest, with the spinner on top. Does not apply with asChild (Button.md). */
     loading?: boolean
+    /** Just saved (the form's `recentlySuccessful`): a check in place of the text for a moment, as wide as at rest. */
+    done?: boolean
   }) {
   if (asChild) {
     return (
@@ -71,7 +75,7 @@ function Button({
       data-slot="button"
       className={cn(
         buttonVariants({ variant, size }),
-        loading && loadingClasses,
+        (loading || done) && loadingClasses,
         className
       )}
       {...props}
@@ -82,6 +86,11 @@ function Button({
       {loading && (
         <span data-slot="button-spinner" className="absolute inset-0 grid place-items-center">
           <Spinner />
+        </span>
+      )}
+      {done && !loading && (
+        <span data-slot="button-done" aria-hidden="true" className="absolute inset-0 grid place-items-center">
+          <Check className="size-5 motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:fade-in-0 duration-fast ease-out" />
         </span>
       )}
     </button>

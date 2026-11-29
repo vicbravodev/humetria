@@ -28,7 +28,7 @@ export default function SettingsForm({
             noValidate
             className="flex flex-col gap-7"
         >
-            {({ processing, errors }) => (
+            {({ processing, errors, recentlySuccessful }) => (
                 <>
                     <SettingRow
                         icon={CalendarClock}
@@ -67,7 +67,9 @@ export default function SettingsForm({
                         <InputError message={errors['consent_text']} />
                     </SettingRow>
                     <div className="flex justify-end border-t pt-4">
-                        <Button loading={processing}>Guardar ajustes</Button>
+                        <Button loading={processing} done={recentlySuccessful}>
+                            Guardar ajustes
+                        </Button>
                     </div>
                 </>
             )}

@@ -32,7 +32,7 @@ export default function ChannelSettingsForm({
             noValidate
             className="flex flex-col gap-7"
         >
-            {({ processing, errors }) => (
+            {({ processing, errors, recentlySuccessful }) => (
                 <>
                     <SettingRow
                         icon={ScrollText}
@@ -82,7 +82,7 @@ export default function ChannelSettingsForm({
                         </div>
                     </SettingRow>
                     <div className="flex justify-end border-t pt-4">
-                        <Button loading={processing}>
+                        <Button loading={processing} done={recentlySuccessful}>
                             {activating
                                 ? 'Activar el canal'
                                 : 'Guardar ajustes'}

@@ -95,6 +95,8 @@ void createInertiaApp({
     layout: frameFor,
     strictMode: true,
     defaults: {
+        // A form that stays on screen says «saved» with a check in its button for a second (Button `done`).
+        form: { recentlySuccessfulDuration: 1000 },
         visitOptions: (href, options) =>
             pageTransition(href, options, window.location.href),
     },

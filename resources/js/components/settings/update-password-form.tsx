@@ -51,7 +51,7 @@ export default function UpdatePasswordForm({
                 }}
                 className="flex flex-col gap-4"
             >
-                {({ errors, processing }) => (
+                {({ errors, processing, recentlySuccessful }) => (
                     <>
                         <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] items-start gap-4">
                             <NewPasswordFields
@@ -64,7 +64,8 @@ export default function UpdatePasswordForm({
                             />
                         </div>
                         <Button
-                            disabled={processing}
+                            loading={processing}
+                            done={recentlySuccessful}
                             data-test="update-password-button"
                             className="self-start"
                         >

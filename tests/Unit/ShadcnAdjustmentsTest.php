@@ -108,6 +108,16 @@ it('keeps a loading button as wide as it was, busy and disabled', function (): v
         ->toContain('has-[>svg+[data-slot=button-spinner]]:pe-4');
 });
 
+// Saved in place (design-system.md, «Movimiento», acuse): the spinner gives way to a check for a moment, as wide as at rest.
+// It is drawn only: the toast the server sends says what was saved, and is the one a screen reader hears.
+it('turns a button into a brief check once its form is saved, as wide as it was', function (): void {
+    expect(uiComponent('button'))
+        ->toContain('done?: boolean')
+        ->toContain('(loading || done) && loadingClasses')
+        ->toContain('data-slot="button-done" aria-hidden="true"')
+        ->toContain('motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:fade-in-0 duration-fast ease-out');
+});
+
 // A Slot renders one child, so it has nowhere to put the spinner: with asChild the prop does not apply (Button.md).
 it('leaves loading out of a button rendered asChild', function (): void {
     expect(uiComponent('button'))->toContain('if (asChild) {')

@@ -29,7 +29,7 @@ export default function GroupMinimumForm({
             noValidate
             className="flex flex-col gap-6"
         >
-            {({ processing, errors }) => (
+            {({ processing, errors, recentlySuccessful }) => (
                 <>
                     <GroupMinimumField
                         key={minimum}
@@ -63,6 +63,7 @@ export default function GroupMinimumForm({
                         )}
                         <Button
                             loading={processing}
+                            done={recentlySuccessful}
                             disabled={processing || resetting}
                         >
                             Guardar mínimo

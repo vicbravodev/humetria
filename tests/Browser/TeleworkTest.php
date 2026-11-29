@@ -73,6 +73,23 @@ it('saves a custom period and a new consent text', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
+// The form stays on screen, so its button says «saved» in place: a check for a second, as wide as the words, then the words.
+it('acknowledges the save with a brief check in its button, as wide as at rest', function (): void {
+    $url = signInToPanel();
+    $width = '() => Math.round([...document.querySelectorAll("button")].find((each) => each.textContent.includes("Guardar ajustes")).getBoundingClientRect().width)';
+
+    $page = visit("{$url}/telework/settings");
+    $before = $page->script($width);
+
+    $page->press('Guardar ajustes')
+        ->assertSee('Ajustes de NOM-037 guardados.')
+        ->assertPresent('[data-slot=button-done]')
+        ->assertScript($width, $before)
+        ->wait(1.5)
+        ->assertMissing('[data-slot=button-done]')
+        ->assertNoJavaScriptErrors();
+});
+
 /** @return array{string, WorkCenter} The panel's address and a work center of the company the user signed in to. */
 function committeeCenter(): array
 {
