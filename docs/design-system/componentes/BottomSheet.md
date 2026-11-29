@@ -21,6 +21,11 @@ Decisión del dueño (2026-11-28): propia, con Motion; Vaul está sin mantenimie
   tiene un solo `transform`.
 - **Accesible:** es un diálogo de Radix con `aria-modal="true"`: el foco entra y queda dentro, `Escape` y el velo la
   cierran, y el foco regresa al botón que la abrió. La X sigue ahí para quien no arrastra.
+- **Con cambios, pregunta antes de cerrar:** si lo que mandaría su formulario cambió desde que se abrió, jalarla, `Escape`,
+  la X o el velo abren «¿Descartar los cambios?» (`DiscardChangesDialog`, de usted: «Lo que escribió se pierde si cierra
+  ahora.»), con «Seguir editando» y «Descartar». La hoja jalada regresa con `glide` bajo la pregunta. Sin cambios, o sin
+  formulario (marcar sin internet), cierra directo. «Cancelar» pregunta en «Pedir días» (es un `SheetClose`); en la
+  corrección y en «No estoy de acuerdo» cierra directo.
 - **Movimiento reducido:** no se arrastra; se cierra con la X, `Escape` o el velo, y solo se desvanece.
 - **Tableta y computadora:** el mismo contenido en un `Dialog` centrado, sin asa.
 - Lo usan `leave/request-sheet.tsx`, `attendance/correction-sheet.tsx`, `attendance/week-dispute-sheet.tsx` y

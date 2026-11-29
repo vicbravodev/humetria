@@ -19,14 +19,22 @@ import { dismissesSheet } from '@/lib/bottom-sheet';
 import { GLIDE } from '@/lib/motion';
 import type { SheetProps } from '@/types/ui';
 
-/** The phone's side of BottomSheet: the sheet from the bottom, dragged down from its grip or heading to close. */
+/**
+ * The phone's side of BottomSheet: the sheet from the bottom, dragged down from its grip or heading to close. `onOpenChange`
+ * says whether the close went through (false while BottomSheet asks first): a pull it holds glides back up.
+ */
 export default function PhoneSheet({
     open,
     onOpenChange,
+    onOpened,
     title,
     description,
     children,
-}: SheetProps) {
+}: Omit<SheetProps, 'onOpenChange'> & {
+    onOpenChange: (open: boolean) => boolean;
+    /** As it opens, before anything in it changes. */
+    onOpened: () => void;
+}) {
     const drags = useReducedMotion() !== true;
     const controls = useDragControls();
     const y = useMotionValue(0);
@@ -46,6 +54,7 @@ export default function PhoneSheet({
             <SheetContent
                 side="bottom"
                 data-bottom-sheet=""
+                onOpenAutoFocus={onOpened}
                 aria-modal="true"
                 className="max-h-[92dvh] gap-0 border-0 bg-transparent p-0 shadow-none [&>button]:hidden"
             >
@@ -64,17 +73,16 @@ export default function PhoneSheet({
                             dragged.current?.getBoundingClientRect().height ??
                             0;
 
-                        if (
+                        const dismissed =
                             dismissesSheet(
                                 {
                                     offset: info.offset.y,
                                     velocity: info.velocity.y,
                                 },
                                 height,
-                            )
-                        ) {
-                            onOpenChange(false);
-                        } else {
+                            ) && onOpenChange(false);
+
+                        if (!dismissed) {
                             void animate(y, 0, GLIDE);
                         }
                     }}
