@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\AuditEntry;
+use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
 use App\Modules\Recruitment\Actions\HireApplicant;
@@ -116,9 +117,10 @@ function applicantHireApplication(Vacancy $vacancy, Candidate $candidate, array 
     return $application;
 }
 
-function applicantHire(object $test, ?Application $application = null): TestResponse
+/** «Contratar», with what the dialog sends: the sex RH records (C1) and the area, prefilled from the vacancy. */
+function applicantHire(object $test, ?Application $application = null, array $data = ['gender' => 'male']): TestResponse
 {
-    return $test->post(route('tenant.recruitment.hires.store', [$test->a, ($application ?? $test->application)->id]));
+    return $test->post(route('tenant.recruitment.hires.store', [$test->a, ($application ?? $test->application)->id]), $data);
 }
 
 /** Gives the company `$seats` seats, `$used` of them taken. */
@@ -182,6 +184,50 @@ it('hiring creates the employee, links the application, fills an opening and fir
 
 // Hiring links the person to the application before it writes the step: whether they were someone of the company is read
 // before, or every hire would count as internal in Métricas.
+// C1: a hire must be complete for the Roster (Attendance, Disclosure, Telework, Seating place people through it). RH gives the
+// person's sex and the area at «Contratar»; the CURP later confirms the sex.
+it('«Contratar» asks RH for the sex of the person: without it nothing is hired', function (?string $gender): void {
+    Event::fake([CandidateHired::class]);
+
+    applicantHire($this, data: $gender === null ? [] : ['gender' => $gender])->assertSessionHasErrors('gender');
+
+    expectNothingHired($this, 1);
+})->with(['missing' => [null], 'unknown' => ['mujer']]);
+
+it('the person hired has the sex RH gave and the area of the vacancy, and the Roster finds them from their first day', function (): void {
+    applicantHire($this, data: ['gender' => 'female'])->assertSessionHasNoErrors();
+
+    $employee = Employee::query()->where('email', 'gerardo@example.com')->sole();
+    expect($employee->gender?->value)->toBe('female')
+        ->and(resolve(Roster::class)->find($employee->id)?->areaName)->toBe('Mantenimiento');
+});
+
+it('RH may give another area than the vacancy\'s, and must give one when the vacancy has none', function (): void {
+    Event::fake([CandidateHired::class]);
+    $this->vacancy->update(['area' => null]);
+
+    applicantHire($this, data: ['gender' => 'male'])->assertSessionHasErrors(['area' => 'Escribe el área donde trabajará la persona.']);
+    expectNothingHired($this, 1);
+
+    applicantHire($this, data: ['gender' => 'male', 'area' => '  Almacén '])->assertSessionHasNoErrors();
+    expect(resolve(Roster::class)->find(Employee::query()->where('email', 'gerardo@example.com')->sole()->id)?->areaName)->toBe('Almacén');
+});
+
+it('a move asks no sex and leaves the person as complete as they were, in their own area when the vacancy has none', function (): void {
+    $this->vacancy->update(['area' => null]);
+    $person = Employee::factory()->create(['tenant_id' => $this->a->id, 'email' => 'gerardo@example.com', 'gender' => 'female']);
+    $area = $person->area_id;
+    $this->candidate->update(['employee_id' => $person->id]);
+
+    applicantHire($this, data: [])->assertSessionHasNoErrors();
+
+    $person->refresh();
+    expect($person->gender?->value)->toBe('female')
+        ->and($person->area_id)->toBe($area)
+        ->and($person->job_title)->toBe('Técnico de mantenimiento eléctrico')
+        ->and(resolve(Roster::class)->find($person->id)?->jobTitle)->toBe('Técnico de mantenimiento eléctrico');
+});
+
 it('the hire writes whether it was someone of the company before hiring, and the internal fill counts it', function (): void {
     $person = Employee::factory()->create(['tenant_id' => $this->a->id, 'email' => 'ines@example.com']);
     $colleague = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Inés Garza', 'email' => 'ines@example.com', 'employee_id' => $person->id]);
@@ -394,6 +440,8 @@ it('the profile offers «Contratar» with the accepted offer and says when the p
             ['label' => 'Ingresa', 'value' => '1 de diciembre de 2026'], ['label' => 'Salario', 'value' => '$20,000 al mes'],
         ])
         ->where('hire.internal', false)
+        ->where('hire.area', 'Mantenimiento')
+        ->where('hire.genders', [['value' => 'female', 'label' => 'Mujer'], ['value' => 'male', 'label' => 'Hombre'], ['value' => 'other', 'label' => 'Otro']])
         ->where('hire.limit', ['used' => 1, 'amount' => 1, 'remaining' => 0, 'over' => false]));
 
     Offer::query()->where('application_id', $this->application->id)->update(['status' => OfferStatus::Declined->value]);
@@ -428,7 +476,7 @@ it('hired data is exempt from candidate retention', function (): void {
     applicantHireApplication($this->vacancy, $rejected, ['none' => true], ['disposition' => Disposition::Rejected, 'disposed_at' => now()]);
     $waiting = Candidate::factory()->create(['tenant_id' => $this->a->id, 'email' => 'espera@example.com']);
 
-    resolve(HireApplicant::class)->handle($this->application, $this->owner->id);
+    resolve(HireApplicant::class)->handle($this->application, $this->owner->id, 'male');
 
     expect(Candidate::subjectToRetention()->pluck('id')->sort()->values()->all())->toBe(collect([$rejected->id, $waiting->id])->sort()->values()->all());
 });
@@ -443,7 +491,7 @@ it('tells Onboarding the accepted offer and the CV of whom it hired', function (
     $this->vacancy->update(['schedule' => 'Lunes a viernes de 8:00 a 17:00', 'description' => 'Mantener los tableros eléctricos del CEDIS.', 'work_mode' => 'hybrid']);
     Offer::query()->where('application_id', $this->application->id)->update(['management_or_specialist' => true]);
 
-    $result = resolve(HireApplicant::class)->handle($this->application, $this->owner->id);
+    $result = resolve(HireApplicant::class)->handle($this->application, $this->owner->id, 'male');
     $offer = resolve(HiredOffers::class)->forEmployee((string) $result->employeeId);
     $cv = resolve(HiredFiles::class)->cvFor((string) $result->employeeId);
 
@@ -568,7 +616,7 @@ it('locks the offer, then the application, then the openings', function (): void
         }
     });
 
-    resolve(HireApplicant::class)->handle($this->application, $this->owner->id);
+    resolve(HireApplicant::class)->handle($this->application, $this->owner->id, 'male');
 
     expect(array_slice($locks, 0, 3))->toBe(['offers', 'applications', 'vacancy_openings']);
 });

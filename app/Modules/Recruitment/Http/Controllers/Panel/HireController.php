@@ -19,7 +19,7 @@ final readonly class HireController
     public function store(HireRequest $request, mixed $tenant, string $application, HireApplicant $hire): RedirectResponse
     {
         $model = $request->application();
-        $result = $hire->handle($model, $request->userId());
+        $result = $hire->handle($model, $request->userId(), $request->gender(), $request->area());
         $name = Candidate::query()->findOrFail($model->candidate_id, ['id', 'name'])->name;
         $title = Vacancy::query()->findOrFail($model->vacancy_id, ['id', 'title'])->title;
 

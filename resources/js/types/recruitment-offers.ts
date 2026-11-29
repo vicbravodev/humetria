@@ -42,6 +42,10 @@ export type ProfileOfferSection = {
 export type ProfileHire = {
     startOn: string;
     internal: boolean;
+    /** The vacancy's area, prefilled in «Contratar»; null when it has none and RH must write it. */
+    area: string | null;
+    /** The sexes a hire takes, with their labels. */
+    genders: { value: string; label: string }[];
     facts: { label: string; value: string }[];
     limit: import('./tenancy').PlanLimit | null;
 };

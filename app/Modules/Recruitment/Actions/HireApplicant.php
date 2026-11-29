@@ -49,10 +49,17 @@ final readonly class HireApplicant
         private RecordAudit $audit,
     ) {}
 
-    /** @throws ValidationException on `hire` when the application cannot be hired, and on the field Organization names. */
-    public function handle(Application $application, int $by): HireResult
+    /**
+     * `$gender` and `$area` are what RH gives at «Contratar» (C1): someone who joins needs both for the Roster to place them
+     * from their first day; the area, when RH gives none, is the vacancy's. Someone who already works here is complete:
+     * neither is asked, and an area RH gives moves them to it.
+     *
+     * @throws ValidationException on `hire` when the application cannot be hired, on `gender` or `area` when a hire lacks
+     *                             them, and on the field Organization names.
+     */
+    public function handle(Application $application, int $by, ?string $gender = null, ?string $area = null): HireResult
     {
-        $result = DB::transaction(function () use ($application, $by): HireResult {
+        $result = DB::transaction(function () use ($application, $by, $gender, $area): HireResult {
             // The offer first, then the application: the order every action on an offer locks them in.
             $offer = Offer::query()->where('application_id', $application->id)->where('status', OfferStatus::Accepted)->lockForUpdate()->first();
             $locked = Application::query()->lockForUpdate()->findOrFail($application->id);
@@ -78,7 +85,7 @@ final readonly class HireApplicant
             }
 
             $candidate = Candidate::query()->findOrFail($locked->candidate_id);
-            $result = $this->bring($locked, $candidate, $vacancy, $vacancy->work_center_id, $offer->start_on);
+            $result = $this->bring($locked, $candidate, $vacancy, $vacancy->work_center_id, $offer->start_on, $area ?? $vacancy->area, $gender);
 
             if (! $result->done() || $result->employeeId === null) {
                 return $result;
@@ -114,7 +121,7 @@ final readonly class HireApplicant
      * tied to someone who left comes back as that very person (R25: Hires rehires them by their id), whatever email or none
      * the company has for them.
      */
-    private function bring(Application $application, Candidate $candidate, Vacancy $vacancy, string $workCenterId, CarbonImmutable $startOn): HireResult
+    private function bring(Application $application, Candidate $candidate, Vacancy $vacancy, string $workCenterId, CarbonImmutable $startOn, ?string $area, ?string $gender): HireResult
     {
         $employeeId = $application->employee_id ?? $candidate->employee_id;
         $linked = $employeeId === null ? null : $this->roster->find($employeeId);
@@ -122,7 +129,7 @@ final readonly class HireApplicant
         if ($employeeId !== null && $linked?->active === true) {
             // R24: they report to the vacancy's hiring manager; without one, to whom they reported.
             try {
-                $this->moves->move(new PositionChangeData($employeeId, $vacancy->title, $vacancy->job_category, $vacancy->job_level, $workCenterId, $vacancy->area, $startOn, $vacancy->hiring_manager_employee_id));
+                $this->moves->move(new PositionChangeData($employeeId, $vacancy->title, $vacancy->job_category, $vacancy->job_level, $workCenterId, $area, $startOn, $vacancy->hiring_manager_employee_id));
             } catch (ValidationException $refused) {
                 // The vacancy's manager cannot be theirs (they are the person, report to them, or left): RH fixes it in the vacancy.
                 $why = $refused->validator->errors()->first('managerId');
@@ -143,17 +150,26 @@ final readonly class HireApplicant
             throw ValidationException::withMessages(['hire' => 'Esta persona no tiene correo: agrégalo antes de contratarla.']);
         }
 
+        if ($gender === null) {
+            throw ValidationException::withMessages(['gender' => 'Elige el sexo de la persona: mujer, hombre u otro.']);
+        }
+
+        if ($area === null) {
+            throw ValidationException::withMessages(['area' => 'Escribe el área donde trabajará la persona.']);
+        }
+
         $outcome = $this->hires->hire(new NewHireData(
             name: $candidate->name,
             email: $email,
             mobile: $candidate->mobile,
             workCenterId: $workCenterId,
-            area: $vacancy->area,
+            area: $area,
             jobTitle: $vacancy->title,
             jobCategory: $vacancy->job_category,
             jobLevel: $vacancy->job_level,
             hiredOn: $startOn,
             managerId: $vacancy->hiring_manager_employee_id,
+            gender: $gender,
             rehireEmployeeId: $linked?->id,
         ));
 

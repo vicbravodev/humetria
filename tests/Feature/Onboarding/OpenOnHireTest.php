@@ -212,7 +212,7 @@ function onboardingHireable(object $test): Application
 }
 
 it('a hire brings its CV as an accepted document', function (): void {
-    $result = resolve(HireApplicant::class)->handle(onboardingHireable($this), $this->owner->id);
+    $result = resolve(HireApplicant::class)->handle(onboardingHireable($this), $this->owner->id, 'female', 'Almacén');
 
     $file = OnboardingFile::query()->sole();
     $cv = OnboardingDocument::query()->where('name', 'CV de la postulación')->sole();
@@ -239,7 +239,7 @@ it('opens the file without the CV when the plan has no room for it', function ()
         public function release(string $path, int $bytes): void {}
     });
 
-    resolve(HireApplicant::class)->handle(onboardingHireable($this), $this->owner->id);
+    resolve(HireApplicant::class)->handle(onboardingHireable($this), $this->owner->id, 'female', 'Almacén');
 
     expect(OnboardingFile::query()->count())->toBe(1)
         ->and(OnboardingDocument::query()->where('name', 'CV de la postulación')->exists())->toBeFalse()

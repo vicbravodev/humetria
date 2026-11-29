@@ -105,7 +105,8 @@ Assistant    (cambia)  lectores, herramientas de conteo, sugerencias, criterios
 
 ### 5.1 Cambios fuera de los módulos nuevos
 
-- **`Organization\Contracts\Hires`**: `hire(NewHireData): string` (id del empleado).
+- **`Organization\Contracts\Hires`**: `hire(NewHireData): HireOutcome` (estado e id del empleado); `NewHireData` lleva el sexo
+  que registra RH (`NewHireData::genders()`).
   - Envuelve la acción interna `CreateEmployee`, así que se reserva el asiento y se dispara `EmployeeCreated`.
   - `NewHireData` es público y usa strings o enums públicos. Hoy `EmployeeData` usa los enums internos `Gender` y
     `StaffGroup`.
@@ -120,9 +121,15 @@ Assistant    (cambia)  lectores, herramientas de conteo, sugerencias, criterios
   - Los captura Ingreso, no Reclutamiento: al candidato no se le piden.
   - Se agregan a `PersonalDataRedactor` (ya los cubre por patrón) y a `RedactSensitiveData`, con su test.
 - **Sexo del contratado.** Hoy la columna admite nulo (se relajó para sindicatos), y el muestreo de NOM-035 lo usa.
-  - `Hires` crea al empleado sin sexo.
-  - Ingreso lo llena al capturar la CURP, que trae el sexo en la posición 11, y la persona lo confirma.
-  - Nunca se le pregunta al candidato **[mía]**.
+  - «Contratar» le pide a RH el sexo de la persona (lo pide también el alta en el IMSS) y el área, que viene llena con la
+    de la vacante y es obligatoria cuando la vacante no tiene. `Hires` crea al empleado completo, y `EmployeeCreated`
+    llega a una persona que el `Roster` ya encuentra: Asistencia, Difusión, Teletrabajo y Ley Silla la ven desde su
+    primer día (revisión final, C1).
+  - Al recontratar, el sexo que ya tiene el registro se queda; el de RH solo llena uno vacío.
+  - Un movimiento interno no pide ninguno de los dos: la persona ya está completa.
+  - Ingreso confirma el sexo con la CURP, que lo trae en la posición 11: si no coincide, la persona lo dice y RH ve el
+    aviso en su expediente.
+  - Nunca se le pregunta al candidato **[mía]**: lo registra RH ya que la persona aceptó su oferta.
 - **Candidato interno**:
   - `Hires` no crea un empleado si el candidato ya es empleado.
   - En ese caso Reclutamiento registra un **movimiento interno** por un contrato público nuevo

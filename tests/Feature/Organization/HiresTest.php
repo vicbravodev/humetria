@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Modules\Organization\Contracts\Hires;
+use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\NewHireData;
+use App\Modules\Organization\Enums\Gender;
 use App\Modules\Organization\Events\EmployeeCreated;
 use App\Modules\Organization\Events\EmployeeMoved;
 use App\Modules\Organization\Events\EmployeePositionChanged;
@@ -50,7 +52,7 @@ function newHire(array $changes = []): NewHireData
     return new NewHireData(...[
         'name' => 'Ana López', 'email' => 'ana@acme.mx', 'mobile' => '+525512345678', 'workCenterId' => test()->plant->id,
         'area' => 'Producción', 'jobTitle' => 'Operadora', 'jobCategory' => 'Operativo', 'jobLevel' => 'A',
-        'hiredOn' => CarbonImmutable::parse('2026-12-01'), 'managerId' => null,
+        'hiredOn' => CarbonImmutable::parse('2026-12-01'), 'managerId' => null, 'gender' => 'female',
         ...$changes,
     ]);
 }
@@ -78,13 +80,35 @@ it('stores the email lowercase', function (): void {
     expect(Employee::query()->findOrFail($outcome->employeeId)->email)->toBe('ana@acme.mx');
 });
 
-it('gender and staff group stay null', function (): void {
-    $outcome = $this->hires->hire(newHire());
+it('records the gender RH gives, so the Roster places the person from day one; the staff group stays null', function (): void {
+    $outcome = $this->hires->hire(newHire(['gender' => 'male']));
 
     $ana = Employee::query()->findOrFail($outcome->employeeId);
-    expect($ana->gender)->toBeNull()
-        ->and($ana->staff_group)->toBeNull();
+    expect($ana->gender)->toBe(Gender::Male)
+        ->and($ana->staff_group)->toBeNull()
+        ->and(resolve(Roster::class)->find($ana->id)?->id)->toBe($ana->id);
 });
+
+it('refuses a gender it does not know, on gender, and creates nothing', function (): void {
+    expect(fn () => $this->hires->hire(newHire(['gender' => 'mujer'])))
+        ->toThrow(fn (ValidationException $error) => expect($error->errors())->toHaveKey('gender'));
+    expect(Employee::query()->where('email', 'ana@acme.mx')->exists())->toBeFalse();
+});
+
+it('offers the genders the company records, with their labels', function (): void {
+    expect(NewHireData::genders())->toBe(['female' => 'Mujer', 'male' => 'Hombre', 'other' => 'Otro']);
+});
+
+it('a rehire keeps the gender the person already has and fills it only when they had none', function (?string $before, string $after): void {
+    $ana = Employee::factory()->deactivated()->create(['tenant_id' => $this->tenant->id, 'email' => 'ana@acme.mx', 'gender' => $before]);
+
+    $this->hires->hire(newHire(['gender' => 'other']));
+
+    expect($ana->refresh()->gender?->value)->toBe($after);
+})->with([
+    'had one' => ['male', 'male'],
+    'had none' => [null, 'other'],
+]);
 
 it('puts the new person under the manager given', function (): void {
     $boss = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);

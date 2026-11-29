@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Support;
 
 use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Organization\Data\NewHireData;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\OfferStatus;
 use App\Modules\Recruitment\Models\Application;
@@ -54,14 +55,14 @@ final readonly class ProfileOffer
         ];
     }
 
-    /** @return array{startOn: string, internal: bool, facts: list<array{label: string, value: string}>, limit: array{used: int, amount: int, remaining: int, over: bool}|null}|null */
+    /** @return array{startOn: string, internal: bool, area: string|null, genders: list<array{value: string, label: string}>, facts: list<array{label: string, value: string}>, limit: array{used: int, amount: int, remaining: int, over: bool}|null}|null */
     private function hire(Application $focus, ?Offer $accepted): ?array
     {
         if ($accepted === null) {
             return null;
         }
 
-        $vacancy = Vacancy::query()->findOrFail($focus->vacancy_id, ['id', 'title', 'work_center_id']);
+        $vacancy = Vacancy::query()->findOrFail($focus->vacancy_id, ['id', 'title', 'work_center_id', 'area']);
         $center = $vacancy->work_center_id === null ? null : $this->workCenters->findActive($vacancy->work_center_id);
         // The same test HireApplicant makes: tied to someone who works here today, it is a move.
         $employeeId = $focus->employee_id ?? Candidate::query()->whereKey($focus->candidate_id)->value('employee_id');
@@ -70,6 +71,9 @@ final readonly class ProfileOffer
         return [
             'startOn' => $accepted->start_on->toDateString(),
             'internal' => $internal,
+            // What «Contratar» asks of a hire (C1): the area, prefilled from the vacancy, and the sex RH records.
+            'area' => $vacancy->area,
+            'genders' => array_map(fn (string $value, string $label): array => ['value' => $value, 'label' => $label], array_keys(NewHireData::genders()), NewHireData::genders()),
             'facts' => [
                 ['label' => 'Puesto', 'value' => $vacancy->title],
                 ['label' => 'Centro', 'value' => $center->name ?? 'Sin centro'],

@@ -13,6 +13,7 @@ use App\Modules\Organization\Data\EmployeeData;
 use App\Modules\Organization\Data\HireOutcome;
 use App\Modules\Organization\Data\NewHireData;
 use App\Modules\Organization\Data\PositionChangeData;
+use App\Modules\Organization\Enums\Gender;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use Closure;
@@ -57,6 +58,8 @@ final readonly class ActionHires implements Hires
             }
         }
 
+        $gender = Gender::tryFrom($data->gender) ?? throw ValidationException::withMessages(['gender' => 'Elige el sexo de la persona: mujer, hombre u otro.']);
+
         if (! Str::isUuid($data->workCenterId) || $this->workCenters->findActive($data->workCenterId) === null) {
             throw ValidationException::withMessages(['workCenterId' => 'Elige un centro de trabajo de la lista.']);
         }
@@ -68,14 +71,14 @@ final readonly class ActionHires implements Hires
         }
 
         return $existing === null
-            ? $this->hireNew($data, $email)
-            : self::withSeat('rehired', fn (): string => $this->rehire($existing, $data));
+            ? $this->hireNew($data, $email, $gender)
+            : self::withSeat('rehired', fn (): string => $this->rehire($existing, $data, $gender));
     }
 
-    private function hireNew(NewHireData $data, string $email): HireOutcome
+    private function hireNew(NewHireData $data, string $email, Gender $gender): HireOutcome
     {
         try {
-            return self::withSeat('hired', fn (): string => $this->createEmployee->handle(self::employeeData($data, $email))->id);
+            return self::withSeat('hired', fn (): string => $this->createEmployee->handle(self::employeeData($data, $email, $gender))->id);
         } catch (UniqueConstraintViolationException $duplicate) {
             // Someone added a person with this email after the lookup: theirs is the one that stays.
             $taken = str_contains($duplicate->getMessage(), 'employees_tenant_email_unique') ? Employee::query()->where('email', $email)->value('id') : null;
@@ -88,13 +91,14 @@ final readonly class ActionHires implements Hires
         }
     }
 
-    private function rehire(Employee $employee, NewHireData $data): string
+    /** Who comes back keeps the gender their record has; RH's fills it only when it had none. */
+    private function rehire(Employee $employee, NewHireData $data, Gender $gender): string
     {
-        return DB::transaction(function () use ($employee, $data): string {
+        return DB::transaction(function () use ($employee, $data, $gender): string {
             // The new position first: their return is announced with the center they come back to.
             $this->changePosition->handle($employee, new PositionChangeData($employee->id, $data->jobTitle, $data->jobCategory, $data->jobLevel, $data->workCenterId, $data->area, $data->hiredOn));
             $this->reactivateEmployee->handle($employee);
-            $employee->update(['hired_on' => $data->hiredOn]);
+            $employee->update(['hired_on' => $data->hiredOn, 'gender' => $employee->gender ?? $gender]);
             $this->setManager->handle($employee, $data->managerId);
             DB::afterCommit(fn () => Log::info('employee.rehired', ['employee_id' => $employee->id, 'hired_on' => $data->hiredOn->toDateString()]));
 
@@ -116,13 +120,13 @@ final readonly class ActionHires implements Hires
         }
     }
 
-    private static function employeeData(NewHireData $data, string $email): EmployeeData
+    private static function employeeData(NewHireData $data, string $email, Gender $gender): EmployeeData
     {
         return new EmployeeData(
             name: $data->name,
             email: $email,
             mobile: $data->mobile,
-            gender: null,
+            gender: $gender,
             workCenterId: $data->workCenterId,
             area: $data->area,
             jobTitle: $data->jobTitle,

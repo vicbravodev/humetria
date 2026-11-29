@@ -214,8 +214,9 @@ en el 39-B está **pendiente de verificar**.
 **Qué hacemos.** La oferta guarda salario, inicio, tipo de relación y periodo de prueba; al aceptarse se registra su
 versión exacta, la fecha y hora en UTC, la dirección IP y el navegador. Con ella el módulo Ingreso arma el contrato, y
 a la persona ya contratada le pide los datos que faltan: CURP, RFC, NSS y beneficiarios, y para la fracción I el estado
-civil, la nacionalidad y el domicilio. El sexo y la edad no se preguntan: salen de la CURP, y la persona confirma el
-sexo. Las pruebas del contrato llegan con Ingreso.
+civil, la nacionalidad y el domicilio. Al candidato nunca se le pregunta el sexo: lo registra RH al contratar (lo pide
+el alta en el IMSS), la CURP lo confirma y la persona dice si no coincide; la edad sale de la CURP. Las pruebas del
+contrato llegan con Ingreso.
 
 **Qué dice la ley.** El contrato escrito lleva los datos de las partes (CURP y RFC), el tipo de relación y el periodo de
 prueba, los servicios, el lugar, la jornada, el salario y el día de pago, la capacitación, los descansos y vacaciones, y
