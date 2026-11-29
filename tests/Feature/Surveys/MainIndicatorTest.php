@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Support\Results\ApplicationPool;
 use App\Modules\Surveys\Support\Results\MainIndicator;
+use App\Modules\Surveys\Support\Results\ResultsBuilder;
 use App\Modules\Surveys\Support\Results\Scope;
 
 require_once __DIR__.'/insights-helpers.php';
@@ -153,4 +154,19 @@ it('breaks a tie of closing days by which application was made first, whatever t
 
     expect(MainIndicator::previous($later)?->id)->toBe($earlier->id)
         ->and(MainIndicator::previous($earlier))->toBeNull();
+});
+
+it('orders a sum and its trend as «la anterior» does: by closing day, then by which application was made first', function (): void {
+    $survey = insightsSurvey(SurveyMode::Anonymous, insightsDefinition([null, 50]));
+    $this->travel(-2)->days();
+    $earlier = insightsApplication($survey, daysAgo: -1, fields: ['f_teacher1' => 'Laura']);
+    $earlier->forceFill(['id' => 'ffffffff-ffff-4fff-8fff-ffffffffffff'])->save();
+    $this->travelBack();
+    $later = insightsApplication($survey, daysAgo: 1, fields: ['f_teacher1' => 'Laura']);
+    $later->forceFill(['id' => '00000000-0000-4000-8000-000000000000'])->save();
+    insightsResponses($earlier);
+    insightsResponses($later);
+
+    expect(array_map(fn ($application): string => $application->id, ApplicationPool::byField($survey, 'f_teacher1', 'Laura')->applications))->toBe([$earlier->id, $later->id])
+        ->and(array_column(ResultsBuilder::trend($survey, 'q_nps00001'), 'applicationId'))->toBe([$earlier->id, $later->id]);
 });

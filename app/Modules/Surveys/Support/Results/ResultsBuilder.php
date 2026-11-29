@@ -74,7 +74,7 @@ final class ResultsBuilder
 
         $points = [];
         $applications = array_values($survey->applications()->when($applicationIds !== null, fn ($query) => $query->whereKey($applicationIds ?? []))
-            ->orderBy('closes_on')->orderBy('id')->get()->all());
+            ->orderBy('closes_on')->orderBy('created_at')->orderBy('id')->get()->all());
         foreach (ApplicationAnswers::load($survey->mode, $applications) as $answers) {
             $own = Scope::comparable($answers, $question);
             if ($own !== null) {

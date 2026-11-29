@@ -18,7 +18,8 @@ final readonly class ApplicationPool
 
     public static function byField(Survey $survey, string $fieldKey, string $value): self
     {
-        $applications = $survey->applications()->orderBy('closes_on')->orderBy('id')->get()
+        // As «la anterior» (MainIndicator::previous): two that close the same day go in the order they were made.
+        $applications = $survey->applications()->orderBy('closes_on')->orderBy('created_at')->orderBy('id')->get()
             ->filter(fn (Application $application): bool => ($application->field_values[$fieldKey] ?? null) === $value);
 
         return new self($survey, $fieldKey, $value, array_values($applications->all()));
