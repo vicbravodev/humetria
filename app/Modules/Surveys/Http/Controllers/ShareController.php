@@ -9,12 +9,20 @@ use App\Modules\Surveys\Actions\ShareSurvey;
 use App\Modules\Surveys\Actions\UnshareSurvey;
 use App\Modules\Surveys\Http\Requests\ManageSurveyRequest;
 use App\Modules\Surveys\Http\Requests\ShareSurveyRequest;
+use App\Modules\Surveys\Support\SurveyPages;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 
 /** The members a survey is shared with. */
 final class ShareController extends Controller
 {
+    /** Whom it can be shared with, for the search of the dialog (`?q=`). */
+    public function options(ManageSurveyRequest $request, SurveyPages $pages): JsonResponse
+    {
+        return response()->json($pages->shareOptions($request->survey(), $request->string('q')->toString()));
+    }
+
     public function store(ShareSurveyRequest $request, ShareSurvey $share): RedirectResponse
     {
         $share->handle($request->survey(), $request->userId());

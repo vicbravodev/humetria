@@ -25,13 +25,31 @@ final readonly class SurveyAccess
     public function visible(User $user): Builder
     {
         $permissions = $this->permissionsOf($user);
-        $query = Survey::query();
+        // Whoever sees every survey anyway is not asked whether they own the company.
+        $owner = in_array('view-surveys', $permissions, true) && ! in_array('view-all-surveys', $permissions, true) && $this->isOwner($user);
 
-        if (! in_array('view-surveys', $permissions, true)) {
-            return $query->whereRaw('false');
+        return $this->visibleWith($permissions, $owner, $user);
+    }
+
+    /**
+     * The surveys the person sees, each with `manageable` (whether they manage it), deciding the grants once and not per
+     * survey: for a list.
+     *
+     * @return Builder<Survey>
+     */
+    public function visibleWithManage(User $user): Builder
+    {
+        $permissions = $this->permissionsOf($user);
+        $owner = $this->isOwner($user);
+        $query = $this->visibleWith($permissions, $owner, $user)->select('surveys.*');
+
+        if (! in_array('manage-surveys', $permissions, true)) {
+            return $query->selectRaw('false as manageable');
         }
 
-        return in_array('view-all-surveys', $permissions, true) || $this->isOwner($user) ? $query : $this->ownOrShared($query, $user);
+        return $owner
+            ? $query->selectRaw('true as manageable')
+            : $query->selectRaw('(surveys.owner_user_id = ? or exists (select 1 from survey_shares where survey_shares.survey_id = surveys.id and survey_shares.user_id = ?)) as manageable', [$user->id, $user->id]);
     }
 
     public function canSee(User $user, Survey $survey): bool
@@ -44,6 +62,21 @@ final readonly class SurveyAccess
         return $this->canSee($user, $survey)
             && in_array('manage-surveys', $this->permissionsOf($user), true)
             && ($this->isOwner($user) || $this->ownOrShared(Survey::query()->whereKey($survey->getKey()), $user)->exists());
+    }
+
+    /**
+     * @param  list<string>  $permissions
+     * @return Builder<Survey>
+     */
+    private function visibleWith(array $permissions, bool $owner, User $user): Builder
+    {
+        $query = Survey::query();
+
+        if (! in_array('view-surveys', $permissions, true)) {
+            return $query->whereRaw('false');
+        }
+
+        return in_array('view-all-surveys', $permissions, true) || $owner ? $query : $this->ownOrShared($query, $user);
     }
 
     /**

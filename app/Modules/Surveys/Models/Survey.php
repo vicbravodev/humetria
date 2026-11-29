@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Surveys\Models;
 
 use App\Concerns\BelongsToCurrentTenant;
+use App\Concerns\SearchesText;
 use App\Modules\Surveys\Enums\SurveyMode;
 use Carbon\CarbonImmutable;
 use Database\Factories\Surveys\SurveyFactory;
@@ -28,6 +29,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $mode_locked_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
+ * @property-read int|null $shares_count
+ * @property-read int|null $applications_count
+ * @property-read int|null $open_count only when counted so (SurveyPages)
+ * @property-read int|null $scheduled_count only when counted so (SurveyPages)
+ * @property-read int|null $versions_max_number
+ * @property-read bool|null $shared_with_me only when read so (SurveyPages)
+ * @property-read bool|null $latest_draft only when read so (SurveyPages)
+ * @property-read bool|null $manageable only when read with SurveyAccess::visibleWithManage()
+ * @property-read string|null $last_activity only when read so (SurveyPages)
  */
 #[Table('surveys')]
 #[Fillable(['tenant_id', 'name', 'mode', 'owner_user_id', 'mode_locked_at'])] // @pest-mutate-ignore: RemoveArrayItem
@@ -35,7 +45,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 final class Survey extends Model
 {
     /** @use HasFactory<SurveyFactory> */
-    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids, SearchesText;
 
     public function isModeLocked(): bool
     {
