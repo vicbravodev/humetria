@@ -13,23 +13,35 @@ use App\Modules\Results\Contracts\SmallGroups;
  */
 final readonly class Thresholds
 {
-    private function __construct(private SmallGroups $groups) {}
+    private function __construct(private SmallGroups $groups, private bool $floors) {}
 
     /** An anonymous application, with the minimum per group it froze when it launched. */
     public static function at(int $minimum): self
     {
-        return new self(resolve(SmallGroups::class)->at($minimum));
+        return new self(resolve(SmallGroups::class)->at($minimum), true);
     }
 
     /** An identified survey: what one person answered is shown, so there is no minimum, only nothing for nobody. */
     public static function live(): self
     {
-        return new self(resolve(SmallGroups::class)->at(1));
+        return new self(resolve(SmallGroups::class)->at(1), false);
     }
 
     /** Whether a question $n people answered may be shown. */
     public function met(int $n): bool
     {
         return $this->groups->visibleKeys(['n' => $n]) !== [];
+    }
+
+    /** Whether a question's $n open texts may be counted (and read). */
+    public function texts(int $n): bool
+    {
+        return $this->met($n) && (! $this->floors || $n >= config()->integer('surveys.min_comments'));
+    }
+
+    /** Whether $n answers are enough for the recommendation index; under it, only the distribution. */
+    public function recommend(int $n): bool
+    {
+        return ! $this->floors || $n >= config()->integer('surveys.min_recommend');
     }
 }

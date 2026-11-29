@@ -20,8 +20,9 @@ final class QuestionTally
      */
     public static function of(Question $question, array $values, int $textCount, Thresholds $thresholds, bool $wordingChanged = false): QuestionResult
     {
-        $base = count($values);
-        if (! $thresholds->met($base)) {
+        $isText = $question->type === QuestionType::ShortText || $question->type === QuestionType::LongText;
+        $base = $isText ? $textCount : count($values);
+        if ($isText ? ! $thresholds->texts($base) : ! $thresholds->met($base)) {
             return new QuestionResult($question->key, $question->type, $question->title, $wordingChanged, true, null);
         }
 
@@ -30,6 +31,8 @@ final class QuestionTally
         return match ($question->type) {
             QuestionType::Scale => self::scale($shown, $values),
             QuestionType::Matrix => self::matrix($shown, $question, $values),
+            QuestionType::Recommend => self::recommend($shown, $values, $thresholds),
+            QuestionType::ShortText, QuestionType::LongText => self::with($shown, textCount: $base),
             default => self::with($shown, options: self::options(self::labels($question), $values, $base)),
         };
     }
@@ -63,15 +66,38 @@ final class QuestionTally
         return self::with($shown, favorable: self::percent($favorable, $base * count($question->rows)), matrix: $rows);
     }
 
+    /** @param  list<mixed>  $values */
+    private static function recommend(QuestionResult $shown, array $values, Thresholds $thresholds): QuestionResult
+    {
+        $base = count($values);
+        $options = self::options(self::points(0, 10), $values, $base);
+        if (! $thresholds->recommend($base)) {
+            return self::with($shown, options: $options);
+        }
+
+        $counts = array_column($options, 'count');
+        $detractors = array_sum(array_slice($counts, 0, 7));
+        $passives = $counts[7] + $counts[8];
+        $promoters = $counts[9] + $counts[10];
+
+        return self::with($shown, options: $options, recommend: [
+            'score' => (int) round(100 * ($promoters - $detractors) / $base),
+            'promoters' => self::percent($promoters, $base),
+            'passives' => self::percent($passives, $base),
+            'detractors' => self::percent($detractors, $base),
+        ]);
+    }
+
     /**
      * The result with these figures.
      *
      * @param  list<array{label: string, count: int, pct: int}>|null  $options
      * @param  list<array{row: string, distribution: list<int>, favorable: int}>|null  $matrix
+     * @param  array{score: int, promoters: int, passives: int, detractors: int}|null  $recommend
      */
-    private static function with(QuestionResult $shown, ?array $options = null, ?int $favorable = null, ?array $matrix = null): QuestionResult
+    private static function with(QuestionResult $shown, ?array $options = null, ?int $favorable = null, ?array $matrix = null, ?array $recommend = null, ?int $textCount = null): QuestionResult
     {
-        return new QuestionResult($shown->key, $shown->type, $shown->title, $shown->wordingChanged, false, $shown->base, $options, $favorable, $matrix);
+        return new QuestionResult($shown->key, $shown->type, $shown->title, $shown->wordingChanged, false, $shown->base, $options, $favorable, $matrix, $recommend, $textCount);
     }
 
     /** @return array<int, string> the points of a scale, each its own label */
