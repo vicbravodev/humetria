@@ -565,3 +565,77 @@ describe('the email', function (): void {
         });
     });
 });
+
+describe('what a job checks on every attempt', function (): void {
+    /** An open application by roster launched to five people of the plant; returns it and its only job. */
+    beforeEach(function (): void {
+        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        Bus::fake();
+        $this->application = resolve(LaunchApplication::class)->handle(rosterApplication($this->survey));
+        $this->job = surveyBatchJobs()[0];
+    });
+
+    it('sends nothing once the application is closed by hand with the job still in the queue, and the links die', function (): void {
+        resolve(App\Modules\Surveys\Actions\CloseApplication::class)->handle($this->application);
+
+        $this->job->handle();
+
+        Notification::assertNothingSent();
+        expect(Invitation::query()->get()->every(fn (Invitation $invitation): bool => $invitation->cancelled && $invitation->token_hash === null))->toBeTrue();
+    });
+
+    it('sends nothing to an application that is not open, though nobody was cancelled, and marks who waited as failed', function (ApplicationStatus $status): void {
+        $this->application->update(['status' => $status]);
+        Log::spy();
+
+        $this->job->handle();
+
+        Notification::assertNothingSent();
+        expect(Invitation::query()->where('invitation_status', InvitationStatus::Failed)->whereNull('token_hash')->count())->toBe(5);
+        Log::shouldHaveReceived('warning')->with('surveys.invitations_failed', ['application_id' => $this->application->id, 'failed' => 5, 'exception' => null])->once();
+    })->with([ApplicationStatus::Closed, ApplicationStatus::Scheduled]);
+
+    it('still sends on its last day in Mexico, and nothing from 00:00 after it', function (): void {
+        $this->travelTo(CarbonImmutable::parse('2027-03-09 05:59:59', 'UTC'));
+        $this->job->withFakeQueueInteractions();
+        config(['campaigns.invitations_per_minute' => 2]);
+        $this->job->handle();
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 2);
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-09 06:00:00', 'UTC'));
+        RateLimiter::clear('survey-invitations');
+        $this->job->handle();
+
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 2);
+        expect(Invitation::query()->where('invitation_status', InvitationStatus::Failed)->count())->toBe(3);
+    });
+
+    it('skips whoever was cancelled after the job was queued', function (): void {
+        $gone = Invitation::query()->orderBy('id')->firstOrFail();
+        $gone->update(['cancelled' => true]);
+
+        $this->job->handle();
+
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 4);
+        expect($gone->refresh()->token_hash)->toBeNull()
+            ->and($gone->invitation_status)->toBe(InvitationStatus::Queued);
+    });
+
+    it('sends nothing while the company is suspended', function (): void {
+        $this->tenant->update(['restriction' => 'suspended', 'restriction_reason' => 'Prueba', 'restricted_at' => now()]);
+
+        $this->job->handle();
+
+        Notification::assertNothingSent();
+        expect(Invitation::query()->where('invitation_status', InvitationStatus::Failed)->count())->toBe(5);
+    });
+
+    it('sends nothing once the company lost the module', function (): void {
+        resolve(App\Modules\Tenancy\Actions\RevokeModule::class)->handle($this->tenant, 'custom_surveys', 'Fin del piloto', superadmin());
+
+        $this->job->handle();
+
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 0);
+        expect(Invitation::query()->where('invitation_status', InvitationStatus::Failed)->count())->toBe(5);
+    });
+});
