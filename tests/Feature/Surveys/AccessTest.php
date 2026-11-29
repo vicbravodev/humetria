@@ -13,7 +13,10 @@ use App\Modules\Surveys\Support\SurveyAccess;
 use App\Modules\Tenancy\Actions\CreateCompanyRole;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Spatie\Permission\PermissionRegistrar;
 
 mutates(SurveyAccess::class, ShareSurvey::class, UnshareSurvey::class);
@@ -275,6 +278,25 @@ describe('sharing', function (): void {
             ->and($entry->metadata)->toBe(['user_id' => $this->viewer->id])
             ->and(resolve(SurveyAccess::class)->canSee($this->viewer, $this->survey))->toBeFalse();
         Log::shouldHaveReceived('info')->with('surveys.unshared', ['survey_id' => $this->survey->id, 'member_user_id' => $this->viewer->id])->once();
+    });
+
+    it('shares it once when another request shares it with the same member at the same time', function (): void {
+        // The other request writes its share right after this one looks for it and before this one writes. firstOrCreate
+        // then falls back to createOrFirst, which takes the unique violation for the share already there.
+        $raced = false;
+        DB::listen(function (QueryExecuted $query) use (&$raced): void {
+            if (! $raced && str_starts_with($query->sql, 'select') && str_contains($query->sql, 'from "survey_shares"')) {
+                $raced = true;
+                DB::table('survey_shares')->insert(['id' => (string) Str::uuid(), 'tenant_id' => $this->tenant->id, 'survey_id' => $this->survey->id, 'user_id' => $this->viewer->id]);
+            }
+        });
+
+        resolve(ShareSurvey::class)->handle($this->survey, $this->viewer->id);
+        resolve(ShareSurvey::class)->handle($this->survey, $this->viewer->id);
+
+        expect($this->survey->shares()->pluck('user_id')->all())->toBe([$this->viewer->id])
+            // The other request audits its own share; this one, having made none, adds nothing.
+            ->and(AuditEntry::query()->where('event', 'surveys.shared')->count())->toBe(0);
     });
 
     it('neither shares nor stops sharing without its entry in the audit trail', function (): void {
