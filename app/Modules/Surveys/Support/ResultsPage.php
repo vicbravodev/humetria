@@ -205,10 +205,11 @@ final readonly class ResultsPage
         foreach ($definition->questions() as $question) {
             $entered[$question->key] = ['entered' => $scope?->entered($question) ?? 0, 'of' => count($summed)];
         }
+        // Whom it expected only when every application summed says: «65 de 30» would add answers nobody expected.
         $participation = ['answered' => 0, 'expected' => 0];
         foreach ($summed as $application) {
             $one = self::participation($survey->mode, $application);
-            $participation = ['answered' => $participation['answered'] + $one['answered'], 'expected' => $participation['expected'] + ($one['expected'] ?? 0)];
+            $participation = ['answered' => $participation['answered'] + $one['answered'], 'expected' => $participation['expected'] === null || $one['expected'] === null ? null : $participation['expected'] + $one['expected']];
         }
 
         return [

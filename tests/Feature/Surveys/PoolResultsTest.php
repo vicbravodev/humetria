@@ -84,6 +84,18 @@ describe('the results summed by a field', function (): void {
         Log::shouldHaveReceived('info')->with('surveys.results_viewed', ['survey_id' => $survey->id, 'scope' => 'pool', 'field' => 'f_teacher1'])->once();
     });
 
+    it('expects a number only when every application summed expects one', function (): void {
+        $survey = insightsSurvey(SurveyMode::Anonymous, insightsDefinition([null, 50]), $this->tenant);
+        foreach ([[40, 30], [5, null]] as [$daysAgo, $expected]) {
+            $application = insightsApplication($survey, daysAgo: $daysAgo, fields: ['f_teacher1' => 'Laura Pérez']);
+            $application->update(['entry' => 'open_link', 'expected_count' => $expected]);
+            insightsResponses($application, 4, 1, 1);
+        }
+
+        $this->actingAs(ownerOf($this->tenant))->get(poolUrl($survey, ['field' => 'f_teacher1', 'value' => 'Laura Pérez']))
+            ->assertInertia(fn (Assert $page) => $page->where('summary.participation', ['answered' => 12, 'expected' => null]));
+    });
+
     it('still expects who each application cancelled when it closed', function (): void {
         $survey = insightsSurvey(SurveyMode::Anonymous, insightsDefinition([null, 50]), $this->tenant);
         foreach ([40, 5] as $daysAgo) {
