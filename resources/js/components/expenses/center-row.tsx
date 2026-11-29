@@ -77,7 +77,7 @@ export default function CenterRow({ center }: { center: ExpenseCenterRow }) {
                                                 center: center.id,
                                             },
                                         })}
-                                        className="font-medium text-primary underline-offset-4 hover:underline"
+                                        className="font-medium text-primary underline underline-offset-4"
                                     >
                                         Ver solicitudes
                                     </Link>
