@@ -9,8 +9,8 @@ use App\Modules\Billing\Data\PaymentRow;
 use App\Modules\Billing\Models\BillingAccount;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
-use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\ShortDate;
+use App\Support\Mxn;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 final readonly class ListAccountPayments
@@ -61,9 +61,9 @@ final readonly class ListAccountPayments
             $payment->id,
             $payment->reference,
             ShortDate::format($payment->paid_on),
-            Money::format($payment->amount_cents),
-            Money::format($applied[$payment->id] ?? 0),
-            Money::format($payment->amount_cents - ($applied[$payment->id] ?? 0)),
+            Mxn::text($payment->amount_cents),
+            Mxn::text($applied[$payment->id] ?? 0),
+            Mxn::text($payment->amount_cents - ($applied[$payment->id] ?? 0)),
             $payment->note,
             $names[$payment->recorded_by] ?? '',
             $payment->isReversed(),

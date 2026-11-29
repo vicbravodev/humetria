@@ -34,6 +34,7 @@ it('offers the roles the owner can give and what each one can do (board V3-Roles
                 ['viewer', 'Solo consulta'],
                 ['committee', 'Comisión de seguridad e higiene'],
                 ['complaints', 'Atención de quejas'],
+                ['accounting', 'Contabilidad'],
                 ['recruiter', 'Reclutamiento'],
             ] && collect($roles)->every(fn ($row): bool => $row['permissions'] === Role::findByName($row['value'])->permissions->pluck('name')->sort()->values()->all()))
         );
@@ -47,7 +48,7 @@ it('adds the company\'s own roles, and only the permissions of the tools it has'
         ->get(route('tenant.members.invitations.create', $this->tenant))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('roles.5', ['value' => $role->name, 'label' => 'Auditoría', 'permissions' => ['view-climate', 'view-dashboard']])
+            ->where('roles.6', ['value' => $role->name, 'label' => 'Auditoría', 'permissions' => ['view-climate', 'view-dashboard']])
             ->where('groups', fn ($groups): bool => collect($groups)->flatMap(fn (array $group): array => $group['permissions'])->firstWhere('name', 'view-vacations')['unavailableReason'] === 'Tu plan no incluye Vacaciones.'));
 });
 

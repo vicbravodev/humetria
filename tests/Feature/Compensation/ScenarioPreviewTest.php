@@ -6,7 +6,6 @@ use App\Modules\Compensation\Models\Benefit;
 use App\Modules\Compensation\Models\ContractTerm;
 use App\Modules\Compensation\Models\GradeSalary;
 use App\Modules\Compensation\Models\Scenario;
-use App\Modules\Compensation\Support\Calculation\Money;
 use App\Modules\Compensation\Support\Calculation\ScenarioCost;
 use App\Modules\Compensation\Support\OtherScenarios;
 use App\Modules\Compensation\Support\ScenarioInputBuilder;
@@ -15,6 +14,7 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Organization\Models\JobGrade;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Mxn;
 use Illuminate\Support\Facades\Route;
 
 mutates(ScenarioPreview::class, OtherScenarios::class);
@@ -61,11 +61,11 @@ it('costs what is typed with the engine of the report, and saves nothing', funct
             'groups' => ['unionized' => 10, 'trusted' => 0],
             'left_out' => 2,
             'first_year_cents' => $cost->firstYearCents(),
-            'first_year_text' => Money::pesos($cost->firstYearCents()),
-            'retroactive_text' => Money::pesos($cost->retroactiveCents),
-            'retroactive_month_text' => Money::pesos($cost->retroactiveMonthCents()),
-            'recurring_text' => Money::pesos($cost->recurringCents),
-            'per_person_month_text' => Money::pesos(intdiv($cost->recurringCents + 60, 120)),
+            'first_year_text' => Mxn::text($cost->firstYearCents()),
+            'retroactive_text' => Mxn::text($cost->retroactiveCents),
+            'retroactive_month_text' => Mxn::text($cost->retroactiveMonthCents()),
+            'recurring_text' => Mxn::text($cost->recurringCents),
+            'per_person_month_text' => Mxn::text(intdiv($cost->recurringCents + 60, 120)),
             'benefits' => [],
         ])
         // 5 % of $500 for 10 people is $91,250 of salary alone over a year of more than $2 million: between 5 and 6 %.
@@ -89,7 +89,7 @@ it('says what each benefit that changes costs a year, by benefit', function (): 
     ]))->assertOk();
 
     // $100 more a month for 10 people is $12,000 a year.
-    expect($response->json('benefits'))->toBe([['benefit_id' => $bonus->id, 'yearly_text' => '$12,000']]);
+    expect($response->json('benefits'))->toBe([['benefit_id' => $bonus->id, 'yearly_text' => '$12,000.00']]);
 });
 
 it('answers the problems of what is typed as validation errors', function (): void {

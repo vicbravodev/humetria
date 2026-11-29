@@ -48,7 +48,7 @@ final class PageFrame
     ];
 
     /** The families that share a prefix. */
-    public const array STANDALONE_PREFIXES = ['telework/portal', 'leave/portal', 'seating/portal', 'complaints-public/', 'disclosure-public/', 'recruitment/public/', 'recruitment/portal/', 'onboarding/portal/']; // @pest-mutate-ignore: RemoveArrayItem
+    public const array STANDALONE_PREFIXES = ['telework/portal', 'leave/portal', 'expenses/portal', 'seating/portal', 'complaints-public/', 'disclosure-public/', 'recruitment/public/', 'recruitment/portal/', 'onboarding/portal/']; // @pest-mutate-ignore: RemoveArrayItem
 
     public static function isStandalone(string $component): bool
     {

@@ -208,6 +208,21 @@ function departure(array $with = []): array
     return ['terminated_on' => Carbon\CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(), 'reason' => 'resignation', ...$with];
 }
 
+/**
+ * The path of a copy of the stamped CFDI of the hotel (to XAXX010101000, $10,403.20, keys 90111800 and 90101501) with
+ * each `search => replace` applied: another receiver, UUID, total, currency or key. Another fixture of
+ * tests/Fixtures/expenses by its name.
+ *
+ * @param  array<string, string>  $replace
+ */
+function expenseInvoice(array $replace = [], string $fixture = 'cfdi40-income'): string
+{
+    $path = (string) tempnam(sys_get_temp_dir(), 'cfdi');
+    file_put_contents($path, strtr((string) file_get_contents(__DIR__."/Fixtures/expenses/{$fixture}.xml"), $replace));
+
+    return $path;
+}
+
 function workIn(Tenant $tenant): void
 {
     resolve(TenantContext::class)->set($tenant);
@@ -503,6 +518,17 @@ function signInToPanel(?User $user = null): string
 }
 
 /**
+ * Whether the toast on screen covers none of what `$selector` finds (the fixed «Nueva solicitud» on a phone, a table on a
+ * desktop): true only when there is a toast, there is something to cover, and their boxes do not meet.
+ */
+function toastClearOf(string $selector): string
+{
+    $selector = json_encode($selector, JSON_THROW_ON_ERROR);
+
+    return "() => { const toasts = [...document.querySelectorAll('[data-sonner-toast]')].map((toast) => toast.getBoundingClientRect()); const covered = [...document.querySelectorAll({$selector})].map((element) => element.getBoundingClientRect()); const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; return toasts.length > 0 && covered.length > 0 && toasts.every((toast) => covered.every((element) => !meet(toast, element))); }";
+}
+
+/**
  * A browser script that lists, as JSON, what still moves a second after the page opens with reduced motion: a running
  * animation that moves or scales (transform, translate, scale), or one that runs at all and is not an endless state
  * indicator (spinner, scanner, «pensando»). Use it as `->assertScript(movingWithReducedMotion(), '[]')` on a page visited
@@ -524,6 +550,18 @@ function movingWithReducedMotion(): string
  * Use it as `->assertScript(cspViolations(), '[]')`. The Reporting API buffers the reports raised
  * before the observer existed, so violations during page load are caught too.
  */
+/**
+ * A script that says whether the amount column of the table in `$within` (the last header that says «(MXN)») reads to the
+ * right, 24 px from its edge, with every cell centered in its row: on a desktop, where the table is a table.
+ */
+function amountColumnAligned(string $within = 'main'): string
+{
+    return '() => { const table = document.querySelector('.json_encode("{$within} table").'); const heads = [...table.querySelectorAll("thead th")]; '
+        .'const column = heads.findLastIndex((head) => head.textContent.includes("(MXN)")); '
+        .'const right = (cell) => { const style = getComputedStyle(cell); return style.textAlign === "right" && style.paddingRight === "24px" && style.verticalAlign === "middle"; }; '
+        .'return column >= 0 && right(heads[column]) && [...table.querySelectorAll("tbody tr")].every((row) => right(row.children[column])); }';
+}
+
 function cspViolations(): string
 {
     return '() => new Promise((resolve) => {

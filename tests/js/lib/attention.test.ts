@@ -43,7 +43,7 @@ describe('attentionItems', () => {
         ]);
         expect(items[0]).toMatchObject({
             tone: 'high',
-            title: 'Textiles del Norte: $12,800 vencido',
+            title: 'Textiles del Norte: $12,800.00\u00A0MXN vencido',
             detail: '38 días de atraso',
             action: 'Cobrar',
         });

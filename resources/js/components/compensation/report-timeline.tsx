@@ -22,17 +22,17 @@ export default function ReportTimeline({ report }: { report: ScenarioReport }) {
                                 describeDate(month.month) ?? month.month,
                         },
                         {
-                            label: 'Antes',
+                            label: 'Antes (MXN)',
                             cell: (month) => month.before_text,
                             right: true,
                         },
                         {
-                            label: 'Después',
+                            label: 'Después (MXN)',
                             cell: (month) => month.after_text,
                             right: true,
                         },
                         {
-                            label: 'Cambio',
+                            label: 'Cambio (MXN)',
                             cell: (month) => month.delta_text,
                             right: true,
                         },
@@ -54,22 +54,22 @@ export default function ReportTimeline({ report }: { report: ScenarioReport }) {
                                 `Año ${year.year} · ${year.effective_on.slice(0, 4)}`,
                         },
                         {
-                            label: 'Antes',
+                            label: 'Antes (MXN)',
                             cell: (year) => year.before_text,
                             right: true,
                         },
                         {
-                            label: 'Después',
+                            label: 'Después (MXN)',
                             cell: (year) => year.after_text,
                             right: true,
                         },
                         {
-                            label: 'Cambio',
+                            label: 'Cambio (MXN)',
                             cell: (year) => year.delta_text,
                             right: true,
                         },
                         {
-                            label: 'Retroactivo',
+                            label: 'Retroactivo (MXN)',
                             cell: (year) => year.retroactive_text ?? '—',
                             right: true,
                         },

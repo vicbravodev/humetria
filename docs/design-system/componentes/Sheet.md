@@ -13,7 +13,7 @@ documento, limpiar la selección de la lista) y los campos como `children(errors
 `trigger`, ya abierto; el botón del encabezado siempre da de alta uno nuevo.
 
 - Un solo panel: fondo `popover`, a todo lo ancho en el celular (`w-full`) y de 520 px desde la tableta, separado
-  8 px del borde, con radio `radius-xl` y `shadow-float`; su X, a 4 px del borde, redondea 14 − 4 = 10 (`rounded-lg`,
+  8 px del borde, con radio `radius-xl` y `shadow-float`, sobre un velo oscuro con la página desenfocada 4 px (`backdrop-blur-[4px]`); su X, a 4 px del borde, redondea 14 − 4 = 10 (`rounded-lg`,
   por `data-sheet-close`). No se copia su clase en otro archivo: se usa `FormSheet`.
 - Entra en 300 ms y sale en 200 (`duration-slow`, `duration-base`) con la curva de cajón (`ease-drawer`); su botón de
   cerrar lleva el foco del sistema (`outline` sólido de 2 px con 2 px de separación, solo con teclado).

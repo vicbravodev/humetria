@@ -3,6 +3,9 @@ import { setup as attendanceSetup } from '@/routes/tenant/attendance';
 import { show as attendancePolicy } from '@/routes/tenant/attendance/policy';
 import { show as complaintsChannel } from '@/routes/tenant/complaints/channel';
 import { index as disclosure } from '@/routes/tenant/disclosure';
+import { show as expensesCatalogs } from '@/routes/tenant/expenses/catalogs';
+import { index as expensesPolicies } from '@/routes/tenant/expenses/policies';
+import { show as expensesSettings } from '@/routes/tenant/expenses/settings';
 import { edit as teleworkSettings } from '@/routes/tenant/telework/settings';
 import { index as vacationPolicies } from '@/routes/tenant/vacations/policies';
 import { show as vacationSettings } from '@/routes/tenant/vacations/settings';
@@ -11,8 +14,14 @@ import type { NavItem, NavTenant } from '@/types';
 export type SettingsTool = {
     family: 'Cumple la norma' | 'Ordena tu operación';
     name: string;
-    /** The tool's icon (ToolIcon). */
-    tool: 'nom_035' | 'nom_037' | 'complaints' | 'attendance' | 'leave';
+    /** The tool's icon (ToolIcon); Gastos has no drawing of its own there yet and shows the receipt of its menu entry. */
+    tool:
+        | 'nom_035'
+        | 'nom_037'
+        | 'complaints'
+        | 'attendance'
+        | 'leave'
+        | 'expenses';
     /** What is set there, in the words of its own page. */
     about: string;
     links: Pick<NavItem, 'title' | 'href'>[];
@@ -95,6 +104,21 @@ export const settingsTools = (tenant: NavTenant): SettingsTool[] => {
                 links: [
                     { title: 'Configuración', href: vacationSettings(slug) },
                     { title: 'Políticas', href: vacationPolicies(slug) },
+                ],
+            },
+        ],
+        [
+            'expenses',
+            can.manage_expenses,
+            {
+                family: 'Ordena tu operación',
+                name: 'Gastos',
+                tool: 'expenses',
+                about: 'Quién aprueba, en qué plazos y en qué centros se piden gastos, los topes por categoría y los catálogos.',
+                links: [
+                    { title: 'Ajustes', href: expensesSettings(slug) },
+                    { title: 'Políticas', href: expensesPolicies(slug) },
+                    { title: 'Catálogos', href: expensesCatalogs(slug) },
                 ],
             },
         ],

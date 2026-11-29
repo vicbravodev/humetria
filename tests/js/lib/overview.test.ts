@@ -1,19 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import {
-    demosLine,
-    pesos,
-    pesosAndCents,
-    quietLine,
-    whatsAppLine,
-} from '@/lib/overview';
-
-describe('pesos', () => {
-    it('writes cents as whole pesos', () => {
-        expect(pesos(2_490_000)).toContain('24,900');
-        expect(pesos(0)).toContain('0');
-    });
-});
+import { demosLine, quietLine, whatsAppLine } from '@/lib/overview';
 
 describe('demosLine', () => {
     it('says how many wait, in the right number', () => {
@@ -31,13 +18,6 @@ describe('quietLine', () => {
     });
 });
 
-describe('pesosAndCents', () => {
-    it('keeps the cents, for the small amounts of WhatsApp', () => {
-        expect(pesosAndCents(68)).toContain('0.68');
-        expect(pesosAndCents(1_234_567)).toContain('12,345.67');
-    });
-});
-
 describe('whatsAppLine', () => {
     it('says what Meta charged, what was charged to the companies and the margin', () => {
         const line = whatsAppLine({
@@ -47,9 +27,9 @@ describe('whatsAppLine', () => {
             marginCents: 20,
         });
 
-        expect(line).toContain('Costo de Meta $0.68');
-        expect(line).toContain('cobrado $0.88');
-        expect(line).toContain('margen $0.20');
+        expect(line).toBe(
+            'Costo de Meta $0.68\u00A0MXN · cobrado $0.88\u00A0MXN · margen $0.20\u00A0MXN.',
+        );
     });
 
     it('says nothing went out when there are no messages', () => {

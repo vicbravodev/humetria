@@ -18,9 +18,9 @@ use App\Modules\Billing\Notifications\EligibilityLostNotice;
 use App\Modules\Billing\Notifications\NextAmountNotice;
 use App\Modules\Billing\Notifications\OverdueBalanceNotice;
 use App\Modules\Billing\Support\Catalog;
-use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\ShortDate;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Notifications\Notification as BaseNotification;
@@ -82,7 +82,7 @@ final readonly class SendBillingNotices
             }
 
             try {
-                $lines[] = ['company' => $names[$subscription->tenant_id] ?? '', 'amount' => Money::format($this->build->handle($subscription->tenant_id, $next)->totalCents)];
+                $lines[] = ['company' => $names[$subscription->tenant_id] ?? '', 'amount' => Mxn::withCode($this->build->handle($subscription->tenant_id, $next)->totalCents)];
             } catch (InvalidStatement) {
                 continue;
             }
@@ -169,7 +169,7 @@ final readonly class SendBillingNotices
             $byAccount[] = [$accounts->get($accountId) ?? throw new ModelNotFoundException, $statements, array_values($statements->map(fn (Statement $statement): array => [
                 'company' => $names[$statement->tenant_id] ?? '',
                 'period' => ShortDate::month($statement->period_start),
-                'balance' => Money::format($statement->balance_cents),
+                'balance' => Mxn::withCode($statement->balance_cents),
             ])->all())];
         }
 

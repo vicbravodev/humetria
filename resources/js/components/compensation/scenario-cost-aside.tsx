@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import { TriangleAlert } from 'lucide-react';
 import LeftOutNotice from '@/components/compensation/left-out-notice';
 import CountingFigure from '@/components/humetria/counting-figure';
@@ -63,8 +64,8 @@ export default function ScenarioCostAside({
                 </p>
                 {preview !== null && (
                     <p className="text-sm text-muted-foreground">
-                        Incluye {preview.retroactive_text} de retroactivo · +
-                        {preview.over_today_text} % sobre {today}
+                        Incluye {withMxnCode(preview.retroactive_text)} de
+                        retroactivo · +{preview.over_today_text} % sobre {today}
                     </p>
                 )}
             </div>

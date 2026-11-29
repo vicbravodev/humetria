@@ -81,6 +81,7 @@ it('tells each area only to whoever may see it in the panel', function (string $
     'climate' => ['climate', ['view-climate']],
     'attendance' => ['attendance', ['view-attendance']],
     'org chart' => ['org_chart', ['view-org-chart']],
+    'expenses' => ['expenses', ['view-expenses']],
     'recruitment' => ['recruitment', ['view-recruitment']],
     'onboarding' => ['onboarding', ['view-onboarding']],
 ]);
@@ -96,9 +97,9 @@ it('keeps telling the templates what they always told', function (TenantRole $ro
 
     expect(overviewKeys($scope))->toBe($keys);
 })->with([
-    'owner' => [TenantRole::Owner, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'recruitment', 'onboarding', 'access']],
-    'hr' => [TenantRole::Hr, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'recruitment', 'onboarding', 'access']],
-    'viewer' => [TenantRole::Viewer, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'recruitment', 'onboarding', 'access']],
+    'owner' => [TenantRole::Owner, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding', 'access']],
+    'hr' => [TenantRole::Hr, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding', 'access']],
+    'viewer' => [TenantRole::Viewer, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding', 'access']],
 ]);
 
 it('never tells NOM-035 to the Comisión nor to the handler of complaints given Humi besides their template', function (TenantRole $role): void {

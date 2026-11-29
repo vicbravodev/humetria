@@ -47,6 +47,7 @@ final readonly class StartRoute
         'tenant.climate.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.pulse.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.vacations.index', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.org-chart.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.compensation.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.recruitment.vacancies.index', // @pest-mutate-ignore: RemoveArrayItem

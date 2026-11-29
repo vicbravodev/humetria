@@ -35,12 +35,12 @@ it('shows the next amount before saving: channel 50 to 51 people goes from $2,49
 
     $this->actingAs(superadmin())->postJson(route('billing.subscriptions.preview', $tenant->id), previewInput(['seats' => 51]))
         ->assertOk()
-        ->assertJsonPath('current.subtotal', '$2,490')
-        ->assertJsonPath('quote.subtotal', '$3,990')
+        ->assertJsonPath('current.subtotal', '$2,490.00')
+        ->assertJsonPath('quote.subtotal', '$3,990.00')
         ->assertJsonPath('quote.vat', '$638.40')
         ->assertJsonPath('quote.total', '$4,628.40')
         ->assertJsonPath('quote.requires_quotation', false)
-        ->assertJsonPath('quote.lines.0.explanation', 'Banda de canal hasta 100 personas: $3,990')
+        ->assertJsonPath('quote.lines.0.explanation', 'Banda de canal hasta 100 personas: $3,990.00')
         ->assertJsonPath('first_period', null)
         ->assertJsonPath('eligibility', null);
 });
@@ -51,7 +51,7 @@ it('has no current amount for a company without a plan', function (): void {
     $this->actingAs(superadmin())->postJson(route('billing.subscriptions.preview', $tenant->id), previewInput())
         ->assertOk()
         ->assertJsonPath('current', null)
-        ->assertJsonPath('quote.subtotal', '$2,490');
+        ->assertJsonPath('quote.subtotal', '$2,490.00');
 });
 
 it('writes nothing: no plan, no audit entry', function (): void {
@@ -77,10 +77,10 @@ it('prices the first month in part when the plan starts after the 1st', function
 
     $this->actingAs(superadmin())->postJson(route('billing.subscriptions.preview', $tenant->id), subscriptionInput(['starts_on' => '2026-12-16']))
         ->assertOk()
-        ->assertJsonPath('quote.subtotal', '$4,900')
+        ->assertJsonPath('quote.subtotal', '$4,900.00')
         // 4,900.00 × 16 / 31 days.
         ->assertJsonPath('first_period.subtotal', '$2,529.03')
-        ->assertJsonPath('first_period.lines.0.explanation', '100 personas × $49 = $4,900, 16 de 31 días');
+        ->assertJsonPath('first_period.lines.0.explanation', '100 personas × $49.00 = $4,900.00, 16 de 31 días');
 });
 
 it('prices with a negotiated price in force, and says the table beyond the limit when it has expired', function (): void {
@@ -88,7 +88,7 @@ it('prices with a negotiated price in force, and says the table beyond the limit
     $until = now()->addMonth()->toDateString();
 
     $this->actingAs(superadmin())->postJson(route('billing.subscriptions.preview', $tenant->id), subscriptionInput(['profile' => 'negotiated', 'seats' => 180, 'negotiated_price' => '8000', 'negotiated_valid_until' => $until]))
-        ->assertOk()->assertJsonPath('quote.subtotal', '$8,000');
+        ->assertOk()->assertJsonPath('quote.subtotal', '$8,000.00');
 
     $this->postJson(route('billing.subscriptions.preview', $tenant->id), subscriptionInput(['profile' => 'direct', 'seats' => 180, 'negotiated_price' => '8000', 'negotiated_valid_until' => now()->subDay()->toDateString(), 'starts_on' => now()->subMonth()->toDateString()]))
         ->assertOk()->assertJsonPath('quote.requires_quotation', true);
@@ -105,13 +105,13 @@ it('counts this company for the Integral discount while it is being priced, and 
 
     $this->actingAs(superadmin())->postJson(route('billing.subscriptions.preview', $third->id), $input)
         ->assertOk()
-        ->assertJsonPath('quote.subtotal', '$7,920')
+        ->assertJsonPath('quote.subtotal', '$7,920.00')
         ->assertJsonPath('eligibility.applies', true);
 
     // As a trial it would not count: the other two stay short of three.
     $this->postJson(route('billing.subscriptions.preview', $third->id), [...$input, 'status' => 'trial'])
         ->assertOk()
-        ->assertJsonPath('quote.subtotal', '$9,900')
+        ->assertJsonPath('quote.subtotal', '$9,900.00')
         ->assertJsonPath('eligibility.applies', false);
 });
 
@@ -125,8 +125,8 @@ it('does not count the plan the company has now, but the one being priced', func
 
     $this->actingAs(superadmin())->postJson(route('billing.subscriptions.preview', $third->id), $input)
         ->assertOk()
-        ->assertJsonPath('current.subtotal', '$7,920')
-        ->assertJsonPath('quote.subtotal', '$9,900')
+        ->assertJsonPath('current.subtotal', '$7,920.00')
+        ->assertJsonPath('quote.subtotal', '$9,900.00')
         ->assertJsonPath('eligibility.applies', false);
 });
 

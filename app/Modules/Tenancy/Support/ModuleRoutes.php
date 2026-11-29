@@ -26,6 +26,7 @@ final class ModuleRoutes
             'pulse' => ['tenant.pulse.*'],
             'climate' => ['tenant.climate.*'],
             'compensation' => ['tenant.compensation.*'],
+            'expenses' => ['tenant.expenses.*'],
             'recruitment' => ['tenant.recruitment.*'],
             'onboarding' => ['tenant.onboarding.*'],
             'sso' => ['tenant.sso.*'],

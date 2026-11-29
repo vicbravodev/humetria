@@ -49,6 +49,7 @@ final class PermissionAreas
             'pulse' => self::ladder('Pulso', 'pulse'),
             'attendance' => self::ladder('Asistencia', 'attendance'),
             'vacations' => self::ladder('Vacaciones', 'vacations'),
+            'expenses' => self::ladder('Gastos', 'expenses', ['approve-expenses-accounting' => 'aprueba gastos como contabilidad']),
             'org-chart' => self::ladder('Organigrama', 'org-chart'),
             'compensation' => self::ladder('Compensación', 'compensation'),
             'recruitment' => ['label' => 'Reclutamiento', 'levels' => [

@@ -103,6 +103,7 @@ export type TenantRole =
     | 'viewer'
     | 'committee'
     | 'complaints'
+    | 'accounting'
     | 'recruiter';
 
 /** A role a person holds in a company: a template, or one of the company's own (`custom_<uuid>`, shown by its label). */

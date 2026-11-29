@@ -34,7 +34,7 @@ export default function AccountCharges({
                         <TableHead>Cargo</TableHead>
                         <TableHead>Empresa</TableHead>
                         <TableHead>Tipo</TableHead>
-                        <TableHead>Importe</TableHead>
+                        <TableHead>Importe (MXN)</TableHead>
                         <TableHead>Fechas</TableHead>
                         <TableHead>Aprobó</TableHead>
                         {auth.isSuperadmin && (

@@ -226,6 +226,19 @@ it('sends each list of records as a paginator', function (string $component, Clo
 
         return route('portal.vacations.team.show', asPerson($employee->id));
     }, ['requests']],
+    'my expenses in the portal' => ['expenses/portal', function () {
+        [$tenant] = listsCompany();
+        $employee = Database\Factories\Organization\EmployeeFactory::new()->create(['tenant_id' => $tenant->id]);
+        Database\Factories\Expenses\ExpenseCenterFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $employee->work_center_id]);
+
+        return route('portal.expenses.show', asPerson($employee->id));
+    }, ['requests']],
+    'the expenses a manager answers in the portal' => ['expenses/portal-team', function () {
+        [$tenant] = listsCompany();
+        $employee = Database\Factories\Organization\EmployeeFactory::new()->create(['tenant_id' => $tenant->id]);
+
+        return route('portal.expenses.team.show', asPerson($employee->id));
+    }, ['requests']],
     'Clima' => ['engagement/index', fn () => route('tenant.climate.index', listsCompany()[0]), ['surveys']],
     'a draft of Clima' => ['engagement/show', function () {
         [$tenant] = listsCompany();
@@ -244,6 +257,11 @@ it('sends each list of records as a paginator', function (string $component, Clo
     }, ['entries', 'requests']],
     'the vacations policies' => ['leave/policies', fn () => route('tenant.vacations.policies.index', listsCompany()[0]), ['policies']],
     'the vacations settings' => ['leave/settings', fn () => route('tenant.vacations.settings.show', listsCompany()[0]), ['types', 'holidays']],
+    'the expenses dashboard' => ['expenses/index', fn () => route('tenant.expenses.index', listsCompany()[0]), ['lines']],
+    'the expenses requests' => ['expenses/requests', fn () => route('tenant.expenses.requests.index', listsCompany()[0]), ['requests']],
+    'the expenses settings' => ['expenses/settings', fn () => route('tenant.expenses.settings.show', listsCompany()[0]), ['centers', 'approvers']],
+    'the expenses catalogs' => ['expenses/catalogs', fn () => route('tenant.expenses.catalogs.show', listsCompany()[0]), ['categories', 'projects']],
+    'the expenses policies' => ['expenses/policies', fn () => route('tenant.expenses.policies.index', listsCompany()[0]), ['policies']],
     'the vacancies' => ['recruitment/vacancies', fn () => route('tenant.recruitment.vacancies.index', listsCompany()[0]), ['vacancies']],
     'the offers' => ['recruitment/offers', fn () => route('tenant.recruitment.offers.index', listsCompany()[0]), ['offers']],
     'the ARCO requests of the candidates' => ['recruitment/privacy', fn () => route('tenant.recruitment.privacy.index', listsCompany()[0]), ['requests']],

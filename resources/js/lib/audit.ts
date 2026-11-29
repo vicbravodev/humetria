@@ -1,4 +1,7 @@
+import { EXPENSES_AUDIT_LABELS } from '@/lib/expenses/audit-labels';
+
 const LABELS: Record<string, string> = {
+    ...EXPENSES_AUDIT_LABELS,
     'tenant.created': 'Empresa dada de alta',
     'tenant.updated': 'Empresa actualizada',
     'tenant.activated': 'Empresa activada',

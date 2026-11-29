@@ -86,7 +86,7 @@ describe('monthlyText', () => {
                 monthly_cents: 1_420_000,
                 renews_on: '15 dic 2026',
             }),
-        ).toBe('$14,200');
+        ).toBe('$14,200.00');
         expect(
             monthlyText({
                 name: 'Integral',

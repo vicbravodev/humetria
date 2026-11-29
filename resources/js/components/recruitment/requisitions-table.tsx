@@ -32,7 +32,7 @@ export default function RequisitionsTable({
                         <TableHead>Puesto</TableHead>
                         <TableHead>La pidió</TableHead>
                         <TableHead>Motivo</TableHead>
-                        <TableHead>Rango</TableHead>
+                        <TableHead>Rango (MXN)</TableHead>
                         <TableHead>
                             {tab === 'pending' ? 'Espera' : 'Pedida'}
                         </TableHead>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="R" Folio="310" Fecha="2026-11-11T21:30:00" FormaPago="04" NoCertificado="30001000000500003416" SubTotal="1400.00" Moneda="MXN" Total="1600.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="64000" Sello="ZmFrZQ==" Certificado="ZmFrZQ==">
+  <cfdi:Emisor Rfc="RFI180505EF4" Nombre="RESTAURANTE FICTICIO" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="EDE200101AB1" Nombre="EMPRESA DEMO" DomicilioFiscalReceptor="06600" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="90101501" Cantidad="1" ClaveUnidad="E48" Descripcion="Consumo de alimentos" ValorUnitario="1250.00" Importe="1250.00" ObjetoImp="02">
+      <cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="1250.000000" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="200.000000"/></cfdi:Traslados></cfdi:Impuestos>
+    </cfdi:Concepto>
+    <cfdi:Concepto ClaveProdServ="90101501" Cantidad="1" ClaveUnidad="E48" Descripcion="Propina" ValorUnitario="150.00" Importe="150.00" ObjetoImp="01"/>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="200.00">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="1250.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="200.00"/>
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="3d5e7f9a-4b6c-4d8e-8f1a-2b3c4d5e6f03" FechaTimbrado="2026-11-10T12:00:05" RfcProvCertif="SPR190613I52" SelloCFD="ZmFrZQ==" NoCertificadoSAT="30001000000500003456" SelloSAT="ZmFrZQ=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

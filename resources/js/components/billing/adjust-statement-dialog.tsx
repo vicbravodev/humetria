@@ -40,9 +40,7 @@ export default function AdjustStatementDialog({
                             idPrefix="adjust"
                             name="amount"
                             label="Importe sin IVA (negativo si es un crédito)"
-                            prefix="$"
-                            inputMode="decimal"
-                            autoComplete="off"
+                            pesos
                             error={errors['amount'] ?? errors['statement']}
                         />
                         <FormField

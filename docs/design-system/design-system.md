@@ -26,6 +26,27 @@ Se implementa con **Tailwind CSS v4 + shadcn/ui (Radix)**. Los nombres de los to
 - El nombre se escribe **Humetría**, con acento y mayúscula, en el texto. El logotipo va en minúsculas.
 - En mayúsculas solo van las etiquetas en estilo `caption`, siempre con la utilidad `caps` (+0.06em de espacio entre letras).
 
+### Montos
+
+Un solo formato de pesos mexicanos en toda la app: `App\Support\Mxn` en el servidor y `@/lib/mxn` en el navegador
+(investigación y fuentes en el registro de Gastos, «Cómo escribir montos en Humetria», 2026-11-27).
+
+- Siempre coma de miles, punto decimal y **dos decimales**: `$7,968.28`, `$1,990.00`. Negativo: `-$1,234.50`. Internamente, centavos enteros.
+- **Celda de tabla**: `$7,968.28`, sin código; el encabezado de la columna lo dice: «Monto (MXN)», «Total (MXN)».
+  Un desglose que no es tabla (los conceptos de una cotización o de un estado de cuenta) lo dice una vez para el bloque: «Conceptos (MXN)» o la nota «Importes en pesos mexicanos (MXN).».
+  En una `StackedTable` el teléfono esconde el encabezado: la celda lleva `StackedMxn`, que dice «MXN» solo ahí.
+- **Monto suelto** (total, tarjeta, KPI, resumen, diálogo, aviso, toast, texto corrido, correo): `$12,840.00 MXN`, con espacio duro (U+00A0) antes de «MXN» (`Mxn::withCode`, `mxnWithCode`, `withMxnCode` para un texto que ya escribió el servidor).
+- Un texto del servidor con montos que se ve en una tabla y fuera de ella llega en sus dos formas (`raise_text` y
+  `raise_text_mxn`, con `RaiseText::withCode`); el navegador elige la de su lugar y nunca saca montos de un texto con una expresión regular.
+- **PDF o documento imprimible:** como en pantalla, con los totales con MXN y la nota «Importes en pesos mexicanos (MXN).».
+- **CSV:** el número crudo, `1234.50` o `-1234.50`, sin símbolo ni miles (`Mxn::plain`); la moneda en el encabezado: «Monto (MXN)».
+- **Campo de captura:** todo campo de pesos es `PesosInput` (o `FormField` con `pesos`, o `PesosField`): «$» antes y «MXN» después; se escribe sin separador de miles.
+  Un valor cuya unidad depende de la prestación usa `valueField` (pesos → campo de pesos); un `NumberStepper` de pesos lleva `prefix="$"` y «MXN al mes» de sufijo.
+- **Lector de pantalla:** NVDA lee `$` como «dólares». Fuera de una tabla el monto lleva «MXN» visible; en la tabla lo dice su encabezado.
+- Sin «M.N.» ni «MX$» en la interfaz. Una moneda extranjera, si llega, va siempre con su código (`USD 1,234.56`).
+- La landing también: `$1,990.00 MXN al mes`. Única excepción: el precio de un mensaje de WhatsApp (`MessagePrice`) lleva los
+  decimales que tenga más allá del centavo (`$0.0125 MXN`), porque redondearlo a centavos lo falsea.
+
 ## Color
 
 - **Un solo acento:** `primary` (`#0B7A6F` claro / `#3CCFBD` oscuro). Va en la acción principal, la opción elegida, el avance, los enlaces y el foco. No hay un segundo color de marca.
@@ -130,6 +151,8 @@ Cinco niveles: **Nulo, Bajo, Medio, Alto y Muy alto**. Usa siempre `RiskLevel`. 
   que recorta lo que sale de ella (una fila que llena su tarjeta, una pestaña de la barra flotante, una opción de una
   lista que se desplaza), el contorno va hacia dentro (`-outline-offset-2`), porque hacia
   fuera se cortaría. Solo esos lo dibujan hacia dentro, cada uno con su razón en `tests/Unit/FrameScaleTest.php`.
+- Los avisos (toast) salen **arriba al centro** en toda la app: abajo tapaban la barra fija del celular («Nueva solicitud») y, en
+  escritorio, la columna de montos de las tablas.
 
 ## Composición y espacio
 

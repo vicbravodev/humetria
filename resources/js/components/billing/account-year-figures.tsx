@@ -1,6 +1,7 @@
 import AccountFigure from '@/components/billing/account-figure';
 import { paidHint } from '@/lib/billing-account';
 import { agingLabel } from '@/lib/billing-aging';
+import { withMxnCode } from '@/lib/mxn';
 import { countOf } from '@/lib/plural';
 import type { AccountYear, Receivable } from '@/types';
 
@@ -20,7 +21,7 @@ export default function AccountYearFigures({
             <AccountFigure
                 className="card p-6"
                 label="Saldo"
-                value={receivable.outstanding}
+                value={withMxnCode(receivable.outstanding)}
                 hint={
                     receivable.aging === null
                         ? 'Sin estados de cuenta pendientes'
@@ -30,13 +31,13 @@ export default function AccountYearFigures({
             <AccountFigure
                 className="card p-6"
                 label={`Facturado en ${year.year}`}
-                value={year.billed}
+                value={withMxnCode(year.billed)}
                 hint={countOf(year.billed_statements, 'estado', 'estados')}
             />
             <AccountFigure
                 className="card p-6"
                 label={`Pagado en ${year.year}`}
-                value={year.paid}
+                value={withMxnCode(year.paid)}
                 hint={paidHint(year.payments, year.average_days)}
             />
         </dl>

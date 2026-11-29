@@ -46,8 +46,9 @@ export default function BenefitBasesFields({
             <FormField
                 name="cap"
                 idPrefix="benefit"
-                label="Tope por persona en pesos"
+                label="Tope por persona"
                 optional
+                pesos
                 inputMode="decimal"
                 autoComplete="off"
                 defaultValue={benefit?.cap}

@@ -116,7 +116,7 @@ it('reads each template as one clean level per area plus its extras, with nothin
     }
 
     expect(array_diff($held, $placed))->toBe([]);
-})->with([TenantRole::Hr, TenantRole::Viewer, TenantRole::Committee, TenantRole::Complaints, TenantRole::Recruiter]);
+})->with([TenantRole::Hr, TenantRole::Viewer, TenantRole::Committee, TenantRole::Complaints, TenantRole::Accounting, TenantRole::Recruiter]);
 
 it('has the same areas, levels and extras on the server, where Humi reads them, as in areas.json', function (): void {
     $server = array_map(fn (string $key, array $area): array => [

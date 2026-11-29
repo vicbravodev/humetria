@@ -100,6 +100,14 @@ it('indexes the vacation criteria for Humi', function (): void {
         ->and($chunk->source)->toBe('Ley + Nuestro');
 });
 
+it('indexes the expense criteria for Humi, with the law where the law speaks', function (): void {
+    $chunk = resolve(RegulationIndex::class)->search('anticipo vencido sin comprobar viáticos ingreso', 1)[0];
+
+    expect($chunk->norm)->toBe('Gastos')
+        ->and($chunk->source)->toBe('Ley + Humetría')
+        ->and($chunk->text)->toContain('art. 93, fracc. XVII');
+});
+
 it('gives at most three criteria, each cut to a size the model can read', function (): void {
     $card = toolCard(SearchRegulations::class, $this->scope, ['query' => 'norma centro de trabajo personas']);
 

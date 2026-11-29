@@ -32,6 +32,9 @@ export const can = (manage_organization: boolean, manage_members: boolean) => ({
     manage_org_chart: manage_organization,
     view_vacations: manage_organization,
     manage_vacations: manage_organization,
+    view_expenses: manage_organization,
+    manage_expenses: manage_organization,
+    approve_expenses: manage_organization,
     view_climate: manage_organization,
     manage_climate: manage_organization,
     view_pulse: manage_organization,
@@ -47,13 +50,16 @@ export const can = (manage_organization: boolean, manage_members: boolean) => ({
 /** What each template allows, as the server seeds it (RoleStorageTest): the real `tenant.can` of a person with that role. */
 const TEMPLATES: Record<string, string[]> = {
     owner: Object.keys(can(true, true)),
-    hr: Object.keys(can(true, false)).filter((key) => key !== 'manage_members'),
+    hr: Object.keys(can(true, false)).filter(
+        (key) => key !== 'manage_members' && key !== 'approve_expenses',
+    ),
     viewer: [
         'use_assistant',
         'view_attendance',
         'view_climate',
         'view_dashboard',
         'view_disclosure',
+        'view_expenses',
         'view_interventions',
         'view_nom035_route',
         'view_org_chart',
@@ -75,6 +81,7 @@ const TEMPLATES: Record<string, string[]> = {
         'view_telework',
     ],
     complaints: ['handle_complaints', 'view_dashboard'],
+    accounting: ['approve_expenses', 'view_expenses'],
     recruiter: ['view_recruitment', 'view_onboarding'],
 };
 
@@ -103,6 +110,9 @@ export const noTools = {
     manage_org_chart: false,
     view_vacations: false,
     manage_vacations: false,
+    view_expenses: false,
+    manage_expenses: false,
+    approve_expenses: false,
     view_climate: false,
     manage_climate: false,
     view_pulse: false,

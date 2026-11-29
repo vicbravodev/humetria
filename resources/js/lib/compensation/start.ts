@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import { countOf, plural } from '@/lib/plural';
 
 /** How many active people lack each thing the calculator needs; one person can lack several, so they can add up to more than who is left out. */
@@ -168,7 +169,7 @@ export function comparesAll(active: number, onPage: number): boolean {
     return active >= 2 && active <= COMPARED && onPage === active;
 }
 
-/** "Hoy pagas $19,221,648 al año en nómina y cargas de 90 personas." — of the company, when the account is a union. */
+/** "Hoy pagas $19,221,648.00 MXN al año en nómina y cargas de 90 personas." — of the company, when the account is a union. */
 export function todaySentence(
     today: { people: number; cost_text: string },
     union: boolean,
@@ -179,5 +180,5 @@ export function todaySentence(
         union ? 'agremiados' : 'personas',
     );
 
-    return `${union ? 'Hoy la empresa paga' : 'Hoy pagas'} ${today.cost_text} al año en nómina y cargas de ${people}.`;
+    return `${union ? 'Hoy la empresa paga' : 'Hoy pagas'} ${withMxnCode(today.cost_text)} al año en nómina y cargas de ${people}.`;
 }

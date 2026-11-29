@@ -84,7 +84,8 @@ export default function BenefitReachFields({
                         <FormField
                             name="sbc_cap"
                             idPrefix="benefit"
-                            label="Integra hasta (pesos)"
+                            label="Integra hasta"
+                            pesos
                             inputMode="decimal"
                             autoComplete="off"
                             error={errors['sbc_cap']}

@@ -113,6 +113,8 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   (`/admin/demo`), puerta y reinicio (`docs/operations/demo.md`).
 - `Disclosure`: difusión: documentos y políticas, acuses, publicación de resultados, página de trabajadores.
 - `Engagement`: encuestas de clima y pulso, anónimas (ver su README).
+- `Expenses`: gastos: anticipos y reembolsos, aprobación por la línea de mando y contabilidad, comprobación con CFDI (validado
+  en segundo plano ante el SAT), tablero (ver su README).
 - `FirstSteps`: el recorrido de primeros pasos del dueño.
 - `Instruments`: catálogo y calificación de instrumentos (Guías I/II/III, lista de NOM-037, Ley Silla); sin tablas.
 - `Interventions`: programa de intervención: acciones, avance, evidencia.
@@ -177,7 +179,7 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 - El panel de una empresa se graba solo con `POSTHOG_SESSION_RECORDING=true`, anónimo y enmascarado (`lib/session-recording.ts`):
   se ve la interfaz y se oculta todo dato de la empresa (`lib/recording-mask.ts`: lo que viene en las props, datos con forma
   personal, opciones de búsqueda, `ph-mask`), campos y atributos; sin persona, empresa ni dirección; nunca quejas, Guía I,
-  Humi (`ph-no-capture`), la cuenta personal ni al suplantar. Una pantalla sensible nueva entra en `UNRECORDED` con su test;
+  Gastos, Humi (`ph-no-capture`), la cuenta personal ni al suplantar. Una pantalla sensible nueva entra en `UNRECORDED` con su test;
   un dato calculado en el navegador que no venga en las props lleva `ph-mask`.
 - Reglas y operación de SSR, medición, eventos y errores a PostHog: `docs/operations/ssr.md` (se actualiza en el mismo PR).
 - Errores: el navegador de toda página manda a PostHog `$exception` con el mensaje enmascarado (`lib/error-tracking.ts`,
@@ -221,6 +223,8 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 
 - Locale `es`; atributo nuevo en un FormRequest → `lang/es/validation.php` → `attributes`.
 - Todo en UTC (`timestampTz`); solo al mostrar se convierte a `config('app.display_timezone')` (America/Mexico_City).
+- Montos en pesos con `App\Support\Mxn` / `@/lib/mxn`: dos decimales siempre; `$7,968.28` en la celda (el encabezado dice «(MXN)»),
+  `$12,840.00 MXN` suelto o en correo, `1234.50` en CSV (`docs/design-system/design-system.md`, «Montos»).
 
 ## Design system
 

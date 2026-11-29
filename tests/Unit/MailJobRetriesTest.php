@@ -10,6 +10,13 @@ use App\Modules\Attendance\Jobs\SendWeekToConfirm;
 use App\Modules\Disclosure\Jobs\SendPolicyReminder;
 use App\Modules\Engagement\Jobs\MailFeedbackPublished;
 use App\Modules\Engagement\Jobs\SendFeedbackPublished;
+use App\Modules\Expenses\Jobs\ExpenseDecided;
+use App\Modules\Expenses\Jobs\ExpenseNeedsOwner;
+use App\Modules\Expenses\Jobs\ExpenseOverdueAlert;
+use App\Modules\Expenses\Jobs\ExpenseProofReminder;
+use App\Modules\Expenses\Jobs\ExpenseReceiptRejected;
+use App\Modules\Expenses\Jobs\ExpenseToAccounting;
+use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Leave\Jobs\SendDaysExpiring;
 use App\Modules\Leave\Jobs\SendDaysGranted;
 use App\Modules\Results\Jobs\SendReferralReminder;
@@ -49,6 +56,13 @@ it('retries a job that sends one email', function (string $job): void {
     SendSupportNotice::class,
     SendRisksToConfirm::class,
     SendStandingQuestions::class,
+    ExpenseToApprove::class,
+    ExpenseToAccounting::class,
+    ExpenseDecided::class,
+    ExpenseReceiptRejected::class,
+    ExpenseProofReminder::class,
+    ExpenseOverdueAlert::class,
+    ExpenseNeedsOwner::class,
     App\Modules\Recruitment\Jobs\ApplicationReceived::class,
     App\Modules\Recruitment\Jobs\DataRequestReceived::class,
     App\Modules\Recruitment\Jobs\RemindRequisition::class,

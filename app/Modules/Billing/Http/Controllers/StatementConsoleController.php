@@ -15,9 +15,9 @@ use App\Modules\Billing\Exceptions\InvalidStatement;
 use App\Modules\Billing\Http\Requests\AdjustStatementRequest;
 use App\Modules\Billing\Http\Requests\StatementPeriodRequest;
 use App\Modules\Billing\Models\Statement;
-use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\ShortDate;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
+use App\Support\Mxn;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -56,10 +56,10 @@ final class StatementConsoleController extends Controller
 
         return response()->json([
             'period' => ShortDate::month($draft->periodStart),
-            'lines' => array_map(fn ($line): array => ['label' => $line->label, 'amount' => Money::format($line->amountCents), 'explanation' => $line->explanation], $draft->lines),
-            'subtotal' => Money::format($draft->subtotalCents),
-            'vat' => Money::format($draft->vatCents),
-            'total' => Money::format($draft->totalCents),
+            'lines' => array_map(fn ($line): array => ['label' => $line->label, 'amount' => Mxn::text($line->amountCents), 'explanation' => $line->explanation], $draft->lines),
+            'subtotal' => Mxn::text($draft->subtotalCents),
+            'vat' => Mxn::text($draft->vatCents),
+            'total' => Mxn::text($draft->totalCents),
         ]);
     }
 

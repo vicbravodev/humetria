@@ -1,5 +1,5 @@
 import ColumnChart from '@/components/humetria/column-chart';
-import { pesos } from '@/lib/overview';
+import { mxnWithCode } from '@/lib/mxn';
 import { billedColumns } from '@/lib/overview-today';
 
 /** «Ingreso mensual contratado» (tablero Hoy): what the paying plans contract now, and what was billed month by month. */
@@ -18,7 +18,7 @@ export default function BilledCard({
                     Antes de IVA
                 </span>
             </div>
-            <p className="text-kpi tabular-nums">{pesos(revenueCents)}</p>
+            <p className="text-kpi tabular-nums">{mxnWithCode(revenueCents)}</p>
             {billedByMonth.every(({ cents }) => cents === 0) ? (
                 <p className="text-sm text-muted-foreground">
                     Todavía no hay estados de cuenta emitidos en el último año.

@@ -24,6 +24,7 @@ use App\Modules\Engagement\Actions\AnnounceUpcomingPulses;
 use App\Modules\Engagement\Actions\CloseExpiredSurveys;
 use App\Modules\Engagement\Actions\LaunchScheduledPulses;
 use App\Modules\Engagement\Support\Results\ItemStatisticsReport;
+use App\Modules\Expenses\Actions\RouteRequests as RouteExpenseRequests;
 use App\Modules\Interventions\Actions\SendProgramDigests;
 use App\Modules\Leave\Actions\GrantEntitlements;
 use App\Modules\Leave\Actions\RouteRequests;
@@ -201,6 +202,11 @@ Artisan::command('leave:route-requests', function (RouteRequests $route): void {
     $this->info("Solicitudes disfrutadas: {$done['taken']}, reasignadas: {$done['reassigned']}, escaladas a RH: {$done['escalated']}");
 })->purpose('Mark the vacations that ended as taken, give each waiting request to the manager the person has today, and pass to RH the ones no manager answered in time');
 
+Artisan::command('expenses:route-requests', function (RouteExpenseRequests $route): void {
+    $done = $route->handle();
+    $this->info("Solicitudes movidas: {$done['moved']}, avisos al dueño: {$done['ownerAlerts']}, recordatorios: {$done['reminders']}, vencidas: {$done['overdue']}");
+})->purpose('Move each expense request whose manager cannot take it or let it run out to the next one up, tell the owner what accounting cannot take, remind of the proof due soon and mark the advances overdue');
+
 Schedule::command('campaigns:close-expired')->hourly()->onOneServer()->withoutOverlapping();
 Schedule::command('campaigns:send-digests')->weeklyOn(1, '9:00')->timezone(config()->string('app.display_timezone'))->onOneServer();
 Schedule::command('campaigns:remind-next-evaluations')->dailyAt('08:15')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
@@ -287,6 +293,8 @@ Schedule::command('billing:release-holds')->dailyAt('03:50')->timezone(config()-
 Schedule::command('leave:grant-entitlements')->dailyAt('00:30')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // After the grant: what ended yesterday becomes taken, and a request nobody answered reaches RH first thing in the day.
 Schedule::command('leave:route-requests')->dailyAt('00:40')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+// After Vacaciones: who is away today is known, and a step nobody answered moves up first thing in the day.
+Schedule::command('expenses:route-requests')->dailyAt('00:50')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // In the local morning, so the reminder arrives at the start of the working day; a run again reminds nobody twice.
 Schedule::command('recruitment:remind-requisitions')->dailyAt('08:20')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // The retention of candidates (design §6.9), at night: block whom the clock reached, erase whom the block kept enough.

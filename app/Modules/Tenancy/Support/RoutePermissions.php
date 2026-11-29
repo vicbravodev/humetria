@@ -25,7 +25,8 @@ final class RoutePermissions
     private const array PERMISSIONS = [
         // What a company has whatever its modules (the panel itself is in EXEMPT).
         'tenant.work-centers.index' => 'view-work-centers', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.work-centers.options' => 'view-work-centers', // @pest-mutate-ignore: RemoveArrayItem
+        // Gastos narrows its dashboard by center and area: Contabilidad, who views expenses only, searches them too.
+        'tenant.work-centers.options' => ['view-work-centers', 'view-expenses'], // @pest-mutate-ignore: RemoveArrayItem
         // The route of one standard in one center sends to its page; the NOM-035 one is the route permission's.
         'tenant.work-centers.route' => 'view-nom035-route', // @pest-mutate-ignore: RemoveArrayItem
         // «¿Te aplica?» and the first questions decide NOM-037 and Ley Silla: their controllers ask for both managers.
@@ -37,7 +38,7 @@ final class RoutePermissions
         'tenant.nom035.*' => 'view-nom035-route', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.employees.*' => 'manage-organization', // @pest-mutate-ignore: RemoveArrayItem
         // The option lists of areas and job grades: every member could search them, like the list of centers.
-        'tenant.areas.*' => 'view-work-centers', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.areas.*' => ['view-work-centers', 'view-expenses'], // @pest-mutate-ignore: RemoveArrayItem
         'tenant.job-grades.*' => 'view-work-centers', // @pest-mutate-ignore: RemoveArrayItem
         // The owner's: people and roles, the plan, the privacy minimum, single sign-on and the guided tour.
         'tenant.members.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
@@ -237,6 +238,28 @@ final class RoutePermissions
         'tenant.compensation.scenarios.benefits' => 'view-compensation', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.compensation.scenarios.report' => 'view-compensation', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.compensation.*' => 'manage-compensation', // @pest-mutate-ignore: RemoveArrayItem
+
+        // Gastos: the requests are read by whoever views expenses and decided by accounting (or the owner, who holds it), who
+        // does not manage the settings; the rest is the manager's.
+        'tenant.expenses.index' => 'view-expenses', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.people.search' => 'view-expenses', // @pest-mutate-ignore: RemoveArrayItem
+        // Exporting the dashboard is the manager's (decision of the plan), never only whoever views it.
+        'tenant.expenses.export' => 'manage-expenses', // @pest-mutate-ignore: RemoveArrayItem
+        // So are the invoices for accounting, with their taxes.
+        'tenant.expenses.invoices-export' => 'manage-expenses', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.requests.index' => 'view-expenses', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.requests.show' => 'view-expenses', // @pest-mutate-ignore: RemoveArrayItem
+        // Its receipts too: whoever reads a request downloads what proves it (audited).
+        'tenant.expenses.lines.file' => 'view-expenses', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.requests.release' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.requests.reject' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.lines.accept' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.lines.accept-up-to-cap' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.lines.reject' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.requests.paid' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.requests.returned' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.requests.overdue' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.*' => 'manage-expenses', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /**

@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import { countOf } from '@/lib/plural';
 import type { AssumptionField } from '@/types';
 
@@ -219,9 +220,9 @@ export function assumptionsSummary(assumptions: AssumptionField[]): string {
         .join(' · ');
 }
 
-/** "+$108,000 al año", or "-$5,000 al año" for a change that saves. */
+/** "+$108,000.00 MXN al año", or "-$5,000.00 MXN al año" for a change that saves. */
 export function signedYearly(text: string): string {
-    return `${text.startsWith('-') ? '' : '+'}${text} al año`;
+    return `${text.startsWith('-') ? '' : '+'}${withMxnCode(text)} al año`;
 }
 
 /** "1 persona queda fuera porque no tiene categoría o salario." */
@@ -240,8 +241,8 @@ export function headlineTexts(preview: ScenarioPreview | null): {
     return preview === null
         ? { first: '—', recurring: '—', perPerson: '—' }
         : {
-              first: preview.first_year_text,
-              recurring: preview.recurring_text,
-              perPerson: preview.per_person_month_text,
+              first: withMxnCode(preview.first_year_text),
+              recurring: withMxnCode(preview.recurring_text),
+              perPerson: withMxnCode(preview.per_person_month_text),
           };
 }

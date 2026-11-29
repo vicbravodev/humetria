@@ -57,7 +57,7 @@ it('downloads a CSV with a row per person by company ID, never by the internal i
     $rows = annexRows($response->streamedContent());
 
     $response->assertDownload('anexo-por-persona.csv');
-    expect($rows[0])->toBe(['id_de_la_empresa', 'categoria', 'nivel', 'grupo', 'fecha_de_ingreso', 'sueldo_individual', 'salario_diario_actual', 'salario_diario_propuesto', 'cambio_anual_en_salario'])
+    expect($rows[0])->toBe(['id_de_la_empresa', 'categoria', 'nivel', 'grupo', 'fecha_de_ingreso', 'sueldo_individual', 'salario_diario_actual_mxn', 'salario_diario_propuesto_mxn', 'cambio_anual_en_salario_mxn'])
         ->and($rows[1])->toBe(['E-001', 'Operador', 'A', 'Sindicalizados', '2020-03-15', 'Sí', '800.00', '840.00', '14600.00'])
         ->and($rows[2])->toBe(['E-002', 'Operador', 'A', 'Sindicalizados', '2020-03-15', 'No', '500.00', '525.00', '9125.00'])
         // The trusted take the unionized raise when they have none of their own.

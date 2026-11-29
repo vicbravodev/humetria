@@ -1,4 +1,5 @@
 import Notice from '@/components/humetria/notice';
+import { withMxnCode } from '@/lib/mxn';
 
 /** «Para la mesa de negociación» (board V4-Comp-Inicio): about what a point to each group costs a year, and a month of retroactivity. */
 export default function NegotiationTip({
@@ -17,14 +18,16 @@ export default function NegotiationTip({
                 <p className="text-sm">
                     Cada punto de aumento a sindicalizados cuesta cerca de{' '}
                     <strong className="font-semibold">
-                        {unionized} al año
+                        {withMxnCode(unionized)} al año
                     </strong>
                     {trusted === null ? (
                         '.'
                     ) : (
                         <>
                             ; a confianza, cerca de{' '}
-                            <strong className="font-semibold">{trusted}</strong>
+                            <strong className="font-semibold">
+                                {withMxnCode(trusted)}
+                            </strong>
                             .
                         </>
                     )}{' '}

@@ -11,13 +11,14 @@ use App\Modules\Compensation\Support\Calculation\ScenarioCost;
 use App\Modules\Compensation\Support\ScenarioInputBuilder;
 use App\Modules\Organization\Contracts\CompensationRoster;
 use App\Modules\Organization\Contracts\JobGrades;
+use App\Support\Mxn;
 use Illuminate\Support\Facades\Log;
 
 final readonly class ExportPersonAnnex
 {
     private const int DAYS_IN_YEAR = 365;
 
-    public const array HEADER = ['id_de_la_empresa', 'categoria', 'nivel', 'grupo', 'fecha_de_ingreso', 'sueldo_individual', 'salario_diario_actual', 'salario_diario_propuesto', 'cambio_anual_en_salario'];
+    public const array HEADER = ['id_de_la_empresa', 'categoria', 'nivel', 'grupo', 'fecha_de_ingreso', 'sueldo_individual', 'salario_diario_actual_mxn', 'salario_diario_propuesto_mxn', 'cambio_anual_en_salario_mxn'];
 
     public function __construct(private ScenarioInputBuilder $inputs, private CompensationRoster $roster, private JobGrades $jobGrades, private RecordAudit $audit) {}
 
@@ -52,7 +53,7 @@ final readonly class ExportPersonAnnex
             $rows[] = [
                 $this->safe($person->employeeNumber), $grades[$person->jobGradeId][0] ?? '', $grades[$person->jobGradeId][1] ?? '', $group->label(),
                 $person->hiredOn->toDateString(), isset($own[mb_strtolower($person->employeeNumber)]) ? 'Sí' : 'No',
-                $this->pesos($salary), $this->pesos($proposed), $this->pesos(($proposed - $salary) * self::DAYS_IN_YEAR),
+                Mxn::plain($salary), Mxn::plain($proposed), Mxn::plain(($proposed - $salary) * self::DAYS_IN_YEAR),
             ];
         }
 
@@ -81,10 +82,5 @@ final readonly class ExportPersonAnnex
     private function safe(string $text): string
     {
         return $text !== '' && str_contains('=+-@', $text[0]) ? "'{$text}" : $text;
-    }
-
-    private function pesos(int $cents): string
-    {
-        return ($cents < 0 ? '-' : '').intdiv(abs($cents), 100).'.'.sprintf('%02d', abs($cents) % 100);
     }
 }

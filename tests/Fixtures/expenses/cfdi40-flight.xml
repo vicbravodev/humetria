@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" xmlns:aerolineas="http://www.sat.gob.mx/aerolineas" Version="4.0" Serie="B" Folio="778120" Fecha="2026-11-09T08:15:00" FormaPago="04" NoCertificado="30001000000500003416" SubTotal="2770.00" Moneda="MXN" Total="3213.20" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="15620" Sello="ZmFrZQ==" Certificado="ZmFrZQ==">
+  <cfdi:Emisor Rfc="AFI090101CD3" Nombre="AEROLINEA FICTICIA" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="EDE200101AB1" Nombre="EMPRESA DEMO" DomicilioFiscalReceptor="06600" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="78111502" Cantidad="1" ClaveUnidad="E48" Descripcion="Tarifa MEX-MTY" ValorUnitario="2100.00" Importe="2100.00" ObjetoImp="02">
+      <cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="2100.000000" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="336.000000"/></cfdi:Traslados></cfdi:Impuestos>
+    </cfdi:Concepto>
+    <cfdi:Concepto ClaveProdServ="78111502" Cantidad="1" ClaveUnidad="E48" Descripcion="TUA" ValorUnitario="520.00" Importe="520.00" ObjetoImp="02">
+      <cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="520.000000" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="83.200000"/></cfdi:Traslados></cfdi:Impuestos>
+    </cfdi:Concepto>
+    <cfdi:Concepto ClaveProdServ="78111502" Cantidad="1" ClaveUnidad="E48" Descripcion="Cargo por combustible" ValorUnitario="150.00" Importe="150.00" ObjetoImp="02">
+      <cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="150.000000" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="24.000000"/></cfdi:Traslados></cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="443.20">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="2770.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="443.20"/>
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <aerolineas:Aerolineas Version="1.0" TUA="520.00">
+      <aerolineas:OtrosCargos TotalCargos="150.00">
+        <aerolineas:Cargo CodigoCargo="YQ" Importe="150.00"/>
+      </aerolineas:OtrosCargos>
+    </aerolineas:Aerolineas>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="2c4d6e8f-3a5b-4c7d-9e0f-1a2b3c4d5e02" FechaTimbrado="2026-11-10T12:00:05" RfcProvCertif="SPR190613I52" SelloCFD="ZmFrZQ==" NoCertificadoSAT="30001000000500003456" SelloSAT="ZmFrZQ=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

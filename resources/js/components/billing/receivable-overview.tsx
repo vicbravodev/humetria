@@ -1,6 +1,7 @@
 import AccountFigure from '@/components/billing/account-figure';
 import AgingStrip from '@/components/billing/aging-strip';
 import { collectedHint, renewingLine } from '@/lib/billing';
+import { withMxnCode } from '@/lib/mxn';
 import { countOf } from '@/lib/plural';
 import type { ReceivablePortfolio } from '@/types';
 
@@ -18,7 +19,7 @@ export default function ReceivableOverview({
             <dl className="grid gap-6 sm:grid-cols-3">
                 <AccountFigure
                     label="Por cobrar"
-                    value={receivable.outstanding}
+                    value={withMxnCode(receivable.outstanding)}
                     hint={countOf(
                         receivable.open_statements,
                         'estado abierto',
@@ -27,7 +28,7 @@ export default function ReceivableOverview({
                 />
                 <AccountFigure
                     label="Vencido"
-                    value={receivable.overdue}
+                    value={withMxnCode(receivable.overdue)}
                     hint={countOf(
                         receivable.overdue_accounts,
                         'cuenta',
@@ -36,7 +37,7 @@ export default function ReceivableOverview({
                 />
                 <AccountFigure
                     label={`Cobrado en ${receivable.month}`}
-                    value={receivable.collected}
+                    value={withMxnCode(receivable.collected)}
                     hint={collectedHint(
                         receivable.collected_change,
                         receivable.previous_month,
@@ -48,7 +49,7 @@ export default function ReceivableOverview({
                 <p className="text-sm text-muted-foreground">
                     {renewingLine(
                         receivable.renewing,
-                        receivable.renewing_yearly,
+                        withMxnCode(receivable.renewing_yearly),
                     )}
                 </p>
             )}

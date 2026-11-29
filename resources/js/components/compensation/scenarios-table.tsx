@@ -35,10 +35,10 @@ export default function ScenariosTable({
                     <TableHead>Escenario</TableHead>
                     <TableHead>Aumento al salario</TableHead>
                     <TableHead className="text-right">
-                        Costo del primer año
+                        Costo del primer año (MXN)
                     </TableHead>
                     <TableHead className="text-right">
-                        Costo anual recurrente
+                        Costo anual recurrente (MXN)
                     </TableHead>
                     <TableHead>
                         <span className="sr-only">Acciones</span>

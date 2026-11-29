@@ -1,5 +1,5 @@
 import { Building2, CalendarDays, Hash, MapPin, UserRound } from 'lucide-react';
-import { pesos } from '@/lib/overview';
+import { mxnWithCode } from '@/lib/mxn';
 import { countOf } from '@/lib/plural';
 import type {
     PageFact,
@@ -72,7 +72,7 @@ export function overdueLine(payer: CompanyPayer | null): string | null {
         return null;
     }
 
-    const amount = pesos(payer.overdue_cents);
+    const amount = mxnWithCode(payer.overdue_cents);
     const since = `desde hace ${countOf(payer.days_past_due, 'día', 'días')}`;
 
     return payer.kind_label === 'Directa'

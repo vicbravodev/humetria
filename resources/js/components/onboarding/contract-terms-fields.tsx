@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import FormField from '@/components/form-field';
 import InputError from '@/components/humetria/input-error';
 import PillChoice from '@/components/humetria/pill-choice';
 import ContractTermDate from '@/components/onboarding/contract-term-date';
@@ -76,12 +77,13 @@ export default function ContractTermsFields({
                 error={errors['schedule']}
             />
             <div className="grid gap-4 sm:grid-cols-2">
-                <ContractTermField
+                <FormField
+                    idPrefix="contract"
                     name="salary"
-                    label="Salario en pesos (fr. VI)"
-                    value={terms.salary}
+                    label="Salario (fr. VI)"
+                    pesos
+                    defaultValue={terms.salary ?? ''}
                     error={errors['salary']}
-                    inputMode="decimal"
                 />
                 <ContractTermSelect
                     name="salary_unit"

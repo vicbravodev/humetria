@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
+import PesosInput from '@/components/humetria/pesos-input';
 import { Input } from '@/components/ui/input';
 import { useTenureRows } from '@/hooks/use-tenure-rows';
 import type { TenureFormRow } from '@/lib/compensation/benefits';
@@ -23,6 +24,9 @@ export default function TenureTableField({
     namePrefix?: string;
 }) {
     const { rows, add, remove, change } = useTenureRows(initial);
+
+    // A value in pesos is typed between «$» and «MXN», like every amount.
+    const ValueInput = unit === 'pesos' ? PesosInput : Input;
 
     return (
         <fieldset className="grid gap-3">
@@ -50,7 +54,7 @@ export default function TenureTableField({
                             change(index, { from_years: event.target.value })
                         }
                     />
-                    <Input
+                    <ValueInput
                         name={`${namePrefix}[${index}][value]`}
                         aria-label={`Valor (${unit}) del renglón ${index + 1}`}
                         placeholder={`Valor (${unit})`}

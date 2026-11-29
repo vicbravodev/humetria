@@ -303,6 +303,13 @@ it('rounds what sits inside a padded surface with the outer radius less its bord
         ->toContain('absolute top-1 right-1 inline-flex size-11 items-center justify-center rounded-lg');
 });
 
+it('blurs the page lightly behind every modal, on top of the dark veil', function (string $component, string $veil): void {
+    expect(uiComponent($component))->toContain("{$veil} backdrop-blur-[4px]");
+})->with([
+    'dialog' => ['dialog', 'bg-black/48'],
+    'sheet' => ['sheet', 'dark:bg-black/55'],
+]);
+
 it('puts the safe action of a confirmation dialog in an outline button', function (string $component): void {
     $source = (string) file_get_contents(__DIR__."/../../resources/js/components/{$component}.tsx");
 

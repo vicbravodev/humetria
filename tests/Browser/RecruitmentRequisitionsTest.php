@@ -41,7 +41,7 @@ it('lists the requisitions waiting for RH with their answer', function (bool $da
         ->assertSee('Auxiliar de almacén')
         ->assertSee('CEDIS Escobedo · Almacén · 2 plazas')
         ->assertSee('Martha Ríos Cantú')
-        ->assertSee('$10,500 a $12,000 al mes')
+        ->assertSee('$10,500.00 a $12,000.00 al mes')
         ->assertSee('Hace 6 días')
         ->assertSee('Aprobar')
         ->assertNoJavaScriptErrors()

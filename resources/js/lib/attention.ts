@@ -1,4 +1,4 @@
-import { pesos } from '@/lib/overview';
+import { mxnWithCode } from '@/lib/mxn';
 import { toUrl } from '@/lib/utils';
 import { show as account } from '@/routes/billing/accounts';
 import { index as companies } from '@/routes/companies';
@@ -39,7 +39,7 @@ export function attentionItems(input: AttentionInput): AttentionItem[] {
             key: `overdue:${row.id}`,
             tone: 'high',
             tag: 'Cobranza',
-            title: `${row.name}: ${pesos(row.cents)} vencido`,
+            title: `${row.name}: ${mxnWithCode(row.cents)} vencido`,
             detail: count(row.days, 'día de atraso', 'días de atraso'),
             action: 'Cobrar',
             href: toUrl(account(row.id)),

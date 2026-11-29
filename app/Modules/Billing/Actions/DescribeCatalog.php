@@ -8,9 +8,9 @@ use App\Modules\Billing\Enums\Plan;
 use App\Modules\Billing\Enums\SubscriptionStatus;
 use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\Support\Catalog;
-use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\ShortDate;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -47,9 +47,9 @@ final readonly class DescribeCatalog
             $plans[] = [
                 'key' => $plan->value,
                 'label' => $plan->label(),
-                'rate' => $flat ? null : Money::format($catalog->rateCents($plan)),
-                'flat' => $flat ? Money::format($catalog->flatCents($plan)) : null,
-                'minimum' => $flat ? null : Money::format($catalog->minimumCents($plan)),
+                'rate' => $flat ? null : Mxn::text($catalog->rateCents($plan)),
+                'flat' => $flat ? Mxn::text($catalog->flatCents($plan)) : null,
+                'minimum' => $flat ? null : Mxn::text($catalog->minimumCents($plan)),
                 'included_centers' => $catalog->includedCenters($plan),
                 'modules' => $catalog->modules($plan),
                 'companies' => $companies[$plan->value] ?? 0,
@@ -87,7 +87,7 @@ final readonly class DescribeCatalog
         return $page->through(fn (Subscription $subscription): array => [
             'company' => $names[$subscription->tenant_id]->tradeName ?? '',
             'plan' => $subscription->plan->label(),
-            'price' => Money::format($subscription->negotiated_price_cents ?? 0),
+            'price' => Mxn::text($subscription->negotiated_price_cents ?? 0),
             'valid_until' => $subscription->negotiated_valid_until === null ? null : ShortDate::format($subscription->negotiated_valid_until),
         ]);
     }

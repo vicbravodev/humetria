@@ -60,6 +60,8 @@ const STANDALONE_PREFIXES = [
     'telework/portal',
     // The vacations pages of the person's portal (theirs, their team's, a statement): their own link, no account.
     'leave/portal',
+    // The expenses pages of the person's portal (theirs, one request): their own link, no account.
+    'expenses/portal',
     // The person's Ley Silla pages (their tasks, the two questions, the seat report, the result): their own link, no account.
     'seating/portal',
     // The channel for complaints is public and keeps no trace of who came: no panel, no account.

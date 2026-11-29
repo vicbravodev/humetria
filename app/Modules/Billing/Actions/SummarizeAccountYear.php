@@ -10,7 +10,7 @@ use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Models\Statement;
 use App\Modules\Billing\Support\DueDate;
-use App\Modules\Billing\Support\Money;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 
 final readonly class SummarizeAccountYear
@@ -35,9 +35,9 @@ final readonly class SummarizeAccountYear
 
         return [
             'year' => $year,
-            'billed' => Money::format(array_sum(array_map(fn (Statement $statement): int => $statement->total_cents, $billed))),
+            'billed' => Mxn::text(array_sum(array_map(fn (Statement $statement): int => $statement->total_cents, $billed))),
             'billed_statements' => count(array_filter($billed, fn (Statement $statement): bool => $statement->adjusts_statement_id === null)),
-            'paid' => Money::format(array_sum($paid)),
+            'paid' => Mxn::text(array_sum($paid)),
             'payments' => count($paid),
             'average_days' => $this->averageDaysLate($statements, $year),
         ];
