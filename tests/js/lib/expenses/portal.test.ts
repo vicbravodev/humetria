@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     attentionTitle,
     dueLabel,
+    linesTotal,
     portalScreen,
     proofFigures,
     waitingSteps,
@@ -176,5 +177,14 @@ describe('where a request that waits goes', () => {
             { title: 'Con contabilidad', meta: null, state: 'now' },
             { title: 'Pago del reembolso', meta: null, state: 'next' },
         ]);
+    });
+});
+
+describe('the total of what a request asks for, as it is written', () => {
+    it('adds what can be read, with commas, and leaves out what cannot', () => {
+        expect(linesTotal(['7000', '1,600.50', '', 'mil', '0.5'])).toBe(
+            860_100,
+        );
+        expect(linesTotal([])).toBe(0);
     });
 });

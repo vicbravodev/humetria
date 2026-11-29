@@ -1,7 +1,7 @@
 import { Camera, FileCode, FileText } from 'lucide-react';
 import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
-import PortalInvoiceChoice from '@/components/expenses/portal-invoice-choice';
+import SegmentedControl from '@/components/humetria/segmented-control';
 
 /**
  * The receipt of a line of a reimbursement: the XML of its invoice, deductible, with its PDF when the person has it; or,
@@ -25,10 +25,15 @@ export default function PortalReceiptField({
 
     return (
         <div className="grid gap-2">
-            <PortalInvoiceChoice
-                index={index}
-                invoiced={invoiced}
-                onChange={onInvoicedChange}
+            <SegmentedControl
+                name={`expense-line-${index}-invoiced`}
+                label="Comprobante"
+                options={[
+                    { value: 'invoice', label: 'Con factura' },
+                    { value: 'ticket', label: 'Sin factura' },
+                ]}
+                value={invoiced ? 'invoice' : 'ticket'}
+                onChange={(value) => onInvoicedChange(value === 'invoice')}
             />
             {invoiced && (
                 <>

@@ -28,9 +28,9 @@ export default function PortalRequestSheet({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent
                 side="bottom"
-                className="max-h-[92dvh] gap-2 overflow-y-auto rounded-t-2xl bg-popover"
+                className="max-h-[92dvh] gap-2 overflow-y-auto rounded-t-2xl bg-popover pb-0"
             >
-                <SheetHeader className="pr-14">
+                <SheetHeader className="mx-auto w-full max-w-md pr-14">
                     <SheetTitle className="text-xl leading-7">
                         Nueva solicitud
                     </SheetTitle>

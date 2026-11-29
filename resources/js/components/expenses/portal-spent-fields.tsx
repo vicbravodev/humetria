@@ -1,6 +1,4 @@
-import { useState } from 'react';
 import PortalReceiptField from '@/components/expenses/portal-receipt-field';
-import DatePicker from '@/components/humetria/date-picker';
 import InputError from '@/components/humetria/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,22 +20,23 @@ export default function PortalSpentFields({
     onInvoicedChange: (invoiced: boolean) => void;
     errors: Record<string, string | undefined>;
 }) {
-    const [day, setDay] = useState('');
     const id = `expense-line-${index}`;
 
     return (
         <>
             <div className="grid gap-2">
                 <Label htmlFor={`${id}-spent-on`}>Día del gasto</Label>
-                <DatePicker
+                <Input
                     id={`${id}-spent-on`}
                     name={`lines[${index}][spent_on]`}
+                    type="date"
                     max={today}
-                    value={day}
-                    onChange={setDay}
-                    invalid={errors[`lines.${index}.spent_on`] !== undefined}
-                    prompt="Elija una fecha"
-                    voice="usted"
+                    className="h-12"
+                    aria-invalid={
+                        errors[`lines.${index}.spent_on`] === undefined
+                            ? undefined
+                            : true
+                    }
                 />
                 <InputError message={errors[`lines.${index}.spent_on`]} />
             </div>
@@ -49,6 +48,7 @@ export default function PortalSpentFields({
                     id={`${id}-description`}
                     name={`lines[${index}][description]`}
                     maxLength={500}
+                    className="h-12"
                 />
                 <InputError message={errors[`lines.${index}.description`]} />
             </div>

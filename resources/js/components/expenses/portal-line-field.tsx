@@ -23,6 +23,7 @@ export default function PortalLineField({
     spentBy,
     categories,
     errors,
+    onAmount,
     onRemove,
 }: {
     index: number;
@@ -30,6 +31,8 @@ export default function PortalLineField({
     spentBy: string | null;
     categories: ExpenseOption[];
     errors: Record<string, string | undefined>;
+    /** Told what is written as its amount, for the total. */
+    onAmount: (text: string) => void;
     onRemove?: () => void;
 }) {
     const [categoryId, setCategoryId] = useState('');
@@ -39,7 +42,7 @@ export default function PortalLineField({
     const fromInvoice = spentBy !== null && invoiced;
 
     return (
-        <div className="grid gap-3 card p-4">
+        <li className="grid gap-3 p-4">
             <div className="grid gap-2">
                 <Label htmlFor={`${id}-category`}>Categoría</Label>
                 <input
@@ -48,7 +51,10 @@ export default function PortalLineField({
                     value={categoryId}
                 />
                 <Select value={categoryId} onValueChange={setCategoryId}>
-                    <SelectTrigger id={`${id}-category`} className="w-full">
+                    <SelectTrigger
+                        id={`${id}-category`}
+                        className="h-12 w-full"
+                    >
                         <SelectValue
                             placeholder={
                                 fromInvoice
@@ -77,6 +83,7 @@ export default function PortalLineField({
                 label={spentBy === null ? 'Monto estimado' : 'Monto'}
                 idPrefix={id}
                 error={errors[`lines.${index}.amount`]}
+                onValueChange={onAmount}
             />
             {spentBy !== null && (
                 <PortalSpentFields
@@ -91,13 +98,13 @@ export default function PortalLineField({
                 <Button
                     type="button"
                     variant="ghost"
-                    className="w-fit"
+                    className="h-12 w-fit"
                     onClick={onRemove}
                 >
                     <Trash2 aria-hidden />
                     Quitar concepto
                 </Button>
             )}
-        </div>
+        </li>
     );
 }

@@ -2,6 +2,8 @@ import type { CaseStep } from '@/lib/expenses/case';
 import { cents, unanswered } from '@/lib/expenses/case';
 import { pesosText } from '@/lib/expenses/pesos';
 import { shortDate } from '@/lib/leave/format';
+import { centsOf } from '@/lib/mxn';
+import { rawPesos } from '@/lib/pesos-input';
 import { countOf } from '@/lib/plural';
 import type {
     PortalExpenseAttention,
@@ -138,4 +140,12 @@ export function waitingSteps(request: PortalExpenseDetail): CaseStep[] {
             state: 'next',
         },
     ];
+}
+
+/** The cents of what the lines of a request ask for, as they are written («1,600.50»); what cannot be read counts as nothing. */
+export function linesTotal(amounts: string[]): number {
+    return amounts.reduce(
+        (total, amount) => total + (centsOf(rawPesos(amount)) ?? 0),
+        0,
+    );
 }

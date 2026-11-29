@@ -26,13 +26,15 @@ export default function PortalProjectField({
 
     return (
         <div className="grid gap-2">
-            <Label htmlFor="expense-project">Proyecto o cliente</Label>
+            <Label htmlFor="expense-project">
+                Proyecto o cliente (opcional)
+            </Label>
             <input type="hidden" name="project_id" value={value} />
             <Select
                 value={value === '' ? 'none' : value}
                 onValueChange={(next) => setValue(next === 'none' ? '' : next)}
             >
-                <SelectTrigger id="expense-project" className="w-full">
+                <SelectTrigger id="expense-project" className="h-12 w-full">
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

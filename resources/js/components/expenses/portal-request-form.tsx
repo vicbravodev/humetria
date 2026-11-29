@@ -6,10 +6,9 @@ import PortalLinesField from '@/components/expenses/portal-lines-field';
 import PortalProjectField from '@/components/expenses/portal-project-field';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { SheetClose } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import { store } from '@/routes/portal/expenses/requests';
 import type { ExpenseOption, PortalExpenseRequest } from '@/types';
 
@@ -36,28 +35,26 @@ export default function PortalRequestForm({
         <Form
             {...store.form(slug)}
             options={{ preserveScroll: true }}
-            className="flex flex-col gap-5 px-4 pb-6"
+            className="mx-auto flex w-full max-w-md flex-col gap-5 px-4"
         >
             {({ processing, errors }) => (
                 <>
                     <PortalKindField value={kind} onChange={setKind} />
                     <InputError message={errors['kind']} />
                     <div className="grid gap-2">
-                        <Label htmlFor="expense-reason">Motivo</Label>
-                        <Textarea
+                        <Label htmlFor="expense-reason">¿Para qué es?</Label>
+                        <Input
                             id="expense-reason"
                             name="reason"
-                            rows={2}
                             maxLength={1000}
+                            placeholder="Por ejemplo: Visita a la planta de Monterrey"
+                            className="h-12"
                             aria-invalid={
                                 errors['reason'] === undefined
                                     ? undefined
                                     : true
                             }
                         />
-                        <p className="text-sm text-muted-foreground">
-                            Por ejemplo: «Visita a la planta de Monterrey».
-                        </p>
                         <InputError message={errors['reason']} />
                     </div>
                     <PortalProjectField
@@ -75,7 +72,7 @@ export default function PortalRequestForm({
                         categories={categories}
                         errors={errors}
                     />
-                    <div className="flex flex-col gap-2.5">
+                    <div className="sticky bottom-0 -mx-4 border-t bg-popover px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
                         <Button
                             disabled={processing}
                             className="h-14 w-full text-lg font-semibold"
@@ -83,15 +80,6 @@ export default function PortalRequestForm({
                             {processing && <Spinner />}
                             Enviar solicitud
                         </Button>
-                        <SheetClose asChild>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                className="h-12 w-full text-lg"
-                            >
-                                Cancelar
-                            </Button>
-                        </SheetClose>
                     </div>
                 </>
             )}

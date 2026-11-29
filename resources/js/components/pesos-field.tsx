@@ -15,6 +15,7 @@ export default function PesosField({
     defaultValue = '',
     placeholder,
     error,
+    onValueChange,
 }: {
     name: string;
     label: string;
@@ -23,6 +24,8 @@ export default function PesosField({
     defaultValue?: string | undefined;
     placeholder?: string;
     error?: string | undefined;
+    /** Told each time what is written changes, as it is written («1,600.50»). */
+    onValueChange?: (text: string) => void;
 }) {
     const id = `${idPrefix}-${name}`;
     const errorId = `${id}-error`;
@@ -39,7 +42,10 @@ export default function PesosField({
                 {...(placeholder === undefined ? {} : { placeholder })}
                 aria-invalid={error === undefined ? undefined : true}
                 aria-describedby={error === undefined ? undefined : errorId}
-                onChange={(event) => setText(event.target.value)}
+                onChange={(event) => {
+                    setText(event.target.value);
+                    onValueChange?.(event.target.value);
+                }}
                 onFocus={() => setText((current) => rawPesos(current))}
                 onBlur={() =>
                     setText(
