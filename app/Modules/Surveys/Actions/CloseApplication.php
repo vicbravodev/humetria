@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Closes a launched application for good: no link of it works from now on, and the invitations nobody answered are cancelled,
- * so nothing still queued goes out. `$automatic` when its last day ended, not a person. The lock waits for the answers being
+ * so nothing still queued goes out, and marked as cancelled by the close: those people still count as invited. `$automatic` when its last day ended, not a person. The lock waits for the answers being
  * taken. It never opens again.
  */
 final readonly class CloseApplication
@@ -37,7 +37,7 @@ final readonly class CloseApplication
             }
 
             $locked->update(['status' => ApplicationStatus::Closed]);
-            $cancelled = Invitation::query()->where('application_id', $locked->id)->where('answered', false)->where('cancelled', false)->update(['cancelled' => true]);
+            $cancelled = Invitation::query()->where('application_id', $locked->id)->where('answered', false)->where('cancelled', false)->update(['cancelled' => true, 'cancelled_by_close' => true]);
 
             Log::info('surveys.application_closed', ['survey_id' => $locked->survey_id, 'application_id' => $locked->id, 'automatic' => $automatic, 'cancelled_invitations' => $cancelled]);
             $this->recordAudit->handle('surveys.application_closed', $locked, ['survey_id' => $locked->survey_id, 'automatic' => $automatic]);

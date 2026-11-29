@@ -55,7 +55,7 @@ it('keeps in the anonymous comment only the application, the question and the te
 
 it('keeps in the invitation the link, the channel and the snapshot of the group, and only «answered» says someone answered', function (): void {
     expect(surveysStorageColumns('survey_invitations'))->toBe([
-        'answered', 'application_id', 'area_id', 'cancelled', 'employee_id', 'id', 'invitation_batch', 'invitation_status',
+        'answered', 'application_id', 'area_id', 'cancelled', 'cancelled_by_close', 'employee_id', 'id', 'invitation_batch', 'invitation_status',
         'invited_at', 'invited_via', 'tenant_id', 'tenure_band', 'token_hash', 'token_version', 'work_center_id',
     ]);
 });

@@ -96,7 +96,7 @@ final readonly class RespondentsPage
     /** @return Builder<Invitation> */
     private static function pendingIds(Application $application): Builder
     {
-        return Invitation::query()->where('application_id', $application->id)->where('cancelled', false)->where('answered', false);
+        return Invitation::query()->where('application_id', $application->id)->invited()->where('answered', false);
     }
 
     /** @return array<string, string> */

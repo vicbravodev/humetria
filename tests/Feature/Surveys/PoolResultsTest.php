@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Modules\Surveys\Actions\CloseApplication;
 use App\Modules\Surveys\Enums\SurveyMode;
+use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyShare;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -64,6 +66,20 @@ describe('the results summed by a field', function (): void {
                 ->where('trend.points', fn ($points): bool => collect($points)->pluck('value')->all() === [0, 40])
                 ->where('findings', fn ($findings): bool => collect($findings)->contains(fn (array $finding): bool => $finding['type'] === 'gap' && $finding['index'] === true
                     && $finding['numbers']['highGroup'] === 'Laura Pérez' && $finding['numbers']['lowGroup'] === 'Ricardo Treviño')));
+    });
+
+    it('still expects who each application cancelled when it closed', function (): void {
+        $survey = insightsSurvey(SurveyMode::Anonymous, insightsDefinition([null, 50]), $this->tenant);
+        foreach ([40, 5] as $daysAgo) {
+            $application = insightsApplication($survey, daysAgo: $daysAgo, state: 'open', fields: ['f_teacher1' => 'Laura Pérez']);
+            insightsResponses($application, 4, 1, 1);
+            Invitation::factory()->count(6)->answered()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+            Invitation::factory()->count(4)->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+            resolve(CloseApplication::class)->handle($application);
+        }
+
+        $this->actingAs(ownerOf($this->tenant))->get(poolUrl($survey, ['field' => 'f_teacher1', 'value' => 'Laura Pérez']))
+            ->assertInertia(fn (Assert $page) => $page->where('summary.participation', ['answered' => 12, 'expected' => 20]));
     });
 
     it('says of each question how many of the applications summed entered it', function (): void {

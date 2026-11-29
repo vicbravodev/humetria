@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Surveys\Actions\CloseApplication;
 use App\Modules\Surveys\Http\Requests\AudienceCountRequest;
 use App\Modules\Surveys\Models\AnonymousResponse;
 use App\Modules\Surveys\Models\Application;
@@ -180,6 +181,20 @@ describe('the page of an application', function (): void {
             ->where('survey.mode', 'identified')
             ->where('participation', ['answered' => 2, 'invited' => null, 'reach' => null]));
         expect(json_encode($page->viewData('page'), JSON_THROW_ON_ERROR))->not->toContain('Ana Ruiz');
+    });
+
+    it('still counts as invited who the close cancelled, never who was cancelled before it', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey, [], 'open');
+        Invitation::factory()->count(2)->answered()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        Invitation::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        Invitation::factory()->cancelled()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        resolve(CloseApplication::class)->handle($application);
+
+        applicationPage($this->hr, $application)->assertInertia(fn (Assert $page) => $page
+            ->where('application.status', 'closed')
+            ->where('participation.answered', 2)
+            ->where('participation.invited', 3));
     });
 
     it('counts who answered by roster against who was invited, never who', function (): void {

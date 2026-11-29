@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Organization\Models\Area;
+use App\Modules\Surveys\Actions\CloseApplication;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Models\AnonymousComment;
 use App\Modules\Surveys\Models\Invitation;
@@ -308,6 +309,35 @@ describe('one cut at a time', function (): void {
         $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'tenure_band']))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('questions.1.groups', fn ($groups): bool => collect($groups)->pluck('name')->sort()->values()->all() === ['6 años o más', 'De 1 a 3 años']));
+    });
+});
+
+describe('after the close cancelled who had not answered', function (): void {
+    it('still expects who the close cancelled, never who was cancelled before it', function (): void {
+        $survey = resultsPageSurvey();
+        $application = insightsApplication($survey, state: 'open');
+        insightsResponses($application);
+        Invitation::factory()->count(30)->answered()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        Invitation::factory()->count(10)->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        Invitation::factory()->cancelled()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        resolve(CloseApplication::class)->handle($application);
+
+        $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id))
+            ->assertInertia(fn (Assert $page) => $page->where('available', true)->where('summary.participation', ['answered' => 30, 'expected' => 40]));
+    });
+
+    it('names the protected groups from who was invited, also a group where nobody answered and people with no group', function (): void {
+        [$survey, $application] = resultsByArea();
+        $application->update(['status' => 'open']);
+        $nobody = Area::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Compras']);
+        Invitation::factory()->count(2)->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'area_id' => $nobody->id]);
+        Invitation::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'area_id' => null]);
+        resolve(CloseApplication::class)->handle($application);
+
+        $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'area']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('questions.1.hiddenGroups', fn ($hidden): bool => collect($hidden)->pluck('name')->sort()->values()->all() === ['Calidad', 'Compras', 'Mantenimiento'])
+                ->where('questions.1.restHidden', true));
     });
 });
 

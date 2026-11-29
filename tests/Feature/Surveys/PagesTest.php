@@ -267,6 +267,20 @@ describe('the detail of a survey', function (): void {
                 ->where('applications.data.0.invited', 3));
     });
 
+    it('still counts as invited who the close cancelled, never who was cancelled before it', function (): void {
+        $survey = pageSurvey($this->tenant, $hr = memberOf($this->tenant, TenantRole::Hr));
+        $application = Application::factory()->open()->roster()->create(['tenant_id' => $this->tenant->id, 'survey_id' => $survey->id, 'version_id' => $survey->versions()->sole()->id]);
+        App\Modules\Surveys\Models\Invitation::factory()->count(2)->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'answered' => true]);
+        App\Modules\Surveys\Models\Invitation::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        App\Modules\Surveys\Models\Invitation::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'cancelled' => true]);
+        resolve(App\Modules\Surveys\Actions\CloseApplication::class)->handle($application);
+
+        $this->actingAs($hr)->get(route('tenant.surveys.show', [$this->tenant, $survey->id, 'status' => 'closed']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('applications.data.0.answered', 2)
+                ->where('applications.data.0.invited', 3));
+    });
+
     it('answers 404 for a survey the person cannot see or of another company', function (): void {
         $alien = pageSurvey($this->tenant);
         $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->get(route('tenant.surveys.show', [$this->tenant, $alien->id]))->assertNotFound();

@@ -165,7 +165,7 @@ final readonly class ApplicationPages
     }
 
     /**
-     * How many answered: by roster, the invitations marked answered against those not cancelled; by open link, the answers
+     * How many answered: by roster, the invitations marked answered against those invited (not cancelled before the close); by open link, the answers
      * kept (anonymous or named). By roster once launched, also how its messages went and who answered by channel. Counts
      * only, under the minimum the application froze.
      *
@@ -174,7 +174,7 @@ final readonly class ApplicationPages
     private function participation(Application $application): array
     {
         if ($application->entry === EntryChannel::Roster) {
-            $counts = Invitation::query()->toBase()->where('application_id', $application->id)->selectRaw('count(*) filter (where answered) as answered, count(*) filter (where not cancelled) as invited')->first();
+            $counts = Invitation::query()->toBase()->where('application_id', $application->id)->selectRaw('count(*) filter (where answered) as answered, count(*) filter (where not cancelled or cancelled_by_close) as invited')->first();
 
             return [
                 'answered' => self::int($counts->answered ?? 0),

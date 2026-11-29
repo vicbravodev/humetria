@@ -192,6 +192,18 @@ it('refuses a channel, a tenure range or a status of the link it does not know',
     ['invitation_status', 'survey_invitations_status_known'],
 ]);
 
+it('marks as cancelled by the close only an invitation that was cancelled and not answered', function (array $state, bool $accepted): void {
+    $tenant = surveysSchemaCompany();
+    $invitation = Invitation::factory()->create(['tenant_id' => $tenant->id, ...$state]);
+    $mark = fn () => DB::table('survey_invitations')->where('id', $invitation->id)->update(['cancelled_by_close' => true]);
+
+    $accepted ? expect($mark())->toBe(1) : expect($mark)->toThrow(QueryException::class, 'survey_invitations_closed_is_cancelled');
+})->with([
+    'cancelled, unanswered' => [['cancelled' => true], true],
+    'standing' => [[], false],
+    'answered and cancelled' => [['cancelled' => true, 'answered' => true], false],
+]);
+
 it('derives the same link for an invitation every time, of its own and never the one of Clima y pulso', function (): void {
     $tenant = surveysSchemaCompany();
     $invitation = Invitation::factory()->create(['tenant_id' => $tenant->id]);

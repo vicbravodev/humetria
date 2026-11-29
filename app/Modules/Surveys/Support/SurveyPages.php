@@ -40,8 +40,8 @@ final readonly class SurveyPages
     /** How many answered an application: by roster, its invitations marked answered; by open link, the answers kept. */
     private const string ANSWERED = "case when survey_applications.entry = 'roster' then (select count(*) from survey_invitations where survey_invitations.application_id = survey_applications.id and survey_invitations.answered) else (select count(*) from survey_responses where survey_responses.application_id = survey_applications.id) + (select count(*) from survey_identified_responses where survey_identified_responses.application_id = survey_applications.id) end as answered_count";
 
-    /** By roster, who was invited and not cancelled; nothing by open link. */
-    private const string INVITED = "case when survey_applications.entry = 'roster' then (select count(*) from survey_invitations where survey_invitations.application_id = survey_applications.id and not survey_invitations.cancelled) end as invited_count";
+    /** By roster, who was invited and not cancelled before the close; nothing by open link. */
+    private const string INVITED = "case when survey_applications.entry = 'roster' then (select count(*) from survey_invitations where survey_invitations.application_id = survey_applications.id and (not survey_invitations.cancelled or survey_invitations.cancelled_by_close)) end as invited_count";
 
     public function __construct(
         private SurveyAccess $access,

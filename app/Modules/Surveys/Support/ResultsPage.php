@@ -272,7 +272,7 @@ final readonly class ResultsPage
 
     /**
      * How many answered, read from the table of the survey's mode only, against whom it expected: by roster the invitations
-     * still standing, by open link the count RH wrote.
+     * it invited (the close's cancellations included), by open link the count RH wrote.
      *
      * @return array{answered: int, expected: int|null}
      */
@@ -285,7 +285,7 @@ final readonly class ResultsPage
         return [
             'answered' => $answered,
             'expected' => $application->entry === EntryChannel::Roster
-                ? Invitation::query()->where('application_id', $application->id)->where('cancelled', false)->count()
+                ? Invitation::query()->where('application_id', $application->id)->invited()->count()
                 : $application->expected_count,
         ];
     }
@@ -419,13 +419,13 @@ final readonly class ResultsPage
 
     /**
      * Every group the application invited under the cut, from its standing invitations' snapshot (as participation counts
-     * them): who answered never changes it, and a group whose invitations were all cancelled is not one.
+     * them): who answered never changes it, and a group whose invitations were all cancelled before the close is not one.
      *
      * @return list<string>
      */
     private static function invitedGroups(Application $application, CutAttribute $cut): array
     {
-        $groups = Invitation::query()->where('application_id', $application->id)->where('cancelled', false)->whereNotNull($cut->column())->distinct()->orderBy($cut->column())->pluck($cut->column())->all();
+        $groups = Invitation::query()->where('application_id', $application->id)->invited()->whereNotNull($cut->column())->distinct()->orderBy($cut->column())->pluck($cut->column())->all();
 
         return array_values(array_map(strval(...), array_filter($groups, fn (mixed $group): bool => is_string($group) && $group !== '')));
     }
@@ -433,7 +433,7 @@ final readonly class ResultsPage
     /** Whether the application invited people with no group under the cut (a person with no center or area): never shown. */
     private static function restInvited(Application $application, CutAttribute $cut): bool
     {
-        return Invitation::query()->where('application_id', $application->id)->where('cancelled', false)->whereNull($cut->column())->exists();
+        return Invitation::query()->where('application_id', $application->id)->invited()->whereNull($cut->column())->exists();
     }
 
     /**

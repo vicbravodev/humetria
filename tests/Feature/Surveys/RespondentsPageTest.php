@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\AuditEntry;
 use App\Modules\Organization\Models\Area;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Surveys\Actions\CloseApplication;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\IdentifiedResponse;
@@ -187,6 +188,18 @@ describe('who has not answered', function (): void {
             ->assertInertia(fn (Assert $page) => $page->where('respondents.data', fn ($rows): bool => collect($rows)->pluck('name')->all() === ['Elena Treviño']));
 
         expect(AuditEntry::query()->where('event', 'surveys.respondents_viewed')->count())->toBe(2);
+    });
+
+    it('still lists who the close cancelled, never who was cancelled before it', function (): void {
+        [$survey, $application] = respondentsApplication();
+        $application->update(['status' => 'open']);
+        respondentsPending($application);
+        resolve(CloseApplication::class)->handle($application);
+
+        $this->actingAs(ownerOf($this->tenant))->get(respondentsUrl($survey, $application, ['show' => 'pending']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tabs', ['answered' => 3, 'pending' => 2])
+                ->where('respondents.data', fn ($rows): bool => collect($rows)->pluck('name')->all() === ['Diego Salinas', 'Elena Treviño']));
     });
 
     it('has no such tab by open link: a 404 there', function (): void {

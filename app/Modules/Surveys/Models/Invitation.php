@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -34,12 +35,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $invited_at
  * @property bool $answered
  * @property bool $cancelled
+ * @property bool $cancelled_by_close
  * @property string|null $work_center_id
  * @property string|null $area_id
  * @property string|null $tenure_band
  */
 #[Table('survey_invitations')]
-#[Fillable(['tenant_id', 'application_id', 'employee_id', 'token_hash', 'token_version', 'invitation_status', 'invitation_batch', 'invited_via', 'invited_at', 'answered', 'cancelled', 'work_center_id', 'area_id', 'tenure_band'])] // @pest-mutate-ignore: RemoveArrayItem
+#[Fillable(['tenant_id', 'application_id', 'employee_id', 'token_hash', 'token_version', 'invitation_status', 'invitation_batch', 'invited_via', 'invited_at', 'answered', 'cancelled', 'cancelled_by_close', 'work_center_id', 'area_id', 'tenure_band'])] // @pest-mutate-ignore: RemoveArrayItem
 #[WithoutTimestamps]
 #[UseFactory(InvitationFactory::class)]
 final class Invitation extends Model
@@ -75,6 +77,17 @@ final class Invitation extends Model
     }
 
     /**
+     * Who the application invited: every invitation but those cancelled before it closed (the person left). The close cancels
+     * who had not answered, and they still count.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeInvited(Builder $query): void
+    {
+        $query->where(fn (Builder $invited) => $invited->where('cancelled', false)->orWhere('cancelled_by_close', true));
+    }
+
+    /**
      * @return BelongsTo<Application, $this>
      */
     public function application(): BelongsTo
@@ -91,6 +104,7 @@ final class Invitation extends Model
             'token_version' => 'integer',
             'answered' => 'boolean',
             'cancelled' => 'boolean',
+            'cancelled_by_close' => 'boolean',
             'invited_at' => 'immutable_datetime',
             'invitation_status' => InvitationStatus::class,
         ];
