@@ -21,7 +21,7 @@ use App\Modules\WorkerAccess\Data\WorkerIdentity;
  */
 final readonly class PortalOnboarding
 {
-    public function __construct(private Newcomers $people, private WorkCenters $centers, private IdentityDocuments $identity, private ContractSheet $sheet, private WorkerCredentials $keys) {}
+    public function __construct(private Newcomers $people, private WorkCenters $centers, private IdentityDocuments $identity, private ContractSheet $sheet, private WorkerCredentials $keys, private FirstDay $firstDay) {}
 
     /** The person's file in progress; null once it is complete or cancelled, or when they have none. */
     public static function openFile(string $employeeId): ?OnboardingFile
@@ -44,7 +44,7 @@ final readonly class PortalOnboarding
         return [
             'slug' => $slug,
             'company' => $person->companyName,
-            'startsOn' => $entry?->hiredOn?->toDateString(),
+            ...$this->firstDay->of($person->employeeId, $entry),
             'center' => $entry?->workCenterId === null ? null : $this->centers->findActive($entry->workCenterId)?->name,
             'progress' => ['ready' => $documents->where('status', DocumentStatus::Accepted)->count(), 'total' => $documents->count()],
             'documents' => $documents->map(fn (OnboardingDocument $document): array => [

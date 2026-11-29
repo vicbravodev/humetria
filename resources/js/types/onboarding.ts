@@ -48,6 +48,13 @@ export type OnboardingFileHeader = {
     progress: OnboardingProgress;
 };
 
+/** The first day of a file by its contract: whether it already came and whether it is a change of position. */
+export type OnboardingFirstDay = {
+    startsOn: string | null;
+    started: boolean;
+    move: boolean;
+};
+
 export type OnboardingFileRow = OnboardingFileHeader & { next: OnboardingNext };
 
 /** A document of a file: never what it holds, only the name of what was handed in and RH's reason when sent back. */
@@ -98,10 +105,9 @@ export type MyIdentity = {
     nss: string | null;
 };
 
-export type MyOnboardingProps = {
+export type MyOnboardingProps = OnboardingFirstDay & {
     slug: string;
     company: string;
-    startsOn: string | null;
     center: string | null;
     progress: { ready: number; total: number };
     documents: MyOnboardingDocument[];

@@ -315,3 +315,19 @@ it('shows the catalog to whoever sees onboarding, seeded the first time, and let
     $this->actingAs($this->owner);
     $this->put(route('tenant.onboarding.settings.requirements.update', [$this->a, $other->id]), ['name' => 'X', 'required' => true, 'active' => true])->assertNotFound();
 });
+
+it('dates the file by the first day of the offer the person accepted, and says when someone who already worked here changes position', function (): void {
+    $this->person->update(['hired_on' => '2026-05-02']);
+    app()->instance(App\Modules\Recruitment\Contracts\HiredOffers::class, new readonly class implements App\Modules\Recruitment\Contracts\HiredOffers
+    {
+        public function forEmployee(string $employeeId): App\Modules\Recruitment\Data\HiredOfferData
+        {
+            return new App\Modules\Recruitment\Data\HiredOfferData('Supervisor de turno', '00000000-0000-4000-8000-000000000000', 2_000_000, 'MONTH', Carbon\CarbonImmutable::parse('2026-11-21'), 'indefinite', 30, null, false, null, null, null);
+        }
+    });
+
+    $this->get(route('tenant.onboarding.files.show', [$this->a, $this->file->id]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('file.startsOn', '2026-11-21')
+        ->where('file.started', true)
+        ->where('file.move', true));
+});

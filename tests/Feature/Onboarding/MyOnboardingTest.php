@@ -12,6 +12,8 @@ use App\Modules\Onboarding\Models\OnboardingDocument;
 use App\Modules\Onboarding\Support\OnboardingWorkerSection;
 use App\Modules\Organization\Enums\Gender;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Recruitment\Contracts\HiredOffers;
+use App\Modules\Recruitment\Data\HiredOfferData;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
@@ -281,4 +283,33 @@ it('no values in logs', function (): void {
     });
     expect(implode("\n", $logged))->not->toContain(MY_CURP)->not->toContain('HEGG560427AB1')->not->toContain('12345678903')
         ->not->toContain('Río Bravo')->not->toContain('Mexicana')->not->toContain('single')->not->toContain('María')->not->toContain('recibo.jpg');
+});
+
+/** The offer the person accepted, starting on `$startOn`, as Recruitment gives it. */
+function myAcceptedOffer(string $startOn): void
+{
+    app()->instance(HiredOffers::class, new readonly class($startOn) implements HiredOffers
+    {
+        public function __construct(private string $startOn) {}
+
+        public function forEmployee(string $employeeId): HiredOfferData
+        {
+            return new HiredOfferData('Supervisor de turno', '00000000-0000-4000-8000-000000000000', 2_000_000, 'MONTH', CarbonImmutable::parse($this->startOn), 'indefinite', 30, null, false, null, null, null);
+        }
+    });
+}
+
+it('dates their first day by the offer they accepted: a past one has started, and someone who already worked here changes position', function (): void {
+    $this->person->update(['hired_on' => '2026-05-02']);
+    myAcceptedOffer('2026-11-21');
+
+    $this->get(route('portal.onboarding.show', 'acme'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('startsOn', '2026-11-21')->where('started', true)->where('move', true)->etc());
+});
+
+it('says a first day still to come has not started, and a new person does not change position', function (): void {
+    myAcceptedOffer('2026-12-01');
+
+    $this->get(route('portal.onboarding.show', 'acme'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('startsOn', '2026-12-01')->where('started', false)->where('move', false)->etc());
 });

@@ -5,7 +5,7 @@ import PortalContract from '@/components/onboarding/portal-contract';
 import PortalDataForm from '@/components/onboarding/portal-data-form';
 import PortalDocuments from '@/components/onboarding/portal-documents';
 import WorkerFrame from '@/components/worker-access/worker-frame';
-import { describeDate } from '@/lib/calendar-date';
+import { firstDayText } from '@/lib/hiring/onboarding-files';
 import { owedText } from '@/lib/hiring/my-onboarding';
 import { home } from '@/routes/worker';
 import type { MyOnboardingProps } from '@/types';
@@ -19,7 +19,6 @@ export default function MyOnboarding(props: MyOnboardingProps) {
     const {
         slug,
         company,
-        startsOn,
         center,
         progress,
         documents,
@@ -30,11 +29,11 @@ export default function MyOnboarding(props: MyOnboardingProps) {
         (document) =>
             document.status === 'pending' || document.status === 'rejected',
     ).length;
-    const day = startsOn === null ? undefined : describeDate(startsOn);
+    const day = firstDayText(props, 'person');
     const entry =
-        day === undefined
+        day === null
             ? ''
-            : `Entra el ${day}${center === null ? '' : ` a ${center}`}. `;
+            : `${day}${center === null || props.move ? '' : ` a ${center}`}. `;
 
     return (
         <WorkerFrame company={company} back={home.url(slug)}>

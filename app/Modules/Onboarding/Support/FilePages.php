@@ -32,7 +32,7 @@ final readonly class FilePages
     /** «Todos» is every file but the cancelled ones, which wait behind their own tab. */
     public const array TABS = ['review', 'collecting', 'complete', 'cancelled', 'all'];
 
-    public function __construct(private Newcomers $people, private WorkCenters $centers) {}
+    public function __construct(private Newcomers $people, private WorkCenters $centers, private FirstDay $firstDay) {}
 
     /**
      * @return array<string, mixed>
@@ -72,7 +72,8 @@ final readonly class FilePages
             ->get(['id', 'name', 'required', 'status', 'original_name', 'uploaded_at', 'rejection_reason', 'rejection_note']);
 
         return [
-            'file' => ['id' => $file->id, ...$this->header($file, $this->people([$file]), $documents)],
+            // Dated by the contract: the first day of the accepted offer, which the list (one query for every row) does not read.
+            'file' => ['id' => $file->id, ...$this->header($file, $this->people([$file]), $documents), ...$this->firstDay->of($file->employee_id, $this->people->find($file->employee_id))],
             'documents' => $documents->map(fn (OnboardingDocument $document): array => [
                 'id' => $document->id,
                 'name' => $document->name,

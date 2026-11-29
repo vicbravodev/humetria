@@ -7,13 +7,13 @@ import FileProgress from '@/components/onboarding/file-progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { describeDate } from '@/lib/calendar-date';
-import { FILE_STATUS } from '@/lib/hiring/onboarding-files';
+import { FILE_STATUS, firstDayText } from '@/lib/hiring/onboarding-files';
 import { onboardingTrail } from '@/lib/hiring/onboarding-trail';
 import { index } from '@/routes/tenant/onboarding';
 import type {
     OnboardingDocumentRow,
     OnboardingFileHeader,
+    OnboardingFirstDay,
     PageFact,
 } from '@/types';
 
@@ -25,7 +25,7 @@ export default function OnboardingFile({
     genderDisputed,
     contractUrl,
 }: {
-    file: OnboardingFileHeader;
+    file: OnboardingFileHeader & OnboardingFirstDay;
     documents: OnboardingDocumentRow[];
     canReview: boolean;
     /** The person said the gender their CURP gives is wrong. */
@@ -35,8 +35,7 @@ export default function OnboardingFile({
 }) {
     const tenantSlug = useTenantSlug();
     const status = FILE_STATUS[file.status];
-    const starts =
-        file.startsOn === null ? undefined : describeDate(file.startsOn);
+    const starts = firstDayText(file, 'rh');
     const facts: PageFact[] = [
         ...(file.person.jobTitle === ''
             ? []
@@ -44,9 +43,7 @@ export default function OnboardingFile({
         ...(file.person.center === null
             ? []
             : [{ icon: Building2, text: file.person.center }]),
-        ...(starts === undefined
-            ? []
-            : [{ icon: CalendarDays, text: `Ingresa el ${starts}` }]),
+        ...(starts === null ? [] : [{ icon: CalendarDays, text: starts }]),
     ];
 
     setLayoutProps({

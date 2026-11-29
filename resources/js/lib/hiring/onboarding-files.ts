@@ -1,7 +1,9 @@
+import { describeDate } from '@/lib/calendar-date';
 import type {
     BadgeVariant,
     OnboardingDocumentStatus,
     OnboardingFileStatus,
+    OnboardingFirstDay,
     OnboardingNext,
     OnboardingTab,
 } from '@/types';
@@ -105,4 +107,41 @@ const uploadedAt = new Intl.DateTimeFormat('es-MX', {
 /** When a document was handed in, on the clock of the panel: «27 nov, 12:00». */
 export function uploadedText(instant: string): string {
     return uploadedAt.format(new Date(instant));
+}
+
+const FIRST_DAY_LEADS = {
+    rh: {
+        move: 'Cambio de puesto, desde el',
+        started: 'Ingresó el',
+        coming: 'Ingresa el',
+    },
+    person: {
+        move: 'Cambia de puesto desde el',
+        started: 'Entró el',
+        coming: 'Entra el',
+    },
+};
+
+/**
+ * The first day of a file in a line, in the tense of the day it is: «Ingresa el…» / «Ingresó el…» for RH, «Entra el…» /
+ * «Entró el…» in usted for the person, and a change of position by its name; null without a day.
+ */
+export function firstDayText(
+    day: OnboardingFirstDay,
+    audience: 'rh' | 'person',
+): string | null {
+    const date = day.startsOn === null ? undefined : describeDate(day.startsOn);
+
+    if (date === undefined) {
+        return null;
+    }
+
+    const leads = FIRST_DAY_LEADS[audience];
+    const lead = day.move
+        ? leads.move
+        : day.started
+          ? leads.started
+          : leads.coming;
+
+    return `${lead} ${date}`;
 }

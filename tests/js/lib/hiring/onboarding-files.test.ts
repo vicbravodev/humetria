@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+    firstDayText,
     nextText,
     onboardingQuery,
     progressText,
@@ -66,5 +67,35 @@ describe('uploadedText', () => {
         expect(uploadedText('2026-11-27T18:00:00+00:00')).toMatch(
             /27 nov.*12:00/,
         );
+    });
+});
+
+describe('firstDayText', () => {
+    const day = { startsOn: '2026-11-21', started: false, move: false };
+
+    it('says when a new person starts, in the tense of the day, for RH and in usted for the person', () => {
+        expect(firstDayText(day, 'rh')).toBe('Ingresa el 21 de noviembre de 2026');
+        expect(firstDayText({ ...day, started: true }, 'rh')).toBe(
+            'Ingresó el 21 de noviembre de 2026',
+        );
+        expect(firstDayText(day, 'person')).toBe(
+            'Entra el 21 de noviembre de 2026',
+        );
+        expect(firstDayText({ ...day, started: true }, 'person')).toBe(
+            'Entró el 21 de noviembre de 2026',
+        );
+    });
+
+    it('calls a change of position by its name, whether or not it came', () => {
+        expect(firstDayText({ ...day, move: true, started: true }, 'rh')).toBe(
+            'Cambio de puesto, desde el 21 de noviembre de 2026',
+        );
+        expect(firstDayText({ ...day, move: true }, 'person')).toBe(
+            'Cambia de puesto desde el 21 de noviembre de 2026',
+        );
+    });
+
+    it('says nothing without a first day', () => {
+        expect(firstDayText({ ...day, startsOn: null }, 'rh')).toBeNull();
     });
 });
