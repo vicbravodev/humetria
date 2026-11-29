@@ -3,6 +3,7 @@ import { peopleIn } from '@/lib/surveys/new-application';
 import type { NewApplicationState } from '@/lib/surveys/new-application';
 import { audience } from '@/routes/tenant/surveys';
 
+// ponytail: each count loads every active person of the audience on the server only to count them (ApplicationAudience::people); fine for hundreds, a count-only query on Roster is the upgrade when companies reach thousands.
 function useCount(url: string | null): number | null {
     const [count, setCount] = useState<{
         url: string;

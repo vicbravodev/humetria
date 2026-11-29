@@ -28,7 +28,7 @@ export default function ChosenList({
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="size-6"
+                        className="touch-hit size-6"
                         aria-label={`Quitar ${option.label}`}
                         onClick={() => onRemove(option.value)}
                     >

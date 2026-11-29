@@ -27,8 +27,10 @@ export default function AudiencePicker({ form }: { form: NewApplicationForm }) {
         errors['audience.area_ids'];
 
     return (
-        <div className="flex flex-col gap-3 border-t pt-4">
-            <h3 className="font-medium">A quién se invita</h3>
+        <fieldset className="flex flex-col gap-3 border-t pt-4">
+            <legend className="float-left w-full">
+                <h3 className="font-medium">A quién se invita</h3>
+            </legend>
             <OptionCard
                 name="audience"
                 value="all"
@@ -111,6 +113,6 @@ export default function AudiencePicker({ form }: { form: NewApplicationForm }) {
                 Los recordatorios salen por correo solo a quien no ha
                 contestado.
             </p>
-        </div>
+        </fieldset>
     );
 }

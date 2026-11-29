@@ -11,15 +11,15 @@ export default function EntryCard({ form }: { form: NewApplicationForm }) {
             className="flex flex-col gap-4 card p-5 sm:p-6"
             aria-labelledby="entrada"
         >
-            <div className="flex flex-col gap-1">
-                <h2 id="entrada" className="text-lg font-semibold">
-                    Cómo llega
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                    No se cambia después de lanzar.
-                </p>
-            </div>
-            <div className="grid gap-3">
+            <fieldset className="grid gap-3">
+                <legend className="mb-1 flex flex-col gap-1">
+                    <h2 id="entrada" className="text-lg font-semibold">
+                        Cómo llega
+                    </h2>
+                    <span className="text-sm text-muted-foreground">
+                        No se cambia después de lanzar.
+                    </span>
+                </legend>
                 <OptionCard
                     name="entry"
                     value="open_link"
@@ -38,7 +38,7 @@ export default function EntryCard({ form }: { form: NewApplicationForm }) {
                 >
                     Por plantilla
                 </OptionCard>
-            </div>
+            </fieldset>
             {state.entry === 'roster' && <AudiencePicker form={form} />}
         </section>
     );

@@ -232,3 +232,21 @@ it('opens the form of a draft, light and dark, on a desk and a phone', function 
     'light desktop' => [false, false],
     'dark mobile' => [true, true],
 ]);
+
+it('groups each choice under its legend, and its chosen chips take a finger on a phone', function (): void {
+    $tenant = surveysPanel();
+    $survey = applicationReadySurvey($tenant);
+    App\Modules\Tenancy\Models\WorkCenter::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Planta Apodaca']);
+
+    visitPage('surveys/new-application', "/admin/acme/surveys/{$survey->id}/applications/create", false, true)
+        ->assertPresent('fieldset:has(> legend:has-text("Cómo llega")) input[value="roster"]')
+        ->click('Por plantilla')
+        ->assertPresent('fieldset:has(> legend:has-text("A quién se invita")) input[value="all"]')
+        ->click('Por centro y área')
+        ->click('#audience-center')
+        ->type('[role="combobox"][aria-controls="audience-center-options"]', 'Apodaca')
+        ->click('#audience-center-options [role="option"]:has-text("Planta Apodaca")')
+        ->assertPresent('[aria-label="Quitar Planta Apodaca"]')
+        ->assertScript(smallTouchTargets(), '')
+        ->assertNoJavaScriptErrors();
+});
