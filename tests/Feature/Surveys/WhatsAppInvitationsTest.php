@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modules\Messaging\Contracts\InvitationLinks;
 use App\Modules\Messaging\Data\InvitationReference;
+use App\Modules\Messaging\Support\TemplateRegistry;
 use App\Modules\Organization\Models\Area;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Surveys\Actions\LaunchApplication;
+use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Jobs\SendInvitations;
 use App\Modules\Surveys\Models\Application;
@@ -14,6 +17,7 @@ use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
 use App\Modules\Surveys\Notifications\SurveyInvitation;
 use App\Modules\Surveys\Support\InvitationComposer;
+use App\Modules\Surveys\Support\SurveyInvitationLinks;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
@@ -25,7 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 
-mutates(InvitationComposer::class, SurveyInvitation::class);
+mutates(InvitationComposer::class, SurveyInvitation::class, SurveyInvitationLinks::class);
 
 /*
  * An invitation of an application by roster goes by WhatsApp when the company puts WhatsApp first and the person has a phone:
@@ -118,3 +122,86 @@ it('names, in every message, its invitation by the mode of the survey and the ap
     [SurveyMode::Anonymous, 'survey_invitation_anonymous'],
     [SurveyMode::Identified, 'survey_invitation_identified'],
 ]);
+
+/** What this module tells Messaging for an invitation of the given type, as the WhatsApp job asks it. */
+function waSurveysLinks(string $type): InvitationLinks
+{
+    app()->forgetScopedInstances();
+
+    return collect(app()->tagged(InvitationLinks::TAG))->sole(fn (InvitationLinks $links): bool => $links->type() === $type);
+}
+
+describe('what Messaging is told when it sends', function (): void {
+    beforeEach(function (): void {
+        $this->tenant = surveysCompany();
+        $this->tenant->update(['trade_name' => 'Autopartes del Bajío']);
+        workIn($this->tenant->refresh());
+        waSurveysPeople($this->tenant, 5);
+    });
+
+    it('gives the phone, the template of its mode, the company and the last day, and the personal link: never the survey, the application nor a field', function (SurveyMode $mode, string $type, string $template): void {
+        waSurveysLaunch(waSurveysApplication($this->tenant, $mode));
+        $invitation = Invitation::query()->orderBy('id')->firstOrFail();
+
+        $answer = waSurveysLinks($type)->whatsApp($invitation->id);
+
+        expect($answer?->mobile)->toBe(Employee::query()->findOrFail($invitation->employee_id)->mobile)
+            ->and($answer->template)->toBe($template)
+            ->and($answer->template)->toBe((new TemplateRegistry)->forInvitation($type)->key)
+            ->and($answer->bodyParameters)->toBe(['Autopartes del Bajío', '8 de marzo'])
+            ->and($answer->buttonSuffix)->toBe($invitation->surveyToken())
+            ->and(json_encode($answer, JSON_THROW_ON_ERROR))->not->toContain('secreta')->not->toContain('nocturno')->not->toContain('almac');
+    })->with([
+        [SurveyMode::Anonymous, 'survey_invitation_anonymous', 'custom_survey_invite_anonymous_v1'],
+        [SurveyMode::Identified, 'survey_invitation_identified', 'custom_survey_invite_identified_v1'],
+    ]);
+
+    it('tells nothing once the invitation no longer waits, or for an invitation of the other mode', function (): void {
+        $application = waSurveysLaunch(waSurveysApplication($this->tenant));
+        $invitation = Invitation::query()->orderBy('id')->firstOrFail();
+        $links = fn (): InvitationLinks => waSurveysLinks('survey_invitation_anonymous');
+        expect($links()->whatsApp($invitation->id))->not->toBeNull()
+            ->and(waSurveysLinks('survey_invitation_identified')->whatsApp($invitation->id))->toBeNull()
+            ->and($links()->whatsApp((string) Illuminate\Support\Str::uuid()))->toBeNull();
+
+        $invitation->update(['answered' => true]);
+        expect($links()->whatsApp($invitation->id))->toBeNull();
+        $invitation->update(['answered' => false, 'cancelled' => true]);
+        expect($links()->whatsApp($invitation->id))->toBeNull();
+        $invitation->update(['cancelled' => false]);
+        $application->update(['status' => ApplicationStatus::Closed]);
+        expect($links()->whatsApp($invitation->id))->toBeNull();
+        $application->update(['status' => ApplicationStatus::Open]);
+        expect($links()->whatsApp($invitation->id))->not->toBeNull();
+        // 06:00 UTC of the 9th is 00:00 in Mexico, the first second after its last day.
+        $this->travelTo(CarbonImmutable::parse('2027-03-09 05:59:59', 'UTC'));
+        expect($links()->whatsApp($invitation->id))->not->toBeNull();
+        $this->travelTo(CarbonImmutable::parse('2027-03-09 06:00:00', 'UTC'));
+        expect($links()->whatsApp($invitation->id))->toBeNull();
+    });
+
+    it('tells nothing for a person who lost their mobile or left the roster', function (): void {
+        waSurveysLaunch(waSurveysApplication($this->tenant));
+        $invitation = Invitation::query()->orderBy('id')->firstOrFail();
+        $person = Employee::query()->findOrFail($invitation->employee_id);
+        $mobile = $person->mobile;
+
+        $person->update(['mobile' => null]);
+        expect(waSurveysLinks('survey_invitation_anonymous')->whatsApp($invitation->id))->toBeNull();
+        $person->update(['mobile' => $mobile, 'deactivated_at' => now()]);
+        expect(waSurveysLinks('survey_invitation_anonymous')->whatsApp($invitation->id))->toBeNull();
+    });
+
+    it('tells nothing while the company is blocked or without the module', function (Closure $stop): void {
+        waSurveysLaunch(waSurveysApplication($this->tenant));
+        $invitation = Invitation::query()->orderBy('id')->firstOrFail();
+
+        $stop($this->tenant);
+        workIn($this->tenant->refresh());
+
+        expect(waSurveysLinks('survey_invitation_anonymous')->whatsApp($invitation->id))->toBeNull();
+    })->with([
+        'suspended' => [fn (Tenant $tenant) => $tenant->update(['restriction' => 'suspended', 'restriction_reason' => 'Prueba', 'restricted_at' => now()])],
+        'without the module' => [fn (Tenant $tenant) => resolve(App\Modules\Tenancy\Actions\RevokeModule::class)->handle($tenant, 'custom_surveys', 'Fin del piloto', superadmin())],
+    ]);
+});

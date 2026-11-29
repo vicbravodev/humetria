@@ -72,8 +72,8 @@ it('has a template for each invitation type the modules register', function (): 
     $types = collect(app()->tagged(App\Modules\Messaging\Contracts\InvitationLinks::TAG))->map(fn (App\Modules\Messaging\Contracts\InvitationLinks $links): string => $links->type())->sort()->values()->all();
     $registry = new TemplateRegistry;
 
-    expect($types)->toBe(['campaign_participant', 'engagement_invitation', 'worker_access_link'])
-        ->and(array_map(fn (string $type): string => $registry->forInvitation($type)->key, $types))->toBe(['survey_invite_v1', 'engagement_invite_v1', 'worker_invite_v1']);
+    expect($types)->toBe(['campaign_participant', 'engagement_invitation', 'survey_invitation_anonymous', 'survey_invitation_identified', 'worker_access_link'])
+        ->and(array_map(fn (string $type): string => $registry->forInvitation($type)->key, $types))->toBe(['survey_invite_v1', 'engagement_invite_v1', 'custom_survey_invite_anonymous_v1', 'custom_survey_invite_identified_v1', 'worker_invite_v1']);
 });
 
 it('builds worker_invite_v1 with the access button and the accented footer', function (): void {
@@ -194,8 +194,8 @@ it('models the proof code as the authentication template of Meta: fixed text, a 
 it('feeds the invitation templates the variables the modules fill, in the order they fill them', function (): void {
     $registry = new TemplateRegistry;
 
-    // Campaigns and Engagement pass [company trade name, last day], WorkerAccess [company trade name]; the definition names them by order.
-    $filled = ['campaign_participant' => ['empresa', 'fecha_limite'], 'engagement_invitation' => ['empresa', 'fecha_limite'], 'worker_access_link' => ['empresa']];
+    // Campaigns, Engagement and Surveys pass [company trade name, last day], WorkerAccess [company trade name]; the definition names them by order.
+    $filled = ['campaign_participant' => ['empresa', 'fecha_limite'], 'engagement_invitation' => ['empresa', 'fecha_limite'], 'survey_invitation_anonymous' => ['empresa', 'fecha_limite'], 'survey_invitation_identified' => ['empresa', 'fecha_limite'], 'worker_access_link' => ['empresa']];
 
     foreach (collect(app()->tagged(App\Modules\Messaging\Contracts\InvitationLinks::TAG)) as $links) {
         expect($registry->forInvitation($links->type())->bodyVariables())->toBe($filled[$links->type()]);
