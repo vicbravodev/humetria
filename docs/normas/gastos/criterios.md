@@ -35,6 +35,8 @@ Fuentes:
   - **[LISR]** arts. 27 (fracc. III), 28 (fracc. V y XX), 106, 113-J y 116.
   - **[DEC-FRONT]** Decreto de estímulos de la región fronteriza norte y sur, DOF 31-12-2025.
   - **[CFCDMX]** Código Fiscal de la Ciudad de México, arts. 162 a 164 (impuesto sobre hospedaje).
+  - **[RMF26]** Resolución Miscelánea Fiscal 2026, compilado con su tercera modificación: regla 3.3.1.7 (combustible con
+    monedero electrónico, C-27).
   - **[A7]** Anexo 7 de la RMF 2026 (criterios normativos), criterio 30/IVA/N (las propinas no forman parte de la base del IVA).
 
 **Lo que no se pudo cotejar con su fuente primaria** (2026-11-27) y por eso no se usa como fuente:
@@ -231,6 +233,9 @@ el anticipo se liquida. Si **sobra**, queda **«por devolver»** con lo que se d
 devolución (queda en la bitácora). Si **falta**, el faltante se pide como un reembolso ligado al anticipo, que pasa por los
 jefes (con el umbral del anticipo más el faltante, C-02) y queda aprobado para pagarse, con sus comprobantes ya aceptados.
 
+Lo que pagó la empresa con su tarjeta o su monedero (C-27) no cuenta para lo comprobado: no reduce lo que sobra ni hace un
+faltante.
+
 **Por qué.** Cada peso entregado termina comprobado, devuelto o reconocido.
 
 ### C-16. Bloquear un anticipo nuevo con uno abierto · Humetría
@@ -252,7 +257,8 @@ kilómetros que circunde al establecimiento del contribuyente» [LISR, art. 28, 
 gasto sin factura **por partida** y el tope de gasto sin factura **por solicitud**: lo más que pueden sumar los gastos sin
 factura de una solicitud. Para ese tope cuentan los gastos sin factura de la solicitud que siguen en pie: no los que
 contabilidad rechazó (vuelven a contar si se reemplazan con otro ticket) ni los de una solicitud cancelada o rechazada; una
-factura nunca cuenta. Se marca la partida sin factura que hace que la suma pase del tope, no las anteriores. En el portal,
+factura nunca cuenta, ni lo que pagó el monedero de la empresa (C-27), que tampoco se mide contra el tope sin factura por
+partida; el tope de su categoría sí le aplica. Se marca la partida sin factura que hace que la suma pase del tope, no las anteriores. En el portal,
 al agregar un gasto sin factura se le dice a la persona «hasta $X por gasto sin factura y $Y por solicitud; le quedan $Z»,
 y en la revisión contabilidad ve cuánto suma la solicitud sin factura contra su tope. Hay una política de la empresa y otras por grupo de personal o por nivel de puesto; gana la más
 específica. Cuando un gasto pasa de la política (el tope de su categoría, el de un gasto sin factura o el de la
@@ -350,7 +356,7 @@ conteos, **nunca** el motivo, la descripción, por qué se pasó de la política
 marcar pagado, resolver un vencido, exportar y descargar un comprobante desde el panel quedan en la bitácora. **Humi** solo sabe conteos y montos totales (qué espera,
 qué está vencido, lo comprobado del mes por categoría por lo reconocido de cada comprobante, facturas canceladas o no encontradas,
 y de las facturas aceptadas del mes cuántas son, el IVA que desglosan, las retenciones por enterar y el impuesto sobre
-hospedaje, C-26), y solo se lo dice a quien puede ver gastos: nunca nombres, motivos, RFC ni folios.
+hospedaje, C-26; de lo comprobado del mes, cuánto pagó la empresa con su tarjeta y con su monedero, C-27), y solo se lo dice a quien puede ver gastos: nunca nombres, motivos, RFC ni folios.
 
 **Por qué.** Lo que una persona gastó y por qué es información personal: la ve quien la necesita para decidir.
 
@@ -452,9 +458,9 @@ con UUID, versión, fecha, serie, folio, RFC, nombre y régimen del emisor, uso,
 descuento (vacío si la factura no trae), base e IVA al 16, 8 y 0 %, base exenta, no objeto de impuesto, IEPS, totales de
 trasladados y retenidos federales, ISR, IVA e IEPS retenidos, impuesto sobre hospedaje, otros locales, retenciones locales,
 TUA, otros cargos, propina, permiso de combustible, total, los avisos en palabras separados por «;», el detalle de lo que no
-cabe en una columna (otra tasa o una cuota de IEPS), el estado y la solicitud. Montos con punto y dos decimales, sin miles.
+cabe en una columna (otra tasa o una cuota de IEPS), con qué se pagó (C-27), el estado y la solicitud. Montos con punto y dos decimales, sin miles.
 Igual que el CSV del tablero: sin fórmulas, en la bitácora antes del primer renglón y en los registros al final, y nunca
-la persona, la descripción ni por qué se pasó. El CSV del tablero no cambia.
+la persona, la descripción ni por qué se pasó. El CSV del tablero no cambia, salvo su columna «Forma de pago» (C-27).
 
 Humi sabe, de las facturas aceptadas del mes, cuántas son, el IVA que desglosan (16 y 8 %), las retenciones por enterar
 (federales y locales) y el impuesto sobre hospedaje. Son de cada factura entera, como la dice su CFDI: no se prorratean por lo
@@ -462,6 +468,43 @@ que la partida reclama de ella. No dice si el IVA es acreditable: eso depende de
 
 **Por qué.** Contabilidad registra por factura, no por partida, y una herramienta de gastos le ahorra capturar lo que el
 SAT ya puso en el XML (decisión de Victor, 2026-11-29).
+
+## G. Forma de pago
+
+### C-27. Cada gasto dice cómo se pagó; lo que pagó la empresa no se le debe a la persona · Ley + Humetría
+
+**Qué dice la ley.** Para deducir, los pagos de más de $2,000.00 se hacen con transferencia, cheque nominativo, tarjeta de
+crédito, débito o servicios, o monedero electrónico autorizado [LISR, art. 27, fracc. III; resumido en investigación §4.1]. La
+forma de pago del CFDI es la que recibió quien lo emite; 04 es tarjeta de crédito y 28 tarjeta de débito [Guía, p. 6 y 7;
+catCFDI, c_FormaPago]. Con monedero electrónico autorizado, la gasolinera no emite CFDI por cada carga: la deducción se
+hace con el CFDI y el estado de cuenta del emisor del monedero [RMF26, regla 3.3.1.7; investigación §3].
+
+**Qué hacemos.** Al agregar lo que gastó de su anticipo, la persona dice cómo lo pagó: **con su dinero o el anticipo** (por
+omisión, como hasta ahora), **con la tarjeta de la empresa** o **con el monedero de la empresa**. Un reembolso siempre es su
+dinero. Lo que pagó la empresa:
+
+- **No se le debe a la persona.** No cuenta para lo comprobado del anticipo, lo que sobra, lo que se devuelve, el faltante
+  que se reembolsa («Faltó dinero»), lo vencido ni lo que falta devolver (C-14, C-15); en el portal y en el cuadre de la
+  revisión se muestra aparte, «Pagó la empresa».
+- **Sí es gasto de la empresa.** Cuenta como comprobado en el tablero, sus grupos y tendencias, en los dos CSV y para Humi,
+  por lo que se reconoció de cada comprobante.
+- **Se revisa como cualquier otro.** Contabilidad lo acepta o lo rechaza (C-12), y el tope de su categoría le aplica (C-17).
+
+Con **tarjeta de la empresa**, el gasto lleva su factura como cualquier otro; si la forma de pago del CFDI no es 04 ni 28 (o
+no la dice), contabilidad ve el aviso «Pagado con la tarjeta de la empresa, pero la factura dice forma de pago …» en la
+revisión y en «Facturas para contabilidad»; solo informa. Con **monedero de la empresa**, se comprueba con la foto del ticket,
+**no cuenta contra los topes sin factura** (C-17) y contabilidad lo ve marcado «Monedero de la empresa: concíliese con el
+estado de cuenta» en la revisión y en el CSV del tablero. El aviso A2 (combustible pagado en efectivo, C-24) se sigue leyendo
+de la factura, como siempre. El CSV del tablero suma la columna «Forma de pago» y el de facturas la columna «Pagado con».
+Humi sabe, de lo comprobado del mes, cuánto pagó la empresa con su tarjeta y con su monedero, solo el monto.
+
+**Qué es nuestro.** La ley no dice de quién debe ser la tarjeta en viáticos (investigación §4.1): la plataforma no decide si
+el pago con la tarjeta de la persona cumple la fracc. III, solo registra cómo se pagó. No concilia el estado de cuenta del
+monedero: lo marca para que contabilidad lo haga.
+
+**Por qué.** Hay empresas con tarjeta empresarial (cargan y facturan a nombre de la empresa) y otras con monedero electrónico
+(sin factura por carga, la empresa recibe el estado de cuenta); en las dos, contar ese dinero en el anticipo le haría deber
+a la persona lo que no recibió (decisión de Victor, 2026-11-29).
 
 ## Historial
 
@@ -475,3 +518,5 @@ SAT ya puso en el XML (decisión de Victor, 2026-11-29).
   se pasó de la política.
 - Versión 5 (2026-11-29): C-23 a C-26, los impuestos de la factura (lectura, avisos, topes del ISR como aviso y el CSV de
   facturas); C-17 avisa los límites diarios en lugar de no aplicarlos; C-20, lo que Humi sabe de los impuestos.
+- Versión 6 (2026-11-29): C-27, cómo se pagó cada gasto (decisión de Victor); C-15, C-17, C-20 y C-26 dicen lo que cambia
+  con ella.
