@@ -3,10 +3,12 @@ import RespondFrame from '@/components/surveys/respond/respond-frame';
 import RespondRunner from '@/components/surveys/respond/respond-runner';
 import RespondStatus from '@/components/surveys/respond/respond-status';
 import RespondThanks from '@/components/surveys/respond/respond-thanks';
+import { useForgetKeptAnswers } from '@/hooks/use-kept-answers';
 import { parseDefinition } from '@/lib/survey-definition';
 import type { RespondProps } from '@/types/survey-respond';
 
 export default function Respond(survey: RespondProps) {
+    useForgetKeptAnswers(survey);
     const parsed =
         survey.state === 'answering'
             ? parseDefinition(survey.definition, survey.mode)

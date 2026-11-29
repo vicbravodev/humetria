@@ -102,6 +102,27 @@ it('says there is no signal when sending, and sends by itself, once, when it is 
     expect(AnonymousResponse::query()->count())->toBe(1);
 });
 
+it('keeps the closed answers on the phone through a reload, never what was written, and forgets them once sent', function (): void {
+    $token = personalLinkInvitation();
+
+    $page = visit("/s/r/{$token}")->resize(375, 812)->click('Empezar');
+    $page->script(personalChoose('q_complete', 'no'));
+    $page->script(personalChoose('q_format01', 'Presencial'));
+    $page->click('Siguiente')->type('#answer-q_long0001', 'ZZ-texto-del-teléfono');
+    reloadPage($page)->click('Empezar')
+        ->assertScript("() => document.querySelector('input[name=\"q_complete\"][value=\"no\"]').checked", true)
+        ->assertScript("() => document.querySelector('input[name=\"q_format01\"][value=\"Presencial\"]').checked", true)
+        ->assertScript("() => JSON.stringify({ ...localStorage }).includes('ZZ-texto')", false)
+        ->click('Siguiente')
+        ->assertValue('#answer-q_long0001', '')
+        ->click('Enviar respuestas')
+        ->assertSee('Gracias por contestar')
+        ->assertScript("() => Object.keys(localStorage).some((key) => key.startsWith('humetria:survey:'))", false)
+        ->assertNoJavaScriptErrors();
+
+    expect(AnonymousResponse::query()->sole()->answers)->toEqual(['q_complete' => 'no', 'q_format01' => 'Presencial']);
+});
+
 it('takes a submission whose session expired back to the same survey, with the answers still there', function (): void {
     $token = personalLinkInvitation();
     $page = visit("/s/r/{$token}")->resize(375, 812)->click('Empezar');

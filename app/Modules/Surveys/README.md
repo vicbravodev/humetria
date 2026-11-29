@@ -98,6 +98,11 @@ La excepción, como la Guía I (`CLAUDE.md`, «Privacidad»):
   al panel y no guarda nada de la tableta en la respuesta (`KioskTest`). Además marca el aparato como compartido
   (`App\Http\SharedDevice`): con SSO, el proveedor pide la contraseña otra vez.
 - **Nada en el navegador.** Las páginas van con `no-store` y sin referrer, y una respuesta rechazada no queda en la sesión.
+  Solo el enlace personal (una persona, su teléfono) deja en el teléfono lo que marcó, nunca lo que escribió, como Clima y
+  pulso, y lo borra al enviar o en cuanto el enlace ya no recibe respuestas; el enlace abierto y la tableta no dejan nada
+  (`useKeptAnswers`, prueba de navegador `PersonalLinkTest`).
+- **Sin conexión al enviar.** Lo dice. El enlace personal reenvía solo al volver la señal (sirve una vez); el abierto y la
+  tableta esperan a que la persona envíe otra vez, para no contar dos veces una respuesta que sí llegó.
 - **Throttle** por enlace y por dirección (`SurveysServiceProvider`); la tableta, por dirección. Los límites exactos los
   fijan `PersonalLinkTest`, `OpenLinkTest` y `KioskTest`.
 
