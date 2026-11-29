@@ -49,7 +49,12 @@ export default function ExpenseRequests({
                     center={center}
                     counts={counts}
                 />
-                <RequestsTable tab={tab} q={q} requests={requests} />
+                <RequestsTable
+                    tab={tab}
+                    q={q}
+                    filtered={q !== '' || center !== null}
+                    requests={requests}
+                />
             </div>
         </>
     );

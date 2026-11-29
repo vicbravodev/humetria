@@ -40,7 +40,16 @@ export default function ProjectsTable({
                 />
             </div>
             {projects.total === 0 ? (
-                <EmptyState icon={FolderKanban} title="Aún no hay proyectos">
+                <EmptyState
+                    icon={FolderKanban}
+                    title="Aún no hay proyectos"
+                    action={
+                        <Button onClick={() => setAdding(true)}>
+                            <Plus />
+                            Nuevo proyecto
+                        </Button>
+                    }
+                >
                     Agrega los proyectos o clientes a los que tu gente carga sus
                     gastos. Es opcional en cada solicitud.
                 </EmptyState>

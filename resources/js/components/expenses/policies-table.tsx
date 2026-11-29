@@ -26,7 +26,7 @@ export default function PoliciesTable({
     return (
         <section aria-label="Políticas" className="grid gap-4">
             {policies.total === 0 ? (
-                <PoliciesEmpty />
+                <PoliciesEmpty categories={categories} />
             ) : (
                 <>
                     <StackedTable>
