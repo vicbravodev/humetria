@@ -25,6 +25,8 @@ export type SurveyQuestionResult = {
     /** Under a cut: the groups that may be shown, by name; never which ones were left out. */
     groups: { id: string; name: string; result: SurveyQuestionResult }[] | null;
     hasHiddenGroups: boolean;
+    /** Under a cut: the groups left out, by name only (never what they hold). */
+    hiddenGroups: { id: string; name: string }[];
 };
 
 export type SurveyCut = 'work_center' | 'area' | 'tenure_band';

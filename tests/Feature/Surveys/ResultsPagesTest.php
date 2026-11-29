@@ -204,7 +204,7 @@ function resultsByArea(string $entry = 'roster'): array
 }
 
 describe('one cut at a time', function (): void {
-    it('shows the groups of a question that may be shown, by name, and never the protected ones', function (): void {
+    it('shows the groups of a question that may be shown, by name, and names the protected ones without a figure', function (): void {
         [$survey, $application] = resultsByArea();
 
         $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'area']))
@@ -216,7 +216,20 @@ describe('one cut at a time', function (): void {
                 ->where('questions.1.hasHiddenGroups', true)
                 ->where('findings', fn ($findings): bool => collect($findings)->contains(fn (array $finding): bool => $finding['type'] === 'gap'
                     && $finding['numbers']['highGroup'] === 'Producción' && $finding['numbers']['lowGroup'] === 'Almacén'))
-                ->where('questions', fn ($questions): bool => ! str_contains((string) json_encode($questions), 'Mantenimiento') && ! str_contains((string) json_encode($questions), 'Calidad')));
+                ->where('questions.1.hiddenGroups', fn ($hidden): bool => collect($hidden)->pluck('name')->sort()->values()->all() === ['Calidad', 'Mantenimiento']
+                    && collect($hidden)->every(fn (array $group): bool => array_keys($group) === ['id', 'name'])));
+    });
+
+    it('names no group that nobody of it answered, and never the answers without a group', function (): void {
+        [$survey, $application] = resultsByArea();
+        Area::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Compras']);
+        // Two answers with no area: with Calidad (3) they are the two hidden, so Mantenimiento no longer needs hiding.
+        insightsAnswer($application, 2, ['q_nps00001' => 8, 'q_clarity1' => 4]);
+
+        $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'area']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('questions.1.hiddenGroups', [['id' => Area::query()->where('name', 'Calidad')->value('id'), 'name' => 'Calidad']])
+                ->where('questions.1.hasHiddenGroups', true));
     });
 
     it('never cuts the texts, nor an application by open link', function (): void {

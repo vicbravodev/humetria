@@ -105,7 +105,10 @@ final class ResultsBuilder
             }
         }
 
-        return $result->withGroups($shown, count($shown) !== count($byGroup));
+        // The groups left out are named, as Engagement names them; their figures and sizes never leave here.
+        $named = array_values(array_filter(array_map(strval(...), array_keys($byGroup)), fn (string $group): bool => $group !== self::REST && ! isset($shown[$group])));
+
+        return $result->withGroups($shown, count($shown) !== count($byGroup), $named);
     }
 
     /** The definition of the survey's last launched version: the one sums and trends follow. */

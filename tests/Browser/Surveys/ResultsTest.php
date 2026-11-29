@@ -79,9 +79,9 @@ it('cuts the detail by area, one cut at a time, and protects the small groups', 
         ->click('Área')
         ->assertSee('Favorable por área')
         ->assertSee('Producción')
-        ->assertSee('Otros grupos')
+        ->assertSee('Mantenimiento')
         ->assertSee('Protegido')
-        ->assertDontSee('Mantenimiento')
+        ->assertDontSee('Otros grupos')
         ->assertNoJavaScriptErrors();
 })->with(['desktop' => [false], 'mobile' => [true]]);
 

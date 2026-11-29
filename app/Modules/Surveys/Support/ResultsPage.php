@@ -384,6 +384,7 @@ final readonly class ResultsPage
             'textCount' => $result->textCount,
             'groups' => $result->groups === null ? null : $groups ?? [],
             'hasHiddenGroups' => $result->hasHiddenGroups,
+            'hiddenGroups' => array_map(fn (string $id): array => ['id' => $id, 'name' => $names[$id] ?? 'Sin nombre'], $result->hiddenGroups),
         ];
     }
 
@@ -397,7 +398,7 @@ final readonly class ResultsPage
     {
         $ids = [];
         foreach ($questions as $result) {
-            foreach (array_keys($result->groups ?? []) as $id) {
+            foreach ([...array_keys($result->groups ?? []), ...$result->hiddenGroups] as $id) {
                 $ids[(string) $id] = (string) $id;
             }
         }

@@ -2,7 +2,7 @@ import ProtectedCell from '@/components/humetria/protected-cell';
 import { groupFigure, groupsTitle } from '@/lib/surveys/results-text';
 import type { SurveyQuestionResult } from '@/types';
 
-/** A question under a cut: each group that may be shown with its figure; the rest, protected, never named nor counted. */
+/** A question under a cut: each group that may be shown with its figure; each protected one by name only, never counted. */
 export default function GroupList({
     result,
     cut,
@@ -48,13 +48,18 @@ export default function GroupList({
                         </li>
                     );
                 })}
-                {result.hasHiddenGroups && (
+                {result.hiddenGroups.map((group) => (
+                    <li
+                        key={group.id}
+                        className="flex items-baseline justify-between gap-4 text-sm"
+                    >
+                        <span className="min-w-0">{group.name}</span>
+                        <ProtectedCell className="shrink-0" />
+                    </li>
+                ))}
+                {result.hasHiddenGroups && result.hiddenGroups.length === 0 && (
                     <li className="flex items-baseline justify-between gap-4 text-sm">
-                        <span className="text-muted-foreground">
-                            {groups.length === 0
-                                ? 'Todos los grupos'
-                                : 'Otros grupos'}
-                        </span>
+                        <span className="text-muted-foreground">Sin grupo</span>
                         <ProtectedCell className="shrink-0" />
                     </li>
                 )}
