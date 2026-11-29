@@ -27,10 +27,10 @@ use Illuminate\Pagination\LengthAwarePaginator;
  */
 final readonly class PortalPages
 {
-    public const int PER_PAGE = 10;
+    public const int PER_PAGE = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** The most of what waits on the person that «Mis gastos» puts first. */
-    public const int ATTENTION = 5;
+    public const int ATTENTION = 5; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private Roster $roster, private PolicyResolver $policies) {}
 

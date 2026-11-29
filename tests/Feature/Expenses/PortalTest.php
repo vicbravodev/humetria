@@ -251,13 +251,13 @@ it('puts at most five things first, and nothing when nothing waits on the person
     $this->get(route('portal.expenses.show', $this->slug))->assertInertia(fn (Assert $page) => $page->has('attention', 5));
 });
 
-it('lists the requests a few at a time', function (): void {
-    foreach (range(1, PortalPages::PER_PAGE + 1) as $day) {
+it('lists the requests ten at a time', function (): void {
+    foreach (range(1, 11) as $day) {
         expensePortalRequest($this->ana, ['created_at' => CarbonImmutable::parse('2026-10-01 18:00:00')->addDays($day)]);
     }
 
     $this->get(route('portal.expenses.show', $this->slug))
-        ->assertInertia(fn (Assert $page) => $page->has('requests.data', PortalPages::PER_PAGE)->where('requests.total', PortalPages::PER_PAGE + 1));
+        ->assertInertia(fn (Assert $page) => $page->has('requests.data', 10)->where('requests.total', 11));
 });
 
 it('shows a request of the person with its lines and who has it', function (): void {

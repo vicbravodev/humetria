@@ -88,7 +88,7 @@ it('shows a manager only what waits for them, the oldest first, with its reason,
             ->where('company', 'Acme')
             ->where('ownExpenses', false)
             ->where('requests.total', 2)
-            ->where('requests.per_page', PortalTeamPages::PER_PAGE)
+            ->where('requests.per_page', 10)
             ->where('requests.data', [
                 ['id' => $first->id, 'name' => 'Ana Solís', 'kindLabel' => 'Anticipo', 'amount' => '4200.00', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'reason' => 'Visita a la planta de Monterrey', 'project' => 'Cliente Norte', 'level' => 1, 'levels' => 1, 'lines' => [
                     ['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '4200.00', 'accepted' => null, 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'overrunReason' => 'Es temporada alta.', 'receipts' => [], 'deductible' => false, 'paidWith' => 'own', 'sat' => null, 'invoiceTotal' => null],

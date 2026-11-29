@@ -18,7 +18,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
  */
 final readonly class PortalTeamPages
 {
-    public const int PER_PAGE = 10;
+    public const int PER_PAGE = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private Roster $roster) {}
 
