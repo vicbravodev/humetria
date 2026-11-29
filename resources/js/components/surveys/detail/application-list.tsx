@@ -87,7 +87,7 @@ export default function ApplicationList({
                                                 surveyId,
                                                 application.id,
                                             ])}
-                                            className="font-medium text-foreground hover:text-primary"
+                                            className="touch-hit font-medium text-foreground hover:text-primary"
                                         >
                                             {application.name}
                                         </Link>
