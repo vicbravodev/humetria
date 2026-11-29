@@ -1,3 +1,5 @@
+import type { SurveyQuestionResult } from '@/types';
+
 /** The geometry of the charts of the results of a survey: where the axes of the priority matrix and of the trend go. */
 
 export type Domain = [number, number];
@@ -54,4 +56,37 @@ export function project(value: number, domain: Domain, range: Domain): number {
     }
 
     return range[0] + ((value - from) / (to - from)) * (range[1] - range[0]);
+}
+
+/** Where the plot of the priority matrix sits in its 640 × 410 drawing. */
+export const PLOT = { left: 60, right: 620, top: 20, bottom: 360 };
+
+export type ScaleRow = {
+    label: string;
+    distribution: number[];
+    favorable: number;
+};
+
+/** The stacked rows of a scale (one, from the share of each of its points) or of a matrix (one per row). */
+export function scaleRows(
+    result: Pick<
+        SurveyQuestionResult,
+        'type' | 'options' | 'favorable' | 'matrix'
+    >,
+): ScaleRow[] {
+    if (result.type === 'matrix') {
+        return (result.matrix ?? []).map((row) => ({
+            label: row.row,
+            distribution: row.distribution,
+            favorable: row.favorable,
+        }));
+    }
+
+    return [
+        {
+            label: 'Favorable',
+            distribution: (result.options ?? []).map((option) => option.pct),
+            favorable: result.favorable ?? 0,
+        },
+    ];
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     matrixDomain,
     project,
+    scaleRows,
     trendDomain,
 } from '@/lib/surveys/results-chart';
 
@@ -67,5 +68,45 @@ describe('a projection onto the drawing', () => {
         expect(project(75, [50, 100], [60, 620])).toBe(340);
         expect(project(0.35, [0, 0.7], [360, 20])).toBe(190);
         expect(project(5, [5, 5], [0, 100])).toBe(0);
+    });
+});
+
+describe('the rows of a scale or a matrix', () => {
+    it('reads a scale as one row from the share of each point, and a matrix row by row', () => {
+        const options = [10, 10, 20, 30, 30].map((pct, point) => ({
+            label: String(point + 1),
+            count: pct,
+            pct,
+        }));
+
+        expect(
+            scaleRows({ type: 'scale', options, favorable: 60, matrix: null }),
+        ).toEqual([
+            {
+                label: 'Favorable',
+                distribution: [10, 10, 20, 30, 30],
+                favorable: 60,
+            },
+        ]);
+        expect(
+            scaleRows({
+                type: 'matrix',
+                options: null,
+                favorable: 70,
+                matrix: [
+                    {
+                        row: 'Domina el tema',
+                        distribution: [0, 0, 30, 40, 30],
+                        favorable: 70,
+                    },
+                ],
+            }),
+        ).toEqual([
+            {
+                label: 'Domina el tema',
+                distribution: [0, 0, 30, 40, 30],
+                favorable: 70,
+            },
+        ]);
     });
 });

@@ -1,0 +1,299 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Surveys\Support;
+
+use App\Modules\Organization\Contracts\Areas;
+use App\Modules\Surveys\Enums\CutAttribute;
+use App\Modules\Surveys\Enums\EntryChannel;
+use App\Modules\Surveys\Enums\FindingType;
+use App\Modules\Surveys\Enums\QuestionType;
+use App\Modules\Surveys\Enums\SurveyMode;
+use App\Modules\Surveys\Enums\TenureBand;
+use App\Modules\Surveys\Models\AnonymousResponse;
+use App\Modules\Surveys\Models\Application;
+use App\Modules\Surveys\Models\IdentifiedResponse;
+use App\Modules\Surveys\Models\Invitation;
+use App\Modules\Surveys\Models\Survey;
+use App\Modules\Surveys\Support\Definition\SurveyDefinition;
+use App\Modules\Surveys\Support\Results\ApplicationAnswers;
+use App\Modules\Surveys\Support\Results\Finding;
+use App\Modules\Surveys\Support\Results\Insights;
+use App\Modules\Surveys\Support\Results\MainIndicator;
+use App\Modules\Surveys\Support\Results\PriorityMatrix;
+use App\Modules\Surveys\Support\Results\QuestionResult;
+use App\Modules\Surveys\Support\Results\ResultsBuilder;
+use App\Modules\Surveys\Support\Results\Scope;
+use App\Modules\Tenancy\Contracts\WorkCenters;
+
+/**
+ * What the results page of an application sends to the browser: only what the reading layer may show (ResultsBuilder,
+ * Insights, PriorityMatrix, MainIndicator), with the names of the groups and the questions it speaks of, never an answer.
+ * An application without results yet (an anonymous one before it closes) sends nothing of its responses, and none is read.
+ */
+final readonly class ResultsPage
+{
+    public function __construct(private Areas $areas, private WorkCenters $centers) {}
+
+    /** @return array<string, mixed> */
+    public function application(Survey $survey, Application $application, ?CutAttribute $cut, bool $manages): array
+    {
+        $definition = SurveyDefinition::fromArray($application->version()->firstOrFail()->definition, $survey->mode);
+        $cuts = $survey->mode === SurveyMode::Anonymous && $application->entry === EntryChannel::Roster;
+        $cut = $cuts ? $cut : null;
+        $available = ApplicationAnswers::hasResults($application, $survey->mode);
+        $minGroup = $survey->mode === SurveyMode::Anonymous ? $application->min_group ?? 1 : 1;
+
+        return [
+            'survey' => ['id' => $survey->id, 'name' => $survey->name, 'mode' => $survey->mode->value],
+            'scope' => ['kind' => 'application', 'application' => self::describe($application, $definition)],
+            'available' => $available,
+            'minGroup' => $minGroup,
+            'minGroupWarning' => $survey->mode === SurveyMode::Anonymous && $minGroup === 1,
+            'floors' => self::floors(),
+            'cuts' => $cuts,
+            'cut' => $cut?->value,
+            'can' => ['respondents' => $survey->mode === SurveyMode::Identified, 'manage' => $manages],
+            'mainKey' => $definition->mainQuestion()?->key,
+            'builderVersionId' => $manages ? $survey->versions()->orderByDesc('number')->value('id') : null,
+            ...($available ? $this->read($survey, $application, $definition, $cut, $minGroup) : self::nothing()),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function read(Survey $survey, Application $application, SurveyDefinition $definition, ?CutAttribute $cut, int $minGroup): array
+    {
+        $questions = ResultsBuilder::forApplication($application, $cut);
+        $names = $cut === null ? [] : $this->groupNames($cut, self::groupIds($questions));
+        $previous = MainIndicator::previous($application);
+
+        return [
+            'summary' => [
+                'participation' => self::participation($survey->mode, $application),
+                'main' => self::main(MainIndicator::for($application, $previous), $definition),
+                'favorable' => self::favorable(Scope::application($application)?->averageFavorable(), $previous === null ? null : Scope::application($previous)?->averageFavorable()),
+                'comments' => self::comments($questions, $survey->mode, $minGroup),
+            ],
+            'previous' => $previous?->name,
+            'findings' => array_map(fn (Finding $finding): array => self::finding($finding, $definition, $names), Insights::for($application, $cut)),
+            'matrix' => self::matrix(PriorityMatrix::for($application), $definition),
+            'questions' => array_map(fn (QuestionResult $result): array => self::question($result, $names), $questions),
+            'trend' => null,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function nothing(): array
+    {
+        return ['summary' => null, 'previous' => null, 'findings' => [], 'matrix' => null, 'questions' => [], 'trend' => null];
+    }
+
+    /** @return array{recommend: int, comments: int} */
+    private static function floors(): array
+    {
+        return ['recommend' => config()->integer('surveys.min_recommend'), 'comments' => config()->integer('surveys.min_comments')];
+    }
+
+    /** @return array<string, mixed> */
+    private static function describe(Application $application, SurveyDefinition $definition): array
+    {
+        $fields = [];
+        foreach ($definition->fields() as $field) {
+            $value = $application->field_values[$field->key] ?? null;
+            if (is_string($value) && $value !== '') {
+                $fields[] = ['key' => $field->key, 'label' => $field->label, 'value' => $value];
+            }
+        }
+
+        return [
+            'id' => $application->id,
+            'name' => $application->name,
+            'status' => $application->status->value,
+            'entry' => $application->entry->value,
+            'closesOn' => $application->closes_on->isoFormat('D [de] MMMM'),
+            'fields' => $fields,
+        ];
+    }
+
+    /**
+     * How many answered, read from the table of the survey's mode only, against whom it expected: by roster the invitations
+     * still standing, by open link the count RH wrote.
+     *
+     * @return array{answered: int, expected: int|null}
+     */
+    private static function participation(SurveyMode $mode, Application $application): array
+    {
+        $answered = $mode === SurveyMode::Anonymous
+            ? AnonymousResponse::query()->where('application_id', $application->id)->count()
+            : IdentifiedResponse::query()->where('application_id', $application->id)->count();
+
+        return [
+            'answered' => $answered,
+            'expected' => $application->entry === EntryChannel::Roster
+                ? Invitation::query()->where('application_id', $application->id)->where('cancelled', false)->count()
+                : $application->expected_count,
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function main(?MainIndicator $indicator, SurveyDefinition $definition): ?array
+    {
+        $question = $indicator === null ? null : $definition->question($indicator->questionKey);
+        if ($indicator === null || $question === null) {
+            return null;
+        }
+
+        return [
+            'title' => $question->title,
+            'type' => $question->type->value,
+            'value' => $indicator->value,
+            'goal' => $indicator->goal,
+            'status' => $indicator->status,
+            'delta' => $indicator->delta,
+        ];
+    }
+
+    /** @return array{value: int, delta: int|null}|null */
+    private static function favorable(?int $value, ?int $before): ?array
+    {
+        return $value === null ? null : ['value' => $value, 'delta' => $before === null ? null : $value - $before];
+    }
+
+    /**
+     * The texts that may be read, of every open question, and from how many they are read.
+     *
+     * @param  list<QuestionResult>  $questions
+     * @return array{count: int, floor: int}
+     */
+    private static function comments(array $questions, SurveyMode $mode, int $minGroup): array
+    {
+        return [
+            'count' => array_sum(array_map(fn (QuestionResult $result): int => $result->textCount ?? 0, $questions)),
+            'floor' => $mode === SurveyMode::Anonymous ? max($minGroup, config()->integer('surveys.min_comments')) : 1,
+        ];
+    }
+
+    /**
+     * A finding with the name of what it speaks of (the question, or the row of a matrix) and of its groups.
+     *
+     * @param  array<string, string>  $names
+     * @return array<string, mixed>
+     */
+    private static function finding(Finding $finding, SurveyDefinition $definition, array $names): array
+    {
+        $main = $definition->mainQuestion();
+        $numbers = $finding->numbers;
+        foreach (['highGroup', 'lowGroup'] as $group) {
+            if (isset($numbers[$group])) {
+                $numbers[$group] = $names[(string) $numbers[$group]] ?? (string) $numbers[$group];
+            }
+        }
+
+        return [
+            'type' => $finding->type->value,
+            'impact' => $finding->impact,
+            'subject' => self::subject($definition, $finding->questionKey, $finding->row),
+            'index' => $main !== null && $main->key === $finding->questionKey && $main->type === QuestionType::Recommend
+                && in_array($finding->type, [FindingType::Change, FindingType::Gap], true),
+            'numbers' => $numbers,
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function matrix(?PriorityMatrix $matrix, SurveyDefinition $definition): ?array
+    {
+        if ($matrix === null) {
+            return null;
+        }
+
+        return [
+            'average' => $matrix->average,
+            'medianWeight' => $matrix->medianWeight,
+            'points' => array_map(fn (array $point): array => [
+                'label' => self::subject($definition, $point['questionKey'], $point['row']),
+                'favorable' => $point['favorable'],
+                'weight' => $point['weight'],
+                'quadrant' => $point['quadrant']->value,
+            ], $matrix->points),
+        ];
+    }
+
+    /** The name of a question, or of one row of a matrix. */
+    private static function subject(SurveyDefinition $definition, string $key, ?int $row): string
+    {
+        $question = $definition->question($key);
+
+        return $row === null ? $question->title ?? '' : $question->rows[$row] ?? $question->title ?? '';
+    }
+
+    /**
+     * @param  array<string, string>  $names  the names of the groups of the cut, by id
+     * @return array<string, mixed>
+     */
+    private static function question(QuestionResult $result, array $names): array
+    {
+        $groups = null;
+        foreach ($result->groups ?? [] as $id => $group) {
+            $groups[] = ['id' => (string) $id, 'name' => $names[(string) $id] ?? 'Sin nombre', 'result' => self::question($group, [])];
+        }
+
+        return [
+            'key' => $result->key,
+            'type' => $result->type->value,
+            'title' => $result->title,
+            'wordingChanged' => $result->wordingChanged,
+            'hidden' => $result->hidden,
+            'base' => $result->base,
+            'options' => $result->options,
+            'favorable' => $result->favorable,
+            'matrix' => $result->matrix,
+            'recommend' => $result->recommend,
+            'textCount' => $result->textCount,
+            'groups' => $result->groups === null ? null : $groups ?? [],
+            'hasHiddenGroups' => $result->hasHiddenGroups,
+        ];
+    }
+
+    /**
+     * The groups the cut shows, in any question.
+     *
+     * @param  list<QuestionResult>  $questions
+     * @return list<string>
+     */
+    private static function groupIds(array $questions): array
+    {
+        $ids = [];
+        foreach ($questions as $result) {
+            foreach (array_keys($result->groups ?? []) as $id) {
+                $ids[(string) $id] = (string) $id;
+            }
+        }
+
+        return array_values($ids);
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @return array<string, string> the name of each group of a cut, by the id the responses carry
+     */
+    private function groupNames(CutAttribute $cut, array $ids): array
+    {
+        $names = [];
+        if ($cut === CutAttribute::Area) {
+            return $ids === [] ? [] : $this->areas->names($ids);
+        }
+        if ($cut === CutAttribute::WorkCenter) {
+            foreach ($this->centers->all() as $center) {
+                $names[$center->id] = $center->name;
+            }
+
+            return $names;
+        }
+        foreach (TenureBand::cases() as $band) {
+            $names[$band->value] = $band->label();
+        }
+
+        return $names;
+    }
+}

@@ -108,7 +108,7 @@ export type SurveyResultsApplication = {
     status: ApplicationStatus;
     entry: EntryChannel;
     closesOn: string;
-    fields: { label: string; value: string }[];
+    fields: { key: string; label: string; value: string }[];
 };
 
 export type SurveyTrendPoint = {
@@ -127,4 +127,38 @@ export type SurveyRespondent = {
     where: string | null;
     submittedOn: string;
     answers: { key: string; title: string; value: string | null }[];
+};
+
+/** The props of surveys/results: the results of one application, or of the sum of the applications with one value of a field. */
+export type SurveyResultsPage = {
+    survey: { id: string; name: string; mode: 'anonymous' | 'identified' };
+    scope:
+        | { kind: 'application'; application: SurveyResultsApplication }
+        | {
+              kind: 'pool';
+              field: SurveyField | null;
+              value: string | null;
+              fields: SurveyField[];
+              applications: { id: string; name: string }[];
+          };
+    /** Whether there is anything to read: an anonymous application only once it closed. */
+    available: boolean;
+    minGroup: number;
+    /** No minimum per group (1): nothing is hidden, and no text may promise it. */
+    minGroupWarning: boolean;
+    floors: { recommend: number; comments: number };
+    /** Whether the application may be cut (anonymous, by roster), and the cut on screen. */
+    cuts: boolean;
+    cut: SurveyCut | null;
+    can: { respondents: boolean; manage: boolean };
+    builderVersionId: string | null;
+    /** The question the results lead with. */
+    mainKey: string | null;
+    summary: SurveyResultsSummary | null;
+    /** The application before this one, the findings compare with. */
+    previous: string | null;
+    findings: SurveyFinding[];
+    matrix: SurveyPriorityMatrix | null;
+    questions: SurveyQuestionResult[];
+    trend: SurveyTrendPoint[] | null;
 };

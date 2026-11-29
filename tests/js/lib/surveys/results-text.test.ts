@@ -107,7 +107,6 @@ describe('the text of a finding', () => {
             text: '«Explica con claridad» es lo peor calificado: 69 % favorable, contra 81 % de promedio.',
         });
     });
-
 });
 
 describe('the text of a change or a gap', () => {

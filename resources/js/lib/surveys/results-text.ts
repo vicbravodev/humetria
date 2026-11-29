@@ -148,7 +148,9 @@ function topOption(result: SurveyQuestionResult): {
     value: string;
     note: string;
 } {
-    const top = [...(result.options ?? [])].sort((a, b) => b.count - a.count)[0];
+    const top = [...(result.options ?? [])].sort(
+        (a, b) => b.count - a.count,
+    )[0];
 
     return { value: `${top?.pct ?? 0} %`, note: top?.label ?? '' };
 }

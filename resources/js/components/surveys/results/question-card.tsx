@@ -1,0 +1,88 @@
+import type { ReactNode } from 'react';
+import ProtectedCell from '@/components/humetria/protected-cell';
+import GroupList from '@/components/surveys/results/group-list';
+import QuestionBody from '@/components/surveys/results/question-body';
+import { tooFewText } from '@/lib/group-minimum';
+import { questionTypeLabel } from '@/lib/surveys/question-types';
+import type { SurveyQuestionResult } from '@/types';
+
+/** How many answered a question, in words; a multiple choice counts people, not marks. */
+function countLine(result: SurveyQuestionResult): string {
+    const base = result.base ?? 0;
+    if (result.type === 'multiple_choice') {
+        return `${base} ${base === 1 ? 'persona eligió' : 'personas eligieron'} al menos una`;
+    }
+
+    return `${base} ${base === 1 ? 'respuesta' : 'respuestas'}`;
+}
+
+/**
+ * One question of the detail: its place and type, how many answered and what it says; under a cut, its groups. A question
+ * under its minimum shows only that it is protected.
+ */
+export default function QuestionCard({
+    result,
+    context,
+    children,
+}: {
+    result: SurveyQuestionResult;
+    context: {
+        number: number;
+        main: boolean;
+        minGroup: number;
+        recommendFloor: number;
+        cut: string | null;
+    };
+    /** What replaces the body (the texts of an open question). */
+    children?: ReactNode;
+}) {
+    const caption = `Pregunta ${context.number} · ${questionTypeLabel(result.type)}${context.main ? ' · pregunta principal' : ''}`;
+
+    return (
+        <section
+            className="flex min-w-0 flex-col gap-5 card p-5 sm:p-6"
+            aria-label={`Pregunta ${context.number}`}
+        >
+            <header className="flex flex-col gap-1">
+                <p className="text-caption text-muted-foreground uppercase">
+                    {caption}
+                </p>
+                <h3 className="text-lg font-semibold text-pretty">
+                    {result.title}
+                </h3>
+                {!result.hidden && (
+                    <p className="text-sm text-muted-foreground">
+                        {countLine(result)}
+                    </p>
+                )}
+                {result.wordingChanged && (
+                    <p className="text-sm text-muted-foreground">
+                        La redacción cambió entre versiones.
+                    </p>
+                )}
+            </header>
+            {result.hidden ? (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <ProtectedCell />
+                    <span className="text-sm text-muted-foreground">
+                        {tooFewText(context.minGroup, 'respuestas')}
+                    </span>
+                </div>
+            ) : (
+                (children ?? (
+                    <QuestionBody
+                        result={result}
+                        recommendFloor={context.recommendFloor}
+                    />
+                ))
+            )}
+            {context.cut !== null && result.groups !== null && (
+                <GroupList
+                    result={result}
+                    cut={context.cut}
+                    recommendFloor={context.recommendFloor}
+                />
+            )}
+        </section>
+    );
+}
