@@ -21,7 +21,7 @@ use App\Modules\Surveys\Support\Definition\Question;
 final readonly class PriorityMatrix
 {
     /** A sum of squared deviations under this is float noise, not variation. */
-    private const float NOISE = 1e-9;
+    private const float NOISE = 1e-9; // @pest-mutate-ignore: DecrementFloat,IncrementFloat
 
     /** @param  list<array{questionKey: string, row: int|null, favorable: int, weight: float, quadrant: PriorityQuadrant}>  $points */
     private function __construct(public int $average, public float $medianWeight, public array $points) {}

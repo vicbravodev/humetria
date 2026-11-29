@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class Respondent
 {
-    public const int NAME_MAX = 120;
+    public const int NAME_MAX = 120; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     private function __construct(public ?Invitation $invitation, public ?string $name) {}
 

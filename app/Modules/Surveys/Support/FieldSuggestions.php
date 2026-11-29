@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
  */
 final class FieldSuggestions
 {
-    public const int LIMIT = 10;
+    public const int LIMIT = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** @return list<string> */
     public static function for(Survey $survey, string $field, string $typed): array

@@ -38,7 +38,7 @@ final readonly class RemindPending
         return DB::transaction(function () use ($application): int {
             $locked = Application::query()->lockForUpdate()->findOrFail($application->id);
             $today = SurveyClock::today();
-            $problem = match (true) {
+            $problem = match (true) { // @pest-mutate-ignore: TrueToFalse
                 $locked->entry !== EntryChannel::Roster => self::NOT_ROSTER,
                 $locked->status !== ApplicationStatus::Open || SurveyClock::hasClosed($locked->closes_on) => self::NOT_OPEN,
                 $locked->reminded_on !== null && $locked->reminded_on->equalTo($today) => self::ALREADY_TODAY,

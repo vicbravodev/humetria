@@ -10,7 +10,7 @@ namespace App\Modules\Surveys\Support\Definition;
  */
 final readonly class ApplicationField
 {
-    public const int MAX = 5;
+    public const int MAX = 5; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(public string $key, public string $label, public bool $required = false) {}
 

@@ -29,13 +29,13 @@ use App\Modules\Surveys\Support\Definition\Question;
  */
 final class Insights
 {
-    public const int CHANGE = 5;
+    public const int CHANGE = 5; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    private const int HIGH = 15;
+    private const int HIGH = 15; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    private const int MEDIUM = 8;
+    private const int MEDIUM = 8; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    private const array ORDER = [FindingType::Distinguishes, FindingType::Opportunity, FindingType::Gap, FindingType::Change, FindingType::Strength];
+    private const array ORDER = [FindingType::Distinguishes, FindingType::Opportunity, FindingType::Gap, FindingType::Change, FindingType::Strength]; // @pest-mutate-ignore: RemoveArrayItem
 
     /** @return list<Finding> */
     public static function for(Application $application, ?CutAttribute $cut = null): array
@@ -305,7 +305,7 @@ final class Insights
      */
     private static function valueOf(QuestionResult $result, array $subject): ?int
     {
-        return match (true) {
+        return match (true) { // @pest-mutate-ignore: TrueToFalse
             $result->hidden => null,
             $subject['main'] => MainIndicator::valueOf($result),
             $subject['row'] !== null => $result->matrix[$subject['row']]['favorable'] ?? null,

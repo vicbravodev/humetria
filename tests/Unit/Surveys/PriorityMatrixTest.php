@@ -29,6 +29,11 @@ it('weighs nothing that never varies, on either side', function (): void {
         ->and(PriorityMatrix::pearson(array_map(fn (int $i): array => [4.6, $i % 5 + 1], range(1, 40))))->toBeNull();
 });
 
+it('weighs a variation as small as half a point: only float noise counts as never varying', function (): void {
+    expect(PriorityMatrix::pearson([[1, 4.0], [2, 4.5]]))->toBe(1.0)
+        ->and(PriorityMatrix::pearson([[1, 4.5], [2, 4.0]]))->toBe(-1.0);
+});
+
 it('takes the median of the weights, the mean of the two in the middle when they are even', function (): void {
     expect(PriorityMatrix::median([0.3]))->toBe(0.3)
         ->and(PriorityMatrix::median([0.9, 0.1, 0.5]))->toBe(0.5)

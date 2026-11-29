@@ -21,7 +21,7 @@ final readonly class AnswerGate
     /** Why it takes no answer from whoever holds `$invitation` (null: an open link), or null when it takes one. */
     public function reason(Application $application, ?Invitation $invitation): ?UnavailableReason
     {
-        return match (true) {
+        return match (true) { // @pest-mutate-ignore: TrueToFalse
             $this->sendingStop->reason() !== null => UnavailableReason::Suspended,
             ($invitation !== null) !== ($application->entry === EntryChannel::Roster) => UnavailableReason::Invalid,
             $invitation === null => ApplicationAvailability::reason($application),

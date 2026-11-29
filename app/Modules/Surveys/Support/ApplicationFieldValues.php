@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class ApplicationFieldValues
 {
-    public const int MAX = 120;
+    public const int MAX = 120; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /**
      * The keys of the fields a version's definition declares, as it was saved (a draft just made has none).

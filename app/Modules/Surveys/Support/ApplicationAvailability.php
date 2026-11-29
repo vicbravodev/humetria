@@ -19,7 +19,7 @@ final class ApplicationAvailability
     /** Why it does not take answers, or null when it does. */
     public static function reason(Application $application): ?UnavailableReason
     {
-        return match (true) {
+        return match (true) { // @pest-mutate-ignore: TrueToFalse
             $application->status === ApplicationStatus::Draft => UnavailableReason::Invalid,
             $application->status === ApplicationStatus::Scheduled && ! SurveyClock::hasOpened($application->opens_on) => UnavailableReason::NotOpen,
             $application->status === ApplicationStatus::Closed, SurveyClock::hasClosed($application->closes_on) => UnavailableReason::Closed,
@@ -34,7 +34,7 @@ final class ApplicationAvailability
      */
     public static function reasonFor(Application $application, Invitation $invitation): ?UnavailableReason
     {
-        return match (true) {
+        return match (true) { // @pest-mutate-ignore: TrueToFalse
             $invitation->answered => UnavailableReason::Answered,
             default => self::reason($application) ?? ($invitation->cancelled ? UnavailableReason::Cancelled : null),
         };

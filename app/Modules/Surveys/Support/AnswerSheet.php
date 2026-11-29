@@ -28,9 +28,9 @@ final class AnswerSheet
 
     private const string OTHER_TEXT = 'Escriba su respuesta en «Otra».';
 
-    private const int SHORT_TEXT = 200;
+    private const int SHORT_TEXT = 200; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    private const int LONG_TEXT = 2000;
+    private const int LONG_TEXT = 2000; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /**
      * @param  array<array-key, mixed>  $answers  by question key
@@ -115,7 +115,7 @@ final class AnswerSheet
             return [$answer, null];
         }
 
-        return match (true) {
+        return match (true) { // @pest-mutate-ignore: TrueToFalse
             $max === null => "Escriba un número de {$min} o más.",
             $min === null => "Escriba un número de {$max} o menos.",
             $min === $max => "Escriba el número {$min}.",

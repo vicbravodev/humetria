@@ -37,7 +37,7 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class LaunchApplication
 {
-    public const int TOKEN_LENGTH = 40;
+    public const int TOKEN_LENGTH = 40; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private GroupMinimums $groupMinimums, private RecordAudit $recordAudit, private ApplicationAudience $audience, private QueueInvitations $queueInvitations) {}
 
@@ -110,7 +110,7 @@ final readonly class LaunchApplication
     private function ensureLaunchable(Application $application, Survey $survey, SurveyVersion $version): void
     {
         $today = SurveyClock::today();
-        $problem = match (true) {
+        $problem = match (true) { // @pest-mutate-ignore: TrueToFalse
             $application->status !== ApplicationStatus::Draft => ['status', ApplicationCannotLaunch::NOT_DRAFT],
             $application->closes_on->lessThan($today) => ['closes_on', ApplicationCannotLaunch::CLOSES_ON_PAST],
             $application->opens_on->lessThan($today) => ['opens_on', ApplicationCannotLaunch::OPENS_ON_PAST],

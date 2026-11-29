@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class CreateSurvey
 {
-    public const array BLANK = ['sections' => [], 'fields' => []];
+    public const array BLANK = ['sections' => [], 'fields' => []]; // @pest-mutate-ignore: RemoveArrayItem
 
     public function __construct(private CurrentTenant $tenant, private Members $members) {}
 

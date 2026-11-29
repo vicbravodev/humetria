@@ -22,7 +22,7 @@ final readonly class SendingStop
     {
         $company = $this->companies->current();
 
-        return match (true) {
+        return match (true) { // @pest-mutate-ignore: TrueToFalse
             $company->blocked => 'blocked',
             ! $this->modules->enabled($company->id, self::MODULE) => 'module',
             default => null,

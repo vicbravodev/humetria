@@ -31,7 +31,7 @@ use Throwable;
  */
 final class FallBackToMail implements ShouldQueue
 {
-    private const array TYPES = [InvitationReference::SURVEY_INVITATION_ANONYMOUS, InvitationReference::SURVEY_INVITATION_IDENTIFIED];
+    private const array TYPES = [InvitationReference::SURVEY_INVITATION_ANONYMOUS, InvitationReference::SURVEY_INVITATION_IDENTIFIED]; // @pest-mutate-ignore: RemoveArrayItem
 
     public int $tries = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 

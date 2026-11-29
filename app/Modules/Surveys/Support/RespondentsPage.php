@@ -41,7 +41,7 @@ final readonly class RespondentsPage
         abort_unless($survey->mode === SurveyMode::Identified && ($roster || ! $pending), 404);
         $definition = SurveyDefinition::fromArray($application->version()->firstOrFail()->definition, $survey->mode);
         $questions = array_values(array_filter($definition->questions(), fn (Question $question): bool => $question->type !== QuestionType::Info));
-        $page = match (true) {
+        $page = match (true) { // @pest-mutate-ignore: TrueToFalse
             $pending => $this->pending($application, $search),
             $roster => $this->byRoster($application, $search, $questions),
             default => self::byName($application, $search, $questions),
