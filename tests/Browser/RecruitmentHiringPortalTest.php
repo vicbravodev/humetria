@@ -170,6 +170,6 @@ it('says what comes next for a candidate who has nothing to read yet', function 
 
     visitPage('recruitment/portal/candidate', '/me/acme/hiring', reach: hiringProvedAt($team['boss'], $url, 'Daniel Rocha Garza'))
         ->assertSee('Aún no tiene CV ni respuestas')
-        ->assertSee('Recursos Humanos le avisará cuando le toque evaluarlo.')
+        ->assertSee('Recursos Humanos le avisará cuando le toque evaluar a esta persona.')
         ->assertNoJavaScriptErrors();
 });

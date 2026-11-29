@@ -24,12 +24,12 @@ export default function HiringCandidateEmpty({
 
     return candidate.interview === null ? (
         <EmptyState icon={FileSearch} title="Aún no tiene CV ni respuestas">
-            Recursos Humanos le avisará cuando le toque evaluarlo.
+            Recursos Humanos le avisará cuando le toque evaluar a esta persona.
         </EmptyState>
     ) : (
         <EmptyState icon={CalendarClock} title="Aún no tiene CV ni respuestas">
             Su entrevista es el {candidate.interview.when}. Recursos Humanos le
-            avisará cuando le toque evaluarlo.
+            avisará cuando le toque evaluar a esta persona.
         </EmptyState>
     );
 }
