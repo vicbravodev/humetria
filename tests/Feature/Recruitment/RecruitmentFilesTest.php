@@ -182,3 +182,9 @@ it('downloads under a clean name when the one given carries slashes', function (
 
     expect($this->files->stream($stored->path, $given)->headers->get('Content-Disposition'))->toBe('attachment; filename="CV de Ana.pdf"');
 })->with(['a slash' => ['../otros/CV de Ana.pdf'], 'a backslash' => ['C:\\Users\\ana\\CV de Ana.pdf']]);
+
+it('reads the text of a file two more times, a minute and five minutes apart, when a try fails', function (): void {
+    $job = (new ReflectionClass(App\Modules\Recruitment\Jobs\ExtractFileText::class))->newInstanceWithoutConstructor();
+
+    expect($job->tries)->toBe(3)->and($job->backoff)->toBe([60, 300]);
+});
