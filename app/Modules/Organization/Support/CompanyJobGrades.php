@@ -44,6 +44,13 @@ final readonly class CompanyJobGrades implements JobGrades
         return $grades;
     }
 
+    public function findByName(string $category, string $level): ?JobGradeData
+    {
+        $grade = JobGrade::query()->whereRaw('lower(category) = lower(?) and lower(level) = lower(?)', [trim($category), trim($level)])->first(['id', 'category', 'level']);
+
+        return $grade === null ? null : self::data($grade);
+    }
+
     public function findOrCreate(string $category, string $level): JobGradeData
     {
         $grade = $this->findOrCreate->handle($category, $level);

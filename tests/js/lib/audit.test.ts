@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { auditActor, auditFiltered, auditQuery, eventLabel } from '@/lib/audit';
+import { eventLabel } from '@/lib/audit';
+import { auditActor, auditFiltered, auditQuery } from '@/lib/audit-view';
 
 const NONE = { q: '', kind: '', family: '', company: '', from: '', to: '' };
 

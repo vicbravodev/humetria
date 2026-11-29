@@ -89,6 +89,8 @@ function inventory(): array
         'portal reminder' => [fn () => new PortalReminder($url, 'Ana', $company, new PortalPendingData([], [])), true],
         'telework digest' => [fn () => new TeleworkDigest($company, 'Olga', ['1 lista por revisar.'], $url), true],
         'telework moved' => [fn () => new TeleworkMoved($company, 'Ana', 'A', 'B', $url), true],
+        'onboarding document rejected' => [fn () => new App\Modules\Onboarding\Notifications\DocumentRejected($company, 'Ana', 'Comprobante de domicilio', 'No se lee', 'La foto salió borrosa.', $url), true],
+        'onboarding contract acknowledgement requested' => [fn () => new App\Modules\Onboarding\Notifications\ContractAcknowledgementRequested($company, 'Ana', $url), true],
         'worker access link requested' => [fn () => new App\Modules\WorkerAccess\Notifications\AccessLinkRequested($url, 'Ana', $company), true],
         'worker access key registered' => [fn () => new App\Modules\WorkerAccess\Notifications\KeyRegistered('iPhone', CarbonImmutable::parse('2026-11-16 15:00:00', 'UTC'), 'Ana', $company, $url), true],
         'worker access invitation' => [fn () => new App\Modules\WorkerAccess\Notifications\WorkerInvitation($url, 'Ana', $company), true],
@@ -155,4 +157,5 @@ it('speaks to the worker as usted under the button too', function (Closure $make
     'vacations portal link', 'leave request decided', 'leave request to decide', 'expense to approve', 'expense decided', 'expense proof reminder', 'expense receipt rejected',
     'policy to confirm', 'support waiting', 'risks to confirm', 'standing questions', 'portal invitation', 'portal link', 'portal reminder',
     'notice answered', 'attendance correction answered', 'attendance mark corrected', 'attendance dispute answered', 'attendance missing exit', 'attendance week to confirm', 'vacation days granted', 'vacation days expiring', 'climate feedback published', 'worker access link requested', 'worker access key registered', 'worker access invitation', 'worker access proof code',
+    'onboarding document rejected',
 ]))));

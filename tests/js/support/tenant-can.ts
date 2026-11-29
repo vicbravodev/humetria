@@ -41,6 +41,9 @@ export const can = (manage_organization: boolean, manage_members: boolean) => ({
     manage_pulse: manage_organization,
     view_worker_access: true,
     manage_worker_access: manage_organization,
+    view_recruitment: manage_organization,
+    manage_candidate_privacy: manage_organization,
+    view_onboarding: manage_organization,
     ...coverage,
 });
 
@@ -61,6 +64,8 @@ const TEMPLATES: Record<string, string[]> = {
         'view_nom035_route',
         'view_org_chart',
         'view_pulse',
+        'view_recruitment',
+        'view_onboarding',
         'view_seating',
         'view_telework',
         'view_vacations',
@@ -77,6 +82,7 @@ const TEMPLATES: Record<string, string[]> = {
     ],
     complaints: ['handle_complaints', 'view_dashboard'],
     accounting: ['approve_expenses', 'view_expenses'],
+    recruiter: ['view_recruitment', 'view_onboarding'],
 };
 
 type Can = ReturnType<typeof can>;
@@ -111,4 +117,7 @@ export const noTools = {
     manage_climate: false,
     view_pulse: false,
     manage_pulse: false,
+    view_recruitment: false,
+    manage_candidate_privacy: false,
+    view_onboarding: false,
 };

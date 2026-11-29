@@ -52,6 +52,24 @@ final class PermissionAreas
             'expenses' => self::ladder('Gastos', 'expenses', ['approve-expenses-accounting' => 'aprueba gastos como contabilidad']),
             'org-chart' => self::ladder('Organigrama', 'org-chart'),
             'compensation' => self::ladder('Compensación', 'compensation'),
+            'recruitment' => ['label' => 'Reclutamiento', 'levels' => [
+                'none' => self::NONE,
+                'view' => ['label' => 'Ver', 'permissions' => ['view-recruitment']],
+                'manage' => ['label' => 'Administrar', 'permissions' => ['view-recruitment', 'manage-vacancies']],
+            ], 'extras' => [
+                'review-candidates' => 'revisa candidatos',
+                'approve-requisitions' => 'aprueba requisiciones',
+                'approve-offers' => 'aprueba ofertas',
+                'manage-recruitment-settings' => 'configura reclutamiento',
+                'manage-candidate-privacy' => 'atiende la privacidad de candidatos',
+            ]],
+            'onboarding' => ['label' => 'Ingreso', 'levels' => [
+                'none' => self::NONE,
+                'view' => ['label' => 'Ver', 'permissions' => ['view-onboarding']],
+            ], 'extras' => [
+                'review-onboarding-documents' => 'revisa los documentos de ingreso',
+                'manage-onboarding-settings' => 'configura los documentos que se piden al ingresar',
+            ]],
         ];
     }
 

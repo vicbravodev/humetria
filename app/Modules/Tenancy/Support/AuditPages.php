@@ -62,6 +62,8 @@ final class AuditPages
         'messaging' => 'WhatsApp', // @pest-mutate-ignore: RemoveArrayItem
         'audit' => 'Bitácora', // @pest-mutate-ignore: RemoveArrayItem
         'announcement' => 'Avisos de la plataforma', // @pest-mutate-ignore: RemoveArrayItem
+        'recruitment' => 'Reclutamiento', // @pest-mutate-ignore: RemoveArrayItem
+        'onboarding' => 'Ingreso', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /** The keys that store what an entry changed: the detail shows them as before and after, not as rows of their own. */
@@ -153,11 +155,13 @@ final class AuditPages
      * @var array<string, string>
      */
     public const array KEYS = [
+        'vacancy_id' => 'Vacante creada', // @pest-mutate-ignore: RemoveArrayItem
         'opt_outs' => 'Bajas retiradas', // @pest-mutate-ignore: RemoveArrayItem
         'channel' => 'Canal', // @pest-mutate-ignore: RemoveArrayItem
         'wording_version' => 'Versión del aviso aceptado', // @pest-mutate-ignore: RemoveArrayItem
         'user_id' => 'Persona', // @pest-mutate-ignore: RemoveArrayItem
         'reason' => 'Motivo', // @pest-mutate-ignore: RemoveArrayItem
+        'reason_id' => 'Motivo de rechazo', // @pest-mutate-ignore: RemoveArrayItem
         'previous' => 'Estado anterior', // @pest-mutate-ignore: RemoveArrayItem
         'role' => 'Rol', // @pest-mutate-ignore: RemoveArrayItem
         'permissions' => 'Permisos', // @pest-mutate-ignore: RemoveArrayItem
@@ -175,6 +179,8 @@ final class AuditPages
         'centers' => 'Centros', // @pest-mutate-ignore: RemoveArrayItem
         'period' => 'Periodo', // @pest-mutate-ignore: RemoveArrayItem
         'kind' => 'Tipo', // @pest-mutate-ignore: RemoveArrayItem
+        'date' => 'Fecha', // @pest-mutate-ignore: RemoveArrayItem
+        'signed_letter' => 'Con carta firmada', // @pest-mutate-ignore: RemoveArrayItem
         'changed' => 'Campos cambiados', // @pest-mutate-ignore: RemoveArrayItem
         'fields' => 'Campos cambiados', // @pest-mutate-ignore: RemoveArrayItem
         'enabled' => 'Herramientas activadas', // @pest-mutate-ignore: RemoveArrayItem
@@ -242,6 +248,11 @@ final class AuditPages
         'review_id' => 'Revisión', // @pest-mutate-ignore: RemoveArrayItem
         'workplace_id' => 'Lugar de trabajo', // @pest-mutate-ignore: RemoveArrayItem
         'application_id' => 'Solicitud', // @pest-mutate-ignore: RemoveArrayItem
+        'file_id' => 'Expediente', // @pest-mutate-ignore: RemoveArrayItem
+        'viewer' => 'Quién lo vio (desde su portal)', // @pest-mutate-ignore: RemoveArrayItem
+        'vacancies' => 'Vacantes', // @pest-mutate-ignore: RemoveArrayItem
+        'merged_candidate_id' => 'Candidatura unida', // @pest-mutate-ignore: RemoveArrayItem
+        'applications' => 'Postulaciones', // @pest-mutate-ignore: RemoveArrayItem
         'decision' => 'Decisión', // @pest-mutate-ignore: RemoveArrayItem
         'corrected' => 'Corregida', // @pest-mutate-ignore: RemoveArrayItem
         'method' => 'Método', // @pest-mutate-ignore: RemoveArrayItem

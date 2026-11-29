@@ -1,0 +1,298 @@
+# Criterios de aplicación del reclutamiento (LFT y LFPDPPP) en Humetría
+
+Versión 1 (propuesta) · 28 de noviembre de 2026 · Leyes base: Ley Federal del Trabajo (arts. 3, 25, 39-A y 133) y Ley
+Federal de Protección de Datos Personales en Posesión de los Particulares publicada en el DOF el 20-03-2025.
+
+Este documento explica **cómo aplica Humetría la ley al reclutar y por qué**: la vacante, la postulación, los datos del
+candidato, la IA de apoyo y la oferta. Cada criterio dice qué hace la plataforma, qué dice la ley y de dónde sale la
+decisión. **Manda** sobre cualquier otro documento del repositorio en cuanto a la interpretación: si el código o un
+diseño lo contradicen, se corrige el código o el diseño, o se actualiza este documento con su justificación. El
+requisito de reclutamiento de la NMX-R-025 tiene su propio documento: [`../nmx-r-025/criterios.md`](../nmx-r-025/criterios.md).
+
+Cada criterio marca su origen en el título:
+
+- **Ley**: lo dice la LFT o la LFPDPPP.
+- **Nuestro**: es una decisión de Humetría donde la ley calla o hay que elegir cómo aplicarla. Nunca se presenta en
+  pantalla como texto de la ley.
+- **Ley + Nuestro**: la obligación es de la ley y la forma de cumplirla es nuestra; el criterio separa una de otra.
+
+Fuentes (ver [`fuentes/`](fuentes/README.md)):
+
+- **[LFT]** Ley Federal del Trabajo, PDF de la Cámara de Diputados. <https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf>
+- **[LFPDPPP]** Ley Federal de Protección de Datos Personales en Posesión de los Particulares, DOF 20-03-2025. La
+  autoridad es la Secretaría Anticorrupción y Buen Gobierno, que sustituye al INAI.
+  <https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf>
+- **[SCJN]** Amparos directos en revisión 968/2010, 1956/2020 y 1958/2020, como los resume la investigación del módulo.
+
+**Cómo se citan.** La investigación del módulo (`docs/superpowers/specs/2026-11-26-recruitment-research.md`, §3.7)
+recoge lo que dice cada artículo con sus palabras, no el texto literal. Por eso aquí «Qué dice la ley» **resume** el
+artículo y nombra su fuente; ninguna frase va entre comillas como si fuera la ley. El cotejo con el texto oficial está
+**pendiente de verificar** (ver [`fuentes/`](fuentes/README.md)), y estas dudas siguen abiertas:
+
+- si los 20 días del derecho ARCO son naturales o hábiles, y si ya se publicó el reglamento de la LFPDPPP 2025 (C-09);
+- si las duraciones del periodo de prueba están en el artículo 39-A o en el 39-B (C-12);
+- el texto de las sentencias de la SCJN, que no se descargó (C-01, C-02).
+
+Las firmas de abogados, los blogs y la prensa no se usan como fuente.
+
+---
+
+## A. La vacante y la postulación
+
+### C-01. Ninguna vacante excluye por origen, género, edad, salud o estado civil · Ley
+
+**Qué hacemos.** «Analizar vacante» marca las frases de un anuncio que piden una edad, un sexo, una apariencia o un
+estado civil, con su motivo, y al publicar avisa si siguen en el texto (no lo impide: decide RH). Todo anuncio termina
+con la declaración de no discriminación de la empresa (C-03). Pedir lo que el puesto exige (una licencia, un oficio, años
+de experiencia) no se marca.
+
+**Qué dice la ley.** La LFT prohíbe negar el trabajo por origen, género, edad, discapacidad, salud, religión, estado
+civil o preferencia sexual, entre otros motivos; distinguir por las calificaciones que el
+puesto exige no es discriminar [LFT, arts. 3 y 133 fr. I]. La SCJN resolvió que un anuncio con límite de edad, sexo o
+apariencia es ilícito y ordenó retirarlo [SCJN, ADR 968/2010 y 1958/2020].
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/AiSupportTest.php`: «flags short discriminatory phrases of whole
+words, and warns for them on publishing» y «analyzes the saved vacancy: gaps and phrases with their reason, a phrase not
+in it kept without it, kept for the editor».
+
+### C-02. El formulario no pide edad, sexo, estado civil, foto ni salud · Ley + Nuestro
+
+**Qué hacemos.** La postulación pide nombre, correo, celular, CV, la fuente y las preguntas que RH escribió para la
+vacante. No tiene campos para edad, sexo, estado civil, foto ni salud, y si alguien los manda igual, no se guardan. Los
+datos sensibles (salud, origen, religión) no se recaban en el reclutamiento.
+
+**Qué dice la ley.** Además de la LFT (C-01), la LFPDPPP pide consentimiento expreso y por escrito para tratar datos
+sensibles [LFPDPPP, art. 8], y la SCJN señaló que una plataforma no debe incitar a discriminar con sus campos [SCJN,
+ADR 1956/2020].
+
+**Lo que es nuestro.** No ofrecer esos campos en lugar de pedir el consentimiento expreso: el puesto no los necesita, y
+un dato que no se recaba no se puede usar mal. El estado civil se pide solo a la persona ya contratada, para su
+contrato, y el sexo y la edad salen de su CURP (C-13).
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/ApplyTest.php`: «forbidden fields are ignored and never stored».
+
+### C-03. Nunca se pide certificado de no embarazo · Ley
+
+**Qué hacemos.** La declaración que cierra todo anuncio dice que la empresa nunca pide certificado de no embarazo ni
+prueba de VIH para contratar ni para conservar el empleo. La empresa puede reescribirla, y Humetría la publica en la
+página de la vacante, en el texto de «Copiar anuncio» y en el paquete de evidencia.
+
+**Qué dice la ley.** La LFT prohíbe exigir certificado de no embarazo [LFT, art. 133 fr. XIV]. La prueba de VIH entra por la NMX-R-025 (ver su C-02).
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/CareersPageTest.php`: «the page shows the non-discrimination
+statement and the salary range».
+
+### C-04. Postularse no cuesta · Ley
+
+**Qué hacemos.** La página de vacantes y el formulario son públicos y sin cuenta; ningún paso pide un pago.
+
+**Qué dice la ley.** La LFT prohíbe cobrar por admitir a alguien en el trabajo [LFT, art. 133 fr. III].
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/ApplyTest.php`: «a valid application creates candidate, application,
+consents and CV and emails its confirmation».
+
+### C-05. Cada empresa ve solo a sus candidatos · Ley + Nuestro
+
+**Qué hacemos.** Un candidato es de la empresa a la que se postuló. El mismo correo en otra empresa es otro candidato,
+sin nada en común; ninguna empresa sabe que alguien se postuló en otra, y no existe una lista compartida de «no
+contratables».
+
+**Qué dice la ley.** Un buró laboral no tiene base legal y se considera discriminatorio (investigación §3.7, con la LFT
+como base; el criterio de la autoridad está **pendiente de verificar**).
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/ApplyTest.php`: «the same email in another company is another
+candidate there».
+
+---
+
+## B. Los datos del candidato (LFPDPPP)
+
+### C-06. Aviso de privacidad y consentimiento al postularse · Ley
+
+**Qué hacemos.** El formulario muestra el aviso de privacidad de la empresa y guarda su versión junto al
+consentimiento. Sin la casilla del proceso no hay postulación. Cada consentimiento se puede revocar.
+
+**Qué dice la ley.** El aviso se pone a disposición al recabar los datos [LFPDPPP, arts. 15 y 16]; el consentimiento
+puede ser tácito con el aviso y es revocable [LFPDPPP, art. 7].
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/ApplyTest.php`: «missing process consent fails».
+
+### C-07. Retención: bloqueo y luego supresión · Ley + Nuestro
+
+**Qué hacemos.** Al terminar el proceso de alguien no contratado corre el plazo de la empresa (6 meses por omisión,
+modificable). El proceso también termina cuando la vacante se cierra con la persona aún en él: el plazo corre desde el
+cierre. Al vencer, el candidato queda **bloqueado**: no aparece en listas ni búsquedas. Tras el bloqueo (30 días
+por omisión) se borra con sus postulaciones, evaluaciones, consentimientos, solicitudes y archivos. Quien fue contratado
+conserva sus datos de reclutamiento mientras trabaja en la empresa; cuando se va, el plazo corre desde el día en que
+terminó la relación laboral, y si regresa se detiene.
+
+**Qué dice la ley.** Cumplida la finalidad, los datos se bloquean y después se suprimen [LFPDPPP, arts. 10 y 24]. La ley
+no fija el plazo: lo fija cada empresa en su aviso.
+
+**Lo que es nuestro.** Los 6 meses y los 30 días por omisión.
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/RetentionTest.php`: «blocks exactly at the end of the period, not a
+day before», «deletes after the block, with its applications, evaluations, consents, requests, links and files, and
+frees the quota» y «a candidate left in a vacancy that closed is blocked the period after it closed (I1)».
+
+### C-08. Bolsa de talento con su propio consentimiento · Ley + Nuestro
+
+**Qué hacemos.** Guardar el CV para futuras vacantes necesita una casilla aparte, opcional. Corre su propio plazo (2 años
+por omisión, modificable) y 30 días antes se le pide a la persona renovarlo por correo.
+
+**Qué dice la ley.** Una finalidad nueva exige un consentimiento nuevo [LFPDPPP, art. 11].
+
+**Lo que es nuestro.** Los 2 años y el aviso de renovación 30 días antes.
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/RetentionTest.php`: «talent pool runs its own clock and reminds 30
+days before».
+
+### C-09. Derechos ARCO en 20 días · Ley + Nuestro
+
+**Qué hacemos.** El candidato pide acceso, rectificación, cancelación u oposición desde su enlace personal. RH lo ve en
+«Privacidad» con su vencimiento, la primera por vencer arriba, y responde con una copia de sus datos cuando la pidió.
+
+**Qué dice la ley.** Los derechos ARCO se responden en un máximo de 20 días [LFPDPPP, arts. 21 a 34].
+
+**Lo que es nuestro.** Contar 20 días **naturales**. Si son hábiles está **pendiente de verificar**; la lectura más corta
+nunca deja vencer el plazo.
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/CandidateStatusTest.php`: «data request starts the legal clock»;
+`tests/Feature/Recruitment/DataRequestsTest.php`: «lists the open requests, the first due on top, with their 20-day
+clock».
+
+---
+
+## C. La IA de apoyo
+
+### C-10. La IA nunca decide: una persona mueve cada etapa · Ley + Nuestro
+
+**Qué hacemos.** La IA analiza la vacante, redacta un borrador, propone preguntas y lee el CV criterio por criterio con
+la cita que lo respalda. Nunca cambia una etapa ni una disposición: cada movimiento lo hace una persona y queda en el
+historial. La pantalla dice «Punto de partida. La decisión es de quien entrevista».
+
+**Qué dice la ley.** La persona puede oponerse a un tratamiento automatizado, sin intervención humana, que evalúe su
+rendimiento profesional [LFPDPPP, art. 26 fr. II].
+
+**Lo que es nuestro.** Que la IA nunca mueva a nadie, ni siquiera con revisión posterior: la ley da el derecho a
+oponerse, no prohíbe apoyar la decisión. Las funciones de la IA y la leyenda de la pantalla son nuestras.
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/AiSupportTest.php`: «never changes the stage nor the disposition of
+the application».
+
+### C-11. Quien se opone a la IA no se evalúa con ella · Ley + Nuestro
+
+**Qué hacemos.** Si la empresa enciende la IA, el formulario lo avisa y la persona puede oponerse al postularse o
+después, por ARCO. Quien se opuso, o a quien el aviso no le llegó, no se evalúa con IA, y su ficha lo dice. Lo que llega
+al modelo va sin nombre, correo, teléfono, CURP, fecha de nacimiento ni edad.
+
+**Qué dice la ley.** El derecho de oposición del art. 26 fr. II de la LFPDPPP (C-10).
+
+**Lo que es nuestro.** Quitar los datos personales del CV antes del modelo: la ley no lo pide, pero lo que el modelo no
+ve no puede pesar en su lectura.
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/AiSupportTest.php`: «never assesses a candidate who opposed, nor one
+the notice has not reached» y «sends the assessor the CV without the name, email, phone, CURP, birth date or age, and the
+criteria by number».
+
+---
+
+## D. La oferta y el contrato
+
+### C-12. Periodo de prueba de 30 días, o 180 para dirección o especialistas · Ley
+
+**Qué hacemos.** La oferta acepta un periodo de prueba de hasta 30 días, o hasta 180 si RH marca el puesto como de
+dirección o de especialista. Más que eso se rechaza, en el formulario y en la acción.
+
+**Qué dice la ley.** El periodo de prueba es de hasta 30 días, o hasta 180 para puestos de dirección o de especialistas;
+va por escrito y no se repite [LFT, art. 39-A]. Que las duraciones estén en el 39-A y no
+en el 39-B está **pendiente de verificar**.
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/OffersTest.php`: «probation over 30 days without the flag fails» y
+«the action itself refuses a probation the law does not allow».
+
+### C-13. El contrato del artículo 25 parte de la oferta aceptada · Ley + Nuestro
+
+**Qué hacemos.** La oferta guarda salario, inicio, tipo de relación y periodo de prueba; al aceptarse se registra su
+versión exacta, la fecha y hora en UTC, la dirección IP y el navegador. Con ella el módulo Ingreso arma el contrato, y
+a la persona ya contratada le pide los datos que faltan: CURP, RFC, NSS y beneficiarios, y para la fracción I el estado
+civil, la nacionalidad y el domicilio. Al candidato nunca se le pregunta el sexo: lo registra RH al contratar (lo pide
+el alta en el IMSS), la CURP lo confirma y la persona dice si no coincide; la edad sale de la CURP. Las pruebas del
+contrato llegan con Ingreso.
+
+**Qué dice la ley.** El contrato escrito lleva los datos de las partes (CURP y RFC), el tipo de relación y el periodo de
+prueba, los servicios, el lugar, la jornada, el salario y el día de pago, la capacitación, los descansos y vacaciones, y
+los beneficiarios [LFT, art. 25].
+
+**Lo que es nuestro.** Pedir esos datos solo después de contratar, nunca en la postulación (C-02).
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/OffersTest.php`: «accepting records version, UTC time, IP and user
+agent».
+
+### C-14. Los documentos de ingreso nunca incluyen embarazo, VIH ni salud reproductiva · Ley + Nuestro
+
+**Qué hacemos.** Al dar de alta a una persona en un centro de trabajo, o al contratarla, se abre su expediente de ingreso
+con los documentos del catálogo de la empresa: INE, CURP, constancia de situación fiscal, NSS, comprobante de domicilio,
+acta de nacimiento, cuenta para nómina y, si aplica, el aviso de retención Infonavit. La empresa ajusta el catálogo, pero
+no acepta un documento cuyo nombre pida un certificado de no embarazo o de no gravidez, una prueba de VIH o datos de
+salud reproductiva, se escriba como se escriba. RH acepta o rechaza cada documento con su motivo; abrir uno queda en la
+bitácora.
+
+**Qué dice la ley.** La LFT prohíbe exigir certificado de no embarazo para contratar, conservar o ascender a una persona
+[LFT, art. 133 fr. XIV]. La prueba de VIH entra por la NMX-R-025 (ver su C-02).
+
+**Lo que es nuestro.** Que el catálogo lo impida en lugar de solo advertirlo, y extenderlo a la salud reproductiva.
+
+**Prueba obligatoria.** `tests/Feature/Onboarding/DocumentReviewTest.php`: «a requirement named «Certificado de no
+embarazo» is refused».
+
+### C-15. El contrato se imprime solo con sus diez fracciones del artículo 25 · Ley + Nuestro
+
+**Qué hacemos.** El módulo Ingreso escribe el contrato con la oferta aceptada, los datos que la persona capturó en «Mi
+ingreso» y lo que RH escribe en «Completar contrato», que manda sobre la oferta. Sin oferta (alta a mano), RH escribe
+todo. RH escribe siempre lo que la oferta no dice: el día y el lugar de pago y, en un contrato por tiempo u obra
+determinados, la fecha de término. El sexo y la edad salen de la CURP; la edad, al día de ingreso. Mientras falte algo
+de una fracción, el contrato no se imprime y la pantalla dice cuál fracción falta y qué le falta. El periodo de prueba que
+queda en el contrato respeta C-12, lo escriba quien lo escriba. Se imprime con el navegador, en el membrete de la
+empresa, y se firma en papel.
+
+**Qué dice la ley.** El contrato escrito lleva: I, nombre, nacionalidad, edad, sexo, estado civil, CURP, RFC y domicilio
+del trabajador y del patrón; II, si es por obra o tiempo determinado, por temporada, de capacitación inicial o por tiempo
+indeterminado, y en su caso el periodo de prueba; III, los servicios; IV, el lugar; V, la jornada; VI, el salario; VII,
+el día y el lugar de pago; VIII, la capacitación; IX, los días de descanso, las vacaciones y las demás condiciones; X, los
+beneficiarios [LFT, art. 25]. El texto de cada fracción se cotejará con el oficial (**pendiente de verificar**).
+
+**Lo que es nuestro.** Negar la impresión en lugar de solo advertir, y escribir las fracciones VIII y IX con los mínimos
+de la ley (arts. 69, 76, 80, 87 y 153-A) más lo que la oferta prometió.
+
+**Prueba obligatoria.** `tests/Feature/Onboarding/EmploymentContractTest.php`: «fills every fraction from the accepted
+offer», «printing is blocked with the missing fraction named», «fraction I is incomplete until marital status,
+nationality and address are captured» y «probation over the legal limit is refused».
+
+### C-16. El acuse del contrato con la llave no sustituye la firma en papel · Nuestro
+
+**Qué hacemos.** Con el contrato completo, la persona lo lee en «Mi ingreso» y firma con su llave de acceso un acuse de
+que lo recibió y lo leyó; la llave firma ese texto exacto (su huella SHA-256 va en el reto). Se guardan la llave que
+firmó, la fecha, la huella y el texto que leyó, cifrado. Si después RH cambia los términos del contrato y el texto queda
+distinto del que leyó, el acuse deja de valer: el expediente vuelve a «Mi ingreso» para que firme otro, y RH ve el acuse
+pendiente. Si la persona ya tiene otro expediente abierto, este no se reabre y RH lo ve pendiente igual. Un cambio hecho
+en otra parte (la dirección del centro, el puesto, la razón social, la oferta) no invalida un acuse ya firmado. La
+pantalla dice que el acuse no sustituye su firma en papel. El expediente se completa cuando todos los documentos
+obligatorios están aceptados y el contrato tiene un acuse vigente. RH puede pedirle el acuse por correo desde el contrato
+con «Pedir el acuse en su portal», mientras haya uno que pedir.
+
+**Lo que es nuestro.** Todo: la ley pide el contrato por escrito (C-15), y lo que vale ante la autoridad laboral es el
+firmado en papel. El acuse es evidencia de entrega, no una firma electrónica del contrato.
+
+**Prueba obligatoria.** `tests/Feature/Onboarding/EmploymentContractTest.php`: «acknowledgement needs a valid passkey
+signature for this contract», «a changed contract needs a new acknowledgement», «reopens «Mi ingreso» when RH changes
+the terms of a completed file, for a new acknowledgement» y «does not outdate the acknowledgement when the center address
+or the job title change elsewhere» y «has the key sign the exact text shown: a signature over another hash is refused».
+
+---
+
+## Historial
+
+- **2026-11-28 · v1 (propuesta).** Primera versión, escrita con lo que recoge la investigación del módulo (§3.7) y las
+  decisiones del diseño (D2, D3, D7). Sin cotejar con el texto oficial: la LFT, la LFPDPPP 2025 y las sentencias de la
+  SCJN (ver [`fuentes/`](fuentes/README.md)).

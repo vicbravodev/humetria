@@ -33,7 +33,7 @@ function planOnDay(Plan $plan, string $startsOn, SubscriptionStatus $status = Su
 it('keeps a company that has an account but no plan with every module it can use today', function (): void {
     [$tenant] = paidCompany();
 
-    expect(companyModulesNow($tenant))->toBe(['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'expenses']);
+    expect(companyModulesNow($tenant))->toBe(['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'expenses', 'recruitment', 'onboarding']);
 });
 
 it('limits a company to the modules of the plan it is given, on the day the plan starts', function (): void {
@@ -42,7 +42,7 @@ it('limits a company to the modules of the plan it is given, on the day the plan
 
     resolve(SetSubscription::class)->handle($tenant->id, planOnDay(Plan::Cumplimiento, '2026-12-01'));
 
-    expect(companyModulesNow($tenant))->toBe(['nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate']);
+    expect(companyModulesNow($tenant))->toBe(['nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'recruitment', 'onboarding']);
 });
 
 it('gives a trial every module, whatever the plan it is trying', function (): void {
@@ -59,19 +59,19 @@ it('enables what a bigger plan adds at once, and keeps what a smaller one takes 
     [$tenant] = paidCompany();
     $set = resolve(SetSubscription::class);
     $set->handle($tenant->id, planOnDay(Plan::Jornada, '2026-12-01'));
-    expect(companyModulesNow($tenant))->toBe(['attendance', 'vacations', 'org_chart']);
+    expect(companyModulesNow($tenant))->toBe(['attendance', 'vacations', 'org_chart', 'recruitment', 'onboarding']);
 
     $set->handle($tenant->id, planOnDay(Plan::Integral, '2026-12-01'));
-    expect(companyModulesNow($tenant))->toBe(['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'expenses', 'sso']);
+    expect(companyModulesNow($tenant))->toBe(['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'expenses', 'recruitment', 'onboarding', 'sso']);
 
     // Down to Jornada is a reduction: it waits for the cut of the 1st of January and until then it still has everything it had.
     $set->handle($tenant->id, planOnDay(Plan::Jornada, '2027-01-01'));
-    expect(companyModulesNow($tenant))->toBe(['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'expenses', 'sso']);
+    expect(companyModulesNow($tenant))->toBe(['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'expenses', 'recruitment', 'onboarding', 'sso']);
 
     $this->travelTo('2027-01-01 12:00:00');
-    expect(companyModulesNow($tenant))->toBe(['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'expenses', 'sso']);
+    expect(companyModulesNow($tenant))->toBe(['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'expenses', 'recruitment', 'onboarding', 'sso']);
     resolve(ApplyScheduledChanges::class)->handle();
-    expect(companyModulesNow($tenant))->toBe(['attendance', 'vacations', 'org_chart']);
+    expect(companyModulesNow($tenant))->toBe(['attendance', 'vacations', 'org_chart', 'recruitment', 'onboarding']);
 
     // And back up: the modules return at once, with their data.
     $set->handle($tenant->id, planOnDay(Plan::Integral, '2027-01-01'));
@@ -85,8 +85,8 @@ it('moves the modules of the company through the console too, and no other compa
 
     $this->actingAs(superadmin())->put(route('billing.subscriptions.update', $tenant->id), subscriptionInput(['plan' => 'jornada', 'starts_on' => '2026-12-01']))->assertSessionHasNoErrors();
 
-    expect(companyModulesNow($tenant))->toBe(['attendance', 'vacations', 'org_chart'])
-        ->and(companyModulesNow($other))->toBe(['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'expenses']);
+    expect(companyModulesNow($tenant))->toBe(['attendance', 'vacations', 'org_chart', 'recruitment', 'onboarding'])
+        ->and(companyModulesNow($other))->toBe(['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'expenses', 'recruitment', 'onboarding']);
 });
 
 it('only names modules the catalog and Tenancy agree on', function (): void {

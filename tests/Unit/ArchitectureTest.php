@@ -63,6 +63,11 @@ arch('Assistant uses of Engagement only its standing')
     ->not->toUse('App\Modules\Engagement')
     ->ignoring(['App\Modules\Engagement\Contracts\EngagementStanding', 'App\Modules\Engagement\Data\SurveyStanding']);
 
+// Humi never reads a salary: the tabulator by category and level is for the modules that set one (a vacancy's range).
+arch('Assistant does not read the salary of a category and level')
+    ->expect('App\Modules\Assistant')
+    ->not->toUse('App\Modules\Compensation\Contracts\GradeSalaries');
+
 arch()->preset()->php();
 
 arch()->preset()->security();

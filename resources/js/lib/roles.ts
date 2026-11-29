@@ -7,6 +7,7 @@ const SUMMARIES: Record<TenantRole, string> = {
     committee: 'revisa y valida los lugares de teletrabajo',
     complaints: 'atiende, de forma confidencial, las quejas que se le asignan',
     accounting: 've los gastos y los aprueba como contabilidad',
+    recruiter: 'publica vacantes, revisa candidatos y aprueba ofertas',
 };
 
 // A union has no evaluations or work centers: only its padrón and compensation.
@@ -44,4 +45,24 @@ export function rolesTab(url: string, own: number): 'propios' | 'plantillas' {
     }
 
     return own > 0 || query.has('q') ? 'propios' : 'plantillas';
+}
+
+// What each template lets the invited person do, for the cards of the invitation (board V3-Roles).
+const INVITE_HINTS: Partial<Record<string, string>> = {
+    hr: 'Avanza tareas y documentos. También ve canalización y compensación.',
+    viewer: 'Ve rutas, resultados agregados y el expediente de NOM-037, sin cambiar nada. Para dirección.',
+    committee:
+        'Valida lugares de teletrabajo y firma evaluaciones de Ley Silla de los centros donde participa.',
+    complaints:
+        'Solo el canal de quejas: atiende los casos que le designen. Para un asesor externo de confianza.',
+    recruiter:
+        'Solo Reclutamiento: vacantes, candidatos, requisiciones y ofertas. Sin ajustes ni privacidad de candidatos.',
+};
+
+/** What the invited person will do with a role: a template says it, a role of the company's own allows what the owner gave. */
+export function inviteHint(role: string): string {
+    return (
+        INVITE_HINTS[role] ??
+        'Rol propio de tu empresa: entra con los permisos que le diste.'
+    );
 }

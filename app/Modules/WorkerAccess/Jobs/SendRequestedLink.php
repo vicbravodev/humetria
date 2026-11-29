@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Jobs;
 
-use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\WorkerAccess\Actions\CreateAccessLink;
 use App\Modules\WorkerAccess\Enums\LinkKind;
 use App\Modules\WorkerAccess\Notifications\AccessLinkRequested;
+use App\Modules\WorkerAccess\Support\PortalPeople;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Foundation\Queue\Queueable;
@@ -31,10 +31,10 @@ final class SendRequestedLink implements ShouldQueue, ShouldQueueAfterCommit
 
     public function __construct(public readonly string $tenantId, public readonly string $employeeId) {}
 
-    public function handle(Companies $companies, Roster $roster, CreateAccessLink $create): void
+    public function handle(Companies $companies, PortalPeople $people, CreateAccessLink $create): void
     {
         $company = $companies->enter($this->tenantId);
-        $person = $roster->find($this->employeeId);
+        $person = $people->find($this->employeeId);
 
         if ($company->blocked || $person === null || ! $person->active || $person->email === null) {
             return;

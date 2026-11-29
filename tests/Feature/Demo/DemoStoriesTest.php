@@ -37,7 +37,7 @@ it('tells the whole story on one prepared demo company', function (): void {
     DB::statement('ANALYZE');
     expect(DB::scalar("select reltuples from pg_class where relname = 'attendance_marks'"))->toBeGreaterThan(0);
 
-    foreach (['foundation', 'nom035', 'engagement', 'leave', 'attendance', 'complaints', 'disclosure', 'seating', 'telework', 'coherence', 'compensation'] as $story) {
+    foreach (['foundation', 'nom035', 'engagement', 'leave', 'attendance', 'complaints', 'disclosure', 'seating', 'telework', 'recruitment', 'coherence', 'compensation'] as $story) {
         foreach (require __DIR__."/Sections/{$story}.php" as $name => $group) {
             // By reference: a group that scans the logs sees everything logged until then, its own visitor actions too.
             section("{$story}: {$name}", function () use ($group, &$logged): void {
@@ -50,7 +50,7 @@ it('tells the whole story on one prepared demo company', function (): void {
 it('keeps every file a module writes for the demo on a fake disk', function (): void {
     $disks = config()->array('billing.storage_disks');
 
-    expect($disks)->toEqualCanonicalizing(['telework_files', 'seating_files', 'intervention_files', 'disclosure_files', 'expense_files']);
+    expect($disks)->toEqualCanonicalizing(['telework_files', 'seating_files', 'intervention_files', 'disclosure_files', 'expense_files', 'recruitment_files', 'careers_images', 'onboarding_files']);
 
     foreach ($disks as $key) {
         expect(Storage::disk(config()->string("filesystems.{$key}"))->path(''))->toContain('framework/testing/disks');

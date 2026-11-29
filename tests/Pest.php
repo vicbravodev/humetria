@@ -1463,6 +1463,17 @@ function assertPrintLetterhead(AwaitableWebpage $page, string $center): void
         ->assertScript('() => getComputedStyle(document.querySelector(\'[data-slot="print-letterhead"]\').parentElement).page', 'dossier');
 }
 
+/**
+ * A script that says how many lines (by their middles) the buttons of the row holding `$text` take, in the table of the page: 1 is a row whose
+ * actions sit side by side.
+ */
+function buttonLinesOfRow(string $text): string
+{
+    $text = json_encode($text, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+
+    return "() => { const row = [...document.querySelectorAll('tr')].find((tr) => tr.textContent.includes({$text})); return new Set([...row.querySelectorAll('button, a[data-slot=\"button\"]')].map((button) => ((box) => Math.round((box.top + box.bottom) / 2))(button.getBoundingClientRect()))).size; }";
+}
+
 /** Makes entering the company `$tenantId` fail, as a sweep over every company meets it; the others enter as always. */
 function failToEnter(string $tenantId): void
 {

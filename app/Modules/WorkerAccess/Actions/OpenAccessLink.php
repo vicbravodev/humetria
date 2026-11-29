@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Actions;
 
-use App\Modules\Organization\Contracts\Roster;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
+use App\Modules\WorkerAccess\Support\PortalPeople;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -15,12 +15,12 @@ use Illuminate\Support\Facades\Log;
  */
 final readonly class OpenAccessLink
 {
-    public function __construct(private Roster $roster) {}
+    public function __construct(private PortalPeople $people) {}
 
     public function handle(string $token): ?WorkerAccessLink
     {
         $link = WorkerAccessLink::findPending($token);
-        $person = $link === null ? null : $this->roster->find($link->employee_id);
+        $person = $link === null ? null : $this->people->find($link->employee_id);
 
         if ($link === null || $person === null || ! $person->active || ! $link->spend()) {
             return null;

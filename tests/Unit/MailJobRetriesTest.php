@@ -63,6 +63,19 @@ it('retries a job that sends one email', function (string $job): void {
     ExpenseProofReminder::class,
     ExpenseOverdueAlert::class,
     ExpenseNeedsOwner::class,
+    App\Modules\Recruitment\Jobs\ApplicationReceived::class,
+    App\Modules\Recruitment\Jobs\DataRequestReceived::class,
+    App\Modules\Recruitment\Jobs\RemindRequisition::class,
+    App\Modules\Recruitment\Jobs\RequisitionDecided::class,
+    App\Modules\Recruitment\Jobs\RequisitionRequested::class,
+    App\Modules\Recruitment\Jobs\SendCandidateLink::class,
+    App\Modules\Recruitment\Jobs\SendDataRequestAnswer::class,
+    App\Modules\Recruitment\Jobs\SendInterviewInvitation::class,
+    App\Modules\Recruitment\Jobs\SendOfferEmail::class,
+    App\Modules\Recruitment\Jobs\SendPrivacyNotice::class,
+    App\Modules\Recruitment\Jobs\SendRejection::class,
+    App\Modules\Recruitment\Jobs\SendStageChanged::class,
+    App\Modules\Recruitment\Jobs\SendTalentPoolRenewal::class,
 ]);
 
 /**

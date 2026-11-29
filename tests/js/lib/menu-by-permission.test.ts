@@ -28,7 +28,7 @@ const menu = (tenant: ReturnType<typeof acme>) => ({
 });
 
 describe('the menu of each template', () => {
-    it('stays what it was for the six templates', () => {
+    it('stays what it was for the templates, with Reclutamiento and Ingresos for whoever sees them', () => {
         expect(menu(acme('owner', 'owner'))).toEqual({
             main: [
                 'Panel',
@@ -39,21 +39,41 @@ describe('the menu of each template', () => {
             ],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
             listening: ['Quejas', 'Clima', 'Pulso'],
-            operations: ['Vacaciones', 'Gastos', 'Organigrama', 'Compensación'],
+            operations: [
+                'Vacaciones',
+                'Gastos',
+                'Organigrama',
+                'Compensación',
+                'Reclutamiento',
+                'Ingresos',
+            ],
             tabs: ['Panel', 'Normas', 'Operación', 'Quejas', 'Más'],
         });
         expect(menu(acme('hr', 'hr'))).toEqual({
             main: ['Panel', 'Centros de trabajo', 'Empleados', 'Accesos'],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
             listening: ['Quejas', 'Clima', 'Pulso'],
-            operations: ['Vacaciones', 'Gastos', 'Organigrama', 'Compensación'],
+            operations: [
+                'Vacaciones',
+                'Gastos',
+                'Organigrama',
+                'Compensación',
+                'Reclutamiento',
+                'Ingresos',
+            ],
             tabs: ['Panel', 'Normas', 'Operación', 'Quejas', 'Más'],
         });
         expect(menu(acme('viewer', 'viewer'))).toEqual({
             main: ['Panel', 'Centros de trabajo', 'Accesos'],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
             listening: ['Clima', 'Pulso'],
-            operations: ['Vacaciones', 'Gastos', 'Organigrama'],
+            operations: [
+                'Vacaciones',
+                'Gastos',
+                'Organigrama',
+                'Reclutamiento',
+                'Ingresos',
+            ],
             tabs: ['Panel', 'Normas', 'Operación', 'Más'],
         });
         expect(menu(acme('committee', 'committee'))).toEqual({
@@ -76,6 +96,13 @@ describe('the menu of each template', () => {
             listening: [],
             operations: ['Gastos'],
             tabs: ['Operación', 'Más'],
+        });
+        expect(menu(acme('recruiter', 'recruiter'))).toEqual({
+            main: [],
+            compliance: [],
+            listening: [],
+            operations: ['Reclutamiento', 'Ingresos'],
+            tabs: ['Más'],
         });
     });
 });

@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Onboarding\Enums\DocumentStatus;
+use App\Modules\Onboarding\Enums\FileStatus;
+use App\Modules\Onboarding\Models\OnboardingDocument;
+use App\Modules\Onboarding\Models\OnboardingFile;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use Database\Factories\Onboarding\OnboardingDocumentFactory;
+use Database\Factories\Onboarding\OnboardingFileFactory;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+
+// «Ingresos», «Expediente» and «Ajustes de ingreso»: light and dark, on a desktop and on a phone.
+$looks = [
+    'light' => [false, false],
+    'dark' => [true, false],
+    'light, phone' => [false, true],
+    'dark, phone' => [true, true],
+];
+
+/** A company with one new person whose file has a document to review and another still owed; returns the panel's address. */
+function onboardingBrowserSetup(object $test): string
+{
+    Notification::fake();
+    Storage::fake(config()->string('filesystems.onboarding_files'));
+    $url = signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    workIn($tenant);
+    $person = Employee::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => WorkCenter::factory()->for($tenant)->create(['name' => 'CEDIS Escobedo'])->id,
+        'name' => 'Gerardo Treviño Flores', 'job_title' => 'Técnico de mantenimiento eléctrico', 'hired_on' => '2026-12-01', 'gender' => null]);
+    $test->file = OnboardingFileFactory::new()->createOne(['tenant_id' => $tenant->id, 'employee_id' => $person->id, 'status' => FileStatus::Review]);
+    $test->document = OnboardingDocumentFactory::new()->uploaded()->createOne(['tenant_id' => $tenant->id, 'onboarding_file_id' => $test->file->id, 'name' => 'Comprobante de domicilio', 'position' => 0]);
+    OnboardingDocumentFactory::new()->createOne(['tenant_id' => $tenant->id, 'onboarding_file_id' => $test->file->id, 'name' => 'Cuenta para nómina', 'position' => 1]);
+
+    return $url;
+}
+
+it('lists the onboardings with their progress and what comes next', function (bool $dark, bool $mobile): void {
+    $page = visitPage('onboarding/index', onboardingBrowserSetup($this).'/onboarding', $dark, $mobile)
+        ->assertSee('Ingresos')
+        ->assertSee('1 documento por revisar')
+        ->assertSee('Gerardo Treviño Flores')
+        ->assertSee('0 de 2 documentos')
+        ->assertSee('Por revisar: Comprobante de domicilio');
+    pageIsHealthy($page, $mobile);
+})->with($looks);
+
+it('shows the file and rejects a document with its reason', function (bool $dark, bool $mobile): void {
+    $page = visitPage('onboarding/file', onboardingBrowserSetup($this)."/onboarding/files/{$this->file->id}", $dark, $mobile)
+        ->assertSee('Expediente de ingreso')
+        ->assertSee('Ingresa el 1 de diciembre de 2026')
+        ->assertSee('0 de 2 documentos listos');
+    pageIsHealthy($page, $mobile);
+
+    $page->press('Rechazar')
+        ->assertSee('¿Por qué rechazas «Comprobante de domicilio»?')
+        ->click('No se lee')
+        ->fill('note', 'La foto salió borrosa.')
+        ->press('Rechazar documento')
+        ->assertSee('Documento rechazado');
+
+    expect(OnboardingDocument::query()->whereKey($this->document->id)->sole()->status)->toBe(DocumentStatus::Rejected);
+})->with($looks);
+
+it('accepts a document', function (): void {
+    visitPage('onboarding/file', onboardingBrowserSetup($this)."/onboarding/files/{$this->file->id}")
+        ->press('Aceptar')
+        ->assertSee('Documento aceptado')
+        ->assertNoJavaScriptErrors();
+
+    expect(OnboardingDocument::query()->whereKey($this->document->id)->sole()->status)->toBe(DocumentStatus::Accepted)
+        ->and(OnboardingFile::query()->whereKey($this->file->id)->sole()->status)->toBe(FileStatus::Collecting);
+});
+
+it('shows the catalog of documents and adds one', function (bool $dark, bool $mobile): void {
+    $page = visitPage('onboarding/settings', onboardingBrowserSetup($this).'/onboarding/settings', $dark, $mobile)
+        ->assertSee('Ajustes de ingreso')
+        ->assertSee('Identificación oficial (INE)')
+        ->assertSee('Aviso de retención Infonavit');
+    pageIsHealthy($page, $mobile);
+
+    $page->press('Nuevo documento')
+        ->fill('name', 'Certificado de no embarazo')
+        ->press('Guardar')
+        ->assertSee('La ley prohíbe pedir certificados de no embarazo')
+        ->fill('name', 'Carta de recomendación')
+        ->press('Guardar')
+        ->assertSee('Documento agregado');
+})->with($looks);
+
+it('keeps Ver, Rechazar and Aceptar of a document side by side from a tablet up', function (): void {
+    $page = visitPage('onboarding/file', onboardingBrowserSetup($this)."/onboarding/files/{$this->file->id}");
+
+    foreach ([768, 1024, 1350, 2000] as $width) {
+        resizeTo($page, $width)->assertScript(buttonLinesOfRow('Comprobante de domicilio'), 1);
+    }
+});
+
+it('marks only a document that is no longer asked for, with no column that says the same on every row', function (): void {
+    visitPage('onboarding/settings', onboardingBrowserSetup($this).'/onboarding/settings')
+        ->assertSee('Identificación oficial (INE)')
+        ->assertScript('() => [...document.querySelectorAll("[data-slot=badge]")].some((badge) => badge.textContent === "Se pide")', false)
+        ->assertScript('() => [...document.querySelectorAll("th")].map((th) => th.textContent.trim()).includes("Estado")', false);
+});

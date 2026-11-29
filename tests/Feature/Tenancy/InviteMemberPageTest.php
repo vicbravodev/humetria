@@ -35,6 +35,7 @@ it('offers the roles the owner can give and what each one can do (board V3-Roles
                 ['committee', 'Comisión de seguridad e higiene'],
                 ['complaints', 'Atención de quejas'],
                 ['accounting', 'Contabilidad'],
+                ['recruiter', 'Reclutamiento'],
             ] && collect($roles)->every(fn ($row): bool => $row['permissions'] === Role::findByName($row['value'])->permissions->pluck('name')->sort()->values()->all()))
         );
 });

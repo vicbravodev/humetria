@@ -1,7 +1,3 @@
-import type { AuditEntryRow } from '@/types';
-
-export { auditFiltered, auditQuery } from '@/lib/audit-query';
-
 const LABELS: Record<string, string> = {
     'tenant.created': 'Empresa dada de alta',
     'tenant.updated': 'Empresa actualizada',
@@ -83,6 +79,46 @@ const LABELS: Record<string, string> = {
     'employee.manager_changed': 'Jefe directo cambiado',
     'employee.deactivated': 'Persona dada de baja',
     'employee.reactivated': 'Persona reactivada',
+    'employee.position_changed': 'Cambio de puesto',
+    'recruitment.vacancy_closed': 'Vacante cerrada',
+    'recruitment.applications_rejected': 'Postulaciones rechazadas',
+    'recruitment.candidate_viewed': 'Ficha de un candidato consultada',
+    'recruitment.candidates_merged': 'Candidaturas unidas',
+    'recruitment.candidate_exported': 'Datos de un candidato exportados',
+    'recruitment.evidence_exported': 'Evidencia NMX-R-025 descargada',
+    'recruitment.data_request_resent':
+        'Respuesta ARCO reenviada a un candidato',
+    'recruitment.data_request_delivered':
+        'Entrega de una respuesta ARCO registrada por otro medio',
+    'recruitment.data_request_answered':
+        'Solicitud ARCO de un candidato respondida',
+    'recruitment.candidates_deleted': 'Candidatos borrados por la retención',
+    'recruitment.cv_downloaded': 'CV de un candidato descargado',
+    'recruitment.candidate_assessed': 'CV de un candidato evaluado con IA',
+    'recruitment.attachment_downloaded':
+        'Archivo adjunto de un candidato descargado',
+    'recruitment.requisition_approved': 'Requisición aprobada',
+    'recruitment.requisition_rejected': 'Requisición rechazada',
+    'recruitment.hiring_manager_enabled':
+        'Persona marcada como jefe que contrata',
+    'recruitment.hiring_manager_disabled': 'Marca de jefe que contrata quitada',
+    'recruitment.offer_drafted': 'Oferta redactada',
+    'recruitment.offer_revised': 'Versión nueva de una oferta',
+    'recruitment.offer_submitted': 'Oferta lista o enviada a aprobación',
+    'recruitment.offer_approved': 'Oferta aprobada',
+    'recruitment.offer_sent': 'Oferta enviada al candidato',
+    'recruitment.offer_withdrawn': 'Oferta retirada',
+    'recruitment.offer_accepted': 'Oferta aceptada por el candidato',
+    'recruitment.offer_declined': 'Oferta declinada por el candidato',
+    'recruitment.candidate_hired': 'Candidato contratado',
+    'recruitment.offer_answer_recorded':
+        'Respuesta a una oferta registrada a mano',
+    'recruitment.offer_letter_downloaded':
+        'Carta firmada de una oferta descargada',
+    'recruitment.requisition_changes_requested':
+        'Cambio pedido al jefe en una requisición',
+    'onboarding.document_viewed': 'Documento de ingreso abierto',
+    'onboarding.contract_viewed': 'Contrato de ingreso abierto',
     'nom035.dossier_viewed': 'Expediente de NOM-035 consultado',
     'disclosure.poster_viewed': 'Cartel de difusión consultado',
     'disclosure.dossier_viewed': 'Expediente de difusión consultado',
@@ -268,17 +304,4 @@ const LABELS: Record<string, string> = {
 /** An event as a person reads it; one the map does not know yet shows its own name. */
 export function eventLabel(event: string): string {
     return LABELS[event] ?? event;
-}
-
-/** Who acted on an entry, with their email: the system when nobody did, and who worked as whom while impersonating. */
-export function auditActor(entry: AuditEntryRow): string {
-    if (entry.actor === null) {
-        return 'Sistema';
-    }
-
-    const who = `${entry.actor.name} (${entry.actor.email})`;
-
-    return entry.impersonator === null
-        ? who
-        : `${entry.impersonator.name} como ${who}`;
 }

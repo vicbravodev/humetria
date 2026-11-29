@@ -80,6 +80,20 @@ describe('invitationPageOf', () => {
         );
     });
 
+    it('names the vacancies and Ingresos, whose invitation is the fact of Reclutamiento or Ingresos', () => {
+        expect(invitationPageOf('/admin/acme/recruitment/vacancies')).toBe(
+            'recruitment',
+        );
+        expect(
+            invitationPageOf('/admin/acme/recruitment/vacancies?status=open'),
+        ).toBe('recruitment');
+        expect(invitationPageOf('/admin/acme/onboarding/')).toBe('onboarding');
+        expect(
+            invitationPageOf(`/admin/acme/recruitment/vacancies/${id}`),
+        ).toBeNull();
+        expect(invitationPageOf(`/admin/acme/onboarding/${id}`)).toBeNull();
+    });
+
     it('names no other page', () => {
         expect(invitationPageOf('/admin/acme')).toBeNull();
         expect(invitationPageOf(`/admin/acme/campaigns/${id}`)).toBeNull();
@@ -102,6 +116,12 @@ describe('invitationQuestion', () => {
         );
         expect(invitationQuestion('interventions')).toBe(
             '¿Qué pendientes tengo primero?',
+        );
+        expect(invitationQuestion('recruitment')).toBe(
+            '¿Qué tengo pendiente en reclutamiento?',
+        );
+        expect(invitationQuestion('onboarding')).toBe(
+            '¿Qué ingresos tienen documentos pendientes?',
         );
         expect(invitationQuestion('otra')).toBeNull();
     });

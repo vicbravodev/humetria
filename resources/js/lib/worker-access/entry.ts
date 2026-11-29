@@ -40,14 +40,15 @@ async function sign(
 
 /**
  * Enters with the key: asks for a challenge for this browser's session, has the device sign it (the person verifies with
- * their fingerprint, face or PIN) and sends the signature. Never throws.
+ * their fingerprint, face or PIN) and sends the signature; what `extra` adds (what the person signs for) goes with both. Never throws.
  */
 export async function enterWithKey(
     urls: { optionsUrl: string; enterUrl: string },
     deps: EntryDeps,
+    extra: Record<string, unknown> = {},
 ): Promise<EntryOutcome> {
     try {
-        const response = await postJson(urls.optionsUrl, {}, deps);
+        const response = await postJson(urls.optionsUrl, extra, deps);
 
         if (!response.ok) {
             return answerFailure(response.status);
@@ -67,7 +68,7 @@ export async function enterWithKey(
 
         const entered = await postJson(
             urls.enterUrl,
-            { credential: assertionPayload(key) },
+            { ...extra, credential: assertionPayload(key) },
             deps,
         );
 
