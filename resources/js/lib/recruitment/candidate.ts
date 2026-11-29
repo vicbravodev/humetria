@@ -168,6 +168,8 @@ export function profileLead(state: {
     offer: ProfileOffer | null;
     hire: boolean;
     onboardingUrl: string | null;
+    /** Whether the person may open «Ofertas»; without it «Ver oferta» leads nowhere and the usual actions stay. */
+    seesOffers?: boolean;
 }): ProfileLead | null {
     if (state.onboardingUrl !== null) {
         return 'onboarding';
@@ -177,7 +179,9 @@ export function profileLead(state: {
         return 'hire';
     }
 
-    return state.offer !== null && IN_PLAY.includes(state.offer.status)
+    return state.seesOffers !== false &&
+        state.offer !== null &&
+        IN_PLAY.includes(state.offer.status)
         ? 'offer'
         : null;
 }

@@ -210,3 +210,22 @@ describe('profileLead', () => {
         ).toBeNull();
     });
 });
+
+describe('profileLead for whoever does not make offers', () => {
+    it('keeps the usual actions while an offer is in play: «Ver oferta» would lead nowhere for them', () => {
+        expect(
+            profileLead({
+                offer: {
+                    version: 1,
+                    status: 'sent',
+                    salaryCents: 40_000,
+                    salaryUnit: 'DAY',
+                    startOn: '2026-12-12',
+                },
+                hire: false,
+                onboardingUrl: null,
+                seesOffers: false,
+            }),
+        ).toBeNull();
+    });
+});

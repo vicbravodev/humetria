@@ -72,6 +72,7 @@ export default function CandidateProfileHeader({
         offer: section.offer,
         hire: section.canOffer && section.hire !== null,
         onboardingUrl,
+        seesOffers: section.canOffer,
     });
 
     return (
