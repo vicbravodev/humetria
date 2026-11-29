@@ -200,14 +200,15 @@ function departure(array $with = []): array
 
 /**
  * The path of a copy of the stamped CFDI of the hotel (to XAXX010101000, $10,403.20, keys 90111800 and 90101501) with
- * each `search => replace` applied: another receiver, UUID, total, currency or key.
+ * each `search => replace` applied: another receiver, UUID, total, currency or key. Another fixture of
+ * tests/Fixtures/expenses by its name.
  *
  * @param  array<string, string>  $replace
  */
-function expenseInvoice(array $replace = []): string
+function expenseInvoice(array $replace = [], string $fixture = 'cfdi40-income'): string
 {
     $path = (string) tempnam(sys_get_temp_dir(), 'cfdi');
-    file_put_contents($path, strtr((string) file_get_contents(__DIR__.'/Fixtures/expenses/cfdi40-income.xml'), $replace));
+    file_put_contents($path, strtr((string) file_get_contents(__DIR__."/Fixtures/expenses/{$fixture}.xml"), $replace));
 
     return $path;
 }

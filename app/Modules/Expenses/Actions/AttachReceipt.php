@@ -142,6 +142,7 @@ final readonly class AttachReceipt
                     'issuer_name' => $invoice?->issuerName,
                     'receiver_rfc' => $invoice?->receiverRfc,
                     'cfdi_total_cents' => $invoice?->totalCents,
+                    'cfdi' => $invoice?->breakdown?->toArray(),
                     'sat_status' => $invoice !== null && $asksSat ? SatStatus::Pending : null,
                     'sat_checked_at' => null,
                 ])->save();

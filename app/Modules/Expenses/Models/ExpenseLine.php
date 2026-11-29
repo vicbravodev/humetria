@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Models;
 
 use App\Concerns\BelongsToCurrentTenant;
+use App\Modules\Expenses\Data\CfdiBreakdown;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\SatStatus;
@@ -21,7 +22,9 @@ use Illuminate\Database\Eloquent\Model;
  * reimbursement. With a CFDI it keeps what the invoice says and what the SAT answered; without one it is not deductible.
  * Above the cap of its category it is marked, never refused; accounting may accept it for its cap (AcceptUpToCap), and then
  * what counts of it is that, never what it claims. The description and the reason of a rejection never reach
- * the logs.
+ * the logs. What else the invoice says (its taxes, payment, use and concepts) is kept as the reader read it (`cfdi`).
+ *
+ * @phpstan-import-type Stored from CfdiBreakdown
  *
  * @property string $id
  * @property string $tenant_id
@@ -42,6 +45,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $issuer_name
  * @property string|null $receiver_rfc
  * @property int|null $cfdi_total_cents
+ * @property Stored|null $cfdi
  * @property string|null $xml_path
  * @property string|null $pdf_path
  * @property string|null $photo_path
@@ -51,7 +55,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'accepted_cents', 'spent_on', 'description', 'overrun_reason', 'status', 'rejection_reason', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'issuer_name', 'receiver_rfc', 'cfdi_total_cents', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at', 'voided_at'])]
+#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'accepted_cents', 'spent_on', 'description', 'overrun_reason', 'status', 'rejection_reason', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'issuer_name', 'receiver_rfc', 'cfdi_total_cents', 'cfdi', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at', 'voided_at'])]
 #[UseFactory(ExpenseLineFactory::class)]
 final class ExpenseLine extends Model
 {
@@ -86,6 +90,12 @@ final class ExpenseLine extends Model
         self::query()->where('request_id', $requestId)->whereNull('voided_at')->update(['voided_at' => now()]);
     }
 
+    /** What else its invoice says, as the reader read it; null without one (or kept before it was read so). */
+    public function breakdown(): ?CfdiBreakdown
+    {
+        return $this->cfdi === null ? null : CfdiBreakdown::fromArray($this->cfdi);
+    }
+
     /**
      * @return array<string, string>
      */
@@ -98,6 +108,7 @@ final class ExpenseLine extends Model
             'amount_cents' => 'integer',
             'accepted_cents' => 'integer',
             'cfdi_total_cents' => 'integer',
+            'cfdi' => 'array',
             'spent_on' => 'immutable_date',
             'exceeds_policy' => 'boolean',
             'deductible' => 'boolean',

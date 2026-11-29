@@ -16,6 +16,7 @@ use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\Organization\Models\Employee;
@@ -218,6 +219,32 @@ it('keeps a stamped CFDI to the company with its PDF as a deductible line, with 
         ->and(receiptDisk()->get($line->xml_path ?? ''))->toBe(file_get_contents($xml))
         ->and($line->pdf_path)->toEndWith('.pdf')
         ->and(($this->used)())->toBe(receiptDisk()->size($line->xml_path ?? '') + receiptDisk()->size($line->pdf_path ?? ''));
+});
+
+it('keeps everything the invoice says of its taxes, its payment and its concepts with the line', function (): void {
+    invoicedCompany();
+    $xml = expenseInvoice();
+
+    $line = resolve(AttachReceipt::class)->handle($this->line->id, $xml, null, null)->fresh();
+
+    // Postgres gives jsonb back with its keys in its own order: what counts is what each says.
+    expect($line?->breakdown())->toEqual(CfdiReader::read((string) file_get_contents($xml))->breakdown)
+        ->and($line?->cfdi['transferredCents'] ?? null)->toBe(1434_92)
+        ->and($line?->cfdi['paymentForm'] ?? null)->toBe('04');
+});
+
+it('keeps nothing of the taxes of an invoice replaced by a photo, and those of the new one when it is another invoice', function (): void {
+    invoicedCompany();
+    ExpenseRequest::query()->whereKey($this->line->request_id)->update(['status' => 'in_review', 'approver_employee_id' => null]);
+    $reject = fn (ExpenseLine $line) => $line->forceFill(['status' => LineStatus::Rejected, 'rejection_reason' => 'Otra.'])->save();
+    $reject(resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null));
+
+    $photo = resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, null, receiptFixture('photo.jpg'))->fresh();
+    $reject($photo ?? $this->line);
+    $other = resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, expenseInvoice(['FormaPago="04"' => 'FormaPago="01"', '5f8e2a1c' => '6f8e2a1c']), null, null)->fresh();
+
+    expect($photo?->cfdi)->toBeNull()
+        ->and($other?->cfdi['paymentForm'] ?? null)->toBe('01');
 });
 
 it('takes the CFDI alone, without its PDF', function (): void {
