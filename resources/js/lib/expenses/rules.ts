@@ -29,14 +29,14 @@ const LEVELS = [
     'Sexto nivel',
 ];
 
-/** What each setting is called when the save bar says it changed. */
+/** What each setting is called when the save bar says it changed: its label on the screen. */
 const NAMES: Record<keyof ExpenseRulesDraft, string> = {
-    approval_levels: 'los niveles de aprobación',
-    threshold: 'el umbral',
-    escalation_business_days: 'el plazo para contestar',
-    proof_business_days: 'el plazo para comprobar',
-    block_open_advances: 'un anticipo a la vez',
-    isr_cap_warnings: 'los topes de la ley del ISR',
+    approval_levels: 'Niveles de aprobación',
+    threshold: 'Un nivel más arriba de',
+    escalation_business_days: 'Plazo para contestar',
+    proof_business_days: 'Plazo para comprobar',
+    block_open_advances: 'Un anticipo a la vez',
+    isr_cap_warnings: 'Topes de la ley del ISR',
 };
 
 /** A whole number as typed, at least one: what is not one reads as one. */
@@ -96,7 +96,7 @@ export function rulesChangedText(changed: (keyof ExpenseRulesDraft)[]): string {
     }
 
     return changed.length === 1
-        ? `Cambiaste ${NAMES[only]}.`
+        ? `Cambiaste «${NAMES[only]}».`
         : `Cambiaste ${changed.length} ajustes.`;
 }
 
