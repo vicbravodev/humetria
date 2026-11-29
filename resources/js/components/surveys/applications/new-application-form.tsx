@@ -28,10 +28,8 @@ export default function NewApplicationForm(props: {
         <form
             className="flex w-full max-w-[880px] flex-col gap-6"
             aria-label="Nueva aplicación"
-            onSubmit={(event) => {
-                event.preventDefault();
-                form.launch();
-            }}
+            // Enter in a field never sends it: launching invites people and freezes the version, so only its button does.
+            onSubmit={(event) => event.preventDefault()}
         >
             <PageHeader
                 caption={`${survey.name} · Versión ${version} · ${modeLabel(survey.mode)}`}
@@ -66,7 +64,11 @@ export default function NewApplicationForm(props: {
                 >
                     Guardar borrador
                 </Button>
-                <Button type="submit" disabled={form.processing}>
+                <Button
+                    type="button"
+                    disabled={form.processing}
+                    onClick={form.launch}
+                >
                     {form.state.entry === 'roster'
                         ? 'Lanzar e invitar'
                         : 'Lanzar aplicación'}

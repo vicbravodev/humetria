@@ -149,3 +149,20 @@ it('launches a draft from its page, and only then shows its QR', function (): vo
         ->assertSee('Enlace y QR')
         ->assertNoJavaScriptErrors();
 });
+
+it('never launches on Enter: only its buttons send the form', function (): void {
+    $survey = applicationReadySurvey(surveysPanel());
+    // With no field required, a send would go through: only a launch on Enter could make one.
+    $survey->versions()->sole()->update(['definition' => validSurveyDefinition()]);
+
+    visitPage('surveys/new-application', "/admin/acme/surveys/{$survey->id}/applications/create")
+        ->fill('#app-name', 'Montacargas')
+        ->keys('#app-name', 'Enter')
+        ->fill('#app-expected', '20')
+        ->keys('#app-expected', 'Enter')
+        ->wait(1)
+        ->assertSee('Nueva aplicación')
+        ->assertNoJavaScriptErrors();
+
+    expect(App\Modules\Surveys\Models\Application::query()->count())->toBe(0);
+});
