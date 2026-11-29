@@ -10,6 +10,7 @@ import type {
     ExpenseOption,
     PortalExpenseDetail,
     PortalExpenseLine,
+    PortalNoInvoice,
 } from '@/types';
 
 /**
@@ -23,14 +24,14 @@ export default function PortalProveScreen({
     lines,
     today,
     categories,
-    noInvoiceCap,
+    noInvoice,
 }: {
     slug: string;
     request: PortalExpenseDetail;
     lines: PortalExpenseLine[];
     today: string;
     categories: ExpenseOption[];
-    noInvoiceCap: string | null;
+    noInvoice: PortalNoInvoice | null;
 }) {
     const spent = lines.filter((line) => line.phase === 'actual');
 
@@ -75,7 +76,7 @@ export default function PortalProveScreen({
                 requestId={request.id}
                 today={today}
                 categories={categories}
-                noInvoiceCap={noInvoiceCap}
+                noInvoice={noInvoice}
             />
         </>
     );

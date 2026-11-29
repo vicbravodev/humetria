@@ -11,15 +11,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { pesosText } from '@/lib/expenses/pesos';
-import type { ExpenseOption } from '@/types';
+import { noInvoiceText } from '@/lib/expenses/no-invoice';
+import type { ExpenseOption, PortalNoInvoice } from '@/types';
 
 type Errors = Partial<Record<string, string>>;
 
 /**
  * What the person spent of their advance, as the first line of a form (lienzo PortalSinFactura): how much, with the decimal
  * keyboard; its category and its day, side by side, the day on the design system's calendar (a sheet on the phone) and never after today; what it was;
- * and, without an invoice, the most the policy takes of each receipt like it.
+ * and, without an invoice, the most the policy takes of each receipt like it and of the request (C-17).
  */
 export default function PortalSpentLineFields({
     categories,
@@ -29,11 +29,13 @@ export default function PortalSpentLineFields({
 }: {
     categories: ExpenseOption[];
     today: string;
-    /** Whether it comes with its invoice, and the most the policy takes of a receipt without one. */
-    receipt: { invoiced: boolean; noInvoiceCap: string | null };
+    /** Whether it comes with its invoice, and the most the policy takes without one, of each and of the request. */
+    receipt: { invoiced: boolean; noInvoice: PortalNoInvoice | null };
     errors: Errors;
 }) {
     const [categoryId, setCategoryId] = useState('');
+    const noInvoice =
+        receipt.noInvoice === null ? null : noInvoiceText(receipt.noInvoice);
 
     return (
         <>
@@ -107,12 +109,8 @@ export default function PortalSpentLineFields({
                 />
                 <InputError message={errors['lines.0.description']} />
             </div>
-            {!receipt.invoiced && receipt.noInvoiceCap !== null && (
-                <p className="text-meta text-muted-foreground">
-                    Su empresa acepta hasta {pesosText(receipt.noInvoiceCap)}{' '}
-                    por gasto sin factura; si pasa de ahí, se marca como fuera
-                    de su política.
-                </p>
+            {!receipt.invoiced && noInvoice !== null && (
+                <p className="text-meta text-muted-foreground">{noInvoice}</p>
             )}
             <InputError message={errors['lines'] ?? errors['request']} />
         </>

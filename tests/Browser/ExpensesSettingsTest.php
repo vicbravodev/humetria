@@ -306,6 +306,27 @@ it('opens a new policy with a cap per category, and says what to do when there a
         ->assertNoJavaScriptErrors();
 });
 
+// C-17: besides the cap of each expense without invoice, one for all a request adds up without invoice.
+it('sets the cap without invoice per request with the amount control, in pesos and MXN', function (bool $dark, bool $mobile): void {
+    [$tenant, $url] = expensesBrowserCompany();
+    $policy = ExpensePolicy::factory()->create(['tenant_id' => $tenant->id, 'name' => 'General', 'no_invoice_cap_cents' => 500_00]);
+
+    visitPage('expenses/policies', "{$url}/policies", $dark, $mobile)
+        ->press('Cambiar')
+        ->assertSee('Tope sin factura por gasto')
+        ->assertSee('Tope sin factura por solicitud')
+        ->assertSee('Lo más que suman los gastos sin factura de una solicitud.')
+        ->assertValue('#policy-no-invoice', '500.00')
+        ->assertSeeIn('[data-slot=input-group]:has(#policy-no-invoice-request)', 'MXN')
+        ->type('#policy-no-invoice-request', '2000')
+        ->press('Guardar')
+        ->waitForText('Política guardada')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect($policy->refresh()->no_invoice_request_cap_cents)->toBe(2_000_00);
+})->with($looks);
+
 it('turns off accepting a receipt over its cap up to the cap with a switch that says what it does', function (): void {
     [$tenant, $url] = expensesBrowserCompany();
     $policy = ExpensePolicy::factory()->create(['tenant_id' => $tenant->id, 'name' => 'General']);

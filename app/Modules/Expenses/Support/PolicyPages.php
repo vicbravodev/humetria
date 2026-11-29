@@ -16,7 +16,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * The policies of expenses: the one of the whole company first, then those of a staff group and those of a job grade, each
  * with whom it goes to, its caps in pesos as the form shows them and whether it can be deleted; and the categories in use, to cap each.
  *
- * @phpstan-type PolicyRow array{id: string, name: string, scope: string, staffGroup: string|null, jobGradeId: string|null, target: string, noInvoiceCap: string|null, caps: array<string, string>, acceptUpToCap: bool, deletable: bool}
+ * @phpstan-type PolicyRow array{id: string, name: string, scope: string, staffGroup: string|null, jobGradeId: string|null, target: string, noInvoiceCap: string|null, noInvoiceRequestCap: string|null, caps: array<string, string>, acceptUpToCap: bool, deletable: bool}
  */
 final readonly class PolicyPages
 {
@@ -48,6 +48,7 @@ final readonly class PolicyPages
                     PolicyScope::JobGrade => ($grade = $grades[$policy->job_grade_id ?? ''] ?? null) === null ? 'Nivel de puesto' : "{$grade->category} · {$grade->level}",
                 },
                 'noInvoiceCap' => $policy->no_invoice_cap_cents === null ? null : Mxn::plain($policy->no_invoice_cap_cents),
+                'noInvoiceRequestCap' => $policy->no_invoice_request_cap_cents === null ? null : Mxn::plain($policy->no_invoice_request_cap_cents),
                 'caps' => $policy->caps->mapWithKeys(fn (ExpensePolicyCap $cap): array => [$cap->category_id => Mxn::plain($cap->max_cents)])->all(),
                 'acceptUpToCap' => $policy->accept_up_to_cap,
                 // The general one is everyone's fallback: never deleted (DeletePolicy).

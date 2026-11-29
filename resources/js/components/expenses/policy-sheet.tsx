@@ -1,5 +1,5 @@
-import PesosInput from '@/components/humetria/pesos-input';
 import PolicyCapsFields from '@/components/expenses/policy-caps-fields';
+import PolicyNoInvoiceFields from '@/components/expenses/policy-no-invoice-fields';
 import PolicyTargetFields from '@/components/expenses/policy-target-fields';
 import FormSheet from '@/components/humetria/form-sheet';
 import InputError from '@/components/humetria/input-error';
@@ -57,30 +57,7 @@ export default function PolicySheet({
                         <InputError message={errors['name']} />
                     </div>
                     <PolicyTargetFields policy={policy} errors={errors} />
-                    <div className="grid gap-2">
-                        <Label htmlFor="policy-no-invoice">
-                            Tope sin factura
-                        </Label>
-                        <PesosInput
-                            id="policy-no-invoice"
-                            name="no_invoice_cap"
-                            placeholder="Sin tope"
-                            defaultValue={policy?.noInvoiceCap ?? ''}
-                            aria-describedby="policy-no-invoice-hint"
-                            aria-invalid={
-                                errors['no_invoice_cap'] !== undefined ||
-                                undefined
-                            }
-                        />
-                        <p
-                            id="policy-no-invoice-hint"
-                            className="text-caption text-muted-foreground"
-                        >
-                            Lo más que se acepta de un gasto sin factura. Déjalo
-                            vacío si no hace falta.
-                        </p>
-                        <InputError message={errors['no_invoice_cap']} />
-                    </div>
+                    <PolicyNoInvoiceFields policy={policy} errors={errors} />
                     <PolicyCapsFields
                         policy={policy}
                         categories={categories}

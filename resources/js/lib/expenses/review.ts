@@ -88,6 +88,22 @@ function overCheck(line: ReviewExpenseLine): ReviewCheck | null {
     };
 }
 
+/** A receipt without invoice marked because its request adds up past its cap without invoice per request (C-17). */
+function requestOverCheck(line: ReviewExpenseLine): ReviewCheck | null {
+    const total = centsOf(line.noInvoiceRequest?.total ?? '');
+    const cap = centsOf(line.noInvoiceRequest?.cap ?? '');
+
+    if (!line.exceedsPolicy || total === null || cap === null || total <= cap) {
+        return null;
+    }
+
+    return {
+        tone: 'warning',
+        label: 'Excede',
+        text: `Sin factura, la solicitud suma ${mxnWithCode(total)}; su tope por solicitud es ${mxnWithCode(cap)}. Se pasa por ${mxnWithCode(total - cap)}.`,
+    };
+}
+
 function datesCheck(
     line: ReviewExpenseLine,
     trip: { startsOn: string; endsOn: string },
@@ -137,6 +153,7 @@ export function reviewChecks(
                   text: `Se reconocieron ${pesosWithCode(line.accepted)} de ${pesosWithCode(line.amount)}; la diferencia la cubre la persona.`,
               },
         overCheck(line),
+        requestOverCheck(line),
         line.deductible
             ? null
             : {

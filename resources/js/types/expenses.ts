@@ -54,6 +54,8 @@ export type ExpensePolicyRow = {
     /** Whom it goes to, in words: «Toda la empresa», «Sindicalizados», «Gerencia · G3». */
     target: string;
     noInvoiceCap: string | null;
+    /** The most a request may add up without invoice (C-17). */
+    noInvoiceRequestCap: string | null;
     caps: Partial<Record<string, string>>;
     /** Whether accounting may accept a receipt over its cap for the cap, the rest the person's. */
     acceptUpToCap: boolean;
@@ -110,6 +112,8 @@ export type ReviewExpenseLine = PortalExpenseLine & {
     cap: string | null;
     /** What it may be accepted for when over its cap and the policy allows it; null otherwise. */
     upToCap: string | null;
+    /** Without invoice, under a policy with a cap per request (C-17): that cap and what the request adds up without invoice. */
+    noInvoiceRequest: { cap: string; total: string } | null;
     /** When the SAT answered for its invoice, ISO 8601 in Mexico City; null before. */
     satCheckedAt: string | null;
 };
@@ -146,6 +150,13 @@ export type ExpenseSatStatus =
 export type ExpenseOption = { id: string; name: string };
 
 /** The tabs of the panel's requests: to release, to review, to pay, overdue and all. */
+/** The caps without invoice of the person's policy while proving (C-17): of each expense, of the request and what is left of it. */
+export type PortalNoInvoice = {
+    perExpense: string | null;
+    perRequest: string | null;
+    left: string | null;
+};
+
 export type ExpenseQueueTab =
     | 'open'
     | 'release'

@@ -41,6 +41,7 @@ final class PolicyRequest extends FormRequest
             'staff_group' => ['nullable', 'required_if:scope,staff_group', 'string', Rule::in(['unionized', 'trusted'])],
             'job_grade_id' => ['nullable', 'required_if:scope,job_grade', 'uuid'],
             'no_invoice_cap' => ['nullable', 'string', $amount],
+            'no_invoice_request_cap' => ['nullable', 'string', $amount],
             'caps' => ['nullable', 'array', function (string $attribute, mixed $value, Closure $fail): void {
                 foreach (is_array($value) ? array_keys($value) : [] as $categoryId) {
                     if (! is_string($categoryId) || ! Str::isUuid($categoryId)) {
@@ -96,6 +97,12 @@ final class PolicyRequest extends FormRequest
     public function noInvoiceCapCents(): ?int
     {
         return $this->filled('no_invoice_cap') ? Pesos::toCents($this->string('no_invoice_cap')->toString()) : null;
+    }
+
+    /** What a request may add up without invoice (C-17); none when left empty. */
+    public function noInvoiceRequestCapCents(): ?int
+    {
+        return $this->filled('no_invoice_request_cap') ? Pesos::toCents($this->string('no_invoice_request_cap')->toString()) : null;
     }
 
     /**

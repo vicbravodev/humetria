@@ -13,7 +13,7 @@ final readonly class PolicyTerms
     /**
      * @param  array<string, int>  $caps  the most per line, by category id
      */
-    public function __construct(private array $caps = [], private ?int $noInvoiceCap = null, private bool $acceptUpToCap = true) {}
+    public function __construct(private array $caps = [], private ?int $noInvoiceCap = null, private bool $acceptUpToCap = true, private ?int $noInvoiceRequestCap = null) {}
 
     public function capFor(string $categoryId): ?int
     {
@@ -23,6 +23,22 @@ final readonly class PolicyTerms
     public function noInvoiceCap(): ?int
     {
         return $this->noInvoiceCap;
+    }
+
+    /** The most a request may add up without invoice (C-17); null is no cap. */
+    public function noInvoiceRequestCap(): ?int
+    {
+        return $this->noInvoiceRequestCap;
+    }
+
+    /**
+     * Whether a receipt without invoice of `$amountCents` goes past the policy: above the cap of one without invoice, or
+     * taking the request past its cap without invoice, counting `$restCents` the request already has without one.
+     */
+    public function overWithoutInvoice(int $amountCents, int $restCents): bool
+    {
+        return ($this->noInvoiceCap !== null && $amountCents > $this->noInvoiceCap)
+            || ($this->noInvoiceRequestCap !== null && $restCents + $amountCents > $this->noInvoiceRequestCap);
     }
 
     /**

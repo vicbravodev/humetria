@@ -30,6 +30,7 @@ const LINE: ReviewExpenseLine = {
     invoice: null,
     cap: '800.00',
     upToCap: '800.00',
+    noInvoiceRequest: null,
     satCheckedAt: null,
 };
 

@@ -12,6 +12,7 @@ import type {
     ExpenseOption,
     PortalExpenseDetail,
     PortalExpenseLine,
+    PortalNoInvoice,
 } from '@/types';
 
 /**
@@ -28,7 +29,7 @@ export default function ExpensesPortalRequest({
     canCancel,
     today,
     categories,
-    noInvoiceCap,
+    noInvoice,
 }: {
     slug: string;
     company: string;
@@ -40,7 +41,7 @@ export default function ExpensesPortalRequest({
     today: string;
     categories: ExpenseOption[];
     /** While proving, the most the person's policy takes of a receipt without invoice; null without one. */
-    noInvoiceCap: string | null;
+    noInvoice: PortalNoInvoice | null;
 }) {
     const screen = portalScreen(request, lines);
     const proving = screen === 'prove' || screen === 'overdue';
@@ -63,7 +64,7 @@ export default function ExpensesPortalRequest({
                     lines={lines}
                     today={today}
                     categories={categories}
-                    noInvoiceCap={noInvoiceCap}
+                    noInvoice={noInvoice}
                 />
             )}
             {screen === 'fix' && (

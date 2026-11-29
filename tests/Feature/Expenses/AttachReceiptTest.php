@@ -149,6 +149,32 @@ it('marks a line above the no-invoice cap of the person, never at it, and still 
     'a cent above' => [300_01, true],
 ]);
 
+// C-17: the policy may also cap what a request adds up without invoice; the line that takes it past is marked, never refused.
+it('marks the line without invoice that takes its request past the cap without invoice per request, never one at it', function (int $amount, bool $exceeds): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 1_000_00, 'no_invoice_request_cap_cents' => 500_00]);
+    $in = ['tenant_id' => $this->tenant->id, 'request_id' => $this->line->request_id, 'category_id' => $this->taxi->id];
+    // Counted: what the request already has without invoice. Not counted: an invoice, a receipt rejected, a line voided, another request.
+    ExpenseLine::factory()->actual()->create([...$in, 'amount_cents' => 300_00, 'photo_path' => 'receipts/taxi.jpg']);
+    ExpenseLine::factory()->invoiced('7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d')->create([...$in, 'amount_cents' => 900_00]);
+    ExpenseLine::factory()->actual()->create([...$in, 'amount_cents' => 900_00, 'photo_path' => 'receipts/x.jpg', 'status' => LineStatus::Rejected, 'rejection_reason' => 'No se lee.']);
+    ExpenseLine::factory()->actual()->create([...$in, 'amount_cents' => 900_00, 'photo_path' => 'receipts/y.jpg', 'voided_at' => now()]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'category_id' => $this->taxi->id, 'amount_cents' => 900_00, 'photo_path' => 'receipts/z.jpg']);
+    $this->line->forceFill(['amount_cents' => $amount])->save();
+
+    expect(resolve(AttachReceipt::class)->handle($this->line->id, null, null, receiptFixture('photo.jpg'))->exceeds_policy)->toBe($exceeds);
+})->with([
+    'reaching the cap' => [200_00, false],
+    'a cent past it' => [200_01, true],
+]);
+
+it('never counts an invoice against the cap without invoice per request', function (): void {
+    invoicedCompany();
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 100_00]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $this->line->request_id, 'category_id' => $this->taxi->id, 'amount_cents' => 300_00, 'photo_path' => 'receipts/taxi.jpg']);
+
+    expect(resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)->exceeds_policy)->toBeFalse();
+});
+
 it('keeps the mark of a line already above the cap of its category', function (): void {
     $this->line->forceFill(['exceeds_policy' => true])->save();
 

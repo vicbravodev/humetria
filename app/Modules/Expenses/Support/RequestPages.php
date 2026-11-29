@@ -29,7 +29,7 @@ use Illuminate\Support\Str;
  * every request, each tab with how many it holds, found by the name of who asked; and one request opened, with what each
  * step decided, its lines and what the SAT said of each invoice.
  *
- * @phpstan-type PanelLine array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null, cap: string|null, upToCap: string|null, satCheckedAt: string|null}
+ * @phpstan-type PanelLine array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null, cap: string|null, upToCap: string|null, noInvoiceRequest: array{cap: string, total: string}|null, satCheckedAt: string|null}
  * @phpstan-type Balance array{base: string, accepted: string, pending: string, rest: string, short: bool, reviewed: int, count: int}
  * @phpstan-type Row array{id: string, name: string, kindLabel: string, amount: string, status: string, statusLabel: string, startsOn: string, endsOn: string, askedOn: string, proofDueOn: string|null}
  */
@@ -191,8 +191,12 @@ final readonly class RequestPages
     {
         $terms = $actual->isEmpty() ? new PolicyTerms : $this->policies->for([$request->employee_id])[$request->employee_id] ?? new PolicyTerms;
         $byId = $actual->keyBy('id');
+        // What the request adds up without invoice still claimed, against its cap per request (C-17).
+        $requestCap = $terms->noInvoiceRequestCap();
+        $withoutInvoice = $actual->filter(fn (ExpenseLine $line): bool => $line->cfdi_uuid === null && $line->voided_at === null && $line->status !== LineStatus::Rejected)
+            ->sum(fn (ExpenseLine $line): int => $line->amount_cents);
 
-        return array_map(function (array $row) use ($byId, $terms): array {
+        return array_map(function (array $row) use ($byId, $terms, $requestCap, $withoutInvoice): array {
             $line = $byId->get($row['id']);
             $cap = $line === null ? null : $terms->capOf($line->category_id, $line->cfdi_uuid !== null);
             $upTo = $line === null || $line->status !== LineStatus::Pending ? null : $terms->upToCap($line->category_id, $line->cfdi_uuid !== null, $line->amount_cents);
@@ -201,6 +205,7 @@ final readonly class RequestPages
                 ...$row,
                 'cap' => $cap === null ? null : Mxn::plain($cap),
                 'upToCap' => $upTo === null ? null : Mxn::plain($upTo),
+                'noInvoiceRequest' => $requestCap === null || $line === null || $line->cfdi_uuid !== null ? null : ['cap' => Mxn::plain($requestCap), 'total' => Mxn::plain($withoutInvoice)],
                 'satCheckedAt' => $line?->sat_checked_at?->setTimezone(config()->string('app.display_timezone'))->toIso8601String(),
             ];
         }, $lines);

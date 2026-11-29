@@ -381,16 +381,18 @@ it('takes the XML of an invoice from «Subir factura» and says what the policy 
     Storage::fake(config()->string('filesystems.expense_files'));
     $portal = expensesPortal('Atrás');
     tenantOf($portal['ana']->tenant_id)->forceFill(['rfc' => 'XAXX010101000'])->save();
-    ExpensePolicy::factory()->create(['tenant_id' => $portal['ana']->tenant_id, 'no_invoice_cap_cents' => 1_500_00]);
+    ExpensePolicy::factory()->create(['tenant_id' => $portal['ana']->tenant_id, 'no_invoice_cap_cents' => 1_500_00, 'no_invoice_request_cap_cents' => 2_000_00]);
     $portal['hotel']->forceFill(['sat_prefixes' => ['9011']])->save();
     $advance = releasedAdvance($portal);
+    // What the advance already has without invoice counts against its cap per request (C-17).
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $advance->tenant_id, 'request_id' => $advance->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 640_00, 'photo_path' => 'receipts/taxi.jpg']);
 
     visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", reach: $portal['enter'])
         ->attach('#expense-file', __DIR__.'/../Fixtures/expenses/cfdi40-income.xml')
         ->assertSeeIn('[role=dialog]', 'Listo: cfdi40-income.xml')
         ->assertDontSeeIn('[role=dialog]', 'Su empresa acepta hasta')
         ->click('[role=dialog] label:has-text("Sin factura")')
-        ->assertSeeIn('[role=dialog]', 'Su empresa acepta hasta $1,500.00 por gasto sin factura')
+        ->assertSeeIn('[role=dialog]', 'Su empresa acepta hasta $1,500.00 por gasto sin factura y $2,000.00 por solicitud; le quedan $1,360.00. Si pasa de ahí, se marca como fuera de su política.')
         ->click('[role=dialog] label:has-text("Con factura")')
         ->type('[id="expense-line-0-lines[0][amount]"]', '3000')
         ->type('#expense-line-0-spent-on', '02112026')
@@ -399,7 +401,7 @@ it('takes the XML of an invoice from «Subir factura» and says what the policy 
         ->assertSee('Agregamos el gasto. Envíe la comprobación cuando tenga todos.')
         ->assertNoJavaScriptErrors();
 
-    expect(ExpenseLine::query()->where('phase', 'actual')->sole()->deductible)->toBeTrue();
+    expect(ExpenseLine::query()->where('phase', 'actual')->whereNotNull('xml_path')->sole()->deductible)->toBeTrue();
 });
 
 it('tells the person what was given of their advance and the day to prove it, and what to do once that day went by', function (bool $overdue, bool $dark): void {

@@ -68,6 +68,17 @@ final class ExpenseLine extends Model
         return $this->accepted_cents ?? $this->amount_cents;
     }
 
+    /**
+     * What a request adds up without invoice (C-17), but `$exceptId`: what was spent and is still claimed, neither voided nor
+     * rejected (a rejected receipt counts again once replaced).
+     */
+    public static function withoutInvoiceIn(string $requestId, string $exceptId): int
+    {
+        return array_sum(self::query()->where('request_id', $requestId)->whereKeyNot($exceptId)->where('phase', LinePhase::Actual)
+            ->whereNull('cfdi_uuid')->whereNull('voided_at')->where('status', '!=', LineStatus::Rejected)->get(['amount_cents'])
+            ->map(fn (self $line): int => $line->amount_cents)->all());
+    }
+
     /** Voids the lines of a request rejected or cancelled: their invoices are free to prove another line (criterio C-08). */
     public static function voidOf(string $requestId): void
     {

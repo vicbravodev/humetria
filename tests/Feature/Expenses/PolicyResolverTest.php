@@ -85,3 +85,13 @@ it('resolver_runs_same_queries_for_1_or_50_people', function (int $people): void
 
     expect(resolve(PolicyResolver::class)->for($ids))->toHaveCount($people);
 })->with(['one person' => [1], 'fifty people' => [50]]);
+
+it('gives each person the cap without invoice per request of their policy', function (): void {
+    expensePolicy(['scope' => 'default', 'no_invoice_request_cap_cents' => 150_000], 100_000);
+    expensePolicy(['scope' => 'job_grade', 'job_grade_id' => $this->g3->id], 300_000);
+
+    $terms = resolve(PolicyResolver::class)->for([$this->unionizedG3->id, $this->trusted->id]);
+
+    expect($terms[$this->trusted->id]->noInvoiceRequestCap())->toBe(150_000)
+        ->and($terms[$this->unionizedG3->id]->noInvoiceRequestCap())->toBeNull();
+});

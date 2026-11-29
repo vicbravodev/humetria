@@ -30,7 +30,7 @@ final readonly class SavePolicy
      *
      * @throws ValidationException
      */
-    public function handle(string $name, PolicyScope $scope, ?string $staffGroup, ?string $jobGradeId, ?int $noInvoiceCapCents, array $caps, bool $acceptUpToCap = true, ?string $policyId = null): ExpensePolicy
+    public function handle(string $name, PolicyScope $scope, ?string $staffGroup, ?string $jobGradeId, ?int $noInvoiceCapCents, array $caps, bool $acceptUpToCap = true, ?string $policyId = null, ?int $noInvoiceRequestCapCents = null): ExpensePolicy
     {
         $policy = $policyId === null ? new ExpensePolicy(['tenant_id' => $this->tenant->id()]) : ExpensePolicy::query()->findOrFail($policyId);
         $target = [
@@ -43,8 +43,8 @@ final readonly class SavePolicy
 
         try {
             // Its own savepoint: a target taken in between fails only this save, not the caller's transaction.
-            DB::transaction(function () use ($policy, $name, $target, $noInvoiceCapCents, $caps, $acceptUpToCap): void {
-                $policy->fill(['name' => trim($name), ...$target, 'no_invoice_cap_cents' => $noInvoiceCapCents, 'accept_up_to_cap' => $acceptUpToCap])->save();
+            DB::transaction(function () use ($policy, $name, $target, $noInvoiceCapCents, $noInvoiceRequestCapCents, $caps, $acceptUpToCap): void {
+                $policy->fill(['name' => trim($name), ...$target, 'no_invoice_cap_cents' => $noInvoiceCapCents, 'no_invoice_request_cap_cents' => $noInvoiceRequestCapCents, 'accept_up_to_cap' => $acceptUpToCap])->save();
                 $policy->caps()->delete();
 
                 foreach ($caps as $categoryId => $maxCents) {

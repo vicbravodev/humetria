@@ -5,7 +5,7 @@ import FileDropZone from '@/components/humetria/file-drop-zone';
 import GroupHeading from '@/components/humetria/group-heading';
 import { usePortalReceipt } from '@/hooks/use-portal-receipt';
 import { store } from '@/routes/portal/expenses/lines';
-import type { ExpenseOption } from '@/types';
+import type { ExpenseOption, PortalNoInvoice } from '@/types';
 
 /**
  * «Agregar gasto» of an advance being proven (lienzo PortalComprobar): the camera first, straight to the back of the phone,
@@ -16,13 +16,13 @@ export default function PortalAddExpense({
     requestId,
     today,
     categories,
-    noInvoiceCap,
+    noInvoice,
 }: {
     slug: string;
     requestId: string;
     today: string;
     categories: ExpenseOption[];
-    noInvoiceCap: string | null;
+    noInvoice: PortalNoInvoice | null;
 }) {
     const receipt = usePortalReceipt();
 
@@ -70,7 +70,7 @@ export default function PortalAddExpense({
                     <PortalSpentLineFields
                         categories={categories}
                         today={today}
-                        receipt={{ invoiced: receipt.invoiced, noInvoiceCap }}
+                        receipt={{ invoiced: receipt.invoiced, noInvoice }}
                         errors={errors}
                     />
                 )}

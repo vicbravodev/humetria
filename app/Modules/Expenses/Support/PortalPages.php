@@ -69,7 +69,7 @@ final readonly class PortalPages
      * whose money was given (with the categories to choose and today, the last day what was spent can say), send that
      * proof once it has something, and cancel it while it waits or once a receipt was rejected; and what is to be returned.
      *
-     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null, released: string|null, proofDueOn: string|null, overdue: bool, askedOn: string, escalationDays: int|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, canAddProof: bool, canSubmitProof: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>, noInvoiceCap: string|null}
+     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null, released: string|null, proofDueOn: string|null, overdue: bool, askedOn: string, escalationDays: int|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, canAddProof: bool, canSubmitProof: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>, noInvoice: array{perExpense: string|null, perRequest: string|null, left: string|null}|null}
      */
     public function request(string $employeeId, string $requestId): array
     {
@@ -108,8 +108,36 @@ final readonly class PortalPages
             'canCancel' => $rejected || in_array($request->status, [RequestStatus::AwaitingManager, RequestStatus::AwaitingAccounting], true),
             'today' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
             'categories' => $proving ? self::categories() : [],
-            // While proving: the most the person's policy takes of a receipt without invoice, each one.
-            'noInvoiceCap' => $proving && ($cap = ($this->policies->for([$employeeId])[$employeeId] ?? null)?->noInvoiceCap()) !== null ? Mxn::plain($cap) : null,
+            // While proving: the most the person's policy takes without invoice, of each receipt and of the request.
+            'noInvoice' => $proving ? self::noInvoice($this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms, $lines) : null,
+        ];
+    }
+
+    /**
+     * The caps without invoice of the person's policy (C-17): of each receipt, of the request, and what is left of the
+     * request's counting what it has without invoice still claimed (never below zero); null without either cap.
+     *
+     * @param  list<array{phase: string, status: string, amount: string, deductible: bool}>  $lines
+     * @return array{perExpense: string|null, perRequest: string|null, left: string|null}|null
+     */
+    private static function noInvoice(PolicyTerms $terms, array $lines): ?array
+    {
+        $perExpense = $terms->noInvoiceCap();
+        $perRequest = $terms->noInvoiceRequestCap();
+
+        if ($perExpense === null && $perRequest === null) {
+            return null;
+        }
+
+        $used = array_sum(array_map(
+            fn (array $line): int => $line['phase'] === LinePhase::Actual->value && ! $line['deductible'] && $line['status'] !== LineStatus::Rejected->value ? Pesos::toCents($line['amount']) ?? 0 : 0,
+            $lines,
+        ));
+
+        return [
+            'perExpense' => $perExpense === null ? null : Mxn::plain($perExpense),
+            'perRequest' => $perRequest === null ? null : Mxn::plain($perRequest),
+            'left' => $perRequest === null ? null : Mxn::plain(max(0, $perRequest - $used)),
         ];
     }
 

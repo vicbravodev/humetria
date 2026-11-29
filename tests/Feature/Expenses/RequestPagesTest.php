@@ -414,7 +414,16 @@ it('gives the review where the person works, when the advance was given, today, 
 
     $policy->update(['accept_up_to_cap' => false]);
     $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
-        ->assertInertia(fn (Assert $page) => $page->where('lines.1.cap', '800.00')->where('lines.1.upToCap', null));
+        ->assertInertia(fn (Assert $page) => $page->where('lines.1.cap', '800.00')->where('lines.1.upToCap', null)->where('lines.1.noInvoiceRequest', null));
+
+    // With a cap per request without invoice (C-17): each receipt without invoice says it and what the request adds up
+    // without invoice still claimed; an invoice says nothing of it.
+    $policy->update(['no_invoice_request_cap_cents' => 4_000_00]);
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('lines.0.noInvoiceRequest', null)
+            ->where('lines.1.noInvoiceRequest', ['cap' => '4000.00', 'total' => '5209.92'])
+            ->where('lines.3.noInvoiceRequest', ['cap' => '4000.00', 'total' => '5209.92']));
 });
 
 it('gives no balance to a request without what was spent, and of a reimbursement sets what was accepted against what was asked', function (): void {

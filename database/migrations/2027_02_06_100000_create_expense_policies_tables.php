@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Gastos: the caps of the company by scope (diseño §5.5), as in Vacaciones: one policy for the whole company and others for
  * a staff group or a job grade; the most specific wins. Each holds an optional cap per line for each category and an
- * optional cap for an expense without invoice, in whole cents, and whether a receipt over its cap may be accepted for the cap.
+ * optional cap for an expense without invoice and for all of a request without invoice, in whole cents, and whether a receipt over its cap may be accepted for the cap.
  * One policy per target.
  */
 return new class extends Migration
@@ -25,6 +25,8 @@ return new class extends Migration
             $table->string('staff_group', 9)->nullable();
             $table->uuid('job_grade_id')->nullable();
             $table->bigInteger('no_invoice_cap_cents')->nullable();
+            // What a request may add up without invoice (C-17): passing it marks the line, never refuses it.
+            $table->bigInteger('no_invoice_request_cap_cents')->nullable();
             // A receipt over its cap may be accepted for the cap, the rest the person's (decided by Victor): on unless turned off.
             $table->boolean('accept_up_to_cap')->default(true);
             $table->timestampsTz();
@@ -50,6 +52,7 @@ return new class extends Migration
             ALTER TABLE expense_policies
                 ADD CONSTRAINT expense_policies_name_not_blank CHECK (length(btrim(name)) > 0),
                 ADD CONSTRAINT expense_policies_no_invoice_cap_positive CHECK (no_invoice_cap_cents IS NULL OR no_invoice_cap_cents > 0),
+                ADD CONSTRAINT expense_policies_no_invoice_request_cap_positive CHECK (no_invoice_request_cap_cents IS NULL OR no_invoice_request_cap_cents > 0),
                 ADD CONSTRAINT expense_policies_scope_shape CHECK (
                     (scope = 'default' AND staff_group IS NULL AND job_grade_id IS NULL)
                     OR (scope = 'staff_group' AND staff_group IN ('unionized', 'trusted') AND job_grade_id IS NULL)

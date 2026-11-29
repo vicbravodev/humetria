@@ -35,7 +35,7 @@ function expensePolicyForm(array $overrides = []): array
 it('lives under the Gastos of the company and lists its policies, the default first, with their caps in pesos', function (): void {
     expect(route('tenant.expenses.policies.index', $this->tenant, absolute: false))->toBe('/admin/acme/expenses/policies');
     $grade = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Gerentes', 'scope' => 'job_grade', 'job_grade_id' => $this->g3->id]);
-    $default = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'General', 'no_invoice_cap_cents' => 30_000]);
+    $default = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'General', 'no_invoice_cap_cents' => 30_000, 'no_invoice_request_cap_cents' => 150_000]);
     ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Sindicato', 'scope' => 'staff_group', 'staff_group' => 'unionized']);
     ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $default->id, 'category_id' => $this->lodging->id, 'max_cents' => 150_050]);
     ExpensePolicy::factory()->create(['name' => 'De otra empresa']);
@@ -47,10 +47,10 @@ it('lives under the Gastos of the company and lists its policies, the default fi
     expect(collect($props['policies']['data'])->pluck('name')->all())->toBe(['General', 'Sindicato', 'Gerentes'])
         ->and($props['policies']['data'][0])->toBe([
             'id' => $default->id, 'name' => 'General', 'scope' => 'default', 'staffGroup' => null, 'jobGradeId' => null,
-            'target' => 'Toda la empresa', 'noInvoiceCap' => '300.00', 'caps' => [$this->lodging->id => '1500.50'], 'acceptUpToCap' => true, 'deletable' => false,
+            'target' => 'Toda la empresa', 'noInvoiceCap' => '300.00', 'noInvoiceRequestCap' => '1500.00', 'caps' => [$this->lodging->id => '1500.50'], 'acceptUpToCap' => true, 'deletable' => false,
         ])
         ->and($props['policies']['data'][1]['target'])->toBe('Sindicalizados')
-        ->and($props['policies']['data'][2])->toMatchArray(['id' => $grade->id, 'jobGradeId' => $this->g3->id, 'target' => 'Gerencia · G3', 'noInvoiceCap' => null, 'caps' => []])
+        ->and($props['policies']['data'][2])->toMatchArray(['id' => $grade->id, 'jobGradeId' => $this->g3->id, 'target' => 'Gerencia · G3', 'noInvoiceCap' => null, 'noInvoiceRequestCap' => null, 'caps' => []])
         // Only the categories in use get a cap.
         ->and($props['categories'])->toBe([['id' => $this->meals->id, 'name' => 'Alimentos'], ['id' => $this->lodging->id, 'name' => 'Hospedaje']]);
 });
@@ -64,6 +64,22 @@ it('adds a policy with a cap per category and a cap without invoice, in cents', 
         ->and($policy->no_invoice_cap_cents)->toBe(30_000)
         ->and(ExpensePolicyCap::query()->pluck('max_cents', 'category_id')->all())->toBe([$this->lodging->id => 150_050]);
 });
+
+it('keeps the cap without invoice per request in cents, none when left empty', function (string $typed, ?int $cents): void {
+    $this->actingAs($this->hr)->post(route('tenant.expenses.policies.store', $this->tenant), expensePolicyForm(['no_invoice_request_cap' => $typed]))->assertSessionHasNoErrors();
+
+    expect(ExpensePolicy::query()->sole()->no_invoice_request_cap_cents)->toBe($cents);
+})->with([
+    'typed' => ['1500.50', 150_050],
+    'empty' => ['', null],
+]);
+
+it('refuses a cap without invoice per request that is not an amount above zero', function (string $typed): void {
+    $this->actingAs($this->hr)->post(route('tenant.expenses.policies.store', $this->tenant), expensePolicyForm(['no_invoice_request_cap' => $typed]))
+        ->assertSessionHasErrors(['no_invoice_request_cap' => 'El tope sin factura por solicitud debe ser un monto en pesos mayor que cero, como 1500 o 1500.50, sin comas.']);
+
+    expect(ExpensePolicy::query()->count())->toBe(0);
+})->with(['zero' => '0', 'with commas' => '1,500', 'negative' => '-5']);
 
 it('lets a policy accept a receipt over its cap up to the cap, on unless it is turned off', function (array $form, bool $on): void {
     $this->actingAs($this->hr)->post(route('tenant.expenses.policies.store', $this->tenant), expensePolicyForm($form))->assertSessionHasNoErrors();

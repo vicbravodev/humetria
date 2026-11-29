@@ -199,10 +199,9 @@ final readonly class AttachReceipt
         return $invoice;
     }
 
+    /** Past the cap of one receipt without invoice, or taking its request past what it may add up without invoice (C-17). */
     private function aboveNoInvoiceCap(ExpenseLine $line, string $employeeId): bool
     {
-        $cap = ($this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms)->noInvoiceCap();
-
-        return $cap !== null && $line->amount_cents > $cap;
+        return ($this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms)->overWithoutInvoice($line->amount_cents, ExpenseLine::withoutInvoiceIn($line->request_id, $line->id));
     }
 }

@@ -582,6 +582,7 @@ return [
         'sat_prefixes' => 'claves del SAT',
         'enabled' => 'estado',
         'no_invoice_cap' => 'tope sin factura',
+        'no_invoice_request_cap' => 'tope sin factura por solicitud',
         'accept_up_to_cap' => 'aceptar hasta el tope',
         'caps' => 'topes',
         'caps.*' => 'tope',

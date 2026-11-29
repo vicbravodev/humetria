@@ -300,12 +300,27 @@ it('tells the person proving an advance the most their policy takes of a receipt
     $reviewed = ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
     $show = fn (ExpenseRequest $request) => $this->get(route('portal.expenses.requests.show', [$this->slug, $request->id]));
 
-    $show($advance)->assertInertia(fn (Assert $page) => $page->where('noInvoiceCap', null));
+    $show($advance)->assertInertia(fn (Assert $page) => $page->where('noInvoice', null));
 
-    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 1_500_00]);
+    $policy = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 1_500_00]);
 
-    $show($advance)->assertInertia(fn (Assert $page) => $page->where('noInvoiceCap', '1500.00'));
-    $show($reviewed)->assertInertia(fn (Assert $page) => $page->where('noInvoiceCap', null));
+    $show($advance)->assertInertia(fn (Assert $page) => $page->where('noInvoice', ['perExpense' => '1500.00', 'perRequest' => null, 'left' => null]));
+    $show($reviewed)->assertInertia(fn (Assert $page) => $page->where('noInvoice', null));
+
+    // With a cap per request: what is left of it, counting what the advance already has without invoice (C-17).
+    $policy->update(['no_invoice_request_cap_cents' => 2_000_00]);
+    $line = ['tenant_id' => $this->tenant->id, 'request_id' => $advance->id];
+    ExpenseLine::factory()->actual()->create([...$line, 'amount_cents' => 640_00, 'photo_path' => 'receipts/taxi.jpg']);
+    ExpenseLine::factory()->actual()->create([...$line, 'amount_cents' => 900_00, 'photo_path' => 'receipts/x.jpg', 'status' => LineStatus::Rejected, 'rejection_reason' => 'No se lee.']);
+    ExpenseLine::factory()->invoiced('7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d')->create([...$line, 'amount_cents' => 900_00]);
+
+    $show($advance)->assertInertia(fn (Assert $page) => $page->where('noInvoice', ['perExpense' => '1500.00', 'perRequest' => '2000.00', 'left' => '1360.00']));
+
+    // Past it, nothing is left: never below zero.
+    ExpenseLine::factory()->actual()->create([...$line, 'amount_cents' => 1_500_00, 'photo_path' => 'receipts/y.jpg']);
+    $policy->update(['no_invoice_cap_cents' => null]);
+
+    $show($advance)->assertInertia(fn (Assert $page) => $page->where('noInvoice', ['perExpense' => null, 'perRequest' => '2000.00', 'left' => '0.00']));
 });
 
 it('says no manager has a request that went on to accounting', function (): void {

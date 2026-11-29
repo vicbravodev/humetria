@@ -35,14 +35,14 @@ final class PoliciesController extends Controller
 
     public function store(PolicyRequest $request, SavePolicy $save): RedirectResponse
     {
-        $save->handle($request->name(), $request->scope(), $request->staffGroup(), $request->jobGradeId(), $request->noInvoiceCapCents(), $request->caps(), $request->acceptUpToCap());
+        $save->handle($request->name(), $request->scope(), $request->staffGroup(), $request->jobGradeId(), $request->noInvoiceCapCents(), $request->caps(), $request->acceptUpToCap(), noInvoiceRequestCapCents: $request->noInvoiceRequestCapCents());
 
         return $this->done('Política agregada.');
     }
 
     public function update(PolicyRequest $request, mixed $tenant, string $policy, SavePolicy $save): RedirectResponse
     {
-        $save->handle($request->name(), $request->scope(), $request->staffGroup(), $request->jobGradeId(), $request->noInvoiceCapCents(), $request->caps(), $request->acceptUpToCap(), $policy);
+        $save->handle($request->name(), $request->scope(), $request->staffGroup(), $request->jobGradeId(), $request->noInvoiceCapCents(), $request->caps(), $request->acceptUpToCap(), $policy, $request->noInvoiceRequestCapCents());
 
         return $this->done('Política guardada. Aplica a las partidas que se capturen desde ahora.');
     }

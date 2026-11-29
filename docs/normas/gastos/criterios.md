@@ -155,7 +155,8 @@ por algo que no controla. Una factura cancelada sí es una señal que contabilid
 territorio nacional deben estar amparados con un comprobante fiscal [LISR, art. 28, fracc. V].
 
 **Qué hacemos.** Un gasto sin factura (una propina, un taxi) se comprueba con una foto o un PDF del recibo, obligatorio, y la
-partida queda marcada **no deducible**. La política puede fijar un tope de gasto sin factura por partida (C-17). El tablero
+partida queda marcada **no deducible**. La política puede fijar un tope de gasto sin factura por partida y otro por
+solicitud (C-17). El tablero
 muestra qué parte de lo comprobado no es deducible.
 
 **Qué es nuestro.** Marcarlo como no deducible es la lectura prudente de la ley: la plataforma no evalúa excepciones ni
@@ -233,8 +234,13 @@ sin resolver (con su jefe o con contabilidad), entregado, en revisión o por dev
 diarios por cada beneficiario» en territorio nacional, y excluye los viáticos que se apliquen «dentro de una faja de 50
 kilómetros que circunde al establecimiento del contribuyente» [LISR, art. 28, fracc. V].
 
-**Qué hacemos.** La política de gastos fija, opcionalmente, un monto máximo **por partida** en cada categoría y el tope de
-gasto sin factura. Hay una política de la empresa y otras por grupo de personal o por nivel de puesto; gana la más
+**Qué hacemos.** La política de gastos fija, opcionalmente, un monto máximo **por partida** en cada categoría, el tope de
+gasto sin factura **por partida** y el tope de gasto sin factura **por solicitud**: lo más que pueden sumar los gastos sin
+factura de una solicitud. Para ese tope cuentan los gastos sin factura de la solicitud que siguen en pie: no los que
+contabilidad rechazó (vuelven a contar si se reemplazan con otro ticket) ni los de una solicitud cancelada o rechazada; una
+factura nunca cuenta. Se marca la partida sin factura que hace que la suma pase del tope, no las anteriores. En el portal,
+al agregar un gasto sin factura se le dice a la persona «hasta $X por gasto sin factura y $Y por solicitud; le quedan $Z»,
+y en la revisión contabilidad ve cuánto suma la solicitud sin factura contra su tope. Hay una política de la empresa y otras por grupo de personal o por nivel de puesto; gana la más
 específica. Una política de grupo o de nivel se puede borrar (su gente vuelve a la de la empresa); la de la empresa nunca
 se borra, porque es la regla de quien no tiene otra. Pasarse **no bloquea**: la partida se marca «excede la política» y quien aprueba lo ve. Los niveles, el umbral,
 los días del plan B, el plazo de comprobación y el bloqueo de anticipos son uno solo por empresa (C-02, C-03, C-13, C-16).
@@ -293,7 +299,8 @@ ajustes; primero se cierran (decisión de Victor, 2026-11-28).
 
 **Qué hacemos.** Cuando un comprobante pasa del tope de su política, contabilidad puede **aceptarlo por el tope** en lugar
 de aceptarlo completo o rechazarlo: se reconoce el tope y la diferencia la cubre la persona. El tope es el de la política
-de la persona al revisarlo: el de su categoría y, si no trae factura, también el de gasto sin factura, el que sea menor. Es
+de la persona al revisarlo: el de su categoría y, si no trae factura, también el de gasto sin factura, el que sea menor (el
+tope por solicitud, C-17, solo marca: no se acepta «hasta» él). Es
 un ajuste de cada política («Al pasar el tope, permitir aceptar hasta el tope»), **encendido por omisión**; apagado, solo se
 acepta completo o se rechaza, y el servidor rechaza aceptar hasta el tope (422). Un comprobante que no pasa de su tope
 (igual al tope tampoco pasa) o sin tope no se acepta así. Se guarda lo reconocido y que fue parcial, queda en la bitácora
@@ -330,4 +337,4 @@ puede ver gastos: nunca nombres, motivos, RFC ni folios.
 - Versión 3 (2026-11-28): C-22, un centro con solicitudes abiertas no se apaga (decisión de Victor); C-19 ya no dice que
   apagar un centro deja terminar lo abierto.
 - Versión 4 (2026-11-28): C-18, una factura sin clave conocida se sugiere en la única categoría sin prefijos (Otros);
-  C-22, la pestaña «Abiertas» de Solicitudes.
+  C-22, la pestaña «Abiertas» de Solicitudes; C-11, C-17 y C-21, el tope sin factura por solicitud.

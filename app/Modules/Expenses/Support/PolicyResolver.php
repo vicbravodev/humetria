@@ -38,6 +38,7 @@ final readonly class PolicyResolver
                 $policy->caps->mapWithKeys(fn (ExpensePolicyCap $cap): array => [$cap->category_id => $cap->max_cents])->all(),
                 $policy->no_invoice_cap_cents,
                 $policy->accept_up_to_cap,
+                $policy->no_invoice_request_cap_cents,
             );
 
             match ($policy->scope) {
