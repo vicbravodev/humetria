@@ -23,4 +23,10 @@ enum PaidWith: string
             self::CompanyWallet => 'Monedero de la empresa',
         };
     }
+
+    /** How accounting reads it, in the review and the CSV: the wallet, to reconcile with the statement it gets (C-27). */
+    public function forAccounting(): string
+    {
+        return $this === self::CompanyWallet ? 'Monedero de la empresa: concíliese con el estado de cuenta' : $this->label();
+    }
 }

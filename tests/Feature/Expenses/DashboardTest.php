@@ -357,8 +357,8 @@ it('counts a receipt accepted up to its cap for what was recognized: proven, not
         ->and(array_column($snapshot->monthByCategory, 'cents', 'category'))->toBe(['Comidas' => 1_000_00, 'Hospedaje' => 300_00]);
 
     $csv = $this->actingAs($owner)->get(route('tenant.expenses.export', $this->tenant))->streamedContent();
-    expect($csv)->toContain('2026-11-04,Ana Solís,Planta Norte,Ventas,Comidas,,1245.00,Aceptado,1000.00,No,Sí,,,')
-        ->and($csv)->toContain('2026-11-07,Beto Ruiz,Planta Sur,Operaciones,Comidas,,900.00,Por revisar,,No,No,,,');
+    expect($csv)->toContain('2026-11-04,Ana Solís,Planta Norte,Ventas,Comidas,,1245.00,Aceptado,1000.00,Su dinero o el anticipo,No,Sí,,,')
+        ->and($csv)->toContain('2026-11-07,Beto Ruiz,Planta Sur,Operaciones,Comidas,,900.00,Por revisar,,Su dinero o el anticipo,No,No,,,');
 });
 
 it('never counts another company, not even narrowed by its ids', function (): void {
@@ -410,14 +410,25 @@ it('exports the lines of the period as a CSV for Excel, with the same filters, a
         ->assertDownload('gastos-2026-11-01-2026-11-30.csv');
     $lines = explode("\n", rtrim($response->streamedContent(), "\n"));
 
-    expect($lines[0])->toBe("\u{FEFF}Fecha,Persona,Centro de trabajo,Área,Categoría,Proyecto,Monto (MXN),Estado,Aceptado (MXN),Deducible,Excede la política,Por qué se pasó,SAT,Solicitud")
+    expect($lines[0])->toBe("\u{FEFF}Fecha,Persona,Centro de trabajo,Área,Categoría,Proyecto,Monto (MXN),Estado,Aceptado (MXN),Forma de pago,Deducible,Excede la política,Por qué se pasó,SAT,Solicitud")
         ->and($lines)->toHaveCount(3)
-        ->and($lines[1])->toStartWith('2026-11-03,Ana Solís,Planta Norte,Ventas,Comidas,Cliente Acme,500.25,Aceptado,500.25,No,Sí,,,')
-        ->and($lines[2])->toStartWith('2026-11-02,Ana Solís,Planta Norte,Ventas,Hospedaje,Cliente Acme,1000.25,Aceptado,1000.25,Sí,No,,Cancelada en el SAT,');
+        ->and($lines[1])->toStartWith('2026-11-03,Ana Solís,Planta Norte,Ventas,Comidas,Cliente Acme,500.25,Aceptado,500.25,Su dinero o el anticipo,No,Sí,,,')
+        ->and($lines[2])->toStartWith('2026-11-02,Ana Solís,Planta Norte,Ventas,Hospedaje,Cliente Acme,1000.25,Aceptado,1000.25,Su dinero o el anticipo,Sí,No,,Cancelada en el SAT,');
 
     $entry = AuditEntry::query()->sole();
     expect($entry->event)->toBe('expenses.exported')
         ->and($entry->metadata)->toEqual(['from' => '2026-11-01', 'to' => '2026-11-30', 'work_center_id' => $this->north->id, 'area_id' => null, 'employee_id' => null, 'category_id' => null, 'project_id' => $this->client->id]);
+});
+
+it('says in the CSV how each expense was paid, the company wallet to reconcile with its statement', function (): void {
+    $advance = spendRequest($this->ana, RequestStatus::InReview, '2026-11-03 18:00:00', ['released_cents' => 3_000_00]);
+    spentLine($advance, $this->hotel, 2_000_00, '2026-11-04', LineStatus::Accepted, ['paid_with' => 'company_card']);
+    spentLine($advance, $this->food, 600_00, '2026-11-05', LineStatus::Pending, ['paid_with' => 'company_wallet']);
+
+    $csv = $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.export', $this->tenant))->streamedContent();
+
+    expect($csv)->toContain(',2000.00,Aceptado,2000.00,Tarjeta de la empresa,No,')
+        ->and($csv)->toContain(',600.00,Por revisar,,Monedero de la empresa: concíliese con el estado de cuenta,No,');
 });
 
 it('never lets a name run as a formula in the spreadsheet', function (): void {
