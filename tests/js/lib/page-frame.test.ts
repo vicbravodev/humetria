@@ -11,6 +11,7 @@ describe('isStandalone', () => {
         'campaigns/survey',
         'engagement/survey',
         'surveys/respond',
+        'surveys/kiosk',
         'engagement/portal-feedback',
         'seating/portal',
         'seating/portal-answers',

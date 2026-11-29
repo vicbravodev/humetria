@@ -28,11 +28,29 @@ final readonly class RespondPage
     /** `$askName` only where the person writes who they are (an identified survey by open link). */
     public function render(Application $application, string $state, string $submitUrl, bool $askName): Response
     {
+        return Inertia::render('surveys/respond', $this->props($application, $state, $submitUrl, $askName));
+    }
+
+    /**
+     * The same page on a tablet in modo tableta (`surveys/kiosk`): one person after another at one address, so the thanks
+     * clears itself into a blank survey after `kiosk_reset_seconds`.
+     */
+    public function kiosk(Application $application, string $state, string $submitUrl, bool $askName): Response
+    {
+        return Inertia::render('surveys/kiosk', [
+            ...$this->props($application, $state, $submitUrl, $askName),
+            'resetSeconds' => config()->integer('surveys.kiosk_reset_seconds'),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function props(Application $application, string $state, string $submitUrl, bool $askName): array
+    {
         $survey = Survey::query()->findOrFail($application->survey_id);
         $definition = SurveyVersion::query()->findOrFail($application->version_id)->definition;
         $anonymous = $survey->mode === SurveyMode::Anonymous;
 
-        return Inertia::render('surveys/respond', [
+        return [
             'state' => $state,
             'mode' => $survey->mode->value,
             'companyName' => $this->companies->current()->tradeName,
@@ -46,7 +64,7 @@ final readonly class RespondPage
             'submitUrl' => $submitUrl,
             'opensOn' => self::day($application->opens_on),
             'closesOn' => self::day($application->closes_on),
-        ]);
+        ];
     }
 
     /**

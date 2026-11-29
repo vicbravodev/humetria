@@ -1,3 +1,4 @@
+import KioskIdleDialog from '@/components/surveys/respond/kiosk-idle-dialog';
 import RespondFrame from '@/components/surveys/respond/respond-frame';
 import RespondNavigation from '@/components/surveys/respond/respond-navigation';
 import RespondSection from '@/components/surveys/respond/respond-section';
@@ -6,13 +7,18 @@ import { useSurveyResponse } from '@/hooks/use-survey-response';
 import type { SurveyDefinition } from '@/lib/survey-definition';
 import type { RespondProps } from '@/types/survey-respond';
 
-/** The survey screen by screen: the welcome, then one section per screen, sent once and whole at the end. */
+/**
+ * The survey screen by screen: the welcome, then one section per screen, sent once and whole at the end. `kiosk` on a tablet
+ * in modo tableta.
+ */
 export default function RespondRunner({
     survey,
     definition,
+    kiosk = false,
 }: {
     survey: RespondProps;
     definition: SurveyDefinition;
+    kiosk?: boolean;
 }) {
     const response = useSurveyResponse(
         definition,
@@ -28,16 +34,27 @@ export default function RespondRunner({
         <RespondFrame
             company={survey.companyName}
             mode={survey.mode}
+            kiosk={kiosk ? survey.title : undefined}
             actions={
-                <RespondNavigation
-                    welcome={section === undefined}
-                    last={response.last}
-                    sending={response.sending}
-                    onBack={response.back}
-                    onNext={response.next}
-                />
+                <>
+                    <RespondNavigation
+                        welcome={section === undefined}
+                        last={response.last}
+                        sending={response.sending}
+                        onBack={response.back}
+                        onNext={response.next}
+                    />
+                    {kiosk && (
+                        <p className="text-sm text-muted-foreground">
+                            Al terminar, la pantalla se limpia sola para la
+                            siguiente persona. No se guarda nada en esta
+                            tableta.
+                        </p>
+                    )}
+                </>
             }
         >
+            {kiosk && <KioskIdleDialog url={survey.submitUrl} />}
             {section === undefined ? (
                 <RespondWelcome
                     survey={survey}

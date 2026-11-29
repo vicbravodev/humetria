@@ -110,6 +110,12 @@ function surveyWriteRoutes(): array
         'edit a draft' => ['get', 'tenant.surveys.applications.edit', fn (Survey $survey): array => ['application' => accessDraftApplication($survey)->id], fn (): array => []],
         'update a draft' => ['put', 'tenant.surveys.applications.update', fn (Survey $survey): array => ['application' => accessDraftApplication($survey)->id], fn (): array => ['name' => 'Monterrey', 'entry' => 'open_link', 'opens_on' => SurveyClock::today()->addDay()->toDateString(), 'closes_on' => SurveyClock::today()->addDays(8)->toDateString()]],
         'delete a draft' => ['delete', 'tenant.surveys.applications.destroy', fn (Survey $survey): array => ['application' => accessDraftApplication($survey)->id], fn (): array => []],
+        'open modo tableta' => ['post', 'tenant.surveys.applications.kiosk', function (Survey $survey): array {
+            $application = accessDraftApplication($survey);
+            $application->update(['status' => 'open', 'min_group' => 5, 'entry' => 'open_link', 'opens_on' => SurveyClock::today()->subDay()->toDateString(), 'closes_on' => SurveyClock::today()->addDay()->toDateString()]);
+
+            return ['application' => $application->id];
+        }, fn (): array => []],
     ];
 }
 

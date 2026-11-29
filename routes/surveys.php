@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Modules\Surveys\Http\Controllers\ApplicationController;
 use App\Modules\Surveys\Http\Controllers\BuilderController;
+use App\Modules\Surveys\Http\Controllers\KioskController;
 use App\Modules\Surveys\Http\Controllers\ShareController;
 use App\Modules\Surveys\Http\Controllers\SurveyController;
 use Illuminate\Support\Facades\Route;
@@ -43,3 +44,4 @@ Route::get('admin/{tenant:slug}/surveys/{survey}/fields/{field}/values', [App\Mo
 Route::get('admin/{tenant:slug}/surveys/{survey}/applications/{application}/respondents', App\Modules\Surveys\Http\Controllers\RespondentsController::class)->where('tenant', $notReserved)->whereUuid(['survey', 'application'])->name('tenant.surveys.applications.respondents');
 Route::get('admin/{tenant:slug}/surveys/{survey}/applications/{application}/export', [App\Modules\Surveys\Http\Controllers\ExportController::class, 'application'])->where('tenant', $notReserved)->whereUuid(['survey', 'application'])->name('tenant.surveys.applications.export');
 Route::get('admin/{tenant:slug}/surveys/{survey}/export', [App\Modules\Surveys\Http\Controllers\ExportController::class, 'pool'])->where('tenant', $notReserved)->whereUuid('survey')->name('tenant.surveys.export');
+Route::post('admin/{tenant:slug}/surveys/{survey}/applications/{application}/kiosk', [KioskController::class, 'start'])->where('tenant', $notReserved)->whereUuid(['survey', 'application'])->name('tenant.surveys.applications.kiosk');

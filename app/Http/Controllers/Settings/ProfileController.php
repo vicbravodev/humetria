@@ -84,6 +84,8 @@ final class ProfileController extends Controller
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        // The panel of a deleted account stays out of the browser's history (HandleInertiaRequests encrypts it).
+        Inertia::clearHistory();
 
         return redirect('/');
     }

@@ -575,7 +575,38 @@ function visitPage(string $component, string $url, bool $dark = false, bool $mob
     }
 
     // Inertia keeps the current page object in the history state; before it boots, only in the initial <script data-page>.
-    $page->assertScript('() => (window.history.state?.page ?? JSON.parse(document.querySelector("script[data-page]").textContent)).component', $component);
+    // Under /admin it is encrypted (HandleInertiaRequests) with the key Inertia keeps in sessionStorage, and written only once
+    // encrypted: the page is read again until it is the expected one (or five seconds pass), never once at a fixed moment.
+    $expected = json_encode($component, JSON_THROW_ON_ERROR);
+    $page->assertScript("async () => {
+        const read = async () => {
+            const page = window.history.state?.page;
+            const stored = JSON.parse(sessionStorage.getItem('historyKey') ?? 'null');
+            if (page === undefined || page === null) {
+                return JSON.parse(document.querySelector('script[data-page]').textContent).component;
+            }
+            if (!(page instanceof ArrayBuffer)) {
+                return page.component;
+            }
+            // A page that emptied the session storage itself took the key along: only the page it was opened on is known.
+            if (stored === null) {
+                return JSON.parse(document.querySelector('script[data-page]').textContent).component;
+            }
+            const key = await crypto.subtle.importKey('raw', new Uint8Array(stored), { name: 'AES-GCM' }, false, ['decrypt']);
+            const bytes = new Uint8Array(page);
+            const text = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.subarray(0, 12) }, key, bytes.subarray(12)));
+
+            return JSON.parse(text).component;
+        };
+        const until = Date.now() + 5000;
+        let component = await read();
+        while (component !== {$expected} && Date.now() < until) {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            component = await read();
+        }
+
+        return component;
+    }", $component);
 
     return pageIsHealthy($page, $mobile);
 }

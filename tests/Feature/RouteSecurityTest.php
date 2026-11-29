@@ -102,6 +102,8 @@ function publicRouteNames(): array
         'surveys.respond.show', // guest: la persona abre una encuesta de su empresa desde su correo; el token del enlace es la credencial y sirve una vez; abrirla no gasta el enlace (los filtros de correo abren los enlaces); throttle por enlace y por dirección; no-store y sin referrer
         'surveys.respond.submit', // guest: la misma encuesta: el token del enlace es la credencial y sirve una vez; bajo el candado de la aplicación y de la invitación, que solo registra «ya contestó»; quién contesta lo pone la invitación, nunca la persona; throttle por enlace y por dirección
         'surveys.open.show', // guest: enlace abierto: sirve muchas veces por diseño, solo con la aplicación abierta, con throttle por enlace y por dirección; sin cuenta, el token es la credencial; las preguntas solo viajan mientras toma respuestas; no-store y sin referrer
+        'surveys.kiosk.show', // guest: tableta: la credencial es la cookie cifrada del equipo, vale para una aplicación abierta y la valida cada petición; no-store y sin referrer
+        'surveys.kiosk.submit', // guest: tableta: la credencial es la cookie cifrada del equipo, vale para una aplicación abierta y la valida cada petición; bajo el candado de la aplicación
         'surveys.open.submit', // guest: enlace abierto: sirve muchas veces por diseño, solo con la aplicación abierta, con throttle por enlace y por dirección; bajo el candado de la aplicación
     ];
 }

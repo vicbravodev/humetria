@@ -130,8 +130,41 @@ describe('the page of an application', function (): void {
                 ->where('time', ['day' => 2, 'days' => 3, 'left' => 2])
                 ->where('openUrl', route('surveys.open.show', $token))
                 ->where('qrUrl', route('tenant.surveys.applications.qr', [$this->tenant, $survey->id, $application->id]))
-                ->where('kioskUrl', null)
+                ->where('kioskUrl', route('tenant.surveys.applications.kiosk', [$this->tenant, $survey->id, $application->id]))
                 ->where('can', ['manage' => true, 'launch' => false, 'extend' => true, 'close' => true, 'remind' => false]));
+    });
+
+    it('offers modo tableta only to whoever manages an open link while it takes answers', function (string $state, array $attributes, Closure $who): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey, $attributes, $state);
+        $application->update(['entry' => 'open_link', 'public_token_encrypted' => Crypt::encryptString(str_repeat('a', 40))]);
+
+        applicationPage($who($this), $application)->assertInertia(fn (Assert $page) => $page->where('kioskUrl', null));
+    })->with([
+        'closed' => ['closed', ['opens_on' => '2026-11-20', 'closes_on' => '2026-11-22'], fn ($test): User => $test->hr],
+        'its last day ended, before the clock closes it' => ['open', ['opens_on' => '2026-11-30', 'closes_on' => '2026-12-02'], fn ($test): User => $test->hr],
+        'scheduled, before its first day' => ['scheduled', ['opens_on' => '2026-12-05', 'closes_on' => '2026-12-07'], fn ($test): User => $test->hr],
+        'whoever only sees it' => ['open', [], fn ($test): User => memberWith($test->tenant, TenantRole::Hr, ['view-all-surveys'])],
+    ]);
+
+    it('hides modo tableta while a staff member works as the owner, who would be refused it', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey);
+        $application->update(['entry' => 'open_link', 'public_token_encrypted' => Crypt::encryptString(str_repeat('a', 40))]);
+
+        $owner = ownerOf($this->tenant);
+        applicationPage($owner, $application)->assertInertia(fn (Assert $page) => $page->where('kioskUrl', fn (?string $url): bool => $url !== null));
+
+        $this->withSession([App\Http\Impersonation::SESSION_KEY => superadmin()->id, App\Http\Impersonation::IMPERSONATED_KEY => $owner->id]);
+        applicationPage($owner, $application)->assertOk()->assertInertia(fn (Assert $page) => $page->where('kioskUrl', null));
+    });
+
+    it('offers modo tableta for a scheduled open link from its first day, before the clock opens it', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey, [], 'scheduled');
+        $application->update(['entry' => 'open_link', 'public_token_encrypted' => Crypt::encryptString(str_repeat('a', 40))]);
+
+        applicationPage($this->hr, $application)->assertInertia(fn (Assert $page) => $page->where('kioskUrl', route('tenant.surveys.applications.kiosk', [$this->tenant, $survey->id, $application->id])));
     });
 
     it('counts the named answers of an identified open link', function (): void {
