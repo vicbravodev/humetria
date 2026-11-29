@@ -1,7 +1,7 @@
 import Combobox from '@/components/humetria/combobox';
 import InputError from '@/components/humetria/input-error';
 import ChosenList from '@/components/surveys/applications/chosen-list';
-import OptionCard from '@/components/surveys/applications/option-card';
+import OptionCard from '@/components/humetria/option-card';
 import { Label } from '@/components/ui/label';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import type { NewApplicationForm } from '@/hooks/use-new-application';
@@ -40,7 +40,7 @@ export default function AudiencePicker({ form }: { form: NewApplicationForm }) {
                         ? 'Cada persona activa de Organización.'
                         : `${peopleLabel(form.people.everyone)} activas en Organización.`
                 }
-                onSelect={() => change({ everyone: true })}
+                onChange={() => change({ everyone: true })}
             >
                 Toda la empresa
             </OptionCard>
@@ -53,7 +53,7 @@ export default function AudiencePicker({ form }: { form: NewApplicationForm }) {
                         ? 'Solo las personas de los centros y áreas que elijas.'
                         : peopleLabel(form.people.some)
                 }
-                onSelect={() => change({ everyone: false })}
+                onChange={() => change({ everyone: false })}
             >
                 Por centro y área
             </OptionCard>
