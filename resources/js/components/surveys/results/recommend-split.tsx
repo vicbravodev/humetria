@@ -29,7 +29,11 @@ export default function RecommendSplit({
             tone: 'bg-muted-foreground',
             text: 'no lo recomendarían (0 a 6)',
         },
-        { pct: split.passives, tone: 'bg-track', text: 'indiferentes (7 y 8)' },
+        {
+            pct: split.passives,
+            tone: 'bg-chart-4',
+            text: 'indiferentes (7 y 8)',
+        },
         {
             pct: split.promoters,
             tone: 'bg-primary',

@@ -267,3 +267,39 @@ it('gives the text of each finding a full line when the card is narrow', functio
             .join(' | ')
         JS, '');
 })->with(RESULTS_WIDTHS);
+
+it('draws every tone of a distribution at 3:1 against its card, in light and in dark', function (bool $dark): void {
+    [$survey, $application] = browserResults();
+
+    visitPage('surveys/results', browserResultsUrl($survey, $application), $dark)
+        ->assertSee('Detalle por pregunta')
+        ->assertScript(<<<'JS'
+            () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = 1;
+                const context = canvas.getContext('2d', { willReadFrequently: true });
+                const rgb = (color) => {
+                    context.clearRect(0, 0, 1, 1);
+                    context.fillStyle = color;
+                    context.fillRect(0, 0, 1, 1);
+
+                    return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+                };
+                const luminance = (color) => {
+                    const [r, g, b] = rgb(color).map((value) => value / 255).map((value) => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+
+                    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                };
+                const ratio = (a, b) => {
+                    const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+
+                    return (light + 0.05) / (dark + 0.05);
+                };
+                const tones = [...document.querySelectorAll('main .card div[role="img"] > span, main .card li > span[aria-hidden].rounded-mark')];
+
+                return [...new Set(tones
+                    .filter((tone) => ratio(getComputedStyle(tone).backgroundColor, getComputedStyle(tone.closest('.card')).backgroundColor) < 3)
+                    .map((tone) => tone.className))].join(' | ');
+            }
+            JS, '');
+})->with(['light' => [false], 'dark' => [true]]);

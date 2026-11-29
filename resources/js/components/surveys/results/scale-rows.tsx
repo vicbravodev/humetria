@@ -1,11 +1,14 @@
 import type { ScaleRow } from '@/lib/surveys/results-chart';
 import { cn } from '@/lib/utils';
 
-/** The five points of a scale in tones of the accent and greys, never the colors of risk: 1 the darkest grey, 5 the accent. */
+/**
+ * The five points of a scale, never the colors of risk: 1 the darkest grey, 3 the warm neutral that Clima gives its middle
+ * answer, 5 the accent. Each one at 3:1 or more against the card, in light and in dark.
+ */
 export const SCALE_TONES = [
     'bg-muted-foreground',
     'bg-input',
-    'bg-track',
+    'bg-chart-4',
     'bg-chart-2',
     'bg-primary',
 ];
