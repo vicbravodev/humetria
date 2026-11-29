@@ -34,7 +34,7 @@ export default function RoleEditorForm({
                 editor.save(event.currentTarget);
             }}
         >
-            <div className="flex min-w-0 flex-col gap-7">
+            <div className="flex min-w-0 flex-col gap-6">
                 <div className="sm:max-w-md">
                     <TenantField
                         name="label"

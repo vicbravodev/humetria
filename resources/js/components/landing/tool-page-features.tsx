@@ -24,7 +24,7 @@ export default function ToolPageFeatures({
                         <p className="text-meta font-semibold text-family">
                             {feature.kicker}
                         </p>
-                        <h3 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] text-balance sm:text-[32px]">
+                        <h3 className="text-2xl leading-tight font-semibold tracking-[-0.025em] text-balance sm:text-[32px]">
                             {feature.title}
                         </h3>
                         <p className="max-w-[60ch] text-lg leading-relaxed text-pretty text-muted-foreground">

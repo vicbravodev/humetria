@@ -28,7 +28,7 @@ export default function PosterPage({
     );
 
     return (
-        <div className="grid w-full items-start gap-6 px-4 py-6 md:px-10 md:py-8 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-10 print:block print:p-0">
+        <div className="grid w-full items-start gap-8 px-4 py-6 md:px-10 md:py-8 lg:grid-cols-[360px_minmax(0,1fr)] print:block print:p-0">
             <div
                 data-slot="poster-controls"
                 className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-24 print:hidden"
@@ -53,7 +53,7 @@ export default function PosterPage({
                 <article
                     data-slot="poster-sheet"
                     style={{ zoom: scale }}
-                    className="light flex h-[1056px] w-[816px] shrink-0 flex-col justify-between gap-7 rounded-sm bg-card p-19 text-card-foreground shadow-float [page:certificate] print:h-auto print:w-auto print:[zoom:1]! print:rounded-none print:p-0 print:shadow-none"
+                    className="light flex h-[1056px] w-[816px] shrink-0 flex-col justify-between gap-7 rounded-md bg-card p-19 text-card-foreground shadow-float [page:certificate] print:h-auto print:w-auto print:[zoom:1]! print:rounded-none print:p-0 print:shadow-none"
                 >
                     {children}
                 </article>

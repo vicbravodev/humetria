@@ -13,7 +13,7 @@ export default function RouteCycle({ until }: { until: string }) {
 
     return (
         <aside aria-labelledby="cycle" className="flex flex-col gap-4 card p-6">
-            <h2 id="cycle" className="text-lg font-semibold">
+            <h2 id="cycle" className="text-card-title">
                 Tu ciclo
             </h2>
             <ol className="grid grid-cols-3 gap-2">

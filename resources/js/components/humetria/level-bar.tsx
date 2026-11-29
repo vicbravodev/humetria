@@ -34,7 +34,7 @@ export default function LevelBar({
             role="img"
             aria-label={`${label}: ${description}`}
             className={cn(
-                'flex h-5 w-full gap-0.5 overflow-hidden rounded-[4px]',
+                'flex h-5 w-full gap-0.5 overflow-hidden rounded-mark',
                 className,
             )}
         >

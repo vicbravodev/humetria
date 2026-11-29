@@ -2,7 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Jobs\SendCorrectionAnswer;
+use App\Modules\Attendance\Jobs\SendDisputeAnswer;
+use App\Modules\Attendance\Jobs\SendMarkCorrected;
+use App\Modules\Attendance\Jobs\SendMissingExit;
+use App\Modules\Attendance\Jobs\SendWeekToConfirm;
 use App\Modules\Disclosure\Jobs\SendPolicyReminder;
+use App\Modules\Engagement\Jobs\MailFeedbackPublished;
 use App\Modules\Engagement\Jobs\SendFeedbackPublished;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
 use App\Modules\Expenses\Jobs\ExpenseNeedsOwner;
@@ -11,6 +17,8 @@ use App\Modules\Expenses\Jobs\ExpenseProofReminder;
 use App\Modules\Expenses\Jobs\ExpenseReceiptRejected;
 use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
+use App\Modules\Leave\Jobs\SendDaysExpiring;
+use App\Modules\Leave\Jobs\SendDaysGranted;
 use App\Modules\Results\Jobs\SendReferralReminder;
 use App\Modules\Results\Jobs\SendSupportNotice;
 use App\Modules\Seating\Jobs\SendRisksToConfirm;
@@ -32,6 +40,14 @@ it('retries a job that sends one email', function (string $job): void {
         ->and($instance->backoff)->toBe([60, 300]);
 })->with([
     SendAccidentAlert::class,
+    SendCorrectionAnswer::class,
+    SendMarkCorrected::class,
+    SendDisputeAnswer::class,
+    SendMissingExit::class,
+    SendWeekToConfirm::class,
+    MailFeedbackPublished::class,
+    SendDaysGranted::class,
+    SendDaysExpiring::class,
     SendNoticeAnswer::class,
     SendPortalInvitation::class,
     SendPortalReminder::class,
@@ -51,7 +67,7 @@ it('retries a job that sends one email', function (string $job): void {
 
 /**
  * Not these. SendWorkerInvitation stores the link before mailing it, so a retry finds the link and skips the email; a batch
- * (SendFeedbackPublished) would send again to everyone before the one that failed.
+ * (SendFeedbackPublished) would send again, by mail or a paid WhatsApp, to everyone before the one that failed.
  */
 it('runs once a job that a retry would not repeat safely', function (string $job): void {
     expect(property_exists($job, 'tries'))->toBeFalse()

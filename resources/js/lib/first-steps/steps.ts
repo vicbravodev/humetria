@@ -52,7 +52,7 @@ const QUESTIONS: TourBubble = {
 
 const EVALUATION_BUBBLES: Record<FirstStepTool, TourBubble> = {
     nom035: {
-        target: 'new-evaluation',
+        target: 'evaluation-work-center',
         title: 'Tu primera evaluación',
         text: 'Elige el centro; Humetria decide qué guías tocan según su número de personas.',
     },

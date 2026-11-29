@@ -15,4 +15,15 @@ enum SurveyEmail: string
     case Reminder = 'reminder';
     case Trauma = 'trauma';
     case Seating = 'seating';
+
+    /** The WhatsApp template of each one, as registered in Messaging. */
+    public function whatsAppTemplate(): string
+    {
+        return match ($this) {
+            self::Invitation => 'survey_invite_v1',
+            self::Reminder => 'survey_reminder_v1',
+            self::Trauma => 'trauma_invite_v1',
+            self::Seating => 'seating_invite_v2',
+        };
+    }
 }

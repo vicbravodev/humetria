@@ -1,6 +1,5 @@
 import { Form } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { acknowledge } from '@/routes/portal/policy';
 
 /** The person's confirmation, stuck to the foot of the screen while it is pending (criterio C-53). */
@@ -26,13 +25,12 @@ export default function PortalConfirm({
                         </p>
                     )}
                     <Button
-                        disabled={processing}
-                        className="h-14 w-full text-lg font-semibold"
+                        loading={processing}
+                        className="h-14 w-full text-lead"
                     >
-                        {processing && <Spinner />}
                         Confirmar que la leí
                     </Button>
-                    <p className="text-center text-sm text-muted-foreground">
+                    <p className="text-center text-muted-foreground">
                         Queda registrado que la recibió y la leyó. No tiene que
                         firmar nada.
                     </p>

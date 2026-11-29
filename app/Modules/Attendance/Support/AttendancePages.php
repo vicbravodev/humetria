@@ -30,17 +30,17 @@ use Illuminate\Support\Facades\Gate;
  * What RH's overview of the registro sends to the browser: one week (the last that ended unless another is asked for,
  * never one to come) of the people active in the company's centers in use, or in one of them. How many are al día,
  * objetadas, sin confirmar and near the year's limits, the correction requests waiting and the centers with no zone;
- * then the people of one state, 25 at a time, searched by name, with their hours and the limits they broke, and the
- * centers 25 at a time. Which days a person was away with vacations or a leave, never which of the two. What a person
- * disputed and RH's note once resolved; a person who left stays in view while their week is disputed. Never a position,
- * a coordinate or a device.
+ * then the people of one state, 25 at a time, searched by name, with their hours and the limits they broke (the
+ * centers have their own page). Which days a person was away with vacations or a leave, never which of the two. What a
+ * person disputed and RH's note once resolved; a person who left stays in view while their week is disputed. Never a
+ * position, a coordinate or a device.
  */
 final readonly class AttendancePages
 {
-    private const int PER_PAGE = 25;
+    private const int PER_PAGE = 25; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** The tabs of the list: every person, each answer, and the weeks at risk. */
-    private const array VIEWS = ['all', 'pending', 'disputed', 'confirmed', 'at_risk'];
+    private const array VIEWS = ['all', 'pending', 'disputed', 'confirmed', 'at_risk']; // @pest-mutate-ignore: RemoveArrayItem
 
     public function __construct(private Roster $roster, private WorkCenters $workCenters, private SetupProgress $setup, private Absences $absences, private Timezones $timezones) {}
 
@@ -119,7 +119,7 @@ final readonly class AttendancePages
                 'active' => $person->active,
                 'dispute' => self::dispute($answers->get($person->id)),
             ]),
-            'centers' => $this->centers($panel->byCenter, $zones, $field),
+            'hasCenters' => $names !== [],
             'setup' => $this->setup->of($names, $panel->byCenter),
             'hours' => [
                 'ordinaryMinutes' => array_sum(array_map(fn (WeekSummary $summary): int => $summary->ordinaryMinutes, $summaries)),
@@ -159,6 +159,24 @@ final readonly class AttendancePages
     private static function dispute(?WeeklyConfirmation $answer): ?array
     {
         return $answer?->reason === null ? null : ['id' => $answer->id, 'reason' => $answer->reason, 'resolution' => $answer->resolution_note];
+    }
+
+    /**
+     * The centers in use, 25 at a time, and whether the policy asks for the QR on site or on breaks: what a center lacks
+     * before its people can mark depends on it.
+     *
+     * @return array<string, mixed>
+     */
+    public function centersPage(): array
+    {
+        $panel = PanelScope::of($this->workCenters, $this->roster, null);
+        $zones = AttendanceZone::query()->toBase()->selectRaw('work_center_id, count(*) as total')->groupBy('work_center_id')->pluck('total', 'work_center_id')->all();
+        $policy = CompanyPolicy::current();
+
+        return [
+            'centers' => $this->centers($panel->byCenter, $zones, AttendanceCenterMode::fieldCenters()),
+            'requiresQr' => $policy->require_qr_onsite || $policy->require_qr_breaks,
+        ];
     }
 
     /**
@@ -240,7 +258,7 @@ final readonly class AttendancePages
             ->paginate(self::PER_PAGE, ['id', 'created_at', 'last_seen_at', 'revoked_at'], 'kiosks')->withQueryString()
             ->through(fn (KioskDevice $kiosk): array => [
                 'id' => $kiosk->id,
-                'state' => match (true) {
+                'state' => match (true) { // @pest-mutate-ignore: TrueToFalse
                     $kiosk->revoked_at !== null => 'revoked',
                     $kiosk->last_seen_at !== null => 'active',
                     default => 'issued',

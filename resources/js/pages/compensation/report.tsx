@@ -1,10 +1,9 @@
 import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
 import { Download, Pencil } from 'lucide-react';
-import CompensationHeader from '@/components/compensation/compensation-header';
 import ReportPrintHeader from '@/components/compensation/report-print-header';
 import ReportBody from '@/components/compensation/report-body';
-import ReportShares from '@/components/compensation/report-shares';
 import ShareDialog from '@/components/compensation/share-dialog';
+import PageHeader from '@/components/humetria/page-header';
 import { Button } from '@/components/ui/button';
 import { useIsUnion } from '@/hooks/use-is-union';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -31,17 +30,17 @@ export default function Report(report: ScenarioReport) {
             <Head title={`Reporte · ${scenario.name}`} />
             <div
                 data-report-sheet
-                className="flex w-full flex-col gap-8 px-4 py-6 [page:report] md:px-10 md:pt-8 md:pb-16 print:gap-6 print:p-0"
+                className="flex w-full flex-col gap-8 px-4 py-6 [page:report] md:px-10 md:py-8 print:gap-6 print:p-0"
             >
                 <ReportPrintHeader company={company} scenario={scenario.name} />
-                <CompensationHeader
-                    eyebrow={
+                <PageHeader
+                    caption={
                         union
                             ? 'Reporte de impacto · Propuesta del sindicato'
                             : 'Reporte de impacto · Compensación'
                     }
                     title={scenario.name}
-                    lead={reportSubtitle(report, company)}
+                    description={reportSubtitle(report, company)}
                 >
                     <Button variant="outline" asChild className="print:hidden">
                         <Link
@@ -74,24 +73,19 @@ export default function Report(report: ScenarioReport) {
                     )}
                     {report.shares !== null && (
                         <span className="print:hidden">
-                            <ShareDialog scenarioId={scenario.id} />
+                            <ShareDialog
+                                scenarioId={scenario.id}
+                                shares={report.shares}
+                            />
                         </span>
                     )}
-                </CompensationHeader>
+                </PageHeader>
                 <ReportBody
                     report={report}
                     union={union}
                     shared={false}
                     stickyClassName="top-16"
                 />
-                {report.shares !== null && (
-                    <div className="print:hidden">
-                        <ReportShares
-                            scenarioId={scenario.id}
-                            shares={report.shares}
-                        />
-                    </div>
-                )}
             </div>
         </>
     );

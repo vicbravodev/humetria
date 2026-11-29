@@ -27,7 +27,7 @@ export default function HumiInvitation({
     const [declined, setDeclined] = useState(false);
 
     return (
-        <div className="humi-invite fixed right-[76px] bottom-[calc(var(--tab-bar-clearance)-4px)] z-40 flex w-80 max-w-[calc(100vw-92px)] flex-col rounded-[10px] border bg-card shadow-float md:bottom-3 print:hidden">
+        <div className="humi-invite fixed right-[76px] bottom-[calc(var(--tab-bar-clearance)-4px)] z-40 flex w-80 max-w-[calc(100vw-92px)] flex-col rounded-lg border bg-card shadow-float md:bottom-3 print:hidden">
             <span
                 aria-hidden
                 className="absolute -right-[7px] bottom-[22px] size-3 rotate-45 border-t border-r bg-card"
@@ -37,7 +37,7 @@ export default function HumiInvitation({
                     type="button"
                     onClick={onClose}
                     aria-label="Cerrar sugerencia"
-                    className="absolute top-0 right-0 flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:top-2 md:right-2 md:size-8"
+                    className="absolute top-0 right-0 flex size-11 items-center justify-center rounded-lg text-muted-foreground after:absolute after:inset-0 after:content-[''] hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:top-2 md:right-2 md:size-8 md:after:-inset-y-1.5"
                 >
                     <X aria-hidden className="size-4" />
                 </button>
@@ -78,14 +78,14 @@ export default function HumiInvitation({
                                 onNeverAgain();
                                 setDeclined(true);
                             }}
-                            className="min-h-11 self-start text-caption text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-6"
+                            className="touch-hit min-h-11 self-start text-caption text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-6"
                         >
                             No volver a sugerir
                         </button>
                     </>
                 )}
             </div>
-            <div className="h-[3px] overflow-hidden rounded-b-[10px] bg-muted">
+            <div className="h-[3px] overflow-hidden rounded-b-lg bg-muted">
                 <div
                     key={declined ? 'declined' : 'asking'}
                     data-testid="humi-invitation-timer"

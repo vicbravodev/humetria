@@ -171,6 +171,16 @@ function suspension(): array
     return ['restriction' => 'suspended', 'restriction_reason' => 'Suspendida', 'restricted_at' => now()];
 }
 
+/**
+ * What entering a real company as support asks: the reason and how long (the demo company asks neither).
+ *
+ * @return array{reason: string, minutes: int}
+ */
+function supportEntry(): array
+{
+    return ['reason' => 'Revisar una invitación rebotada', 'minutes' => 30];
+}
+
 function signInAsSuperadmin(): void
 {
     test()->actingAs(superadmin());
@@ -519,6 +529,23 @@ function toastClearOf(string $selector): string
 }
 
 /**
+ * A browser script that lists, as JSON, what still moves a second after the page opens with reduced motion: a running
+ * animation that moves or scales (transform, translate, scale), or one that runs at all and is not an endless state
+ * indicator (spinner, scanner, «pensando»). Use it as `->assertScript(movingWithReducedMotion(), '[]')` on a page visited
+ * with `['reducedMotion' => 'reduce']` (auditoria-motion.md, prueba 7).
+ */
+function movingWithReducedMotion(): string
+{
+    return <<<'JS'
+        () => new Promise((resolve) => setTimeout(() => resolve(JSON.stringify(document.getAnimations()
+            .filter((animation) => animation.playState === 'running')
+            .filter((animation) => animation.effect?.getTiming().iterations !== Infinity
+                || animation.effect?.getKeyframes().some((frame) => ['transform', 'translate', 'scale'].some((property) => frame[property] !== undefined && frame[property] !== 'none')))
+            .map((animation) => animation.animationName ?? animation.effect?.target?.className ?? 'animation'))), 1000))
+        JS;
+}
+
+/**
  * A browser script that lists every Content-Security-Policy violation of the page so far, as JSON.
  * Use it as `->assertScript(cspViolations(), '[]')`. The Reporting API buffers the reports raised
  * before the observer existed, so violations during page load are caught too.
@@ -650,10 +677,11 @@ function pageIsHealthy(AwaitableWebpage $page, bool $mobile): AwaitableWebpage
  * A script that names the controls a finger can hardly hit: less than 44 px tall, counting the invisible area a
  * pseudo-element (`touch-hit`, the small buttons) or its input group adds around them. Left out, as WCAG 2.5.8 leaves
  * them: a link or button inside a sentence, and a checkbox or radio whose label also toggles it. Empty when every control is big enough.
+ * `$within`, a selector, looks only inside that part of the page.
  */
-function smallTouchTargets(): string
+function smallTouchTargets(string $within = 'body'): string
 {
-    return <<<'JS'
+    return str_replace('__WITHIN__', json_encode($within, JSON_THROW_ON_ERROR), <<<'JS'
         () => {
             const reach = (element) => {
                 const box = element.getBoundingClientRect();
@@ -669,7 +697,7 @@ function smallTouchTargets(): string
             };
             const labelled = (element) => element.closest('label') !== null || (element.id !== '' && document.querySelector(`label[for="${element.id}"]`) !== null);
 
-            return Array.from(document.querySelectorAll('a[href], button, summary, [role="tab"], [role="combobox"], input:not([type="hidden"]), select, textarea')).filter((element) => {
+            return Array.from(document.querySelector(__WITHIN__).querySelectorAll('a[href], button, summary, [role="tab"], [role="combobox"], input:not([type="hidden"]), select, textarea')).filter((element) => {
                 const box = element.getBoundingClientRect();
                 if (box.width <= 1 || box.height <= 1 || getComputedStyle(element).visibility === 'hidden' || element.closest('[aria-hidden="true"], [inert]')) return false;
                 if (element.matches('a, button') && Array.from(element.parentElement.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '')) return false;
@@ -677,7 +705,7 @@ function smallTouchTargets(): string
                 return reach(element) < 43.5;
             }).map((element) => `${element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 40)} (${Math.round(reach(element))} px)`).join(' | ');
         }
-        JS;
+        JS);
 }
 
 /**
@@ -1215,6 +1243,32 @@ function planFor(BillingAccount $account, array $attributes = [], ?Tenant $tenan
 }
 
 /**
+ * A company with a plan that writes by WhatsApp first and mail second, with WhatsApp on in the deployment and messages to spare: a
+ * person with a mobile gets the notices of the portal by WhatsApp (WorkerAccess's PortalNotices), one without by mail.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function whatsAppFirstCompany(array $attributes = []): Tenant
+{
+    config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'messaging.recipient_keys' => [1 => base64_encode('a-key')],
+        'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100, 'whatsapp.templates.portal_notices' => true]);
+    [, $account] = paidCompany();
+    $tenant = planFor($account, tenant: Tenant::factory()->create($attributes));
+    Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create(['preference' => 1]);
+    Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->create(['channel' => 'mail', 'preference' => 2]);
+    app()->forgetScopedInstances();
+
+    return $tenant;
+}
+
+/** The notices of the portal queued by WhatsApp in the current company, as [template => [employee id, words]] in order. */
+function whatsAppNotices(): array
+{
+    return App\Modules\WorkerAccess\Models\SentNotice::query()->orderBy('created_at')->get()
+        ->map(fn (App\Modules\WorkerAccess\Models\SentNotice $notice): array => [$notice->template, $notice->employee_id, $notice->parameters])->all();
+}
+
+/**
  * Puts the company on a plan whose campaign email quota for the month is exactly `$quota` (the floor, with nothing per seat).
  */
 function withMailQuota(Tenant $tenant, int $quota): void
@@ -1359,6 +1413,28 @@ function climateManagerSurvey(Tenant $tenant, array $groups): App\Modules\Engage
 }
 
 /**
+ * A script that answers whether every figure the selector finds is set in the design system's `kpi` step (32/40, 600,
+ * tabular figures), as `KpiCard` and `text-kpi` write it. Use it as `->assertScript(inKpiStep('main p.tabular-nums'), true)`.
+ */
+function inKpiStep(string $selector): string
+{
+    $source = json_encode($selector, JSON_THROW_ON_ERROR);
+
+    return <<<JS
+        () => {
+            const figures = [...document.querySelectorAll({$source})];
+
+            return figures.length > 0 && figures.every((figure) => {
+                const style = getComputedStyle(figure);
+
+                return style.fontSize === '32px' && style.lineHeight === '40px' && style.fontWeight === '600'
+                    && style.fontVariantNumeric.includes('tabular-nums');
+            });
+        }
+        JS;
+}
+
+/**
  * Switches the page to the print media, as the browser does for paper or a PDF, without firing `beforeprint`.
  * Pest's browser plugin has no emulateMedia, so this sends Playwright's own message to the page.
  */
@@ -1385,4 +1461,35 @@ function assertPrintLetterhead(AwaitableWebpage $page, string $center): void
         ->assertScript('() => /Emitido el \\d{1,2} \\w+ \\d{4}/.test(document.querySelector(\'[data-slot="print-letterhead"]\').innerText)', true)
         ->assertScript("() => document.querySelector('[data-slot=\"print-letterhead\"]').innerText.includes(".json_encode($center).')', true)
         ->assertScript('() => getComputedStyle(document.querySelector(\'[data-slot="print-letterhead"]\').parentElement).page', 'dossier');
+}
+
+/** Makes entering the company `$tenantId` fail, as a sweep over every company meets it; the others enter as always. */
+function failToEnter(string $tenantId): void
+{
+    $directory = resolve(App\Modules\Tenancy\Contracts\Companies::class);
+
+    app()->instance(App\Modules\Tenancy\Contracts\Companies::class, new readonly class($directory, $tenantId) implements App\Modules\Tenancy\Contracts\Companies
+    {
+        public function __construct(private App\Modules\Tenancy\Contracts\Companies $directory, private string $failing) {}
+
+        public function enter(string $tenantId): App\Modules\Tenancy\Data\CompanySummary
+        {
+            return $tenantId === $this->failing ? throw new RuntimeException('The company could not be entered.') : $this->directory->enter($tenantId);
+        }
+
+        public function enterBySlug(string $slug): ?App\Modules\Tenancy\Data\CompanySummary
+        {
+            return $this->directory->enterBySlug($slug);
+        }
+
+        public function current(): App\Modules\Tenancy\Data\CompanySummary
+        {
+            return $this->directory->current();
+        }
+
+        public function contact(): ?string
+        {
+            return $this->directory->contact();
+        }
+    });
 }

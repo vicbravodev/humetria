@@ -103,7 +103,8 @@ export type AttendanceOverviewProps = {
     /** The hours of everyone in scope, ordinary and overtime, in minutes. */
     hours: { ordinaryMinutes: number; overtimeMinutes: number };
     people: Paginated<OverviewPerson>;
-    centers: Paginated<OverviewCenter>;
+    /** Whether the company has a center in use: without one the next step is to add it. */
+    hasCenters: boolean;
     canManage: boolean;
 };
 

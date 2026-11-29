@@ -14,7 +14,7 @@ import ReadOnlyNotice from '@/components/humetria/read-only-notice';
 import { Badge } from '@/components/ui/badge';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { centerState } from '@/lib/attendance/center-state';
-import { index } from '@/routes/tenant/attendance';
+import { centers, index } from '@/routes/tenant/attendance';
 import type { AttendanceCenterPageProps } from '@/types';
 
 /** A center of the registro (pantalla Eval-Activa: header with its facts, then its parts): its zones and its QR screens. */
@@ -40,6 +40,7 @@ export default function AttendanceCenter({
     setLayoutProps({
         breadcrumbs: [
             { title: 'Asistencia', href: index(tenantSlug) },
+            { title: 'Centros y zonas', href: centers(tenantSlug) },
             { title: center.name },
         ],
     });
@@ -47,7 +48,7 @@ export default function AttendanceCenter({
     return (
         <>
             <Head title={`${center.name} · Asistencia`} />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     caption="Centro de trabajo"
                     title={center.name}

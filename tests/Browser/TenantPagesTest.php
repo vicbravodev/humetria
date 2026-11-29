@@ -198,7 +198,7 @@ it('lets an impersonating superadmin close the block modal and use the panel', f
     TenantMembership::factory()->for($tenant)->for(User::factory()->create(['name' => 'Ana Pérez']))->create();
 
     visitPage('dashboard', '/admin/companies', $dark, $mobile, fn (AwaitableWebpage $page) => $page
-        ->click('@tenant-actions')->click('Entrar como owner')
+        ->click('@tenant-actions')->click('Entrar como soporte')->type('#support-reason', 'Revisar una invitación rebotada')->click('[role="dialog"] button[type="submit"]')
         ->assertScript(pathBecomes('/admin/acme'), true)
         ->assertPathIs('/admin/acme')
         ->assertSee('El acceso a Acme Industrial está en pausa'))
@@ -216,7 +216,7 @@ it('offers an impersonating superadmin the way out of the impersonation, not the
     TenantMembership::factory()->for($tenant)->for(User::factory()->create(['name' => 'Ana Pérez']))->create();
 
     visit('/admin/companies')
-        ->click('@tenant-actions')->click('Entrar como owner')
+        ->click('@tenant-actions')->click('Entrar como soporte')->type('#support-reason', 'Revisar una invitación rebotada')->click('[role="dialog"] button[type="submit"]')
         ->assertSee('El acceso a Acme Industrial está en pausa')
         ->assertDontSeeIn('[data-test="tenant-blocked-dialog"]', 'Cerrar sesión')
         ->click('[data-test="tenant-blocked-dialog"] [data-test="stop-impersonation"]')
@@ -232,7 +232,7 @@ it('lets the closed block modal stay closed while moving through the panel', fun
     TenantMembership::factory()->for($tenant)->for(User::factory()->create())->create();
 
     visit('/admin/companies')
-        ->click('@tenant-actions')->click('Entrar como owner')
+        ->click('@tenant-actions')->click('Entrar como soporte')->type('#support-reason', 'Revisar una invitación rebotada')->click('[role="dialog"] button[type="submit"]')
         ->click('[data-test="tenant-blocked-dialog"] > button')
         ->click('[data-sidebar="menu-button"][data-active="true"]')
         ->assertScript(pathBecomes('/admin/acme'), true)
@@ -283,6 +283,23 @@ it('shows the owner the plan, what the company uses and its tools', function (bo
         ->assertSee('No incluida');
 })->with($looks);
 
+it("gathers the company's settings in one menu, from any of them", function (bool $dark, bool $mobile): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme Industrial', 'slug' => 'acme']);
+    $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Owner));
+    resolve(App\Modules\Tenancy\Contracts\CompanyModules::class)->syncPlan($tenant->id, ['nom035', 'attendance'], Carbon\CarbonImmutable::parse('2026-11-01'));
+
+    visitPage('tenancy/settings-tools', '/admin/acme/settings/tools', $dark, $mobile)
+        ->assertSee('Por herramienta')
+        ->assertSee('Usuarios')
+        ->assertSee('Roles y permisos')
+        ->assertSee('Inicio de sesión único')
+        ->assertSee('Canales de comunicación')
+        ->assertSee('Privacidad de resultados')
+        ->assertSee('Asistencia')
+        ->assertSee('Puesta en marcha')
+        ->assertDontSee('Vacaciones');
+})->with($looks);
+
 it('says the company has no plan yet', function (bool $dark): void {
     $tenant = Tenant::factory()->create(['trade_name' => 'Acme Industrial', 'slug' => 'acme']);
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Owner));
@@ -307,22 +324,22 @@ it('shows the owner the minimum per group, and warns honestly when it goes under
         ->assertSee('Sin mínimo, el resultado de un grupo de una persona mostrará su respuesta');
 })->with($looks);
 
-it('links «Privacidad de los resultados» from the owner\'s menu only', function (): void {
+it('links «Privacidad de los resultados» from the owner\'s Configuración only', function (): void {
     $tenant = Tenant::factory()->create(['slug' => 'acme']);
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Owner));
 
-    visit('/admin/acme')->click('Administración')->click('Privacidad')->assertPathIs('/admin/acme/privacy');
+    visit('/admin/acme')->click('Configuración')->click('Privacidad de resultados')->assertPathIs('/admin/acme/privacy');
 
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Hr));
 
     visit('/admin/acme')->assertDontSee('Privacidad');
 });
 
-it('links «Plan y uso» from the owner\'s menu only', function (): void {
+it('links «Plan y uso» from the owner\'s Configuración only', function (): void {
     $tenant = Tenant::factory()->create(['slug' => 'acme']);
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Owner));
 
-    visit('/admin/acme')->click('Administración')->click('Plan y uso')->assertPathIs('/admin/acme/plan');
+    visit('/admin/acme')->click('Configuración')->click('Plan y uso')->assertPathIs('/admin/acme/plan');
 
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Hr));
 

@@ -48,6 +48,7 @@ export default function WorkCentersToolbar({
             )}
             {tabbed && (
                 <CountTabs
+                    prefetch
                     label="Vistas de centros de trabajo"
                     tabs={[
                         {

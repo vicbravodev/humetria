@@ -30,7 +30,7 @@ export default function LevelLegend({
                         <span
                             aria-hidden="true"
                             className={cn(
-                                'size-2 shrink-0 rounded-[2px] [-webkit-print-color-adjust:exact] [print-color-adjust:exact]',
+                                'size-2 shrink-0 rounded-mark [-webkit-print-color-adjust:exact] [print-color-adjust:exact]',
                                 riskFill(level.value),
                             )}
                         />

@@ -1,9 +1,11 @@
-import PersonFrame from '@/components/attendance/person-frame';
+import WorkerFrame from '@/components/worker-frame';
+import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import PersonProblem from '@/components/attendance/person-problem';
 import PunchCorrection from '@/components/attendance/punch-correction';
 import PunchProblemActions from '@/components/attendance/punch-problem-actions';
 import { useProblemActions } from '@/hooks/use-problem-actions';
 import type { Problem } from '@/lib/attendance/punch-problem';
+import Notice from '@/components/humetria/notice';
 
 /**
  * A mark that was not taken (board P3): what happened in a title, what to do in a line, and the way out in the buttons at
@@ -38,8 +40,9 @@ export default function PunchProblemView({
     });
 
     return (
-        <PersonFrame
+        <WorkerFrame
             company={company}
+            area={TIME_RECORD}
             actions={
                 <PunchProblemActions actions={problem.actions} onAction={run} />
             }
@@ -47,16 +50,13 @@ export default function PunchProblemView({
             <div className="flex w-full max-w-md flex-col gap-6">
                 <PersonProblem problem={problem} />
                 {howto !== null && (
-                    <p className="card p-5 text-base">{howto}</p>
+                    <p className="card p-6 text-base">{howto}</p>
                 )}
                 {copied && (
-                    <p
-                        role="status"
-                        className="rounded-xl bg-accent px-4 py-3 text-base"
-                    >
+                    <Notice tone="info" size="portal" role="status">
                         Mensaje copiado. Péguelo en un mensaje a Recursos
                         Humanos.
-                    </p>
+                    </Notice>
                 )}
                 <PunchCorrection
                     optionsUrl={optionsUrl}
@@ -65,6 +65,6 @@ export default function PunchProblemView({
                     onClose={close}
                 />
             </div>
-        </PersonFrame>
+        </WorkerFrame>
     );
 }

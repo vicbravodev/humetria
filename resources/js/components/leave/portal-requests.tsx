@@ -12,7 +12,7 @@ export default function PortalRequests({
 }) {
     return (
         <section aria-labelledby="leave-requests" className="grid gap-3">
-            <h2 id="leave-requests" className="text-xl font-semibold">
+            <h2 id="leave-requests" className="text-h3">
                 Sus solicitudes
             </h2>
             {requests.data.length === 0 ? (
@@ -37,6 +37,7 @@ export default function PortalRequests({
                 previous="Ver más recientes"
                 next="Ver más antiguas"
                 pinned={false}
+                portal
             />
         </section>
     );

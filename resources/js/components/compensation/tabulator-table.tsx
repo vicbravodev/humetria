@@ -84,7 +84,8 @@ export default function TabulatorTable({
                                     grade.people
                                 )}
                             </TableCell>
-                            <TableCell className="w-px pr-4 text-right">
+                            {/* No leading padding: the ghost button brings its own inset, and the row needs those 16 px for the below-minimum chip at 1440 px. */}
+                            <TableCell className="w-px pr-4 pl-0 text-right">
                                 <GradeRowAction grade={grade} />
                             </TableCell>
                         </TableRow>

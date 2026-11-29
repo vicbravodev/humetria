@@ -1,3 +1,4 @@
+import { optionCardClass, optionInputClass } from '@/lib/option-card';
 import { cn } from '@/lib/utils';
 import type { FlowAnswer, FlowOption } from '@/lib/question-flow';
 import { toggled } from '@/lib/question-flow';
@@ -42,7 +43,10 @@ export default function OptionRows({
                 {options.map((option) => (
                     <label
                         key={option.value}
-                        className="flex min-h-[52px] cursor-pointer items-center gap-3 rounded-lg border border-input bg-card px-4 py-2.5 text-lg transition-colors duration-100 ease-out hover:bg-muted has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:px-[15px] has-checked:py-[9px] has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+                        className={optionCardClass(
+                            { compact: false, withHint: false },
+                            'min-h-[52px] text-lg transition-[color,background-color,border-color,scale] active:scale-[0.99] motion-reduce:active:scale-100',
+                        )}
                     >
                         <input
                             type={multiple ? 'checkbox' : 'radio'}
@@ -60,7 +64,10 @@ export default function OptionRows({
                                         : option.value,
                                 )
                             }
-                            className="size-5 shrink-0 accent-primary"
+                            className={optionInputClass({
+                                hidden: false,
+                                withHint: false,
+                            })}
                         />
                         {option.label}
                     </label>

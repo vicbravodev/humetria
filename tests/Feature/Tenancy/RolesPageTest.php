@@ -13,13 +13,14 @@ use App\Modules\Tenancy\Models\TenantInvitation;
 use App\Modules\Tenancy\Models\TenantMembership;
 use App\Modules\Tenancy\Models\TenantModule;
 use App\Modules\Tenancy\Support\CompanyRoles;
+use App\Modules\Tenancy\Support\PermissionGroups;
 use App\Modules\Tenancy\Support\RoutePermissions;
 use Illuminate\Support\Facades\DB;
 use Inertia\Support\SessionKey;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
-mutates(RoleController::class);
+mutates(RoleController::class, PermissionGroups::class);
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Acme']);
@@ -45,7 +46,7 @@ function personHolding(Tenant $tenant, Role $role): User
 /** Signs a staff member in as the company's owner, from the console. */
 function impersonatingOwnerOf(Tenant $tenant): void
 {
-    test()->actingAs(support())->post(route('companies.impersonate', $tenant))->assertRedirect();
+    test()->actingAs(support())->post(route('companies.impersonate', $tenant), supportEntry())->assertRedirect();
 }
 
 it('lives at /admin/{slug}/roles, only for the owner, and impersonating changes nothing there', function (): void {
@@ -481,7 +482,7 @@ it('lets the staff working as the owner invite and change roles as before, but n
         ->and(resolve(CompanyRoles::class)->roleOf($viewer->user()->sole(), $this->tenant)?->name)->toBe('viewer');
 
     // A template and nothing besides it, as always.
-    $invite([])->assertSessionHasNoErrors()->assertRedirect(route('tenant.members.index', $this->tenant));
+    $invite([])->assertSessionHasNoErrors()->assertRedirect(route('tenant.members.index', [$this->tenant, 'view' => 'invitations']));
     $this->put(route('tenant.members.update', [$this->tenant, $viewer->id]), ['role' => 'hr'])->assertSessionHasNoErrors()->assertRedirect(route('tenant.members.index', $this->tenant));
     expect(TenantInvitation::query()->where('tenant_id', $this->tenant->id)->sole()->role?->name)->toBe('viewer')
         ->and(resolve(CompanyRoles::class)->roleOf($viewer->user()->sole(), $this->tenant)?->name)->toBe('hr');

@@ -3,9 +3,9 @@ import { ArrowRight } from 'lucide-react';
 import BeforeCard from '@/components/complaints/before-card';
 import CasesTabs from '@/components/complaints/cases-tabs';
 import CasesToolbar from '@/components/complaints/cases-toolbar';
-import ComplaintsHeader from '@/components/complaints/complaints-header';
 import ConfidentialBanner from '@/components/complaints/confidential-banner';
 import InboxGroups from '@/components/complaints/inbox-groups';
+import PageHeader from '@/components/humetria/page-header';
 import Pagination from '@/components/humetria/pagination';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -44,26 +44,23 @@ export default function Cases(props: Props) {
     return (
         <>
             <Head title="Quejas y denuncias" />
-            <div className="flex w-full flex-col gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <ConfidentialBanner>
                     Solo ves los casos que te asignaron. Cada vez que abres uno
                     queda registrado en la bitácora del caso.
                 </ConfidentialBanner>
-                <ComplaintsHeader
-                    eyebrow="NOM-035 · numeral 8.1 b"
+                <PageHeader
+                    caption="NOM-035 · numeral 8.1 b"
                     title="Quejas y denuncias"
-                    lead="Atiéndelas en orden: primero confirma que las recibiste, luego revisa y responde."
+                    description="Atiéndelas en orden: primero confirma que las recibiste, luego revisa y responde."
                 >
-                    <CasesTabs
-                        filters={{ ...filters, status }}
-                        counts={counts}
-                    />
                     {manages && (
                         <Button variant="outline" asChild>
                             <Link href={channel(tenantSlug)}>Canal</Link>
                         </Button>
                     )}
-                </ComplaintsHeader>
+                </PageHeader>
+                <CasesTabs filters={{ ...filters, status }} counts={counts} />
                 {before !== null && (
                     <BeforeCard
                         eyebrow="Antes de seguir"

@@ -6,6 +6,7 @@ import { correctionsQuery } from '@/lib/attendance/corrections';
 import { firstName } from '@/lib/attendance/correction-effects';
 import { index } from '@/routes/tenant/attendance/corrections';
 import type { CorrectionDetail } from '@/types';
+import Notice from '@/components/humetria/notice';
 
 /** How a request ended, with RH's note, and the way on: the next one waiting, or the approved ones when none is. */
 export default function CorrectionResolved({
@@ -23,11 +24,7 @@ export default function CorrectionResolved({
     const first = firstName(detail.person.name);
 
     return (
-        <div
-            role="status"
-            className="flex flex-wrap items-center gap-4 rounded-xl bg-accent px-5 py-[18px]"
-        >
-            <ShieldCheck aria-hidden className="size-6 shrink-0 text-primary" />
+        <Notice tone="info" icon={ShieldCheck} role="status">
             <p className="min-w-56 flex-1 text-pretty">
                 <strong className="font-semibold">
                     {approved
@@ -55,6 +52,6 @@ export default function CorrectionResolved({
                     {pending > 0 ? 'Pasar a la siguiente' : 'Ver aprobadas'}
                 </Link>
             </Button>
-        </div>
+        </Notice>
     );
 }

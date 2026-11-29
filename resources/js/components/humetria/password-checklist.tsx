@@ -30,7 +30,7 @@ export default function PasswordChecklist({
                     <span
                         key={segment}
                         className={cn(
-                            'h-1 rounded-full transition-colors duration-150 ease-out',
+                            'h-1 rounded-full transition-colors duration-fast ease-out',
                             segment < filled ? 'bg-primary' : 'bg-track',
                         )}
                     />

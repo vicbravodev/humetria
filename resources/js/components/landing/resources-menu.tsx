@@ -40,13 +40,13 @@ export default function ResourcesMenu({
                 aria-controls="resources-menu"
                 onClick={() => setOpen(!open)}
                 data-test={test}
-                className={cn('gap-1.5', triggerClassName)}
+                className={cn('gap-1.5', triggerClassName, 'pill-trail-3.5')}
             >
                 {label}
                 <ChevronDown
                     aria-hidden
                     className={cn(
-                        'size-3.5 transition-transform duration-200 ease-out motion-reduce:transition-none',
+                        'size-3.5 transition-transform duration-base ease-out motion-reduce:transition-none',
                         open && 'rotate-180',
                     )}
                 />

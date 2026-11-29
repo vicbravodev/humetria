@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react';
 import { AppBreadcrumbs } from '@/components/app-breadcrumbs';
+import Kbd from '@/components/humetria/kbd';
 import { ThemeMenu } from '@/components/theme-menu';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,7 @@ export function AppSidebarHeader({
             data-slot="app-topbar"
             data-scrolled={scrolled}
             // Stays at the top while the page scrolls; a divider shows once content passes under it.
-            className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-transparent bg-background px-4 transition-[border-color] duration-200 ease-out data-[scrolled=true]:border-border md:rounded-t-xl md:px-4"
+            className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-transparent bg-background px-4 transition-[border-color] duration-base ease-out data-[scrolled=true]:border-border md:rounded-t-xl md:px-4"
         >
             <div className="flex min-w-0 items-center gap-2">
                 <Tooltip>
@@ -37,9 +38,9 @@ export function AppSidebarHeader({
                     </TooltipTrigger>
                     <TooltipContent side="bottom" hidden={isMobile}>
                         {hint}
-                        <kbd className="ml-2 font-sans text-background/70">
+                        <Kbd tone="inverse" className="ml-2">
                             ⌘B
-                        </kbd>
+                        </Kbd>
                     </TooltipContent>
                 </Tooltip>
                 <AppBreadcrumbs items={breadcrumbs} />
@@ -57,9 +58,7 @@ export function AppSidebarHeader({
                     <span className="hidden flex-1 text-left lg:inline">
                         Buscar o ir a…
                     </span>
-                    <kbd className="hidden rounded border bg-muted px-1.5 font-sans text-caption lg:inline">
-                        ⌘K
-                    </kbd>
+                    <Kbd className="max-lg:hidden">⌘K</Kbd>
                 </Button>
                 {/* On a phone the three-way switch would squeeze where the page sits: one button with a menu. */}
                 <div className="hidden sm:block">

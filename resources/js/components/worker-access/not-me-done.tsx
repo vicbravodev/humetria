@@ -1,5 +1,5 @@
 import { CircleCheck } from 'lucide-react';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import StateMessage from '@/components/worker-access/state-message';
 
 /** The key is no longer usable: nothing else to do but wait for RH's new link. */

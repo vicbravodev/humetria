@@ -8,7 +8,7 @@ export default function WrittenSheet({
     document: WrittenDocument;
 }) {
     return (
-        <article className="flex flex-col gap-5 rounded-md bg-card px-6 py-8 shadow-float md:px-11 md:py-10 print:p-0 print:shadow-none">
+        <article className="flex flex-col gap-5 card px-6 py-8 md:px-11 md:py-10 print:border-0 print:p-0">
             <header className="flex flex-col gap-1 border-b pb-4">
                 <p className="text-sm font-medium text-muted-foreground">
                     {document.owner}

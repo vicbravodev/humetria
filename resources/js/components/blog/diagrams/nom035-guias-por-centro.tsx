@@ -35,7 +35,7 @@ export default function Nom035GuiasPorCentro() {
                             {item.guides.map((guide) => (
                                 <li
                                     key={guide}
-                                    className="rounded-full bg-family px-3 py-1 text-caption font-semibold text-background"
+                                    className="flex pill-[26px] items-center bg-family text-caption font-semibold text-background pill-pad-3"
                                 >
                                     {guide}
                                 </li>

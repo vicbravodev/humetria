@@ -8,6 +8,7 @@ use App\Modules\Billing\Contracts\MailQuota;
 use App\Modules\Campaigns\Enums\CampaignStatus;
 use App\Modules\Campaigns\Enums\InstrumentStatus;
 use App\Modules\Campaigns\Enums\InvitationStatus;
+use App\Modules\Campaigns\Enums\SurveyEmail;
 use App\Modules\Campaigns\Models\Participant;
 use App\Modules\Campaigns\Support\CampaignClock;
 use App\Modules\Campaigns\Support\InvitationComposer;
@@ -40,6 +41,14 @@ final class FallBackToMail implements ShouldQueue
             return;
         }
 
+        // A reminder by WhatsApp went to someone the invitation reached there: they still hold that link, which a rotation would
+        // kill for a second mail. Before decision 2 they got no reminder at all.
+        if ($event->invitation->template === SurveyEmail::Reminder->whatsAppTemplate()) {
+            Log::info('campaign.fallback_unneeded', ['participant_id' => $event->invitation->id]);
+
+            return;
+        }
+
         resolve(Companies::class)->enter($event->tenantId);
 
         $participant = Participant::query()->with('campaign')->find($event->invitation->id);
@@ -47,6 +56,14 @@ final class FallBackToMail implements ShouldQueue
 
         if ($participant === null || $campaign === null || ! $this->waits($participant, $campaign->status, $campaign->closes_on)) {
             $this->unavailable($event);
+
+            return;
+        }
+
+        // The mail already carries this very link (the demo sends by mail and WhatsApp at once): rotating it would kill the link in
+        // their inbox for a second mail. A real company never has mail first with a WhatsApp message out for the same invitation.
+        if ($participant->invited_via === 'mail' && $participant->token_version === 0) {
+            Log::info('campaign.fallback_unneeded', ['participant_id' => $participant->id]);
 
             return;
         }

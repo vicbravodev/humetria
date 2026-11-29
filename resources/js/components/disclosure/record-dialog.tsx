@@ -4,7 +4,7 @@ import EvidenceField from '@/components/disclosure/evidence-field';
 import Combobox from '@/components/humetria/combobox';
 import ChoiceField from '@/components/humetria/choice-field';
 import DatePicker from '@/components/humetria/date-picker';
-import FormDialog from '@/components/humetria/form-dialog';
+import FormSheet from '@/components/humetria/form-sheet';
 import InputError from '@/components/humetria/input-error';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -34,7 +34,7 @@ export default function RecordDialog({
     const [medium, setMedium] = useState(initialMedium);
 
     return (
-        <FormDialog
+        <FormSheet
             open={open}
             onOpenChange={onOpenChange}
             title="Registrar un medio"
@@ -82,13 +82,16 @@ export default function RecordDialog({
                     </div>
                     <EvidenceField
                         id="record-evidence"
-                        label="Foto o PDF (opcional)"
+                        label="Foto o PDF"
+                        optional
                         title="Arrastra la foto o el PDF aquí o elígelo"
                         hint="PDF, JPG o PNG"
                         error={errors['evidence']}
                     />
                     <div className="grid gap-2">
-                        <Label htmlFor="record-note">Nota (opcional)</Label>
+                        <Label htmlFor="record-note" optional>
+                            Nota
+                        </Label>
                         <Textarea
                             id="record-note"
                             name="note"
@@ -100,6 +103,6 @@ export default function RecordDialog({
                     </div>
                 </>
             )}
-        </FormDialog>
+        </FormSheet>
     );
 }

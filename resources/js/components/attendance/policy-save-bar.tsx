@@ -1,6 +1,5 @@
 import { CircleDot } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { changesText } from '@/lib/attendance/policy-preview';
 import { cn } from '@/lib/utils';
 
@@ -45,10 +44,7 @@ export default function PolicySaveBar({
                 >
                     Descartar
                 </Button>
-                <Button disabled={processing}>
-                    {processing && <Spinner />}
-                    Guardar política
-                </Button>
+                <Button loading={processing}>Guardar política</Button>
             </div>
         </div>
     );

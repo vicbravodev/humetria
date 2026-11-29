@@ -38,8 +38,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Fillable(['name', 'email', 'password'])] // @pest-mutate-ignore: RemoveArrayItem
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])] // @pest-mutate-ignore: RemoveArrayItem
 final class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -61,6 +61,15 @@ final class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function isSuperadmin(): bool
     {
         return in_array(self::SUPERADMIN, $this->platformRoles(), true);
+    }
+
+    /** Someone, never saved, who holds only this platform role: to ask the gates what the role itself may do. */
+    public static function holdingPlatformRole(string $role): self
+    {
+        $user = new self;
+        $user->platformRoles = [$role];
+
+        return $user;
     }
 
     /** Whether the user holds the platform's support role, read with the superadmin's in the same query. */

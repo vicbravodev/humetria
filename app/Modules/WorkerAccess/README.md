@@ -13,6 +13,10 @@ es una herramienta del catálogo.
 - `worker_access_links`: enlaces de un solo uso. Solo el hash del token; `issued` (RH, 48 h, permite crear una llave) o
   `requested` (la persona, 30 min, solo abre sesión). Un UPDATE condicional lo gasta una vez.
 - `worker_access_states`: una fila por persona con `valid_after`; toda sesión abierta antes deja de valer.
+- `worker_portal_codes`: el código corto de una página del portal de una empresa (`/m/{code}`), el mismo para toda su gente; no
+  es credencial.
+- `worker_sent_notices`: un aviso del portal que va por WhatsApp (persona, plantilla, sus palabras, página y de qué trata); se
+  borra al mes (`model:prune`).
 
 ## Sesión
 
@@ -113,6 +117,21 @@ muestra una vez en el flash `accessLink`; la bitácora (`worker_access.link_issu
 - `WorkerLinks`: `home()` y `to($route, $parameters)`, direcciones de la persona sin credencial.
 - `WorkerInvitations::send($employeeId, $issuedBy): InvitationOutcome`: RH emite el enlace (`sent`, `without_email` con
   el enlace para mostrarlo una vez, `unavailable`).
+  La invitación (`IssueAccessLink`) sale por los canales de la empresa (`ChannelPicker`): por WhatsApp (`worker_invite_v1`,
+  con un mensaje apartado del cupo) cuando la empresa lo pone primero y `WHATSAPP_WORKER_INVITE=true` (Meta la aprobó); si no,
+  o sin cupo, por correo, que sale aunque ningún canal llegue a la persona. El token del enlace se deriva de su id y de
+  `APP_KEY` (`WorkerAccessLink::tokenFor`), para que el job de WhatsApp lo reconstruya (`Support/WorkerInvitationLinks`); solo
+  se guarda su hash. Si WhatsApp falla, `Listeners/FallBackToMail` manda por correo el mismo enlace (sin rotarlo), salvo en la
+  demo, que ya lo mandó por correo. El botón abre `access/{token}` (`worker.link.short`, `ShortLinkController`): busca el enlace
+  en cualquier empresa y redirige a `worker.link.show` sin gastarlo; uno que no abre da la pantalla de enlace que no sirve.
+- `PortalNotices::send(PortalNotice): ?string`: un aviso del portal (una respuesta, un recordatorio) por el canal con que la
+  empresa llega a la persona (`ChannelPicker`). Por WhatsApp aparta un mensaje del cupo, guarda `worker_sent_notices` y su
+  botón abre `m/{code}` (`worker.notice.short`, `NoticeLinkController`), que solo redirige a la página exacta, que pide la llave
+  o la sesión de siempre. Si no, devuelve el correo al que el módulo escribe su correo de siempre (aunque la empresa apagara el
+  correo para sus invitaciones). Si el WhatsApp falla por cualquier causa, `AnnounceUndeliveredNotice` dispara
+  `PortalNoticeUndelivered(tenantId, template, subjectId, employeeId)` y el módulo manda el correo (cada uno con su
+  `MailUndeliveredNotice`); en la demo ya salió por los dos. `access_link_v1` y `key_registered_v1` siguen solo por correo: un
+  código de página no puede llevar el enlace de un solo uso ni el «No fui yo» firmado sin volverse credencial.
 - `WorkerSection::for(WorkerIdentity): ?WorkerSectionLink`: lo que cada herramienta ofrece en el inicio (`/me/{slug}`). Cada
   módulo etiqueta la suya `worker.sections`; `Support/WorkerSections` las junta en un orden fijo y una que falla se reporta
   y se omite sin tumbar el inicio.

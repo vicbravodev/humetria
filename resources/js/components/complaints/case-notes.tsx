@@ -6,7 +6,6 @@ import Pagination from '@/components/humetria/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { shortDay } from '@/lib/complaints/deadline';
@@ -32,7 +31,7 @@ export default function CaseNotes({
             className="flex flex-col gap-4 card p-6"
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="case-notes" className="text-lg font-semibold">
+                <h2 id="case-notes" className="text-card-title">
                     Notas internas
                 </h2>
                 <Badge variant="outline" className="before:hidden">
@@ -99,8 +98,7 @@ export default function CaseNotes({
                                 >
                                     Cancelar
                                 </Button>
-                                <Button variant="outline" disabled={processing}>
-                                    {processing && <Spinner />}
+                                <Button loading={processing} variant="outline">
                                     Guardar nota
                                 </Button>
                             </div>

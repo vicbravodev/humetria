@@ -32,7 +32,7 @@ export default function OrgUnassignedTray({
             className="flex w-full shrink-0 flex-col gap-3 overflow-x-hidden overflow-y-auto border-b bg-card p-4 md:w-[280px] md:border-r md:border-b-0"
         >
             <div className="flex items-center gap-2">
-                <h2 className="text-lg font-semibold">Sin jefe</h2>
+                <h2 className="text-card-title">Sin jefe</h2>
                 <Badge variant="secondary">{tray.total}</Badge>
             </div>
             <p className="text-sm text-muted-foreground">

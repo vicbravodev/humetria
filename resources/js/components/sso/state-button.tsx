@@ -1,6 +1,5 @@
 import { Form } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import InputError from '@/components/humetria/input-error';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { state } from '@/routes/tenant/sso';
@@ -32,11 +31,10 @@ export default function StateButton({
                 <>
                     <div>
                         <Button
+                            loading={processing}
                             type="submit"
                             variant={variant}
-                            disabled={processing}
                         >
-                            {processing && <Spinner />}
                             {children}
                         </Button>
                     </div>

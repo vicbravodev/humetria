@@ -4,6 +4,7 @@ import CommentList from '@/components/engagement/results/comment-list';
 import CommentTabs from '@/components/engagement/results/comment-tabs';
 import RetrySummaryButton from '@/components/engagement/results/retry-summary-button';
 import SummaryThemes from '@/components/engagement/results/summary-themes';
+import SurveyProgressButton from '@/components/engagement/survey-progress-button';
 import EmptyState from '@/components/humetria/empty-state';
 import Notice from '@/components/humetria/notice';
 import ResultsSubheader from '@/components/engagement/results/results-subheader';
@@ -52,7 +53,7 @@ export default function Comments({
     return (
         <>
             <Head title={`Comentarios · ${survey.name}`} />
-            <div className="flex w-full flex-col gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <ResultsSubheader
                     survey={survey}
                     view="comments"
@@ -61,9 +62,7 @@ export default function Comments({
                         text: 'Sin quién lo escribió · se muestran con 10 o más',
                     }}
                 />
-                <h2 className="text-xl font-semibold">
-                    Comentarios sobre la empresa
-                </h2>
+                <h2 className="text-h3">Comentarios sobre la empresa</h2>
                 {sensitiveMentions && (
                     <Notice>
                         <strong>
@@ -77,6 +76,7 @@ export default function Comments({
                     <EmptyState
                         icon={Hourglass}
                         title="Los comentarios estarán disponibles al cerrar la encuesta"
+                        action={<SurveyProgressButton surveyId={survey.id} />}
                     >
                         Mientras sigue abierta, cada comentario nuevo diría qué
                         escribió quien acaba de contestar.

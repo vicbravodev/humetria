@@ -6,9 +6,9 @@ import CaseSide from '@/components/complaints/case-side';
 import CaseStatus from '@/components/complaints/case-status';
 import CaseSteps from '@/components/complaints/case-steps';
 import CaseStory from '@/components/complaints/case-story';
-import ComplaintsHeader from '@/components/complaints/complaints-header';
 import ConfidentialBanner from '@/components/complaints/confidential-banner';
 import PrintCaseButton from '@/components/complaints/print-case-button';
+import PageHeader from '@/components/humetria/page-header';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { describeDate } from '@/lib/calendar-date';
@@ -65,7 +65,7 @@ export default function Case(props: Props) {
     return (
         <>
             <Head title={`Caso ${detail.reference}`} />
-            <div className="flex w-full flex-col gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <ConfidentialBanner note="Tu consulta quedó registrada">
                     <strong className="font-semibold">
                         Información confidencial.
@@ -73,8 +73,8 @@ export default function Case(props: Props) {
                     Solo la ven las personas asignadas a este caso. No la
                     compartas fuera de ellas.
                 </ConfidentialBanner>
-                <ComplaintsHeader
-                    eyebrow={detail.typeLabel}
+                <PageHeader
+                    caption={detail.typeLabel}
                     title={detail.reference}
                     mono
                     status={
@@ -83,7 +83,7 @@ export default function Case(props: Props) {
                             acknowledged={deadlines.acknowledgedOn !== null}
                         />
                     }
-                    lead={caseLead(
+                    description={caseLead(
                         detail,
                         describeDate(detail.receivedOn) ?? detail.receivedOn,
                     )}
@@ -95,7 +95,7 @@ export default function Case(props: Props) {
                             Casos
                         </Link>
                     </Button>
-                </ComplaintsHeader>
+                </PageHeader>
                 <CaseSteps
                     steps={caseSteps(
                         detail.status,
@@ -103,7 +103,7 @@ export default function Case(props: Props) {
                         deadlines,
                     )}
                 />
-                <div className="grid items-start gap-6 min-[1240px]:grid-cols-[minmax(0,1fr)_360px]">
+                <div className="grid items-start gap-8 wide:grid-cols-[minmax(0,1fr)_360px]">
                     <div className="flex min-w-0 flex-col gap-6">
                         <CaseStory detail={detail} />
                         <CaseConversation

@@ -6,7 +6,6 @@ import IconTile from '@/components/humetria/icon-tile';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { useYearStart } from '@/hooks/use-year-start';
 import { describeDate } from '@/lib/calendar-date';
@@ -26,11 +25,11 @@ export default function RiskPremiumCard({
     const start = useYearStart();
 
     return (
-        <section className="grid gap-4 card p-5">
+        <section className="grid gap-4 card p-6">
             <div className="flex items-start gap-3">
                 <IconTile icon={ShieldAlert} />
                 <div>
-                    <h2 className="text-lg leading-[26px] font-semibold">
+                    <h2 className="text-card-title">
                         Prima de riesgo de trabajo
                     </h2>
                     <p className="text-sm text-muted-foreground">
@@ -74,11 +73,10 @@ export default function RiskPremiumCard({
                             />
                         </div>
                         <Button
+                            loading={processing}
                             type="submit"
-                            disabled={processing}
                             className="sm:mt-7"
                         >
-                            {processing && <Spinner />}
                             Guardar prima
                         </Button>
                     </>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import OptionCards from '@/components/compensation/option-cards';
+import OptionCardGroup from '@/components/humetria/option-card-group';
 import TenureTableField from '@/components/compensation/tenure-table-field';
 import FormField from '@/components/form-field';
 import PillChoice from '@/components/humetria/pill-choice';
@@ -62,7 +62,7 @@ export default function BenefitReachFields({
                 />
             </fieldset>
             <div className="grid gap-2">
-                <OptionCards
+                <OptionCardGroup
                     name="sbc_integration"
                     legend="¿Cuenta para las cuotas del IMSS?"
                     options={[...sbcIntegrations]

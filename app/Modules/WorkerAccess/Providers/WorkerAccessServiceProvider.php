@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Providers;
 
+use App\Modules\Messaging\Contracts\InvitationLinks;
+use App\Modules\Messaging\Events\WhatsAppMessageFailed;
 use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\WorkerAccess\Contracts\DeviceKeySignatures;
+use App\Modules\WorkerAccess\Contracts\PortalNotices;
+use App\Modules\WorkerAccess\Contracts\WorkerAccessActivity;
 use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
 use App\Modules\WorkerAccess\Contracts\WorkerInvitations;
 use App\Modules\WorkerAccess\Contracts\WorkerKeys;
@@ -13,14 +17,20 @@ use App\Modules\WorkerAccess\Contracts\WorkerLinks;
 use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
 use App\Modules\WorkerAccess\Http\Middleware\RequireRecentProof;
+use App\Modules\WorkerAccess\Listeners\AnnounceUndeliveredNotice;
+use App\Modules\WorkerAccess\Listeners\FallBackToMail;
 use App\Modules\WorkerAccess\Listeners\RevokeOnDeactivation;
 use App\Modules\WorkerAccess\Support\CeremonyKeys;
 use App\Modules\WorkerAccess\Support\CeremonySignatures;
 use App\Modules\WorkerAccess\Support\CompanyDeviceKeySignatures;
+use App\Modules\WorkerAccess\Support\CompanyWorkerAccessActivity;
 use App\Modules\WorkerAccess\Support\CompanyWorkerCredentials;
 use App\Modules\WorkerAccess\Support\LinkInvitations;
+use App\Modules\WorkerAccess\Support\PortalNoticeLinks;
+use App\Modules\WorkerAccess\Support\PortalNoticeSender;
 use App\Modules\WorkerAccess\Support\RequestWorkerSession;
 use App\Modules\WorkerAccess\Support\RouteWorkerLinks;
+use App\Modules\WorkerAccess\Support\WorkerInvitationLinks;
 use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -39,12 +49,15 @@ final class WorkerAccessServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(WorkerSignatures::class, CeremonySignatures::class);
+        $this->app->bind(WorkerAccessActivity::class, CompanyWorkerAccessActivity::class);
         $this->app->bind(WorkerKeys::class, CeremonyKeys::class);
         $this->app->bind(DeviceKeySignatures::class, CompanyDeviceKeySignatures::class);
         $this->app->bind(WorkerCredentials::class, CompanyWorkerCredentials::class);
         $this->app->bind(WorkerSession::class, RequestWorkerSession::class);
         $this->app->bind(WorkerLinks::class, RouteWorkerLinks::class);
         $this->app->bind(WorkerInvitations::class, LinkInvitations::class);
+        $this->app->bind(PortalNotices::class, PortalNoticeSender::class);
+        $this->app->tag([WorkerInvitationLinks::class, PortalNoticeLinks::class], InvitationLinks::TAG);
     }
 
     public function boot(Router $router): void
@@ -54,6 +67,11 @@ final class WorkerAccessServiceProvider extends ServiceProvider
 
         // Someone who left the company has no access: their keys, links and sessions stop with the departure.
         Event::listen(EmployeeDeactivated::class, RevokeOnDeactivation::class);
+
+        // A portal invitation whose WhatsApp failed for good goes by mail (rule 9 of the WhatsApp design).
+        Event::listen(WhatsAppMessageFailed::class, FallBackToMail::class);
+        // A notice of the portal whose WhatsApp failed for good is mailed by the module that sent it.
+        Event::listen(WhatsAppMessageFailed::class, AnnounceUndeliveredNotice::class);
 
         // The `worker` guard (config/auth.php): the person of the session that holds in this request, or nobody.
         Auth::viaRequest('worker-session', function (): ?GenericUser {
@@ -103,6 +121,10 @@ final class WorkerAccessServiceProvider extends ServiceProvider
 
         // Opening a link takes two requests (the page, «Continuar»): per address, and per link, so guessing or replaying one is
         // slowed down even from many addresses. Only the link's hash names its counter.
+        // The short address of a notice's button: the code is no secret, only a cap per address, as entering (a shift behind one
+        // router opens the same notice at once).
+        RateLimiter::for('worker-notice', fn (Request $request): Limit => Limit::perMinute(300)->by('worker-notice-ip:'.$request->ip()));
+
         RateLimiter::for('worker-link', fn (Request $request): array => [
             Limit::perMinute(30)->by('worker-link-ip:'.$request->ip()),
             Limit::perMinute(10)->by('worker-link-token:'.hash('sha256', is_string($token = $request->route('token')) ? $token : '')),

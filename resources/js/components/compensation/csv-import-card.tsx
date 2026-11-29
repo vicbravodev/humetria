@@ -4,7 +4,6 @@ import ImportProblems from '@/components/compensation/import-problems';
 import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 /**
  * Loading a file of salaries (board V4-Comp-Datos, C4): the CSV is dropped on the zone or chosen from it, read whole and written
@@ -14,12 +13,15 @@ export default function CsvImportCard({
     form,
     templateUrl,
     columns,
+    onImported,
     children,
 }: {
     form: { action: string; method: 'post' };
     templateUrl: string;
     /** The columns of the file, as it names them. */
     columns: string;
+    /** What happens once a file was imported whole (the dialog that holds it closes); not when it imported nothing. */
+    onImported?: () => void;
     /** What else to know before loading it. */
     children: string;
 }) {
@@ -31,6 +33,11 @@ export default function CsvImportCard({
                 {...form}
                 options={{ preserveScroll: true }}
                 resetOnSuccess
+                onSuccess={(page) => {
+                    if (page.flash.salary_import?.status !== 'invalid') {
+                        onImported?.();
+                    }
+                }}
                 className="grid gap-3"
             >
                 {({ processing, errors }) => (
@@ -49,8 +56,7 @@ export default function CsvImportCard({
                             message={errors['file']}
                         />
                         <div className="flex flex-wrap items-center gap-3">
-                            <Button type="submit" disabled={processing}>
-                                {processing && <Spinner />}
+                            <Button loading={processing} type="submit">
                                 Importar
                             </Button>
                             <Button variant="ghost" asChild>

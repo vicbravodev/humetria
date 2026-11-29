@@ -16,7 +16,7 @@
 >   `HumiChoicesCard`, `HumiListCard` dentro de `HumiCardFrame`), `HumiSources`, `HumiAnswerFooter` y
 >   `HumiMessageActions` (copiar, pulgares sin motivo, responder de nuevo). No hay punto al final del texto que fluye.
 > - **Fallos:** `HumiFailure` (límite con su espera, error con código de soporte y Reintentar).
-> - Las animaciones del personaje viven en `resources/css/app.css` (`.humi-bob`, `.humi-blink`, `.humi-look`). Las
+> - Las animaciones del personaje viven en `resources/css/app.css` (`.humi-blink` en reposo; sin rebote ni mirada en reposo, ver `design-system.md`, «Movimiento»). Las
 >   maquetas están en `maquetas/`.
 
 ## Referencia visual
@@ -62,14 +62,14 @@ Los valores viven en `resources/css/app.css`; no se duplican. Ahí están tambi�
 - **Encabezado**: avatar de Humi, "Humi", subtítulo con el contexto ("Campaña Planta Apodaca"), menú (nueva conversación, abrir en página completa, borrar).
 - **Estado vacío**: Humi en `hola`, una línea de presentación y 3 o 4 sugerencias **según la pantalla** (en una campaña: "¿Cómo va la participación?", "¿Dónde está el riesgo más alto?"; en el resumen: "¿Qué me falta para estar al día?"). Las sugerencias son botones, no texto decorativo.
 - **Mensaje del usuario**: burbuja a la derecha, color `accent`, texto `foreground`.
-- **Mensaje de Humi**: avatar de 24 px a la izquierda, sin burbuja (texto sobre el fondo), markdown sanitizado, tablas con estilo del design system, listas, código en línea. Enlaces a pantallas internas como chips.
+- **Mensaje de Humi**: avatar de 24 px a la izquierda, sin burbuja (texto sobre el fondo), markdown sanitizado, tablas con estilo del design system, listas, código en línea. Enlaces a pantallas internas como enlaces en línea (`primary`, subrayados, con el contorno de foco `radius-sm`), no como píldoras: una píldora se lee como un estado (`Badge`).
 - **Pie del composer**: textarea que crece hasta 6 líneas, `Enter` envía, `Shift+Enter` salto de línea, botón enviar que se convierte en **Detener** mientras hay stream. Debajo, en `muted-foreground`: "Humi puede equivocarse. Verifica las cifras antes de reportarlas."
 
 ## Estados de Humi (el personaje comunica el estado)
 
 | Momento | Expresión | Detalle |
 |---|---|---|
-| En reposo y bienvenida | `hola` | Parpadeo suave opcional |
+| En reposo y bienvenida | `hola` | Solo parpadeo suave; sin rebote ni mirada en reposo |
 | Usuario escribiendo | `escucha` | Cambia al enfocar el composer |
 | Pensando o consultando herramientas | `calcula` | Con el texto del paso ("Revisando resultados de Planta Apodaca") |
 | Respuesta terminada con resultado | `listo` | Los trazos del arco reflejan el nivel si la respuesta trae un riesgo |
@@ -82,7 +82,7 @@ Las animaciones respetan `prefers-reduced-motion`.
 - El texto aparece conforme llega. Sin cursor parpadeante; un punto pequeño de `primary` al final del texto mientras fluye, estático con reduced motion.
 - Renderiza markdown incremental sin saltos: no re-renderices todo el mensaje en cada token (memoiza los bloques ya cerrados).
 - **Pasos de herramientas** como líneas compactas sobre la respuesta: "Consultando avance de campañas" que pasan a "Consulté avance de campañas" al terminar. Colapsables.
-- **Tarjetas ricas**: cuando una herramienta devuelve `render`, el front pinta el componente (medidor de riesgo de 5 segmentos con color, texto y etiqueta; barras de avance; tabla compacta) en lugar de prosa. Cada tarjeta tiene su enlace "Ver en el panel".
+- **Tarjetas ricas**: cuando una herramienta devuelve `render`, el front pinta el componente (medidor de riesgo de 5 segmentos con color, texto y etiqueta; barras de avance; tabla compacta) en lugar de prosa. Cada tarjeta tiene su enlace "Ver en el panel". Viven dentro del hilo de un panel de 400 px, junto al texto de Humi, así que son más compactas que una tarjeta de página: `rounded-lg`, borde y `p-4` (`HumiCardFrame`, `HumiChoicesCard`), no la utilidad `card` con `p-6`.
 - Auto-scroll anclado al final solo si el usuario no subió; si subió, muestra un botón "Ir al final".
 - **Detener** corta el stream, deja el texto parcial y lo marca como detenido.
 - Tras terminar: acciones por mensaje (copiar, pulgar arriba o abajo con motivo opcional, regenerar la última respuesta).
@@ -106,7 +106,7 @@ Las animaciones respetan `prefers-reduced-motion`.
 - Región `aria-live="polite"` que se actualiza al cierre de cada oración o al terminar, no token por token.
 - Todo operable con teclado; foco visible sólido (sin sombra); el foco entra al composer al abrir el panel y vuelve al lanzador al cerrarlo.
 - Contraste AA en ambos modos (los tokens ya lo cumplen). El riesgo nunca depende solo del color: segmento, texto y color.
-- Objetivos táctiles de 44 px mínimo en móvil.
+- Objetivos táctiles de 44 px siempre; un botón que mide menos a la vista lleva `touch-hit`.
 
 ## Copy de ejemplo (tú, sin exclamaciones)
 
@@ -116,4 +116,4 @@ Las animaciones respetan `prefers-reduced-motion`.
 
 ## Qué entregar
 
-Componentes en la carpeta de componentes del repo: `HumiLauncher`, `HumiPanel`, `HumiThread`, `HumiMessage`, `HumiToolStep`, `HumiComposer`, `HumiSuggestions`, `HumiResultCard`, más el hook que envuelve el cliente de chat. Humi (`components/assistant/humi.tsx`) es la pieza base del avatar.
+Componentes en la carpeta de componentes del repo: `HumiLauncher`, `HumiPanel`, `HumiThread`, `HumiMessage`, `HumiToolStep`, `HumiComposer`, `HumiSuggestions`, `HumiResultCard`, más el hook que envuelve el cliente de chat. Humi (`components/humetria/humi.tsx`, con `HumiAvatar`) es la pieza base del avatar: vive en el design system porque también la usan Primeros pasos y el guía de la demo.

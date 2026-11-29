@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Modules\Leave\Providers;
 
 use App\Modules\Leave\Contracts\Absences;
+use App\Modules\Leave\Contracts\LeaveActivity;
 use App\Modules\Leave\Contracts\PendingRequests;
 use App\Modules\Leave\Contracts\VacationTerms;
 use App\Modules\Leave\Listeners\CloseOnDeactivation;
 use App\Modules\Leave\Listeners\GrantOnHire;
+use App\Modules\Leave\Listeners\MailUndeliveredNotice;
 use App\Modules\Leave\Listeners\ReassignOnManagerChange;
 use App\Modules\Leave\Listeners\VoidTerminationOnReactivation;
 use App\Modules\Leave\Support\CompanyAbsences;
+use App\Modules\Leave\Support\CompanyLeaveActivity;
 use App\Modules\Leave\Support\CompanyPendingRequests;
 use App\Modules\Leave\Support\PolicyVacationTerms;
 use App\Modules\Leave\Support\VacationsWorkerSection;
@@ -19,6 +22,7 @@ use App\Modules\Organization\Events\EmployeeCreated;
 use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\Organization\Events\EmployeeReactivated;
 use App\Modules\Organization\Events\ManagerChanged;
+use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -35,6 +39,7 @@ final class LeaveServiceProvider extends ServiceProvider
         $this->app->bind(Absences::class, CompanyAbsences::class);
         $this->app->bind(VacationTerms::class, PolicyVacationTerms::class);
         $this->app->bind(PendingRequests::class, CompanyPendingRequests::class);
+        $this->app->bind(LeaveActivity::class, CompanyLeaveActivity::class);
     }
 
     public function boot(): void
@@ -42,6 +47,7 @@ final class LeaveServiceProvider extends ServiceProvider
         Event::listen(EmployeeDeactivated::class, CloseOnDeactivation::class);
         Event::listen(EmployeeReactivated::class, VoidTerminationOnReactivation::class);
         Event::listen(ManagerChanged::class, ReassignOnManagerChange::class);
+        Event::listen(PortalNoticeUndelivered::class, MailUndeliveredNotice::class);
         Event::listen([EmployeeCreated::class, EmployeeReactivated::class], GrantOnHire::class);
     }
 }

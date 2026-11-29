@@ -29,29 +29,31 @@ export default function ProgramRows({
 }) {
     const [adding, setAdding] = useState(false);
     const canAdd = tools !== null && tools.manualOptions.length > 0;
+    const addButton = (
+        <Button variant="outline" onClick={() => setAdding(true)}>
+            <Plus aria-hidden />
+            Agregar fila
+        </Button>
+    );
 
     return (
         <section aria-label="Filas" className="flex flex-col gap-4">
-            {canAdd && (
-                <div className="flex justify-end">
-                    <Button variant="outline" onClick={() => setAdding(true)}>
-                        <Plus aria-hidden />
-                        Agregar fila
-                    </Button>
-                    {adding && (
-                        <AddRowDialog
-                            open={adding}
-                            onOpenChange={setAdding}
-                            campaignId={campaignId}
-                            options={tools.manualOptions}
-                        />
-                    )}
-                </div>
+            {canAdd && adding && (
+                <AddRowDialog
+                    open={adding}
+                    onOpenChange={setAdding}
+                    campaignId={campaignId}
+                    options={tools.manualOptions}
+                />
+            )}
+            {canAdd && rows.length > 0 && (
+                <div className="flex justify-end">{addButton}</div>
             )}
             {rows.length === 0 ? (
                 <EmptyState
                     icon={ListChecks}
                     title="El Programa no tiene filas"
+                    action={canAdd ? addButton : undefined}
                 >
                     Agrega las categorías o dominios que quieras atender.
                 </EmptyState>

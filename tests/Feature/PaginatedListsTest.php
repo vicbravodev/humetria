@@ -110,7 +110,8 @@ it('sends each list of records as a paginator', function (string $component, Clo
     'time clock correction requests' => ['attendance/corrections', fn () => route('tenant.attendance.corrections.index', listsCompany()[0]), ['requests']],
     'time clock offline marks' => ['attendance/corrections', fn () => route('tenant.attendance.corrections.index', [listsCompany()[0], 'status' => 'offline']), ['offlineMarks']],
     'time clock offline marks not accepted' => ['attendance/corrections', fn () => route('tenant.attendance.corrections.index', [listsCompany()[0], 'status' => 'not_accepted']), ['offlineMarks']],
-    'time clock overview: the people of a week and the centers' => ['attendance/index', fn () => route('tenant.attendance.index', listsCompany()[0]), ['people', 'centers']],
+    'time clock overview: the people of a week' => ['attendance/index', fn () => route('tenant.attendance.index', listsCompany()[0]), ['people']],
+    'time clock centers: their zones and screens' => ['attendance/centers', fn () => route('tenant.attendance.centers', listsCompany()[0]), ['centers']],
     'time clock center: its zones and its QR screens' => ['attendance/center', function () {
         [$tenant, $plant] = listsCompany();
 
@@ -347,6 +348,18 @@ it('sends each list of records as a paginator', function (string $component, Clo
 
         return route('billing.accounts.index');
     }, ['accounts']],
+    'the catalog and the negotiated prices' => ['billing/plans', function () {
+        App\Modules\Billing\Models\Subscription::factory()->create(['negotiated_price_cents' => 300_000]);
+        signInAsSuperadmin();
+
+        return route('billing.plans.index');
+    }, ['negotiated']],
+    'the platform announcements' => ['announcements/index', function () {
+        App\Modules\Announcements\Models\Announcement::factory()->create();
+        signInAsSuperadmin();
+
+        return route('announcements.index');
+    }, ['announcements']],
     'a billing account and the companies it pays' => ['billing/account', function () {
         $account = App\Modules\Billing\Models\BillingAccount::factory()->create();
         App\Modules\Billing\Models\AccountCompany::factory()->for($account, 'account')->create();
@@ -365,7 +378,7 @@ it('sends each list of records as a paginator', function (string $component, Clo
         signInAsSuperadmin();
 
         return route('platform-users.index');
-    }, ['users']],
+    }, ['users', 'people']],
     'audit trail' => ['tenancy/audit', function () {
         App\Models\AuditEntry::query()->forceCreate(['id' => (string) Illuminate\Support\Str::uuid(), 'event' => 'tenant.created', 'metadata' => [], 'created_at' => now()]);
         signInAsSuperadmin();

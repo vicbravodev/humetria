@@ -37,6 +37,9 @@ final class TrainingController extends Controller
 {
     private const int PER_PAGE = 15;
 
+    /** The tabs of the page: the trainings registered (the default, what the page is named for) and the roster. */
+    private const array TABS = ['trainings', 'people'];
+
     public function __construct(private readonly WorkCenters $workCenters, private readonly Roster $roster, private readonly TrainingDue $due) {}
 
     public function index(Request $request): Response
@@ -60,7 +63,10 @@ final class TrainingController extends Controller
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
+        $tab = $request->string('tab')->toString();
+
         return Inertia::render('telework/trainings', [
+            'tab' => in_array($tab, self::TABS, true) ? $tab : self::TABS[0],
             'trainings' => $trainings->through(fn (Training $training): array => [
                 'id' => $training->id,
                 'heldOn' => $training->held_on->toDateString(),

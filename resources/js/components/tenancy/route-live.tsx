@@ -9,7 +9,7 @@ export default function RouteLive({ items }: { items: LiveItem[] }) {
     return (
         <section aria-labelledby="alive" className="flex flex-col gap-3">
             <div>
-                <h2 id="alive" className="text-xl leading-7 font-semibold">
+                <h2 id="alive" className="text-h3">
                     Lo que sigue vivo mientras tanto
                 </h2>
                 <p className="text-sm text-muted-foreground">

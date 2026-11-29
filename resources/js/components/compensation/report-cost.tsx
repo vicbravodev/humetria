@@ -19,7 +19,7 @@ export default function ReportCost({
             description="Cada barra es lo que suma un concepto al primer año. Se apilan de izquierda a derecha hasta el total."
             hint="Pasa el cursor sobre una barra"
         >
-            <div className="break-inside-avoid card p-4 sm:p-6">
+            <div className="break-inside-avoid card p-6">
                 <WaterfallChart
                     label="Cascada del costo del primer año por concepto"
                     bars={waterfallBars(report)}

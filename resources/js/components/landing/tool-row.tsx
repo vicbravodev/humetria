@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 type Props = { tool: LandingTool; thumb: string; index: number };
 
 const SHOT =
-    'block size-full object-cover object-top-left transition-transform duration-300 ease-out group-hover:-translate-y-0.5 motion-reduce:transition-none';
+    'block size-full object-cover object-top-left transition-transform duration-slow ease-out group-hover:-translate-y-0.5 motion-reduce:transition-none';
 
 /**
  * A tool: its real screen, what it is about, its name and one line of what it does. On a phone it is a row of its family's
@@ -57,11 +57,11 @@ export default function ToolRow({ tool, thumb, index }: Props) {
                 >
                     {tool.hint}
                 </span>
-                <span className="flex items-center gap-2 text-lg leading-tight font-semibold transition-colors duration-150 group-hover:text-family md:text-xl">
+                <span className="flex items-center gap-2 text-lg leading-tight font-semibold transition-colors duration-fast group-hover:text-family md:text-xl">
                     {tool.name}
                     <ArrowRight
                         aria-hidden
-                        className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-family motion-reduce:transition-none"
+                        className="size-5 shrink-0 text-muted-foreground transition-transform duration-base ease-out group-hover:translate-x-0.5 group-hover:text-family motion-reduce:transition-none"
                     />
                 </span>
                 <span className="line-clamp-2 text-meta leading-snug text-pretty text-muted-foreground">

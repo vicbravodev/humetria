@@ -16,7 +16,7 @@ export default function Companies({
     return (
         <>
             <Head title={title} />
-            <div className="flex w-full max-w-[880px] flex-col gap-9 px-4 py-6 md:px-10 md:py-10">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title={title}
                     description={
@@ -32,10 +32,7 @@ export default function Companies({
                         aria-labelledby="companies"
                         className="flex flex-col gap-3"
                     >
-                        <h2
-                            id="companies"
-                            className="text-xl leading-7 font-semibold"
-                        >
+                        <h2 id="companies" className="text-h3">
                             {companies.total === 1
                                 ? 'Tu empresa'
                                 : `Tus ${companies.total} empresas`}

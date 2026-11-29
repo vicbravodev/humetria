@@ -1,10 +1,11 @@
 import { Link } from '@inertiajs/react';
 import { Maximize2, SquarePen, X } from 'lucide-react';
-import HumiAvatar from '@/components/assistant/humi-avatar';
+import HumiAvatar from '@/components/humetria/humi-avatar';
 import type { HumiExpression } from '@/lib/assistant/humi-expressions';
 import { Button } from '@/components/ui/button';
 
-const ACTION = 'size-11 text-muted-foreground xl:size-10';
+// 40 px from xl on, still touched 44 px tall.
+const ACTION = 'size-11 touch-hit text-muted-foreground xl:size-10';
 
 /**
  * Humi's name and what it is looking at, with its actions together at the right: a new conversation, open in full page

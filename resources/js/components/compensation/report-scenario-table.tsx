@@ -13,8 +13,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * Scenarios side by side in four fixed columns that also hold on paper: the raise, what the first year costs (the figure and a thin
- * bar under it), how much the payroll really grows and a person a month. The proposal in question has a bar at its side and is bold,
- * so it stands out in black and white too.
+ * bar under it), how much the payroll really grows and a person a month. The proposal in question is in 600 on the accent and its bar is the only one in color;
+ * on paper, without color, a bar at its side marks it.
  */
 export default function ReportScenarioTable({
     caption,
@@ -46,13 +46,13 @@ export default function ReportScenarioTable({
                 {rows.map((row, index) => (
                     <TableRow
                         key={row.key}
-                        className={cn(row.current && 'bg-accent/40')}
+                        className={cn(row.current && 'bg-accent')}
                     >
                         <TableCell
                             className={cn(
                                 'font-medium whitespace-normal max-md:w-full',
                                 row.current &&
-                                    'border-l-4 border-l-foreground font-bold',
+                                    'font-semibold print:border-l-4 print:border-l-foreground',
                             )}
                         >
                             {row.name}

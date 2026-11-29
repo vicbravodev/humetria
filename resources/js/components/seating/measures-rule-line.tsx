@@ -21,14 +21,10 @@ export default function MeasuresRuleLine({ rule }: { rule: MeasuresRule }) {
     }
 
     return (
-        <p
-            role="status"
-            className="flex items-center gap-3 rounded-xl bg-accent px-5 py-3.5 text-meta text-accent-foreground"
-        >
-            <Check aria-hidden className="size-5 shrink-0 text-primary" />
+        <Notice tone="info" icon={Check} role="status">
             <span>
                 <strong className="font-semibold">R7 cumple:</strong> {text}
             </span>
-        </p>
+        </Notice>
     );
 }

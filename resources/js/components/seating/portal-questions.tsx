@@ -2,7 +2,8 @@ import { Form } from '@inertiajs/react';
 import type { FormComponentRef } from '@inertiajs/core';
 import { useRef, useState } from 'react';
 import InputError from '@/components/humetria/input-error';
-import PortalFrame from '@/components/seating/portal-frame';
+import { PORTAL_PRIVACY } from '@/lib/seating/portal-privacy';
+import WorkerFrame from '@/components/worker-frame';
 import PortalOffline from '@/components/seating/portal-offline';
 import PortalQuestion from '@/components/seating/portal-question';
 import PortalQuestionsNav from '@/components/seating/portal-questions-nav';
@@ -51,9 +52,9 @@ export default function PortalQuestions({
             noValidate
         >
             {({ processing, errors }) => (
-                <PortalFrame
+                <WorkerFrame
                     company={page.company}
-                    privacy="identified"
+                    privacy={PORTAL_PRIVACY.identified}
                     back={show.url(page.slug)}
                     actions={
                         <PortalQuestionsNav
@@ -97,15 +98,15 @@ export default function PortalQuestions({
                             }
                         />
                         <div className="grid gap-2">
-                            <Label htmlFor="portal-note">
-                                ¿Algo más que quiera contarnos? (opcional)
+                            <Label htmlFor="portal-note" optional>
+                                ¿Algo más que quiera contarnos?
                             </Label>
                             <Textarea id="portal-note" name="note" rows={3} />
                             <InputError message={errors['note']} />
                         </div>
                         <InputError message={errors['accepted']} />
                     </div>
-                </PortalFrame>
+                </WorkerFrame>
             )}
         </Form>
     );

@@ -63,7 +63,10 @@ export default function PasskeyVerify({
                     {isLoading ? copy.loading : copy.label}
                 </Button>
                 {error && (
-                    <InputError message={error} className="text-center" />
+                    <InputError
+                        message={error}
+                        className="justify-center text-center"
+                    />
                 )}
             </div>
 

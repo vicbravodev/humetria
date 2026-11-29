@@ -1,4 +1,5 @@
 import ChosenPersonChip from '@/components/campaigns/chosen-person-chip';
+import ChosenChip from '@/components/humetria/chosen-chip';
 
 type Person = { id: string; name: string };
 
@@ -28,9 +29,7 @@ export default function ChosenPeopleField({
                     />
                 ))}
                 {chips.unnamed > 0 && (
-                    <li className="inline-flex h-8 items-center rounded-full bg-accent px-2.5 text-caption font-medium">
-                        +{chips.unnamed} más
-                    </li>
+                    <ChosenChip label={`+${chips.unnamed} más`} />
                 )}
             </ul>
             <input

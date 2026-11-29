@@ -1,4 +1,8 @@
+import { Clock } from 'lucide-react';
 import { markName } from '@/lib/attendance/next-step';
+
+/** What the pages of Marcar and «Mi semana» are, beside the company in the header of the portal. */
+export const TIME_RECORD = { icon: Clock, label: 'Registro de jornada' };
 
 /** «Buenos días» until noon, «Buenas tardes» until 7 p.m., then «Buenas noches»; `hour` is the company's, 0 to 23. */
 export function greeting(hour: number): string {

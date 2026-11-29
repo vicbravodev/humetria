@@ -436,9 +436,9 @@ it('opens the tools on a phone from the menu button of the header', function ():
         ->assertMissing('#tools-menu');
 });
 
-it('keeps the bar to four things and puts the blog and the roadmap in Recursos, as plain links', function (): void {
+it('keeps the bar to three things (no prices since they left the landing) and puts the blog and the roadmap in Recursos, as plain links', function (): void {
     visitPage('landing', '/')
-        ->assertScript("() => document.querySelectorAll('header nav[aria-label=\"Secciones\"] > ul > li').length", 4)
+        ->assertScript("() => document.querySelectorAll('header nav[aria-label=\"Secciones\"] > ul > li').length", 3)
         ->click('@header-resources')
         ->assertAttribute('[data-test="header-blog"]', 'href', '/blog')
         ->assertAttribute('[data-test="header-roadmap"]', 'href', '/roadmap')
@@ -693,11 +693,4 @@ it('links the footer to the blog with a plain link, so every page of the site ha
     visit('/')
         ->assertScript("() => document.querySelector('[data-test=\"footer-blog\"]')?.tagName === 'A' && document.querySelector('[data-test=\"footer-blog\"]').getAttribute('href') === '/blog'")
         ->assertNoJavaScriptErrors();
-});
-
-it('writes its prices as the whole app does: two decimals, and MXN beside them', function (): void {
-    visitPage('landing', '/')
-        ->assertScript('() => document.getElementById("precios").textContent', "Precios claros, desde \$1,990.00\u{A0}MXN al mes")
-        ->assertScript('() => document.getElementById("seccion-precios").textContent.includes("$39.00\u00a0MXN por persona al mes")', true)
-        ->assertScript('() => /\$\d[\d,]*(?![\d,]*\.\d\d)/.test(document.getElementById("seccion-precios").textContent)', false);
 });

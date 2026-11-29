@@ -52,7 +52,20 @@ export default function CommitmentsBoard(props: EngagementCommitments) {
                 )}
             </div>
             {commitments.total === 0 ? (
-                <EmptyState icon={Target} title="Sin compromisos en esta vista">
+                <EmptyState
+                    icon={Target}
+                    title="Sin compromisos en esta vista"
+                    action={
+                        canManage ? (
+                            <Button
+                                onClick={() => setDialog({ editing: null })}
+                            >
+                                <Plus aria-hidden />
+                                Nuevo compromiso
+                            </Button>
+                        ) : undefined
+                    }
+                >
                     {canManage
                         ? 'Escribe lo que la empresa hará con lo que dijeron en la encuesta: quién responde y para cuándo. Máximo 3 por grupo.'
                         : 'Cuando RH registre los compromisos de la empresa, aparecerán aquí.'}

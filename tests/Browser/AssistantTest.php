@@ -118,7 +118,7 @@ function humiServesInOrder(string ...$bodies): string
     return "() => { if (!window.humiServes) { window.humiServes = true; const bodies = {$bodies}; let call = 0; const real = window.fetch.bind(window); window.fetch = (input, init) => String(input instanceof Request ? input.url : input).endsWith('/assistant/chat') ? Promise.resolve(new Response(bodies[Math.min(call++, bodies.length - 1)], { headers: { 'Content-Type': 'text/event-stream' } })) : real(input, init); } return 'ready'; }";
 }
 
-it('asks with buttons, sends the option as the person\'s message, and keeps the buttons as a record, in both themes and on a phone', function (bool $dark, bool $mobile): void {
+it('asks with options, sends the chosen one as the person\'s message, and keeps them as a record, in both themes and on a phone', function (bool $dark, bool $mobile): void {
     accessible(visitPage('dashboard', humiPanelCompany(), $dark, $mobile)
         ->assertScript(humiServesInOrder(humiChoicesStream(), humiAfterChoiceStream()), 'ready')
         ->click('[aria-label="Abrir a Humi"]')
@@ -126,11 +126,11 @@ it('asks with buttons, sends the option as the person\'s message, and keeps the 
         ->assertSee('¿De qué parte?')
         ->assertSee('Consulté el estado de cumplimiento')
         ->assertDontSee('Resumen consultado oculto')
-        ->assertScript('() => [...document.querySelectorAll(\'[role="group"][aria-label="¿De qué parte?"] button\')].map((button) => button.disabled).join()', 'false,false')
+        ->assertScript('() => [...document.querySelectorAll(\'[role="radiogroup"][aria-label="¿De qué parte?"] input\')].map((input) => input.disabled).join()', 'false,false')
         ->click('NOM-035')
         ->assertSee('Quiero ver mis pendientes de NOM-035')
         ->assertSee('Estos son tus pendientes de NOM-035.')
-        ->assertScript('() => JSON.stringify([...document.querySelectorAll(\'[role="group"][aria-label="¿De qué parte?"] button\')].map((button) => [button.disabled, button.getAttribute(\'aria-pressed\')]))', '[[true,"false"],[true,"true"]]')
+        ->assertScript('() => JSON.stringify([...document.querySelectorAll(\'[role="radiogroup"][aria-label="¿De qué parte?"] input\')].map((input) => [input.disabled, input.checked]))', '[[true,false],[true,true]]')
         ->assertScript(cspViolations(), '[]')
         ->assertScript(humiSettled(), true), 1)
         ->assertNoJavaScriptErrors();
@@ -185,11 +185,12 @@ function humiRegulationsStream(): string
     return implode('', array_map(fn (array $part): string => 'data: '.json_encode($part)."\n\n", $parts))."data: [DONE]\n\n";
 }
 
-it('draws the markdown of an answer and its norm card, once, and Humi reacts: it floats, and listens when the person writes', function (bool $dark): void {
+it('draws the markdown of an answer and its norm card, once, and Humi reacts: at rest in the header it only blinks, it floats only in the empty state, and listens when the person writes', function (bool $dark): void {
     visitPage('dashboard', humiPanelCompany(), $dark)
         ->assertScript(humiServes(humiRegulationsStream()), 'ready')
         ->click('[aria-label="Abrir a Humi"]')
-        ->assertScript('() => document.querySelectorAll(\'header .humi-bob\').length', 1)
+        ->assertScript('() => [...new Set(document.getAnimations().filter((animation) => animation.effect.getTiming().iterations === Infinity && animation.effect.target.closest(\'header svg[aria-label^="Humi"]\') !== null).map((animation) => animation.animationName))].join()', 'humi-blink')
+        ->assertScript('() => document.querySelectorAll(\'aside[aria-label="Humi"] .humi-bob\').length', 1)
         ->assertScript('() => document.querySelectorAll(\'header path[d="M148 238 H172"]\').length', 0)
         ->click('[aria-label="Pregúntale algo a Humi"]')
         ->assertScript('() => document.querySelectorAll(\'header path[d="M148 238 H172"]\').length', 1)
@@ -486,15 +487,16 @@ it('keeps Humi calculating while the answer comes', function (): void {
         ->assertSee('Pensando')
         ->assertScript(humiFaceIn('header'), 'calcula')
         ->assertScript(humiFaceIn('[role="log"] [role="status"]'), 'calcula')
-        ->assertScript('() => getComputedStyle(document.querySelector(\'[role="log"] [role="status"] .humi-look\')).animationName', 'humi-look');
+        // Calculating it does not look around: its face changed with the state, and it only blinks.
+        ->assertScript('() => [...new Set(document.getAnimations().filter((animation) => animation.effect.getTiming().iterations === Infinity && animation.effect.target.closest(\'[role="log"] [role="status"] svg[aria-label^="Humi"]\') !== null).map((animation) => animation.animationName))].join()', 'humi-blink');
 });
 
 it('keeps Humi still with reduced motion', function (): void {
     visit(humiPanelCompany(), ['reducedMotion' => 'reduce'])
         ->click('[aria-label="Abrir a Humi"]')
         ->assertSee('Hola, soy Humi')
-        ->assertScript('() => [...document.querySelectorAll(\'aside[aria-label="Humi"] .humi-bob, aside[aria-label="Humi"] .humi-blink, aside[aria-label="Humi"] .humi-look\')].map((element) => getComputedStyle(element).animationName).filter((name) => name !== "none").length', 0)
-        ->assertScript('() => document.querySelectorAll(\'aside[aria-label="Humi"] .humi-bob\').length > 0', true);
+        ->assertScript('() => [...document.querySelectorAll(\'aside[aria-label="Humi"] .humi-blink\')].map((element) => getComputedStyle(element).animationName).filter((name) => name !== "none").length', 0)
+        ->assertScript('() => document.querySelectorAll(\'aside[aria-label="Humi"] .humi-blink\').length > 0', true);
 });
 
 it('reads as a page of its own: the history by day with a search on the server, a column of 720 px and the box at the bottom', function (): void {
@@ -517,6 +519,22 @@ it('reads as a page of its own: the history by day with a search on the server, 
         ->type('[aria-label="Buscar conversaciones"]', 'nada parecido')
         ->assertSee('Ninguna conversación tiene «nada parecido».')
         ->assertNoJavaScriptErrors();
+});
+
+it('keeps a touch of 44 px on every button of Humi on a desktop, where they look smaller', function (): void {
+    $page = visitPage('dashboard', humiPanelCompany())
+        ->assertScript(humiServes(humiStream()), 'ready')
+        ->click('[aria-label="Abrir a Humi"]')
+        ->click('¿Cómo va la participación?')
+        ->assertSee('El riesgo más alto está en')
+        ->assertSee('Ver en el panel')
+        ->assertScript(humiSettled(), true)
+        ->assertScript(smallTouchTargets('aside[aria-label="Humi"]'), '');
+
+    // Read from the top of a long conversation on a short screen, «Ir al final» shows: touched 44 px tall too.
+    resizeTo($page, 1280, 420)
+        ->assertScript('() => { const log = document.querySelector(\'[role="log"]\'); log.scrollTop = 0; log.dispatchEvent(new Event("scroll")); return true; }', true)
+        ->assertScript(eventually("() => document.querySelector('aside[aria-label=\"Humi\"] button:has(.lucide-arrow-down)') !== null && (".smallTouchTargets('aside[aria-label="Humi"]').")() === ''"), true);
 });
 
 it('takes the whole screen of a phone, with buttons of 44 px and the questions to follow in one row', function (): void {

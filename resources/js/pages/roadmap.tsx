@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import LandingFooter from '@/components/landing/landing-footer';
 import LandingHeader from '@/components/landing/landing-header';
-import MotionFrame from '@/components/landing/motion-frame';
 import { WRAP } from '@/components/landing/landing-layout';
 import { ROADMAP_LANES } from '@/components/landing/roadmap-content';
 import RoadmapCta from '@/components/landing/roadmap-cta';
@@ -24,7 +23,7 @@ export default function Roadmap({ seo }: { seo: Seo }) {
     const [area, setArea] = useState<AreaFilter>('all');
 
     return (
-        <MotionFrame>
+        <>
             <SeoHead seo={seo} />
             <LandingHeader sectionBase={home().url} />
             <main>
@@ -42,6 +41,6 @@ export default function Roadmap({ seo }: { seo: Seo }) {
                 <RoadmapCta />
             </main>
             <LandingFooter sectionBase={home().url} />
-        </MotionFrame>
+        </>
     );
 }

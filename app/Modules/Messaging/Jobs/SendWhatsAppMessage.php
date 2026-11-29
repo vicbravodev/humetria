@@ -118,9 +118,12 @@ final class SendWhatsAppMessage implements ShouldQueue
         // settles it. Only `created` is ever sent. Set directly: it is a marker of this call, not a fact of the history.
         $delivery->update(['status' => DeliveryStatus::Unknown]);
 
+        // The delivery names the template it was made for (an invitation type can have several: a reminder, a kind of campaign).
+        $template = $delivery->template ?? $invitation->template;
+
         $outcome = $gateway->send(new OutboundMessage(
             $invitation->mobile,
-            $invitation->template,
+            $template,
             config()->string('whatsapp.language'),
             $invitation->bodyParameters,
             $invitation->buttonSuffix,
@@ -134,7 +137,7 @@ final class SendWhatsAppMessage implements ShouldQueue
             });
 
             event(new WhatsAppMessageAccepted($delivery->id, $delivery->tenant_id));
-            Log::info('whatsapp.message_accepted', ['delivery_id' => $delivery->id, 'template' => $invitation->template]);
+            Log::info('whatsapp.message_accepted', ['delivery_id' => $delivery->id, 'template' => $template]);
 
             return;
         }

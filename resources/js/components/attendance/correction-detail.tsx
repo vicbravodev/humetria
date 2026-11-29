@@ -33,12 +33,12 @@ export default function CorrectionDetail({
         <section
             id="correction-detail"
             aria-label="Detalle de la solicitud"
-            className="flex min-w-0 scroll-mt-4 flex-col gap-6 card p-5 md:p-7"
+            className="flex min-w-0 scroll-mt-4 flex-col gap-6 card p-6"
         >
             <div className="flex items-center gap-3.5">
                 <Initials name={detail.person.name} />
                 <div className="flex min-w-0 flex-col">
-                    <h2 className="text-xl leading-7 font-semibold text-balance">
+                    <h2 className="text-h3 text-balance">
                         {detail.person.name} pide{' '}
                         {adds ? 'agregar' : 'corregir'} su{' '}
                         {markName(detail.type).toLowerCase()}
@@ -52,24 +52,18 @@ export default function CorrectionDetail({
             <CorrectionAsk detail={detail} />
             {detail.day !== null && (
                 <section className="flex flex-col gap-3">
-                    <h3 className="text-base font-semibold">
-                        Ese día en el registro
-                    </h3>
+                    <h3 className="text-card-title">Ese día en el registro</h3>
                     <DayTimeline day={detail.day} />
                 </section>
             )}
             {open && (
                 <>
                     <section className="flex flex-col gap-3">
-                        <h3 className="text-base font-semibold">
-                            Si la apruebas
-                        </h3>
+                        <h3 className="text-card-title">Si la apruebas</h3>
                         <EffectList lines={approveLines(detail, canResolve)} />
                     </section>
                     <section className="flex flex-col gap-3">
-                        <h3 className="text-base font-semibold">
-                            Si la rechazas
-                        </h3>
+                        <h3 className="text-card-title">Si la rechazas</h3>
                         <ul className="flex flex-col gap-1.5 text-muted-foreground">
                             {rejectLines(detail).map((line) => (
                                 <li key={line}>{line}</li>

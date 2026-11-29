@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { importButtonText, importSummaryText } from '@/lib/employees';
 import type { EmployeeImportSummary } from '@/types';
 
@@ -25,12 +24,11 @@ export default function ImportActions({
                       : 'Corrige el archivo y vuelve a revisarlo: se importa completo o nada.'}
             </p>
             <Button
+                loading={processing}
                 type="submit"
                 variant={ready === null ? 'default' : 'outline'}
-                disabled={processing}
                 onClick={submitAs(false)}
             >
-                {processing && <Spinner />}
                 Revisar archivo
             </Button>
             {ready !== null && (

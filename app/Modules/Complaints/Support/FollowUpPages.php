@@ -60,6 +60,8 @@ final readonly class FollowUpPages
                 'text' => $entry->body,
                 'day' => $entry->occurred_on?->toDateString() ?? $entry->occurred_at?->setTimezone(config()->string('app.display_timezone'))->toDateString(),
             ], $page->items()),
+            'from' => $page->firstItem(),
+            'to' => $page->lastItem(),
             'current_page' => $page->currentPage(),
             'last_page' => $page->lastPage(),
             'total' => $page->total(),

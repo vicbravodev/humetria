@@ -37,6 +37,7 @@ final class ComplianceRoutes
             'tenant.privacy.*',
             'tenant.sso.*',
             'tenant.channels.*',
+            'tenant.settings.*',
         ];
     }
 }

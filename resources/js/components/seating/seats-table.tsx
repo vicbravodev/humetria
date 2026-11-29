@@ -1,4 +1,5 @@
 import { Armchair } from 'lucide-react';
+import type { ReactNode } from 'react';
 import EmptyState from '@/components/humetria/empty-state';
 import Pagination from '@/components/humetria/pagination';
 import SeatRow from '@/components/seating/seat-row';
@@ -16,14 +17,21 @@ export default function SeatsTable({
     workCenterId,
     seats,
     canManage,
+    register,
 }: {
     workCenterId: string;
     seats: Paginated<Seat>;
     canManage: boolean;
+    /** The way to register the first seat: the same one the header gives; null for who may not. */
+    register: ReactNode | null;
 }) {
     if (seats.total === 0) {
         return (
-            <EmptyState icon={Armchair} title="Sin asientos registrados">
+            <EmptyState
+                icon={Armchair}
+                title="Sin asientos registrados"
+                {...(register === null ? {} : { action: register })}
+            >
                 Registra los asientos del centro: los de cada puesto y los de
                 las áreas designadas para los descansos.
             </EmptyState>

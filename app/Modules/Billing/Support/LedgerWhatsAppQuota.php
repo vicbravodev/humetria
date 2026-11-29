@@ -10,6 +10,7 @@ use App\Modules\Billing\Data\MessagePrice;
 use App\Modules\Billing\Exceptions\WhatsAppQuotaExceeded;
 use App\Modules\Tenancy\Contracts\CompanyChannels;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
+use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Support\SupportContact;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
@@ -22,6 +23,7 @@ final readonly class LedgerWhatsAppQuota implements WhatsAppQuota
         private CounterHold $hold,
         private CompanyChannels $channels,
         private MessagingCost $costs,
+        private DemoCompanies $demos,
     ) {}
 
     public function price(): MessagePrice
@@ -29,6 +31,17 @@ final readonly class LedgerWhatsAppQuota implements WhatsAppQuota
         $cost = $this->costs->at(CarbonImmutable::now());
 
         return new MessagePrice($cost->priceMicros, $cost->currency);
+    }
+
+    public function tryReserve(int $count): bool
+    {
+        try {
+            $this->reserve($count);
+
+            return true;
+        } catch (WhatsAppQuotaExceeded) {
+            return false;
+        }
     }
 
     public function reserve(int $count): void
@@ -39,11 +52,15 @@ final readonly class LedgerWhatsAppQuota implements WhatsAppQuota
 
         $tenantId = $this->tenant->id();
 
-        // Unlike mail, a company with no plan has no WhatsApp: its quota is zero.
-        $limit = min(
-            $this->quota->for($tenantId, UsageMeter::WHATSAPP, UsagePeriod::containing(CarbonImmutable::now())),
-            $this->channels->monthlyCap($tenantId, 'whatsapp') ?? PHP_INT_MAX,
-        );
+        // The demo has no plan and is never billed (docs/operations/demo.md §5): its audience gets WhatsApp, held from nothing.
+        if ($this->demos->isDemo($tenantId)) {
+            return;
+        }
+
+        // Unlike mail, a company with no plan has no WhatsApp: its quota is zero. With a plan, every accepted message is
+        // charged and the plan's quota is only a ceiling: the cap the owner chose replaces it, lower or higher.
+        $planned = $this->quota->for($tenantId, UsageMeter::WHATSAPP, UsagePeriod::containing(CarbonImmutable::now()));
+        $limit = $planned === 0 ? 0 : $this->channels->monthlyCap($tenantId, 'whatsapp') ?? $planned;
         $left = $this->hold->take($tenantId, UsageMeter::WHATSAPP, $count, $limit);
 
         if ($left !== null) {

@@ -34,7 +34,7 @@ export default function OrgPersonNode({ data }: NodeProps<PersonFlowNode>) {
             {tag !== null && (
                 <span
                     role="presentation"
-                    className="absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 rounded-md bg-primary px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-primary-foreground"
+                    className="absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 rounded-md bg-primary px-2.5 py-1 text-caption whitespace-nowrap text-primary-foreground"
                 >
                     {tag}
                 </span>
@@ -50,7 +50,7 @@ export default function OrgPersonNode({ data }: NodeProps<PersonFlowNode>) {
                 <Initials name={node.name} className="size-9" />
                 <OrgPersonLines
                     node={node}
-                    amber={attention && tone !== 'selected'}
+                    amber={attention && tone === 'normal'}
                 />
             </button>
             {open !== undefined && (
@@ -59,7 +59,10 @@ export default function OrgPersonNode({ data }: NodeProps<PersonFlowNode>) {
                     aria-expanded={open}
                     aria-label={`${open ? 'Ocultar' : 'Ver'} el equipo de ${node.name}`}
                     onClick={() => onToggle(node.id)}
-                    className="nodrag absolute top-full left-1/2 z-10 mt-1 inline-flex h-6 -translate-x-1/2 items-center gap-1 rounded-full border bg-card px-2.5 text-xs whitespace-nowrap text-muted-foreground transition-colors duration-150 before:absolute before:-inset-x-2 before:-inset-y-2.5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className={cn(
+                        'nodrag absolute top-full left-1/2 z-10 mt-1 inline-flex pill-6 -translate-x-1/2 items-center gap-1 border bg-card pill-trail-3 text-caption whitespace-nowrap text-muted-foreground transition-colors duration-fast before:absolute before:-inset-x-2 before:-inset-y-2.5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                        status === 'loading' && 'pill-lead-3',
+                    )}
                 >
                     {status === 'loading' ? (
                         <Spinner className="size-3" />

@@ -13,7 +13,7 @@ export default function ArchivedPolicies({
 
     return (
         <details className="text-meta text-muted-foreground">
-            <summary className="cursor-pointer py-2">
+            <summary className="min-h-11 cursor-pointer py-2.5">
                 {countOf(
                     policies.length,
                     'política archivada',

@@ -1,5 +1,6 @@
 import { ShieldAlert } from 'lucide-react';
 import InputError from '@/components/humetria/input-error';
+import Notice from '@/components/humetria/notice';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 
@@ -26,36 +27,42 @@ export default function SensitiveConfirm({
     }
 
     return (
-        <div
-            role="status"
-            className="flex flex-col gap-2.5 rounded-xl bg-warning p-4 text-meta text-warning-foreground"
+        <Notice
+            icon={ShieldAlert}
+            action={
+                <div className="flex w-full flex-col gap-2.5">
+                    <div className="flex items-start gap-2.5">
+                        <Checkbox
+                            id="acknowledge-sensitive"
+                            checked={checked}
+                            onCheckedChange={(value) =>
+                                onChange(value === true)
+                            }
+                            aria-invalid={
+                                error === undefined ? undefined : true
+                            }
+                            aria-describedby={
+                                error === undefined
+                                    ? undefined
+                                    : 'acknowledge-sensitive-error'
+                            }
+                            className="mt-0.5 bg-card"
+                        />
+                        <Label
+                            htmlFor="acknowledge-sensitive"
+                            className="leading-5 font-normal"
+                        >
+                            {copy.consent}
+                        </Label>
+                    </div>
+                    <InputError
+                        id="acknowledge-sensitive-error"
+                        message={error}
+                    />
+                </div>
+            }
         >
-            <p className="flex items-center gap-2 font-semibold">
-                <ShieldAlert aria-hidden className="size-5 shrink-0" />
-                {copy.title}
-            </p>
-            <p>{labels.join(' · ')}</p>
-            <div className="flex items-start gap-2.5">
-                <Checkbox
-                    id="acknowledge-sensitive"
-                    checked={checked}
-                    onCheckedChange={(value) => onChange(value === true)}
-                    aria-invalid={error === undefined ? undefined : true}
-                    aria-describedby={
-                        error === undefined
-                            ? undefined
-                            : 'acknowledge-sensitive-error'
-                    }
-                    className="mt-0.5 bg-card"
-                />
-                <Label
-                    htmlFor="acknowledge-sensitive"
-                    className="leading-5 font-normal"
-                >
-                    {copy.consent}
-                </Label>
-            </div>
-            <InputError id="acknowledge-sensitive-error" message={error} />
-        </div>
+            <strong>{copy.title}</strong> {labels.join(' · ')}
+        </Notice>
     );
 }

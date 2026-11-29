@@ -2,26 +2,60 @@ import { router } from '@inertiajs/react';
 import {
     Archive,
     ArchiveRestore,
-    Ellipsis,
     Pencil,
     SlidersHorizontal,
 } from 'lucide-react';
 import { useState } from 'react';
 import EditBenefitSheet from '@/components/compensation/edit-benefit-sheet';
 import TermsSheet from '@/components/compensation/terms-sheet';
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import RowMenu from '@/components/humetria/row-menu';
+import type { RowMenuItem } from '@/components/humetria/row-menu';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { archive, restore } from '@/routes/tenant/compensation/benefits';
 import type { BenefitChoices, BenefitRow } from '@/types';
 
-type Action = 'terms' | 'edit' | 'archive' | 'restore';
+type Action = 'terms' | 'edit';
+
+/** Terms for all; edit and archive only for one the company made up; an archived one is only restored. */
+function benefitItems(
+    benefit: BenefitRow,
+    {
+        open,
+        send,
+    }: {
+        open: (action: Action) => void;
+        send: (action: typeof archive) => void;
+    },
+): RowMenuItem[] {
+    if (benefit.archived) {
+        return [
+            {
+                label: 'Restaurar',
+                icon: ArchiveRestore,
+                afterClose: () => send(restore),
+            },
+        ];
+    }
+
+    const terms = {
+        label: 'Términos',
+        icon: SlidersHorizontal,
+        onSelect: () => open('terms'),
+    };
+
+    return benefit.is_base
+        ? [terms]
+        : [
+              terms,
+              { label: 'Editar', icon: Pencil, onSelect: () => open('edit') },
+              {
+                  label: 'Archivar',
+                  icon: Archive,
+                  afterClose: () => send(archive),
+                  destructive: true,
+              },
+          ];
+}
 
 /**
  * Every benefit has its terms edited. One the company made up can also be edited and archived (never deleted: its
@@ -44,67 +78,19 @@ export default function BenefitRowActions({
 
     return (
         <>
-            <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Acciones de ${benefit.name}`}
-                        data-test="benefit-actions"
-                        className="text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
-                    >
-                        <Ellipsis className="size-5" />
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                    align="end"
-                    className="min-w-48"
-                    // Sent once the menu has closed: a page redrawn mid-animation leaves the menu unable to open again.
-                    onCloseAutoFocus={() => {
-                        if (open === 'archive' || open === 'restore') {
-                            const send = open === 'archive' ? archive : restore;
-
-                            setOpen(null);
-                            router.post(
-                                send.url(ids),
-                                {},
-                                { preserveScroll: true },
-                            );
-                        }
-                    }}
-                >
-                    {benefit.archived ? (
-                        <DropdownMenuItem onSelect={() => setOpen('restore')}>
-                            <ArchiveRestore />
-                            Restaurar
-                        </DropdownMenuItem>
-                    ) : (
-                        <>
-                            <DropdownMenuItem onSelect={() => setOpen('terms')}>
-                                <SlidersHorizontal />
-                                Términos
-                            </DropdownMenuItem>
-                            {!benefit.is_base && (
-                                <>
-                                    <DropdownMenuItem
-                                        onSelect={() => setOpen('edit')}
-                                    >
-                                        <Pencil />
-                                        Editar
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem
-                                        onSelect={() => setOpen('archive')}
-                                    >
-                                        <Archive />
-                                        Archivar
-                                    </DropdownMenuItem>
-                                </>
-                            )}
-                        </>
-                    )}
-                </DropdownMenuContent>
-            </DropdownMenu>
+            <RowMenu
+                label={`Acciones de ${benefit.name}`}
+                test="benefit-actions"
+                items={benefitItems(benefit, {
+                    open: setOpen,
+                    send: (action) =>
+                        router.post(
+                            action.url(ids),
+                            {},
+                            { preserveScroll: true },
+                        ),
+                })}
+            />
             <TermsSheet benefit={benefit} {...sheet('terms')} />
             {!benefit.is_base && (
                 <EditBenefitSheet

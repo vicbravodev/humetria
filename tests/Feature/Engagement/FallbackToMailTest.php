@@ -68,8 +68,25 @@ function surveyWaFailure(Invitation $invitation, Survey $survey, FailureCause $c
     );
 }
 
+function surveyMailReserved(Tenant $tenant): int
+{
+    return (int) UsageCounter::query()->where('tenant_id', $tenant->id)->where('meter', 'email_campaign')->sum('reserved');
+}
+
+it('leaves the link alone when a reminder by WhatsApp fails: the person still holds the invitation that reached them', function (): void {
+    Log::spy();
+    $failure = surveyWaFailure($this->invitation, $this->survey);
+
+    (new FallBackToMail)->handle(new WhatsAppMessageFailed($failure->deliveryId, $failure->tenantId, $failure->createdAt, new InvitationReference(InvitationReference::ENGAGEMENT_INVITATION, $this->invitation->id, InvitationReference::ENGAGEMENT_SURVEY, $this->survey->id, 'engagement_reminder_v1'), $failure->cause));
+
+    expect($this->invitation->refresh()->surveyToken())->toBe($this->oldToken);
+    Notification::assertNothingSent();
+    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'engagement.fallback_unneeded' && $context === ['invitation_id' => $this->invitation->id]);
+});
+
 it('rotates the link and mails the person when the number has no WhatsApp (CUJ 3)', function (): void {
     expect($this->invitation->invited_via)->toBe('whatsapp');
+    $reservedBefore = surveyMailReserved($this->tenant);
 
     event(surveyWaFailure($this->invitation, $this->survey));
 
@@ -79,6 +96,7 @@ it('rotates the link and mails the person when the number has no WhatsApp (CUJ 3
         ->and($invitation->invited_via)->toBe('mail')
         ->and($invitation->token_version)->toBe(1)
         ->and($invitation->token_hash)->toBe(Invitation::hashToken($newToken))
+        ->and(surveyMailReserved($this->tenant))->toBe($reservedBefore + 1)
         ->and(fn () => resolve(OpenInvitation::class)->handle($this->oldToken))->toThrow(SurveyUnavailable::class)
         ->and(resolve(OpenInvitation::class)->handle($newToken)->invitation->id)->toBe($invitation->id);
     Notification::assertSentOnDemandTimes(SurveyInvitation::class, 1);
@@ -169,4 +187,20 @@ it('is a queued listener with three tries and the design backoff', function (): 
     expect($listener)->toBeInstanceOf(Illuminate\Contracts\Queue\ShouldQueue::class)
         ->and($listener->tries)->toBe(3)
         ->and($listener->backoff)->toBe([60, 300]);
+});
+
+it('leaves alone a person the mail already reached with the same link (the demo sends both at once)', function (): void {
+    Log::spy();
+    Notification::fake();
+    $this->invitation->update(['invited_via' => 'mail']);
+    $reservedBefore = surveyMailReserved($this->tenant);
+
+    event(surveyWaFailure($this->invitation, $this->survey));
+
+    $invitation = $this->invitation->refresh();
+    expect($invitation->token_version)->toBe(0)
+        ->and($invitation->surveyToken())->toBe($this->oldToken)
+        ->and(surveyMailReserved($this->tenant))->toBe($reservedBefore);
+    Notification::assertNothingSent();
+    Log::shouldHaveReceived('info')->with('engagement.fallback_unneeded', ['invitation_id' => $invitation->id])->once();
 });

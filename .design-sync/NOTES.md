@@ -73,6 +73,32 @@
   wrap them in a box with `transform: translateZ(0)` and draw the phone with CSS `zoom` (0.9–0.94).
 - `CompanyMark` with a company brand is not shown (would need `brand` in that file's page props).
 
+## Re-sync 2026-11-28
+
+- main added the shared prop `demoGuide` (the demo's guide). Every preview that builds `HumetriaPage.props` and the
+  conventions snippet set `demoGuide: null`: left `undefined`, a frame reads `guide.finished` and `AppSidebarLayout` renders
+  an empty root. A new shared prop in `resources/js/types/global.d.ts` needs the same line in those previews and in
+  `conventions.md`.
+- `Humi` and `HumiAvatar` have authored previews; `HumiCrown` and `HumiEyes` (its parts) ship on the floor card.
+- `cardMode: column` for `ArcMeter`, `ChoiceField`, `Humi`, `PosterQr`, `RouteInspectionCard`, `StageBar`, `ToolIcon`, and
+  `single` (`OverTheApp`) for `NewVersionBanner`: the render check flagged them `[GRID_OVERFLOW]`.
+
+## Re-sync 2026-11-28 (rama de estabilización del DS)
+
+- `WorkerFrame` moved to `components/worker-frame.tsx` (beside `PersonFrame`): build-dist's `FRAMES` list names it there. A
+  frame file that moves stops build-dist with ENOENT: fix its path in `FRAMES`.
+- New pieces with authored previews: `BottomSheet` (`single`, 420x560), `ChosenChip`, `ClearFiltersAction` (sets
+  `HumetriaPage.url` with `?q=…&area=…`), `Kbd`, `KpiCard` (`column`), `OptionCard`, `OptionCardGroup` (`column`), `Quote`,
+  `StepNumber`. Gone from shadcn's sidebar: `SidebarGroupAction`, `SidebarGroupContent`, `SidebarInput`,
+  `SidebarMenuAction`, `SidebarMenuSkeleton`, `SidebarRail`, `SidebarSeparator`.
+- `FormSheet` has `wide` (880 px from 1024 px, fields and what they do side by side): story `WideWithPreview`; its viewport
+  is 1200x640 so `lg` applies.
+- The page container is `gap-8 px-4 py-6 md:px-10 md:py-8` (ConsolePagesDesignTest); `conventions.md` follows it.
+- `guidelinesGlob` names each guideline file: `docs/design-system/auditoria-*.md` is an audit record (findings closed in
+  this branch), not a rule, and a `*.md` glob would publish it. A new guideline in `docs/design-system/` goes into that list.
+- The live design system held a hand-made `KpiCard` (README + preview) from the move out of claude.ai/design; the owner
+  agreed to replace it with the code's (`--take-over`).
+
 ## Known render warns
 
 - Floor-card components flagged `[RENDER_BLANK]`/`[RENDER_THIN]` with no authored preview (e.g. `InputOTPSeparator`,
@@ -80,6 +106,9 @@
   `QuestionHeading`, `ReportLinkBar`): unauthored, not failures.
 
 ## Re-sync risks
+
+- A new shared Inertia prop (`global.d.ts` sharedPageProps) the frame reads breaks the frame previews and the
+  conventions snippet until it is added there (see Re-sync 2026-11-28).
 
 - build-dist parses exports with regexes (`export default function X`, `export function|const X`, `export { … }`): a
   component exported another way is silently left out. Compare `entry: N exports` against the last run.

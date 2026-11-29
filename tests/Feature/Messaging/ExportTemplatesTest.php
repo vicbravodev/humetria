@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Messaging\Console\ExportTemplates;
+use App\Modules\Messaging\Support\TemplateButton;
 use App\Modules\Messaging\Support\TemplateDefinition;
 use App\Modules\Messaging\Support\TemplateExport;
 use App\Modules\Messaging\Support\TemplateRegistry;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\URL;
 
-mutates(ExportTemplates::class);
+mutates(ExportTemplates::class, TemplateExport::class);
 
 /** @return array<string, mixed> */
 function exported(): array
@@ -80,10 +81,27 @@ it('gives the header its own example when it has a variable', function (): void 
 });
 
 it('marks a button without a destination as pending, with its reason, and does not invent the destination', function (): void {
-    $buttons = exported()['leave_decision_v1']['components'][2]['buttons'];
+    $template = new TemplateDefinition(
+        key: 'sample_v1',
+        language: 'es_MX',
+        body: 'Hola. {{empresa}} le dejó un aviso.',
+        examples: ['empresa' => 'Industrias Ejemplo'],
+        buttons: [TemplateButton::pendingUrl('Ver aviso', 'No route yet.'), TemplateButton::quickReply('Dejar de recibir')],
+    );
+    $buttons = (new TemplateExport)->build($template)['components'][1]['buttons'];
 
     expect($buttons[0])->toHaveKey('_pending')->not->toHaveKey('url')
         ->and($buttons[1])->toBe(['type' => 'QUICK_REPLY', 'text' => 'Dejar de recibir']);
+});
+
+it('exports a notice of the portal with the short address of its page, as submitted on 2026-11-28', function (): void {
+    URL::forceRootUrl('https://humetria.com.mx');
+    URL::forceScheme('https');
+
+    expect(exported()['leave_decision_v1']['components'][2]['buttons'])->toBe([
+        ['type' => 'URL', 'text' => 'Ver respuesta', 'url' => 'https://humetria.com.mx/m/{{1}}', 'example' => ['https://humetria.com.mx/m/a1b2c3']],
+        ['type' => 'QUICK_REPLY', 'text' => 'Dejar de recibir'],
+    ]);
 });
 
 it('exports the proof code as a template of the authentication library, with no text of ours', function (): void {

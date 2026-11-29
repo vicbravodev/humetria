@@ -19,13 +19,13 @@ function looks(
 
     if (look === 'tile') {
         return cn(
-            'flex flex-col items-center justify-center gap-1.5 rounded-[14px] border border-dashed bg-card px-3 text-center font-medium transition-colors duration-150 ease-out hover:bg-accent/50',
+            'flex flex-col items-center justify-center gap-1.5 rounded-[14px] border border-dashed bg-card px-3 text-center font-medium transition-colors duration-fast ease-out hover:bg-accent/50',
             tall ? 'min-h-30' : 'min-h-22',
         );
     }
 
     return cn(
-        'flex min-h-[88px] items-center gap-3.5 rounded-xl border-[1.5px] border-dashed border-input bg-card px-4 py-3.5 transition-colors duration-100 ease-out hover:bg-muted',
+        'flex min-h-[88px] items-center gap-3.5 rounded-xl border-[1.5px] border-dashed border-input bg-card px-4 py-3.5 transition-colors duration-instant ease-out hover:bg-muted',
         state.over && 'border-primary bg-accent',
         state.invalid && 'border-destructive',
     );

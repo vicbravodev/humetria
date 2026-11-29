@@ -29,7 +29,7 @@ export default function AttentionRow({
                 <Icon className="size-5" />
             </span>
             <div className="flex min-w-0 flex-col gap-0.5">
-                <h3 className="font-semibold text-balance">{item.title}</h3>
+                <h3 className="font-medium text-balance">{item.title}</h3>
                 <p className="text-sm text-pretty text-muted-foreground">
                     {item.text}
                 </p>

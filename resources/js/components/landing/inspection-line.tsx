@@ -41,7 +41,7 @@ export default function InspectionLine({ text, tool, done, index }: Props) {
                 <span className="text-meta leading-snug">{text}</span>
                 <span
                     className={cn(
-                        'shrink-0 rounded-full px-2 py-1 text-xs leading-none font-medium',
+                        'pill-5 shrink-0 text-caption leading-5 font-medium whitespace-nowrap pill-pad-2',
                         done
                             ? 'bg-accent text-primary'
                             : 'bg-risk-medio-bg text-risk-medio-fg',

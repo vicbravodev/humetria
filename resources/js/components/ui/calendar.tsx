@@ -24,8 +24,8 @@ function Calendar({
         months: "relative flex flex-col",
         month: "flex flex-col gap-3",
         nav: "absolute inset-x-0 top-0 flex items-center justify-between",
-        button_previous: cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-11 text-muted-foreground hover:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-30"),
-        button_next: cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-11 text-muted-foreground hover:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-30"),
+        button_previous: cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-11 text-muted-foreground hover:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50"),
+        button_next: cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-11 text-muted-foreground hover:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50"),
         month_caption: "flex h-11 items-center justify-center",
         caption_label: "text-base font-semibold first-letter:uppercase [&_svg]:ml-1 [&_svg]:inline",
         // With the month and year menus, each label sits over its own native select, which takes the click and the keyboard.
@@ -34,17 +34,17 @@ function Calendar({
         dropdown: "absolute inset-0 cursor-pointer appearance-none bg-popover text-popover-foreground opacity-0",
         month_grid: "border-collapse",
         weekdays: "flex",
-        weekday: "w-11 pb-1 text-[13px] leading-[18px] font-medium text-muted-foreground first-letter:uppercase",
+        weekday: "w-11 pb-1 text-caption text-muted-foreground first-letter:uppercase",
         week: "flex",
         day: "size-11 text-center",
         day_button: cn(
-          "size-11 rounded-md text-base tabular-nums transition-[color,background-color,transform] duration-150 ease-out hover:bg-accent active:scale-95 motion-reduce:active:scale-100",
+          "size-11 rounded-md text-base tabular-nums transition-[color,background-color,transform] duration-fast ease-out hover:bg-accent active:scale-95 motion-reduce:active:scale-100",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none"
         ),
         today: "font-semibold text-primary [&_button]:underline [&_button]:underline-offset-4",
         selected: "[&_button]:bg-primary [&_button]:text-primary-foreground [&_button]:font-medium [&_button]:no-underline [&_button:hover]:bg-primary",
         outside: "text-muted-foreground",
-        disabled: "text-muted-foreground opacity-40",
+        disabled: "text-muted-foreground opacity-50",
         hidden: "invisible",
         // react-day-picker adds each of these as one class (app.css, "Calendar"), and removes the old month
         // when its caption's exit animation ends: exits must animate too.

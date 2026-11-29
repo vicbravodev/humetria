@@ -40,7 +40,8 @@ export default function BenefitMoreFields({
                     <FormField
                         name="cap"
                         idPrefix="benefit"
-                        label="Tope por persona (opcional)"
+                        label="Tope por persona"
+                        optional
                         pesos
                         error={errors['cap']}
                     />

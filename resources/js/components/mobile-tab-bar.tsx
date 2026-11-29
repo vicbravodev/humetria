@@ -1,11 +1,9 @@
 import { usePage } from '@inertiajs/react';
-import { domMax, LazyMotion, MotionConfig } from 'motion/react';
 import GlideChips from '@/components/humetria/glide-chips';
 import { MobileTabControl } from '@/components/mobile-tab-control';
 import { useSidebar } from '@/components/ui/sidebar';
 import { useNavTenant } from '@/hooks/use-nav-tenant';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { cspNonce } from '@/lib/csp-nonce';
 import { currentTab, mobileTabs } from '@/lib/mobile-tabs';
 
 /**
@@ -27,32 +25,25 @@ export function MobileTabBar() {
     );
 
     return (
-        <LazyMotion features={domMax} strict>
-            <MotionConfig
-                reducedMotion="user"
-                {...(cspNonce === undefined ? {} : { nonce: cspNonce })}
-            >
-                <nav
-                    aria-label="Menú principal"
-                    className="fixed inset-x-3 bottom-(--tab-bar-inset) z-30 flex gap-1 rounded-full border bg-card/85 p-1 shadow-raised backdrop-blur-xl backdrop-saturate-150 [view-transition-name:tab-bar] md:hidden print:hidden"
-                >
-                    {tabs.map((tab) => (
-                        <div key={tab.key} className="relative flex flex-auto">
-                            <GlideChips
-                                group="tab-bar"
-                                current={here === tab.key}
-                                hovered={false}
-                                className="rounded-full"
-                            />
-                            <MobileTabControl
-                                tab={tab}
-                                current={here === tab.key}
-                                openMenu={() => setOpenMobile(true)}
-                            />
-                        </div>
-                    ))}
-                </nav>
-            </MotionConfig>
-        </LazyMotion>
+        <nav
+            aria-label="Menú principal"
+            className="fixed inset-x-3 bottom-(--tab-bar-inset) z-30 flex gap-1 rounded-full border bg-card/85 p-1 shadow-raised backdrop-blur-xl backdrop-saturate-150 [view-transition-name:tab-bar] md:hidden print:hidden"
+        >
+            {tabs.map((tab) => (
+                <div key={tab.key} className="relative flex flex-auto">
+                    <GlideChips
+                        group="tab-bar"
+                        current={here === tab.key}
+                        hovered={false}
+                        className="rounded-full"
+                    />
+                    <MobileTabControl
+                        tab={tab}
+                        current={here === tab.key}
+                        openMenu={() => setOpenMobile(true)}
+                    />
+                </div>
+            ))}
+        </nav>
     );
 }

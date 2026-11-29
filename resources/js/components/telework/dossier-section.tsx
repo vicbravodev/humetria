@@ -18,7 +18,7 @@ export default function DossierSection({
         >
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2 className="text-lg leading-6 font-semibold">
+                    <h2 className="text-card-title">
                         <span className="text-muted-foreground tabular-nums">
                             {row.numeral}
                         </span>{' '}

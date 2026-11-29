@@ -2,6 +2,7 @@ import { Sparkles } from 'lucide-react';
 import QuestionHeading from '@/components/humetria/question-heading';
 import { Textarea } from '@/components/ui/textarea';
 import { focusOnMount } from '@/lib/focus';
+import Notice from '@/components/humetria/notice';
 
 export const COMMENT_LIMIT = 1000;
 
@@ -45,23 +46,16 @@ export default function OpenQuestion({
                     onChange={(event) => onChange(event.target.value)}
                     className="min-h-40 text-lg"
                 />
-                <p className="text-right text-sm text-muted-foreground">
+                <p className="text-right text-base text-muted-foreground">
                     {value.length} de {COMMENT_LIMIT} caracteres
                 </p>
             </div>
-            <div
-                id={`${name}-ai`}
-                className="flex items-start gap-2.5 rounded-xl bg-accent px-3.5 py-3 text-base leading-6 text-accent-foreground"
-            >
-                <Sparkles
-                    aria-hidden="true"
-                    className="mt-0.5 size-5 shrink-0 text-primary"
-                />
+            <Notice tone="info" size="portal" icon={Sparkles} id={`${name}-ai`}>
                 <p className="font-semibold">
                     Un proveedor de inteligencia artificial resume los
                     comentarios.
                 </p>
-            </div>
+            </Notice>
         </div>
     );
 }

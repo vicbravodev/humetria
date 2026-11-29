@@ -1,7 +1,6 @@
 import { Form } from '@inertiajs/react';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { describeDate } from '@/lib/calendar-date';
 import { placeReview } from '@/routes/tenant/telework/notices';
@@ -18,9 +17,9 @@ export default function AccidentPlaceReview({
     return (
         <section
             aria-labelledby="accident-place"
-            className="flex flex-col gap-3 card p-5"
+            className="flex flex-col gap-3 card p-6"
         >
-            <h2 id="accident-place" className="font-semibold">
+            <h2 id="accident-place" className="text-card-title">
                 ¿Hay que revisar su lugar?
             </h2>
             <p className="text-sm text-muted-foreground">
@@ -47,12 +46,11 @@ export default function AccidentPlaceReview({
                     {({ processing, errors }) => (
                         <>
                             <Button
+                                loading={processing}
                                 type="submit"
                                 variant="outline"
-                                disabled={processing}
                                 className="justify-self-start"
                             >
-                                {processing && <Spinner />}
                                 Pedir revisión del lugar
                             </Button>
                             <InputError

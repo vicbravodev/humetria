@@ -252,7 +252,7 @@ it('is closed to whoever is not a member, to the committee, to a superadmin impe
     chat(['message' => 'Hola'], ownerOf($suspended), $suspended)->assertStatus(423);
 
     ownerOf($this->a);
-    $this->actingAs(superadmin())->post(route('companies.impersonate', $this->a));
+    $this->actingAs(superadmin())->post(route('companies.impersonate', $this->a), supportEntry());
     $this->postJson(chatUrl($this->a), ['message' => 'Hola'])->assertNotFound();
 
     HumiAssistant::assertNeverPrompted();
@@ -289,6 +289,17 @@ it('stops asking for more steps when the person pressed stop, and starts clean a
     chat(['message' => 'Hola'])->streamedContent();
 
     expect(Cache::has("assistant:stop:{$participant->id}"))->toBeFalse();
+});
+
+it('lets the stop mark lapse by itself after five minutes', function (): void {
+    $this->freezeSecond();
+    resolve(StopSwitch::class)->request(7);
+
+    $this->travel(299)->seconds();
+    expect(resolve(StopSwitch::class)->requested(7))->toBeTrue();
+
+    $this->travel(1)->seconds();
+    expect(resolve(StopSwitch::class)->requested(7))->toBeFalse();
 });
 
 it('wires the stop switch into the steps of the agent', function (): void {

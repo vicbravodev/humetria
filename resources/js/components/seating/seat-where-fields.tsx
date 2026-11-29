@@ -64,7 +64,9 @@ export default function SeatWhereFields({
                         <InputError message={errors['quantity']} />
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="seat-position">Puesto (opcional)</Label>
+                        <Label htmlFor="seat-position" optional>
+                            Puesto
+                        </Label>
                         <Combobox
                             id="seat-position"
                             name="position_id"

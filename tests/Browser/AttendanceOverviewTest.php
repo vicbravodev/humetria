@@ -32,7 +32,7 @@ function overviewPanel(): string
     return $url;
 }
 
-it('shows RH the week by state, its people and the centers', function (bool $dark, bool $mobile): void {
+it('shows RH the week by state and its people', function (bool $dark, bool $mobile): void {
     $url = overviewPanel();
 
     visitPage('attendance/index', "{$url}/attendance", $dark, $mobile)
@@ -47,8 +47,6 @@ it('shows RH the week by state, its people and the centers', function (bool $dar
         ->assertSee('1 persona cerca o por encima de un tope legal')
         ->assertSee('Puesta en marcha')
         ->assertSee('Cómo van las 2 semanas')
-        ->assertSee('Centros y zonas')
-        ->assertSee('Sin zonas')
         ->assertScript(overviewRowHas('Carla Ruiz', 'Sin horario'), true)
         ->assertScript(overviewRowHas('Ana López', 'Sin horario'), false);
 })->with([

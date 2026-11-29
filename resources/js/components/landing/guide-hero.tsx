@@ -46,7 +46,7 @@ export default function GuideHero({ guide }: { guide: GuideContent }) {
             </nav>
             <h1
                 id="guide-title"
-                className="text-[34px] leading-[1.08] font-semibold tracking-[-0.03em] text-balance sm:text-5xl"
+                className="text-4xl leading-[1.08] font-semibold tracking-[-0.03em] text-balance sm:text-5xl"
             >
                 {guide.h1}
             </h1>

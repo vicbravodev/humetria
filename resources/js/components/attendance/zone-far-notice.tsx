@@ -1,4 +1,4 @@
-import { TriangleAlert } from 'lucide-react';
+import Notice from '@/components/humetria/notice';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 
@@ -11,31 +11,23 @@ export default function ZoneFarNotice({
     onConfirm: (confirmed: boolean) => void;
 }) {
     return (
-        <div
-            role="status"
-            className="grid gap-3 rounded-xl bg-warning p-3 text-sm text-warning-foreground"
+        <Notice
+            action={
+                <div className="flex items-center gap-2">
+                    <Checkbox
+                        id="zone-far-confirm"
+                        checked={confirmed}
+                        onCheckedChange={(value) => onConfirm(value === true)}
+                        className="bg-card"
+                    />
+                    <Label htmlFor="zone-far-confirm">
+                        Confirmo que el centro está donde lo quiero
+                    </Label>
+                </div>
+            }
         >
-            <p className="flex items-start gap-2">
-                <TriangleAlert
-                    aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0"
-                />
-                <span>
-                    Pusiste el centro con el mapa muy alejado: puede quedar a
-                    kilómetros del lugar. Acércate para ubicarlo, o confirma que
-                    es aquí.
-                </span>
-            </p>
-            <div className="flex items-center gap-2">
-                <Checkbox
-                    id="zone-far-confirm"
-                    checked={confirmed}
-                    onCheckedChange={(value) => onConfirm(value === true)}
-                />
-                <Label htmlFor="zone-far-confirm">
-                    Confirmo que el centro está donde lo quiero
-                </Label>
-            </div>
-        </div>
+            Pusiste el centro con el mapa muy alejado: puede quedar a kilómetros
+            del lugar. Acércate para ubicarlo, o confirma que es aquí.
+        </Notice>
     );
 }

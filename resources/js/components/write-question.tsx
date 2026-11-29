@@ -37,7 +37,7 @@ export default function WriteQuestion({
                 value={index}
                 max={questions.length}
             />
-            <div key={question.key} className="flex flex-col gap-[22px]">
+            <div key={question.key} className="flex flex-col gap-6">
                 <QuestionHeading
                     topic={question.topic}
                     title={question.title}

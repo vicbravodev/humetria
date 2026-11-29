@@ -10,9 +10,7 @@ export default function EmployeeFormSection({
 }) {
     return (
         <section className="grid gap-4">
-            <h3 className="text-caption font-medium text-muted-foreground">
-                {title}
-            </h3>
+            <h3 className="text-caption text-muted-foreground">{title}</h3>
             {children}
         </section>
     );

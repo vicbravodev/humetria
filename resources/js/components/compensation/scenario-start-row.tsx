@@ -20,7 +20,7 @@ export default function ScenarioStartRow({
         <li className="@container">
             <Link
                 href={report({ tenant: tenantSlug, scenario: scenario.id })}
-                className="grid grid-cols-2 gap-x-4 gap-y-3 px-6 py-5 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:grid-cols-[minmax(0,1fr)_auto_auto_auto] @[640px]:items-center @[640px]:gap-8"
+                className="grid grid-cols-2 gap-x-4 gap-y-3 px-6 py-5 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:grid-cols-[minmax(0,1fr)_auto_auto_auto] @[640px]:items-center @[640px]:gap-8"
             >
                 <span className="col-span-2 grid min-w-0 gap-1.5 @[640px]:col-span-1">
                     <span className="font-semibold">{scenario.name}</span>

@@ -6,12 +6,12 @@ import type { LimitRow } from '@/types';
 /** One limit of the plan: what the company has used of it, in words and in a bar, and whether it is above it. */
 export default function LimitCard({ limit }: { limit: LimitRow }) {
     return (
-        <div data-limit={limit.resource} className="grid gap-3 card p-5">
+        <div data-limit={limit.resource} className="grid gap-3 card p-6">
             <div className="flex items-center justify-between gap-3">
-                <h3 className="text-base font-semibold">{limit.label}</h3>
+                <h3 className="text-card-title">{limit.label}</h3>
                 {limit.over && <Badge variant="outline">Por encima</Badge>}
             </div>
-            <p className="text-2xl font-semibold tracking-[-0.01em]">
+            <p className="text-kpi tabular-nums">
                 {limit.used}{' '}
                 <span className="text-sm font-normal text-muted-foreground">
                     de {limit.amount}

@@ -26,7 +26,7 @@ export default function CaseConversation({
             className="flex flex-col overflow-hidden card"
         >
             <header className="flex flex-col gap-1 border-b px-6 py-5">
-                <h2 id="case-conversation" className="text-lg font-semibold">
+                <h2 id="case-conversation" className="text-card-title">
                     Conversación con la persona
                 </h2>
                 <p className="text-sm text-muted-foreground">

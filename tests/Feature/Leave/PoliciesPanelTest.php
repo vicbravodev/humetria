@@ -49,6 +49,16 @@ function leavePoliciesMake(string $name, int $firstYearDays = 22): LeavePolicy
     return $policy;
 }
 
+it('opens on the policies and shows to whom each applies in its own tab', function (?string $asked, string $tab): void {
+    $this->actingAs($this->hr)->get(route('tenant.vacations.policies.index', [$this->tenant, ...($asked === null ? [] : ['tab' => $asked])]))
+        ->assertOk()->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->component('leave/policies')->where('tab', $tab));
+})->with([
+    'nothing asked: the policies' => [null, 'policies'],
+    'the policies' => ['policies', 'policies'],
+    'to whom each applies' => ['assignments', 'assignments'],
+    'unknown: the policies' => ['everything', 'policies'],
+]);
+
 it('lives under the vacations of the company', function (): void {
     expect(route('tenant.vacations.policies.index', $this->tenant, absolute: false))->toBe('/admin/acme/vacations/policies');
 });

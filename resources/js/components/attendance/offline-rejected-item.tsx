@@ -12,7 +12,7 @@ export default function OfflineRejectedItem({
     row: RejectedOfflineRow;
 }) {
     return (
-        <li className="flex items-start gap-3 px-[18px] py-4">
+        <li className="flex items-start gap-3 px-5 py-4">
             <Initials name={row.person.name} />
             <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">

@@ -28,8 +28,9 @@ El detalle que no hace falta en cada sesión vive en `docs/` y se lee cuando toc
 - **Mientras se trabaja:** solo los tests de la tarea (`php artisan test --compact --filter=…` o la ruta; `composer test:fast`
   corre lo que tu cambio afecta), Pint y PHPStan. Nunca la suite completa tras cada cambio.
 - **La verificación completa es el CI** (job `ci` de `.github/workflows/tests.yml`, que espera a `build` —el frontend, una vez—,
-  `checks`, `tests` en 3 shards, `coverage` —une los shards y aplica el 90 %—, `browser` en 4 shards y `ssr`; los shards se
-  reparten por tiempo con `tests/.pest/shards.json`, ver `docs/testing.md`). Terminado = CI en verde y cobertura ≥ 90%
+  `checks`, `tests` en 3 shards, `coverage` —une los shards y aplica el 90 %—, `browser` en 6 shards y `ssr`; los shards se
+  reparten por tiempo con `tests/.pest/shards.json`, que se escribe con los tiempos del CI y nunca con `--update-shards`:
+  `docs/testing.md`, «Los shards»). `main` solo entra por PR con `ci` en verde (ruleset). Terminado = CI en verde y cobertura ≥ 90%
   (Unit/Feature y Vitest); no se baja el umbral.
   `composer ci:check` repite el CI en local: solo si el dueño lo pide o para reproducir un fallo del CI.
 - Un cambio que solo trae documentación que nadie lee (`docs/`, `.md` de la raíz) se salta el CI y el deploy
@@ -41,9 +42,13 @@ El detalle que no hace falta en cada sesión vive en `docs/` y se lee cuando toc
   detalle, sus datos vivos si los hay, y sus criterios en `docs/normas/*/criterios.md` (entran solos al buscador). Mismas
   reglas de privacidad: conteos y estados, nunca respuestas ni personas. `tests/Feature/Assistant/ModuleCoverageTest.php`
   falla con un módulo nuevo sin conexión; eximir uno exige su razón en ese test.
-- **Mutación: semanal en CI** (`mutation.yml`, `--min=95`), nunca en los PR. Entra sola la clase cuyo test declara
-  `mutates(Clase::class)`. En local **solo si el usuario la pide**, acotada: `composer mutate -- --class=…`. Nunca se baja
-  `--min`; si falla, falta el test que mata al mutante. Detalle: `docs/testing.md`.
+- **Mutación: semanal en CI** (`mutation.yml`, `--min=95`), nunca en los PR. Entra la clase cuyo test declara
+  `mutates(Clase::class)`; por omisión toda clase de lógica entra (que sobre un test a que falte un borde crítico) y solo se
+  exime lo que no decide nada (DTO, texto o catálogo fijo, adaptador externo) con su razón en `MutationCoverageTest`. Todo
+  módulo, el Kernel incluido, pasa el 95. **Un feature termina con `composer mutate:changed` en verde**: una vez, al final,
+  antes de pedir el PR (los módulos cuyo código cambió). Fuera de ese cierre, en local solo si el usuario la pide, acotada:
+  `composer mutate -- --class=…`. Nunca se baja `--min`; si falla, falta el test que mata al mutante, y si ese test destapa
+  un bug se corrige el código, no el test. Detalle: `docs/testing.md`.
 
 ## Arquitectura: monolito modular
 
@@ -94,6 +99,7 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
 
 ### Módulos
 
+- `Announcements`: avisos de la plataforma a las empresas (banner en su panel, por plan o a todas) y el modo mantenimiento.
 - `Assistant`: Humi, el asistente de IA (ver su README).
 - `Attendance`: asistencia: checadores y kiosco, zonas en mapa, horarios, correcciones, marcas sin conexión y su revisión.
 - `Billing`: cuentas, suscripciones, cargos, estados de cuenta y pagos.
@@ -116,6 +122,8 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   estados (ver su README).
 - `Notifications`: avisos push (Web Push con VAPID) a la persona trabajadora, que dicen solo de qué tipo son (cifrado, sin nombres ni datos): suscripciones y envío; reacciona a
   eventos públicos de Attendance y WorkerAccess; nunca manda correo (ver su README).
+- `Operations`: consola de la plataforma para el superadmin: salud del sistema (colas, trabajos fallidos, latido del
+  programador, webhooks) y mensajería en conteos; sin tablas, nunca datos de personas.
 - `Organization`: áreas, empleados, niveles de puesto, líneas de reporte (organigrama).
 - `Responses`: respuestas anónimas y tamizaje de Guía I.
 - `Results`: agregados con mínimo por grupo, reportes, canalización de Guía I.
@@ -132,7 +140,7 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 ## Arquitectura del frontend
 
 - `resources/js`: `pages/{module}/` (una página por ruta, delgada, sin lógica), `components/{module}/` (espejo del módulo
-  del backend), `components/humetria/` (design system: solo usa ui, hooks y lib), `components/ui/` (shadcn generado),
+  del backend), `components/humetria/` (design system: solo usa ui, sus propias piezas, hooks y lib), `components/ui/` (shadcn generado),
   `components/*.tsx` (el marco de la app), `layouts/ hooks/ lib/ types/`.
 - Un módulo nunca importa componentes de otro. Las páginas no se importan desde ningún lado.
   `hooks`, `lib` y `types` no importan componentes ni layouts. Imports siempre con `@/`, nunca `../`.
@@ -228,7 +236,7 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
   `muted`, pestañas con conteo, estados vacíos con siguiente paso); una que se vea como un formulario sin diseñar no está
   terminada. Una pieza que usan dos o más módulos vive en `components/humetria/`: es la que llega al design system.
 - **Antes de cerrar un trabajo con UI:** `/impeccable critique` y `/impeccable polish` sobre lo cambiado, y revisión en el
-  navegador en claro y oscuro a 375, 768, 1024, 1350 y 2000 px, junto al diseño aprobado: sin huecos muertos ni columnas
+  navegador en claro y oscuro a 320, 375, 768, 1024, 1350 y 2000 px, junto al diseño aprobado: sin huecos muertos ni columnas
   de relleno.
 - **El design system se mantiene en el mismo PR:** un cambio a `components/ui`, `components/humetria`, los tokens de
   `resources/css/app.css` o `docs/design-system/` actualiza `DESIGN.md` y los docs que toca, y termina con `/design-sync`

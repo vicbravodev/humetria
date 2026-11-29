@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Modules\Billing\Actions\ListAccountPayments;
 use App\Modules\Billing\Actions\ListOpenStatements;
+use App\Modules\Billing\Actions\SummarizeReceivable;
 use App\Modules\Billing\Http\Requests\RecordPaymentRequest;
 use App\Modules\Billing\Http\Requests\ReversePaymentRequest;
 use App\Modules\Billing\Models\BillingAccount;
@@ -15,7 +16,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use Inertia\Support\SessionKey;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(ListAccountPayments::class, ListOpenStatements::class, RecordPaymentRequest::class, ReversePaymentRequest::class);
+mutates(ListAccountPayments::class, ListOpenStatements::class, RecordPaymentRequest::class, ReversePaymentRequest::class, SummarizeReceivable::class);
 
 /**
  * An account with two issued statements of $3,980 each.
@@ -162,6 +163,17 @@ it('offers the statements with a balance, oldest first, for the dialog to apply 
         ->assertJsonPath('data.0.balance_input', '3980')
         ->assertJsonPath('data.1.id', $two->id)
         ->assertJsonPath('data.1.balance', '$2,980.00');
+});
+
+it('offers a credited statement with what is left after the credit', function (): void {
+    [$account, $one] = receivableAccount();
+    resolve(App\Modules\Billing\Actions\AdjustStatement::class)->handle($one, new App\Modules\Billing\Data\AdjustmentData('Ajuste', -100_000, 'Se cobró de más'), User::factory()->create());
+
+    $this->actingAs(superadmin())->getJson(route('billing.accounts.open-statements', $account))
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.0.id', $one->id)
+        ->assertJsonPath('data.0.balance', '$2,820')
+        ->assertJsonPath('data.0.balance_input', '2820');
 });
 
 it('lists the payments of the account a page at a time, with what was applied and what was left, and the reversed ones marked', function (): void {

@@ -2,7 +2,6 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { publishConfirmation, publishCopy } from '@/lib/telework/writing';
 import type { WritingPublication } from '@/types';
 
@@ -39,7 +38,7 @@ export default function WritePublish({
 
     return (
         <div className="flex flex-col gap-4">
-            <p className="text-[17px] leading-[26px] text-muted-foreground">
+            <p className="text-lead text-muted-foreground">
                 {policy ? 'Léela' : 'Léelo'} a la derecha. {copy.text}
             </p>
             {publication.version !== null && (
@@ -51,8 +50,7 @@ export default function WritePublish({
             <div>
                 <ConfirmDialog
                     trigger={
-                        <Button size="lg" disabled={processing}>
-                            {processing && <Spinner />}
+                        <Button loading={processing} size="lg">
                             {copy.action}
                         </Button>
                     }

@@ -23,10 +23,12 @@ export default function TeleworkCenter({
     workCenter,
     progress,
     dossierHref,
+    registerHref,
     teleworkers,
     aspirants,
     rows,
     nextStep,
+    tab,
     tabs,
     people,
 }: {
@@ -34,10 +36,13 @@ export default function TeleworkCenter({
     progress: CenterProgress;
     /** The printable dossier for an inspection; null for the viewer. */
     dossierHref: string | null;
+    registerHref: string | null;
     teleworkers: number;
     aspirants: number;
     rows: ComplianceRow[];
     nextStep: CenterNextStepData | null;
+    /** The roster, by default, or the rows of table 10.3. */
+    tab: 'people' | 'inspection';
     tabs: CenterTab[];
     /** Null for whoever sees counts only (the viewer). */
     people: Paginated<CenterPerson> | null;
@@ -75,15 +80,16 @@ export default function TeleworkCenter({
                 {nextStep !== null && <CenterNextStep step={nextStep} />}
                 <CenterProgressCard progress={progress} rows={rows} />
                 <CenterTabs tabs={tabs} />
-                {people === null ? (
+                {tab === 'inspection' ? (
+                    <ComplianceRows rows={rows} />
+                ) : people === null ? (
                     <p className="text-meta text-muted-foreground">
                         Tu rol ve el avance y el estado de cada renglón, sin los
                         datos de las personas.
                     </p>
                 ) : (
-                    <CenterRoster people={people} />
+                    <CenterRoster people={people} registerHref={registerHref} />
                 )}
-                <ComplianceRows rows={rows} />
             </div>
         </>
     );

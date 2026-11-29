@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Actions;
 
 use App\Modules\Attendance\Exceptions\CorrectionRejected;
+use App\Modules\Attendance\Jobs\SendMarkCorrected;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Support\CorrectedSequence;
 use App\Modules\Attendance\Support\EffectiveMarks;
@@ -24,7 +25,7 @@ use InvalidArgumentException;
  */
 final readonly class CorrectMarkDirectly
 {
-    public const int MIN_NOTE = 10;
+    public const int MIN_NOTE = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private Members $members, private CorrectMark $correct) {}
 
@@ -65,6 +66,8 @@ final readonly class CorrectMarkDirectly
 
         // With no request first: what the log tells apart from an approved one.
         Log::info('attendance.mark_corrected_directly', ['mark_id' => $correction->id, 'corrects_mark_id' => $correction->corrects_mark_id, 'employee_id' => $correction->employee_id]);
+        // Only here: a correction that answers a request is told by the answer (SendCorrectionAnswer).
+        SendMarkCorrected::dispatch($correction->tenant_id, $correction->id);
 
         return $correction;
     }

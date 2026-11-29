@@ -178,3 +178,20 @@ it('turns the camera off when it is closed and when the page is left', function 
 
     $page->assertScript(cameraIsOff(), true);
 });
+
+it('takes the focus into the reader, keeps it there, closes with Escape and gives it back to the mark', function (): void {
+    $page = punchScreenSeeing('/a/acme/punch?q=abc123def');
+    $inside = '() => document.querySelector(\'[role="dialog"]\')?.contains(document.activeElement) === true';
+
+    $page->press('button:has-text("Entrada")')
+        ->assertScript(cameraIsLive(), true)
+        ->assertScript($inside, true)
+        // From its last control, Tab goes round inside the reader, never to the page underneath.
+        ->keys('[role="dialog"] button:has-text("Cerrar cámara")', 'Tab')
+        ->assertScript($inside, true)
+        ->keys('[role="dialog"] button:has-text("Cerrar cámara")', 'Escape')
+        ->assertMissing('[role="dialog"]')
+        ->assertScript(cameraIsOff(), true)
+        ->assertScript('() => document.activeElement?.textContent.includes("Entrada") === true', true)
+        ->assertNoJavaScriptErrors();
+});

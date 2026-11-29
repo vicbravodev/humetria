@@ -1,12 +1,14 @@
 import { Check, Copy, KeyRound } from 'lucide-react';
 import CodeRow from '@/components/complaints-public/code-row';
-import PublicShell from '@/components/complaints-public/public-shell';
+import PublicFrame from '@/components/public-frame';
 import ShareReceipt from '@/components/complaints-public/share-receipt';
 import { Button } from '@/components/ui/button';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { copyText, keyNote } from '@/lib/complaints/receipt';
 import type { Receipt } from '@/lib/complaints/receipt';
 import { show } from '@/routes/complaints/follow-up';
+import Notice from '@/components/humetria/notice';
+import ToneTile from '@/components/humetria/tone-tile';
 
 /**
  * «Recibimos su queja» (board V4-Quejas-Form, decisión A9): shown once, the reference and the key the system generated to
@@ -31,7 +33,7 @@ export default function ReceiptCard({
     const text = copyText(receipt.reference, receipt.key);
 
     return (
-        <PublicShell
+        <PublicFrame
             company={company}
             actions={
                 <>
@@ -61,34 +63,23 @@ export default function ReceiptCard({
                 aria-live="polite"
             >
                 <div className="flex flex-col items-center gap-2.5 pt-3 text-center">
-                    <span
-                        aria-hidden
-                        className="inline-flex size-[52px] items-center justify-center rounded-full bg-accent text-primary"
-                    >
-                        <Check className="size-6" strokeWidth={2.5} />
-                    </span>
-                    <h1 className="text-2xl leading-[30px] font-semibold">
-                        Recibimos su queja
-                    </h1>
+                    <ToneTile icon={Check} size="portal" />
+                    <h1 className="text-title-portal">Recibimos su queja</h1>
                     <p className="text-muted-foreground">
                         Le confirmaremos que alguien la leyó a más tardar el{' '}
                         {acknowledgeBy}.
                     </p>
                 </div>
-                <div className="flex flex-col gap-4 card p-5">
+                <div className="flex flex-col gap-4 card p-6">
                     <CodeRow label="Su referencia" code={receipt.reference} />
                     <CodeRow label="Su clave" code={receipt.key} />
                 </div>
-                <p className="flex items-start gap-3 rounded-lg bg-warning px-4 py-3 text-base text-warning-foreground">
-                    <KeyRound aria-hidden className="mt-1 size-4 shrink-0" />
-                    <span>
-                        Guárdela ahora: no se vuelve a mostrar. Si el
-                        dispositivo no es suyo, cierre esta pantalla al
-                        terminar. {keyNote(named)}
-                    </span>
-                </p>
+                <Notice size="portal" icon={KeyRound}>
+                    Guárdela ahora: no se vuelve a mostrar. Si el dispositivo no
+                    es suyo, cierre esta pantalla al terminar. {keyNote(named)}
+                </Notice>
                 <ShareReceipt receipt={receipt} />
             </section>
-        </PublicShell>
+        </PublicFrame>
     );
 }

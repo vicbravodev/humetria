@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
-import ReportCaption from '@/components/results/report-caption';
-import { useCountUp } from '@/hooks/use-count-up';
+import CountingFigure from '@/components/humetria/counting-figure';
+import KpiCard from '@/components/humetria/kpi-card';
 import { shareOf } from '@/lib/results';
 import { cn } from '@/lib/utils';
+
+const percentText = (value: number): string => `${value}\u00a0%`;
 
 /** One figure of the summary (design system: KpiCard): a share, its bar, and the counts behind it. */
 export default function ReportKpi({
@@ -23,39 +25,40 @@ export default function ReportKpi({
     children: ReactNode;
 }) {
     const share = shareOf(value, of);
-    const shown = useCountUp(Math.round(share));
 
     return (
-        <div
-            className="flex break-inside-avoid flex-col gap-2 rounded-lg border bg-card p-6 motion-safe:animate-report-rise"
+        <KpiCard
+            label={caption}
+            className="break-inside-avoid motion-safe:animate-report-rise"
             style={{ animationDelay: `${80 * (delay + 1)}ms` }}
-        >
-            <ReportCaption>{caption}</ReportCaption>
-            <p
-                className={cn(
-                    'text-[44px] leading-[48px] font-semibold tracking-[-0.02em] tabular-nums',
-                    tone === 'alarm' && 'text-risk-muy-alto-fg',
-                )}
-            >
-                {/* On paper the final figure shows from the start: the count is for the screen only. */}
-                <span className="print:hidden">{shown}&nbsp;%</span>
-                <span className="hidden print:inline">
-                    {Math.round(share)}&nbsp;%
+            value={
+                <span
+                    className={cn(tone === 'alarm' && 'text-risk-muy-alto-fg')}
+                >
+                    <CountingFigure
+                        value={Math.round(share)}
+                        text={percentText(Math.round(share))}
+                        format={percentText}
+                    />
                 </span>
-            </p>
-            <div className="h-1.5 overflow-hidden rounded-full bg-border">
-                <div
-                    className={cn(
-                        'h-full origin-left rounded-full motion-safe:animate-report-grow',
-                        tone === 'primary' ? 'bg-primary' : 'bg-risk-muy-alto',
-                    )}
-                    style={{
-                        width: `${share}%`,
-                        animationDelay: `${200 + 80 * delay}ms`,
-                    }}
-                />
-            </div>
-            <p className="text-sm text-muted-foreground">{children}</p>
-        </div>
+            }
+            meter={
+                <div className="h-1.5 overflow-hidden rounded-full bg-border">
+                    <div
+                        className={cn(
+                            'h-full origin-left rounded-full motion-safe:animate-report-grow',
+                            tone === 'primary'
+                                ? 'bg-primary'
+                                : 'bg-risk-muy-alto',
+                        )}
+                        style={{
+                            width: `${share}%`,
+                            animationDelay: `${200 + 80 * delay}ms`,
+                        }}
+                    />
+                </div>
+            }
+            note={children}
+        />
     );
 }

@@ -1,4 +1,4 @@
-import ChoiceCard from '@/components/complaints-public/choice-card';
+import OptionCard from '@/components/humetria/option-card';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { Draft } from '@/lib/complaints/form';
@@ -21,30 +21,33 @@ export default function RespondentFields({
                     ¿De quién se trata? (solo su puesto, no su nombre)
                 </legend>
                 {kinds.map((kind) => (
-                    <ChoiceCard
+                    <OptionCard
                         key={kind.value}
                         name="respondent_kind"
                         value={kind.value}
                         checked={draft.respondentKind === kind.value}
                         disabled={!kind.available}
-                        onSelect={(respondentKind) =>
-                            onChange({ respondentKind })
+                        onChange={() =>
+                            onChange({ respondentKind: kind.value })
                         }
+                        hint={
+                            kind.available ? undefined : (
+                                <span className="text-base">
+                                    Por ahora la empresa no tiene a nadie
+                                    independiente que reciba esta opción. Use la
+                                    otra vía de abajo.
+                                </span>
+                            )
+                        }
+                        className="min-h-14"
                     >
-                        <span className="font-medium">{kind.label}</span>
-                        {!kind.available && (
-                            <span className="text-base text-muted-foreground">
-                                Por ahora la empresa no tiene a nadie
-                                independiente que reciba esta opción. Use la
-                                otra vía de abajo.
-                            </span>
-                        )}
-                    </ChoiceCard>
+                        {kind.label}
+                    </OptionCard>
                 ))}
             </fieldset>
             <div className="grid gap-2">
-                <Label htmlFor="complaint-respondent">
-                    Algo más sobre la persona (opcional)
+                <Label htmlFor="complaint-respondent" optional>
+                    Algo más sobre la persona
                 </Label>
                 <Textarea
                     id="complaint-respondent"

@@ -38,7 +38,7 @@ export default function Evidence({
     return (
         <>
             <Head title="Evidencia del mecanismo de quejas" />
-            <div className="flex w-full max-w-[880px] flex-col gap-6 px-4 py-6 md:px-10 md:py-8 print:max-w-none print:p-0">
+            <div className="flex w-full max-w-[880px] flex-col gap-8 px-4 py-6 md:px-10 md:py-8 print:max-w-none print:p-0">
                 <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
                     <Button variant="outline" asChild>
                         <Link href={show.url(tenantSlug)}>
@@ -55,15 +55,15 @@ export default function Evidence({
                 />
                 <EvidenceMechanism channel={channel} types={types} />
                 <section className="flex flex-col gap-2">
-                    <h2 className="text-lg font-semibold">
+                    <h2 className="text-card-title">
                         Procedimiento por escrito
                     </h2>
-                    <p className="card p-5 whitespace-pre-line">
+                    <p className="card p-6 whitespace-pre-line">
                         {channel.procedure}
                     </p>
                 </section>
                 <section className="flex flex-col gap-2">
-                    <h2 className="text-lg font-semibold">Quién lo atiende</h2>
+                    <h2 className="text-card-title">Quién lo atiende</h2>
                     <p>
                         {countOf(
                             handlers.count,

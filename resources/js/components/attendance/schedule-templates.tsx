@@ -25,7 +25,7 @@ export default function ScheduleTemplates({
                         aria-pressed={template.id === chosen}
                         onClick={() => onPick(template)}
                         className={cn(
-                            'flex min-h-11 flex-col items-start gap-0.5 rounded-lg border border-input bg-card px-4 py-2.5 text-left transition-colors duration-100 ease-out hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                            'flex min-h-11 flex-col items-start gap-0.5 rounded-lg border border-input bg-card px-4 py-2.5 text-left transition-colors duration-instant ease-out hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                             template.id === chosen &&
                                 'border-2 border-primary bg-accent px-[15px] py-[9px]',
                         )}

@@ -15,7 +15,7 @@ export default function OrgIntroNote() {
     return (
         <aside
             aria-label="Para qué sirve el organigrama"
-            className="flex items-center gap-3 card px-4 py-3 print:hidden"
+            className="flex items-center gap-3 card px-6 py-3 print:hidden"
         >
             <Info aria-hidden className="size-5 shrink-0 text-primary" />
             <p className="min-w-0 flex-1 text-meta">
@@ -26,7 +26,7 @@ export default function OrgIntroNote() {
                 type="button"
                 aria-label="Cerrar esta nota"
                 onClick={dismiss}
-                className="relative -m-1 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 before:absolute before:-inset-1.5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="relative -m-1 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast before:absolute before:-inset-1.5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
                 <X aria-hidden className="size-4" />
             </button>

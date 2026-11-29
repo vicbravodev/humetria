@@ -33,7 +33,7 @@ export default function ScheduleCard({
     return (
         <section
             aria-labelledby="next-pulse"
-            className="flex min-w-0 flex-col gap-5 card p-5 sm:p-6"
+            className="flex min-w-0 flex-col gap-5 card p-6"
         >
             <div className="flex items-center justify-between gap-3">
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -1,6 +1,5 @@
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { page as workersPage } from '@/routes/tenant/disclosure';
 import { poster } from '@/routes/tenant/disclosure/page';
@@ -29,11 +28,11 @@ export default function ShareDelivery({
                 aria-labelledby="share-how"
                 className="flex flex-col gap-3"
             >
-                <h2 id="share-how" className="text-lg font-semibold">
+                <h2 id="share-how" className="text-card-title">
                     Cómo llega
                 </h2>
                 <ul className="overflow-hidden card">
-                    <li className="px-[18px] py-3.5">
+                    <li className="px-5 py-3.5">
                         <p className="font-medium">
                             En la página de tus personas
                         </p>
@@ -42,7 +41,7 @@ export default function ShareDelivery({
                             sin iniciar sesión.
                         </p>
                     </li>
-                    <li className="flex flex-wrap items-center justify-between gap-3 border-t px-[18px] py-3.5">
+                    <li className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3.5">
                         <span>
                             <span className="block font-medium">
                                 Versión para imprimir
@@ -60,11 +59,11 @@ export default function ShareDelivery({
             {published === null ? (
                 <div className="flex flex-wrap items-center gap-4">
                     <Button
+                        loading={processing}
                         type="submit"
                         size="lg"
-                        disabled={processing || !canPublish}
+                        disabled={!canPublish}
                     >
-                        {processing && <Spinner />}
                         Publicar para {center}
                     </Button>
                     <p className="text-sm text-muted-foreground">

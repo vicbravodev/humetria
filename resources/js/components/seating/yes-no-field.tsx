@@ -1,5 +1,5 @@
 import InputError from '@/components/humetria/input-error';
-import { CHOICE_CLASS } from '@/lib/seating/choice-class';
+import OptionCard from '@/components/humetria/option-card';
 
 /** A yes/no question answered with two choice cards; nothing is chosen until the person answers. */
 export default function YesNoField({
@@ -26,17 +26,15 @@ export default function YesNoField({
                     { label: 'Sí', answer: true },
                     { label: 'No', answer: false },
                 ].map((choice) => (
-                    <label key={choice.label} className={CHOICE_CLASS}>
-                        <input
-                            type="radio"
-                            name={name}
-                            value={choice.answer ? '1' : '0'}
-                            defaultChecked={value === choice.answer}
-                            onChange={() => onAnswer?.(choice.answer)}
-                            className="size-5 shrink-0 accent-primary"
-                        />
+                    <OptionCard
+                        key={choice.label}
+                        name={name}
+                        value={choice.answer ? '1' : '0'}
+                        defaultChecked={value === choice.answer}
+                        onChange={() => onAnswer?.(choice.answer)}
+                    >
                         {choice.label}
-                    </label>
+                    </OptionCard>
                 ))}
             </div>
             {hint !== undefined && (

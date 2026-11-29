@@ -26,7 +26,7 @@ export default function PrivacyResults({ area }: { area: PrivacyArea }) {
             {area.categories.map((category) => (
                 <li
                     key={category.name}
-                    className="flex items-center justify-between gap-3 border-t px-[18px] py-[15px] text-meta leading-snug first:border-t-0"
+                    className="flex items-center justify-between gap-3 border-t px-5 py-[15px] text-meta leading-snug first:border-t-0"
                 >
                     <span>{category.name}</span>
                     <RiskLevel level={category.level} label={category.label} />

@@ -14,10 +14,7 @@ export default function StatementLines({
             aria-labelledby="statement-lines"
             className="grid gap-4 card p-6"
         >
-            <h2
-                id="statement-lines"
-                className="text-xl font-semibold tracking-[-0.01em]"
-            >
+            <h2 id="statement-lines" className="text-h3">
                 Conceptos (MXN)
             </h2>
             <ul className="grid gap-3">

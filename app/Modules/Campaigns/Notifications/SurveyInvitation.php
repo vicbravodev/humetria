@@ -40,20 +40,21 @@ final class SurveyInvitation extends Notification implements MailBag, TracksDeli
 
     /**
      * How a person is reached: at most one route, the channel the company put first among the ones it has on for which the
-     * person has a contact (rule 1 of the WhatsApp design). A reminder never goes through WhatsApp: it is not a template the
-     * company pays for twice, and the person already has their link.
+     * person has a contact (rule 1 of the WhatsApp design). A reminder goes through WhatsApp only to whoever got the invitation
+     * there (decision 2 of 2026-11-28), with the same link; whoever got it by mail is reminded by mail.
      *
+     * @param  string|null  $invitedVia  the channel the invitation went through, for a reminder
      * @return array<string, string>
      */
-    public static function routes(RosterEntry $person, bool $reminder = false): array
+    public static function routes(RosterEntry $person, bool $reminder = false, ?string $invitedVia = null): array
     {
-        return resolve(ChannelPicker::class)->route($person->email, $person->mobile, ! $reminder);
+        return resolve(ChannelPicker::class)->route($person->email, $person->mobile, ! $reminder || $invitedVia === 'whatsapp');
     }
 
     /** The channel a person is reached by, or null when no channel the company has on reaches them. */
-    public static function channel(RosterEntry $person, bool $reminder = false): ?string
+    public static function channel(RosterEntry $person, bool $reminder = false, ?string $invitedVia = null): ?string
     {
-        return array_key_first(self::routes($person, $reminder));
+        return array_key_first(self::routes($person, $reminder, $invitedVia));
     }
 
     public function deliveryReference(): ?InvitationReference

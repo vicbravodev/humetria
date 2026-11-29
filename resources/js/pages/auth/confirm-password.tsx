@@ -10,7 +10,6 @@ import PasskeyVerify from '@/components/passkeys/passkey-verify';
 import PasswordInput from '@/components/humetria/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/password/confirm';
 
 export default function ConfirmPassword() {
@@ -56,12 +55,11 @@ export default function ConfirmPassword() {
                         </div>
 
                         <Button
+                            loading={processing}
                             variant="outline"
                             className="w-full"
-                            disabled={processing}
                             data-test="confirm-password-button"
                         >
-                            {processing && <Spinner />}
                             Confirmar con contraseña
                         </Button>
                     </>

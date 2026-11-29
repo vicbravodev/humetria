@@ -42,7 +42,7 @@ export default function PrivacyNoticeHeader() {
                     <Button
                         asChild
                         size="sm"
-                        className="ml-1 rounded-full px-4"
+                        className="ml-1 pill-9 pill-pad-4"
                     >
                         <a href={home().url} data-test="notice-home">
                             Ir al inicio

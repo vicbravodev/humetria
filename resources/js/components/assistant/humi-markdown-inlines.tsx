@@ -15,7 +15,7 @@ function renderInline(node: Inline, key: number) {
             return (
                 <code
                     key={key}
-                    className="rounded bg-muted px-1 py-0.5 text-[0.9em]"
+                    className="rounded-mark bg-muted px-1 py-0.5 text-[0.9em]"
                 >
                     {node.text}
                 </code>
@@ -25,7 +25,7 @@ function renderInline(node: Inline, key: number) {
                 <Link
                     key={key}
                     href={node.href}
-                    className="inline-flex items-center rounded-full bg-accent px-2.5 py-0.5 text-sm font-medium text-primary hover:underline"
+                    className="rounded-sm font-medium text-primary underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     {node.text}
                 </Link>

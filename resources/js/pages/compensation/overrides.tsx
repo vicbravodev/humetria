@@ -36,13 +36,18 @@ export default function Overrides({
     return (
         <>
             <Head title="Sueldos individuales · Compensación" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <ContractDataFrame
                     status={status}
                     current="overrides"
                     title="Sueldos individuales"
                     lead={`${overridesHeadline(people.total)} Son las excepciones: quien aparece aquí se calcula con su sueldo y no con el de su categoría.`}
-                    action={<NewOverrideButton />}
+                    action={
+                        <>
+                            <OverridesImport maxRows={max_rows} />
+                            <NewOverrideButton />
+                        </>
+                    }
                 >
                     <SearchField
                         label="Buscar por ID de la empresa o nota"
@@ -51,7 +56,11 @@ export default function Overrides({
                         className="sm:max-w-[400px]"
                     />
                     {people.data.length === 0 ? (
-                        <OverridesEmpty filtered={filters.q !== ''} />
+                        <OverridesEmpty
+                            filtered={filters.q !== ''}
+                            onClear={() => type('')}
+                            create={<NewOverrideButton />}
+                        />
                     ) : (
                         <OverridesTable people={people.data} />
                     )}
@@ -59,7 +68,6 @@ export default function Overrides({
                         page={people}
                         label="Páginas de sueldos individuales"
                     />
-                    <OverridesImport maxRows={max_rows} />
                 </ContractDataFrame>
             </div>
         </>

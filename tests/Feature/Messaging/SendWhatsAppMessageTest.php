@@ -17,6 +17,7 @@ use App\Modules\Messaging\Jobs\SendWhatsAppMessage;
 use App\Modules\Messaging\Models\Delivery;
 use App\Modules\Messaging\Models\DeliveryEvent;
 use App\Modules\Messaging\Models\Pause;
+use App\Modules\Messaging\Support\DeliveryFailures;
 use App\Modules\Messaging\Support\FakeWhatsAppGateway;
 use App\Modules\Messaging\Support\RecipientHash;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
@@ -29,7 +30,7 @@ use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 
-mutates(SendWhatsAppMessage::class, ReconcileUnknown::class);
+mutates(SendWhatsAppMessage::class, ReconcileUnknown::class, DeliveryFailures::class);
 
 final class SendJobStubLinks implements InvitationLinks
 {
@@ -95,6 +96,25 @@ it('sends the template, keeps the id Meta gave and announces the accepted messag
     Event::assertDispatched(WhatsAppMessageAccepted::class, fn (WhatsAppMessageAccepted $e): bool => $e->deliveryId === $delivery->id && $e->tenantId === $this->tenant->id);
     Event::assertNotDispatched(WhatsAppMessageFailed::class);
     Log::shouldHaveReceived('info')->withArgs(fn (string $event): bool => $event === 'whatsapp.message_accepted')->once();
+});
+
+it('sends the template its delivery was made for, which the invitation type alone cannot tell (a reminder, a kind of campaign)', function (): void {
+    $delivery = pendingDelivery($this->tenant, ['template' => 'survey_reminder_v1']);
+    Log::spy();
+
+    runSend($delivery);
+
+    expect($this->gateway->sent()[0]->template)->toBe('survey_reminder_v1');
+    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'whatsapp.message_accepted' && $context['template'] === 'survey_reminder_v1')->once();
+});
+
+it('says which template a failed message was, so a module can tell a reminder from an invitation', function (): void {
+    $delivery = pendingDelivery($this->tenant, ['template' => 'survey_reminder_v1']);
+    $this->gateway->script(SendOutcome::failed(FailureCause::NoWhatsappAccount));
+
+    runSend($delivery);
+
+    Event::assertDispatched(WhatsAppMessageFailed::class, fn (WhatsAppMessageFailed $e): bool => $e->invitation->template === 'survey_reminder_v1');
 });
 
 it('fails each definitive cause and says whether the mail takes over', function (FailureCause $cause, bool $fallsBack): void {

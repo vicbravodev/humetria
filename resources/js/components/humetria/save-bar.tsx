@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
 /**
@@ -45,8 +44,7 @@ export default function SaveBar({
                     Descartar
                 </Button>
             )}
-            <Button type="submit" disabled={processing} data-test="save-bar">
-                {processing && <Spinner />}
+            <Button loading={processing} type="submit" data-test="save-bar">
                 {label}
             </Button>
         </div>

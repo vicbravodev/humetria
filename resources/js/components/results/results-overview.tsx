@@ -1,8 +1,13 @@
 import ArcMeter from '@/components/humetria/arc-meter';
+import CountingFigure from '@/components/humetria/counting-figure';
 import RiskSummary from '@/components/results/risk-summary';
 import { withheldText } from '@/lib/group-minimum';
 import { percentText } from '@/lib/results';
 import type { Participation, RiskLevelInfo, RiskResults } from '@/types';
+
+/** The share that answered, as a whole percent: what the figure counts to. */
+const sharePercent = ({ answered, invited }: Participation): number =>
+    invited === 0 ? 0 : Math.round((answered / invited) * 100);
 
 /**
  * The evaluation at a glance (pantallas: Eval-Cerrada): the final score of the Guía II or III in one sentence and one
@@ -36,14 +41,14 @@ export default function ResultsOverview({
     return (
         <section
             aria-label="Resumen"
-            className="grid gap-x-12 gap-y-7 card p-5 sm:p-7 lg:grid-cols-2"
+            className="grid gap-x-12 gap-y-6 card p-6 lg:grid-cols-2"
         >
             <div className="flex flex-col gap-4">
                 <p className="text-sm text-muted-foreground">{caption}</p>
                 {results?.visible === true ? (
                     <RiskSummary results={results} levels={levels} />
                 ) : (
-                    <p className="max-w-[520px] text-[17px] leading-[26px] text-muted-foreground">
+                    <p className="max-w-[520px] text-lead text-muted-foreground">
                         {results === null
                             ? `Los resultados de la ${guide.title} se muestran al cerrar la evaluación: mientras sigue abierta, cada respuesta nueva diría qué contestó quien acaba de contestar.`
                             : withheldText(
@@ -53,18 +58,22 @@ export default function ResultsOverview({
                     </p>
                 )}
             </div>
-            <div className="flex items-center justify-center border-t pt-7 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-7">
+            <div className="flex items-center justify-center border-t pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
                 <ArcMeter
                     value={participation.answered}
                     max={participation.invited}
                     label={answered}
                     size="lg"
                 >
-                    <span className="text-[40px] leading-none font-semibold tracking-[-0.03em] tabular-nums">
-                        {percentText(
-                            participation.answered,
-                            participation.invited,
-                        )}
+                    <span className="text-kpi tabular-nums">
+                        <CountingFigure
+                            value={sharePercent(participation)}
+                            text={percentText(
+                                participation.answered,
+                                participation.invited,
+                            )}
+                            format={(value) => percentText(value, 100)}
+                        />
                     </span>
                     <span className="max-w-[100px] text-caption leading-4 text-muted-foreground">
                         {answered}

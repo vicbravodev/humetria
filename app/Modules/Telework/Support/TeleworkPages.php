@@ -261,10 +261,14 @@ final readonly class TeleworkPages
     }
 
     /**
+     * A center of NOM-037: it opens on its roster; the rows of table 10.3 are its own tab (`inspection`), never under the
+     * roster.
+     *
      * @return array<string, mixed>
      */
-    public function center(mixed $tenant, WorkCenterSummary $center, int $userId): array
+    public function center(mixed $tenant, WorkCenterSummary $center, int $userId, string $tab = 'people'): array
     {
+        $tab = $tab === 'inspection' ? 'inspection' : 'people';
         $manage = Gate::allows('manage-telework');
         $member = $this->gate->isMember($userId, $center->id);
         $rows = $this->rows->for($center->id);
@@ -287,8 +291,11 @@ final readonly class TeleworkPages
                 ...$this->fix($tenant, $center, $row->numeral, $reach),
             ], $rows),
             'nextStep' => $this->nextStep($tenant, $center, $reach),
-            'tabs' => $this->tabs($tenant, $center, $active, $reach),
+            'tab' => $tab,
+            'tabs' => $this->tabs($tenant, $center, $active, $reach, $tab, count(array_filter($rows, fn (ComplianceRow $row): bool => in_array($row->state, [RowState::Missing, RowState::Partial], true)))),
             'people' => $manage || $member ? $this->people($tenant, $center, $manage) : null,
+            // The way to the first person of an empty roster (EmptyState.md, «La acción»): only for whoever manages NOM-037.
+            'registerHref' => $manage ? route('tenant.telework.teleworkers.create', [$tenant, $center->id]) : null,
         ];
     }
 
@@ -513,19 +520,21 @@ final readonly class TeleworkPages
     }
 
     /**
-     * The views of the center a person can open, each with how many it holds (the active tab is the page itself).
+     * The views of the center a person can open, each with how many it holds: the roster and the rows of table 10.3 still
+     * to meet are this page (`$current` says which); the rest are pages of their own.
      *
      * @param  array{manage: bool, member: bool}  $reach
      * @return list<array{key: string, label: string, count: int, href: string, active: bool}>
      */
-    private function tabs(mixed $tenant, WorkCenterSummary $center, int $active, array $reach): array
+    private function tabs(mixed $tenant, WorkCenterSummary $center, int $active, array $reach, string $current, int $pending): array
     {
         $either = $reach['manage'] || $reach['member'];
         $reviewers = array_map(fn (MemberSummary $member): int => $member->userId, $this->members->reviewers());
         $tab = fn (string $key, string $label, int $count, string $href, bool $current = false): array => ['key' => $key, 'label' => $label, 'count' => $count, 'href' => $href, 'active' => $current];
 
         return [
-            $tab('people', 'Padrón', $active, route('tenant.telework.center', [$tenant, $center->id]), true),
+            $tab('people', 'Padrón', $active, route('tenant.telework.center', [$tenant, $center->id]), $current === 'people'),
+            $tab('inspection', 'Por cumplir (10.3)', $pending, route('tenant.telework.center', [$tenant, $center->id, 'tab' => 'inspection']), $current === 'inspection'),
             ...($reach['member'] ? [$tab('review', 'Por validar', ($this->pendingReviews([$center->id])[$center->id] ?? 0), route('tenant.telework.reviews.index', [$tenant, $center->id]))] : []),
             $tab('documents', 'Documentos', TeleworkDocument::query()->inForce()->where('work_center_id', $center->id)->count(), route('tenant.telework.documents.index', [$tenant, 'center' => $center->id])),
             ...($reach['manage'] ? [$tab('trainings', 'Capacitación', Training::query()->where('work_center_id', $center->id)->count(), route('tenant.telework.trainings.index', [$tenant, 'center' => $center->id]))] : []),

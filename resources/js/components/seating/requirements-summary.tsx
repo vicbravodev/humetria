@@ -17,9 +17,7 @@ export default function RequirementsSummaryCard({
                 max={total}
                 label={`${summary.met} de ${total} requisitos cumplen`}
             >
-                <span className="text-4xl leading-10 font-semibold tabular-nums">
-                    {summary.met}
-                </span>
+                <span className="text-kpi tabular-nums">{summary.met}</span>
                 <span className="text-meta text-muted-foreground">
                     de {total} cumplen
                 </span>

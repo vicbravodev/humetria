@@ -21,7 +21,7 @@ export default function InboxGroup({
 
     return (
         <section aria-labelledby={id} className="flex flex-col gap-3">
-            <h2 id={id} className="text-lg font-semibold">
+            <h2 id={id} className="text-card-title">
                 {title}{' '}
                 <span className="font-normal text-muted-foreground">
                     · {count}

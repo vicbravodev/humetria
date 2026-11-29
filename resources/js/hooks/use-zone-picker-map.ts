@@ -77,12 +77,14 @@ function drawLayers(
     const pin = createMarker(at, {
         draggable: true,
         keyboard: false,
-        icon: handle('border-[3px] border-primary bg-card shadow-md'),
+        icon: handle('border-[3px] border-primary bg-card shadow-float'),
     }).addTo(map);
     const edge = createMarker(edgeOf(at, radius), {
         draggable: true,
         keyboard: false,
-        icon: handle('bg-primary ring-2 ring-card shadow-md cursor-ew-resize'),
+        icon: handle(
+            'bg-primary ring-2 ring-card shadow-float cursor-ew-resize',
+        ),
     }).addTo(map);
 
     pin.on('drag', () => props.onCenter(pin.getLatLng(), map.getZoom()));

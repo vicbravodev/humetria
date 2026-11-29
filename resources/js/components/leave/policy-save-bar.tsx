@@ -1,6 +1,5 @@
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { saveBarText } from '@/lib/leave/policy';
 import { index } from '@/routes/tenant/vacations/policies';
@@ -49,11 +48,10 @@ export default function PolicySaveBar({
             </Button>
             {canManage && (
                 <Button
+                    loading={processing}
                     type="submit"
-                    disabled={processing}
                     className="max-sm:h-11"
                 >
-                    {processing && <Spinner />}
                     {isNew ? 'Crear política' : 'Guardar política'}
                 </Button>
             )}

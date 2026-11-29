@@ -22,6 +22,7 @@ Route::get('admin/{tenant:slug}/disclosure/policy', [PolicyController::class, 's
 Route::post('admin/{tenant:slug}/disclosure/policy/draft', [PolicyController::class, 'start'])->where('tenant', $notReserved)->name('tenant.disclosure.policy.draft.store');
 Route::put('admin/{tenant:slug}/disclosure/policy/draft/{document}', [PolicyController::class, 'save'])->where('tenant', $notReserved)->whereUuid('document')->name('tenant.disclosure.policy.draft.update');
 Route::delete('admin/{tenant:slug}/disclosure/policy/draft/{document}', [PolicyController::class, 'discard'])->where('tenant', $notReserved)->whereUuid('document')->name('tenant.disclosure.policy.draft.destroy');
+Route::post('admin/{tenant:slug}/disclosure/drafts/{document}/restore', [PolicyController::class, 'restore'])->where('tenant', $notReserved)->whereUuid('document')->name('tenant.disclosure.drafts.restore');
 Route::post('admin/{tenant:slug}/disclosure/policy/draft/{document}/publish', [PolicyController::class, 'publish'])->where('tenant', $notReserved)->whereUuid('document')->name('tenant.disclosure.policy.publish');
 Route::get('admin/{tenant:slug}/disclosure/policy/versions/{document}', [PolicyController::class, 'version'])->where('tenant', $notReserved)->whereUuid('document')->name('tenant.disclosure.policy.version');
 

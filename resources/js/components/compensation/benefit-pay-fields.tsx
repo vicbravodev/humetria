@@ -1,6 +1,6 @@
 import { valueField } from '@/lib/compensation/money';
 import ChoiceField from '@/components/compensation/choice-field';
-import OptionCards from '@/components/compensation/option-cards';
+import OptionCardGroup from '@/components/humetria/option-card-group';
 import FormField from '@/components/form-field';
 import DatePicker from '@/components/humetria/date-picker';
 import InputError from '@/components/humetria/input-error';
@@ -28,7 +28,7 @@ export default function BenefitPayFields({
 
     return (
         <>
-            <OptionCards
+            <OptionCardGroup
                 name="kind"
                 legend="¿Cómo se paga?"
                 options={kinds.map((option) => ({

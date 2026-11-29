@@ -13,32 +13,29 @@ import {
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { activeChild } from '@/lib/app-navigation';
+import { entryLit } from '@/lib/company-settings';
 import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
+import { countPill } from '@/lib/count-pill';
 
 export function NavMain({
     label,
     icon,
     items,
+    pinned = false,
 }: {
     label?: string;
     icon?: LucideIcon | undefined;
     items: NavItem[];
+    /** A group that never folds: the console's customers are its daily pages. */
+    pinned?: boolean;
 }) {
-    const { currentUrl, isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
+    const { currentUrl } = useCurrentUrl();
     const { state, isMobile } = useSidebar();
     // Folded to its icons, the sidebar has no room for a submenu: its parent goes straight to its first page.
     const folded = state === 'collapsed' && !isMobile;
     // A page below an item keeps it lit (NOM-035 on an evaluation), unless the item opens its siblings (Panel).
-    const isActive = (item: NavItem) => {
-        const url = toUrl(item.href);
-
-        return (
-            isCurrentUrl(item.href) ||
-            (isCurrentOrParentUrl(`${url}/`) &&
-                !items.some((other) => toUrl(other.href).startsWith(`${url}/`)))
-        );
-    };
+    const isActive = (item: NavItem) => entryLit(item, items, currentUrl);
 
     const menu = (
         <SidebarMenu className="gap-0.5">
@@ -77,7 +74,9 @@ export function NavMain({
                             )}
                         </SidebarMenuButton>
                         {item.badge !== undefined && item.badge > 0 && (
-                            <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>
+                            <SidebarMenuBadge className={countPill(item.badge)}>
+                                {item.badge}
+                            </SidebarMenuBadge>
                         )}
                     </SidebarMenuItem>
                 );
@@ -86,7 +85,7 @@ export function NavMain({
     );
 
     // A family of tools folds; folded to its icons the sidebar has no labels, so every tool stays at hand.
-    if (label !== undefined && !folded) {
+    if (label !== undefined && !folded && !pinned) {
         const holdsPage = items.some(
             (item) =>
                 isActive(item) ||

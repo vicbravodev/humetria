@@ -1,5 +1,5 @@
 import RiskLevel from '@/components/humetria/risk-level';
-import RowMenu from '@/components/interventions/row-menu';
+import ProgramRowMenu from '@/components/interventions/row-menu';
 import { Badge } from '@/components/ui/badge';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { meterText, rowStateVariant, SCOPE_LABELS } from '@/lib/interventions';
@@ -53,7 +53,11 @@ export default function RowLine({
             </TableCell>
             <TableCell className="sticky right-0 bg-card text-right">
                 {tools !== null && (
-                    <RowMenu row={row} campaignId={campaignId} tools={tools} />
+                    <ProgramRowMenu
+                        row={row}
+                        campaignId={campaignId}
+                        tools={tools}
+                    />
                 )}
             </TableCell>
         </TableRow>
