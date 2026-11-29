@@ -101,6 +101,34 @@ describe('the traffic', () => {
         expect(templateLabel('unversioned')).toBe('unversioned');
     });
 
+    it('names in Spanish the templates submitted on 2026-11-28', () => {
+        expect(
+            [
+                'trauma_invite_v1',
+                'seating_invite_v2',
+                'engagement_invite_v2',
+                'worker_invite_v2',
+                'attendance_mark_corrected_v1',
+                'attendance_dispute_answered_v1',
+                'attendance_missing_exit_v1',
+                'attendance_week_to_confirm_v1',
+                'leave_days_granted_v1',
+                'leave_days_expiring_v1',
+            ].map(templateLabel),
+        ).toEqual([
+            'Invitación a la Guía I por un evento traumático · v1',
+            'Invitación a la encuesta de Ley Silla · v2',
+            'Invitación a la encuesta de clima · v2',
+            'Invitación al portal · v2',
+            'Marca de asistencia corregida · v1',
+            'Respuesta a la objeción de una semana · v1',
+            'Día sin salida registrada · v1',
+            'Semana de asistencia por confirmar · v1',
+            'Días de vacaciones ganados · v1',
+            'Días de vacaciones por vencer · v1',
+        ]);
+    });
+
     it('names the category of a template', () => {
         expect(categoryLabel('UTILITY')).toBe('Utilidad');
         expect(categoryLabel('AUTHENTICATION')).toBe('Autenticación');

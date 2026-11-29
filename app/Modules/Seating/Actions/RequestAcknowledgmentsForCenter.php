@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Seating\Actions;
 
 use App\Modules\Billing\Contracts\MailQuota;
+use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Seating\Enums\AssessmentStatus;
 use App\Modules\Seating\Jobs\SendRisksToConfirm;
@@ -14,12 +15,13 @@ use App\Modules\Tenancy\Contracts\CurrentTenant;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Asks everyone in a center whose current assessment is not confirmed yet to confirm it. Those without an email are counted,
- * not mailed: RH shows them their page.
+ * Asks everyone in a center whose current assessment is not confirmed yet to confirm it, each by the channel the company
+ * reaches them by. Those it does not reach (no email, and no WhatsApp from the company) are counted, not told: RH shows them
+ * their page.
  */
 final readonly class RequestAcknowledgmentsForCenter
 {
-    public function __construct(private CurrentTenant $tenant, private Roster $roster, private MailQuota $mail) {}
+    public function __construct(private CurrentTenant $tenant, private Roster $roster, private MailQuota $mail, private ChannelPicker $channels) {}
 
     /**
      * @return array{queued: int, withoutEmail: int}
@@ -35,6 +37,7 @@ final readonly class RequestAcknowledgmentsForCenter
         $confirmed = RiskAcknowledgment::query()->whereIn('assessment_id', array_values($current))->pluck('assessment_id')->all();
         $pending = array_keys(array_filter($current, fn (string $assessmentId): bool => ! in_array($assessmentId, $confirmed, true)));
         $reachable = [];
+        $byMail = 0;
         $withoutEmail = 0;
 
         foreach ($this->roster->findMany($pending) as $person) {
@@ -42,17 +45,19 @@ final readonly class RequestAcknowledgmentsForCenter
                 continue;
             }
 
-            if ($person->email === null) {
+            // The job tells each by their channel (PortalNotices): WhatsApp when the company writes them there, else mail.
+            if (isset($this->channels->route($person->email, $person->mobile)['whatsapp'])) {
+                $reachable[] = $person->id;
+            } elseif ($person->email !== null) {
+                $reachable[] = $person->id;
+                $byMail++;
+            } else {
                 $withoutEmail++;
-
-                continue;
             }
-
-            $reachable[] = $person->id;
         }
 
-        // All of them or none: held before the first one is queued.
-        $this->mail->reserve(count($reachable));
+        // All of them or none: the mail is held before the first one is queued (a WhatsApp holds its month per message).
+        $this->mail->reserve($byMail);
 
         foreach ($reachable as $employeeId) {
             SendRisksToConfirm::dispatch($this->tenant->id(), $employeeId);

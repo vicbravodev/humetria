@@ -59,8 +59,10 @@ it('has a template for each invitation type the modules register', function (): 
     $types = collect(app()->tagged(App\Modules\Messaging\Contracts\InvitationLinks::TAG))->map(fn (App\Modules\Messaging\Contracts\InvitationLinks $links): string => $links->type())->sort()->values()->all();
     $registry = new TemplateRegistry;
 
-    expect($types)->toBe(['campaign_participant', 'engagement_invitation', 'worker_access_link'])
-        ->and(array_map(fn (string $type): string => $registry->forInvitation($type)->key, $types))->toBe(['survey_invite_v1', 'engagement_invite_v1', 'worker_invite_v1']);
+    // A notice of the portal has one template per notice: its reference always names it, so it has no template of its type.
+    expect($types)->toBe(['campaign_participant', 'engagement_invitation', 'worker_access_link', 'worker_portal_notice'])
+        ->and(array_map(fn (string $type): string => $registry->forInvitation($type)->key, array_slice($types, 0, 3)))->toBe(['survey_invite_v1', 'engagement_invite_v1', 'worker_invite_v1'])
+        ->and(fn () => $registry->forInvitation('worker_portal_notice'))->toThrow(InvalidArgumentException::class);
 });
 
 it('builds worker_invite_v1 with the access button and the accented footer', function (): void {
@@ -108,12 +110,40 @@ function catalog(): array
         'worker_invite_v1' => [null, 'Hola, buen día. {{empresa}} le invita a crear su acceso personal al portal. El enlace es personal y solo sirve una vez.', ['Crear mi acceso']],
         'access_link_v1' => [null, 'Hola, buen día. Este es el enlace que pidió para entrar a su portal de {{empresa}}. Solo sirve una vez y vence en {{minutos}} minutos.', ['Entrar al portal']],
         'key_registered_v1' => [null, 'Hola, buen día. Se registró una llave de acceso nueva en su portal de {{empresa}}. Si no fue usted, avísenos.', ['No fui yo']],
+        // Submitted on 2026-11-28 (`2026-11-28-whatsapp-plantillas-levantamiento.md`, A and C), as Meta holds them.
+        'engagement_invite_v2' => [null, 'Hola, buen día. {{empresa}} le envió una encuesta anónima de clima laboral. Tiene hasta el {{fecha_limite}} para contestarla. Su enlace es personal y nadie verá sus respuestas individuales.', ['Contestar ahora', 'Aviso de privacidad', $stop]],
+        'seating_invite_v2' => [null, 'Hola, buen día. {{empresa}} le envió la encuesta de Ley Silla sobre los asientos y las pausas de su puesto. Tiene hasta el {{fecha_limite}} para contestarla. Su enlace es personal y solo sirve una vez.', ['Contestar ahora', 'Aviso de privacidad', $stop]],
+        'worker_invite_v2' => [null, 'Hola, buen día. {{empresa}} dio de alta su acceso al portal de personal. Para activarlo, abra su enlace personal; solo sirve una vez.', ['Activar mi acceso']],
+        'trauma_invite_v1' => [null, 'Hola, buen día. {{empresa}} le pide contestar un cuestionario confidencial sobre su trabajo. Puede hacerlo hasta el {{fecha_limite}}. Su enlace es personal y solo sirve una vez.', ['Contestar ahora', 'Aviso de privacidad', $stop]],
+        'attendance_mark_corrected_v1' => [null, 'Hola, buen día. {{empresa}} corrigió una marca de su asistencia del {{fecha}}. Puede revisarla en su portal.', ['Ver mi semana', $stop]],
+        'attendance_dispute_answered_v1' => [null, 'Hola, buen día. {{empresa}} respondió la objeción que hizo a su semana de asistencia. Puede verla en su portal.', ['Ver respuesta']],
+        'attendance_missing_exit_v1' => [null, 'Hola, buen día. No quedó registrada su salida del {{fecha}} en {{empresa}}. Si salió, puede pedir la corrección en su portal.', ['Pedir corrección', $stop]],
+        'attendance_week_to_confirm_v1' => [null, 'Hola, buen día. Su semana de asistencia en {{empresa}} está lista para que la confirme. Puede revisarla en su portal.', ['Confirmar semana', $stop]],
+        'leave_days_granted_v1' => [null, 'Hola, buen día. Ya tiene {{dias}} días de vacaciones disponibles en {{empresa}}. Puede consultarlos y pedirlos en su portal.', ['Ver mis vacaciones', $stop]],
+        'leave_days_expiring_v1' => [null, 'Hola, buen día. Tiene {{dias}} días de vacaciones en {{empresa}} que vencen el {{fecha}}. Puede pedirlos en su portal.', ['Ver mis vacaciones', $stop]],
+    ];
+}
+
+/** The templates submitted before the accented footer (2026-11-26): they keep the one Meta approved. */
+function unaccented(): array
+{
+    return ['survey_invite_v1', 'seating_invite_v1', 'engagement_invite_v1', 'survey_reminder_v1', 'engagement_reminder_v1'];
+}
+
+/** The notices whose button opens the short address of a page of the portal (`/m/{code}`). */
+function portalNotices(): array
+{
+    return [
+        'leave_decision_v1', 'leave_to_decide_v1', 'policy_to_confirm_v1', 'engagement_feedback_v1', 'seating_risks_v1', 'seating_questions_v1',
+        'telework_invite_v1', 'telework_reminder_v1', 'telework_answered_v1', 'support_waiting_v1', 'attendance_correction_v1', 'access_link_v1',
+        'key_registered_v1', 'attendance_mark_corrected_v1', 'attendance_dispute_answered_v1', 'attendance_missing_exit_v1',
+        'attendance_week_to_confirm_v1', 'leave_days_granted_v1', 'leave_days_expiring_v1',
     ];
 }
 
 it('registers every template of the catalog, and nothing else', function (): void {
     expect(array_keys((new TemplateRegistry)->all()))->toEqualCanonicalizing([...array_keys(catalog()), 'proof_code_v1'])
-        ->and(count((new TemplateRegistry)->all()))->toBe(20);
+        ->and(count((new TemplateRegistry)->all()))->toBe(30);
 });
 
 it('writes each text of the catalog word for word, with its footer and its buttons', function (string $key): void {
@@ -123,7 +153,7 @@ it('writes each text of the catalog word for word, with its footer and its butto
     expect($template)->toBeInstanceOf(TemplateDefinition::class)
         ->and($template->header)->toBe($header)
         ->and($template->body)->toBe($body)
-        ->and($template->footer)->toBe($key === 'worker_invite_v1' ? 'Humetría' : 'Humetria')
+        ->and($template->footer)->toBe(in_array($key, unaccented(), true) ? 'Humetria' : 'Humetría')
         ->and($template->language)->toBe('es_MX')
         ->and($template->category)->toBe(TemplateCategory::Utility)
         ->and(array_map(fn (TemplateButton $button): string => $button->text, $template->buttons))->toBe($buttons);
@@ -133,32 +163,56 @@ it('gives the examples of the catalog to every variable', function (): void {
     foreach ((new TemplateRegistry)->all() as $template) {
         if ($template instanceof TemplateDefinition) {
             expect($template->examples)->each->not->toBeEmpty();
-            expect(array_diff_assoc($template->examples, ['empresa' => 'Industrias Ejemplo', 'fecha_limite' => 'viernes 20 de noviembre', 'fecha' => 'lunes 16 de noviembre', 'minutos' => '15']))->toBe([]);
+            expect(array_diff_assoc($template->examples, ['empresa' => 'Industrias Ejemplo', 'fecha_limite' => 'viernes 20 de noviembre', 'fecha' => 'lunes 16 de noviembre', 'minutos' => '15', 'dias' => '14']))->toBe([]);
         }
     }
 });
 
 it('has the opt-out in every template that is not a code or a security notice', function (): void {
-    $without = ['telework_answered_v1', 'support_waiting_v1', 'worker_invite_v1', 'access_link_v1', 'key_registered_v1'];
+    $without = ['telework_answered_v1', 'support_waiting_v1', 'worker_invite_v1', 'worker_invite_v2', 'access_link_v1', 'key_registered_v1', 'attendance_dispute_answered_v1'];
 
     foreach (catalog() as $key => [, , $buttons]) {
         expect(in_array('Dejar de recibir', $buttons, true))->toBe(! in_array($key, $without, true));
     }
 });
 
-it('leaves the buttons whose route does not end in the variable as pending, and the invitations as real links', function (): void {
+it('points every notice of the portal at its short address, and nothing is pending any more', function (): void {
+    URL::forceRootUrl('https://humetria.com.mx');
+    URL::forceScheme('https');
     $registry = new TemplateRegistry;
-    $real = ['survey_invite_v1', 'seating_invite_v1', 'engagement_invite_v1', 'survey_reminder_v1', 'engagement_reminder_v1', 'worker_invite_v1'];
 
     foreach (catalog() as $key => $_) {
-        expect($registry->get($key)->isPending())->toBe(! in_array($key, $real, true), $key);
+        expect($registry->get($key)->isPending())->toBeFalse($key);
     }
 
-    expect($registry->get('survey_reminder_v1')->buttons[0]->url)->toBe(str_replace('PLACEHOLDER', '{{1}}', route('survey.show', 'PLACEHOLDER')))
-        ->and($registry->get('engagement_reminder_v1')->buttons[0]->url)->toBe(str_replace('PLACEHOLDER', '{{1}}', route('engagement.survey.show', 'PLACEHOLDER')))
-        ->and($registry->get('seating_invite_v1')->buttons[0]->url)->toBe(str_replace('PLACEHOLDER', '{{1}}', route('survey.show', 'PLACEHOLDER')))
-        ->and($registry->get('leave_decision_v1')->buttons[0]->pending)->toBeString();
+    foreach (portalNotices() as $key) {
+        $button = $registry->get($key)->buttons[0];
+        expect($button->url)->toBe('https://humetria.com.mx/m/{{1}}', $key)
+            ->and($button->example)->toBe('a1b2c3', $key);
+    }
+
+    $survey = fn (string $key): ?string => $registry->get($key)->buttons[0]->url;
+    expect($survey('survey_reminder_v1'))->toBe('https://humetria.com.mx/survey/{{1}}')
+        ->and($survey('engagement_reminder_v1'))->toBe('https://humetria.com.mx/engagement/{{1}}')
+        ->and($survey('seating_invite_v1'))->toBe('https://humetria.com.mx/survey/{{1}}')
+        ->and($survey('seating_invite_v2'))->toBe('https://humetria.com.mx/survey/{{1}}')
+        ->and($survey('trauma_invite_v1'))->toBe('https://humetria.com.mx/survey/{{1}}')
+        ->and($survey('engagement_invite_v2'))->toBe('https://humetria.com.mx/engagement/{{1}}')
+        ->and($survey('worker_invite_v2'))->toBe('https://humetria.com.mx/access/{{1}}')
+        ->and($registry->get('seating_invite_v2')->buttons[1]->url)->toBe('https://humetria.com.mx/privacy-notice');
 });
+
+it('names the variables of the new notices in the order of their text', function (string $key, array $variables): void {
+    expect((new TemplateRegistry)->get($key)->bodyVariables())->toBe($variables);
+})->with([
+    ['leave_days_granted_v1', ['dias', 'empresa']],
+    ['leave_days_expiring_v1', ['dias', 'empresa', 'fecha']],
+    ['attendance_missing_exit_v1', ['fecha', 'empresa']],
+    ['attendance_mark_corrected_v1', ['empresa', 'fecha']],
+    ['attendance_week_to_confirm_v1', ['empresa']],
+    ['trauma_invite_v1', ['empresa', 'fecha_limite']],
+    ['seating_invite_v2', ['empresa', 'fecha_limite']],
+]);
 
 it('models the proof code as the authentication template of Meta: fixed text, a copy-code button, nothing of ours', function (): void {
     $template = (new TemplateRegistry)->get('proof_code_v1');
@@ -176,7 +230,7 @@ it('feeds the invitation templates the variables the modules fill, in the order 
     // Campaigns and Engagement pass [company trade name, last day], WorkerAccess [company trade name]; the definition names them by order.
     $filled = ['campaign_participant' => ['empresa', 'fecha_limite'], 'engagement_invitation' => ['empresa', 'fecha_limite'], 'worker_access_link' => ['empresa']];
 
-    foreach (collect(app()->tagged(App\Modules\Messaging\Contracts\InvitationLinks::TAG)) as $links) {
+    foreach (collect(app()->tagged(App\Modules\Messaging\Contracts\InvitationLinks::TAG))->filter(fn ($links): bool => isset($filled[$links->type()])) as $links) {
         expect($registry->forInvitation($links->type())->bodyVariables())->toBe($filled[$links->type()]);
     }
 });

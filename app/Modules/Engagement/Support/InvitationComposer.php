@@ -22,6 +22,9 @@ final class InvitationComposer
 {
     private ?CompanySummary $company = null;
 
+    /** The WhatsApp template of a reminder, as registered in Messaging; an invitation takes the one of its type. */
+    public const string REMINDER_TEMPLATE = 'engagement_reminder_v1';
+
     private ?string $contact = null;
 
     private ?string $home = null;
@@ -44,7 +47,7 @@ final class InvitationComposer
             $survey->kind,
             $survey->groupMinimum(),
             $this->home,
-            new InvitationReference(InvitationReference::ENGAGEMENT_INVITATION, $invitation->id, InvitationReference::ENGAGEMENT_SURVEY, $survey->id),
+            new InvitationReference(InvitationReference::ENGAGEMENT_INVITATION, $invitation->id, InvitationReference::ENGAGEMENT_SURVEY, $survey->id, $reminder ? self::REMINDER_TEMPLATE : null),
         );
     }
 }

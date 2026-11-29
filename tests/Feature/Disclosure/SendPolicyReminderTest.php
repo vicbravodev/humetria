@@ -38,6 +38,7 @@ function remindAna(): void
         App\Modules\Organization\Contracts\Roster::class,
         App\Modules\WorkerAccess\Contracts\WorkerLinks::class,
         App\Modules\Disclosure\Support\PolicyStanding::class,
+        App\Modules\WorkerAccess\Contracts\PortalNotices::class,
     ]));
 }
 

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Telework\Actions;
 
 use App\Modules\Billing\Contracts\MailQuota;
+use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Organization\Contracts\Roster;
-use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Telework\Enums\DocumentKind;
 use App\Modules\Telework\Jobs\SendPortalReminder;
 use App\Modules\Telework\Models\Acknowledgement;
@@ -28,7 +28,7 @@ final readonly class RequestAcknowledgements
 {
     private const int CHUNK = 500;
 
-    public function __construct(private CurrentTenant $tenant, private AckAudience $audience, private Roster $roster, private MailQuota $mail) {}
+    public function __construct(private CurrentTenant $tenant, private AckAudience $audience, private Roster $roster, private MailQuota $mail, private ChannelPicker $channels) {}
 
     /**
      * @param  list<string>  $documentIds
@@ -60,9 +60,10 @@ final readonly class RequestAcknowledgements
     }
 
     /**
-     * Those who can be reached get an email (a Comisión member always can); an employee without an address is left to RH's record
-     * of paper acknowledgements. The quota is held for them alone (the upper bound; the night gives back the rest) and, when it
-     * does not fit, nobody is mailed and the requests stay.
+     * Those the company reaches are told, each by their channel (the job decides it with PortalNotices; a Comisión member always
+     * by mail); an employee it does not reach is left to RH's record of paper acknowledgements. The quota holds only what goes by
+     * mail (the upper bound; the night gives back the rest) and, when it does not fit, that mail is withheld and the requests
+     * stay; who goes by WhatsApp is told anyway (its month is held per message).
      *
      * @param  list<string>  $documentIds
      * @param  list<string>  $employees
@@ -70,20 +71,26 @@ final readonly class RequestAcknowledgements
      */
     private function tell(array $documentIds, array $employees, array $users): void
     {
-        $reachable = [];
+        $byWhatsApp = [];
+        $byMail = [];
 
         foreach (array_chunk($employees, self::CHUNK) as $chunk) {
-            $reachable = [...$reachable, ...array_keys(array_filter($this->roster->findMany($chunk), fn (RosterEntry $person): bool => $person->email !== null))];
+            foreach ($this->roster->findMany($chunk) as $person) {
+                if (isset($this->channels->route($person->email, $person->mobile)['whatsapp'])) {
+                    $byWhatsApp[] = $person->id;
+                } elseif ($person->email !== null) {
+                    $byMail[] = $person->id;
+                }
+            }
         }
 
-        if (! $this->mail->tryReserve(count($reachable) + count($users))) {
-            Log::info('telework.acknowledgement_mail_withheld', ['document_ids' => $documentIds, 'employees' => count($reachable), 'users' => count($users)]);
-
-            return;
+        if (! $this->mail->tryReserve(count($byMail) + count($users))) {
+            Log::info('telework.acknowledgement_mail_withheld', ['document_ids' => $documentIds, 'employees' => count($byMail), 'users' => count($users)]);
+            [$byMail, $users] = [[], []];
         }
 
         $tenantId = $this->tenant->id();
-        array_map(fn (string $id) => SendPortalReminder::dispatch($tenantId, $id, null)->delay(SendPortalReminder::DELAY), $reachable);
+        array_map(fn (string $id) => SendPortalReminder::dispatch($tenantId, $id, null)->delay(SendPortalReminder::DELAY), [...$byWhatsApp, ...$byMail]);
         array_map(fn (int $id) => SendPortalReminder::dispatch($tenantId, null, $id)->delay(SendPortalReminder::DELAY), $users);
     }
 
