@@ -36,6 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read int|null $versions_max_number
  * @property-read bool|null $shared_with_me only when read so (SurveyPages)
  * @property-read bool|null $latest_draft only when read so (SurveyPages)
+ * @property-read string|null $latest_version_id only when read so (SurveyPages)
  * @property-read bool|null $manageable only when read with SurveyAccess::visibleWithManage()
  * @property-read string|null $last_activity only when read so (SurveyPages)
  */

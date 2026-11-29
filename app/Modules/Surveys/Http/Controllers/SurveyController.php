@@ -12,6 +12,7 @@ use App\Modules\Surveys\Http\Requests\ChangeModeRequest;
 use App\Modules\Surveys\Http\Requests\DuplicateSurveyRequest;
 use App\Modules\Surveys\Http\Requests\ListSurveysRequest;
 use App\Modules\Surveys\Http\Requests\StoreSurveyRequest;
+use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Support\SurveyPages;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,27 +37,33 @@ final class SurveyController extends Controller
         return Inertia::render('surveys/show', $pages->show($request->user() ?? abort(403), $survey, $request->string('status')->toString()));
     }
 
-    public function store(StoreSurveyRequest $request, CreateSurvey $create): RedirectResponse
+    public function store(StoreSurveyRequest $request, mixed $tenant, CreateSurvey $create): RedirectResponse
     {
-        $create->handle($request->name(), $request->mode(), $request->user()->id ?? abort(403), $request->template());
+        $survey = $create->handle($request->name(), $request->mode(), $request->user()->id ?? abort(403), $request->template());
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Encuesta creada.']);
 
-        return back();
+        return self::toBuilder($tenant, $survey);
     }
 
-    public function duplicate(DuplicateSurveyRequest $request, DuplicateSurvey $duplicate): RedirectResponse
+    public function duplicate(DuplicateSurveyRequest $request, mixed $tenant, DuplicateSurvey $duplicate): RedirectResponse
     {
-        $duplicate->handle($request->survey(), $request->name(), $request->mode(), $request->user()->id ?? abort(403));
+        $copy = $duplicate->handle($request->survey(), $request->name(), $request->mode(), $request->user()->id ?? abort(403));
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Encuesta duplicada.']);
 
-        return back();
+        return self::toBuilder($tenant, $copy);
     }
 
-    public function mode(ChangeModeRequest $request, ChangeMode $change): RedirectResponse
+    public function mode(ChangeModeRequest $request, mixed $tenant, ChangeMode $change): RedirectResponse
     {
         $change->handle($request->survey(), $request->mode());
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Modo cambiado.']);
 
-        return back();
+        return to_route('tenant.surveys.show', [$tenant, $request->survey()->id]);
+    }
+
+    /** The builder of the only version of a survey just made. */
+    private static function toBuilder(mixed $tenant, Survey $survey): RedirectResponse
+    {
+        return to_route('tenant.surveys.builder', [$tenant, $survey->id, $survey->versions()->value('id')]);
     }
 }

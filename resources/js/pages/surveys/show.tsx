@@ -52,6 +52,7 @@ export default function SurveyShow(props: {
             <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
                 <SurveyDetailHeader
                     survey={survey}
+                    latestVersionId={props.versions[0]?.id ?? null}
                     open={props.applicationTabs.open}
                     shared={props.people.filter((p) => !p.creator).length}
                     canManage={can.manage}

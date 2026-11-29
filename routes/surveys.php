@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('admin/{tenant:slug}/surveys', [SurveyController::class, 'index'])->where('tenant', $notReserved)->name('tenant.surveys.index');
 Route::get('admin/{tenant:slug}/surveys/{survey}', [SurveyController::class, 'show'])->where('tenant', $notReserved)->whereUuid('survey')->name('tenant.surveys.show');
 Route::post('admin/{tenant:slug}/surveys', [SurveyController::class, 'store'])->where('tenant', $notReserved)->name('tenant.surveys.store');
+Route::get('admin/{tenant:slug}/surveys/{survey}/builder/{version}', [BuilderController::class, 'show'])->where('tenant', $notReserved)->whereUuid(['survey', 'version'])->name('tenant.surveys.builder');
 Route::put('admin/{tenant:slug}/surveys/{survey}/builder/{version}', [BuilderController::class, 'save'])->where('tenant', $notReserved)->whereUuid(['survey', 'version'])->name('tenant.surveys.builder.save');
 Route::post('admin/{tenant:slug}/surveys/{survey}/versions', [BuilderController::class, 'startVersion'])->where('tenant', $notReserved)->whereUuid('survey')->name('tenant.surveys.versions.store');
 Route::post('admin/{tenant:slug}/surveys/{survey}/duplicate', [SurveyController::class, 'duplicate'])->where('tenant', $notReserved)->whereUuid('survey')->name('tenant.surveys.duplicate');

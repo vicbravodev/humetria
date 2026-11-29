@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import { builderStatus, sizeFact } from '@/lib/surveys/builder-text';
+
+describe('the top of the builder', () => {
+    it('counts the questions and sections, blocks of text aside', () => {
+        expect(sizeFact({ sections: [], fields: [] })).toBe(
+            '0 preguntas en 0 secciones',
+        );
+        expect(
+            sizeFact({
+                sections: [
+                    {
+                        key: 's_aaaaaaaa',
+                        title: 'Uno',
+                        visibleWhen: null,
+                        questions: [
+                            {
+                                key: 'q_aaaaaaaa',
+                                type: 'yes_no',
+                                title: '¿Sí?',
+                                required: false,
+                            },
+                            {
+                                key: 'q_bbbbbbbb',
+                                type: 'info',
+                                title: 'Gracias',
+                                required: false,
+                            },
+                        ],
+                    },
+                ],
+                fields: [],
+            }),
+        ).toBe('1 pregunta en 1 sección');
+    });
+
+    it('says whether it is only read or has changes to save', () => {
+        expect(builderStatus({ editable: false, changed: false })).toEqual({
+            label: 'Solo lectura',
+            variant: 'outline',
+        });
+        expect(builderStatus({ editable: true, changed: true })).toEqual({
+            label: 'Cambios sin guardar',
+            variant: 'secondary',
+        });
+        expect(builderStatus({ editable: true, changed: false })).toBeNull();
+    });
+});

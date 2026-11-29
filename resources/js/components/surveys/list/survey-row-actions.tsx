@@ -1,9 +1,9 @@
 import { router } from '@inertiajs/react';
-import { Copy, Share2 } from 'lucide-react';
+import { Copy, Pencil, Share2 } from 'lucide-react';
 import RowMenu from '@/components/humetria/row-menu';
 import type { RowMenuItem } from '@/components/humetria/row-menu';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { duplicate, show } from '@/routes/tenant/surveys';
+import { builder, duplicate, show } from '@/routes/tenant/surveys';
 import type { SurveyRow } from '@/types';
 
 /** What a survey of the list can do besides opening it, only for whoever manages it. */
@@ -15,6 +15,19 @@ export default function SurveyRowActions({ survey }: { survey: SurveyRow }) {
     }
 
     const items: RowMenuItem[] = [
+        ...(survey.versionId === null
+            ? []
+            : [
+                  {
+                      label: 'Editar preguntas',
+                      icon: Pencil,
+                      href: builder.url([
+                          tenantSlug,
+                          survey.id,
+                          survey.versionId,
+                      ]),
+                  },
+              ]),
         {
             label: 'Duplicar',
             icon: Copy,

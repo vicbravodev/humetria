@@ -2,7 +2,11 @@ import type {
     ApplicationStatus,
     EntryChannel,
 } from '@/lib/surveys/detail-text';
-import type { SurveyMode } from '@/lib/survey-definition';
+import type {
+    Question,
+    SurveyDefinition,
+    SurveyMode,
+} from '@/lib/survey-definition';
 
 /** One survey of the list (SurveyPages::index): counts and states, never an answer. */
 export type SurveyRow = {
@@ -10,6 +14,8 @@ export type SurveyRow = {
     name: string;
     mode: SurveyMode;
     version: number;
+    /** Its latest version, the one «Editar preguntas» opens; null before it has any. */
+    versionId: string | null;
     draft: boolean;
     applications: number;
     open: number;
@@ -70,4 +76,38 @@ export type SurveyPerson = {
     name: string;
     creator: boolean;
     manages: boolean;
+};
+
+/** What the editor of one type of question gets: the question, whether it is only read, and how to change it. */
+export type QuestionBodyProps = {
+    question: Question;
+    readOnly: boolean;
+    identified: boolean;
+    change: (change: (question: Question) => Question) => void;
+    renameOption: (index: number, text: string) => void;
+};
+
+/** What every part of the builder shares: how to change the definition, the errors of the last save by key, and whether it is only read. */
+export type BuilderScope = {
+    apply: (change: (definition: SurveyDefinition) => SurveyDefinition) => void;
+    errors: Record<string, string[]>;
+    readOnly: boolean;
+    identified: boolean;
+};
+
+/** The survey and the version the builder opens (SurveyPages::builder). */
+export type BuilderSurvey = {
+    id: string;
+    name: string;
+    mode: SurveyMode;
+    modeLocked: boolean;
+};
+
+export type BuilderVersion = {
+    id: string;
+    number: number;
+    frozen: boolean;
+    frozenOn: string | null;
+    latest: boolean;
+    definition: SurveyDefinition;
 };

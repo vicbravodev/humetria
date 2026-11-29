@@ -23,12 +23,12 @@ final class ShareController extends Controller
         return response()->json($pages->shareOptions($request->survey(), $request->string('q')->toString()));
     }
 
-    public function store(ShareSurveyRequest $request, ShareSurvey $share): RedirectResponse
+    public function store(ShareSurveyRequest $request, mixed $tenant, ShareSurvey $share): RedirectResponse
     {
         $share->handle($request->survey(), $request->userId());
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Encuesta compartida.']);
 
-        return back();
+        return to_route('tenant.surveys.show', [$tenant, $request->survey()->id]);
     }
 
     public function destroy(ManageSurveyRequest $request, mixed $tenant, string $survey, int $user, UnshareSurvey $unshare): RedirectResponse
@@ -36,6 +36,6 @@ final class ShareController extends Controller
         $unshare->handle($request->survey(), $user);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Dejaste de compartir la encuesta.']);
 
-        return back();
+        return to_route('tenant.surveys.show', [$tenant, $request->survey()->id]);
     }
 }

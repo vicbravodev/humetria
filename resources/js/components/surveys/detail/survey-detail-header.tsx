@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Copy, Lock, Tag, User, Users } from 'lucide-react';
 import PageHeader from '@/components/humetria/page-header';
 import RowMenu from '@/components/humetria/row-menu';
@@ -6,18 +6,20 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { openApplicationsLabel, sharedFact } from '@/lib/surveys/detail-text';
-import { duplicate } from '@/routes/tenant/surveys';
+import { builder, duplicate } from '@/routes/tenant/surveys';
 import type { PageFact, SurveyDetail } from '@/types';
 
 /** The top of a survey: its mode, its fields and who it is shared with; what whoever manages it can do. */
 export default function SurveyDetailHeader({
     survey,
+    latestVersionId,
     open,
     shared,
     canManage,
     onShare,
 }: {
     survey: SurveyDetail;
+    latestVersionId: string | null;
     open: number;
     shared: number;
     canManage: boolean;
@@ -51,10 +53,25 @@ export default function SurveyDetailHeader({
             facts={facts}
         >
             {canManage && (
+                <Button variant="outline" onClick={onShare}>
+                    Compartir
+                </Button>
+            )}
+            {latestVersionId !== null && (
+                <Button variant="outline" asChild>
+                    <Link
+                        href={builder.url([
+                            tenantSlug,
+                            survey.id,
+                            latestVersionId,
+                        ])}
+                    >
+                        Ver preguntas
+                    </Link>
+                </Button>
+            )}
+            {canManage && (
                 <>
-                    <Button variant="outline" onClick={onShare}>
-                        Compartir
-                    </Button>
                     <RowMenu
                         label="Más acciones de la encuesta"
                         items={[

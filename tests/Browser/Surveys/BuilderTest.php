@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Surveys\Actions\CreateSurvey;
+use App\Modules\Surveys\Enums\SurveyMode;
+use App\Modules\Surveys\Models\Survey;
+use App\Modules\Surveys\Models\SurveyVersion;
+use App\Modules\Tenancy\Models\Tenant;
+
+/** A survey of acme from a template of Humetria, made by its owner; returns the address of its builder. */
+function builderOfTemplate(Tenant $tenant, string $template, SurveyMode $mode = SurveyMode::Anonymous): string
+{
+    $owner = auth()->user() ?? throw new RuntimeException('Nobody is signed in.');
+    $survey = resolve(CreateSurvey::class)->handle('Encuesta de prueba', $mode, $owner->id, $template);
+
+    return "/admin/acme/surveys/{$survey->id}/builder/{$survey->versions()->sole()->id}";
+}
+
+/** The definition saved in the only survey of the test. */
+function savedDefinition(): array
+{
+    return SurveyVersion::query()->latest('number')->firstOrFail()->definition;
+}
+
+it('opens the builder with its preview', function (bool $dark, bool $mobile): void {
+    $url = builderOfTemplate(surveysPanel(), 'transport');
+
+    visitPage('surveys/builder', $url, $dark, $mobile)
+        ->assertSee('Versión 1 · Borrador')
+        ->assertSee('Campos de la aplicación')
+        ->assertSee('Mostrar esta sección solo si')
+        ->assertSee('Vista previa en celular')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'light desktop' => [false, false],
+    'dark desktop' => [true, false],
+    'light mobile' => [false, true],
+    'dark mobile' => [true, true],
+]);
+
+it('builds a survey from the Capacitación template and keeps every change after saving', function (): void {
+    surveysPanel();
+    $types = ['Opción única', 'Opción múltiple', 'Escala 1 a 5', 'Matriz', 'Índice de recomendación', 'Texto corto', 'Texto largo', 'Sí o no', 'Bloque de texto'];
+
+    $page = visitPage('surveys/index', '/admin/acme/surveys')
+        ->click('[aria-label="Usar la plantilla Satisfacción de capacitación"]')
+        ->waitForText('Versión 1 · Borrador');
+    foreach ($types as $type) {
+        $page->click("section[aria-labelledby=\"agregar\"] button:has-text(\"{$type}\")");
+    }
+    // The template has five questions: the new ones are 6 to 13, and the block of text.
+    foreach (range(6, 13) as $number) {
+        $page->type("article[aria-label=\"Pregunta {$number}\"] input[id\$=\"-title\"]", "Pregunta nueva {$number}");
+    }
+    $page->type('article[aria-label="Bloque de texto"] textarea', 'Gracias por contestar.')
+        ->click('article[aria-label="Pregunta 6"] button[role="checkbox"]')
+        ->click('[aria-label="Subir la pregunta 6"]')
+        ->click('[aria-label="Bajar la pregunta 5"]')
+        ->click('[aria-label="Subir la pregunta 6"]')
+        ->click('[aria-label="Duplicar la pregunta 13"]')
+        ->click('section[aria-labelledby="agregar"] button:has-text("Agregar sección")')
+        ->click('section[aria-labelledby="agregar"] button:has-text("Texto largo")')
+        ->type('article[aria-label="Pregunta 15"] input[id$="-title"]', '¿Qué faltó?')
+        ->click('button:has-text("Agregar regla: mostrar esta sección solo si…")')
+        ->assertSee('Cambios sin guardar')
+        ->click('button:has-text("Guardar")')
+        ->waitForText('Encuesta guardada.')
+        ->assertNoJavaScriptErrors();
+
+    $definition = savedDefinition();
+    [$first, $second] = $definition['sections'];
+    $titles = array_column($first['questions'], 'title');
+
+    expect($definition['sections'])->toHaveCount(2)
+        ->and($first['questions'])->toHaveCount(15)
+        ->and(array_column($first['questions'], 'type'))->toBe(['scale', 'matrix', 'single_choice', 'recommend', 'single_choice', 'long_text', 'multiple_choice', 'scale', 'matrix', 'recommend', 'short_text', 'long_text', 'yes_no', 'yes_no', 'info'])
+        ->and($titles[4])->toBe('Pregunta nueva 6')
+        ->and($first['questions'][4]['required'])->toBeTrue()
+        ->and($titles[13])->toBe('Pregunta nueva 13')
+        ->and($second['questions'][0]['title'])->toBe('¿Qué faltó?')
+        ->and($second['visibleWhen'])->toEqual(['questionKey' => 'q_length01', 'equals' => 'Corta']);
+
+    $page->navigate(parse_url($page->url(), PHP_URL_PATH) ?: '/')
+        ->assertValue('article[aria-label="Pregunta 5"] input[id$="-title"]', 'Pregunta nueva 6')
+        ->assertSee('Mostrar esta sección solo si')
+        ->assertDontSee('Cambios sin guardar');
+});
+
+it('paints each error of a save next to its question', function (): void {
+    $url = builderOfTemplate(surveysPanel(), 'event');
+
+    visitPage('surveys/builder', $url)
+        ->click('section[aria-labelledby="agregar"] button:has-text("Sí o no")')
+        ->click('button:has-text("Guardar")')
+        ->waitForText('Escribe el texto.')
+        ->assertAttribute('article[aria-label="Pregunta 5"]', 'aria-invalid', 'true')
+        ->assertNoJavaScriptErrors();
+
+    // Nothing was saved: the template keeps its four questions.
+    expect(savedDefinition()['sections'][0]['questions'])->toHaveCount(4);
+});
+
+it('previews on a phone only the sections the rule shows for the answers given', function (): void {
+    $url = builderOfTemplate(surveysPanel(), 'transport');
+
+    visitPage('surveys/builder', $url, mobile: true)
+        ->assertSee('Sección 1 de 1')
+        ->assertScript('document.querySelectorAll(\'input[name="preview-section"]\').length', 0)
+        ->click('label:has(input[name="preview-q_uses0001"][value="yes"])')
+        ->assertSee('Sección 1 de 2')
+        ->assertScript('document.querySelectorAll(\'input[name="preview-section"]\').length', 2)
+        ->click('button:has-text("Siguiente")')
+        ->assertSee('Sección 2 de 2')
+        ->assertScript('document.activeElement?.tagName', 'H3')
+        ->click('button:has-text("Atrás")')
+        ->click('label:has(input[name="preview-q_uses0001"][value="no"])')
+        ->assertSee('Sección 1 de 1')
+        ->assertNoJavaScriptErrors();
+});
+
+it('opens a frozen version to read, with «Crear versión nueva»', function (): void {
+    $url = builderOfTemplate(surveysPanel(), 'training');
+    SurveyVersion::query()->update(['frozen_at' => now()]);
+
+    visitPage('surveys/builder', $url)
+        ->assertSee('Solo lectura')
+        ->assertSee('Esta versión ya se lanzó y se lee, no se edita.')
+        ->assertDontSee('Descartar cambios')
+        ->assertDontSee('Agregar sección')
+        ->assertScript('[...document.querySelectorAll("main input:not([name^=preview-]), main textarea")].every((field) => field.disabled)', true)
+        ->click('button:has-text("Crear versión nueva")')
+        ->waitForText('Versión nueva creada.')
+        ->assertSee('Versión 2 · Borrador')
+        ->assertNoJavaScriptErrors();
+
+    expect(Survey::query()->sole()->versions()->count())->toBe(2);
+});

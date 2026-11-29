@@ -6,6 +6,7 @@ namespace App\Modules\Surveys\Support;
 
 use App\Models\User;
 use App\Modules\Surveys\Enums\ApplicationStatus;
+use App\Modules\Surveys\Enums\QuestionType;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyShare;
@@ -60,6 +61,7 @@ final readonly class SurveyPages
             ->withMax('versions', 'number')
             ->withExists(['shares as shared_with_me' => fn (Builder $query) => $query->where('survey_shares.user_id', $user->id)])
             ->selectRaw('(select survey_versions.frozen_at is null from survey_versions where survey_versions.survey_id = surveys.id order by survey_versions.number desc limit 1) as latest_draft')
+            ->selectRaw('(select survey_versions.id from survey_versions where survey_versions.survey_id = surveys.id order by survey_versions.number desc limit 1) as latest_version_id')
             ->selectRaw('greatest(surveys.updated_at, (select max(survey_versions.updated_at) from survey_versions where survey_versions.survey_id = surveys.id), (select max(survey_applications.updated_at) from survey_applications where survey_applications.survey_id = surveys.id)) as last_activity')
             ->orderByDesc('last_activity')
             ->orderBy('surveys.id')
@@ -72,6 +74,7 @@ final readonly class SurveyPages
                 'name' => $survey->name,
                 'mode' => $survey->mode->value,
                 'version' => $survey->versions_max_number ?? 0,
+                'versionId' => $survey->latest_version_id,
                 'draft' => $survey->latest_draft === true,
                 'applications' => $survey->applications_count ?? 0,
                 'open' => $survey->open_count ?? 0,
@@ -153,6 +156,36 @@ final readonly class SurveyPages
             ],
             'filters' => ['status' => in_array($status, self::APPLICATION_TABS, true) ? $status : 'all'],
             'people' => $this->people($survey),
+            'can' => ['manage' => $survey->manageable === true],
+        ];
+    }
+
+    /**
+     * A version of a survey the person sees (any other, or a version of another survey, is a 404), for the builder: its
+     * definition as kept, the types of question its mode allows, whether it is the latest and whether the person manages
+     * the survey (a frozen version, or one of a survey the person only sees, is read and not edited).
+     *
+     * @return array<string, mixed>
+     */
+    public function builder(User $user, string $surveyId, string $versionId): array
+    {
+        $survey = $this->access->visibleWithManage($user)->findOrFail($surveyId);
+        $version = $survey->versions()->findOrFail($versionId);
+
+        return [
+            'survey' => ['id' => $survey->id, 'name' => $survey->name, 'mode' => $survey->mode->value, 'modeLocked' => $survey->isModeLocked()],
+            'version' => [
+                'id' => $version->id,
+                'number' => $version->number,
+                'frozen' => $version->isFrozen(),
+                'frozenOn' => $version->frozen_at === null ? null : self::day($version->frozen_at->toIso8601String()),
+                'latest' => ! $survey->versions()->where('number', '>', $version->number)->exists(),
+                'definition' => $version->definition,
+            ],
+            'allowedTypes' => array_values(array_map(
+                fn (QuestionType $type): string => $type->value,
+                array_filter(QuestionType::cases(), fn (QuestionType $type): bool => $type->allowedIn($survey->mode)),
+            )),
             'can' => ['manage' => $survey->manageable === true],
         ];
     }

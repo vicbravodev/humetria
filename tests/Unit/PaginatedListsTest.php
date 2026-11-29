@@ -126,6 +126,7 @@ const ARRAY_PROPS = [
     'engagement/index:howWeAre' => 'resumen corto: el índice de compromiso de las 4 olas más recientes de la empresa',
     'engagement/trend:waves' => 'resumen corto: a lo más 12 olas, por su mes, el eje común de las gráficas',
     'engagement/trend:series' => 'resumen corto: a lo más 12 olas por serie, y 13 series fijas (los índices, las mejoras vistas y los 10 temas)',
+    'surveys/builder:allowedTypes' => 'catálogo fijo: los tipos de pregunta que admite el modo de la encuesta (QuestionType, once a lo más)',
     'surveys/index:templates' => 'catálogo fijo: las seis plantillas de Humetria (HumetriaTemplates)',
     'surveys/show:versions' => 'resumen corto: las versiones de una encuesta, una por cada vez que se cambió después de lanzarla',
     'surveys/show:people' => 'resumen corto: quien creó la encuesta y con quién se compartió, pocas personas',

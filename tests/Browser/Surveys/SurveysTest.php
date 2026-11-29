@@ -2,25 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyShare;
 use App\Modules\Surveys\Models\SurveyVersion;
-use App\Modules\Tenancy\Actions\GrantModule;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
-
-/** The panel of acme with Encuestas, its owner signed in; returns the company. */
-function surveysPanel(): Tenant
-{
-    signInToPanel(User::factory()->create(['name' => 'Laura Garza']));
-    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
-    resolve(GrantModule::class)->handle($tenant, 'custom_surveys', 'Piloto de encuestas', null, superadmin());
-    workIn($tenant->refresh());
-
-    return $tenant;
-}
 
 /** A survey of acme made by its owner, with a frozen version 1 that has two applications and a draft version 2. */
 function surveyWithApplications(Tenant $tenant): Survey

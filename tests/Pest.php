@@ -1400,6 +1400,17 @@ function surveysCompany(): Tenant
     return $tenant->refresh();
 }
 
+/** The panel of acme with Encuestas, its owner signed in; returns the company. */
+function surveysPanel(): Tenant
+{
+    signInToPanel(User::factory()->create(['name' => 'Laura Garza']));
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    resolve(App\Modules\Tenancy\Actions\GrantModule::class)->handle($tenant, 'custom_surveys', 'Piloto de encuestas', null, superadmin());
+    workIn($tenant->refresh());
+
+    return $tenant;
+}
+
 /**
  * The definition of a valid fixture of tests/Fixtures/surveys/definitions/valid.
  *

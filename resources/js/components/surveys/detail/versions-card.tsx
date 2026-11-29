@@ -1,7 +1,8 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { builder } from '@/routes/tenant/surveys';
 import { store as startVersion } from '@/routes/tenant/surveys/versions';
 import type { SurveyVersionRow } from '@/types';
 
@@ -65,9 +66,16 @@ export default function VersionsCard({
                 {versions.map((version) => (
                     <li key={version.id} className="flex flex-col gap-1 py-3">
                         <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-medium">
+                            <Link
+                                href={builder.url([
+                                    tenantSlug,
+                                    surveyId,
+                                    version.id,
+                                ])}
+                                className="relative font-medium text-primary before:absolute before:inset-x-0 before:-inset-y-2.5 hover:text-foreground"
+                            >
                                 Versión {version.number}
-                            </span>
+                            </Link>
                             {version.id === latest?.id && (
                                 <Badge variant="secondary">
                                     {version.frozen ? 'En uso' : 'Borrador'}

@@ -72,6 +72,7 @@ describe('the list of surveys', function (): void {
                 ->where('surveys.data.0.id', $survey->id)
                 ->where('surveys.data.0.mode', 'anonymous')
                 ->where('surveys.data.0.version', 2)
+                ->where('surveys.data.0.versionId', $survey->versions()->where('number', 2)->value('id'))
                 ->where('surveys.data.0.draft', true)
                 ->where('surveys.data.0.applications', 2)
                 ->where('surveys.data.0.open', 1)
@@ -303,5 +304,111 @@ describe('whom a survey can be shared with', function (): void {
         $alien = pageSurvey($this->tenant);
         $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->getJson(route('tenant.surveys.shares.options', [$this->tenant, $alien->id]))->assertNotFound();
         $this->actingAs(memberWith($this->tenant, TenantRole::Viewer, ['view-all-surveys']))->getJson(route('tenant.surveys.shares.options', [$this->tenant, $alien->id]))->assertForbidden();
+    });
+});
+
+describe('the builder of a version', function (): void {
+    it('opens a version with its definition, the types its mode allows and whether it is the latest', function (): void {
+        $survey = pageSurvey($this->tenant, $hr = memberOf($this->tenant, TenantRole::Hr), ['name' => 'Capacitación'], ['definition' => validSurveyDefinition()]);
+        $version = $survey->versions()->sole();
+
+        $this->actingAs($hr)->get(route('tenant.surveys.builder', [$this->tenant, $survey->id, $version->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('surveys/builder')
+                ->where('survey', ['id' => $survey->id, 'name' => 'Capacitación', 'mode' => 'anonymous', 'modeLocked' => false])
+                ->where('version.id', $version->id)
+                ->where('version.number', 1)
+                ->where('version.frozen', false)
+                ->where('version.frozenOn', null)
+                ->where('version.latest', true)
+                ->where('version.definition', validSurveyDefinition())
+                ->where('allowedTypes', ['single_choice', 'multiple_choice', 'scale', 'matrix', 'recommend', 'short_text', 'long_text', 'yes_no', 'info'])
+                ->where('can.manage', true));
+    });
+
+    it('allows number and date in an identified survey', function (): void {
+        $survey = pageSurvey($this->tenant, $hr = memberOf($this->tenant, TenantRole::Hr), ['mode' => 'identified']);
+
+        $this->actingAs($hr)->get(route('tenant.surveys.builder', [$this->tenant, $survey->id, $survey->versions()->sole()->id]))
+            ->assertInertia(fn (Assert $page) => $page->where('allowedTypes', fn ($types): bool => in_array('number', collect($types)->all(), true) && in_array('date', collect($types)->all(), true)));
+    });
+
+    it('opens a frozen version, older than the latest, to read', function (): void {
+        $survey = pageSurvey($this->tenant, $hr = memberOf($this->tenant, TenantRole::Hr), [], ['frozen_at' => now()]);
+        $first = $survey->versions()->sole();
+        $survey->versions()->create(['tenant_id' => $this->tenant->id, 'number' => 2, 'definition' => ['sections' => [], 'fields' => []]]);
+
+        $this->actingAs($hr)->get(route('tenant.surveys.builder', [$this->tenant, $survey->id, $first->id]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('version.frozen', true)
+                ->where('version.frozenOn', fn ($day): bool => is_string($day) && $day !== '')
+                ->where('version.latest', false));
+    });
+
+    it('lets read but not manage whoever only has view-all-surveys', function (): void {
+        $survey = pageSurvey($this->tenant);
+
+        $this->actingAs(memberWith($this->tenant, TenantRole::Hr, ['view-all-surveys']))->get(route('tenant.surveys.builder', [$this->tenant, $survey->id, $survey->versions()->sole()->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('can.manage', false));
+    });
+
+    it('answers 404 for a survey the person cannot see and for a version of another survey', function (): void {
+        $hr = memberOf($this->tenant, TenantRole::Hr);
+        $alien = pageSurvey($this->tenant);
+        $this->actingAs($hr)->get(route('tenant.surveys.builder', [$this->tenant, $alien->id, $alien->versions()->sole()->id]))->assertNotFound();
+
+        $mine = pageSurvey($this->tenant, $hr);
+        $this->actingAs($hr)->get(route('tenant.surveys.builder', [$this->tenant, $mine->id, $alien->versions()->sole()->id]))->assertNotFound();
+    });
+});
+
+describe('where each change leads', function (): void {
+    it('takes a new survey to its builder', function (array $body): void {
+        $hr = memberOf($this->tenant, TenantRole::Hr);
+
+        $response = $this->actingAs($hr)->postJson(route('tenant.surveys.store', $this->tenant), $body);
+
+        $survey = Survey::query()->sole();
+        $response->assertRedirect(route('tenant.surveys.builder', [$this->tenant, $survey->id, $survey->versions()->sole()->id]));
+    })->with([
+        'blank' => [['name' => 'Comedor', 'mode' => 'anonymous']],
+        'from a template' => [['name' => 'Capacitación', 'mode' => 'anonymous', 'template' => 'training']],
+    ]);
+
+    it('takes a duplicate to its builder', function (): void {
+        $source = pageSurvey($this->tenant, $hr = memberOf($this->tenant, TenantRole::Hr));
+
+        $response = $this->actingAs($hr)->postJson(route('tenant.surveys.duplicate', [$this->tenant, $source->id]), ['name' => 'Copia', 'mode' => 'anonymous']);
+
+        $copy = Survey::query()->whereKeyNot($source->id)->sole();
+        $response->assertRedirect(route('tenant.surveys.builder', [$this->tenant, $copy->id, $copy->versions()->sole()->id]));
+    });
+
+    it('keeps a saved draft in its builder', function (): void {
+        $survey = pageSurvey($this->tenant, $hr = memberOf($this->tenant, TenantRole::Hr));
+        $version = $survey->versions()->sole();
+
+        $this->actingAs($hr)->putJson(route('tenant.surveys.builder.save', [$this->tenant, $survey->id, $version->id]), ['definition' => validSurveyDefinition()])
+            ->assertRedirect(route('tenant.surveys.builder', [$this->tenant, $survey->id, $version->id]));
+    });
+
+    it('takes a new version to its builder', function (): void {
+        $survey = pageSurvey($this->tenant, $hr = memberOf($this->tenant, TenantRole::Hr), [], ['frozen_at' => now(), 'definition' => validSurveyDefinition()]);
+
+        $response = $this->actingAs($hr)->postJson(route('tenant.surveys.versions.store', [$this->tenant, $survey->id]));
+
+        $response->assertRedirect(route('tenant.surveys.builder', [$this->tenant, $survey->id, $survey->versions()->where('number', 2)->sole()->id]));
+    });
+
+    it('keeps a change of mode and of sharing in the detail of the survey', function (): void {
+        $survey = pageSurvey($this->tenant, $hr = memberOf($this->tenant, TenantRole::Hr));
+        $viewer = memberOf($this->tenant, TenantRole::Viewer);
+        $detail = route('tenant.surveys.show', [$this->tenant, $survey->id]);
+        $this->actingAs($hr);
+
+        $this->putJson(route('tenant.surveys.mode', [$this->tenant, $survey->id]), ['mode' => 'identified'])->assertRedirect($detail);
+        $this->postJson(route('tenant.surveys.shares.store', [$this->tenant, $survey->id]), ['user_id' => $viewer->id])->assertRedirect($detail);
+        $this->deleteJson(route('tenant.surveys.shares.destroy', [$this->tenant, $survey->id, $viewer->id]))->assertRedirect($detail);
     });
 });

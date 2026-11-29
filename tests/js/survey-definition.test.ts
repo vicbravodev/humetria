@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Result } from '@/lib/result';
 import {
+    newKey,
     newQuestionKey,
     parseDefinition,
     visibleSections,
@@ -256,5 +257,21 @@ describe('newQuestionKey', () => {
 
         expect(key).not.toBe('q_00000000');
         expect(key).toMatch(/^q_[a-z0-9]{8}$/);
+    });
+});
+
+describe('newKey', () => {
+    it('makes keys of sections and fields too', () => {
+        expect(newKey('s', new Set())).toMatch(/^s_[a-z0-9]{8}$/);
+        expect(newKey('f', new Set())).toMatch(/^f_[a-z0-9]{8}$/);
+    });
+
+    it('never repeats a key the definition already has', () => {
+        const random = vi.spyOn(Math, 'random');
+        for (let index = 0; index < 8; index++) {
+            random.mockReturnValueOnce(0);
+        }
+
+        expect(newKey('s', new Set(['s_00000000']))).not.toBe('s_00000000');
     });
 });
