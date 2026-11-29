@@ -26,10 +26,7 @@ export default function ScenarioStartHeading({
     return (
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div className="grid gap-1">
-                <h2
-                    id="start-scenarios"
-                    className="text-xl leading-7 font-semibold"
-                >
+                <h2 id="start-scenarios" className="text-h3">
                     {union ? 'Tus propuestas' : 'Tus escenarios'}
                 </h2>
                 {today !== null && (

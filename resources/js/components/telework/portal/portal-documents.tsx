@@ -15,7 +15,7 @@ export default function PortalDocuments({
 
     return (
         <section aria-labelledby="portal-documents" className="grid gap-3">
-            <h2 id="portal-documents" className="text-xl font-semibold">
+            <h2 id="portal-documents" className="text-h3">
                 Documentos por confirmar
             </h2>
             <ul className="grid gap-3">

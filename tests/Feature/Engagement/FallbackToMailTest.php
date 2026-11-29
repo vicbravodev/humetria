@@ -37,7 +37,7 @@ beforeEach(function (): void {
     Notification::fake();
     RateLimiter::clear('survey-invitations');
     config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'messaging.recipient_keys' => [1 => base64_encode('a-key')],
-        'billing.versions.v1.plans.cumplimiento.quotas.whatsapp' => 100]);
+        'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100]);
     [, $account] = paidCompany();
     $this->tenant = planFor($account, tenant: Tenant::factory()->create(['trade_name' => 'Autopartes del Bajío']));
     workIn($this->tenant);
@@ -68,8 +68,14 @@ function surveyWaFailure(Invitation $invitation, Survey $survey, FailureCause $c
     );
 }
 
+function surveyMailReserved(Tenant $tenant): int
+{
+    return (int) UsageCounter::query()->where('tenant_id', $tenant->id)->where('meter', 'email_campaign')->sum('reserved');
+}
+
 it('rotates the link and mails the person when the number has no WhatsApp (CUJ 3)', function (): void {
     expect($this->invitation->invited_via)->toBe('whatsapp');
+    $reservedBefore = surveyMailReserved($this->tenant);
 
     event(surveyWaFailure($this->invitation, $this->survey));
 
@@ -79,6 +85,7 @@ it('rotates the link and mails the person when the number has no WhatsApp (CUJ 3
         ->and($invitation->invited_via)->toBe('mail')
         ->and($invitation->token_version)->toBe(1)
         ->and($invitation->token_hash)->toBe(Invitation::hashToken($newToken))
+        ->and(surveyMailReserved($this->tenant))->toBe($reservedBefore + 1)
         ->and(fn () => resolve(OpenInvitation::class)->handle($this->oldToken))->toThrow(SurveyUnavailable::class)
         ->and(resolve(OpenInvitation::class)->handle($newToken)->invitation->id)->toBe($invitation->id);
     Notification::assertSentOnDemandTimes(SurveyInvitation::class, 1);
@@ -124,7 +131,7 @@ it('does not fall back when the person has no email, the company turned its mail
 
 it('rolls everything back when there is no mail quota left', function (): void {
     Log::spy();
-    config(['billing.versions.v1.plans.cumplimiento.quotas.email_minimum' => 3, 'billing.versions.v1.plans.cumplimiento.quotas.email_per_seat' => 0]);
+    config(['billing.versions.v2.plans.cumplimiento.quotas.email_minimum' => 3, 'billing.versions.v2.plans.cumplimiento.quotas.email_per_seat' => 0]);
     resolve(Companies::class)->enter($this->tenant->id);
     resolve(MailQuota::class)->reserve(3);
 
@@ -169,4 +176,20 @@ it('is a queued listener with three tries and the design backoff', function (): 
     expect($listener)->toBeInstanceOf(Illuminate\Contracts\Queue\ShouldQueue::class)
         ->and($listener->tries)->toBe(3)
         ->and($listener->backoff)->toBe([60, 300]);
+});
+
+it('leaves alone a person the mail already reached with the same link (the demo sends both at once)', function (): void {
+    Log::spy();
+    Notification::fake();
+    $this->invitation->update(['invited_via' => 'mail']);
+    $reservedBefore = surveyMailReserved($this->tenant);
+
+    event(surveyWaFailure($this->invitation, $this->survey));
+
+    $invitation = $this->invitation->refresh();
+    expect($invitation->token_version)->toBe(0)
+        ->and($invitation->surveyToken())->toBe($this->oldToken)
+        ->and(surveyMailReserved($this->tenant))->toBe($reservedBefore);
+    Notification::assertNothingSent();
+    Log::shouldHaveReceived('info')->with('engagement.fallback_unneeded', ['invitation_id' => $invitation->id])->once();
 });

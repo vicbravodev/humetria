@@ -9,16 +9,14 @@ import { center as show, index } from '@/routes/tenant/attendance';
 import type { ModedCenter } from '@/types';
 
 /**
- * A center in use (board A1 «Centros y zonas»): its people, zones and active screens, whether its people can mark in it and,
+ * A center in use (Asistencia › Centros y zonas): its people, zones and active screens, whether its people can mark in it and,
  * when they cannot, why and the shortcut to what it lacks first.
  */
 export default function CenterCard({
     center,
-    week,
     requiresQr,
 }: {
     center: ModedCenter;
-    week: string;
     requiresQr: boolean;
 }) {
     const tenantSlug = useTenantSlug();
@@ -26,12 +24,10 @@ export default function CenterCard({
     const page = show({ tenant: tenantSlug, workCenter: center.id });
 
     return (
-        <article className="flex min-w-0 flex-col gap-3.5 card p-5">
+        <article className="flex min-w-0 flex-col gap-3.5 card p-6">
             <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                    <h3 className="text-lg leading-[26px] font-semibold">
-                        {center.name}
-                    </h3>
+                    <h3 className="text-card-title">{center.name}</h3>
                     <p className="text-sm text-muted-foreground">
                         {centerFacts(center)}
                     </p>
@@ -59,7 +55,7 @@ export default function CenterCard({
                             query: overviewQuery({
                                 q: '',
                                 status: 'all',
-                                week,
+                                week: '',
                                 center: center.id,
                             }),
                         })}

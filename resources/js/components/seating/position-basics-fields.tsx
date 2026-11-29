@@ -58,7 +58,7 @@ export default function PositionBasicsFields({
                     error={errors['bipedestation_type']}
                 />
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="grid gap-2">
+                    <div className="grid content-start gap-2">
                         <Label htmlFor="position-minutes">
                             Minutos continuos de pie
                         </Label>
@@ -78,7 +78,7 @@ export default function PositionBasicsFields({
                         </p>
                         <InputError message={errors['continuous_minutes']} />
                     </div>
-                    <div className="grid gap-2">
+                    <div className="grid content-start gap-2">
                         <Label htmlFor="position-people">
                             Personas a la vez en el puesto
                         </Label>

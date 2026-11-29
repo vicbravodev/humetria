@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Notifications\Actions\ForgetSubscriptions;
+use App\Modules\Notifications\Enums\PushKind;
 use App\Modules\Notifications\Jobs\DeliverPush;
 use App\Modules\Notifications\Models\PushSubscription;
 use App\Modules\Notifications\Support\PushNotifier;
@@ -11,6 +12,8 @@ use App\Modules\WorkerAccess\Events\WorkerAccessRevoked;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Support\Facades\Queue;
 use Minishlink\WebPush\VAPID;
+
+mutates(ForgetSubscriptions::class);
 
 /*
  * Company A reads, deletes and notifies none of company B's subscriptions, by query, by address and by event.
@@ -84,7 +87,7 @@ it('queues nothing in B for a person of A', function (): void {
     Queue::fake();
     workIn($this->b);
 
-    resolve(PushNotifier::class)->notify($this->anaOfA->id);
+    resolve(PushNotifier::class)->notify($this->anaOfA->id, PushKind::MarkReviewed);
 
     Queue::assertNotPushed(DeliverPush::class);
 });

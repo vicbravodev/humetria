@@ -9,6 +9,7 @@ use App\Modules\Campaigns\Enums\InvitationStatus;
 use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\Campaigns\Models\Participant;
 use App\Modules\Campaigns\Notifications\SurveyInvitation;
+use App\Modules\Campaigns\Support\CampaignInvitationLinks;
 use App\Modules\Messaging\Contracts\InvitationLinks;
 use App\Modules\Messaging\Contracts\WhatsAppGateway;
 use App\Modules\Messaging\Data\InvitationReference;
@@ -27,11 +28,13 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
+mutates(CampaignInvitationLinks::class);
+
 beforeEach(function (): void {
     Carbon::setTestNow('2026-11-02 17:00:00');
     Notification::fake();
     config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'messaging.recipient_keys' => [1 => base64_encode('a-key')],
-        'billing.versions.v1.plans.cumplimiento.quotas.whatsapp' => 100]);
+        'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100]);
     [, $account] = paidCompany();
     $this->tenant = planFor($account, tenant: Tenant::factory()->create(['trade_name' => 'Autopartes del Bajío']));
     $this->hr = memberOf($this->tenant, TenantRole::Hr);
@@ -86,7 +89,7 @@ function channelsSent(): array
 }
 
 it('reserves all the WhatsApp messages of a launch or none (CUJ 2)', function (): void {
-    config(['billing.versions.v1.plans.cumplimiento.quotas.whatsapp' => 5]);
+    config(['billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 5]);
 
     [$campaign, $response] = whatsAppLaunch($this->tenant, $this->plant, $this->hr, 6);
 
@@ -97,7 +100,7 @@ it('reserves all the WhatsApp messages of a launch or none (CUJ 2)', function ()
 });
 
 it('holds exactly one message for each person it will write to through WhatsApp', function (): void {
-    config(['billing.versions.v1.plans.cumplimiento.quotas.whatsapp' => 6]);
+    config(['billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 6]);
 
     whatsAppLaunch($this->tenant, $this->plant, $this->hr, 6);
 
@@ -200,6 +203,20 @@ it('tells Messaging, when it runs, the phone, the template, the two parameters a
     $campaign->update(['status' => App\Modules\Campaigns\Enums\CampaignStatus::Closed, 'closed_at' => now()]);
     expect($links->whatsApp($participant->id))->toBeNull()
         ->and($links->whatsApp((string) Illuminate\Support\Str::uuid()))->toBeNull();
+});
+
+it('tells Messaging nothing for a person who lost their mobile or left the roster', function (): void {
+    [$campaign] = whatsAppLaunch($this->tenant, $this->plant, $this->hr, 6);
+    $participant = Participant::query()->withoutGlobalScopes()->where('campaign_id', $campaign->id)->firstOrFail();
+    $links = collect(app()->tagged(InvitationLinks::TAG))->first(fn (InvitationLinks $links): bool => $links->type() === InvitationReference::CAMPAIGN_PARTICIPANT);
+    $person = App\Modules\Organization\Models\Employee::query()->withoutGlobalScopes()->findOrFail($participant->employee_id);
+    $mobile = $person->mobile;
+    resolve(App\Modules\Tenancy\Contracts\Companies::class)->enter($this->tenant->id);
+
+    $person->update(['mobile' => null]);
+    expect($links->whatsApp($participant->id))->toBeNull();
+    $person->update(['mobile' => $mobile, 'deactivated_at' => now()]);
+    expect($links->whatsApp($participant->id))->toBeNull();
 });
 
 it('goes all the way to the gateway with the real invitation: the phone, the parameters and the participant\'s link', function (): void {

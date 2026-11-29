@@ -31,7 +31,7 @@ export default function ReportLiability({
                     {premium.map(([label, value]) => (
                         <div
                             key={label}
-                            className="grid gap-1 rounded-lg border p-4"
+                            className="grid gap-1 rounded-lg border bg-card p-4"
                         >
                             <dt className="text-meta text-muted-foreground">
                                 {label}
@@ -51,7 +51,7 @@ export default function ReportLiability({
                     {points.map(([label, value]) => (
                         <div
                             key={label}
-                            className="grid gap-1 rounded-lg border p-4"
+                            className="grid gap-1 rounded-lg border bg-card p-4"
                         >
                             <dt className="text-meta text-muted-foreground">
                                 {label}

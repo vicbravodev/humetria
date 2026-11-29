@@ -19,7 +19,7 @@ export default function AssessmentResult({
             description={`Firmada el ${assessment.signedOn === null ? '' : (describeDate(assessment.signedOn) ?? assessment.signedOn)} con la edición ${assessment.version ?? ''} de las tablas del DOF.`}
         >
             <div className="flex flex-wrap items-center gap-3">
-                <span className="text-3xl font-semibold tabular-nums">
+                <span className="text-kpi tabular-nums">
                     {assessment.total} de 21
                 </span>
                 {assessment.level !== null &&

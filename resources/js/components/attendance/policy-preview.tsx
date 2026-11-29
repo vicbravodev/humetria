@@ -1,8 +1,8 @@
-import { Info } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { markCases } from '@/lib/attendance/policy-preview';
 import type { MarkLevel } from '@/lib/attendance/policy-preview';
 import type { AttendancePolicy } from '@/types';
+import Notice from '@/components/humetria/notice';
 
 const TONES: Record<
     MarkLevel,
@@ -26,7 +26,7 @@ export default function PolicyPreview({
             className="flex flex-col gap-4 card p-6 lg:sticky lg:top-6"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="policy-preview" className="text-lg font-semibold">
+                <h2 id="policy-preview" className="text-card-title">
                     Así queda una marca
                 </h2>
                 <p className="text-sm text-muted-foreground">
@@ -49,10 +49,9 @@ export default function PolicyPreview({
                     </li>
                 ))}
             </ul>
-            <p className="flex items-start gap-2 rounded-lg bg-accent px-3.5 py-3 text-sm text-pretty">
-                <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+            <Notice tone="info">
                 Cada cambio queda en la bitácora con quién lo hizo y cuándo.
-            </p>
+            </Notice>
         </aside>
     );
 }

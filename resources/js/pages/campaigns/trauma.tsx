@@ -61,7 +61,7 @@ export default function Trauma({
     return (
         <>
             <Head title="Guía I por acontecimiento" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Guía I por acontecimiento"
                     description={
@@ -74,7 +74,7 @@ export default function Trauma({
                         </span>
                     }
                 />
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] items-start gap-7">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] items-start gap-4">
                     <div className="card p-6">
                         {workCenter !== null && people !== null ? (
                             <TraumaForm

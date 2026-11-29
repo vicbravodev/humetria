@@ -1,21 +1,30 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import DayMarks from '@/components/attendance/day-marks';
 import DayStatusCard from '@/components/attendance/day-status-card';
 import LinkDeviceNote from '@/components/attendance/link-device-note';
 import LocationNote from '@/components/attendance/location-note';
 import NotYou from '@/components/attendance/not-you';
-import PersonFrame from '@/components/attendance/person-frame';
+import WorkerFrame from '@/components/worker-frame';
 import PersonHeading from '@/components/humetria/person-heading';
 import PunchButton from '@/components/attendance/punch-button';
 import PunchFeedback from '@/components/attendance/punch-feedback';
 import PunchHint from '@/components/attendance/punch-hint';
-import PunchScanButton from '@/components/attendance/punch-scan-button';
+import PunchScanFirst from '@/components/attendance/punch-scan-first';
 import PunchWeekLink from '@/components/attendance/punch-week-link';
 import { clockNow } from '@/lib/attendance/correction';
 import type { MarkType } from '@/lib/attendance/next-step';
 import type { DayMark, PunchMode, Signer } from '@/lib/attendance/punch';
 import type { PunchFeedback as Feedback } from '@/lib/attendance/punch-state';
-import { dayStatus, firstName, greeting } from '@/lib/attendance/punch-view';
+import {
+    dayStatus,
+    firstName,
+    greeting,
+    needsScanFirst,
+    nextAsksQr,
+    TIME_RECORD,
+} from '@/lib/attendance/punch-view';
+import { workerSlug } from '@/lib/pwa/sw-rules';
 import { dayTitle } from '@/lib/attendance/week-text';
 
 /**
@@ -30,6 +39,7 @@ export default function PunchReady({
     feedback,
     mode,
     scannedAt,
+    qrTypes,
     weekUrl,
     enterUrl,
     timezone,
@@ -46,6 +56,8 @@ export default function PunchReady({
     feedback: Feedback | null;
     mode: PunchMode;
     scannedAt: string | null;
+    /** The marks that ask for the code (the policy's); null when nobody is known. */
+    qrTypes: string[] | null;
     weekUrl: string;
     enterUrl: string;
     timezone: string;
@@ -55,24 +67,36 @@ export default function PunchReady({
     readInApp: boolean;
     /** What the screen says of the marks made without a connection: the queue, the ones not accepted, the readiness. */
     notes?: ReactNode;
-    onMark: (type: MarkType) => void;
+    /** `scanned` is the code the camera just read for this mark. */
+    onMark: (type: MarkType, scanned?: string) => void;
     /** The camera read the code of the screen of the person's center. */
     onCode: (code: string) => void;
     onForget: () => void;
 }) {
     const today = clockNow(new Date(now), timezone);
+    const [scanning, setScanning] = useState<MarkType | null>(null);
+    const slug = workerSlug(location.pathname);
+    const hasCode = readInApp || scannedAt !== null;
+    // A policy that asks for the code on this mark: tapping it reads the screen's code first, and the key comes after.
+    const start = (type: MarkType) =>
+        slug !== null && needsScanFirst(qrTypes, type, hasCode)
+            ? setScanning(type)
+            : onMark(type);
+    const asksQr = nextAsksQr(qrTypes, person?.next ?? null);
 
     return (
-        <PersonFrame
+        <WorkerFrame
             company={company}
+            area={TIME_RECORD}
             back={enterUrl}
             actions={
                 <>
-                    <PunchButton person={person} onMark={onMark} />
+                    <PunchButton person={person} onMark={start} />
                     <PunchHint
                         mode={mode}
                         scannedAt={scannedAt}
                         readInApp={readInApp}
+                        qr={asksQr}
                     />
                 </>
             }
@@ -95,15 +119,23 @@ export default function PunchReady({
                 )}
                 <PunchFeedback feedback={feedback} />
                 {notes}
-                {/* In the content, not in the bar of steps: that bar stays compact (hallazgo 16). */}
-                {mode !== 'remote' && (
-                    <PunchScanButton read={readInApp} onCode={onCode} />
-                )}
                 <PunchWeekLink href={weekUrl} />
                 {marks !== null && <DayMarks marks={marks} />}
                 {mode !== 'remote' && <LocationNote />}
                 {person === null && <LinkDeviceNote enterUrl={enterUrl} />}
             </div>
-        </PersonFrame>
+            {scanning !== null && slug !== null && (
+                <PunchScanFirst
+                    type={scanning}
+                    slug={slug}
+                    onRead={(code, type) => {
+                        setScanning(null);
+                        onCode(code);
+                        onMark(type, code);
+                    }}
+                    onClose={() => setScanning(null)}
+                />
+            )}
+        </WorkerFrame>
     );
 }

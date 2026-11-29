@@ -23,7 +23,7 @@ export default function DashboardRouteNorm({
         >
             <div className="flex items-center justify-between gap-4">
                 <div>
-                    <h3 className="text-lg font-semibold">{norm.title}</h3>
+                    <h3 className="text-card-title">{norm.title}</h3>
                     <p className="text-sm text-muted-foreground">
                         {norm.subtitle}
                     </p>

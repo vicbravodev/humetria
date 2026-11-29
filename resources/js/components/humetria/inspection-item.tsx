@@ -1,11 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { Check } from 'lucide-react';
+import { CircleCheck, CircleDashed } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { missingMark } from '@/lib/inspection-mark';
 import { cn } from '@/lib/utils';
 import type { InspectionItem as Item } from '@/types';
 
-/** One thing the inspector would ask for: shown with a check, or missing with a dashed ring, and its one button. */
+/** One thing the inspector would ask for: shown with CircleCheck, or missing with CircleDashed, and its one button. */
 export default function InspectionItem({
     item,
     primary,
@@ -19,17 +19,16 @@ export default function InspectionItem({
     return (
         <li className="grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2.5 border-t px-5 py-4 @[560px]:grid-cols-[28px_minmax(0,1fr)_auto]">
             {ready ? (
-                <span className="inline-flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <Check aria-label="Lo tienes" className="size-4" />
-                </span>
+                <CircleCheck
+                    role="img"
+                    aria-label="Lo tienes"
+                    className="size-7 text-primary"
+                />
             ) : (
-                <span
+                <CircleDashed
                     role="img"
                     aria-label={mark.label}
-                    className={cn(
-                        'size-7 rounded-full border-[1.5px] border-dashed',
-                        mark.className,
-                    )}
+                    className={cn('size-7', mark.className)}
                 />
             )}
             <div className="min-w-0">

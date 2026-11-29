@@ -151,6 +151,6 @@ it('counts the answers by day only from the minimum frozen at launch', function 
 it('offers the company minimum of now to the evaluations still to launch', function (): void {
     setCompanyMinimum($this->tenant, 3);
 
-    $this->actingAs($this->hr)->get(route('tenant.campaigns.index', $this->tenant))
-        ->assertInertia(fn (Assert $page) => $page->component('campaigns/index')->where('minGroup', 3));
+    $this->actingAs($this->hr)->get(route('tenant.campaigns.create', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page->component('campaigns/create')->where('minGroup', 3));
 });

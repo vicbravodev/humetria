@@ -53,23 +53,40 @@ it('follows a running evaluation and the history from each work center', functio
     staffOf($tenant, $warehouse, 3);
     Campaign::factory()->closed()->create(['tenant_id' => $tenant->id, 'work_center_id' => $warehouse->id]);
 
+    // It opens on the work centers; the closed evaluations are the Historial tab, never under up to 25 cards.
     visitPage('campaigns/index', '/admin/acme/campaigns', $dark, $mobile)
         ->assertSee('En curso')
         ->assertSee('0 de 20')
         ->assertSee('Ver avance')
         ->assertSee('Al día')
         ->assertSee('Ver resultados')
-        ->assertSee('Historial');
+        ->assertSee('Historial')
+        ->assertScript('document.querySelector("[aria-labelledby=history]") === null', true);
+    visitPage('campaigns/index', '/admin/acme/campaigns?tab=history', $dark, $mobile)
+        ->assertScript('document.querySelector("[aria-labelledby=history]")?.textContent.includes("Almacén") === true', true)
+        ->assertDontSee('Ver avance');
 })->with($looks);
 
-it('opens the new-evaluation assistant at its second step from a work center', function (bool $dark, bool $mobile): void {
+it('opens the new evaluation on its own page, at its second step from a work center', function (bool $dark, bool $mobile): void {
     $tenant = campaignsCompany();
-    staffOf($tenant, WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']), 60);
+    $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']);
+    staffOf($tenant, $plant, 60);
 
-    visitPage('campaigns/index', '/admin/acme/campaigns', $dark, $mobile, fn ($page) => $page
-        ->click('button:has-text("Evaluar")')
+    visitPage('campaigns/create', '/admin/acme/campaigns', $dark, $mobile, fn ($page) => $page
+        ->click('a:has-text("Evaluar")')
+        ->assertScript(pathBecomes('/admin/acme/campaigns/new'), true)
+        ->assertQueryStringHas('work_center', $plant->id)
         ->assertSee('Nueva evaluación')
         ->assertSee('A quién se aplica la Guía III'));
+})->with($looks);
+
+it('shows the new evaluation page at its first step', function (bool $dark, bool $mobile): void {
+    campaignsCompany();
+
+    visitPage('campaigns/create', '/admin/acme/campaigns/new', $dark, $mobile)
+        ->assertSee('Nueva evaluación')
+        ->assertSee('Centro de trabajo')
+        ->assertSee('Siguiente: guías y muestra');
 })->with($looks);
 
 it('sets both header actions on one row beside the sidebar, and stacks them whole on a phone', function (bool $dark): void {
@@ -136,7 +153,7 @@ it('prepares an evaluation from the panel, reached from the sidebar', function (
         ->click('Evaluaciones')
         ->assertScript(pathBecomes('/admin/acme/campaigns'), true)
         ->assertPathIs('/admin/acme/campaigns')
-        ->click('button:has-text("Evaluar")')
+        ->click('a:has-text("Evaluar")')
         ->assertSee('Planta Norte · 60 personas')
         ->assertSee('Con más de 50 personas aplican las Guías I y III.')
         ->assertSee('Muestra representativa · 53 personas')
@@ -177,9 +194,43 @@ it('says in the launch dialog how many people will not get the email', function 
     $campaign = Campaign::query()->withoutGlobalScopes()->sole();
 
     visit("/admin/acme/campaigns/{$campaign->id}")
-        ->assertSee('1 persona no tiene correo.')
+        ->assertSee('1 persona no tiene correo ni celular.')
         ->click('Lanzar e invitar a 16 personas')
-        ->assertSeeIn('[role="dialog"]', 'Se enviarán 16 correos hoy. 1 persona no lo recibirá por no tener correo: agrégalo en Empleados.')
+        ->assertSeeIn('[role="dialog"]', 'Se enviarán 16 correos hoy. 1 persona no lo recibirá por no tener correo ni celular: agrégalo en Empleados.')
+        ->assertNoJavaScriptErrors();
+});
+
+// At 375 px the notice's sentence keeps a readable width: its button goes under it instead of squeezing it a word per line.
+it('keeps the notice of who has no contact readable on a phone', function (): void {
+    $tenant = campaignsCompany();
+    $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']);
+    staffOf($tenant, $plant, 3)->first()->forceFill(['email' => null, 'mobile' => null])->save();
+    $this->post(route('tenant.campaigns.store', $tenant), ['work_center_id' => $plant->id]);
+    $campaign = Campaign::query()->withoutGlobalScopes()->sole();
+
+    visitPage('campaigns/show', "/admin/acme/campaigns/{$campaign->id}", mobile: true)
+        ->assertScript('() => document.querySelector(\'[data-slot="notice-text"]\').getBoundingClientRect().width >= 200', true);
+});
+
+// With WhatsApp on, the draft and the launch dialog say through which channel each person is reached, never «correo» for all.
+it('says by channel how the draft reaches people when the company writes by WhatsApp', function (): void {
+    config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'messaging.recipient_keys' => [1 => base64_encode('a-key')]]);
+    $tenant = campaignsCompany();
+    Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create(['preference' => 1]);
+    Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->create(['channel' => 'mail', 'preference' => 2]);
+    $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']);
+    $people = staffOf($tenant, $plant, 3)->values();
+    $people[0]->forceFill(['email' => null, 'mobile' => '+528186875700'])->save();
+    $people[1]->forceFill(['mobile' => null])->save();
+    $people[2]->forceFill(['email' => null, 'mobile' => null])->save();
+    $this->post(route('tenant.campaigns.store', $tenant), ['work_center_id' => $plant->id]);
+    $campaign = Campaign::query()->withoutGlobalScopes()->sole();
+
+    visit("/admin/acme/campaigns/{$campaign->id}")
+        ->assertSee('1 persona no tiene correo ni celular.')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-test="contact-channels"] > div\')].map((row) => row.innerText.replace(/\\s+/g, " ").trim()).join("|")', 'Correo 1 persona|WhatsApp 1 persona')
+        ->click('Lanzar e invitar a 2 personas')
+        ->assertSeeIn('[role="dialog"]', 'Se enviarán 1 correo y 1 WhatsApp hoy. 1 persona no lo recibirá por no tener correo ni celular: agrégalo en Empleados.')
         ->assertNoJavaScriptErrors();
 });
 
@@ -350,6 +401,21 @@ it('shows how the sending of the links goes until it ends, and offers to resend 
     // The page polls every 3 seconds: the assertion retries until a poll brings the finished sending, up to the browser timeout.
     $page->assertDontSee('Enviando invitaciones');
 })->with($looks);
+
+it('shows in the list of people the channel each link went through', function (): void {
+    $tenant = campaignsCompany();
+    $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']);
+    $campaign = Campaign::factory()->active()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id, 'instruments' => ['nom035.guide-i']]);
+
+    foreach (['whatsapp', 'mail'] as $channel) {
+        $participant = App\Modules\Campaigns\Models\Participant::factory()->create(['campaign_id' => $campaign->id, 'invited_via' => $channel]);
+        App\Modules\Campaigns\Models\ParticipantInstrument::factory()->create(['participant_id' => $participant->id, 'instrument' => 'nom035.guide-i']);
+    }
+
+    visit("/admin/acme/campaigns/{$campaign->id}?status=all")
+        ->assertScript('() => [...document.querySelectorAll(\'[data-test="person-channel"]\')].map((cell) => cell.innerText.trim()).toSorted().join("|")', 'Correo|WhatsApp')
+        ->assertNoJavaScriptErrors();
+});
 
 it('sends the link again only to whom it failed', function (): void {
     Illuminate\Support\Facades\Notification::fake();
@@ -766,22 +832,25 @@ it('shares the report through a temporary link that opens with no account until 
 
     expect($link)->toContain('/report/');
 
-    $page->navigate(parse_url($link, PHP_URL_PATH) ?: '')
+    openPath($page, parse_url($link, PHP_URL_PATH) ?: '')
         ->assertSee('Acme compartió este informe contigo')
         ->assertSee('Diagnóstico de factores de riesgo psicosocial');
 
-    visit("/admin/acme/campaigns/{$campaign->id}/report")
+    // The open links live in «Compartir», where they are made: not at the end of the report.
+    $page = visit("/admin/acme/campaigns/{$campaign->id}/report")
+        ->assertDontSee('Enlaces abiertos')
+        ->click('Compartir')
         ->assertSee('Enlaces abiertos')
-        ->click('Revocar')
+        ->click('[aria-label^="Revocar el enlace"]')
         // Nothing is revoked before confirming.
         ->assertSee('¿Revocar este enlace?')
-        ->click('Cancelar')
+        ->press('Cancelar')
         ->assertDontSee('Enlace revocado.')
-        ->click('Revocar')
-        ->click('[role=dialog] button[type=submit]')
+        ->click('[aria-label^="Revocar el enlace"]')
+        ->press('Revocar enlace')
         ->assertSee('Enlace revocado.')
-        ->assertDontSee('Enlaces abiertos')
-        ->navigate(parse_url($link, PHP_URL_PATH) ?: '')
+        ->assertDontSee('Enlaces abiertos');
+    openPath($page, parse_url($link, PHP_URL_PATH) ?: '')
         ->assertSee('Este enlace ya no está disponible');
 });
 
@@ -863,6 +932,18 @@ it('prints the final figures of the report, not a frame of their count', functio
         ->assertScript("(async () => { window.dispatchEvent(new Event('beforeprint')); await new Promise((resolve) => setTimeout(resolve, 300)); return [...document.querySelectorAll('p.tabular-nums')].map((figure) => figure.innerText).join(); })()", "0\u{00a0}%,100\u{00a0}%,100\u{00a0}%");
 });
 
+it('writes the summary figures of the report in the kpi step of KpiCard, still counting up', function (): void {
+    $tenant = campaignsCompany();
+    $campaign = Campaign::factory()->closed()->create(['tenant_id' => $tenant->id, 'work_center_id' => WorkCenter::factory()->for($tenant)->create()->id]);
+    App\Modules\Responses\Models\AnonymousResponse::factory()->count(5)->create(['campaign_id' => $campaign->id, 'answers' => nom035Answers('nom035.guide-ii', 'always')]);
+
+    visit("/admin/acme/campaigns/{$campaign->id}/results")
+        ->click('Informe 7.7')
+        ->assertSee('Diagnóstico de factores de riesgo psicosocial')
+        ->assertScript(inKpiStep('p.tabular-nums'), true)
+        ->assertScript(eventually("() => [...document.querySelectorAll('p.tabular-nums')].map((figure) => figure.innerText).join() === '0\u{00a0}%,100\u{00a0}%,100\u{00a0}%'"), true);
+});
+
 // H-10: with the print media on (no `beforeprint`), the final figures are in the page from the start.
 it('has the final figures of the report in print without waiting for the count', function (): void {
     $tenant = campaignsCompany();
@@ -890,10 +971,15 @@ it('tells an empty view of the people of an evaluation apart from a search that 
     visit("/admin/acme/campaigns/{$campaign->id}?status=answered")
         ->assertSee('Nadie ha contestado todavía')
         ->assertDontSee('Nadie coincide')
+        ->assertDontSee('Quitar filtros')
         ->assertNoJavaScriptErrors();
 
+    // The search that found nobody offers to take it away, and keeps the view.
     visit("/admin/acme/campaigns/{$campaign->id}?q=Zeta")
         ->assertSee('Nadie coincide')
+        ->click('Quitar filtros')
+        ->assertSee('Planta Norte')
+        ->assertDontSee('Nadie coincide')
         ->assertNoJavaScriptErrors();
 });
 

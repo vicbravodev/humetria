@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import type { EmployeeRow } from '@/types';
 
 const channel = (on: boolean) =>
-    cn('size-4 shrink-0', on ? 'text-primary' : 'text-muted-foreground/35');
+    cn('size-4 shrink-0', on ? 'text-primary' : 'text-muted-foreground');
 
 /**
  * How the surveys reach someone: both channels as icons, dimmed when missing, then the email or, without one, the

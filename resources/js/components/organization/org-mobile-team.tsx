@@ -18,7 +18,7 @@ export default function OrgMobileTeam({
 
     return (
         <section aria-label="Su equipo directo" className="grid gap-2">
-            <h3 className="font-semibold">
+            <h3 className="text-card-title">
                 Su equipo directo ({panel.node.direct_reports})
             </h3>
             <ul className="ml-3 grid gap-2 border-l-2 pl-4">

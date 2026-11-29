@@ -2,7 +2,9 @@
     "page": ["component", "props", "sharedProps", "url", "version"],
     "props": [
         "auth",
+        "brand",
         "demo",
+        "demoGuide",
         "errors",
         "firstSteps",
         "impersonator",

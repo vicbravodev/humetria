@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import AuthHeading from '@/components/auth-heading';
+import AuthStatus from '@/components/auth-status';
 import InputError from '@/components/humetria/input-error';
 import PasskeyVerify from '@/components/passkeys/passkey-verify';
 import PasswordInput from '@/components/humetria/password-input';
@@ -30,11 +31,7 @@ export default function Login({ status, canResetPassword }: Props) {
                 Entra a tu cuenta de Humetría.
             </AuthHeading>
 
-            {status && (
-                <p role="status" className="text-sm font-medium text-primary">
-                    {status}
-                </p>
-            )}
+            {status && <AuthStatus>{status}</AuthStatus>}
 
             <Form
                 {...store.form()}

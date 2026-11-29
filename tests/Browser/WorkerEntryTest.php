@@ -2,9 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Notifications\Models\PushSubscription;
+use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
+use Carbon\CarbonImmutable;
+use Database\Factories\Attendance\AttendanceMarkFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Support\Facades\Notification;
 use Minishlink\WebPush\VAPID;
@@ -52,12 +56,11 @@ function anaLink(string $token, bool $requested = false): void
 }
 
 it('opens the screen to enter, naming nobody, with the key and the link by email', function (bool $dark, bool $mobile): void {
-    visitPage('worker-access/enter', '/me/acme', $dark, $mobile)
+    accessible(visitPage('worker-access/enter', '/me/acme', $dark, $mobile)
         ->assertSee('Entre a su portal')
         ->assertSee('Entrar con mi huella')
         ->assertSee('Entrar con un enlace por correo')
-        ->assertDontSee('Ana López')
-        ->assertNoAccessibilityIssues(1);
+        ->assertDontSee('Ana López'), 1);
 })->with([
     'light desktop' => [false, false],
     'dark desktop' => [true, false],
@@ -74,29 +77,46 @@ it('answers the same to an email asked for, whoever it is', function (): void {
 it('opens a link with «Continuar», and its start names the person', function (bool $dark, bool $mobile): void {
     anaLink('browser-token', requested: true);
 
-    $page = visitPage('worker-access/link', '/me/acme/link/browser-token', $dark, $mobile)
+    $page = accessible(visitPage('worker-access/link', '/me/acme/link/browser-token', $dark, $mobile)
         ->assertSee('Su enlace está listo')
-        ->assertScript(stateCentered(), ['balanced' => true, 'icon' => 80, 'align' => 'center'])
-        ->assertNoAccessibilityIssues(1);
+        ->assertScript(stateCentered(), ['balanced' => true, 'icon' => 80, 'align' => 'center']), 1);
 
-    $page->press('Continuar')->waitForText('Hola, Ana López')->assertSee('Cuenta');
+    $page->press('Continuar')->waitForText('Todavía sin marcas')->assertSee('Cuenta');
 })->with([
     'light desktop' => [false, false],
+    'dark mobile' => [true, true],
+]);
+
+it('welcomes a person with the link RH issued by the three steps that follow, naming nobody', function (bool $dark, bool $mobile): void {
+    anaLink('first-token');
+
+    $page = accessible(visitPage('worker-access/link', '/me/acme/link/first-token', $dark, $mobile)
+        ->assertSee('Le damos la bienvenida')
+        ->assertSee('Cree su llave')
+        ->assertSee('Póngala en su inicio')
+        ->assertSee('Marque su primera entrada')
+        ->assertSee('Su huella nunca sale del teléfono')
+        ->assertDontSee('Su enlace está listo')
+        ->assertDontSee('Ana')
+        ->assertScript(spilledOut(), ''), 1);
+
+    $page->press('Continuar')->waitForText('cree su llave de acceso');
+})->with([
+    'light mobile' => [false, true],
     'dark mobile' => [true, true],
 ]);
 
 it('shows the start with the session open, its three tabs, and «Salir» in Cuenta leaves no name behind', function (bool $dark, bool $mobile): void {
     anaLink('home-token', requested: true);
 
-    $page = visitPage('worker-access/home', '/me/acme/link/home-token', $dark, $mobile, fn ($page) => $page->press('Continuar')->waitForText('Hola, Ana López'))
+    $page = accessible(visitPage('worker-access/home', '/me/acme/link/home-token', $dark, $mobile, fn ($page) => $page->press('Continuar')->waitForText('Todavía sin marcas'))
         ->assertSeeIn('nav[aria-label="Secciones del portal"]', 'Inicio')
         ->assertSeeIn('nav[aria-label="Secciones del portal"]', 'Pendientes')
         ->assertDontSee('Salir')
-        ->assertScript(spilledOut(), '')
-        ->assertNoAccessibilityIssues(1);
+        ->assertScript(spilledOut(), ''), 1);
 
-    $page->press('Pendientes')->waitForText('Está al día')->assertScript(settled(), true)->assertNoAccessibilityIssues(1);
-    $page->press('Cuenta')->waitForText('Su cuenta')->assertSee('Ana López')->assertScript(settled(), true)->assertNoAccessibilityIssues(1);
+    accessible($page->press('Pendientes')->waitForText('Está al día')->assertScript(settled(), true), 1);
+    accessible($page->press('Cuenta')->waitForText('Su cuenta')->assertSee('Ana López')->assertScript(settled(), true), 1);
     $page->press('Salir')->waitForText('Entre a su portal')->assertDontSee('Ana López');
 })->with([
     'light desktop' => [false, false],
@@ -104,22 +124,80 @@ it('shows the start with the session open, its three tabs, and «Salir» in Cuen
     'light mobile' => [false, true],
 ]);
 
+it('has Marcar as a tab where the company has attendance, and it takes the person to mark', function (): void {
+    resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
+    anaLink('marcar-token', requested: true);
+
+    $page = visitPage('worker-access/home', '/me/acme/link/marcar-token', mobile: true, reach: fn ($page) => $page->press('Continuar')->waitForText('Todavía sin marcas'))
+        ->assertSeeIn('nav[aria-label="Secciones del portal"]', 'Marcar')
+        ->assertScript('() => document.querySelectorAll(\'nav[aria-label="Secciones del portal"] > div\').length', 4);
+
+    $page->click('nav[aria-label="Secciones del portal"] a')->assertPathIs('/me/acme/punch');
+});
+
+it('opens the start on the moment of the person\'s day, with what they did and the step that follows', function (array $marks, string $title, string $step, bool $dark, bool $mobile): void {
+    // Midday in Mexico City: the marks, minutes before now, never fall on the day before.
+    $this->travelTo(CarbonImmutable::parse('2026-11-25 18:00:00', 'UTC'));
+    resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
+
+    foreach ($marks as $index => $type) {
+        AttendanceMarkFactory::new()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->ana->work_center_id, 'type' => $type, 'marked_at' => now()->subMinutes((count($marks) - $index) * 20)]);
+    }
+    anaLink('moment-token', requested: true);
+
+    visitPage('worker-access/home', '/me/acme/link/moment-token', $dark, $mobile, fn ($page) => $page->press('Continuar')->waitForText($title))
+        ->assertSee($step)
+        ->assertSeeIn('[aria-label="Su jornada"]', $title);
+})->with([
+    'not marked' => [[], 'Listo para su entrada', 'Marcar entrada'],
+    'working' => [[MarkType::Start], 'Está trabajando', 'Salir a comer'],
+    'on a break' => [[MarkType::Start, MarkType::BreakStart], 'Está en su comida', 'Regresar de comer'],
+    'back' => [[MarkType::Start, MarkType::BreakStart, MarkType::BreakEnd], 'Está trabajando', 'Marcar salida'],
+    'done' => [[MarkType::Start, MarkType::End], 'Jornada terminada', 'Ver mi semana'],
+])->with([
+    'light mobile' => [false, true],
+    'dark mobile' => [true, true],
+]);
+
+it('offers «Mis marcas» in Cuenta where the company has attendance, and it leads to the weeks; nowhere else', function (bool $attendance): void {
+    resolve(CompanyModules::class)->syncPlan($this->tenant->id, [$attendance ? 'attendance' : 'vacations'], CarbonImmutable::now(config('app.display_timezone')));
+    anaLink('history-token', requested: true);
+
+    $page = visitPage('worker-access/home', '/me/acme/link/history-token', mobile: true, reach: fn ($page) => $page->press('Continuar')->waitForText('Pendientes'))
+        ->click('Cuenta');
+
+    if (! $attendance) {
+        $page->assertDontSee('Mis marcas');
+
+        return;
+    }
+
+    $page->assertSee('Mis marcas')->click('Mis marcas')->assertPathIs('/me/acme/week');
+})->with(['with attendance' => [true], 'without attendance' => [false]]);
+
+it('greets by the hour of the day in a company without attendance too, by first name', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-25 14:00:00', 'UTC'));
+    resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], CarbonImmutable::now(config('app.display_timezone')));
+    anaLink('greeting-token', requested: true);
+
+    visitPage('worker-access/home', '/me/acme/link/greeting-token', mobile: true, reach: fn ($page) => $page->press('Continuar')->waitForText('Pendientes'))
+        ->assertScript('() => /^Buen(os días|as tardes|as noches), Ana$/.test(document.querySelector("h1").textContent)', true);
+});
+
 it('shows one screen for a link that does not work', function (): void {
-    visitPage('worker-access/link', '/me/acme/link/unknown', mobile: true)
+    accessible(visitPage('worker-access/link', '/me/acme/link/unknown', mobile: true)
         ->assertSee('Este enlace ya no sirve')
         ->assertScript(stateCentered(), ['balanced' => true, 'icon' => 80, 'align' => 'center'])
-        ->assertSee('Pedir un enlace nuevo')
-        ->assertNoAccessibilityIssues(1);
+        ->assertSee('Pedir un enlace nuevo'), 1);
 });
 
 it('opens RH\'s link straight into creating a key, with the warning on shared accounts', function (bool $dark, bool $mobile): void {
     anaLink('issued-token');
 
-    visitPage('worker-access/key', '/me/acme/link/issued-token', $dark, $mobile, fn ($page) => $page->press('Continuar')->waitForText('cree su llave de acceso'))
+    accessible(visitPage('worker-access/key', '/me/acme/link/issued-token', $dark, $mobile, fn ($page) => $page->press('Continuar')->waitForText('cree su llave de acceso'))
         ->assertSee('Ana López, cree su llave de acceso')
         ->assertSee('Si comparte su cuenta de iCloud o de Google con su familia')
-        ->assertSee('Crear llave')
-        ->assertNoAccessibilityIssues(1);
+        ->assertSee('Crear llave'), 1);
 })->with([
     'light desktop' => [false, false],
     'dark desktop' => [true, false],
@@ -130,10 +208,9 @@ it('asks before «No fui yo» revokes a key, then says it is done', function (bo
     $key = App\Modules\WorkerAccess\Models\WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'label' => 'iPhone']);
     $url = Illuminate\Support\Facades\URL::temporarySignedRoute('worker.not-me.show', now()->addDays(30), ['tenant' => 'acme', 'credential' => $key->id], absolute: false);
 
-    $page = visitPage('worker-access/not-me', $url, $dark, $mobile)
+    $page = accessible(visitPage('worker-access/not-me', $url, $dark, $mobile)
         ->assertSee('¿No creó usted la llave «iPhone»?')
-        ->assertScript(stateCentered(), ['balanced' => true, 'icon' => 80, 'align' => 'center'])
-        ->assertNoAccessibilityIssues(1);
+        ->assertScript(stateCentered(), ['balanced' => true, 'icon' => 80, 'align' => 'center']), 1);
 
     $page->press('Anular esa llave')->waitForText('La llave quedó anulada')
         ->assertScript(stateCentered(), ['balanced' => true, 'icon' => 80, 'align' => 'center']);
@@ -148,7 +225,7 @@ function anaStartOn(On|PendingAwaitablePage $pending): AwaitableWebpage
     anaLink('install-token', requested: true);
 
     $page = $pending->assertNoJavaScriptErrors();
-    $page->press('Continuar')->waitForText('Hola, Ana López');
+    $page->press('Continuar')->waitForText('Todavía sin marcas');
 
     return $page;
 }
@@ -161,37 +238,34 @@ const CHROME_ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537
 it('shows an iPhone the steps to add the app to its home screen, as the last thing in the start', function (bool $dark): void {
     $pending = visit('/me/acme/link/install-token')->on()->iPhone14Pro()->withUserAgent(SAFARI_IPHONE);
 
-    anaStartOn($dark ? $pending->inDarkMode() : $pending->inLightMode())
+    accessible(anaStartOn($dark ? $pending->inDarkMode() : $pending->inLightMode())
         ->assertSee('Instale la app en su teléfono')
         ->assertSee('Toque Compartir')
         ->assertSee('Agregar a pantalla de inicio')
         ->assertSee('El ícono abre Marcar.')
         ->assertDontSee('Ábralo en Safari o Chrome')
         ->assertScript(spilledOut(), '')
-        ->assertScript(settled(), true)
-        ->assertNoAccessibilityIssues(1);
+        ->assertScript(settled(), true), 1);
 })->with([
     'light' => [false],
     'dark' => [true],
 ]);
 
 it('shows an Android phone how to install the app', function (): void {
-    anaStartOn(visit('/me/acme/link/install-token')->on()->pixel8()->withUserAgent(CHROME_ANDROID)->inLightMode())
+    accessible(anaStartOn(visit('/me/acme/link/install-token')->on()->pixel8()->withUserAgent(CHROME_ANDROID)->inLightMode())
         ->assertSee('Instale la app en su teléfono')
         ->assertSee('El ícono abre Marcar.')
         ->assertDontSee('Agregar a pantalla de inicio')
-        ->assertScript(settled(), true)
-        ->assertNoAccessibilityIssues(1);
+        ->assertScript(settled(), true), 1);
 });
 
 it('asks to open the link in Safari or Chrome from the browser inside another app, instead of the install steps', function (): void {
-    anaStartOn(visit('/me/acme/link/install-token')->on()->iPhone14Pro()->withUserAgent(GMAIL_IPHONE)->inLightMode())
+    accessible(anaStartOn(visit('/me/acme/link/install-token')->on()->iPhone14Pro()->withUserAgent(GMAIL_IPHONE)->inLightMode())
         ->assertSee('Ábralo en Safari o Chrome')
         ->assertSee('Copiar el enlace')
         ->assertDontSee('Agregar a pantalla de inicio')
         ->assertScript(spilledOut(), '')
-        ->assertScript(settled(), true)
-        ->assertNoAccessibilityIssues(1);
+        ->assertScript(settled(), true), 1);
 });
 
 it('does not show the install guide on a computer', function (): void {
@@ -242,7 +316,7 @@ function pushPhone(AwaitableWebpage $page, bool $marked = true, string $permissi
 /** Leaves the start and comes back, so it reads the phone again. */
 function reopenStart(AwaitableWebpage $page): AwaitableWebpage
 {
-    return $page->press('Cuenta')->waitForText('Su cuenta')->press('Inicio')->waitForText('Hola, Ana López');
+    return $page->press('Cuenta')->waitForText('Su cuenta')->press('Inicio')->waitForText('Todavía sin marcas');
 }
 
 /** Waits until the page's request to the notices is over (the server then has what it will keep), and says how many phones Ana has. */
@@ -270,15 +344,14 @@ it('offers the notices after a first mark, saying what they will say before the 
     $page = anaStartOn($dark ? $pending->inDarkMode() : $pending->inLightMode());
     pushPhone($page);
 
-    reopenStart($page)
+    accessible(reopenStart($page)
         ->assertSee('¿Le avisamos?')
         ->assertSee('¿Le avisamos cuando Recursos Humanos revise sus marcas sin internet o responda sus correcciones?')
         ->assertSee('Tiene un aviso en Humetría')
         ->assertSee('Sí, avisarme')
         ->assertSee('Ahora no')
         ->assertScript(spilledOut(), '')
-        ->assertScript(settled(), true)
-        ->assertNoAccessibilityIssues(1);
+        ->assertScript(settled(), true), 1);
 })->with([
     'light desktop' => [false, false],
     'dark mobile' => [true, true],

@@ -9,6 +9,7 @@ import {
     signerText,
 } from '@/lib/attendance/offline-marks';
 import type { OfflineMarkDetail as Detail } from '@/types';
+import Quote from '@/components/humetria/quote';
 
 /**
  * The mark in view: who made it and what, every hour with its name (declared, counted, since when without a connection,
@@ -28,12 +29,12 @@ export default function OfflineMarkDetail({
         <section
             id="offline-mark-detail"
             aria-label="Detalle de la marca"
-            className="flex min-w-0 scroll-mt-4 flex-col gap-6 card p-5 md:p-7"
+            className="flex min-w-0 scroll-mt-4 flex-col gap-6 card p-6"
         >
             <div className="flex items-center gap-3.5">
                 <Initials name={detail.person.name} />
                 <div className="flex min-w-0 flex-col">
-                    <h2 className="text-xl leading-7 font-semibold text-balance">
+                    <h2 className="text-h3 text-balance">
                         {detail.person.name} marcó su{' '}
                         {markName(detail.type).toLowerCase()} sin conexión
                     </h2>
@@ -46,7 +47,7 @@ export default function OfflineMarkDetail({
                     <OfflineBadge view="offline" />
                 </span>
             </div>
-            <dl className="grid gap-x-6 gap-y-3 rounded-xl bg-muted/50 p-5 sm:grid-cols-2">
+            <dl className="grid gap-x-6 gap-y-3 rounded-xl bg-muted p-5 sm:grid-cols-2">
                 {detailHours(detail).map((hour) => (
                     <div key={hour.label} className="flex flex-col">
                         <dt className="text-sm text-muted-foreground">
@@ -60,7 +61,7 @@ export default function OfflineMarkDetail({
             </dl>
             {detail.flags.length > 0 && (
                 <section className="flex flex-col gap-2">
-                    <h3 className="text-base font-semibold">Para revisar</h3>
+                    <h3 className="text-card-title">Para revisar</h3>
                     <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
                         {detail.flags.map((flag) => (
                             <li key={flag}>{flagText(flag)}</li>
@@ -72,12 +73,12 @@ export default function OfflineMarkDetail({
                 <p className="text-sm text-muted-foreground">{signer}.</p>
             )}
             {detail.justification !== null && (
-                <blockquote className="ph-mask border-l-[3px] pl-4 text-pretty">
+                <Quote
+                    className="ph-mask"
+                    by={`Lo escribió ${detail.person.name}`}
+                >
                     “{detail.justification}”
-                    <footer className="text-sm text-muted-foreground">
-                        Lo escribió {detail.person.name}
-                    </footer>
-                </blockquote>
+                </Quote>
             )}
             <OfflineMarkDecision
                 key={detail.id}

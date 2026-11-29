@@ -18,7 +18,7 @@ export default function DashboardRoutes({
 
     return (
         <section aria-labelledby="routes" className="flex flex-col gap-3">
-            <h2 id="routes" className="text-xl leading-7 font-semibold">
+            <h2 id="routes" className="text-h3">
                 Dónde vas
             </h2>
             <div className="@container overflow-hidden card">

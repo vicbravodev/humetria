@@ -1,8 +1,4 @@
-import type {
-    AttendanceCenterProps,
-    AttendanceOverviewProps,
-    OverviewCenter,
-} from './attendance';
+import type { AttendanceCenterProps, OverviewCenter } from './attendance';
 import type { Paginated } from './demos';
 
 /** How the people of a center mark: as the company's policy says, or in the field, from their phone wherever they are. */
@@ -11,11 +7,11 @@ export type CenterMarkMode = 'company' | 'field';
 /** A center of the overview with how its people mark. */
 export type ModedCenter = OverviewCenter & { mode: CenterMarkMode };
 
-/** RH's overview, its centers with how their people mark. */
-export type AttendanceOverviewPageProps = Omit<
-    AttendanceOverviewProps,
-    'centers'
-> & { centers: Paginated<ModedCenter> };
+/** The centers in use, a page at a time, and whether the policy asks for the QR: what a center lacks depends on it. */
+export type AttendanceCentersPageProps = {
+    centers: Paginated<ModedCenter>;
+    requiresQr: boolean;
+};
 
 /** A center of the registro with how its people mark. */
 export type AttendanceCenterPageProps = AttendanceCenterProps & {
@@ -26,7 +22,10 @@ export type AttendanceCenterPageProps = AttendanceCenterProps & {
 export type AttendancePolicy = {
     outOfZone: 'block' | 'allow_and_flag';
     maxAccuracyM: number;
+    /** The QR is obligatory on the start and the end of the day. */
     requireQrOnsite: boolean;
+    /** The QR is obligatory on the break marks too. */
+    requireQrBreaks: boolean;
     trustedMayUseBrowser: boolean;
     retentionMonths: number;
     /** Minutes after a start time that still count as on time: the lateness is shown, never sanctioned. */

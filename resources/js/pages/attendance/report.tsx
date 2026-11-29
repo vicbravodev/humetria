@@ -28,7 +28,7 @@ export default function AttendanceReport(props: AttendanceReportProps) {
     return (
         <>
             <Head title="Reporte para la autoridad · Asistencia" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     caption={center?.name ?? 'Registro de jornada'}
                     title="Reporte para la autoridad"
@@ -43,7 +43,7 @@ export default function AttendanceReport(props: AttendanceReportProps) {
                             {longPeriod === null && (
                                 <PrintButton
                                     variant="outline"
-                                    label="Imprimir"
+                                    label="Imprimir el reporte"
                                 />
                             )}
                             <Button asChild>

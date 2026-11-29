@@ -19,7 +19,7 @@ export default function ItemsResults({
     return (
         <section className="grid gap-4">
             <div className="grid gap-1">
-                <h2 className="text-lg font-semibold">Por pregunta</h2>
+                <h2 className="text-card-title">Por pregunta</h2>
                 <p className="max-w-[75ch] text-sm text-muted-foreground">
                     Cómo contestó todo el centro cada pregunta. Una respuesta es
                     desfavorable cuando da 3 o 4 puntos en la escala de esa
@@ -31,10 +31,7 @@ export default function ItemsResults({
             </div>
             <ItemRank sections={sections} minGroup={minGroup} />
             {sections.map((section, index) => (
-                <details
-                    key={index}
-                    className="group card p-4 open:pb-5 sm:px-5"
-                >
+                <details key={index} className="group card p-6">
                     <summary className="flex cursor-pointer list-none items-baseline justify-between gap-4 rounded-md font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                         <span>{section.title ?? section.instruction}</span>
                         <span className="shrink-0 text-sm font-normal whitespace-nowrap text-muted-foreground">

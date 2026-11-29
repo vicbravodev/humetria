@@ -51,7 +51,7 @@ export default function TeleworkWrite(props: Props) {
             lead={
                 <Link
                     href={props.back.href}
-                    className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium hover:bg-muted"
+                    className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     <X aria-hidden className="size-[18px]" />
                     {props.back.label}

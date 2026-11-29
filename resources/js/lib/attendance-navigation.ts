@@ -1,5 +1,6 @@
 import { Clock } from 'lucide-react';
 import {
+    centers as attendanceCenters,
     index as attendanceIndex,
     report as attendanceReport,
 } from '@/routes/tenant/attendance';
@@ -9,7 +10,8 @@ import { index as attendanceSchedules } from '@/routes/tenant/attendance/schedul
 import type { NavItem, NavTenant } from '@/types';
 
 /**
- * The registro de jornada's entry: the week's overview (its centers hang from it), the people's correction requests, their
+ * The registro de jornada's entry: the week's overview, the centers with their zones and screens (each center lights it),
+ * the people's correction requests, their
  * schedules, the company's policy and, for whoever may manage it, the report for the authority.
  */
 export const attendance = (tenant: NavTenant): NavItem => ({
@@ -18,6 +20,7 @@ export const attendance = (tenant: NavTenant): NavItem => ({
     icon: Clock,
     children: [
         { title: 'Resumen', href: attendanceIndex(tenant.slug) },
+        { title: 'Centros y zonas', href: attendanceCenters(tenant.slug) },
         { title: 'Correcciones', href: attendanceCorrections(tenant.slug) },
         { title: 'Horarios', href: attendanceSchedules(tenant.slug) },
         { title: 'Política', href: attendancePolicy(tenant.slug) },

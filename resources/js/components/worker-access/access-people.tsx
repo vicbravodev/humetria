@@ -1,6 +1,7 @@
 import ListToolbar from '@/components/list-toolbar';
 import AccessTable from '@/components/worker-access/access-table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { panelListQuery } from '@/lib/panel-list';
 import { index } from '@/routes/tenant/worker-access';
 import type { AccessView, WorkerAccessPageProps } from '@/types';
 
@@ -53,6 +54,13 @@ export default function AccessPeople({
                 status={filters.status}
                 searching={filters.q !== ''}
                 canManage={canManage}
+                notInvitedHref={index(tenantSlug, {
+                    query: panelListQuery({
+                        q: '',
+                        status: 'not_invited',
+                        center: center?.id ?? '',
+                    }),
+                })}
             />
         </section>
     );

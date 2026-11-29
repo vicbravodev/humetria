@@ -32,7 +32,7 @@ export default function EmployeesNotice({
                     variant="outline"
                     size="sm"
                     asChild
-                    className="border-warning-foreground/50 bg-transparent text-warning-foreground hover:bg-warning-foreground/10 hover:text-warning-foreground"
+                    className="border-warning-foreground bg-transparent text-warning-foreground hover:bg-card hover:text-warning-foreground"
                 >
                     <Link href={href} preserveScroll>
                         {showing ? 'Ver a todas' : text.action}

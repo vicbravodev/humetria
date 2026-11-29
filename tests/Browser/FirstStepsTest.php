@@ -84,7 +84,7 @@ it('leaves only the button after «Ahora no»', function (): void {
 
     expect(firstStepsRow()?->welcomed_at)->not->toBeNull();
 
-    $page->navigate('/admin/acme')
+    openPath($page, '/admin/acme')
         ->assertDontSee('Te acompañamos en tus primeros pasos')
         ->assertAttribute(FIRST_STEPS_BUTTON, 'aria-label', 'Primeros pasos: 0 de 5 pasos')
         ->assertNoJavaScriptErrors()
@@ -115,7 +115,7 @@ it('does not open the welcome to a superadmin working as the owner', function ()
     TenantMembership::factory()->for($tenant)->for(User::factory()->create(['name' => 'Ana Pérez']))->create();
 
     visitPage('dashboard', '/admin/companies', false, false, fn (AwaitableWebpage $page) => $page
-        ->click('@tenant-actions')->click('Entrar como owner')
+        ->click('@tenant-actions')->click('Entrar como soporte')->type('#support-reason', 'Revisar una invitación rebotada')->click('[role="dialog"] button[type="submit"]')
         ->assertScript(pathBecomes('/admin/acme'), true)
         ->assertPathIs('/admin/acme')
         ->assertSee('Estás viendo Humetría como Ana Pérez'))
@@ -143,7 +143,7 @@ it('says it is done once, then the button is gone', function (): void {
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 
-    $page->navigate('/admin/acme')
+    openPath($page, '/admin/acme')
         ->assertMissing(FIRST_STEPS_BUTTON)
         ->assertDontSee('Listo: Humetria ya está trabajando para ti')
         ->assertNoJavaScriptErrors()
@@ -191,6 +191,19 @@ it('guides the owner to load their people', function (bool $dark, bool $mobile):
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
 
+it('guides the owner to their first NOM-035 evaluation, on its own page', function (): void {
+    signInToPanel();
+
+    visitPage('dashboard', '/admin/acme')
+        ->click('Empezar')
+        ->click('li:has-text("Lanza tu primera evaluación NOM-035") button')
+        ->assertScript(pathBecomes('/admin/acme/campaigns/new'), true)
+        ->assertSee('Tu primera evaluación')
+        ->assertScript('document.querySelector(\'[data-tour="evaluation-work-center"]\')?.classList.contains("driver-active-element") === true', true)
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});
+
 it('shows a centered bubble when the control is not on the page', function (): void {
     signInToPanel();
 
@@ -198,7 +211,7 @@ it('shows a centered bubble when the control is not on the page', function (): v
     $page = visitPage('dashboard', '/admin/acme')->click('Ahora no');
     $page->script('sessionStorage.setItem("humetria:first-steps-tour", "acme:team")');
 
-    $page->navigate('/admin/acme')
+    openPath($page, '/admin/acme')
         ->assertSee('Invita a tu equipo')
         ->assertScript('document.querySelector(".driver-active-element")?.id === "driver-dummy-element"', true)
         ->assertNoJavaScriptErrors()

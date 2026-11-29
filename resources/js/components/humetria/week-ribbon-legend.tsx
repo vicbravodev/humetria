@@ -16,7 +16,7 @@ export default function WeekRibbonLegend() {
                 <span key={label} className="flex items-center gap-1.5">
                     <i
                         aria-hidden
-                        className={`size-2.5 rounded-[3px] ${tone}`}
+                        className={`size-2.5 rounded-mark ${tone}`}
                     />
                     {label}
                 </span>

@@ -44,6 +44,9 @@ it('shows the law first and the policies of the company side by side', function 
         ->assertSee('+12 días')
         ->assertSee('Días por antigüedad')
         ->assertScript('document.querySelectorAll("[data-slot=column-reference]").length', 12)
+        // To whom each applies is configuration: its own tab, never under the policies.
+        ->assertSee('A quién le toca')
+        ->assertDontSee('A quién le toca cada una')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
@@ -51,17 +54,35 @@ it('shows the law first and the policies of the company side by side', function 
 it('assigns a policy to the whole company from the page', function (): void {
     [$url, $policy] = leavePoliciesBrowserSetup();
 
-    visitPage('leave/policies', "{$url}/policies")
+    visitPage('leave/policies', "{$url}/policies?tab=assignments")
         ->assertSee('A quién le toca cada una')
         ->assertSee('Toda la empresa sigue la Ley (sin política)')
         ->click('button[aria-label="Acciones de Toda la empresa"]')
         ->click('[role=menuitem]:has-text("Cambiar")')
-        ->click('[aria-label="Política de toda la empresa"]')
+        ->assertSee('Política de toda la empresa')
+        ->click('#assignment-policy')
         ->click('[role=option]:has-text("Corporativo")')
+        ->press('Guardar política')
         ->assertSee('Toda la empresa sigue Corporativo')
         ->assertNoJavaScriptErrors();
 
     expect($policy->assignments()->count())->toBe(1);
+});
+
+// Choosing in the field does not save: the dialog has its «Cancelar», and only «Guardar política» sends the choice.
+it('leaves the policy as it was when the change is cancelled', function (): void {
+    [$url, $policy] = leavePoliciesBrowserSetup();
+
+    visitPage('leave/policies', "{$url}/policies?tab=assignments")
+        ->click('button[aria-label="Acciones de Toda la empresa"]')
+        ->click('[role=menuitem]:has-text("Cambiar")')
+        ->click('#assignment-policy')
+        ->click('[role=option]:has-text("Corporativo")')
+        ->press('Cancelar')
+        ->assertSee('Toda la empresa sigue la Ley (sin política)')
+        ->assertNoJavaScriptErrors();
+
+    expect($policy->assignments()->count())->toBe(0);
 });
 
 it('shows a company with no policy of its own the law alone, with the way to create one', function (): void {

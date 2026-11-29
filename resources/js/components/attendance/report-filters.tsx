@@ -46,7 +46,7 @@ export default function ReportFilters({
         <form
             onSubmit={submit}
             aria-label="Centro y periodo del reporte"
-            className="flex flex-col gap-4 card p-5 print:hidden"
+            className="flex flex-col gap-4 card p-6 print:hidden"
         >
             <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
                 <div className="flex flex-col gap-2">

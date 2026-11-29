@@ -3,7 +3,7 @@ import ReportPart from '@/components/compensation/report-part';
 import ColumnChart from '@/components/humetria/column-chart';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { yearColumns } from '@/lib/compensation/report-charts';
-import { edit } from '@/routes/tenant/compensation/scenarios';
+import { useScenarioRoutes } from '@/hooks/use-scenario-routes';
 import type { ScenarioReport } from '@/types';
 
 /** «Los próximos años»: what the proposal adds each year of its horizon with the engine's projection, and the assumptions behind it. */
@@ -17,6 +17,7 @@ export default function ReportYears({
     canChange: boolean;
 }) {
     const tenantSlug = useTenantSlug();
+    const { edit } = useScenarioRoutes();
     const { columns, totalText } = yearColumns(report);
 
     return (
@@ -26,7 +27,7 @@ export default function ReportYears({
             description="Lo que esta propuesta suma cada año, con tus supuestos de plantilla y revisiones futuras."
         >
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
-                <div className="break-inside-avoid card p-5 sm:p-6">
+                <div className="break-inside-avoid card p-6">
                     <ColumnChart
                         label={`Costo adicional por año, ${columns[0]?.label ?? ''} a ${columns.at(-1)?.label ?? ''}`}
                         columns={columns}
@@ -34,14 +35,14 @@ export default function ReportYears({
                 </div>
                 <aside
                     aria-labelledby="report-years-total"
-                    className="flex break-inside-avoid flex-col gap-3 self-start card p-5"
+                    className="flex break-inside-avoid flex-col gap-3 self-start card p-6"
                 >
-                    <p className="text-caption font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                    <p className="text-caption text-muted-foreground uppercase">
                         En {columns.length} años
                     </p>
                     <p
                         id="report-years-total"
-                        className="text-[26px] leading-8 font-semibold tabular-nums"
+                        className="text-kpi tabular-nums"
                     >
                         {totalText}
                     </p>

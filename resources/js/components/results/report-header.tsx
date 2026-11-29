@@ -1,3 +1,4 @@
+import CompanyMark from '@/components/company-mark';
 import Logo from '@/components/humetria/logo';
 import ReportCaption from '@/components/results/report-caption';
 import { cn } from '@/lib/utils';
@@ -29,19 +30,20 @@ export default function ReportHeader({
         <header className="flex flex-col gap-8 pt-4 motion-safe:animate-report-rise">
             <div
                 className={cn(
-                    'flex justify-end',
+                    'flex items-center justify-between gap-4',
                     !sealOnScreen && 'hidden print:flex',
                 )}
             >
+                <CompanyMark className="h-12" />
                 <Logo kind="seal" className="h-4" />
             </div>
             <div className="flex flex-col gap-2.5">
-                <p className="text-caption font-medium tracking-[0.06em] text-primary uppercase">
+                <p className="text-caption text-primary uppercase">
                     NOM-035-STPS-2018 ·{' '}
                     {report.guide.replace('Guía', 'Guía de referencia')} ·
                     Numeral 7.7
                 </p>
-                <h1 className="max-w-[820px] text-4xl leading-[44px] font-semibold tracking-[-0.02em] md:text-[44px] md:leading-[52px]">
+                <h1 className="max-w-[820px] text-report-title max-md:text-h1">
                     Diagnóstico de factores de riesgo psicosocial
                 </h1>
                 <p className="text-lg leading-7 text-muted-foreground">

@@ -11,7 +11,7 @@ export default function OrgPanelManager({
 }) {
     return (
         <section aria-labelledby="org-panel-manager" className="grid gap-2">
-            <h3 id="org-panel-manager" className="text-sm font-semibold">
+            <h3 id="org-panel-manager" className="text-card-title">
                 Su jefe
             </h3>
             {manager === null ? (

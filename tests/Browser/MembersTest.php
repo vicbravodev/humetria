@@ -33,16 +33,58 @@ function acmeWithPeople(): Tenant
     return $tenant;
 }
 
-it('lists who has access and the pending invitations', function (bool $dark, bool $mobile): void {
+it('lists who has access, with the open invitations in their own tab', function (bool $dark, bool $mobile): void {
     acmeWithPeople();
 
     visitPage('tenancy/members', '/admin/acme/members', $dark, $mobile)
         ->assertSee('Olga Owner')
         ->assertSee('(tú)')
         ->assertSee('Beto Ramírez')
-        ->assertSee('Carla Díaz')
-        ->assertSee('Pendiente');
+        ->assertSeeIn('nav[aria-label="Personas e invitaciones"]', 'Con acceso2')
+        ->assertSeeIn('nav[aria-label="Personas e invitaciones"]', 'Invitaciones1')
+        ->assertDontSee('Carla Díaz');
 })->with($looks);
+
+it('lists the open invitations in their tab', function (bool $dark, bool $mobile): void {
+    acmeWithPeople();
+
+    visitPage('tenancy/members', '/admin/acme/members?view=invitations', $dark, $mobile)
+        ->assertSee('Carla Díaz')
+        ->assertSee('Pendiente')
+        ->assertDontSee('Beto Ramírez');
+})->with($looks);
+
+it('goes from one tab to the other keeping the search, and says when nobody matches', function (): void {
+    acmeWithPeople();
+
+    visit('/admin/acme/members?q=carla')
+        ->assertSee('Nadie coincide con «carla»')
+        ->click('nav[aria-label="Personas e invitaciones"] a:has-text("Invitaciones")')
+        ->assertQueryStringHas('view', 'invitations')
+        ->assertQueryStringHas('q', 'carla')
+        ->assertSee('Carla Díaz')
+        ->assertNoJavaScriptErrors();
+});
+
+it('leads to invite when no invitation is open', function (bool $dark, bool $mobile): void {
+    $owner = User::factory()->create(['name' => 'Olga Owner']);
+    signInToPanel($owner);
+
+    visitPage('tenancy/members', '/admin/acme/members?view=invitations', $dark, $mobile)
+        ->assertSee('No hay invitaciones abiertas')
+        ->assertPresent('section[data-slot="empty-state"] a:has-text("Invitar")');
+})->with($looks);
+
+it('finds a person by name or email, in the server', function (): void {
+    acmeWithPeople();
+
+    visit('/admin/acme/members')
+        ->type('[aria-label="Buscar por nombre o correo"]', 'beto')
+        ->assertQueryStringHas('q', 'beto')
+        ->assertSee('Beto Ramírez')
+        ->assertDontSee('Carla Díaz')
+        ->assertNoJavaScriptErrors();
+});
 
 it('invites from its own page, with a summary of what the chosen role and extras let do beside the form', function (bool $dark, bool $mobile): void {
     acmeWithPeople();
@@ -157,7 +199,7 @@ it('changes a role and takes access away', function (): void {
 it('resends and cancels an invitation from its row', function (): void {
     acmeWithPeople();
 
-    visit('/admin/acme/members')
+    visit('/admin/acme/members?view=invitations')
         ->click('[aria-label="Reenviar la invitación de Carla Díaz"]')
         ->assertSee('Invitación reenviada.')
         ->click('[aria-label="Cancelar la invitación de Carla Díaz"]')

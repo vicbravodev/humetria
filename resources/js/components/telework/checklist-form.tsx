@@ -34,7 +34,7 @@ export default function ChecklistForm({
     return (
         <form
             noValidate
-            className="flex w-full max-w-2xl flex-col gap-6"
+            className="flex w-full flex-col gap-6"
             onSubmit={(event) => {
                 event.preventDefault();
                 form.send();
@@ -91,7 +91,7 @@ export default function ChecklistForm({
             <Button
                 type="submit"
                 size="lg"
-                className="h-14 text-lg"
+                className="h-14 text-lead"
                 disabled={form.processing}
             >
                 Enviar mi lista

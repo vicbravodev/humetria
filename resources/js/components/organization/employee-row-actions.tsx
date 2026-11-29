@@ -1,17 +1,9 @@
-import { Link } from '@inertiajs/react';
-import { Ellipsis, KeyRound, Pencil, UserCheck, UserMinus } from 'lucide-react';
+import { KeyRound, Pencil, UserCheck, UserMinus } from 'lucide-react';
 import { useState } from 'react';
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
+import RowMenu from '@/components/humetria/row-menu';
 import DeactivateEmployeeDialog from '@/components/organization/deactivate-employee-dialog';
 import EmployeeSheet from '@/components/organization/employee-sheet';
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { reactivate, update } from '@/routes/tenant/employees';
 import { index as access } from '@/routes/tenant/worker-access';
@@ -40,54 +32,40 @@ export default function EmployeeRowActions({
 
     return (
         <>
-            <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Acciones de ${employee.name}`}
-                        data-test="employee-actions"
-                        className="text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
-                    >
-                        <Ellipsis className="size-5" />
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-44">
-                    {employee.deactivated_on === null ? (
-                        <>
-                            <DropdownMenuItem onSelect={() => setOpen('edit')}>
-                                <Pencil />
-                                Editar
-                            </DropdownMenuItem>
-                            <DropdownMenuItem asChild>
-                                <Link
-                                    href={access.url(tenantSlug, {
-                                        query: { q: employee.name },
-                                    })}
-                                >
-                                    <KeyRound />
-                                    Ver su acceso
-                                </Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                                variant="destructive"
-                                onSelect={() => setOpen('deactivate')}
-                            >
-                                <UserMinus />
-                                Dar de baja
-                            </DropdownMenuItem>
-                        </>
-                    ) : (
-                        <DropdownMenuItem
-                            onSelect={() => setOpen('reactivate')}
-                        >
-                            <UserCheck />
-                            Reactivar
-                        </DropdownMenuItem>
-                    )}
-                </DropdownMenuContent>
-            </DropdownMenu>
+            <RowMenu
+                label={`Acciones de ${employee.name}`}
+                test="employee-actions"
+                items={
+                    employee.deactivated_on === null
+                        ? [
+                              {
+                                  label: 'Editar',
+                                  icon: Pencil,
+                                  onSelect: () => setOpen('edit'),
+                              },
+                              {
+                                  label: 'Ver su acceso',
+                                  icon: KeyRound,
+                                  href: access.url(tenantSlug, {
+                                      query: { q: employee.name },
+                                  }),
+                              },
+                              {
+                                  label: 'Dar de baja',
+                                  icon: UserMinus,
+                                  onSelect: () => setOpen('deactivate'),
+                                  destructive: true,
+                              },
+                          ]
+                        : [
+                              {
+                                  label: 'Reactivar',
+                                  icon: UserCheck,
+                                  onSelect: () => setOpen('reactivate'),
+                              },
+                          ]
+                }
+            />
             <EmployeeSheet
                 {...dialog('edit')}
                 copy={{

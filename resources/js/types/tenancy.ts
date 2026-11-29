@@ -1,3 +1,4 @@
+import type { TenantPlan } from './company-console';
 import type { TenantCan } from './tenant-can';
 export type TenantOwner = {
     name: string;
@@ -23,6 +24,10 @@ export type TenantRow = {
     type: 'company' | 'union';
     /** The logo its people see on their emails; null shows its name instead. */
     logo_url: string | null;
+    /** Its logo for dark mode; null while it has none. */
+    logo_dark_url: string | null;
+    /** Its accent as #rrggbb; null keeps Humetría's. */
+    brand_color: string | null;
     status:
         | 'not_started'
         | 'trial'
@@ -46,20 +51,29 @@ export type TenantRow = {
     /** The prospect of the demo request it was created from, to prefill the owner's invitation; null when it did not come from one. */
     demo_contact: { name: string; email: string } | null;
     owner: TenantOwner | null;
+    /** Who at Humetría answers for it; null when nobody does yet. */
+    account_manager: StaffMember | null;
+    /** The seats it uses of its plan; null without a plan. */
+    seats: { used: number; amount: number } | null;
     invitation: TenantInvitation | null;
+    /** Its plan from Billing: what it pays a month before VAT (null while it does not pay) and when it renews; null without one. */
+    plan: TenantPlan | null;
 };
+
+/** Someone of Humetría's staff, who a company can be handed to. */
+export type StaffMember = { id: number; name: string };
 
 /** The views of the console's companies. */
 export type TenantView =
     | 'all'
     | 'active'
     | 'trial'
+    | 'trial_ending'
+    | 'dormant'
     | 'expired'
     | 'read_only'
     | 'suspended'
     | 'archived';
-
-export type TenantFilters = { q: string; status: TenantView };
 
 export type TenantSummary = Pick<TenantRow, 'slug' | 'trade_name'>;
 
@@ -166,6 +180,12 @@ export type MemberInvitationRow = {
     expires_on: string;
 };
 
+/** The tabs of «Usuarios»: who has access, or the invitations still open. */
+export type MembersView = 'members' | 'invitations';
+
+/** What «Usuarios» is filtered by, as the server read it. */
+export type MembersFilters = { q: string; view: MembersView };
+
 export type RoleOption = { value: CompanyRoleKey; label: string };
 
 /** A role an invitation can give, with what it switches on: the floor of its «Permisos adicionales». */
@@ -238,20 +258,6 @@ export type ModuleRow = {
     exists_in_code: boolean;
 };
 
-/** The company a console page is about. */
-export type CompanyDetail = Pick<
-    TenantRow,
-    | 'id'
-    | 'legal_name'
-    | 'trade_name'
-    | 'rfc'
-    | 'slug'
-    | 'type'
-    | 'status'
-    | 'status_label'
-    | 'restriction_reason'
->;
-
 /** A Mexican time zone to choose for a work center, named with its offset today. */
 export type TimezoneOption = { value: string; label: string };
 
@@ -262,4 +268,16 @@ export type TimezoneRules = {
     /** By state code, the municipalities (lower case, no accents) whose zone is not their state's. */
     municipalities: Record<string, Record<string, string>>;
     fallback: string;
+};
+
+/** What makes the pages of the company its own (white label); null outside a company. */
+export type Brand = {
+    name: string;
+    initials: string;
+    /** Shown at this size in px (the image is twice that); null while it has none. */
+    logo: { url: string; width: number; height: number } | null;
+    /** The version for dark mode, shown instead of `logo` on a dark page; null while it has none. */
+    darkLogo: { url: string; width: number; height: number } | null;
+    /** The css of its accent, already applied to the page; null while it keeps Humetría's. */
+    css: string | null;
 };

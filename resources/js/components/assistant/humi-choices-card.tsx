@@ -1,4 +1,5 @@
-import { Button } from '@/components/ui/button';
+import { useId } from 'react';
+import OptionCard from '@/components/humetria/option-card';
 import type { ChoiceState } from '@/lib/assistant/chosen-choice';
 import type { ToolCard } from '@/lib/assistant/tool-cards';
 
@@ -13,35 +14,31 @@ export default function HumiChoicesCard({
     card: Extract<ToolCard, { render: 'choices' }>;
     choice: ChoiceState;
 }) {
+    const name = useId();
+
     return (
         <div
-            role="group"
+            role="radiogroup"
             aria-label={card.title}
             className="humi-enter flex flex-col gap-3 rounded-lg border bg-card p-4"
         >
             <p className="text-base font-medium">{card.title}</p>
             <div className="flex flex-wrap gap-2">
-                {card.rows.map((row) => {
-                    const pressed = choice.chosen === row.text;
-
-                    return (
-                        <Button
-                            key={row.text}
-                            type="button"
-                            variant={pressed ? 'default' : 'outline'}
-                            disabled={choice.disabled}
-                            aria-pressed={pressed}
-                            onClick={() => choice.onPick(row.text)}
-                            className={
-                                pressed
-                                    ? 'h-auto min-h-11 py-2 text-left whitespace-normal disabled:opacity-100'
-                                    : 'h-auto min-h-11 py-2 text-left whitespace-normal'
-                            }
-                        >
-                            {row.label}
-                        </Button>
-                    );
-                })}
+                {card.rows.map((row) => (
+                    <OptionCard
+                        key={row.text}
+                        name={name}
+                        value={row.text}
+                        checked={choice.chosen === row.text}
+                        disabled={choice.disabled}
+                        onChange={() => choice.onPick(row.text)}
+                        hideInput
+                        compact
+                        className="inline-flex text-left"
+                    >
+                        {row.label}
+                    </OptionCard>
+                ))}
             </div>
         </div>
     );

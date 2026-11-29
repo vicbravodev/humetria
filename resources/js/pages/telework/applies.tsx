@@ -35,7 +35,7 @@ export default function TeleworkApplies({ workCenter, declaration }: Props) {
             aside={
                 <Link
                     href={dashboard(tenantSlug)}
-                    className="inline-flex min-h-11 items-center text-sm font-medium text-primary"
+                    className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     Hacerlo después
                 </Link>

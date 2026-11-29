@@ -1,6 +1,7 @@
 import MeasureCard from '@/components/seating/measure-card';
 import type { MeasureColumn as Column } from '@/lib/seating/plan';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 const DOT: Record<Column['status'], string> = {
     planned: 'border-[1.5px] border-muted-foreground',
@@ -24,19 +25,17 @@ export default function MeasureColumn({
     return (
         <section
             aria-labelledby={id}
-            className="flex min-h-40 flex-col gap-3 rounded-2xl bg-muted p-3"
+            className="flex min-h-40 flex-col gap-3 rounded-xl bg-muted p-3"
         >
             <div className="flex items-center gap-2 px-1 py-1">
                 <span
                     aria-hidden
                     className={cn('size-3.5 rounded-full', DOT[column.status])}
                 />
-                <h3 id={id} className="flex-1 font-semibold">
+                <h3 id={id} className="flex-1 text-card-title">
                     {column.title}
                 </h3>
-                <span className="rounded-full bg-card px-2 text-sm text-muted-foreground">
-                    {column.measures.length}
-                </span>
+                <Badge variant="count-muted">{column.measures.length}</Badge>
             </div>
             <ul className="flex flex-col gap-2">
                 {column.measures.map((measure) => (

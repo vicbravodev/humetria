@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { create as importRoster } from '@/routes/tenant/employees/import';
+import StepNumber from '@/components/humetria/step-number';
 
 const STEPS = [
     {
@@ -25,10 +26,7 @@ export default function FirstTimeSteps() {
     return (
         <section aria-labelledby="first-steps" className="grid gap-5 card p-6">
             <div className="grid gap-1">
-                <h2
-                    id="first-steps"
-                    className="text-xl leading-7 font-semibold"
-                >
+                <h2 id="first-steps" className="text-h3">
                     Antes de costear, 3 pasos
                 </h2>
                 <p className="text-muted-foreground">
@@ -42,16 +40,10 @@ export default function FirstTimeSteps() {
                         key={step.title}
                         className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-x-4 gap-y-3 rounded-lg border px-4 py-4 @[520px]:grid-cols-[32px_minmax(0,1fr)_auto]"
                     >
-                        <span
-                            aria-hidden
-                            className={
-                                index === 0
-                                    ? 'grid size-8 shrink-0 place-items-center rounded-full bg-primary font-semibold text-primary-foreground'
-                                    : 'grid size-8 shrink-0 place-items-center rounded-full bg-muted font-semibold text-muted-foreground'
-                            }
-                        >
-                            {index + 1}
-                        </span>
+                        <StepNumber
+                            number={index + 1}
+                            tone={index === 0 ? 'current' : 'pending'}
+                        />
                         <span className="grid min-w-0 gap-0.5">
                             <span className="font-semibold">{step.title}</span>
                             <span className="text-sm text-muted-foreground">

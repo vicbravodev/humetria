@@ -25,10 +25,7 @@ export default function CompanyModules({
     return (
         <section aria-labelledby="company-modules" className="grid gap-4">
             <div className="grid gap-1">
-                <h2
-                    id="company-modules"
-                    className="text-xl font-semibold tracking-[-0.01em]"
-                >
+                <h2 id="company-modules" className="text-h3">
                     Módulos
                 </h2>
                 <p className="max-w-[620px] text-sm text-muted-foreground">

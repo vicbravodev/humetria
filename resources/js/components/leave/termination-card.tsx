@@ -22,10 +22,10 @@ export default function TerminationCard({
     return (
         <section
             aria-labelledby="termination-title"
-            className="flex flex-col gap-4 card p-5"
+            className="flex flex-col gap-4 card p-6"
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="termination-title" className="text-lg font-semibold">
+                <h2 id="termination-title" className="text-card-title">
                     Vacaciones al terminar la relación
                 </h2>
                 {termination.settledOn === null ? (

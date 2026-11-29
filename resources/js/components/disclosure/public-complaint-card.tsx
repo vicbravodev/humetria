@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import type { PublicBlockText, PublicChannel } from '@/types';
 
 /**
@@ -14,31 +15,25 @@ export default function PublicComplaintCard({
     return (
         <section
             aria-labelledby="complaint"
-            className="flex flex-col gap-3 rounded-2xl bg-accent p-5"
+            className="flex flex-col gap-3 rounded-xl bg-accent p-6"
         >
-            <h2 id="complaint" className="text-lg leading-7 font-semibold">
+            <h2 id="complaint" className="text-card-title">
                 ¿Algo no está bien en su trabajo?
             </h2>
-            <p className="text-sm">
+            <p>
                 {channel.anonymousAllowed
                     ? 'Puede avisar sin dar su nombre.'
                     : 'El canal le pide que se identifique, y su aviso se atiende con confidencialidad.'}
             </p>
             {block !== null &&
                 block.sections.map((section) => (
-                    <p
-                        key={section.text}
-                        className="text-sm whitespace-pre-line"
-                    >
+                    <p key={section.text} className="whitespace-pre-line">
                         {section.text}
                     </p>
                 ))}
-            <a
-                href={channel.url}
-                className="inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-base font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-                Presentar una queja o denuncia
-            </a>
+            <Button asChild className="h-12 px-5 text-base">
+                <a href={channel.url}>Presentar una queja o denuncia</a>
+            </Button>
         </section>
     );
 }

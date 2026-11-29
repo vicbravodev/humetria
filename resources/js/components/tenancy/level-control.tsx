@@ -26,7 +26,7 @@ export default function LevelControl({
     return (
         <fieldset className="w-full shrink-0 sm:w-auto">
             <legend className="sr-only">Nivel de acceso a {label}</legend>
-            <div className="grid w-full auto-cols-fr grid-flow-col overflow-hidden rounded-lg border border-input bg-card sm:inline-grid sm:w-auto">
+            <div className="grid w-full auto-cols-fr grid-flow-col rounded-lg border border-input bg-card sm:inline-grid sm:w-auto">
                 {levels.map((level, index) => {
                     const below = index < (floor ?? 0);
                     const own = index === floor;
@@ -36,18 +36,13 @@ export default function LevelControl({
                             key={level.key}
                             data-test={`level-${name}-${level.key}`}
                             className={cn(
-                                'relative flex min-h-11 cursor-pointer items-center justify-center px-3.5 text-center text-sm font-medium whitespace-nowrap transition-colors duration-100 ease-out hover:bg-muted sm:min-h-9',
+                                'relative flex min-h-11 cursor-pointer items-center justify-center px-3.5 text-center text-sm whitespace-nowrap transition-colors duration-100 ease-out first:rounded-l-[inherit] last:rounded-r-[inherit] hover:bg-muted',
                                 index > 0 && 'border-l border-input',
-                                'has-focus-visible:z-10 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring',
-                                'has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground',
-                                own &&
-                                    'has-checked:bg-accent has-checked:text-foreground',
-                                // «Sin acceso» chosen reads as no access: a quiet fill, never the accent of a level that gives some.
-                                level.key === 'none' &&
-                                    'has-checked:bg-secondary has-checked:text-foreground has-checked:ring-2 has-checked:ring-input has-checked:ring-inset',
+                                'has-focus-visible:z-10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
+                                // The chosen option of the design system, the same for every level: «Sin acceso» too.
+                                'has-checked:bg-accent has-checked:font-medium has-checked:ring-2 has-checked:ring-primary has-checked:ring-inset has-checked:hover:bg-accent',
                                 'has-disabled:cursor-not-allowed has-disabled:hover:bg-transparent',
-                                below &&
-                                    'bg-muted font-normal text-muted-foreground',
+                                below && 'bg-muted text-muted-foreground',
                             )}
                         >
                             <input

@@ -1,7 +1,8 @@
 import { Form } from '@inertiajs/react';
-import { Lock } from 'lucide-react';
+import { CalendarDays, Lock } from 'lucide-react';
 import { useState } from 'react';
 import ChoiceField from '@/components/humetria/choice-field';
+import SettingRow from '@/components/humetria/setting-row';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -26,53 +27,49 @@ export default function WeekCard({
     const [week, setWeek] = useState(setting.statutoryWorkWeek);
 
     return (
-        <section
+        <div
             aria-label="Semana y arranque"
-            className="grid gap-6 card p-[22px]"
+            role="group"
+            className="flex flex-col gap-6"
         >
-            <div className="flex items-start gap-3">
-                <Lock
-                    aria-hidden
-                    className="mt-0.5 size-5 shrink-0 text-muted-foreground"
-                />
-                <div>
-                    <h2 className="text-lg leading-[26px] font-semibold">
-                        Arranque
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                        Los periodos se otorgan desde el{' '}
-                        {describeDate(setting.trackingSince)}. Los anteriores
-                        entran por CSV, y esta fecha no se cambia.
-                    </p>
-                </div>
-            </div>
-            <Form
-                {...update.form(tenantSlug)}
-                options={{ preserveScroll: true }}
-                className="grid gap-4"
+            <SettingRow
+                icon={Lock}
+                title="Arranque"
+                description={`Los periodos se otorgan desde el ${describeDate(setting.trackingSince)}. Los anteriores entran por CSV, y esta fecha no se cambia.`}
+            />
+            <SettingRow
+                icon={CalendarDays}
+                title="Semana laboral"
+                description="Con ella cuenta los días la política de la ley."
             >
-                {({ processing, errors }) => (
-                    <>
-                        <ChoiceField
-                            name="statutory_work_week"
-                            legend="Semana laboral de la ley"
-                            options={workWeeks}
-                            value={week}
-                            onChange={setWeek}
-                            error={errors['statutory_work_week']}
-                            columns={2}
-                        />
-                        {canManage && (
-                            <div className="flex justify-end">
-                                <Button type="submit" disabled={processing}>
-                                    {processing && <Spinner />}
-                                    Guardar semana
-                                </Button>
-                            </div>
-                        )}
-                    </>
-                )}
-            </Form>
-        </section>
+                <Form
+                    {...update.form(tenantSlug)}
+                    options={{ preserveScroll: true }}
+                    className="grid gap-4"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <ChoiceField
+                                name="statutory_work_week"
+                                legend="Semana laboral de la ley"
+                                options={workWeeks}
+                                value={week}
+                                onChange={setWeek}
+                                error={errors['statutory_work_week']}
+                                columns={2}
+                            />
+                            {canManage && (
+                                <div className="flex justify-end">
+                                    <Button type="submit" disabled={processing}>
+                                        {processing && <Spinner />}
+                                        Guardar semana
+                                    </Button>
+                                </div>
+                            )}
+                        </>
+                    )}
+                </Form>
+            </SettingRow>
+        </div>
     );
 }

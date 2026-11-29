@@ -24,8 +24,8 @@ function assertLogoInsideItsBox(AwaitableWebpage $page): void
 
 it('renders the login page accessibly', function (bool $dark, bool $mobile): void {
     assertLogoInsideItsBox(visitPage('auth/login', '/admin/login', $dark, $mobile)
-        // The title reads as one, as the Login screen draws it: 28/36 in 600.
-        ->assertScript('() => { const title = getComputedStyle(document.querySelector("h1")); return title.fontSize === "28px" && title.lineHeight === "36px" && title.fontWeight === "600"; }'));
+        // The title reads as one, in the h1 step of tokens.json: 30/38 in 600.
+        ->assertScript('() => { const title = getComputedStyle(document.querySelector("h1")); return title.fontSize === "30px" && title.lineHeight === "38px" && title.fontWeight === "600"; }'));
 })->with($looks);
 
 // Every field error is announced when it appears (InputError): a screen reader hears what to fix without hunting for it.
@@ -37,7 +37,7 @@ it('announces a field error as an alert', function (): void {
         ->assertScript('() => new Promise((resolve) => { const look = () => { const alert = document.querySelector(\'p[role="alert"].text-destructive\'); alert === null ? setTimeout(look, 50) : resolve(alert.textContent.length > 0); }; look(); })');
 });
 
-it('renders the dashboard accessibly with the logo in the sidebar', function (bool $dark, bool $mobile): void {
+it('renders the dashboard accessibly with the company\'s mark in the sidebar, not Humetría\'s logo', function (bool $dark, bool $mobile): void {
     $panel = signInToPanel();
 
     visitPage('dashboard', $panel, $dark, $mobile, reach: function (AwaitableWebpage $page) use ($mobile): void {
@@ -46,8 +46,25 @@ it('renders the dashboard accessibly with the logo in the sidebar', function (bo
             $page->click('nav[aria-label="Menú principal"] button:has-text("Más")')
                 ->assertScript('() => Promise.all(document.getAnimations().map((a) => a.finished)).then(() => document.querySelector(\'[data-mobile="true"][data-state="open"]\') !== null)');
         }
-    })->assertVisible(VISIBLE_LOGO);
+    })->assertScript('() => { const header = document.querySelector(\'[data-slot="sidebar-header"]\'); return header !== null && header.querySelector(\'img[alt="Humetría"]\') === null && header.textContent.trim().length > 0; }');
 })->with($looks);
+
+// Without a logo the head of the sidebar carries only the company's initials: TenantSwitcher, right below, names it.
+it('heads the sidebar of a company without a logo with its initials alone, its name left to the card below', function (): void {
+    signInToPanel();
+    Tenant::query()->where('slug', 'acme')->update(['trade_name' => 'Acme Industrial']);
+
+    visitPage('dashboard', '/admin/acme')
+        ->assertScript(<<<'JS'
+            () => {
+                const mark = document.querySelector('[data-slot="sidebar-header"] > a');
+                const shown = [...mark.querySelectorAll('span')].filter((span) => span.children.length === 0 && span.getBoundingClientRect().width > 1);
+
+                return `${shown.map((span) => span.textContent).join()} ${mark.textContent.includes('Acme Industrial')}`;
+            }
+            JS, 'AI true')
+        ->assertSeeIn('[data-test="tenant-switcher"]', 'Acme Industrial');
+});
 
 it('gives every tab of the phone\'s menu, «Más» included, a 44 px touch target', function (bool $dark): void {
     $panel = signInToPanel();
@@ -137,18 +154,18 @@ it('opens an entry into its submenu as the sidebar design draws it', function (b
 it('folds a submenu away from its parent and lights the closest child on a deeper page', function (): void {
     signInToPanel();
 
-    visit('/admin/acme/telework')
+    $page = visit('/admin/acme/telework')
         ->click('[data-sidebar="menu-button"][aria-expanded="true"]')
         // NOM-035 is a submenu too, folded: the one that just folded is NOM-037, and no submenu is open.
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="menu-button"][aria-expanded="false"]\')].some((button) => button.textContent.includes("NOM-037")) && document.querySelector(\'[data-sidebar="menu-sub"]\') === null')
-        ->navigate('/admin/acme/telework/documents')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="menu-button"][aria-expanded="false"]\')].some((button) => button.textContent.includes("NOM-037")) && document.querySelector(\'[data-sidebar="menu-sub"]\') === null');
+    openPath($page, '/admin/acme/telework/documents')
         ->assertScript('() => document.querySelector(\'[data-sidebar="menu-sub-button"][aria-current="page"]\')?.textContent', 'Documentos');
 });
 
 it('folds the sidebar to its icons and remembers it', function (bool $dark): void {
     $panel = signInToPanel(superadmin());
 
-    $page = visitPage('dashboard', $panel, $dark)
+    $page = accessible(visitPage('dashboard', $panel, $dark)
         ->click('[data-sidebar="trigger"]')
         ->assertScript(SETTLED)
         ->assertScript('() => document.querySelector(\'[data-slot="sidebar"]\').dataset.collapsible', 'icon')
@@ -159,10 +176,9 @@ it('folds the sidebar to its icons and remembers it', function (bool $dark): voi
         ->hover('[data-sidebar="menu-button"][href$="/admin/companies"]')
         ->assertScript('() => document.querySelector(\'[role="tooltip"]\')?.textContent', 'Empresas')
         // axe reads colors as painted: let the tooltip finish fading in before it judges the contrast.
-        ->assertScript(SETTLED)
-        ->assertNoAccessibilityIssues(1);
+        ->assertScript(SETTLED), 1);
 
-    $page->refresh()
+    reloadPage($page)
         ->assertScript('() => document.querySelector(\'[data-slot="sidebar"]\').dataset.state', 'collapsed')
         // ⌘B (Ctrl+B) unfolds it again.
         ->assertScript('() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "b", metaKey: true })); return true; }')
@@ -249,12 +265,11 @@ it('titles the settings like every other page and marks where you are', function
 it('switches the theme from the app frame and keeps it', function (): void {
     $panel = signInToPanel();
 
-    visitPage('dashboard', $panel)
+    reloadPage(visitPage('dashboard', $panel)
         ->assertScript('() => document.querySelector(\'[role="radiogroup"][aria-label="Tema"]\').offsetParent !== null')
         ->click('[role="radio"][aria-label="Oscuro"]')
         ->assertScript('() => document.documentElement.classList.contains("dark")')
-        ->assertScript('() => document.querySelector(\'[role="radio"][aria-label="Oscuro"]\').getAttribute("aria-checked")', 'true')
-        ->refresh()
+        ->assertScript('() => document.querySelector(\'[role="radio"][aria-label="Oscuro"]\').getAttribute("aria-checked")', 'true'))
         ->assertScript('() => document.documentElement.classList.contains("dark")')
         ->click('[role="radio"][aria-label="Claro"]')
         ->assertScript('() => document.documentElement.classList.contains("dark")', false);
@@ -263,13 +278,12 @@ it('switches the theme from the app frame and keeps it', function (): void {
 it('switches the theme on a phone from one button, leaving the trail its room', function (): void {
     $panel = signInToPanel();
 
-    visitPage('dashboard', $panel, mobile: true)
+    reloadPage(visitPage('dashboard', $panel, mobile: true)
         // The three-way switch would squeeze where the page sits: on a phone the theme is one button with a menu.
         ->assertScript('() => document.querySelector(\'[role="radiogroup"][aria-label="Tema"]\').offsetParent === null')
         ->click('button[aria-label="Tema"]')
         ->click('[role="menuitemradio"]:has-text("Oscuro")')
-        ->assertScript('() => document.documentElement.classList.contains("dark")')
-        ->refresh()
+        ->assertScript('() => document.documentElement.classList.contains("dark")'))
         ->assertScript('() => document.documentElement.classList.contains("dark")')
         ->click('button[aria-label="Tema"]')
         ->assertScript('() => document.querySelector(\'[role="menuitemradio"][aria-checked="true"]\').textContent.trim()', 'Oscuro')

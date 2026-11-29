@@ -1,6 +1,6 @@
 import { shortDate } from '@/lib/calendar-date';
-import { Form } from '@inertiajs/react';
 import { Users } from 'lucide-react';
+import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import EmptyState from '@/components/humetria/empty-state';
 import Pagination from '@/components/humetria/pagination';
 import AssignPersonForm from '@/components/seating/assign-person-form';
@@ -35,9 +35,7 @@ export default function PositionPeople({
             aria-label="Personas del puesto"
             className="flex flex-col gap-4"
         >
-            <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
-                Personas en este puesto
-            </h2>
+            <h2 className="text-h3">Personas en este puesto</h2>
             {canManage && <AssignPersonForm positionId={positionId} />}
             {people.total === 0 ? (
                 <EmptyState icon={Users} title="Sin personas asignadas">
@@ -68,24 +66,25 @@ export default function PositionPeople({
                                 </TableCell>
                                 <TableCell className="text-right">
                                     {canManage && (
-                                        <Form
-                                            {...destroy.form({
-                                                tenant: tenantSlug,
-                                                assignment: person.assignmentId,
-                                            })}
-                                            options={{ preserveScroll: true }}
-                                        >
-                                            {({ processing }) => (
+                                        <ConfirmDialog
+                                            trigger={
                                                 <Button
                                                     variant="ghost"
                                                     size="sm"
-                                                    disabled={processing}
                                                     aria-label={`Quitar a ${person.name} del puesto`}
                                                 >
                                                     Quitar
                                                 </Button>
-                                            )}
-                                        </Form>
+                                            }
+                                            title={`¿Quitar a ${person.name} del puesto?`}
+                                            description="Su asignación termina hoy y queda en el historial del puesto."
+                                            confirmLabel="Quitar del puesto"
+                                            form={destroy.form({
+                                                tenant: tenantSlug,
+                                                assignment: person.assignmentId,
+                                            })}
+                                            preserveScroll
+                                        />
                                     )}
                                 </TableCell>
                             </TableRow>

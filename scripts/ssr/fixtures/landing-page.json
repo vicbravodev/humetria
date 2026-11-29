@@ -6,7 +6,9 @@
             "isSuperadmin": false,
             "isStaff": false
         },
+        "brand": null,
         "demo": false,
+        "demoGuide": null,
         "errors": {},
         "firstSteps": null,
         "impersonator": null,
@@ -36,7 +38,9 @@
     },
     "sharedProps": [
         "auth",
+        "brand",
         "demo",
+        "demoGuide",
         "errors",
         "firstSteps",
         "impersonator",

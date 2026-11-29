@@ -26,11 +26,11 @@ export default function RiskPremiumCard({
     const start = useYearStart();
 
     return (
-        <section className="grid gap-4 card p-5">
+        <section className="grid gap-4 card p-6">
             <div className="flex items-start gap-3">
                 <IconTile icon={ShieldAlert} />
                 <div>
-                    <h2 className="text-lg leading-[26px] font-semibold">
+                    <h2 className="text-card-title">
                         Prima de riesgo de trabajo
                     </h2>
                     <p className="text-sm text-muted-foreground">

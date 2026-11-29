@@ -1,6 +1,7 @@
-import { Check } from 'lucide-react';
+import { CircleCheck } from 'lucide-react';
 import { answeredDetail, themesLine } from '@/lib/share-results';
 import type { ShareResultsProps } from '@/types';
+import { Checkbox } from '@/components/ui/checkbox';
 
 /**
  * «Qué incluye» (board V2-N035-Compartir): what the summary always carries, and the measures of the Programa, which RH
@@ -40,14 +41,9 @@ export default function ShareIncludes({
             {rows.map((row) => (
                 <li
                     key={row.title}
-                    className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-3.5 border-t px-[18px] py-3.5 first:border-t-0"
+                    className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-3.5 border-t px-5 py-3.5 first:border-t-0"
                 >
-                    <span
-                        aria-hidden
-                        className="inline-flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground"
-                    >
-                        <Check className="size-4" />
-                    </span>
+                    <CircleCheck aria-hidden className="size-6 text-primary" />
                     <span className="min-w-0">
                         <span className="block font-medium">{row.title}</span>
                         <span className="block text-sm text-muted-foreground">
@@ -60,14 +56,15 @@ export default function ShareIncludes({
                 </li>
             ))}
             <li className="border-t">
-                <label className="grid min-h-[64px] cursor-pointer grid-cols-[24px_minmax(0,1fr)] items-center gap-3.5 px-[18px] py-3.5 hover:bg-muted">
-                    <input
-                        type="checkbox"
+                <label className="grid min-h-[64px] cursor-pointer grid-cols-[24px_minmax(0,1fr)] items-center gap-3.5 px-5 py-3.5 hover:bg-muted">
+                    <Checkbox
                         name="show_measures"
                         value="1"
                         checked={withMeasures}
-                        onChange={(event) => onMeasures(event.target.checked)}
-                        className="size-5 accent-primary"
+                        onCheckedChange={(checked) =>
+                            onMeasures(checked === true)
+                        }
+                        className="justify-self-center"
                     />
                     <span className="min-w-0">
                         <span className="block font-medium">

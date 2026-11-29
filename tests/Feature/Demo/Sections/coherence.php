@@ -258,11 +258,15 @@ return [
             'tenant.attendance.places' => 'answers the address the page sends (a 422 bare)',
             'tenant.attendance.report.export' => 'exports the center and dates the page sends (a 422 bare)',
             'tenant.compensation.scenarios.compare' => 'compares the proposals the page sends (a 422 bare)',
+            'tenant.compensation.quick.compare' => 'compares the proposals the page sends (a 422 bare)',
+            // The demo costs its contract on its roster: it has no scenario of an average payroll, and the roster ones are sent to their own pages.
+            'tenant.compensation.quick.edit' => 'the demo has no scenario of an average payroll to open',
+            'tenant.compensation.quick.report' => 'the demo has no scenario of an average payroll to open',
             'tenant.seating.certificate' => 'only for a center with nobody standing; the offices have three positions',
             'tenant.telework.certificate' => 'only for a center with nobody teleworking; the offices have twelve',
             'tenant.assistant.conversations.show' => 'the demo has no conversation with Humi',
             'tenant.roles.edit' => 'the demo has no role of its own to edit: its people hold the templates',
-            'tenant.sso.show' => 'single sign-on is an Enterprise module: the demo has no plan, so the page is a 404',
+            'tenant.sso.show' => 'single sign-on is an Integral module: the demo has no plan, so the page is a 404',
             'tenant.telework.notices.show' => 'the demo has no notice of a teleworker',
             // ponytail: the «Por jefe» list of such a pulse still links each manager to this 404 (Engagement, not the demo).
             'tenant.pulse.managers.show' => 'the demo\'s pulses ask nothing about the manager: no manager of theirs has results to open',

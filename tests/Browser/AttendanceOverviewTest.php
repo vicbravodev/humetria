@@ -32,7 +32,7 @@ function overviewPanel(): string
     return $url;
 }
 
-it('shows RH the week by state, its people and the centers', function (bool $dark, bool $mobile): void {
+it('shows RH the week by state and its people', function (bool $dark, bool $mobile): void {
     $url = overviewPanel();
 
     visitPage('attendance/index', "{$url}/attendance", $dark, $mobile)
@@ -47,8 +47,6 @@ it('shows RH the week by state, its people and the centers', function (bool $dar
         ->assertSee('1 persona cerca o por encima de un tope legal')
         ->assertSee('Puesta en marcha')
         ->assertSee('Cómo van las 2 semanas')
-        ->assertSee('Centros y zonas')
-        ->assertSee('Sin zonas')
         ->assertScript(overviewRowHas('Carla Ruiz', 'Sin horario'), true)
         ->assertScript(overviewRowHas('Ana López', 'Sin horario'), false);
 })->with([
@@ -158,12 +156,11 @@ it('shows RH a disputed week with its reason and resolves it with a note, from a
     $bob = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => WorkCenter::query()->where('name', 'Planta Norte')->value('id'), 'name' => 'Bob Díaz', 'job_title' => 'Almacenista']);
     $week = WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $tenant->id, 'employee_id' => $bob->id, 'week_start' => CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek()->toDateString()]);
 
-    $page = visitPage('attendance/index', "{$url}/attendance?status=disputed", $dark, $mobile)
+    $page = accessible(visitPage('attendance/index', "{$url}/attendance?status=disputed", $dark, $mobile)
         ->assertSee('Bob Díaz')
         ->assertSee('El martes salí a las 18:00, no a las 16:00.')
         ->click('Resolver')
-        ->waitForText('Resolver la objeción de Bob Díaz')
-        ->assertNoAccessibilityIssues(1)
+        ->waitForText('Resolver la objeción de Bob Díaz'), 1)
         ->type('#dispute-note', 'Revisamos el lector: saliste a las 16:00. Confirma tu semana otra vez.')
         ->click('Resolver objeción')
         ->waitForText('Objeción resuelta');

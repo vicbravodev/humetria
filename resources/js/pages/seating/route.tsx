@@ -1,4 +1,5 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
+import PageHeader from '@/components/humetria/page-header';
 import ProgressBar from '@/components/humetria/progress-bar';
 import RouteHumiCard from '@/components/humetria/route-humi-card';
 import RouteInspectionCard from '@/components/humetria/route-inspection-card';
@@ -49,19 +50,15 @@ export default function SeatingRoute({
     return (
         <>
             <Head title={`Ruta Ley Silla · ${workCenter.name}`} />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-10">
-                <header className="flex max-w-[760px] flex-col gap-2">
-                    <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em] text-balance">
-                        Tu ruta para cumplir con la Ley Silla
-                    </h1>
-                    <p className="text-lg text-muted-foreground">
-                        {routeIntro(
-                            workCenter.name,
-                            { people, positions },
-                            route,
-                        )}
-                    </p>
-                </header>
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+                <PageHeader
+                    title="Tu ruta para cumplir con la Ley Silla"
+                    description={routeIntro(
+                        workCenter.name,
+                        { people, positions },
+                        route,
+                    )}
+                />
                 <div className="grid gap-8 min-[1240px]:grid-cols-[minmax(0,1fr)_360px] min-[1240px]:grid-rows-[auto_1fr]">
                     {reports !== null && (
                         <div className="flex flex-col gap-4 min-[1240px]:col-start-2 min-[1240px]:row-start-1">
@@ -84,7 +81,7 @@ export default function SeatingRoute({
                                 {stage.number === 6 && (
                                     <Link
                                         href={inspectionHref}
-                                        className="touch-hit self-start text-sm font-medium text-primary hover:underline"
+                                        className="touch-hit self-start rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                     >
                                         Ver lo que te pediría una inspección
                                     </Link>

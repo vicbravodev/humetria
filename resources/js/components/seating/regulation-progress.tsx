@@ -38,7 +38,7 @@ export default function RegulationProgress({
             className="grid gap-2 sm:grid-cols-4"
         >
             {steps.map((step) => (
-                <li key={step.label} className="flex flex-col gap-0.5 card p-4">
+                <li key={step.label} className="flex flex-col gap-0.5 card p-6">
                     <span className="flex items-center gap-1.5 font-medium">
                         {step.done && (
                             <Check

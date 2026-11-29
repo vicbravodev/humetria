@@ -16,10 +16,7 @@ export default function ImportReady({
 }) {
     return (
         <section aria-labelledby="import-ready" className="grid gap-3">
-            <h2
-                id="import-ready"
-                className="text-lg leading-[26px] font-semibold"
-            >
+            <h2 id="import-ready" className="text-card-title">
                 Lo que se carga
             </h2>
             <Table>

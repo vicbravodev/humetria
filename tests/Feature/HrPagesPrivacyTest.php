@@ -79,6 +79,7 @@ it('gives HR no individual response on any page about campaigns, results or peop
     'a closed evaluation' => fn (): string => route('tenant.campaigns.show', [$this->tenant, $this->evaluation->id]),
     'an active evaluation and its people' => fn (): string => route('tenant.campaigns.show', [$this->tenant, $this->active->id]),
     'a Guía I campaign' => fn (): string => route('tenant.campaigns.show', [$this->tenant, $this->trauma->id]),
+    'a new evaluation' => fn (): string => route('tenant.campaigns.create', [$this->tenant, 'work_center' => $this->plant->id]),
     'a new Guía I campaign' => fn (): string => route('tenant.campaigns.trauma.create', $this->tenant),
     'results' => fn (): string => route('tenant.campaigns.results', [$this->tenant, $this->evaluation->id]),
     'Guía I results' => fn (): string => route('tenant.campaigns.results', [$this->tenant, $this->trauma->id]),

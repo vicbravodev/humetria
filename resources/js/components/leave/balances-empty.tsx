@@ -7,6 +7,7 @@ import { balancesQuery } from '@/lib/leave/balances';
 import { countOf } from '@/lib/plural';
 import { index } from '@/routes/tenant/vacations/balances';
 import type { LeaveBalanceFilters, LeaveBalanceTab } from '@/types';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 
 const EMPTY: Record<LeaveBalanceTab, string> = {
     all: 'Da de alta a las personas en Empleados; aquí verás sus días de vacaciones.',
@@ -37,7 +38,11 @@ export default function BalancesEmpty({
 
     if (elsewhere === 0) {
         return (
-            <EmptyState icon={Users} title="Nadie con ese nombre">
+            <EmptyState
+                icon={Users}
+                title="Nadie con ese nombre"
+                action={<ClearFiltersAction />}
+            >
                 Revisa cómo lo escribiste o busca con otra parte del nombre.
             </EmptyState>
         );

@@ -6,7 +6,7 @@ import PortalStatements from '@/components/leave/portal-statements';
 import PortalTeamLink from '@/components/leave/portal-team-link';
 import RequestSheet from '@/components/leave/request-sheet';
 import { Button } from '@/components/ui/button';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { home } from '@/routes/worker';
 import type {
     LeavePeriod,
@@ -67,9 +67,7 @@ export default function LeavePortal({
             }
         >
             <Head title="Mis vacaciones" />
-            <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
-                Mis vacaciones
-            </h1>
+            <h1 className="text-title-portal">Mis vacaciones</h1>
             <PortalBalance
                 periods={periods}
                 advanced={advanced}

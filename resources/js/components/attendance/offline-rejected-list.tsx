@@ -3,6 +3,7 @@ import OfflineRejectedItem from '@/components/attendance/offline-rejected-item';
 import EmptyState from '@/components/humetria/empty-state';
 import Pagination from '@/components/humetria/pagination';
 import type { Paginated, RejectedOfflineRow } from '@/types';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 
 /** The deliveries of the last 35 days that were not accepted, a page at a time: what happened to each, to say it to the person. */
 export default function OfflineRejectedList({
@@ -17,6 +18,7 @@ export default function OfflineRejectedList({
             <EmptyState
                 icon={CloudOff}
                 title={q !== '' ? 'Nadie con ese nombre' : 'Nada sin aceptar'}
+                {...(q === '' ? {} : { action: <ClearFiltersAction /> })}
             >
                 {q !== ''
                     ? 'Revisa cómo lo escribiste o busca con otra parte del nombre.'

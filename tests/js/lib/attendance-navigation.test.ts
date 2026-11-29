@@ -37,13 +37,14 @@ describe('the registro de jornada in the sidebar', () => {
             ]),
         ).toEqual([
             ['Resumen', '/admin/acme/attendance'],
+            ['Centros y zonas', '/admin/acme/attendance/centers'],
             ['Correcciones', '/admin/acme/attendance/corrections'],
             ['Horarios', '/admin/acme/attendance/schedules'],
             ['Política', '/admin/acme/attendance/policy'],
         ]);
     });
 
-    it('lights the summary on a center of the registro, and the corrections on theirs', () => {
+    it('lights the centers on the centers and on each center of the registro, and the corrections on theirs', () => {
         const tenant = acme(false, false, 'viewer');
         const children =
             complianceNavItems({
@@ -52,8 +53,11 @@ describe('the registro de jornada in the sidebar', () => {
             }).find((item) => item.title === 'Asistencia')?.children ?? [];
 
         expect(
+            activeChild(children, '/admin/acme/attendance/centers')?.title,
+        ).toBe('Centros y zonas');
+        expect(
             activeChild(children, '/admin/acme/attendance/centers/c-1')?.title,
-        ).toBe('Resumen');
+        ).toBe('Centros y zonas');
         expect(
             activeChild(children, '/admin/acme/attendance/corrections')?.title,
         ).toBe('Correcciones');

@@ -39,7 +39,8 @@ final class OfflineTime
         ?CarbonImmutable $next,
         OfflinePosition $position,
     ): ?OfflineDecision {
-        $lower = $ticketIssuedAt;
+        // The ticket's second is rounded up (OfflineTicket): it was issued, at the latest, when the mark it signed arrived.
+        $lower = $ticketIssuedAt->min($receivedAt);
 
         foreach ([$windowStart, $previous?->addMicrosecond()] as $bound) {
             $lower = $bound === null ? $lower : $lower->max($bound);

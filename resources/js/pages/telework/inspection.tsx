@@ -2,6 +2,7 @@ import { Head, setLayoutProps } from '@inertiajs/react';
 import InspectionDossier from '@/components/humetria/inspection-dossier';
 import InspectionItem from '@/components/humetria/inspection-item';
 import InspectionList from '@/components/humetria/inspection-list';
+import PageHeader from '@/components/humetria/page-header';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { dashboard } from '@/routes/tenant';
 import { route } from '@/routes/tenant/telework';
@@ -36,18 +37,12 @@ export default function TeleworkInspection({
     return (
         <>
             <Head title={`Inspección NOM-037 · ${workCenter.name}`} />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-10">
-                <header className="flex max-w-[760px] flex-col gap-2">
-                    <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em] text-balance">
-                        Si hoy llegara una inspección a {workCenter.name}
-                    </h1>
-                    <p className="text-lg text-muted-foreground">
-                        Esto es lo que te pediría el inspector, en sus palabras
-                        y en las tuyas. Lo que tienes está listo en el
-                        expediente; lo que falta tiene su botón para resolverlo.
-                    </p>
-                </header>
-                <div className="grid gap-6 min-[1240px]:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+                <PageHeader
+                    title={`Si hoy llegara una inspección a ${workCenter.name}`}
+                    description="Esto es lo que te pediría el inspector, en sus palabras y en las tuyas. Lo que tienes está listo en el expediente; lo que falta tiene su botón para resolverlo."
+                />
+                <div className="grid gap-8 min-[1240px]:grid-cols-[minmax(0,1fr)_360px]">
                     <div className="flex min-w-0 flex-col gap-6">
                         <InspectionList
                             id="missing"

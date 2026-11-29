@@ -1,7 +1,7 @@
 import { Fingerprint } from 'lucide-react';
 import EntryLinkForm from '@/components/worker-access/entry-link-form';
 import StatusLine from '@/components/worker-access/status-line';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import PersonHeading from '@/components/humetria/person-heading';
 import ToneTile from '@/components/humetria/tone-tile';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,7 @@ export default function EntryScreen({
             company={company}
             actions={
                 <Button
-                    className="h-14 w-full text-lg font-semibold"
+                    className="h-14 w-full text-lead font-semibold"
                     disabled={entry.working}
                     onClick={() => void entry.enter()}
                 >
@@ -42,7 +42,7 @@ export default function EntryScreen({
                 Use la huella, el rostro o el PIN de este dispositivo. No
                 necesita contraseña.
             </PersonHeading>
-            <section className="flex items-center gap-4 card p-5">
+            <section className="flex items-center gap-4 card p-6">
                 <ToneTile icon={Fingerprint} />
                 <p className="text-base text-muted-foreground">
                     Su dispositivo le pedirá confirmar que es usted.

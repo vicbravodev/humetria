@@ -1,8 +1,8 @@
 import { Head } from '@inertiajs/react';
-import PortalShell from '@/components/organization/portal-shell';
 import PortalTeamList from '@/components/organization/portal-team-list';
 import PortalTeamManager from '@/components/organization/portal-team-manager';
-import WorkerHomeLink from '@/components/worker-home-link';
+import WorkerFrame from '@/components/worker-frame';
+import { home } from '@/routes/worker';
 import type {
     Paginated,
     PortalTeamManager as Manager,
@@ -28,14 +28,11 @@ export default function PortalTeam({
     reports: Paginated<PortalTeamPerson>;
 }) {
     return (
-        <PortalShell company={company}>
+        <WorkerFrame company={company} back={home.url(slug)}>
             <Head title="Mi equipo" />
-            <div className="flex w-full max-w-2xl flex-col gap-6">
-                <WorkerHomeLink slug={slug} />
+            <div className="flex w-full flex-col gap-6">
                 <div className="flex flex-col gap-2">
-                    <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
-                        Mi equipo
-                    </h1>
+                    <h1 className="text-title-portal">Mi equipo</h1>
                     <p className="text-muted-foreground">
                         Su jefe directo, sus compañeros y quienes le reportan,
                         como los tiene registrados su empresa.
@@ -59,6 +56,6 @@ export default function PortalTeam({
                     />
                 )}
             </div>
-        </PortalShell>
+        </WorkerFrame>
     );
 }

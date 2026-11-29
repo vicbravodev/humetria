@@ -19,7 +19,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const { impersonator } = usePage().props;
 
     return (
-        <div className="flex flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+        <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
             <PageHeader
                 title="Configuración"
                 description="Tu cuenta personal. Lo de la empresa está en Usuarios."
@@ -52,7 +52,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     })}
                 </nav>
 
-                <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-10 card p-5 md:p-7">
+                <div className="flex w-full max-w-[880px] min-w-0 flex-[999_1_480px] flex-col gap-10 card p-6">
                     {children}
                 </div>
             </div>

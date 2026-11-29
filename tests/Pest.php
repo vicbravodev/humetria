@@ -171,6 +171,16 @@ function suspension(): array
     return ['restriction' => 'suspended', 'restriction_reason' => 'Suspendida', 'restricted_at' => now()];
 }
 
+/**
+ * What entering a real company as support asks: the reason and how long (the demo company asks neither).
+ *
+ * @return array{reason: string, minutes: int}
+ */
+function supportEntry(): array
+{
+    return ['reason' => 'Revisar una invitación rebotada', 'minutes' => 30];
+}
+
 function signInAsSuperadmin(): void
 {
     test()->actingAs(superadmin());
@@ -248,6 +258,59 @@ function teleworkPortalOf(string $employeeId): App\Modules\Telework\Support\Open
 }
 
 /**
+ * In the browser: opens `$path` in the page and waits for it to load, once. Not navigate(): Pest retries it like an assertion,
+ * one second per attempt, so a page that takes longer (a busy CI runner) is asked for again while it loads and the next read
+ * lands in the new load («Execution context was destroyed»). A pending page opens on its own address first.
+ */
+function openPath(AwaitableWebpage|PendingAwaitablePage|On $page, string $path): AwaitableWebpage
+{
+    $webpage = $page instanceof AwaitableWebpage ? $page : $page->assertNoJavaScriptErrors();
+    $webpage->page()->goto(Pest\Browser\Support\ComputeUrl::from($path));
+
+    return $webpage;
+}
+
+/**
+ * In the browser: reloads the page and waits for it to load, once. Not refresh(): Pest retries it like an assertion, one second
+ * per attempt, so a reload that takes longer reloads again and the next step lands in that second load («Execution context was
+ * destroyed»), as openPath() explains for navigate().
+ */
+function reloadPage(AwaitableWebpage|PendingAwaitablePage $page): AwaitableWebpage
+{
+    $webpage = $page instanceof AwaitableWebpage ? $page : $page->assertNoJavaScriptErrors();
+    $webpage->page()->reload();
+
+    return $webpage;
+}
+
+/**
+ * In the browser: no accessibility issues at `$level` or worse (axe; 0 critical … 3 minor), as Pest's assertNoAccessibilityIssues()
+ * checks them, but axe gets the timeout of the suite. Pest gives it 5 s whatever that timeout is, and a page whose main thread is
+ * busy (the landing's videos on a CI runner without a GPU) ran out of them although axe takes a tenth of a second here.
+ */
+function accessible(AwaitableWebpage $page, int $level = 1): AwaitableWebpage
+{
+    $threshold = Pest\Browser\Enums\AccessibilityIssueLevel::tryFromLevel($level) ?? throw new InvalidArgumentException("No accessibility level [{$level}].");
+    $browser = $page->page();
+    $browser->waitForLoadState('networkidle');
+    $browser->waitForFunction('document.readyState === "complete"');
+    $found = Pest\Browser\Playwright\Playwright::usingTimeout(
+        Pest\Browser\Playwright\Playwright::timeout(),
+        fn (): mixed => $browser->evaluate('async () => ((await window.axe.run()).violations)'),
+    );
+    $violations = array_values(array_filter(is_array($found) ? $found : [], function (mixed $violation) use ($threshold): bool {
+        $impact = is_array($violation) && is_string($violation['impact'] ?? null) ? $violation['impact'] : null;
+
+        // As Pest counts them: one without an impact counts at any level.
+        return $impact === null || Pest\Browser\Enums\AccessibilityIssueLevel::from($impact)->level() <= $threshold->level();
+    }));
+
+    expect($violations)->toBeEmpty(Pest\Browser\Support\AccessibilityFormatter::format($violations));
+
+    return $page;
+}
+
+/**
  * In the browser: the steps of a person (`$employeeId`) who opened a page of theirs without a session and was sent to enter.
  * They open a one-time link they asked for (made here), press «Continuar» and land on that page, which shows `$text`.
  * Use as the `$reach` of visitPage() with the person's page as its address, or on a page just opened with visit() (pending:
@@ -265,7 +328,7 @@ function enteringTo(string $employeeId, string $text): Closure
     // expired to the browser, which runs on the real clock, and every request would start a new session.
     config(['session.expire_on_close' => true]);
 
-    return fn (AwaitableWebpage|PendingAwaitablePage|On $page): AwaitableWebpage => $page->navigate("/me/{$slug}/link/{$token}")->press('Continuar')->waitForText($text);
+    return fn (AwaitableWebpage|PendingAwaitablePage|On $page): AwaitableWebpage => openPath($page, "/me/{$slug}/link/{$token}")->press('Continuar')->waitForText($text);
 }
 
 /**
@@ -305,9 +368,9 @@ function enteringProvedTo(string $employeeId, string $text): Closure
 
         $page = $enter($pending);
         $there = $page->url();
-        provedWithCode($page->navigate("/me/{$slug}/proof")->waitForText('Confirme que es usted'), 'Hola,');
+        provedWithCode(openPath($page, "/me/{$slug}/proof")->waitForText('Confirme que es usted'), 'Pendientes');
 
-        return $page->navigate($there)->waitForText($text);
+        return openPath($page, $there)->waitForText($text);
     };
 }
 
@@ -552,17 +615,18 @@ function pageIsHealthy(AwaitableWebpage $page, bool $mobile): AwaitableWebpage
         $page->assertScript(smallTouchTargets(), '');
     }
 
-    return $page->assertNoAccessibilityIssues(1);
+    return accessible($page, 1);
 }
 
 /**
  * A script that names the controls a finger can hardly hit: less than 44 px tall, counting the invisible area a
  * pseudo-element (`touch-hit`, the small buttons) or its input group adds around them. Left out, as WCAG 2.5.8 leaves
  * them: a link or button inside a sentence, and a checkbox or radio whose label also toggles it. Empty when every control is big enough.
+ * `$within`, a selector, looks only inside that part of the page.
  */
-function smallTouchTargets(): string
+function smallTouchTargets(string $within = 'body'): string
 {
-    return <<<'JS'
+    return str_replace('__WITHIN__', json_encode($within, JSON_THROW_ON_ERROR), <<<'JS'
         () => {
             const reach = (element) => {
                 const box = element.getBoundingClientRect();
@@ -578,7 +642,7 @@ function smallTouchTargets(): string
             };
             const labelled = (element) => element.closest('label') !== null || (element.id !== '' && document.querySelector(`label[for="${element.id}"]`) !== null);
 
-            return Array.from(document.querySelectorAll('a[href], button, summary, [role="tab"], [role="combobox"], input:not([type="hidden"]), select, textarea')).filter((element) => {
+            return Array.from(document.querySelector(__WITHIN__).querySelectorAll('a[href], button, summary, [role="tab"], [role="combobox"], input:not([type="hidden"]), select, textarea')).filter((element) => {
                 const box = element.getBoundingClientRect();
                 if (box.width <= 1 || box.height <= 1 || getComputedStyle(element).visibility === 'hidden' || element.closest('[aria-hidden="true"], [inert]')) return false;
                 if (element.matches('a, button') && Array.from(element.parentElement.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '')) return false;
@@ -586,7 +650,7 @@ function smallTouchTargets(): string
                 return reach(element) < 43.5;
             }).map((element) => `${element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 40)} (${Math.round(reach(element))} px)`).join(' | ');
         }
-        JS;
+        JS);
 }
 
 /**
@@ -680,7 +744,8 @@ function settled(): string
  * A script that resolves once no calendar is left in the page, in a popover (desktop) or in a sheet (phone): picking a day
  * closes it with a short animation and, when it unmounts, gives focus back to its field. A click that opens the next date
  * field before that would see its calendar closed again by that focus, so this waits for the unmount, not just for the
- * closed state. A sheet that holds no calendar (a form's own) is not waited on.
+ * closed state. A sheet that holds no calendar (a form's own) is not waited on. A combobox's list is a popover too and
+ * gives focus back the same way: wait for it after picking an option and before opening a date field.
  */
 function calendarClosed(): string
 {
@@ -1025,14 +1090,14 @@ function paidCompany(string $kind = 'direct'): array
 }
 
 /**
- * A company with single sign-on switched on (the module the Enterprise plan carries) and its owner.
+ * A company with single sign-on switched on (the module the Integral plan carries) and its owner.
  *
  * @return array{0: Tenant, 1: User}
  */
 function ssoCompany(string $slug = 'acme'): array
 {
     $tenant = Tenant::factory()->create(['slug' => $slug]);
-    TenantModule::factory()->for($tenant)->create(['module' => 'sso', 'source' => 'grant', 'reason' => 'Enterprise']);
+    TenantModule::factory()->for($tenant)->create(['module' => 'sso', 'source' => 'grant', 'reason' => 'Integral']);
 
     return [$tenant, memberOf($tenant, TenantRole::Owner)];
 }
@@ -1127,7 +1192,7 @@ function planFor(BillingAccount $account, array $attributes = [], ?Tenant $tenan
  */
 function withMailQuota(Tenant $tenant, int $quota): void
 {
-    config(['billing.versions.v1.plans.cumplimiento.quotas.email_minimum' => $quota, 'billing.versions.v1.plans.cumplimiento.quotas.email_per_seat' => 0]);
+    config(['billing.versions.v2.plans.cumplimiento.quotas.email_minimum' => $quota, 'billing.versions.v2.plans.cumplimiento.quotas.email_per_seat' => 0]);
     [, $account] = paidCompany();
     planFor($account, [], $tenant);
 }
@@ -1267,6 +1332,28 @@ function climateManagerSurvey(Tenant $tenant, array $groups): App\Modules\Engage
 }
 
 /**
+ * A script that answers whether every figure the selector finds is set in the design system's `kpi` step (32/40, 600,
+ * tabular figures), as `KpiCard` and `text-kpi` write it. Use it as `->assertScript(inKpiStep('main p.tabular-nums'), true)`.
+ */
+function inKpiStep(string $selector): string
+{
+    $source = json_encode($selector, JSON_THROW_ON_ERROR);
+
+    return <<<JS
+        () => {
+            const figures = [...document.querySelectorAll({$source})];
+
+            return figures.length > 0 && figures.every((figure) => {
+                const style = getComputedStyle(figure);
+
+                return style.fontSize === '32px' && style.lineHeight === '40px' && style.fontWeight === '600'
+                    && style.fontVariantNumeric.includes('tabular-nums');
+            });
+        }
+        JS;
+}
+
+/**
  * Switches the page to the print media, as the browser does for paper or a PDF, without firing `beforeprint`.
  * Pest's browser plugin has no emulateMedia, so this sends Playwright's own message to the page.
  */
@@ -1289,8 +1376,39 @@ function assertPrintLetterhead(AwaitableWebpage $page, string $center): void
 
     emulatePrint($page)
         ->assertScript('() => getComputedStyle(document.querySelector(\'[data-slot="print-letterhead"]\')).display', 'flex')
-        ->assertScript('() => document.querySelector(\'[data-slot="print-letterhead"] img\').getBoundingClientRect().width > 0', true)
+        ->assertScript('() => document.querySelector(\'[data-slot="print-letterhead"]\').firstElementChild.getBoundingClientRect().width > 0', true)
         ->assertScript('() => /Emitido el \\d{1,2} \\w+ \\d{4}/.test(document.querySelector(\'[data-slot="print-letterhead"]\').innerText)', true)
         ->assertScript("() => document.querySelector('[data-slot=\"print-letterhead\"]').innerText.includes(".json_encode($center).')', true)
         ->assertScript('() => getComputedStyle(document.querySelector(\'[data-slot="print-letterhead"]\').parentElement).page', 'dossier');
+}
+
+/** Makes entering the company `$tenantId` fail, as a sweep over every company meets it; the others enter as always. */
+function failToEnter(string $tenantId): void
+{
+    $directory = resolve(App\Modules\Tenancy\Contracts\Companies::class);
+
+    app()->instance(App\Modules\Tenancy\Contracts\Companies::class, new readonly class($directory, $tenantId) implements App\Modules\Tenancy\Contracts\Companies
+    {
+        public function __construct(private App\Modules\Tenancy\Contracts\Companies $directory, private string $failing) {}
+
+        public function enter(string $tenantId): App\Modules\Tenancy\Data\CompanySummary
+        {
+            return $tenantId === $this->failing ? throw new RuntimeException('The company could not be entered.') : $this->directory->enter($tenantId);
+        }
+
+        public function enterBySlug(string $slug): ?App\Modules\Tenancy\Data\CompanySummary
+        {
+            return $this->directory->enterBySlug($slug);
+        }
+
+        public function current(): App\Modules\Tenancy\Data\CompanySummary
+        {
+            return $this->directory->current();
+        }
+
+        public function contact(): ?string
+        {
+            return $this->directory->contact();
+        }
+    });
 }

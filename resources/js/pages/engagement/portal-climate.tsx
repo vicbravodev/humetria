@@ -2,10 +2,10 @@ import { Head } from '@inertiajs/react';
 import { Target } from 'lucide-react';
 import HeardWillDo from '@/components/engagement/portal/heard-will-do';
 import PortalParticipation from '@/components/engagement/portal/portal-participation';
-import SurveyShell from '@/components/engagement/survey/survey-shell';
 import EmptyState from '@/components/humetria/empty-state';
 import Pagination from '@/components/humetria/pagination';
-import WorkerHomeLink from '@/components/worker-home-link';
+import WorkerFrame from '@/components/worker-frame';
+import { home } from '@/routes/worker';
 import type { PortalClimate } from '@/types';
 
 /**
@@ -21,12 +21,11 @@ export default function PortalClimatePage({
     commitments,
 }: PortalClimate) {
     return (
-        <SurveyShell company={company} label={null}>
+        <WorkerFrame company={company} back={home.url(slug)}>
             <Head title="Lo que dijeron y lo que haremos" />
-            <div className="flex w-full max-w-2xl flex-col gap-6">
-                <WorkerHomeLink slug={slug} />
+            <div className="flex w-full flex-col gap-6">
                 <div className="flex flex-col gap-2">
-                    <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+                    <h1 className="text-title-portal">
                         Lo que dijeron y lo que haremos
                     </h1>
                     <p className="text-muted-foreground">
@@ -63,8 +62,9 @@ export default function PortalClimatePage({
                     page={commitments}
                     label="Páginas de compromisos"
                     pinned={false}
+                    portal
                 />
             </div>
-        </SurveyShell>
+        </WorkerFrame>
     );
 }

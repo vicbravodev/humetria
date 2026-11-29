@@ -1,7 +1,7 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import ContentPhone from '@/components/disclosure/content-phone';
 import ContentWriteReview from '@/components/disclosure/content-write-review';
-import DisclosureHeader from '@/components/disclosure/disclosure-header';
+import PageHeader from '@/components/humetria/page-header';
 import SaveError from '@/components/humetria/save-error';
 import WriteQuestion from '@/components/write-question';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -29,11 +29,11 @@ export default function DisclosureContentWrite(props: DisclosureWritingProps) {
     return (
         <>
             <Head title={props.document.title} />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
-                <DisclosureHeader
-                    eyebrow={`NOM-035 · numeral 5.7 ${props.document.inciso}`}
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+                <PageHeader
+                    caption={`NOM-035 · numeral 5.7 ${props.document.inciso}`}
                     title={props.document.title}
-                    lead={
+                    description={
                         props.questions.length > 0
                             ? 'Elige lo que aplica en tu empresa. Lo redactamos en lenguaje sencillo y lo ves como lo verán tus personas.'
                             : 'Es un borrador de Humetría. Revísalo con una persona con criterio médico antes de publicarlo; puedes reescribir cada parte.'
@@ -42,7 +42,7 @@ export default function DisclosureContentWrite(props: DisclosureWritingProps) {
                 <div className="grid items-start gap-8 min-[1240px]:grid-cols-[minmax(0,1fr)_400px]">
                     <section
                         aria-label="Preguntas"
-                        className="flex flex-col gap-6 card p-5 md:p-7"
+                        className="flex flex-col gap-6 card p-6"
                     >
                         {reviewing ? (
                             <ContentWriteReview

@@ -46,7 +46,7 @@ export default function Roles({
     return (
         <>
             <Head title="Roles y permisos" />
-            <div className="flex flex-col gap-6 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Roles y permisos"
                     description="Decide qué puede hacer cada persona. Empieza con una plantilla y quita o agrega lo que haga falta."

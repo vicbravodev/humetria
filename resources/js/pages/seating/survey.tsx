@@ -1,5 +1,6 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
-import { Factory } from 'lucide-react';
+import { ClipboardList, Factory } from 'lucide-react';
+import EmptyState from '@/components/humetria/empty-state';
 import PageHeader from '@/components/humetria/page-header';
 import SurveyLaunchForm from '@/components/seating/survey-launch-form';
 import SurveyProgress from '@/components/seating/survey-progress';
@@ -33,17 +34,39 @@ export default function SeatingSurvey({
     return (
         <>
             <Head title={`Encuesta · ${workCenter.name}`} />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Encuesta confidencial"
                     description={`Pregunta a todo el centro por sus asientos y sus descansos. Las respuestas son anónimas. ${groupsShownText(minGroup)}`}
                     facts={[{ icon: Factory, text: workCenter.name }]}
-                />
+                >
+                    {canLaunch && (
+                        <SurveyLaunchForm workCenterId={workCenter.id} />
+                    )}
+                </PageHeader>
                 {survey !== null && survey.status === 'active' && (
                     <SurveyProgress
                         survey={survey}
                         workCenterId={workCenter.id}
                     />
+                )}
+                {survey === null && (
+                    <EmptyState
+                        icon={ClipboardList}
+                        title="Aún no hay encuesta en este centro"
+                        {...(canLaunch
+                            ? {
+                                  action: (
+                                      <SurveyLaunchForm
+                                          workCenterId={workCenter.id}
+                                      />
+                                  ),
+                              }
+                            : {})}
+                    >
+                        Al lanzarla, cada persona activa del centro recibe su
+                        invitación; tú eliges el último día para contestar.
+                    </EmptyState>
                 )}
                 {results !== null && (
                     <SurveyResults
@@ -51,11 +74,6 @@ export default function SeatingSurvey({
                         results={results}
                         minGroup={minGroup}
                     />
-                )}
-                {canLaunch && (
-                    <div className="max-w-[880px] card p-6">
-                        <SurveyLaunchForm workCenterId={workCenter.id} />
-                    </div>
                 )}
             </div>
         </>

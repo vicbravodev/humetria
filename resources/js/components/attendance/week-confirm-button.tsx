@@ -19,7 +19,7 @@ export default function WeekConfirmButton({
     return (
         <>
             <Button
-                className="h-14 w-full text-[17px] font-semibold"
+                className="h-14 w-full text-lead font-semibold"
                 disabled={busy || block !== null}
                 aria-describedby={
                     block === null ? undefined : 'week-confirm-block'
@@ -29,6 +29,11 @@ export default function WeekConfirmButton({
                 <Fingerprint aria-hidden className="size-5" />
                 Confirmar mi semana
             </Button>
+            {block === null && (
+                <p className="text-center text-base text-pretty text-muted-foreground">
+                    Al confirmar, RH ve que usted revisó sus marcas.
+                </p>
+            )}
             {block !== null && (
                 <p
                     id="week-confirm-block"

@@ -18,7 +18,7 @@ export default function DossierSection({ row }: { row: SeatingDossierRow }) {
             className="flex break-inside-avoid flex-col gap-3 border-t pt-5"
         >
             <div className="flex flex-wrap items-start justify-between gap-3">
-                <h2 className="text-lg leading-6 font-semibold">
+                <h2 className="text-card-title">
                     <span className="text-muted-foreground tabular-nums">
                         {row.number}
                     </span>{' '}

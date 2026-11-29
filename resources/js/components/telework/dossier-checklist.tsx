@@ -41,7 +41,10 @@ export default function DossierChecklistBlock({
                 {evidence.checklists} listas contestadas y {evidence.photos}{' '}
                 fotos. Las respuestas y las fotos no se imprimen: se consultan
                 en la aplicación (
-                <a href={evidence.href} className="text-primary underline">
+                <a
+                    href={evidence.href}
+                    className="rounded-sm text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
                     listas por revisar
                 </a>
                 ).

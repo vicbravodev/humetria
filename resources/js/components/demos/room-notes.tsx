@@ -3,11 +3,11 @@ export default function RoomNotes() {
     return (
         <section
             aria-labelledby="room-notes"
-            className="flex flex-col gap-3 card p-5 md:col-span-2"
+            className="flex flex-col gap-3 card p-6 md:col-span-2"
         >
-            <h2 id="room-notes" className="text-base font-semibold">
+            <h3 id="room-notes" className="text-card-title">
                 Antes de presentar
-            </h2>
+            </h3>
             <ul className="flex list-disc flex-col gap-2 pl-5 text-sm text-pretty text-muted-foreground">
                 <li>
                     Reinicia la demo a lo más dos días antes: después, una

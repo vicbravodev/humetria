@@ -3,6 +3,7 @@ import { CalendarClock, FileText } from 'lucide-react';
 import SettingRow from '@/components/humetria/setting-row';
 import InputError from '@/components/humetria/input-error';
 import ReviewPeriodField from '@/components/telework/review-period-field';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
@@ -47,9 +48,9 @@ export default function SettingsForm({
                         icon={FileText}
                         title="Consentimiento"
                         status={
-                            <span className="rounded-full bg-muted px-2.5 py-0.5 text-caption text-muted-foreground">
+                            <Badge variant="secondary">
                                 Versión {consent.version}
-                            </span>
+                            </Badge>
                         }
                         description="Lo aceptan las personas antes de contestar datos de salud o subir fotos. Si cambias el texto, se guarda como versión nueva y las aceptaciones anteriores conservan el suyo."
                     >
@@ -67,7 +68,7 @@ export default function SettingsForm({
                         />
                         <InputError message={errors['consent_text']} />
                     </SettingRow>
-                    <div className="flex justify-end border-t pt-[18px]">
+                    <div className="flex justify-end border-t pt-4">
                         <Button disabled={processing}>
                             {processing && <Spinner />}
                             Guardar ajustes

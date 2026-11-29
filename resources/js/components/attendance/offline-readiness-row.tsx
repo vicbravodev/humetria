@@ -29,7 +29,7 @@ export default function OfflineReadinessRow({
     const button = row.fix === null ? undefined : FIXES[row.fix];
 
     return (
-        <li className="flex flex-col gap-2 card p-4">
+        <li className="flex flex-col gap-2 card p-6">
             <p className="flex items-start gap-3 text-base">
                 <Icon
                     aria-hidden

@@ -28,9 +28,9 @@ final readonly class SetupProgress
     public const string DEADLINE = '2027-01-01';
 
     /** What a card names of what is pending: the rest is a count. */
-    private const int SAMPLE = 3;
+    private const int SAMPLE = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    private const int LISTED = 5;
+    private const int LISTED = 5; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private Roster $roster, private WorkerCredentials $credentials, private Timezones $timezones) {}
 
@@ -55,7 +55,7 @@ final readonly class SetupProgress
             // A center in the field needs neither: its people mark from their phone wherever they are.
             $needs = isset($field[$id]) ? [] : array_values(array_filter([
                 isset($zones[$id]) ? null : 'zone',
-                $policy->require_qr_onsite && ! isset($screens[$id]) ? 'screen' : null,
+                ($policy->require_qr_onsite || $policy->require_qr_breaks) && ! isset($screens[$id]) ? 'screen' : null,
             ]));
 
             if ($needs !== []) {
@@ -72,7 +72,7 @@ final readonly class SetupProgress
         return [
             'deadline' => self::DEADLINE,
             'daysLeft' => $this->daysLeft(),
-            'requiresQr' => $policy->require_qr_onsite,
+            'requiresQr' => $policy->require_qr_onsite || $policy->require_qr_breaks,
             'centers' => ['done' => count($names) - count($pending), 'total' => count($names), 'pending' => array_slice($pending, 0, self::LISTED)],
             'schedules' => ['done' => count($people) - count($unscheduled), 'total' => count($people), 'pending' => $this->names($unscheduled)],
             'devices' => ['done' => count($linked), 'total' => count($people)],

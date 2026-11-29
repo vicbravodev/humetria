@@ -27,12 +27,12 @@ export default function PortalConfirm({
                     )}
                     <Button
                         disabled={processing}
-                        className="h-14 w-full text-lg font-semibold"
+                        className="h-14 w-full text-lead"
                     >
                         {processing && <Spinner />}
                         Confirmar que la leí
                     </Button>
-                    <p className="text-center text-sm text-muted-foreground">
+                    <p className="text-center text-muted-foreground">
                         Queda registrado que la recibió y la leyó. No tiene que
                         firmar nada.
                     </p>

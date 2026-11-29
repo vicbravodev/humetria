@@ -10,10 +10,8 @@ export default function GeneralPhotos({
     onPhotos: (files: File[]) => void;
 }) {
     return (
-        <section className="grid gap-2 card p-4">
-            <h2 className="text-xl font-semibold">
-                Fotos del lugar (opcional)
-            </h2>
+        <section className="grid gap-2 card p-6">
+            <h2 className="text-h3">Fotos del lugar (opcional)</h2>
             <p className="text-base text-muted-foreground">
                 Si está de acuerdo, adjunte fotografías de su lugar de trabajo.
             </p>

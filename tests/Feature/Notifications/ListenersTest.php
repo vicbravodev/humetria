@@ -11,6 +11,8 @@ use App\Modules\Attendance\Events\MarkCorrected;
 use App\Modules\Attendance\Events\OfflineMarkReviewed;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\CorrectionRequest;
+use App\Modules\Notifications\Actions\ForgetSubscriptions;
+use App\Modules\Notifications\Enums\PushKind;
 use App\Modules\Notifications\Jobs\DeliverPush;
 use App\Modules\Notifications\Listeners\ForgetOnAccessRevoked;
 use App\Modules\Notifications\Listeners\NotifyCorrectionResolved;
@@ -29,7 +31,7 @@ use Illuminate\Support\Facades\Queue;
 use Minishlink\WebPush\VAPID;
 use Tests\Support\OfflineDeliveries;
 
-mutates(NotifyMarkReviewed::class, NotifyCorrectionResolved::class, ForgetOnAccessRevoked::class);
+mutates(NotifyMarkReviewed::class, NotifyCorrectionResolved::class, ForgetOnAccessRevoked::class, ForgetSubscriptions::class);
 
 /*
  * Two things of Attendance tell the person (a mark made without connection was reviewed; a request to correct was answered), and
@@ -56,6 +58,7 @@ describe('telling the person', function (): void {
         event(new OfflineMarkReviewed('mark-1', $this->ana->id, $decision));
 
         Queue::assertPushed(DeliverPush::class, 2);
+        Queue::assertPushed(DeliverPush::class, fn (DeliverPush $job): bool => $job->kind === PushKind::MarkReviewed);
         Queue::assertNotPushed(DeliverPush::class, fn (DeliverPush $job): bool => $job->subscriptionId === $this->betoPhone->id);
     })->with(['verified', 'incorrect']);
 
@@ -63,6 +66,7 @@ describe('telling the person', function (): void {
         event(new CorrectionResolved('request-1', $this->ana->id, $approved));
 
         Queue::assertPushed(DeliverPush::class, 2);
+        Queue::assertPushed(DeliverPush::class, fn (DeliverPush $job): bool => $job->kind === PushKind::CorrectionResolved);
     })->with([true, false]);
 
     it('does not notify for a correction RH made on its own, nor for the one that follows an approval: the approval says it', function (): void {

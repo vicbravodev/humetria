@@ -12,14 +12,11 @@ export default function ReportCoverage({ report }: { report: ScenarioReport }) {
     return (
         <section
             aria-labelledby="coverage-title"
-            className="flex items-start gap-3.5 card p-5"
+            className="flex items-start gap-3.5 card p-6"
         >
             <IconTile icon={Users} />
             <div className="grid min-w-0 gap-1">
-                <h2
-                    id="coverage-title"
-                    className="text-lg leading-6 font-semibold"
-                >
+                <h2 id="coverage-title" className="text-card-title">
                     {coverage.costed} de{' '}
                     {countOf(
                         coverage.total,

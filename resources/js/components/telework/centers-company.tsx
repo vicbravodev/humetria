@@ -57,7 +57,7 @@ export default function CentersCompany({
     return (
         <section aria-labelledby="company" className="flex flex-col gap-3">
             <div>
-                <h2 id="company" className="text-xl font-semibold">
+                <h2 id="company" className="text-h3">
                     Para toda la empresa
                 </h2>
                 <p className="text-sm text-muted-foreground">

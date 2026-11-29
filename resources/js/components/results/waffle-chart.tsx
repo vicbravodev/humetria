@@ -44,7 +44,7 @@ export default function WaffleChart({
                             : `Cuestionario en nivel ${levels[level]?.label.toLowerCase() ?? ''}`
                     }
                     className={cn(
-                        'aspect-square rounded-md hover:outline-2 hover:outline-offset-1 hover:outline-foreground motion-safe:animate-report-pop',
+                        'aspect-square rounded-md hover:outline-2 hover:outline-offset-2 hover:outline-foreground motion-safe:animate-report-pop',
                         level === null
                             ? 'border-[1.5px] border-dashed border-input'
                             : riskFillAt(level),

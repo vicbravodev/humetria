@@ -9,6 +9,7 @@ use App\Modules\Billing\Exceptions\WhatsAppQuotaExceeded;
 use App\Modules\Billing\Listeners\CountWhatsApp;
 use App\Modules\Billing\Models\UsageCounter;
 use App\Modules\Billing\Models\UsageEvent;
+use App\Modules\Billing\Support\CounterHold;
 use App\Modules\Billing\Support\LedgerWhatsAppQuota;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\InvitationReference;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-mutates(LedgerWhatsAppQuota::class, CountWhatsApp::class, ReleaseBulkHolds::class);
+mutates(LedgerWhatsAppQuota::class, CountWhatsApp::class, ReleaseBulkHolds::class, CounterHold::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-18 18:00:00');
@@ -32,7 +33,7 @@ beforeEach(function (): void {
 /** A company on a plan that includes exactly `$quota` WhatsApp messages a month, entered as the current one. */
 function whatsAppCompany(int $quota): Tenant
 {
-    config(['billing.versions.v1.plans.cumplimiento.quotas.whatsapp' => $quota]);
+    config(['billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => $quota]);
     [, $account] = paidCompany();
     $tenant = planFor($account);
     resolve(Companies::class)->enter($tenant->id);
@@ -63,6 +64,14 @@ it('holds the messages of a launch up to the quota and not one more: quota-1, ex
     expect(fn () => resolve(WhatsAppQuota::class)->reserve($count))->toThrow(WhatsAppQuotaExceeded::class);
     expect(UsageCounter::query()->where('tenant_id', $tenant->id)->where('meter', 'whatsapp')->sum('reserved'))->toBe(0);
 })->with([[99, true], [100, true], [101, false]]);
+
+it('tries a hold without throwing: true when it fits, false and nothing held when it does not', function (): void {
+    $tenant = whatsAppCompany(2);
+
+    expect(resolve(WhatsAppQuota::class)->tryReserve(2))->toBeTrue()
+        ->and(resolve(WhatsAppQuota::class)->tryReserve(1))->toBeFalse()
+        ->and(whatsAppCounter($tenant)->reserved)->toBe(2);
+});
 
 it('tells the person how many are left and how many are missing', function (): void {
     whatsAppCompany(100);
@@ -128,9 +137,9 @@ it('keeps each company to its own quota', function (): void {
     expect(whatsAppCounter($a)->reserved)->toBe(10)->and(whatsAppCounter($b)->reserved)->toBe(10);
 });
 
-it('ships a plan quota of 1000 messages in the four plans', function (): void {
-    foreach (['jornada', 'cumplimiento', 'integral', 'enterprise'] as $plan) {
-        expect(config("billing.versions.v1.plans.{$plan}.quotas.whatsapp"))->toBe(1000);
+it('ships a plan quota of 1000 messages in the three plans by person', function (): void {
+    foreach (['jornada', 'cumplimiento', 'integral'] as $plan) {
+        expect(config("billing.versions.v2.plans.{$plan}.quotas.whatsapp"))->toBe(1000);
     }
 });
 

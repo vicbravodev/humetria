@@ -2,8 +2,10 @@ Contenedor con borde para agrupar información relacionada; equivale a `Card` de
 
 **Recibe:** `title`, `description`, `children` (contenido) y `footer` (acciones).
 
-- Fondo `card`, borde `border`, radio `radius-lg`, sin sombra.
-- Padding `space-6`; separa tarjetas con `space-4` o `space-6`.
+- Fondo `card`, borde `border`, radio `radius-xl` (14 px), sin sombra: `Card` de `components/ui/card.tsx` o la utilidad `card` de `resources/css/app.css` cuando el contenedor es una sección, un elemento de lista o un enlace.
+- Padding `space-6` (`p-6`) en toda pantalla, también en el celular: ni 16 o 20 px en el teléfono ni 32 en escritorio. Una
+  fila que se despliega (`details`) lleva `px-6` y su alto propio. Solo las tarjetas dentro del hilo de Humi son más
+  compactas (`humi/03-ui-spec.md`). Separa tarjetas con `space-4` o `space-6`.
 - No anides tarjetas dentro de tarjetas.
 
 **Tarjeta o tabla.** La tarjeta es para **pocas entidades, cada una con su estado y su acción propia**: una campaña viva,

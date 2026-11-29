@@ -23,11 +23,11 @@ export default function WeekDays({
         <section aria-labelledby="week-days-title">
             <h2
                 id="week-days-title"
-                className="mb-2 text-caption font-medium tracking-wide text-muted-foreground uppercase"
+                className="mb-2 text-base font-medium text-muted-foreground"
             >
                 Sus marcas
             </h2>
-            <ol className="flex flex-col card px-4">
+            <ol className="flex flex-col card px-6">
                 {days.map((day) => (
                     <WeekDay
                         key={day.date}
@@ -37,7 +37,7 @@ export default function WeekDays({
                     />
                 ))}
             </ol>
-            <p className="mt-3 text-meta text-muted-foreground">
+            <p className="mt-3 text-base text-muted-foreground">
                 Si una marca está mal, toque el lápiz y Recursos Humanos la
                 revisa.
             </p>

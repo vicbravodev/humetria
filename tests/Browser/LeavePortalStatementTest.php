@@ -66,3 +66,13 @@ it('offers the statement on the vacations page while it is not confirmed', funct
         ->assertSee('Constancia de vacaciones')
         ->assertSee('Ana Solís');
 });
+
+it('prints the statement across the sheet, not in the column of the phone', function (): void {
+    $portal = leaveStatementPortal();
+
+    $page = visitPage('leave/portal-statement', $portal['url'], reach: enteringProvedTo($portal['ana'], 'Constancia de vacaciones'))
+        ->assertSee('Constancia de vacaciones');
+
+    emulatePrint($page)->resize(794, 1123)
+        ->assertScript('() => document.querySelector("article").getBoundingClientRect().width > 600', true);
+});

@@ -1,9 +1,9 @@
 import InputError from '@/components/humetria/input-error';
+import OptionCard from '@/components/humetria/option-card';
 import PhotoPicker from '@/components/telework/photo-picker';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { answerLabel, isUnfavorable } from '@/lib/telework/answers';
-import { cn } from '@/lib/utils';
 import type { PortalAnswer, PortalQuestion } from '@/types';
 
 const ANSWERS: PortalAnswer[] = ['yes', 'no', 'not_applicable'];
@@ -43,25 +43,16 @@ export default function ChecklistQuestion({
             </legend>
             <div className="flex flex-col gap-2.5 sm:flex-row">
                 {ANSWERS.map((value) => (
-                    <label
+                    <OptionCard
                         key={value}
-                        className={cn(
-                            'flex min-h-14 flex-1 cursor-pointer items-center gap-3 rounded-lg border border-input bg-card px-4 py-3 text-lg hover:bg-muted',
-                            'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
-                            answer === value &&
-                                'border-2 border-primary bg-accent px-[15px] py-[11px] font-medium hover:bg-accent',
-                        )}
+                        name={`answer-${question.id}`}
+                        value={value}
+                        checked={answer === value}
+                        onChange={() => onAnswer(value)}
+                        className="min-h-14 flex-1 text-lead"
                     >
-                        <input
-                            type="radio"
-                            name={`answer-${question.id}`}
-                            value={value}
-                            checked={answer === value}
-                            onChange={() => onAnswer(value)}
-                            className="size-5 shrink-0 accent-primary focus-visible:outline-none"
-                        />
                         {answerLabel(value)}
-                    </label>
+                    </OptionCard>
                 ))}
             </div>
             {flagged && (

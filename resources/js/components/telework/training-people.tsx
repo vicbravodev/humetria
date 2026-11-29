@@ -12,7 +12,7 @@ export default function TrainingPeople({
 }) {
     return (
         <section className="grid gap-3" aria-labelledby="people-title">
-            <h2 id="people-title" className="text-xl font-semibold">
+            <h2 id="people-title" className="text-h3">
                 Quién toca capacitar
             </h2>
             {people.total === 0 ? (

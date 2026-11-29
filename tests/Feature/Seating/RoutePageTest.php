@@ -65,6 +65,9 @@ it('shows the stages of the center with each requirement in its stage, in plain 
         ->where('rows.0.state', 'done')
         ->where('rows.0.detail', null)
         ->where('rows.12.href', route('tenant.telework.committee.show', [$this->tenant, $this->center->id]))
+        // R7 opens the plan on its measures; R11, on its pause agreements.
+        ->where('rows.6.href', route('tenant.seating.plan', [$this->tenant, $this->center->id]))
+        ->where('rows.10.href', route('tenant.seating.plan', [$this->tenant, $this->center->id, 'tab' => 'agreements']))
         ->where('reports', null)
         ->where('inputs', ['answered' => 0, 'people' => 2])
         ->where('inspectionHref', route('tenant.seating.inspection', [$this->tenant, $this->center->id])));

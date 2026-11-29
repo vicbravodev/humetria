@@ -88,6 +88,8 @@ it('shows what the people must know, by center, with the next step', function (b
         ->assertSee('Medidas contra la violencia laboral')
         ->assertSee('Escribir · 5 min')
         ->assertSee('Página de las personas')
+        // The ways to the people's page, the poster and who confirmed come before the matrix, not under its pages.
+        ->assertScript('() => { const reach = [...document.querySelectorAll("main h2, main h3")].find((h) => h.textContent.trim() === "Página de las personas"); const matrix = document.querySelector("[aria-label=\\"Por centro de trabajo\\"]"); return reach.getBoundingClientRect().top < matrix.getBoundingClientRect().top; }', true)
         ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth');
 })->with($looks);
 
@@ -138,7 +140,7 @@ it('publishes the policy from the end of its questions and goes back to the rout
         // It came from the route of one center: only that one is chosen, not every center of the company.
         ->assertSeeIn('[aria-label="Centros elegidos"]', 'Planta Querétaro')
         ->assertNotChecked('#publish-all-centers')
-        ->check('input[name="reviewed"]')
+        ->click('#publish-reviewed')
         ->click('[role="dialog"] button[type="submit"]')
         ->assertSee('Política publicada: versión 1.')
         ->assertNoJavaScriptErrors();

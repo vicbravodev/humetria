@@ -21,12 +21,12 @@ export default function PortalNoticesList({
 
     return (
         <section aria-labelledby="portal-notices-sent" className="grid gap-3">
-            <h2 id="portal-notices-sent" className="text-xl font-semibold">
+            <h2 id="portal-notices-sent" className="text-h3">
                 Avisos enviados
             </h2>
             <ul className="grid gap-3">
                 {notices.data.map((notice) => (
-                    <li key={notice.id} className="grid gap-3 card p-4">
+                    <li key={notice.id} className="grid gap-3 card p-6">
                         <div className="flex items-start gap-3.5">
                             <IconTile icon={FileText} />
                             <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -51,6 +51,7 @@ export default function PortalNoticesList({
                 page={notices}
                 label="Páginas de avisos"
                 pinned={false}
+                portal
             />
         </section>
     );

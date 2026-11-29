@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { HeartHandshake, Lock } from 'lucide-react';
+import IconTile from '@/components/humetria/icon-tile';
 import { Button } from '@/components/ui/button';
 import { screenings } from '@/routes/tenant/campaigns';
 
@@ -14,16 +15,8 @@ export default function TraumaCard({ route }: { route: [string, string] }) {
             className="flex flex-col gap-3.5 card p-6"
         >
             <div className="flex items-center gap-3">
-                <span className="inline-flex size-9 items-center justify-center rounded-[10px] bg-risk-alto-bg text-risk-alto-fg">
-                    <HeartHandshake
-                        aria-hidden="true"
-                        className="size-[18px]"
-                    />
-                </span>
-                <h2
-                    id="trauma-title"
-                    className="text-lg leading-7 font-semibold"
-                >
+                <IconTile icon={HeartHandshake} tone="urgent" />
+                <h2 id="trauma-title" className="text-card-title">
                     Guía I · acontecimientos traumáticos
                 </h2>
             </div>

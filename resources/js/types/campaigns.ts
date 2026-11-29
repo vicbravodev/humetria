@@ -21,6 +21,9 @@ export type CampaignProgress = {
     screeningTarget: number;
 };
 
+/** The lists of NOM-035: the work centers (the default), the Guía I by event in course and the history. */
+export type CampaignsTab = 'centers' | 'events' | 'history';
+
 export type CampaignSummary = {
     id: string;
     workCenter: string;
@@ -181,6 +184,8 @@ export type CampaignPerson = {
     name: string;
     area: string;
     reachable: boolean;
+    /** The channel their link went through, or the one that would reach them before it went; null when none does. */
+    channel: 'mail' | 'whatsapp' | null;
     inSample: boolean;
     guides: ParticipantGuide[];
 };

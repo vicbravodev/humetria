@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { Mail } from 'lucide-react';
 import ChoiceField from '@/components/humetria/choice-field';
 import InputError from '@/components/humetria/input-error';
@@ -21,6 +21,8 @@ export default function CompanyChannelsForm({
     page: CompanyChannelsPage;
 }) {
     const tenantSlug = useTenantSlug();
+    // Whoever works as the owner only reads: the save is the owner's alone (ChannelsNotices says so).
+    const { impersonator } = usePage().props;
     const { choice, change } = useChannelsChoice(page);
     const both =
         choice.mail &&
@@ -33,7 +35,7 @@ export default function CompanyChannelsForm({
             {...update.form(tenantSlug)}
             transform={() => channelsPayload(choice)}
             options={{ preserveScroll: true }}
-            className="flex flex-col gap-7"
+            className="flex flex-col gap-6"
         >
             {({ processing, errors }) => (
                 <>
@@ -42,7 +44,7 @@ export default function CompanyChannelsForm({
                         title="Correo"
                         description="El canal de siempre: sin costo adicional."
                     >
-                        <div className="flex items-center gap-3">
+                        <div className="flex min-h-11 items-center gap-3">
                             <Checkbox
                                 id="channel-mail"
                                 checked={choice.mail}
@@ -84,12 +86,14 @@ export default function CompanyChannelsForm({
                             error={errors['preferred']}
                         />
                     )}
-                    <div className="flex justify-end border-t pt-[18px]">
-                        <Button disabled={processing}>
-                            {processing && <Spinner />}
-                            Guardar
-                        </Button>
-                    </div>
+                    {impersonator === null && (
+                        <div className="flex justify-end border-t pt-4">
+                            <Button disabled={processing}>
+                                {processing && <Spinner />}
+                                Guardar
+                            </Button>
+                        </div>
+                    )}
                 </>
             )}
         </Form>

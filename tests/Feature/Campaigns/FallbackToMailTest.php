@@ -11,6 +11,7 @@ use App\Modules\Campaigns\Listeners\FallBackToMail;
 use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\Campaigns\Models\Participant;
 use App\Modules\Campaigns\Notifications\SurveyInvitation;
+use App\Modules\Campaigns\Support\InvitationComposer;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\InvitationReference;
 use App\Modules\Messaging\Events\WhatsAppMessageFailed;
@@ -28,13 +29,13 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
-mutates(FallBackToMail::class);
+mutates(FallBackToMail::class, InvitationComposer::class);
 
 beforeEach(function (): void {
     Carbon::setTestNow('2026-11-02 17:00:00');
     Notification::fake();
     config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'messaging.recipient_keys' => [1 => base64_encode('a-key')],
-        'billing.versions.v1.plans.cumplimiento.quotas.whatsapp' => 100]);
+        'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100]);
     [, $account] = paidCompany();
     $this->tenant = planFor($account, tenant: Tenant::factory()->create(['trade_name' => 'Autopartes del Bajío']));
     $this->hr = memberOf($this->tenant, TenantRole::Hr);
@@ -151,7 +152,7 @@ it('does not fall back for an invitation that no longer waits', function (): voi
 
 it('rolls everything back when there is no mail quota left', function (): void {
     Log::spy();
-    config(['billing.versions.v1.plans.cumplimiento.quotas.email_minimum' => 3, 'billing.versions.v1.plans.cumplimiento.quotas.email_per_seat' => 0]);
+    config(['billing.versions.v2.plans.cumplimiento.quotas.email_minimum' => 3, 'billing.versions.v2.plans.cumplimiento.quotas.email_per_seat' => 0]);
     resolve(Companies::class)->enter($this->tenant->id);
     resolve(MailQuota::class)->reserve(3);
 
@@ -202,4 +203,19 @@ it('is a queued listener with three tries and the design backoff', function (): 
     expect($listener)->toBeInstanceOf(Illuminate\Contracts\Queue\ShouldQueue::class)
         ->and($listener->tries)->toBe(3)
         ->and($listener->backoff)->toBe([60, 300]);
+});
+
+it('leaves alone a person the mail already reached with the same link (the demo sends both at once)', function (): void {
+    Log::spy();
+    $this->participant->update(['invited_via' => 'mail']);
+    $reservedBefore = mailReserved($this->tenant);
+
+    event(waFailure($this->participant, $this->campaign));
+
+    $participant = $this->participant->refresh();
+    expect($participant->token_version)->toBe(0)
+        ->and($participant->surveyToken())->toBe($this->oldToken)
+        ->and(mailReserved($this->tenant))->toBe($reservedBefore);
+    Notification::assertNothingSent();
+    Log::shouldHaveReceived('info')->with('campaign.fallback_unneeded', ['participant_id' => $participant->id])->once();
 });

@@ -19,8 +19,8 @@ export default function ReviewAnswersView({
                 flagged
             />
             {answers.generalPhotos.length > 0 && (
-                <section className="grid gap-3 card p-5">
-                    <h2 className="text-lg font-semibold">Fotos del lugar</h2>
+                <section className="grid gap-3 card p-6">
+                    <h2 className="text-card-title">Fotos del lugar</h2>
                     <ReviewPhotos photos={answers.generalPhotos} />
                 </section>
             )}
@@ -35,10 +35,8 @@ export default function ReviewAnswersView({
                 answers={answers.informative}
             />
             {specialNeeds !== null && (
-                <section className="grid gap-1 card p-5">
-                    <h2 className="text-lg font-semibold">
-                        Necesidad especial
-                    </h2>
+                <section className="grid gap-1 card p-6">
+                    <h2 className="text-card-title">Necesidad especial</h2>
                     <p className="text-meta">{specialNeeds}</p>
                 </section>
             )}
