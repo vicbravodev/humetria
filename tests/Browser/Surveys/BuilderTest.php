@@ -217,20 +217,21 @@ it('does not offer to move the first card up nor the last one down', function ()
 });
 
 it('asks before leaving with changes not saved: «Seguir editando» stays, «Descartar» goes, and a reload asks the browser', function (): void {
+    // The trail folds «Encuestas» into «…» past three levels: the survey's own crumb is the way out on screen.
     $url = builderOfTemplate(surveysPanel(), 'transport');
 
     $page = visit($url)
         ->click('section[aria-labelledby="agregar"] button:has-text("Texto corto")')
         ->assertSee('Cambios sin guardar')
         ->assertScript("() => { const leaving = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(leaving); return leaving.defaultPrevented; }", true)
-        ->click('nav[aria-label="Ruta"] a:has-text("Encuestas")')
+        ->click('nav[aria-label="Ruta"] a:has-text("Encuesta de prueba")')
         ->assertSee('¿Descartar los cambios?')
         ->click('Seguir editando')
         ->assertSee('Cambios sin guardar')
         ->assertPathIs($url)
-        ->click('nav[aria-label="Ruta"] a:has-text("Encuestas")')
+        ->click('nav[aria-label="Ruta"] a:has-text("Encuesta de prueba")')
         ->click('[role="dialog"] button:has-text("Descartar")')
-        ->assertPathIs('/admin/acme/surveys')
+        ->assertPathIs(explode('/builder/', $url)[0])
         ->assertNoJavaScriptErrors();
 });
 
@@ -244,8 +245,8 @@ it('leaves without asking once saved, and the save itself never asks', function 
         ->waitForText('Encuesta guardada.')
         ->assertDontSee('¿Descartar los cambios?')
         ->assertScript("() => { const leaving = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(leaving); return leaving.defaultPrevented; }", false)
-        ->click('nav[aria-label="Ruta"] a:has-text("Encuestas")')
-        ->assertPathIs('/admin/acme/surveys');
+        ->click('nav[aria-label="Ruta"] a:has-text("Encuesta de prueba")')
+        ->assertPathIs(explode('/builder/', $url)[0]);
 });
 
 it('masks in recordings what the preview and «Agregar a» draw of questions not saved yet', function (): void {
