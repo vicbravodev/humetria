@@ -445,6 +445,13 @@ it('writes the duration without a date when neither the offer nor the person say
         ->assertInertia(fn (Assert $page) => $page->where('contract.fractions.1.body', 'Por tiempo indeterminado, con un periodo de prueba de 30 días (art. 39-A).')->etc());
 });
 
+it('names every type of contract in fraction II', function (string $type, string $says): void {
+    $this->contract->update(['contract_type' => $type]);
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.fractions.1.body', "{$says}, a partir del 1 de diciembre de 2026, con un periodo de prueba de 30 días (art. 39-A).")->etc());
+})->with([['indefinite', 'Por tiempo indeterminado'], ['seasonal', 'Por temporada'], ['initial_training', 'Sujeto a capacitación inicial']]);
+
 it('names the salary unit as the offer says it', function (string $unit, string $says): void {
     hiredWith(acceptedOffer($this->center->id, ['salaryUnit' => $unit]));
 

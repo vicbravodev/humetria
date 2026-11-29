@@ -124,3 +124,14 @@ it('gives the bytes back to the plan when the disk could not write the file', fu
         ->and($guard->released)->toHaveCount(1)
         ->and($guard->released[0][1])->toBe(11);
 });
+
+it('decodes a photo of 25 million pixels, and refuses one of a single pixel more', function (int $width, int $height, bool $kept): void {
+    $image = imagecreate($width, $height);
+    imagecolorallocate($image, 0, 0, 0);
+    ob_start();
+    imagepng($image, null, 9);
+    $png = (string) ob_get_clean();
+    $store = fn () => resolve(OnboardingFiles::class)->store(UploadedFile::fake()->createWithContent('ine.png', $png), $this->a->id, 'document');
+
+    $kept ? expect($store()['mime'])->toBe('image/png') : expect($store)->toThrow(ValidationException::class, 'El archivo debe ser un PDF o una foto JPG o PNG.');
+})->with(['25 000 000' => [5000, 5000, true], '25 000 001' => [4901, 5101, false]]);
