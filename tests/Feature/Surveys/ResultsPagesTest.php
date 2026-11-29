@@ -270,6 +270,16 @@ describe('one cut at a time', function (): void {
                 }));
     });
 
+    it('names no group whose invitations were all cancelled', function (): void {
+        [$survey, $application] = resultsGatedByArea();
+        $gone = Area::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Baja']);
+        Invitation::factory()->cancelled()->count(2)->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'area_id' => $gone->id]);
+
+        $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'area']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('questions', fn ($questions): bool => collect($questions)->every(fn (array $question): bool => collect($question['hiddenGroups'])->pluck('name')->sort()->values()->all() === ['Compras', 'Duo', 'Solo', 'Trio'])));
+    });
+
     it('never names the answers without a group: it says only that other groups are protected', function (): void {
         [$survey, $application] = resultsByArea();
         insightsAnswer($application, 2, ['q_nps00001' => 8, 'q_clarity1' => 4]);

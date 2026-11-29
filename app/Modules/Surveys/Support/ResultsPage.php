@@ -401,13 +401,14 @@ final readonly class ResultsPage
     }
 
     /**
-     * Every group the application invited under the cut, from its invitations' snapshot: who answered never changes it.
+     * Every group the application invited under the cut, from its standing invitations' snapshot (as participation counts
+     * them): who answered never changes it, and a group whose invitations were all cancelled is not one.
      *
      * @return list<string>
      */
     private static function invitedGroups(Application $application, CutAttribute $cut): array
     {
-        $groups = Invitation::query()->where('application_id', $application->id)->whereNotNull($cut->column())->distinct()->orderBy($cut->column())->pluck($cut->column())->all();
+        $groups = Invitation::query()->where('application_id', $application->id)->where('cancelled', false)->whereNotNull($cut->column())->distinct()->orderBy($cut->column())->pluck($cut->column())->all();
 
         return array_values(array_map(strval(...), array_filter($groups, fn (mixed $group): bool => is_string($group) && $group !== '')));
     }
