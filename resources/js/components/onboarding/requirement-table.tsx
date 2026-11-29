@@ -28,7 +28,6 @@ export default function RequirementTable({
                     <TableRow>
                         <TableHead>Documento</TableHead>
                         <TableHead className="w-32">Tipo</TableHead>
-                        <TableHead className="w-32">Estado</TableHead>
                         <TableHead className="w-0">
                             <span className="sr-only">Acciones</span>
                         </TableHead>

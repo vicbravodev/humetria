@@ -99,3 +99,10 @@ it('keeps Ver, Rechazar and Aceptar of a document side by side from a tablet up'
         resizeTo($page, $width)->assertScript(buttonLinesOfRow('Comprobante de domicilio'), 1);
     }
 });
+
+it('marks only a document that is no longer asked for, with no column that says the same on every row', function (): void {
+    visitPage('onboarding/settings', onboardingBrowserSetup($this).'/onboarding/settings')
+        ->assertSee('Identificación oficial (INE)')
+        ->assertScript('() => [...document.querySelectorAll("[data-slot=badge]")].some((badge) => badge.textContent === "Se pide")', false)
+        ->assertScript('() => [...document.querySelectorAll("th")].map((th) => th.textContent.trim()).includes("Estado")', false);
+});
