@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * The person adds what they really spent to their advance once its money was given (diseño §5.1): a category (left empty,
- * the one its invoice says), the amount, the day (never after today in Mexico City) and its receipt (AttachReceipt), all
+ * the one its invoice says), the amount, how it was paid (C-27), the day (never after today in Mexico City) and its receipt (AttachReceipt), all
  * saved together or not at all. Above the
  * cap of its category it is marked, never refused. The description never reaches the logs.
  */
@@ -86,6 +86,7 @@ final readonly class AddProofLine
                 'phase' => LinePhase::Actual,
                 'category_id' => $draft->categoryId,
                 'amount_cents' => $draft->amountCents,
+                'paid_with' => $draft->paidWith,
                 'spent_on' => $draft->spentOn->toDateString(),
                 'description' => $description === '' ? null : $description,
                 'overrun_reason' => $overrun,

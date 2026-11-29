@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Data;
 
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use Carbon\CarbonImmutable;
 
@@ -25,6 +26,8 @@ final readonly class LineDraft
         public ?string $xml = null,
         /** Why it goes past the policy, as the person wrote it; asked whenever it does. */
         public ?string $overrunReason = null,
+        /** How it was paid, of what was spent of an advance: the person's money or the advance unless they say otherwise. */
+        public PaidWith $paidWith = PaidWith::Own,
     ) {}
 
     public function hasReceipt(): bool
@@ -46,6 +49,6 @@ final readonly class LineDraft
 
     public function withCategory(string $categoryId): self
     {
-        return new self($categoryId, $this->amountCents, $this->spentOn, $this->description, $this->pdf, $this->photo, $this->xml, $this->overrunReason);
+        return new self($categoryId, $this->amountCents, $this->spentOn, $this->description, $this->pdf, $this->photo, $this->xml, $this->overrunReason, $this->paidWith);
     }
 }

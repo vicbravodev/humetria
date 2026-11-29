@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Http\Controllers\PortalProofController;
 use App\Modules\Expenses\Models\ExpenseCategory;
@@ -154,6 +155,35 @@ it('takes the category of what was spent from its invoice when it was left empty
     expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->sole()->only(['category_id', 'deductible']))->toBe(['category_id' => $this->hotel->id, 'deductible' => true]);
 });
 
+// How it was paid (criterio C-27): with the person's money or the advance unless they say otherwise, or by the company, with
+// its card or its wallet.
+it('keeps how what was spent was paid: the person\'s money or the advance unless they say otherwise', function (?string $sent, PaidWith $kept): void {
+    $advance = anaAdvance();
+    $line = proofForm()['lines'][0];
+
+    $this->post(route('portal.expenses.lines.store', [$this->slug, $advance->id]), proofForm(['lines' => [$sent === null ? $line : [...$line, 'paid_with' => $sent]]]))->assertSessionHasNoErrors();
+
+    expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->sole()->paid_with)->toBe($kept);
+})->with([
+    'not said' => [null, PaidWith::Own],
+    'their money or the advance' => ['own', PaidWith::Own],
+    'the company card' => ['company_card', PaidWith::CompanyCard],
+    'the company wallet' => ['company_wallet', PaidWith::CompanyWallet],
+]);
+
+it('keeps the company card of what was spent whose category its invoice says', function (): void {
+    $this->hotel->forceFill(['sat_prefixes' => ['9011']])->save();
+    $advance = anaAdvance();
+
+    $this->post(route('portal.expenses.lines.store', [$this->slug, $advance->id]), proofForm([
+        'lines' => [['category_id' => '', 'amount' => '4000', 'spent_on' => '2026-11-10', 'paid_with' => 'company_card']],
+        'receipt_0' => null,
+        'invoice_0' => new UploadedFile(expenseInvoice(), 'factura.xml', 'text/xml', null, true),
+    ]))->assertSessionHasNoErrors();
+
+    expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->sole()->only(['category_id', 'paid_with']))->toBe(['category_id' => $this->hotel->id, 'paid_with' => PaidWith::CompanyCard]);
+});
+
 it('says in usted what is wrong with what was spent, and keeps nothing', function (Closure $with, string $field, string $message): void {
     $advance = anaAdvance();
 
@@ -167,6 +197,7 @@ it('says in usted what is wrong with what was spent, and keeps nothing', functio
     'no amount' => [fn (): array => ['lines' => [['category_id' => test()->hotel->id, 'amount' => '0', 'spent_on' => '2026-11-10']]], 'lines.0.amount', 'Escriba un monto mayor a cero, en pesos, como 1500.50.'],
     'no category without an invoice' => [fn (): array => ['lines' => [['category_id' => '', 'amount' => '4000', 'spent_on' => '2026-11-10']]], 'lines.0.category_id', 'Elija la categoría de este concepto.'],
     'two at once' => [fn (): array => ['lines' => [proofForm()['lines'][0], proofForm()['lines'][0]]], 'lines', 'Agregue un gasto a la vez.'],
+    'paid some other way' => [fn (): array => ['lines' => [[...proofForm()['lines'][0], 'paid_with' => 'cash']]], 'lines.0.paid_with', 'Elija cómo lo pagó.'],
 ]);
 
 // Past its policy (a cap of its category, of one without invoice or of the request without invoice), an expense says why:

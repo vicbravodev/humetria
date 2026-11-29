@@ -34,6 +34,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -284,6 +285,15 @@ it('adds what was spent to a released advance, with its receipt, waiting for acc
         ->and($line?->photo_path)->not->toBeNull()
         ->and($advance->refresh()->only(['status', 'amount_cents']))->toBe(['status' => RequestStatus::Released, 'amount_cents' => 5_000_00]);
 });
+
+it('keeps only what was spent paid by the company: the database refuses an estimate paid so, or paid some other way', function (string $phase, string $paidWith, string $constraint): void {
+    $line = ExpenseLine::factory()->create(['tenant_id' => $this->tenant->id, 'category_id' => $this->hotel->id, 'phase' => $phase, 'spent_on' => '2026-11-10']);
+
+    expect(fn () => DB::transaction(fn () => DB::table('expense_lines')->where('id', $line->id)->update(['paid_with' => $paidWith])))->toThrow(QueryException::class, $constraint);
+})->with([
+    'an estimate on the card' => ['estimate', 'company_card', 'expense_lines_paid_with_spent'],
+    'spent in some other way' => ['actual', 'cash', 'expense_lines_paid_with_known'],
+]);
 
 it('refuses what cannot be proven, and keeps nothing', function (Closure $draft, string $refusal): void {
     $advance = released();

@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Http\Requests;
 
 use App\Modules\Expenses\Data\LineDraft;
 use App\Modules\Expenses\Data\RequestDraft;
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Exceptions\UnreadableCfdi;
@@ -217,6 +218,8 @@ final class PortalExpenseRequest extends FormRequest
             $receipt['photo'],
             $receipt['xml'],
             is_string($overrun) ? $overrun : null,
+            // Only the proof of an advance says it (PortalProofLineRequest); a reimbursement is the person's money.
+            PaidWith::tryFrom(is_string($line['paid_with'] ?? null) ? $line['paid_with'] : '') ?? PaidWith::Own,
         );
     }
 

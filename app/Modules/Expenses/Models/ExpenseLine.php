@@ -8,6 +8,7 @@ use App\Concerns\BelongsToCurrentTenant;
 use App\Modules\Expenses\Data\CfdiBreakdown;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\SatStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\Expenses\ExpenseLineFactory;
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
  * reimbursement. With a CFDI it keeps what the invoice says and what the SAT answered; without one it is not deductible.
  * Above the cap of its category it is marked, never refused; accounting may accept it for its cap (AcceptUpToCap), and then
  * what counts of it is that, never what it claims. The description and the reason of a rejection never reach
- * the logs. What else the invoice says (its taxes, payment, use and concepts) is kept as the reader read it (`cfdi`).
+ * the logs. How it was paid says whether the person is owed it (C-27). What else the invoice says (its taxes, payment, use and concepts) is kept as the reader read it (`cfdi`).
  *
  * @phpstan-import-type Stored from CfdiBreakdown
  *
@@ -37,6 +38,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $description
  * @property string|null $overrun_reason
  * @property LineStatus $status
+ * @property PaidWith $paid_with
  * @property string|null $rejection_reason
  * @property bool $exceeds_policy
  * @property bool $deductible
@@ -55,14 +57,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'accepted_cents', 'spent_on', 'description', 'overrun_reason', 'status', 'rejection_reason', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'issuer_name', 'receiver_rfc', 'cfdi_total_cents', 'cfdi', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at', 'voided_at'])]
+#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'accepted_cents', 'spent_on', 'description', 'overrun_reason', 'status', 'rejection_reason', 'paid_with', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'issuer_name', 'receiver_rfc', 'cfdi_total_cents', 'cfdi', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at', 'voided_at'])]
 #[UseFactory(ExpenseLineFactory::class)]
 final class ExpenseLine extends Model
 {
     /** @use HasFactory<ExpenseLineFactory> */
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
 
-    protected $attributes = ['status' => 'pending', 'exceeds_policy' => false, 'deductible' => false];
+    protected $attributes = ['status' => 'pending', 'paid_with' => 'own', 'exceeds_policy' => false, 'deductible' => false];
 
     /** What counts of a line accepted, in SQL: what accounting recognized of it, all it claims unless accepted up to its cap. */
     public const string RECOGNIZED = 'coalesce(accepted_cents, amount_cents)';
@@ -104,6 +106,7 @@ final class ExpenseLine extends Model
         return [
             'phase' => LinePhase::class,
             'status' => LineStatus::class,
+            'paid_with' => PaidWith::class,
             'sat_status' => SatStatus::class,
             'amount_cents' => 'integer',
             'accepted_cents' => 'integer',
