@@ -71,7 +71,7 @@ function rosterApplication(Survey $survey, array $overrides = []): Application
  * @param  array<string, mixed>  $attributes
  * @return Illuminate\Support\Collection<int, Employee>
  */
-function invitedPeople(Tenant $tenant, WorkCenter $center, Area $area, int $count, array $attributes = []): Illuminate\Support\Collection
+function surveyInvitedPeople(Tenant $tenant, WorkCenter $center, Area $area, int $count, array $attributes = []): Illuminate\Support\Collection
 {
     return Employee::factory()->count($count)->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id, 'area_id' => $area->id, ...$attributes]);
 }
@@ -127,10 +127,10 @@ describe('launching by roster', function (): void {
     it('invites every active person of the company, once, keeping the group each was invited in', function (): void {
         $office = WorkCenter::factory()->for($this->tenant)->create();
         $sales = Area::factory()->create(['tenant_id' => $this->tenant->id]);
-        $veteran = invitedPeople($this->tenant, $this->plant, $this->area, 1, ['hired_on' => '2024-01-10', 'seniority_on' => '2018-03-01'])->sole();
-        $newcomer = invitedPeople($this->tenant, $office, $sales, 1, ['hired_on' => '2026-03-02'])->sole();
-        $undated = invitedPeople($this->tenant, $this->plant, $sales, 1, ['hired_on' => null])->sole();
-        invitedPeople($this->tenant, $this->plant, $this->area, 3);
+        $veteran = surveyInvitedPeople($this->tenant, $this->plant, $this->area, 1, ['hired_on' => '2024-01-10', 'seniority_on' => '2018-03-01'])->sole();
+        $newcomer = surveyInvitedPeople($this->tenant, $office, $sales, 1, ['hired_on' => '2026-03-02'])->sole();
+        $undated = surveyInvitedPeople($this->tenant, $this->plant, $sales, 1, ['hired_on' => null])->sole();
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 3);
         Employee::factory()->deactivated()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'area_id' => $this->area->id]);
         Employee::factory()->create();
         $application = rosterApplication($this->survey, ['opens_on' => '2027-03-02']);
@@ -154,10 +154,10 @@ describe('launching by roster', function (): void {
         $office = WorkCenter::factory()->for($this->tenant)->create();
         $store = WorkCenter::factory()->for($this->tenant)->create();
         $sales = Area::factory()->create(['tenant_id' => $this->tenant->id]);
-        $plantArea = invitedPeople($this->tenant, $this->plant, $this->area, 2);
-        $plantSales = invitedPeople($this->tenant, $this->plant, $sales, 2);
-        $officeArea = invitedPeople($this->tenant, $office, $this->area, 2);
-        $storeArea = invitedPeople($this->tenant, $store, $this->area, 2);
+        $plantArea = surveyInvitedPeople($this->tenant, $this->plant, $this->area, 2);
+        $plantSales = surveyInvitedPeople($this->tenant, $this->plant, $sales, 2);
+        $officeArea = surveyInvitedPeople($this->tenant, $office, $this->area, 2);
+        $storeArea = surveyInvitedPeople($this->tenant, $store, $this->area, 2);
         $invited = fn (array $audience): array => (function () use ($audience): array {
             Invitation::query()->delete();
             $application = rosterApplication($this->survey, ['opens_on' => '2027-03-02', 'audience' => $audience]);
@@ -175,7 +175,7 @@ describe('launching by roster', function (): void {
     });
 
     it('launches an anonymous one with exactly as many people as its minimum per group', function (): void {
-        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 5);
         $application = rosterApplication($this->survey);
 
         $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.launch', [$this->tenant, $this->survey, $application]))->assertRedirect();
@@ -185,7 +185,7 @@ describe('launching by roster', function (): void {
     });
 
     it('refuses an anonymous one with one person fewer than its minimum, and leaves everything as it was', function (): void {
-        invitedPeople($this->tenant, $this->plant, $this->area, 4);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 4);
         // Who left is not in the audience, though they are on file.
         Employee::factory()->deactivated()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'area_id' => $this->area->id]);
         $application = rosterApplication($this->survey);
@@ -204,7 +204,7 @@ describe('launching by roster', function (): void {
     });
 
     it('says one person in the singular', function (): void {
-        invitedPeople($this->tenant, $this->plant, $this->area, 1);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 1);
 
         expect(fn () => resolve(LaunchApplication::class)->handle(rosterApplication($this->survey)))
             ->toThrow(ApplicationCannotLaunch::class, 'La audiencia tiene 1 persona activa y esta encuesta anónima necesita al menos 5 para lanzarse.');
@@ -212,7 +212,7 @@ describe('launching by roster', function (): void {
 
     it('counts against the minimum of the company at launch', function (): void {
         resolve(App\Modules\Tenancy\Actions\SetGroupMinimum::class)->handle($this->tenant, 3);
-        invitedPeople($this->tenant, $this->plant, $this->area, 3);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 3);
 
         expect(resolve(LaunchApplication::class)->handle(rosterApplication($this->survey))->min_group)->toBe(3);
     });
@@ -224,7 +224,7 @@ describe('launching by roster', function (): void {
         expect(fn () => resolve(LaunchApplication::class)->handle($empty))->toThrow(ApplicationCannotLaunch::class, ApplicationCannotLaunch::NO_PEOPLE)
             ->and($empty->refresh()->status)->toBe(ApplicationStatus::Draft);
 
-        invitedPeople($this->tenant, $this->plant, $this->area, 1);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 1);
         resolve(LaunchApplication::class)->handle($empty);
 
         expect($empty->refresh()->status)->toBe(ApplicationStatus::Open)
@@ -237,7 +237,7 @@ describe('launching by roster', function (): void {
     });
 
     it('invites nobody by an open link', function (): void {
-        invitedPeople($this->tenant, $this->plant, $this->area, 6);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 6);
         Bus::fake();
         $application = Application::factory()->openLink()->create([
             'tenant_id' => $this->tenant->id,
@@ -260,7 +260,7 @@ describe('sending the links', function (): void {
     /** An open application by roster launched to `$people` people of the plant, its links not sent yet; returns its batch. */
     beforeEach(function (): void {
         $this->launch = function (int $people): array {
-            invitedPeople($this->tenant, $this->plant, $this->area, $people);
+            surveyInvitedPeople($this->tenant, $this->plant, $this->area, $people);
             Bus::fake();
             $application = resolve(LaunchApplication::class)->handle(rosterApplication($this->survey));
 
@@ -283,7 +283,7 @@ describe('sending the links', function (): void {
     });
 
     it('queues nothing until the launch commits', function (): void {
-        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 5);
         Bus::fake();
 
         Illuminate\Support\Facades\DB::transaction(function (): void {
@@ -295,9 +295,9 @@ describe('sending the links', function (): void {
     });
 
     it('holds the mail before it queues anything: what does not fit launches nothing and says how many are missing', function (): void {
-        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 5);
         // One without a channel holds nothing.
-        invitedPeople($this->tenant, $this->plant, $this->area, 1, ['email' => null, 'mobile' => null]);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 1, ['email' => null, 'mobile' => null]);
         withMailQuota($this->tenant, 4);
         Bus::fake();
         $application = rosterApplication($this->survey);
@@ -385,7 +385,7 @@ describe('sending the links', function (): void {
     });
 
     it('marks whoever has no channel as unreachable at once, and still sends to the rest', function (): void {
-        invitedPeople($this->tenant, $this->plant, $this->area, 1, ['email' => null, 'mobile' => null]);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 1, ['email' => null, 'mobile' => null]);
         [, $jobs] = ($this->launch)(5);
 
         expect(Invitation::query()->get()->countBy(fn (Invitation $invitation): string => $invitation->invitation_status->value ?? 'none')->all())->toEqual(['queued' => 5, 'unreachable' => 1]);
@@ -409,8 +409,8 @@ describe('sending the links', function (): void {
                 };
             }
         });
-        $byWhatsApp = invitedPeople($this->tenant, $this->plant, $this->area, 1)->sole();
-        invitedPeople($this->tenant, $this->plant, $this->area, 4, ['mobile' => null]);
+        $byWhatsApp = surveyInvitedPeople($this->tenant, $this->plant, $this->area, 1)->sole();
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 4, ['mobile' => null]);
         Log::spy();
         [$application, $jobs] = ($this->launch)(0);
 
@@ -482,7 +482,7 @@ describe('the email', function (): void {
 
     it('never names the survey, the application nor any of its questions', function (): void {
         [, $jobs] = (function (): array {
-            invitedPeople($this->tenant, $this->plant, $this->area, 5);
+            surveyInvitedPeople($this->tenant, $this->plant, $this->area, 5);
             Bus::fake();
             $this->survey->update(['name' => 'Evaluación del instructor Laura']);
             resolve(LaunchApplication::class)->handle(rosterApplication($this->survey, ['name' => 'Seguridad en almacén · Monterrey']));
@@ -554,7 +554,7 @@ describe('the email', function (): void {
 
     it('ends with the person\'s entrance, which carries no credential', function (): void {
         [, $jobs] = (function (): array {
-            invitedPeople($this->tenant, $this->plant, $this->area, 5);
+            surveyInvitedPeople($this->tenant, $this->plant, $this->area, 5);
             Bus::fake();
             resolve(LaunchApplication::class)->handle(rosterApplication($this->survey));
 
@@ -574,7 +574,7 @@ describe('the email', function (): void {
 describe('what a job checks on every attempt', function (): void {
     /** An open application by roster launched to five people of the plant; returns it and its only job. */
     beforeEach(function (): void {
-        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 5);
         Bus::fake();
         $this->application = resolve(LaunchApplication::class)->handle(rosterApplication($this->survey));
         $this->job = surveyBatchJobs()[0];
@@ -647,7 +647,7 @@ describe('what a job checks on every attempt', function (): void {
 
 describe('opening on its day', function (): void {
     it('queues the links of a scheduled application when it opens at 00:00 of its first day in Mexico, and not before', function (): void {
-        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 5);
         Bus::fake();
         $application = resolve(LaunchApplication::class)->handle(rosterApplication($this->survey, ['opens_on' => '2027-03-02']));
         Bus::assertNothingBatched();
@@ -683,7 +683,7 @@ describe('opening on its day', function (): void {
     });
 
     it('opens on its day though the mail does not fit, marking who waited as failed so a reminder reaches them later', function (): void {
-        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 5);
         Bus::fake();
         $application = resolve(LaunchApplication::class)->handle(rosterApplication($this->survey, ['opens_on' => '2027-03-02']));
         withMailQuota($this->tenant, 4);
@@ -701,7 +701,7 @@ describe('opening on its day', function (): void {
 
 describe('who the job cannot reach by mail when it runs', function (): void {
     beforeEach(function (): void {
-        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 5);
         Bus::fake();
         $this->application = resolve(LaunchApplication::class)->handle(rosterApplication($this->survey));
         $this->job = surveyBatchJobs()[0];
@@ -748,7 +748,7 @@ describe('who the job cannot reach by mail when it runs', function (): void {
 
 describe('opening in a company that may not send', function (): void {
     beforeEach(function (): void {
-        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 5);
         Bus::fake();
         $this->application = resolve(LaunchApplication::class)->handle(rosterApplication($this->survey, ['opens_on' => '2027-03-02']));
         $this->travelTo(CarbonImmutable::parse('2027-03-02 06:00:00', 'UTC'));

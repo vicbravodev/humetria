@@ -32,7 +32,7 @@ beforeEach(function (): void {
     workIn($this->tenant);
 });
 
-function exportUrl(Survey $survey, Application $application, array $query = []): string
+function surveyExportUrl(Survey $survey, Application $application, array $query = []): string
 {
     return route('tenant.surveys.applications.export', [test()->tenant, $survey, $application->id, ...$query]);
 }
@@ -77,7 +77,7 @@ describe('an anonymous application', function (): void {
     it('downloads one row per question and option, a hidden question with empty cells and no text', function (): void {
         [$survey, $application] = exportByArea();
 
-        $response = $this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))
+        $response = $this->actingAs(ownerOf($this->tenant))->get(surveyExportUrl($survey, $application))
             ->assertOk()
             ->assertHeader('Content-Type', 'text/csv; charset=UTF-8')
             ->assertDownload("encuesta-{$application->id}.csv");
@@ -101,7 +101,7 @@ describe('an anonymous application', function (): void {
     it('downloads the cut on screen with only the groups the page shows', function (): void {
         [$survey, $application] = exportByArea();
 
-        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application, ['cut' => 'area']))->assertOk());
+        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(surveyExportUrl($survey, $application, ['cut' => 'area']))->assertOk());
 
         expect($rows)->toContain(['Producción', 'Explicó con claridad', '5', '12', '100'])
             ->and($rows)->toContain(['Almacén', 'Explicó con claridad', '2', '10', '100'])
@@ -111,7 +111,7 @@ describe('an anonymous application', function (): void {
     it('never reads the identified responses', function (): void {
         [$survey, $application] = exportByArea();
 
-        $tables = insightsTablesRead(fn () => $this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))->assertOk()->streamedContent());
+        $tables = insightsTablesRead(fn () => $this->actingAs(ownerOf($this->tenant))->get(surveyExportUrl($survey, $application))->assertOk()->streamedContent());
 
         expect($tables)->toContain('survey_responses')->not->toContain('survey_identified_responses');
     });
@@ -121,7 +121,7 @@ describe('an anonymous application', function (): void {
         $application = insightsApplication($survey, state: $state);
         insightsResponses($application);
 
-        $tables = insightsTablesRead(fn () => $this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))->assertNotFound());
+        $tables = insightsTablesRead(fn () => $this->actingAs(ownerOf($this->tenant))->get(surveyExportUrl($survey, $application))->assertNotFound());
 
         expect($tables)->not->toContain('survey_responses', 'survey_comments')
             ->and(AuditEntry::query()->where('event', 'surveys.exported')->count())->toBe(0);
@@ -131,7 +131,7 @@ describe('an anonymous application', function (): void {
         [$survey, $application] = exportByArea();
         Log::spy();
 
-        $this->actingAs($owner = ownerOf($this->tenant))->get(exportUrl($survey, $application, ['cut' => 'area']))->assertOk()->streamedContent();
+        $this->actingAs($owner = ownerOf($this->tenant))->get(surveyExportUrl($survey, $application, ['cut' => 'area']))->assertOk()->streamedContent();
 
         $entry = AuditEntry::query()->where('event', 'surveys.exported')->sole();
         expect($entry->subject_id)->toBe($application->id)
@@ -171,7 +171,7 @@ describe('an identified application', function (): void {
             ]);
         }
 
-        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))->assertOk());
+        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(surveyExportUrl($survey, $application))->assertOk());
 
         // 03:00 UTC is still the 21st in Mexico City.
         expect($rows)->toBe([
@@ -187,7 +187,7 @@ describe('an identified application', function (): void {
         $application->update(['entry' => 'open_link']);
         IdentifiedResponse::factory()->named('Zoe Ruiz')->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'submitted_at' => '2026-11-20 18:00:00', 'answers' => ['q_induct01' => 3]]);
 
-        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))->assertOk());
+        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(surveyExportUrl($survey, $application))->assertOk());
 
         expect($rows[1])->toBe(['Zoe Ruiz', '2026-11-20', '', '3 de 5', '']);
     });
@@ -198,7 +198,7 @@ describe('an identified application', function (): void {
         $application->update(['entry' => 'open_link']);
         IdentifiedResponse::factory()->named('=CMD()')->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'submitted_at' => '2026-11-20 18:00:00', 'answers' => ['q_notes001' => '@SUM(A1)']]);
 
-        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))->assertOk());
+        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(surveyExportUrl($survey, $application))->assertOk());
 
         expect($rows[1][0])->toBe("'=CMD()")->and($rows[1][4])->toBe("'@SUM(A1)");
     });
@@ -211,7 +211,7 @@ describe('an identified application', function (): void {
         $application->update(['entry' => 'open_link']);
         IdentifiedResponse::factory()->named('Zoe Ruiz')->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'submitted_at' => '2026-11-20 18:00:00', 'answers' => ['q_balance1' => -5, 'q_notes001' => '-5 días']]);
 
-        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))->assertOk());
+        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(surveyExportUrl($survey, $application))->assertOk());
 
         expect($rows[0][5])->toBe('Saldo de días')
             ->and($rows[1][5])->toBe('-5')
@@ -223,7 +223,7 @@ describe('an identified application', function (): void {
         $application = insightsApplication($survey);
         $application->update(['status' => 'draft']);
 
-        $this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))->assertNotFound();
+        $this->actingAs(ownerOf($this->tenant))->get(surveyExportUrl($survey, $application))->assertNotFound();
     });
 
     it('writes each download to the audit log with no cut and no answer: an identified application is never cut', function (): void {
@@ -231,7 +231,7 @@ describe('an identified application', function (): void {
         $application = insightsApplication($survey);
         insightsAnswer($application, 1, ['q_notes001' => 'Texto privado']);
 
-        $this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application, ['cut' => 'area']))->assertOk()->streamedContent();
+        $this->actingAs(ownerOf($this->tenant))->get(surveyExportUrl($survey, $application, ['cut' => 'area']))->assertOk()->streamedContent();
 
         $entry = AuditEntry::query()->where('event', 'surveys.exported')->sole();
         expect($entry->metadata)->toEqual(['survey_id' => $survey->id, 'scope' => 'application', 'cut' => null])
@@ -243,7 +243,7 @@ describe('an identified application', function (): void {
         $application = insightsApplication($survey);
         insightsAnswer($application, 2, ['q_induct01' => 3]);
 
-        $tables = insightsTablesRead(fn () => $this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))->assertOk()->streamedContent());
+        $tables = insightsTablesRead(fn () => $this->actingAs(ownerOf($this->tenant))->get(surveyExportUrl($survey, $application))->assertOk()->streamedContent());
 
         expect($tables)->toContain('survey_identified_responses')->not->toContain('survey_responses', 'survey_comments');
     });
@@ -324,9 +324,9 @@ describe('who downloads', function (): void {
         [$survey, $application] = exportByArea();
         $other = insightsSurvey(SurveyMode::Anonymous, null, $this->tenant);
 
-        $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->get(exportUrl($survey, $application))->assertNotFound();
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->get(surveyExportUrl($survey, $application))->assertNotFound();
         $owner = ownerOf($this->tenant);
-        $this->actingAs($owner)->get(exportUrl($other, $application))->assertNotFound();
+        $this->actingAs($owner)->get(surveyExportUrl($other, $application))->assertNotFound();
         $b = surveysCompany();
         $alien = insightsSurvey(SurveyMode::Anonymous, null, $b);
         $alienApplication = insightsApplication($alien);
@@ -338,6 +338,6 @@ describe('who downloads', function (): void {
     it('answers 403 to a member without view-surveys', function (): void {
         [$survey, $application] = exportByArea();
 
-        $this->actingAs(memberHolding($this->tenant, ['view-climate']))->get(exportUrl($survey, $application))->assertForbidden();
+        $this->actingAs(memberHolding($this->tenant, ['view-climate']))->get(surveyExportUrl($survey, $application))->assertForbidden();
     });
 });
