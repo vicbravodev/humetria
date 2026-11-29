@@ -342,3 +342,18 @@ it('drags the sheet only from its grip, only down, never with reduced motion', f
     ]))->toBe([]);
 });
 
+it('grows «Lanzar e invitar» into its dialog, the only button that does, with every other layer still', function (): void {
+    // A second shared name on screen would cancel the transition: the button is the one place (decisión del dueño).
+    expect(motionOffenders('/\bmorphInto\(/', [
+        'lib/view-morph.ts' => 'the piece',
+        'components/campaigns/launch-confirm.tsx' => 'Lanzar e invitar',
+    ]))->toBe([]);
+    expect(motionOffenders('/data-morph-target/', ['components/campaigns/launch-confirm.tsx' => 'Lanzar e invitar']))->toBe([]);
+    expect(appCss())
+        ->toContain(":root[data-morph] * {\n    view-transition-name: none !important;")
+        ->toContain('view-transition-name: launch !important;')
+        ->toContain('::view-transition-group(launch)');
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/campaigns/launch-confirm.tsx'))
+        ->toContain("'(prefers-reduced-motion: reduce)'")
+        ->toContain("data-morph-target={confirming ? undefined : ''}");
+});

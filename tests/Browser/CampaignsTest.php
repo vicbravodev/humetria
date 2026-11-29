@@ -217,6 +217,44 @@ it('says by channel how the draft reaches people when the company writes by What
         ->assertNoJavaScriptErrors();
 });
 
+// «Lanzar e invitar» grows into its dialog in one view transition (decisión del dueño): the button holds the shared name
+// as it is photographed, the dialog takes it, and the page is marked only while it runs.
+it('grows the launch button into its dialog, and opens it plainly with reduced motion', function (): void {
+    $tenant = campaignsCompany();
+    $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']);
+    staffOf($tenant, $plant, 2);
+    $this->post(route('tenant.campaigns.store', $tenant), ['work_center_id' => $plant->id]);
+    $campaign = Campaign::query()->withoutGlobalScopes()->sole();
+    $watch = <<<'JS'
+        () => {
+            window.morphs = [];
+            const start = document.startViewTransition.bind(document);
+            document.startViewTransition = (update) => {
+                window.morphs.push([document.documentElement.dataset.morph, getComputedStyle(document.querySelector('[data-morph-target]')).viewTransitionName]);
+                const transition = start(update);
+                transition.finished.then(() => setTimeout(() => window.morphs.push(document.documentElement.dataset.morph === undefined)));
+                return transition;
+            };
+            return true;
+        }
+        JS;
+
+    visit("/admin/acme/campaigns/{$campaign->id}")
+        ->assertScript($watch, true)
+        ->click('Lanzar e invitar a 2 personas')
+        ->assertSeeIn('[role="dialog"]', '¿Lanzar la evaluación?')
+        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(JSON.stringify(window.morphs)), 600))', '[["","launch"],true]')
+        ->assertScript('() => document.querySelector("[data-morph-target]") === null', true)
+        ->assertNoJavaScriptErrors();
+
+    visit("/admin/acme/campaigns/{$campaign->id}", ['reducedMotion' => 'reduce'])
+        ->assertScript($watch, true)
+        ->click('Lanzar e invitar a 2 personas')
+        ->assertSeeIn('[role="dialog"]', '¿Lanzar la evaluación?')
+        ->assertScript('() => JSON.stringify(window.morphs)', '[]')
+        ->assertNoJavaScriptErrors();
+});
+
 it('highlights the figures of the launch dialog: the emails that go and the people with none', function (): void {
     $tenant = campaignsCompany();
     $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']);

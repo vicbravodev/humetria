@@ -464,6 +464,30 @@ li[data-sonner-toast][data-styled='true'] button[data-button]:focus-visible {
 }
 
 /*
+ * «Lanzar e invitar» grows into its dialog (lib/view-morph.ts; decisión del dueño, a prototype in one place). While the page
+ * is marked `data-morph` every other layer stands down, so the frame and the page change at once under the veil, and the
+ * button and the dialog share one name: the browser carries the button's box into the dialog's, cross-fading the two. The
+ * dialog's own entrance waits for it. It is already on screen and moves, so it travels on ease-in-out, in the slow duration.
+ */
+:root[data-morph] * {
+    view-transition-name: none !important;
+}
+
+:root[data-morph] [data-morph-target],
+:root[data-morph] [data-slot='dialog-content'] {
+    view-transition-name: launch !important;
+}
+
+:root[data-morph] [data-slot='dialog-content'] {
+    animation: none !important;
+}
+
+::view-transition-group(launch) {
+    animation-duration: var(--transition-duration-slow);
+    animation-timing-function: var(--ease-in-out);
+}
+
+/*
  * WCAG 2.4.11 (C43): the document scrolls under fixed bars, so a focused control or a section a link jumps to stops clear
  * of them. The panel: its 64 px top bar above; the phone's tab bar or the desktop's fixed pagination below. The portal:
  * its tab bar, or the fixed actions of a task (up to two 44 px buttons). The landing and the blog keep their scroll-margin.
