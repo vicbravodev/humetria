@@ -35,13 +35,22 @@ export default function RespondRunner({
             mode={survey.mode}
             kiosk={kiosk ? survey.title : undefined}
             actions={
-                <RespondNavigation
-                    welcome={section === undefined}
-                    last={response.last}
-                    sending={response.sending}
-                    onBack={response.back}
-                    onNext={response.next}
-                />
+                <>
+                    <RespondNavigation
+                        welcome={section === undefined}
+                        last={response.last}
+                        sending={response.sending}
+                        onBack={response.back}
+                        onNext={response.next}
+                    />
+                    {kiosk && (
+                        <p className="text-sm text-muted-foreground">
+                            Al terminar, la pantalla se limpia sola para la
+                            siguiente persona. No se guarda nada en esta
+                            tableta.
+                        </p>
+                    )}
+                </>
             }
         >
             {section === undefined ? (

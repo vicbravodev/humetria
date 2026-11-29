@@ -76,6 +76,7 @@ it('opens the tablet from the panel, signed out, with the survey ready', functio
     visitPage('surveys/kiosk', tabletApplicationPage($application), $dark, $mobile, fn ($page) => openTablet($page))
         ->assertSee('Satisfacción de capacitación')
         ->assertSee('Para volver al panel, inicie sesión otra vez.')
+        ->assertSee('Al terminar, la pantalla se limpia sola para la siguiente persona. No se guarda nada en esta tableta.')
         ->assertSee('Empezar');
 })->with([
     'light desktop' => [false, false],
