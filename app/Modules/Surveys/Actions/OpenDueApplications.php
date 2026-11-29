@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/** Opens, in every company, the scheduled applications whose first day came in Mexico. Run every hour. */
+/** Opens, in every company, the scheduled applications whose first day came in Mexico and whose last is not over. Run every hour. */
 final readonly class OpenDueApplications
 {
     public function __construct(private Companies $companies) {}
@@ -24,6 +24,8 @@ final readonly class OpenDueApplications
         $due = Application::query()->withoutGlobalScopes()
             ->where('status', ApplicationStatus::Scheduled)
             ->where('opens_on', '<=', SurveyClock::today()->toDateString())
+            // One whose last day is over too (the scheduler was down) never opens: the close of the hour takes it.
+            ->where('closes_on', '>=', SurveyClock::today()->toDateString())
             ->get(['id', 'tenant_id']);
 
         $opened = 0;

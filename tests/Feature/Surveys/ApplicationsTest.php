@@ -390,6 +390,15 @@ describe('the clock', function (): void {
         $this->artisan('surveys:open-due')->expectsOutput('Aplicaciones abiertas: 0')->assertSuccessful();
     });
 
+    it('never opens a scheduled application whose last day is over too: the close of each hour takes it', function (): void {
+        // The scheduler was down for days: opening it now would only send people to a survey that closes at once.
+        $application = launchedApplication($this->survey, ApplicationStatus::Scheduled, '2027-02-20', '2027-02-28');
+
+        $this->artisan('surveys:open-due')->expectsOutput('Aplicaciones abiertas: 0')->assertSuccessful();
+
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Scheduled);
+    });
+
     it('keeps an application open the whole of its last day in Mexico and closes it at 00:00 of the next one', function (): void {
         $application = launchedApplication($this->survey, ApplicationStatus::Open, '2027-03-01', '2027-03-02');
 
