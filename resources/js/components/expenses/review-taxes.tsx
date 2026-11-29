@@ -12,10 +12,7 @@ export default function ReviewTaxes({ taxes }: { taxes: ExpenseInvoiceTaxes }) {
 
     return (
         <section aria-labelledby={id} className="flex flex-col gap-3">
-            <h3
-                id={id}
-                className="text-caption text-muted-foreground caps"
-            >
+            <h3 id={id} className="text-caption caps text-muted-foreground">
                 Impuestos de la factura
             </h3>
             <dl

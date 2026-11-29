@@ -16,10 +16,7 @@ export default function DashboardShares({
             className="@container flex flex-col gap-4 card p-6"
         >
             <div className="flex flex-col gap-1">
-                <h2
-                    id="expenses-groups"
-                    className="text-card-title"
-                >
+                <h2 id="expenses-groups" className="text-card-title">
                     Dónde se comprobó más
                 </h2>
                 <p className="text-muted-foreground">

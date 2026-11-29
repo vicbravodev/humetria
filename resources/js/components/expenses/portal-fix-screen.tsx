@@ -73,7 +73,7 @@ export default function PortalFixScreen({
             />
             {accepted.length > 0 && (
                 <details className="group grid gap-3">
-                    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-1.5 text-caption text-muted-foreground caps [&::-webkit-details-marker]:hidden">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-1.5 text-caption caps text-muted-foreground [&::-webkit-details-marker]:hidden">
                         <ChevronRight
                             aria-hidden
                             className="size-4 transition-transform duration-fast ease-out group-open:rotate-90"

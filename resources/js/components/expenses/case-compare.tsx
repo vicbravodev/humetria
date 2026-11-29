@@ -68,7 +68,10 @@ export default function CaseCompare({
                 </div>
             ))}
             <p className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-sm">
-                <span aria-hidden className="size-2.5 rounded-mark bg-chart-4" />
+                <span
+                    aria-hidden
+                    className="size-2.5 rounded-mark bg-chart-4"
+                />
                 <span>{gap.label}</span>
                 <ReviewAmount amount={plain(gap.cents)} />
             </p>

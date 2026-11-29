@@ -36,7 +36,7 @@ export default function RequestCase({
                 className="overflow-hidden card"
             >
                 <div className="flex flex-col gap-1.5 p-6">
-                    <span className="text-caption text-muted-foreground caps">
+                    <span className="text-caption caps text-muted-foreground">
                         Qué pasó
                     </span>
                     <h2
@@ -62,13 +62,10 @@ export default function RequestCase({
                         className="overflow-hidden card @4xl:col-start-2"
                     >
                         <div className="flex flex-col gap-1 border-b p-6">
-                            <span className="text-caption text-muted-foreground caps">
+                            <span className="text-caption caps text-muted-foreground">
                                 Ahora sigue
                             </span>
-                            <h2
-                                id="case-next"
-                                className="text-card-title"
-                            >
+                            <h2 id="case-next" className="text-card-title">
                                 {story.next}
                             </h2>
                         </div>

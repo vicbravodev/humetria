@@ -20,10 +20,7 @@ export default function DashboardReview({
             aria-labelledby="expenses-review"
             className="@container flex flex-col gap-3"
         >
-            <h2
-                id="expenses-review"
-                className="text-card-title"
-            >
+            <h2 id="expenses-review" className="text-card-title">
                 Para revisar
             </h2>
             <div className="grid grid-cols-1 gap-4 @xl:grid-cols-3">

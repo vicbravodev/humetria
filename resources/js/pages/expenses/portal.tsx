@@ -71,9 +71,7 @@ export default function ExpensesPortal({
             }
         >
             <Head title="Mis gastos" />
-            <h1 className="text-title-portal">
-                Mis gastos
-            </h1>
+            <h1 className="text-title-portal">Mis gastos</h1>
             {!canAsk && (
                 <p className="mt-2 text-muted-foreground">
                     Su centro de trabajo ya no pide gastos aquí. Puede terminar

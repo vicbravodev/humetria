@@ -13,10 +13,7 @@ export default function DashboardGroups({
             aria-labelledby="expenses-more-groups"
             className="flex flex-col gap-3"
         >
-            <h2
-                id="expenses-more-groups"
-                className="text-card-title"
-            >
+            <h2 id="expenses-more-groups" className="text-card-title">
                 Por centro, área, persona y proyecto
             </h2>
             <div className="@container">

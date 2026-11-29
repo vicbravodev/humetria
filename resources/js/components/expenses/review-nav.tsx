@@ -27,7 +27,7 @@ export default function ReviewNav({
     return (
         <div className="flex items-center justify-between gap-3 border-b p-6">
             <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-caption text-muted-foreground caps">
+                <span className="text-caption caps text-muted-foreground">
                     Comprobante {position.index + 1} de {position.total}
                 </span>
                 <span className="text-lg font-semibold">

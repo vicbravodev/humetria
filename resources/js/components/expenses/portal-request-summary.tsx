@@ -21,10 +21,7 @@ export default function PortalRequestSummary({
     return (
         <section aria-labelledby="expense-request" className="grid gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1
-                    id="expense-request"
-                    className="text-title-portal"
-                >
+                <h1 id="expense-request" className="text-title-portal">
                     {request.kindLabel} de{' '}
                     <span className="tabular-nums">
                         {pesosWithCode(request.amount)}

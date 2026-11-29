@@ -14,7 +14,7 @@ export default function ReviewChecks({ checks }: { checks: ReviewCheck[] }) {
         >
             <h3
                 id="review-checks"
-                className="text-caption text-muted-foreground caps"
+                className="text-caption caps text-muted-foreground"
             >
                 Revisión automática
             </h3>

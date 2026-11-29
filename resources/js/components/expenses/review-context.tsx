@@ -26,7 +26,7 @@ export default function ReviewContext({
                         key={cell.label}
                         className="flex min-w-0 flex-col gap-1 bg-card p-6"
                     >
-                        <dt className="text-caption text-muted-foreground caps">
+                        <dt className="text-caption caps text-muted-foreground">
                             {cell.label}
                         </dt>
                         <dd className="font-medium break-words">

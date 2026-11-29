@@ -22,7 +22,7 @@ export default function DashboardKpi({
     return (
         <div className="@container flex min-w-0 flex-col gap-2 card p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                <h3 className="text-caption text-muted-foreground caps">
+                <h3 className="text-caption caps text-muted-foreground">
                     {title}
                 </h3>
                 {aside !== null && (

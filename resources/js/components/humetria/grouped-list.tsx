@@ -13,10 +13,7 @@ export default function GroupedList({
     children: ReactNode;
 }) {
     return (
-        <ul
-            aria-label={label}
-            className="divide-y overflow-hidden card"
-        >
+        <ul aria-label={label} className="divide-y overflow-hidden card">
             {children}
         </ul>
     );

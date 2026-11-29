@@ -11,7 +11,7 @@ export default function GroupHeading({
     return (
         <h2
             id={id}
-            className="-mb-2 ml-1 text-caption text-muted-foreground caps"
+            className="-mb-2 ml-1 text-caption caps text-muted-foreground"
         >
             {children}
         </h2>
