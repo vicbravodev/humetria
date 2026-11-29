@@ -27,14 +27,14 @@ export default function FindingsList({
                 </p>
             </div>
             {findings.length > 0 && (
-                <ol className="divide-y overflow-hidden card">
+                <ol className="@container divide-y overflow-hidden card">
                     {findings.map((finding) => {
                         const copy = findingText(finding, scope);
 
                         return (
                             <li
                                 key={finding.type}
-                                className="grid gap-x-6 gap-y-2 px-5 py-4 sm:px-6 md:grid-cols-[180px_minmax(0,1fr)]"
+                                className="grid gap-x-6 gap-y-2 px-5 py-4 sm:px-6 @xl:grid-cols-[180px_minmax(0,1fr)]"
                             >
                                 <div className="flex min-w-0 flex-col items-start gap-1">
                                     <Badge

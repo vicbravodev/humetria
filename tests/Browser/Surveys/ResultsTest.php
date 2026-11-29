@@ -258,3 +258,12 @@ it('never breaks a percentage across two lines', function (int $width): void {
             .join(' | ')
         JS, '');
 })->with(RESULTS_WIDTHS);
+
+it('gives the text of each finding a full line when the card is narrow', function (int $width): void {
+    resultsAtWidth($width)->assertScript(<<<'JS'
+        () => [...document.querySelectorAll('section[aria-labelledby="hallazgos"] li > div:last-child')]
+            .filter((text) => text.getBoundingClientRect().width < 240)
+            .map((text) => text.textContent.trim().slice(0, 40))
+            .join(' | ')
+        JS, '');
+})->with(RESULTS_WIDTHS);
