@@ -197,3 +197,15 @@ it('compares a question across versions by its key, type, options, «Otra» and 
         ->and($matrix?->comparableWith($otherRow))->toBeFalse()
         ->and($matrix?->comparableWith($relabeled))->toBeTrue();
 });
+
+it('takes the first recommendation as the main question unless one is chosen, and none without either', function (): void {
+    $fixture = fn (string $name): SurveyDefinition => SurveyDefinition::fromArray(surveyDefinitionRaw('valid', $name), SurveyMode::Anonymous);
+
+    expect($fixture('main-default-recommend-goal-floor')->mainQuestion()?->key)->toBe('q_nps00001')
+        ->and($fixture('main-default-recommend-goal-floor')->goal())->toBe(-100)
+        ->and($fixture('main-recommend-goal-ceiling')->mainQuestion()?->key)->toBe('q_nps00002')
+        ->and($fixture('main-matrix-goal-ceiling')->mainQuestion()?->key)->toBe('q_matrix01')
+        ->and($fixture('main-matrix-goal-ceiling')->goal())->toBe(100)
+        ->and($fixture('required-field')->mainQuestion())->toBeNull()
+        ->and($fixture('required-field')->goal())->toBeNull();
+});

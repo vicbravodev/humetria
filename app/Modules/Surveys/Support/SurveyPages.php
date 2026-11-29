@@ -7,10 +7,13 @@ namespace App\Modules\Surveys\Support;
 use App\Models\User;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\QuestionType;
+use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyShare;
 use App\Modules\Surveys\Models\SurveyVersion;
+use App\Modules\Surveys\Support\Definition\DefinitionError;
+use App\Modules\Surveys\Support\Definition\SurveyDefinition;
 use App\Modules\Surveys\Support\Templates\HumetriaTemplates;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\GroupMinimums;
@@ -180,7 +183,7 @@ final readonly class SurveyPages
                 'frozen' => $version->isFrozen(),
                 'frozenOn' => $version->frozen_at === null ? null : self::day($version->frozen_at->toIso8601String()),
                 'latest' => ! $survey->versions()->where('number', '>', $version->number)->exists(),
-                'definition' => $version->definition,
+                'definition' => self::withDefaults($version->definition, $survey->mode),
             ],
             'allowedTypes' => array_values(array_map(
                 fn (QuestionType $type): string => $type->value,
@@ -313,6 +316,22 @@ final readonly class SurveyPages
         }
 
         return $templates;
+    }
+
+    /**
+     * The definition with every key written out, as the builder edits it: one saved before a key existed gets its default,
+     * and a blank draft (which does not hold yet) only the main question and goal it lacks.
+     *
+     * @param  array<array-key, mixed>  $definition
+     * @return array<array-key, mixed>
+     */
+    private static function withDefaults(array $definition, SurveyMode $mode): array
+    {
+        try {
+            return SurveyDefinition::fromArray($definition, $mode)->toArray();
+        } catch (DefinitionError) {
+            return $definition + ['mainQuestionKey' => null, 'goal' => null];
+        }
     }
 
     /** @param  array<array-key, mixed>  $definition */

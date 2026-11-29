@@ -111,7 +111,9 @@
                 "label": "Campo 5",
                 "required": false
             }
-        ]
+        ],
+        "mainQuestionKey": null,
+        "goal": null
     },
     "visibility": [
         {

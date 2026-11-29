@@ -26,7 +26,10 @@ it('makes the training survey anonymous, with a recommendation index and the fie
 
     expect($template['mode'])->toBe(SurveyMode::Anonymous)
         ->and(array_map(fn (Question $question): QuestionType => $question->type, $definition->questions()))->toContain(QuestionType::Recommend)
-        ->and(array_map(fn (ApplicationField $field): string => $field->label, $definition->fields()))->toBe(['Curso', 'Instructor', 'Empresa cliente']);
+        ->and(array_map(fn (ApplicationField $field): string => $field->label, $definition->fields()))->toBe(['Curso', 'Instructor', 'Empresa cliente'])
+        ->and($template['definition']['mainQuestionKey'])->toBe('q_nps00001')
+        ->and($definition->mainQuestion()?->key)->toBe('q_nps00001')
+        ->and($definition->goal())->toBe(50);
 });
 
 it('keeps «Otra» in the exit interview, which is identified', function (): void {

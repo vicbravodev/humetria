@@ -28,6 +28,8 @@ const sent: SurveyDefinition = {
         },
     ],
     fields: [{ key: 'f_course01', label: '', required: false }],
+    mainQuestionKey: null,
+    goal: null,
 };
 
 describe('the errors of a save', () => {
@@ -71,5 +73,23 @@ describe('the errors of a save', () => {
                 sent,
             ),
         ).toEqual({ definition: ['Escribe el texto.'] });
+    });
+
+    it('puts the errors of the main question and its goal on «Indicador principal»', () => {
+        expect(
+            errorsByKey(
+                {
+                    'definition.mainQuestionKey':
+                        'Elige una pregunta de recomendación, escala o matriz.',
+                    'definition.goal': 'La meta va de 0 a 100 % favorable.',
+                },
+                sent,
+            ),
+        ).toEqual({
+            main: [
+                'Elige una pregunta de recomendación, escala o matriz.',
+                'La meta va de 0 a 100 % favorable.',
+            ],
+        });
     });
 });

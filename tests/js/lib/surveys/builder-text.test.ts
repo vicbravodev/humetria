@@ -8,9 +8,14 @@ import {
 
 describe('the top of the builder', () => {
     it('counts the questions and sections, blocks of text aside', () => {
-        expect(sizeFact({ sections: [], fields: [] })).toBe(
-            '0 preguntas en 0 secciones',
-        );
+        expect(
+            sizeFact({
+                sections: [],
+                fields: [],
+                mainQuestionKey: null,
+                goal: null,
+            }),
+        ).toBe('0 preguntas en 0 secciones');
         expect(
             sizeFact({
                 sections: [
@@ -35,6 +40,8 @@ describe('the top of the builder', () => {
                     },
                 ],
                 fields: [],
+                mainQuestionKey: null,
+                goal: null,
             }),
         ).toBe('1 pregunta en 1 sección');
     });

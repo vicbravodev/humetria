@@ -326,6 +326,18 @@ describe('the builder of a version', function (): void {
                 ->where('can.manage', true));
     });
 
+    it('opens a definition saved before its newer keys, and a blank draft, with their defaults written out', function (): void {
+        $legacy = validSurveyDefinition();
+        unset($legacy['mainQuestionKey'], $legacy['goal'], $legacy['fields'][0]['required']);
+        $survey = pageSurvey($this->tenant, $hr = memberOf($this->tenant, TenantRole::Hr), [], ['definition' => $legacy]);
+        $blank = pageSurvey($this->tenant, $hr);
+
+        $this->actingAs($hr)->get(route('tenant.surveys.builder', [$this->tenant, $survey->id, $survey->versions()->sole()->id]))
+            ->assertInertia(fn (Assert $page) => $page->where('version.definition', validSurveyDefinition()));
+        $this->actingAs($hr)->get(route('tenant.surveys.builder', [$this->tenant, $blank->id, $blank->versions()->sole()->id]))
+            ->assertInertia(fn (Assert $page) => $page->where('version.definition', ['sections' => [], 'fields' => [], 'mainQuestionKey' => null, 'goal' => null]));
+    });
+
     it('allows number and date in an identified survey', function (): void {
         $survey = pageSurvey($this->tenant, $hr = memberOf($this->tenant, TenantRole::Hr), ['mode' => 'identified']);
 

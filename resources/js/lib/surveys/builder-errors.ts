@@ -3,8 +3,9 @@ import type { SurveyDefinition } from '@/lib/survey-definition';
 const QUESTION = /^definition\.sections\.(\d+)\.questions\.(\d+)(?:\.|$)/;
 const SECTION = /^definition\.sections\.(\d+)(?:\.|$)/;
 const FIELD = /^definition\.fields\.(\d+)(?:\.|$)/;
+const MAIN = /^definition\.(?:mainQuestionKey|goal)$/;
 
-/** Where each kind of path points, most specific first: a question, a section, a field. */
+/** Where each kind of path points, most specific first: a question, a section, a field, the main question and goal (`main`). */
 const TARGETS: [
     RegExp,
     (sent: SurveyDefinition, at: number[]) => string | undefined,
@@ -16,6 +17,7 @@ const TARGETS: [
     ],
     [SECTION, (sent, [section = -1]) => sent.sections[section]?.key],
     [FIELD, (sent, [field = -1]) => sent.fields[field]?.key],
+    [MAIN, () => 'main'],
 ];
 
 /** The key a path of an error points at in the definition that was sent, or null. */

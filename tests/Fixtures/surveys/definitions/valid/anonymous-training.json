@@ -109,7 +109,9 @@
                 "label": "Instructor",
                 "required": false
             }
-        ]
+        ],
+        "mainQuestionKey": null,
+        "goal": null
     },
     "visibility": [
         {

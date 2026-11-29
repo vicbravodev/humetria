@@ -1,4 +1,6 @@
 import type { Result } from '@/lib/result';
+import { parseMain, resolveMain } from '@/lib/survey-definition-main';
+import type { Main } from '@/lib/survey-definition-main';
 import type {
     ParseContext,
     Question,
@@ -47,7 +49,7 @@ export type ApplicationField = {
 export type SurveyDefinition = {
     sections: Section[];
     fields: ApplicationField[];
-};
+} & Main;
 export type DefinitionIssue = { path: string; message: string };
 
 const MAX_FIELDS = 5;
@@ -183,14 +185,27 @@ export function parseDefinition(
     const issues: Issues = new Map();
     const definition = record(raw);
     const sections = parseSections(definition?.['sections'], { mode, issues });
+    // A main question or goal on questions that have their own issues says nothing new.
+    const main: Main =
+        issues.size === 0
+            ? parseMain(definition ?? {}, sections, issues)
+            : { mainQuestionKey: null, goal: null };
     const fields = parseFields(definition?.['fields'], issues);
 
     return issues.size === 0
-        ? { ok: true, value: { sections, fields } }
+        ? { ok: true, value: { sections, fields, ...main } }
         : {
               ok: false,
               error: [...issues].map(([path, message]) => ({ path, message })),
           };
+}
+
+/** The question the results lead with: the one chosen, or the first recommendation; null without either. */
+export function mainQuestion(definition: SurveyDefinition): Question | null {
+    return resolveMain(
+        definition.sections.flatMap((section) => section.questions),
+        definition.mainQuestionKey,
+    );
 }
 
 /**

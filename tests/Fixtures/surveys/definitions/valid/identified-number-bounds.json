@@ -34,7 +34,9 @@
                 ]
             }
         ],
-        "fields": []
+        "fields": [],
+        "mainQuestionKey": null,
+        "goal": null
     },
     "visibility": [
         {

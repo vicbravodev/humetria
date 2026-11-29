@@ -40,5 +40,7 @@ export function definition(): SurveyDefinition {
             },
         ],
         fields: [{ key: 'f_course01', label: 'Curso', required: false }],
+        mainQuestionKey: null,
+        goal: null,
     };
 }

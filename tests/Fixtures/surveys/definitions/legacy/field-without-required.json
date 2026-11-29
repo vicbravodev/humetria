@@ -45,6 +45,8 @@
                 "label": "Curso",
                 "required": false
             }
-        ]
+        ],
+        "mainQuestionKey": null,
+        "goal": null
     }
 }

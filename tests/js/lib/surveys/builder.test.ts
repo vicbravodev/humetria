@@ -72,7 +72,10 @@ describe('adding', () => {
     });
 
     it('opens a first section for the first question', () => {
-        const added = addQuestion({ sections: [], fields: [] }, 'yes_no');
+        const added = addQuestion(
+            { sections: [], fields: [], mainQuestionKey: null, goal: null },
+            'yes_no',
+        );
 
         expect(added.sections).toHaveLength(1);
         expect(added.sections[0]?.key).toMatch(/^s_[a-z0-9]{8}$/);
