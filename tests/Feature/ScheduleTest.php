@@ -39,6 +39,8 @@ it('closes expired evaluations hourly, sends the Monday digests, refreshes the c
         'leave:grant-entitlements' => '30 0 * * *',
         'leave:route-requests' => '40 0 * * *',
         'engagement:close-expired' => '0 * * * *',
+        'surveys:open-due' => '0 * * * *',
+        'surveys:close-expired' => '0 * * * *',
         'engagement:launch-pulses' => '0 8 * * *',
         'engagement:announce-pulses' => '10 8 * * *',
         'messaging:reconcile-unknown' => '0 * * * *',

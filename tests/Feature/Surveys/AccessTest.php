@@ -93,6 +93,12 @@ function surveyWriteRoutes(): array
         }, fn (): array => []],
         'create an application' => ['post', 'tenant.surveys.applications.store', fn (): array => [], fn (): array => ['name' => 'Monterrey', 'entry' => 'open_link', 'opens_on' => now()->addDay()->toDateString(), 'closes_on' => now()->addDays(8)->toDateString()]],
         'launch an application' => ['post', 'tenant.surveys.applications.launch', fn (Survey $survey): array => ['application' => accessDraftApplication($survey)->id], fn (): array => []],
+        'close an application' => ['post', 'tenant.surveys.applications.close', function (Survey $survey): array {
+            $application = accessDraftApplication($survey);
+            $application->update(['status' => 'open', 'min_group' => 5]);
+
+            return ['application' => $application->id];
+        }, fn (): array => []],
     ];
 }
 

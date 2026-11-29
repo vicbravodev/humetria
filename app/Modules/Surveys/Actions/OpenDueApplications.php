@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Surveys\Actions;
+
+use App\Modules\Surveys\Enums\ApplicationStatus;
+use App\Modules\Surveys\Models\Application;
+use App\Modules\Surveys\Support\SurveyClock;
+use App\Modules\Tenancy\Contracts\Companies;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/** Opens, in every company, the scheduled applications whose first day came in Mexico. Run every hour. */
+final readonly class OpenDueApplications
+{
+    public function __construct(private Companies $companies) {}
+
+    /** @return int how many were opened */
+    public function handle(): int
+    {
+        $due = Application::query()->withoutGlobalScopes()
+            ->where('status', ApplicationStatus::Scheduled)
+            ->where('opens_on', '<=', SurveyClock::today()->toDateString())
+            ->get(['id', 'tenant_id']);
+
+        $opened = 0;
+        foreach ($due as $application) {
+            try {
+                Context::scope(function () use ($application, &$opened): void {
+                    $this->companies->enter($application->tenant_id);
+                    $opened += $this->open($application->id);
+                }, ['user_id' => null]);
+            } catch (Throwable $failure) {
+                // One company's failure never keeps the others closed; the next hour tries it again.
+                report($failure);
+            }
+        }
+
+        return $opened;
+    }
+
+    /** 1 when it opened it; 0 when, under the lock, it was not scheduled any more (closed by hand meanwhile). */
+    private function open(string $id): int
+    {
+        return DB::transaction(function () use ($id): int {
+            $locked = Application::query()->lockForUpdate()->findOrFail($id);
+            if ($locked->status !== ApplicationStatus::Scheduled) {
+                return 0;
+            }
+
+            $locked->update(['status' => ApplicationStatus::Open]);
+            Log::info('surveys.application_opened', ['survey_id' => $locked->survey_id, 'application_id' => $locked->id]);
+
+            return 1;
+        });
+    }
+}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Surveys\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Surveys\Actions\CloseApplication;
 use App\Modules\Surveys\Actions\CreateApplication;
 use App\Modules\Surveys\Actions\LaunchApplication;
 use App\Modules\Surveys\Enums\ApplicationStatus;
@@ -37,6 +38,14 @@ final class ApplicationController extends Controller
     {
         $launched = $launch->handle($request->survey()->applications()->findOrFail($application));
         Inertia::flash('toast', ['type' => 'success', 'message' => $launched->status === ApplicationStatus::Open ? 'Aplicación abierta.' : 'Aplicación programada.']);
+
+        return back();
+    }
+
+    public function close(ManageSurveyRequest $request, mixed $tenant, string $survey, string $application, CloseApplication $close): RedirectResponse
+    {
+        $close->handle($request->survey()->applications()->findOrFail($application));
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Aplicación cerrada.']);
 
         return back();
     }

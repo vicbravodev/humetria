@@ -5,27 +5,34 @@ declare(strict_types=1);
 use App\Models\AuditEntry;
 use App\Models\User;
 use App\Modules\Organization\Models\Area;
+use App\Modules\Surveys\Actions\CloseApplication;
+use App\Modules\Surveys\Actions\CloseExpiredApplications;
 use App\Modules\Surveys\Actions\CreateApplication;
 use App\Modules\Surveys\Actions\LaunchApplication;
+use App\Modules\Surveys\Actions\OpenDueApplications;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Exceptions\ApplicationCannotLaunch;
 use App\Modules\Surveys\Exceptions\VersionFrozen;
 use App\Modules\Surveys\Models\Application;
+use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyShare;
 use App\Modules\Surveys\Models\SurveyVersion;
 use App\Modules\Surveys\Support\ApplicationFieldValues;
+use App\Modules\Surveys\Support\SurveyClock;
 use App\Modules\Tenancy\Actions\SetGroupMinimum;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 
-mutates(CreateApplication::class, ApplicationFieldValues::class, LaunchApplication::class);
+mutates(CreateApplication::class, ApplicationFieldValues::class, LaunchApplication::class, OpenDueApplications::class, CloseApplication::class, CloseExpiredApplications::class, SurveyClock::class);
 
 /*
  * An application is one time a survey is applied: a draft with its name, its days in Mexico's time, how people enter,
@@ -349,5 +356,124 @@ describe('launching an application', function (): void {
         $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.launch', [$this->tenant, $this->survey, $application]))->assertNotFound();
 
         expect($application->refresh()->status)->toBe(ApplicationStatus::Draft);
+    });
+});
+
+/**
+ * A launched application of `$survey` with `$status`, from `$opensOn` to `$closesOn`, its version frozen.
+ */
+function launchedApplication(Survey $survey, ApplicationStatus $status, string $opensOn, string $closesOn): Application
+{
+    $application = draftApplication($survey, ['opens_on' => $opensOn, 'closes_on' => $closesOn]);
+    $application->version()->sole()->update(['frozen_at' => now()]);
+    $application->update(['status' => $status, 'min_group' => 5, 'public_token_hash' => hash('sha256', $application->id)]);
+
+    return $application;
+}
+
+describe('the clock', function (): void {
+    it('opens a scheduled application at 00:00 of its first day in Mexico, and not before', function (): void {
+        $application = launchedApplication($this->survey, ApplicationStatus::Scheduled, '2027-03-02', '2027-03-08');
+        Log::spy();
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-02 05:59:59', 'UTC'));
+        $this->artisan('surveys:open-due')->assertSuccessful();
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Scheduled);
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-02 06:00:00', 'UTC'));
+        $this->artisan('surveys:open-due')->expectsOutput('Aplicaciones abiertas: 1')->assertSuccessful();
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Open);
+        Log::shouldHaveReceived('info')->with('surveys.application_opened', ['survey_id' => $this->survey->id, 'application_id' => $application->id])->once();
+
+        $this->artisan('surveys:open-due')->expectsOutput('Aplicaciones abiertas: 0')->assertSuccessful();
+    });
+
+    it('keeps an application open the whole of its last day in Mexico and closes it at 00:00 of the next one', function (): void {
+        $application = launchedApplication($this->survey, ApplicationStatus::Open, '2027-03-01', '2027-03-02');
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-03 05:59:59', 'UTC'));
+        $this->artisan('surveys:close-expired')->assertSuccessful();
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Open);
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-03 06:00:00', 'UTC'));
+        $this->artisan('surveys:close-expired')->expectsOutput('Aplicaciones cerradas: 1')->assertSuccessful();
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Closed)
+            ->and(AuditEntry::query()->where('event', 'surveys.application_closed')->sole()->metadata)->toEqual(['survey_id' => $this->survey->id, 'automatic' => true])
+            ->and(AuditEntry::query()->where('event', 'surveys.application_closed')->sole()->actor_id)->toBeNull();
+    });
+
+    it('closes a scheduled application whose days all went by, in every company, and leaves the rest', function (): void {
+        $scheduled = launchedApplication($this->survey, ApplicationStatus::Scheduled, '2027-02-20', '2027-02-27');
+        $draft = draftApplication($this->survey, ['opens_on' => '2027-03-01', 'closes_on' => '2027-03-01']);
+        $other = surveysCompany();
+        workIn($other);
+        $theirs = launchedApplication(applicationsSurvey($other, ownerOf($other)), ApplicationStatus::Open, '2027-02-20', '2027-02-27');
+        workIn($this->tenant);
+
+        $this->artisan('surveys:close-expired')->expectsOutput('Aplicaciones cerradas: 2')->assertSuccessful();
+
+        expect($scheduled->refresh()->status)->toBe(ApplicationStatus::Closed)
+            ->and($draft->refresh()->status)->toBe(ApplicationStatus::Draft)
+            ->and(Application::query()->withoutGlobalScopes()->findOrFail($theirs->id)->status)->toBe(ApplicationStatus::Closed)
+            ->and(AuditEntry::query()->withoutGlobalScopes()->where('event', 'surveys.application_closed')->pluck('tenant_id')->all())->toEqualCanonicalizing([$this->tenant->id, $other->id]);
+    });
+
+    it('opens and closes every hour, once and without overlapping', function (): void {
+        $events = collect(app(Schedule::class)->events())->filter(fn (Event $event): bool => str_contains($event->command ?? '', 'surveys:'));
+
+        expect($events->map(fn (Event $event): string => $event->expression)->values()->all())->toBe(['0 * * * *', '0 * * * *'])
+            ->and($events->every(fn (Event $event): bool => $event->timezone === 'America/Mexico_City' && $event->onOneServer && $event->withoutOverlapping))->toBeTrue();
+    });
+});
+
+describe('closing an application', function (): void {
+    it('closes it by hand, cancels the invitations nobody answered, logs and audits it', function (): void {
+        $application = launchedApplication($this->survey, ApplicationStatus::Open, '2027-03-01', '2027-03-08');
+        $pending = Invitation::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        $answered = Invitation::factory()->answered()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        $elsewhere = Invitation::factory()->create(['tenant_id' => $this->tenant->id]);
+        Log::spy();
+
+        $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.close', [$this->tenant, $this->survey, $application]))->assertRedirect();
+
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Closed)
+            ->and($pending->refresh()->cancelled)->toBeTrue()
+            ->and($answered->refresh()->cancelled)->toBeFalse()
+            ->and($elsewhere->refresh()->cancelled)->toBeFalse();
+        $entry = AuditEntry::query()->where('event', 'surveys.application_closed')->sole();
+        expect($entry->subject_id)->toBe($application->id)
+            ->and($entry->actor_id)->toBe($this->owner->id)
+            ->and($entry->metadata)->toEqual(['survey_id' => $this->survey->id, 'automatic' => false]);
+        Log::shouldHaveReceived('info')->with('surveys.application_closed', ['survey_id' => $this->survey->id, 'application_id' => $application->id, 'automatic' => false, 'cancelled_invitations' => 1])->once();
+    });
+
+    it('closes a scheduled one before it opens', function (): void {
+        $application = launchedApplication($this->survey, ApplicationStatus::Scheduled, '2027-03-05', '2027-03-08');
+
+        $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.close', [$this->tenant, $this->survey, $application]))->assertRedirect();
+
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Closed);
+    });
+
+    it('closes only a launched application, once: a draft or a closed one answers 422', function (ApplicationStatus $status): void {
+        $application = $status === ApplicationStatus::Draft ? draftApplication($this->survey) : launchedApplication($this->survey, $status, '2027-02-20', '2027-02-27');
+
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.close', [$this->tenant, $this->survey, $application]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('status');
+
+        expect($application->refresh()->status)->toBe($status)
+            ->and(AuditEntry::query()->where('event', 'surveys.application_closed')->count())->toBe(0);
+    })->with([ApplicationStatus::Draft, ApplicationStatus::Closed]);
+
+    it('never opens again: a closed application can be neither launched nor opened by the clock', function (): void {
+        $application = launchedApplication($this->survey, ApplicationStatus::Open, '2027-03-01', '2027-03-08');
+        $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.close', [$this->tenant, $this->survey, $application]))->assertRedirect();
+
+        $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.launch', [$this->tenant, $this->survey, $application]))->assertUnprocessable();
+        $this->artisan('surveys:open-due')->assertSuccessful();
+
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Closed);
     });
 });
