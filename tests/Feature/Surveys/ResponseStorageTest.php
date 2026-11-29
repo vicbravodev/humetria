@@ -122,6 +122,8 @@ it('demands exactly one of the person or the written name in an identified answe
 })->with([
     'neither' => [false, null],
     'both' => [true, 'Ana López'],
+    'a blank name' => [false, ''],
+    'a name of only spaces' => [false, '   '],
 ]);
 
 it('caps the written name at 120 characters', function (): void {
@@ -130,7 +132,7 @@ it('caps the written name at 120 characters', function (): void {
     IdentifiedResponse::factory()->named(str_repeat('a', 120))->for($application)->create(['tenant_id' => $application->tenant_id]);
 
     expect(fn () => IdentifiedResponse::factory()->named(str_repeat('a', 121))->for($application)->create(['tenant_id' => $application->tenant_id]))
-        ->toThrow(QueryException::class);
+        ->toThrow(QueryException::class, 'value too long for type character varying(120)');
 });
 
 it('keeps one identified answer per person and application, while two people may write the same name', function (): void {

@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\Schema;
  * the invitation; the open texts live apart, with no group and no link to the response, so a recognizable text never
  * drags along the rest of its author's answers. Only the demo company's rows may be deleted, to reset it.
  *
- * Identified: the person of the roster, or the name the person wrote (open link or tablet), exactly one of them; one
- * answer per person and application. These are read by person on purpose, and never by an anonymous survey.
+ * Identified: the person of the roster, or the name the person wrote (open link or tablet), exactly one of them (a blank
+ * name is no one); one answer per person and application. These are read by person on purpose, and never by an anonymous survey.
  */
 return new class extends Migration
 {
@@ -92,7 +92,7 @@ return new class extends Migration
             $table->index(['tenant_id', 'application_id']);
         });
 
-        DB::statement('ALTER TABLE survey_identified_responses ADD CONSTRAINT survey_identified_responses_one_respondent CHECK ((employee_id IS NULL) <> (respondent_name IS NULL))');
+        DB::statement("ALTER TABLE survey_identified_responses ADD CONSTRAINT survey_identified_responses_one_respondent CHECK ((employee_id IS NULL) <> (respondent_name IS NULL) AND (respondent_name IS NULL OR btrim(respondent_name) <> ''))");
         DB::statement('CREATE UNIQUE INDEX survey_identified_responses_one_per_person ON survey_identified_responses (application_id, employee_id) WHERE employee_id IS NOT NULL');
     }
 

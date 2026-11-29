@@ -71,7 +71,7 @@ it('numbers the versions of a survey once each, and knows whether one is frozen'
     expect($first->isFrozen())->toBeTrue()
         ->and($second->isFrozen())->toBeFalse()
         ->and($survey->versions()->pluck('number')->sort()->values()->all())->toBe([1, 2])
-        ->and(fn () => SurveyVersion::factory()->for($survey)->create(['tenant_id' => $survey->tenant_id, 'number' => 2]))->toThrow(QueryException::class);
+        ->and(fn () => SurveyVersion::factory()->for($survey)->create(['tenant_id' => $survey->tenant_id, 'number' => 2]))->toThrow(QueryException::class, 'survey_versions_survey_id_number_unique');
 });
 
 it('stores the definition of a version as given', function (): void {
@@ -87,7 +87,7 @@ it('shares a survey with a member once, and drops the share when the member is d
     $share = SurveyShare::factory()->for($survey)->create(['tenant_id' => $survey->tenant_id]);
 
     expect($survey->shares()->pluck('user_id')->all())->toBe([$share->user_id])
-        ->and(fn () => SurveyShare::factory()->for($survey)->create(['tenant_id' => $survey->tenant_id, 'user_id' => $share->user_id]))->toThrow(QueryException::class);
+        ->and(fn () => SurveyShare::factory()->for($survey)->create(['tenant_id' => $survey->tenant_id, 'user_id' => $share->user_id]))->toThrow(QueryException::class, 'survey_shares_survey_id_user_id_unique');
 });
 
 it('drops the share when the member it was shared with is deleted', function (): void {
@@ -128,7 +128,7 @@ it('gives an application by open link its public link, findable only by its hash
 
     expect($application->entry)->toBe(EntryChannel::OpenLink)
         ->and($application->public_token_hash)->toBe(hash('sha256', Crypt::decryptString((string) $application->public_token_encrypted)))
-        ->and(fn () => Application::factory()->create(['tenant_id' => $tenant->id, 'public_token_hash' => $application->public_token_hash]))->toThrow(QueryException::class);
+        ->and(fn () => Application::factory()->create(['tenant_id' => $tenant->id, 'public_token_hash' => $application->public_token_hash]))->toThrow(QueryException::class, 'survey_applications_public_token_hash_unique');
 });
 
 it('lists the applications of a survey', function (): void {
@@ -153,7 +153,7 @@ it('refuses an application on a version of another survey of the same company', 
     $other = Survey::factory()->create(['tenant_id' => $version->tenant_id]);
 
     expect(fn () => Application::factory()->create(['version_id' => $version->id, 'survey_id' => $other->id, 'tenant_id' => $version->tenant_id]))
-        ->toThrow(QueryException::class);
+        ->toThrow(QueryException::class, 'survey_applications_version_id_survey_id_tenant_id_foreign');
 });
 
 it('keeps the frozen minimum of people per group between 1 and 50', function (int $minimum, bool $accepted): void {
@@ -163,28 +163,32 @@ it('keeps the frozen minimum of people per group between 1 and 50', function (in
     $accepted ? expect($create()->min_group)->toBe($minimum) : expect($create)->toThrow(QueryException::class, 'survey_applications_min_group_range');
 })->with([[0, false], [1, true], [50, true], [51, false]]);
 
-it('refuses a status or an entry it does not know, straight in the database', function (string $column): void {
+it('refuses a status or an entry it does not know, straight in the database', function (string $column, string $constraint): void {
     $tenant = surveysSchemaCompany();
     $application = Application::factory()->create(['tenant_id' => $tenant->id]);
 
     expect(fn () => DB::table('survey_applications')->where('id', $application->id)->update([$column => 'other']))
-        ->toThrow(QueryException::class);
-})->with(['status', 'entry']);
+        ->toThrow(QueryException::class, $constraint);
+})->with([['status', 'survey_applications_status_known'], ['entry', 'survey_applications_entry_known']]);
 
-it('invites a person once per application, by a channel and a tenure range it knows', function (): void {
+it('invites a person only once to the same application', function (): void {
     $tenant = surveysSchemaCompany();
     $invitation = Invitation::factory()->create(['tenant_id' => $tenant->id]);
 
-    expect(fn () => Invitation::factory()->create(['tenant_id' => $tenant->id, 'application_id' => $invitation->application_id, 'employee_id' => $invitation->employee_id]))->toThrow(QueryException::class);
+    expect(fn () => Invitation::factory()->create(['tenant_id' => $tenant->id, 'application_id' => $invitation->application_id, 'employee_id' => $invitation->employee_id]))->toThrow(QueryException::class, 'survey_invitations_application_id_employee_id_unique');
 });
 
-it('refuses a channel or a tenure range it does not know', function (string $column): void {
+it('refuses a channel, a tenure range or a status of the link it does not know', function (string $column, string $constraint): void {
     $tenant = surveysSchemaCompany();
     $invitation = Invitation::factory()->create(['tenant_id' => $tenant->id]);
 
     expect(fn () => DB::table('survey_invitations')->where('id', $invitation->id)->update([$column => 'sms']))
-        ->toThrow(QueryException::class);
-})->with(['invited_via', 'tenure_band', 'invitation_status']);
+        ->toThrow(QueryException::class, $constraint);
+})->with([
+    ['invited_via', 'survey_invitations_invited_via_known'],
+    ['tenure_band', 'survey_invitations_tenure_known'],
+    ['invitation_status', 'survey_invitations_status_known'],
+]);
 
 it('derives the same link for an invitation every time, of its own and never the one of Clima y pulso', function (): void {
     $tenant = surveysSchemaCompany();
