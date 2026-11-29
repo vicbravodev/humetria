@@ -245,3 +245,27 @@ it('goes all the way to the gateway with the real invitation: the phone, the par
         ->and($gateway->sent()[0]->bodyParameters)->toBe(['Autopartes del Bajío', '20 de noviembre'])
         ->and($gateway->sent()[0]->callbackData)->toBe($delivery->id);
 });
+
+it('sends each kind of campaign with its own template, on the message and on its delivery', function (App\Modules\Campaigns\Enums\CampaignKind $kind, string $template): void {
+    [$campaign] = whatsAppLaunch($this->tenant, $this->plant, $this->hr, 1);
+    Campaign::query()->withoutGlobalScopes()->whereKey($campaign->id)->update(['kind' => $kind]);
+    app()->forgetInstance(Illuminate\Notifications\ChannelManager::class);
+    Notification::clearResolvedInstance(Illuminate\Notifications\ChannelManager::class);
+    Notification::extend('whatsapp', fn ($app) => $app->make(App\Modules\Messaging\Support\WhatsAppChannel::class));
+    $gateway = new FakeWhatsAppGateway;
+    app()->instance(WhatsAppGateway::class, $gateway);
+    foreach (whatsAppBatch() as $job) {
+        $job->handle();
+    }
+
+    $delivery = Delivery::query()->where('source_id', $campaign->id)->firstOrFail();
+    app()->call([new SendWhatsAppMessage($delivery->id), 'handle']);
+
+    expect($delivery->template)->toBe($template)
+        ->and($gateway->sent()[0]->template)->toBe($template)
+        ->and($gateway->sent()[0]->bodyParameters)->toBe(['Autopartes del Bajío', '20 de noviembre']);
+})->with([
+    'NOM-035' => [App\Modules\Campaigns\Enums\CampaignKind::Nom035Evaluation, 'survey_invite_v1'],
+    'Guía I por evento traumático' => [App\Modules\Campaigns\Enums\CampaignKind::Nom035Trauma, 'trauma_invite_v1'],
+    'Ley Silla' => [App\Modules\Campaigns\Enums\CampaignKind::SeatingSurvey, 'seating_invite_v2'],
+]);

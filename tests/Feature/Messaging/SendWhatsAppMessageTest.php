@@ -98,6 +98,16 @@ it('sends the template, keeps the id Meta gave and announces the accepted messag
     Log::shouldHaveReceived('info')->withArgs(fn (string $event): bool => $event === 'whatsapp.message_accepted')->once();
 });
 
+it('sends the template its delivery was made for, which the invitation type alone cannot tell (a reminder, a kind of campaign)', function (): void {
+    $delivery = pendingDelivery($this->tenant, ['template' => 'survey_reminder_v1']);
+    Log::spy();
+
+    runSend($delivery);
+
+    expect($this->gateway->sent()[0]->template)->toBe('survey_reminder_v1');
+    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'whatsapp.message_accepted' && $context['template'] === 'survey_reminder_v1')->once();
+});
+
 it('fails each definitive cause and says whether the mail takes over', function (FailureCause $cause, bool $fallsBack): void {
     $delivery = pendingDelivery($this->tenant);
     $this->gateway->script(SendOutcome::failed($cause));

@@ -28,5 +28,7 @@ final readonly class InvitationReference
         public string $id,
         public string $sourceType,
         public string $sourceId,
+        /** The template this message goes with, when the invitation type has more than one (a reminder, a kind of campaign). */
+        public ?string $template = null,
     ) {}
 }

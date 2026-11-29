@@ -71,7 +71,7 @@ final class InvitationComposer
             $this->minutes($participant),
             $campaign->groupMinimum(),
             $this->home,
-            new InvitationReference(InvitationReference::CAMPAIGN_PARTICIPANT, $participant->id, InvitationReference::CAMPAIGN, $campaign->id),
+            new InvitationReference(InvitationReference::CAMPAIGN_PARTICIPANT, $participant->id, InvitationReference::CAMPAIGN, $campaign->id, $kind->whatsAppTemplate()),
         );
     }
 
