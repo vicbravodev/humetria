@@ -1,8 +1,8 @@
-import { m, useInView } from 'motion/react';
+import { useInView } from 'motion/react';
 import { useRef } from 'react';
 import { QUOTE_ABOVE } from '@/components/landing/landing-pricing';
 import PricingReason from '@/components/landing/pricing-reason';
-import { useAnimatedPesos } from '@/hooks/use-animated-pesos';
+import CountingFigure from '@/components/humetria/counting-figure';
 import { formatPesos, monthlyCost } from '@/lib/pricing';
 import { cn } from '@/lib/utils';
 
@@ -28,7 +28,6 @@ export default function PricingCost({
     const visible = useInView(ref, { once: true, amount: 0.6 });
     const quoted = people > QUOTE_ABOVE;
     const total = monthlyCost(rate, minimum, people);
-    const text = useAnimatedPesos(total, visible);
     const atMinimum = total === minimum;
 
     return (
@@ -50,14 +49,19 @@ export default function PricingCost({
                     </span>
                 ) : (
                     <>
-                        <m.span
+                        <span
                             className={cn(
                                 'leading-none font-semibold tracking-[-0.03em] tabular-nums',
                                 compact ? 'text-3xl' : 'text-[40px]',
                             )}
                         >
-                            {text}
-                        </m.span>
+                            <CountingFigure
+                                value={total}
+                                text={formatPesos(total)}
+                                format={formatPesos}
+                                ready={visible}
+                            />
+                        </span>
                         <span className="text-meta text-muted-foreground">
                             MXN al mes
                         </span>

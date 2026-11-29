@@ -1,10 +1,14 @@
 import { Link } from '@inertiajs/react';
 import { CalendarClock, Hourglass, Inbox } from 'lucide-react';
+import CountingFigure from '@/components/humetria/counting-figure';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { countOf, plural } from '@/lib/plural';
 import { index as balances } from '@/routes/tenant/vacations/balances';
 import { index as requests } from '@/routes/tenant/vacations/requests';
 import type { LeaveSummary } from '@/types';
+
+const WHOLE = new Intl.NumberFormat('es-MX');
+const whole = (value: number): string => WHOLE.format(value);
 
 /**
  * The three numbers of the overview, one leading and two behind it: what waits for RH (with what waits for the managers),
@@ -28,7 +32,11 @@ export default function SummaryKpis({ summary }: { summary: LeaveSummary }) {
                         Esperan tu respuesta
                     </p>
                     <p className="text-4xl leading-[48px] font-semibold tracking-[-0.03em] tabular-nums">
-                        {summary.escalated}
+                        <CountingFigure
+                            value={summary.escalated}
+                            text={whole(summary.escalated)}
+                            format={whole}
+                        />
                     </p>
                     <p className="text-meta text-muted-foreground">
                         {summary.pending > 0 ? (
@@ -53,7 +61,11 @@ export default function SummaryKpis({ summary }: { summary: LeaveSummary }) {
                         Ventanas por cerrar
                     </p>
                     <p className="text-[32px] leading-10 font-semibold tracking-[-0.02em] tabular-nums">
-                        {summary.windowsClosing}
+                        <CountingFigure
+                            value={summary.windowsClosing}
+                            text={whole(summary.windowsClosing)}
+                            format={whole}
+                        />
                     </p>
                     <p className="text-meta text-muted-foreground">
                         Periodos con plazo por vencer o vencido
@@ -65,9 +77,11 @@ export default function SummaryKpis({ summary }: { summary: LeaveSummary }) {
                         Días por disfrutar
                     </p>
                     <p className="text-[32px] leading-10 font-semibold tracking-[-0.02em] tabular-nums">
-                        {new Intl.NumberFormat('es-MX').format(
-                            summary.liabilityDays,
-                        )}
+                        <CountingFigure
+                            value={summary.liabilityDays}
+                            text={whole(summary.liabilityDays)}
+                            format={whole}
+                        />
                     </p>
                     <p className="text-meta text-muted-foreground">
                         {countOf(summary.periods, 'periodo', 'periodos')} ·{' '}

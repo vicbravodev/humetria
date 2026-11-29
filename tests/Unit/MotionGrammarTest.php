@@ -165,7 +165,7 @@ it('uses Motion where CSS cannot, each place with its reason', function (): void
         'components/humetria/section-tabs.tsx' => 'the underline that travels between two sections (layoutId)',
         'lib/motion-features.ts' => 'the features, imported only on demand',
         'lib/motion.ts' => 'the named springs',
-        'hooks/use-animated-pesos.ts' => 'a figure on a spring, in a motion value: no re-render per frame',
+        'hooks/use-count-to.ts' => 'a figure that counts, written to its element: no re-render per frame',
         'hooks/use-scroll-fill.ts' => 'the landing line that fills with the scroll',
     ] + array_fill_keys(array_keys(array_filter(motionSources(), fn (string $source, string $path): bool => str_starts_with($path, 'components/landing/'), ARRAY_FILTER_USE_BOTH)), 'landing')))->toBe([]);
 });
@@ -175,7 +175,8 @@ it('springs only on the named springs, none of them bouncing', function (): void
 
     $springs = (string) file_get_contents(__DIR__.'/../../resources/js/lib/motion.ts');
     preg_match_all('/\bbounce:\s*([\d.]+)/', $springs, $bounces);
-    preg_match_all('/\bduration:\s*([\d.]+)/', $springs, $durations);
+    // A spring's duration only: COUNT is a tween, with its own ceiling below.
+    preg_match_all("/type:\\s*'spring'[^}]*\\bduration:\\s*([\\d.]+)/", $springs, $durations);
 
     expect($springs)->toContain('export const GLIDE');
     expect(array_unique($bounces[1]))->toBe(['0']);
@@ -277,3 +278,23 @@ it('prefetches the views of a list on intent, never a page that records who saw 
     ]);
     expect(motionOffenders('/<CountTabs\b[^>]*\bprefetch\b/s'))->toContain('components/organization/employees-toolbar.tsx');
 });
+
+it('counts every figure with the one piece, ending on time', function (string $file): void {
+    // As a board opens and as your action changes it: ≤ 600 ms, the final figure for a screen reader and on paper at once.
+    expect((string) file_get_contents(__DIR__."/../../resources/js/components/{$file}"))->toContain('<CountingFigure');
+})->with([
+    'results/report-kpi.tsx', 'compensation/report-figure.tsx', 'compensation/scenario-cost-aside.tsx',
+    'leave/summary-kpis.tsx', 'landing/pricing-cost.tsx',
+]);
+
+it('keeps the count within 600 ms, and nothing counts by hand', function (): void {
+    preg_match('/export const COUNT = \{ duration: ([\d.]+)/', (string) file_get_contents(__DIR__.'/../../resources/js/lib/motion.ts'), $count);
+
+    expect((float) $count[1])->toBeLessThanOrEqual(0.6);
+    expect(motionOffenders('/requestAnimationFrame\([^)]*\b(count|step)\b/i'))->toBe([]);
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/counting-figure.tsx'))
+        ->toContain('aria-hidden')
+        ->toContain('sr-only print:not-sr-only')
+        ->toContain('ph-mask');
+});
+

@@ -904,12 +904,10 @@ it('prints the final figures of the report, not a frame of their count', functio
     App\Modules\Responses\Models\AnonymousResponse::factory()->count(5)->create(['campaign_id' => $campaign->id, 'answers' => nom035Answers('nom035.guide-ii', 'always')]);
 
     visit("/admin/acme/campaigns/{$campaign->id}/results")
-        // The frames of the count come a minute apart, so it has not moved from 0 when the print starts.
-        ->assertScript('(() => { window.requestAnimationFrame = (callback) => setTimeout(() => callback(performance.now()), 60000); return true; })()', true)
         ->click('Informe 7.7')
         ->assertSee('Diagnóstico de factores de riesgo psicosocial')
-        ->assertScript("[...document.querySelectorAll('p.tabular-nums')].map((figure) => figure.innerText).join()", "0\u{00a0}%,0\u{00a0}%,0\u{00a0}%")
-        ->assertScript("(async () => { window.dispatchEvent(new Event('beforeprint')); await new Promise((resolve) => setTimeout(resolve, 300)); return [...document.querySelectorAll('p.tabular-nums')].map((figure) => figure.innerText).join(); })()", "0\u{00a0}%,100\u{00a0}%,100\u{00a0}%");
+        // While the figures count (CountingFigure), what a screen reader hears, and what paper prints, is already the final one.
+        ->assertScript("[...document.querySelectorAll('p.tabular-nums .sr-only')].map((figure) => figure.textContent).join()", "0\u{00a0}%,100\u{00a0}%,100\u{00a0}%");
 });
 
 // H-10: with the print media on (no `beforeprint`), the final figures are in the page from the start.
