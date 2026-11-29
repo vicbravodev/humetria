@@ -184,12 +184,16 @@ it('never launches on Enter: only its buttons send the form', function (): void 
     // With no field required, a send would go through: only a launch on Enter could make one.
     $survey->versions()->sole()->update(['definition' => validSurveyDefinition()]);
 
-    visitPage('surveys/new-application', "/admin/acme/surveys/{$survey->id}/applications/create")
-        ->fill('#app-name', 'Montacargas')
+    $page = visitPage('surveys/new-application', "/admin/acme/surveys/{$survey->id}/applications/create");
+    // Enter sends a form by clicking its default button or by a submit nobody stops, both at once, as the key goes down:
+    // counting them leaves nothing to wait for.
+    $page->script('() => { window.sent = 0; document.addEventListener("click", () => window.sent++, true); window.addEventListener("submit", (event) => { if (! event.defaultPrevented) window.sent++; }); }');
+
+    $page->fill('#app-name', 'Montacargas')
         ->keys('#app-name', 'Enter')
         ->fill('#app-expected', '20')
         ->keys('#app-expected', 'Enter')
-        ->wait(1)
+        ->assertScript('window.sent', 0)
         ->assertSee('Nueva aplicación')
         ->assertNoJavaScriptErrors();
 
