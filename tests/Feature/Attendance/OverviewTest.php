@@ -11,7 +11,6 @@ use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
-use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\AttendancePages;
 use App\Modules\Attendance\Support\PanelScope;
@@ -28,7 +27,7 @@ use Tests\Support\OfflineDeliveries;
 mutates(AttendanceController::class, AttendancePages::class, PanelScope::class);
 
 /** The queries of the overview, whatever the number of people, centers or marks (35: the page's schedules, for «Sin horario», the road to the first mark, and one for the absences of the page's people; one more: the zone of its week; one more: the marks made without a connection that need RH). */
-const OVERVIEW_QUERIES = 39;
+const OVERVIEW_QUERIES = 36;
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City: the last week that ended is 2 to 8 November.
@@ -112,9 +111,9 @@ describe('the summary', function (): void {
                 'ordinaryMinutes' => 0, 'overtimeMinutes' => 0, 'flags' => [], 'status' => 'pending', 'atRisk' => false, 'hasSchedule' => true,
                 'days' => array_fill(0, 7, ['worked' => 0, 'overtime' => 0]), 'absentDays' => [], 'active' => true, 'dispute' => null,
             ])
-            ->where('centers.total', 2)
-            ->where('centers.data.0', ['id' => $this->office->id, 'name' => 'Oficinas', 'people' => 2, 'zones' => 0, 'screens' => 0, 'mode' => 'company'])
-            ->where('centers.data.1', ['id' => $this->plant->id, 'name' => 'Planta Norte', 'people' => 2, 'zones' => 1, 'screens' => 0, 'mode' => 'company']));
+            ->where('hasCenters', true)
+            // The centers have their own page: the overview sends none of them.
+            ->missing('centers'));
 
         expect($response->getContent())->not->toContain('19.4327')->not->toContain('latitude')->not->toContain('longitude')
             ->not->toContain('accuracy')->not->toContain('distance')->not->toContain('credential_id')->not->toContain('credentialId');
@@ -156,24 +155,12 @@ describe('the summary', function (): void {
         'unknown, all of them' => ['everything', ['Ana López', 'Bob Díaz', 'Carla Ruiz', 'Dan Soto']],
     ]);
 
-    it('counts a screen that shows the code, not one revoked nor one opened but never seen, as the center page does', function (): void {
-        KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'activated_at' => now(), 'last_seen_at' => now()]);
-        KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'activated_at' => now(), 'last_seen_at' => now(), 'revoked_at' => now()]);
-        // A chat's link preview opened its link: activated, never seen.
-        KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'activated_at' => now()]);
-        $this->actingAs($this->hr);
-
-        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('centers.data.1.screens', 1));
-    });
-
-    it('says which centers mark in the field, and does not count one without zones as missing them', function (): void {
+    it('does not count a center that marks in the field as missing its zones', function (): void {
         AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
         $this->actingAs($this->hr);
 
         $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('centersWithoutZones', 0)
-            ->where('centers.data.0.mode', 'field')
-            ->where('centers.data.1.mode', 'company'));
+            ->where('centersWithoutZones', 0));
     });
 
     it('narrows everything to one center', function (): void {
@@ -338,7 +325,7 @@ describe('who sees it', function (): void {
         workIn($this->tenant);
         $this->actingAs($this->hr);
 
-        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('counts.all', 4)->where('counts.confirmed', 1)->where('centers.total', 2));
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('counts.all', 4)->where('counts.confirmed', 1)->where('hasCenters', true));
     });
 });
 
@@ -352,5 +339,5 @@ it('shows an empty company with nothing to count', function (): void {
         ->where('offlineNeedsReview', 0)
         ->where('centersWithoutZones', 0)
         ->where('people.total', 0)
-        ->where('centers.total', 0));
+        ->where('hasCenters', false));
 });
