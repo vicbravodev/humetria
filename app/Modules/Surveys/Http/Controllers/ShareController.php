@@ -28,7 +28,7 @@ final class ShareController extends Controller
         $share->handle($request->survey(), $request->userId());
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Encuesta compartida.']);
 
-        return to_route('tenant.surveys.show', [$tenant, $request->survey()->id]);
+        return to_route('tenant.surveys.show', [$tenant, $request->survey()->id, ...$request->detailTab()]);
     }
 
     public function destroy(ManageSurveyRequest $request, mixed $tenant, string $survey, int $user, UnshareSurvey $unshare): RedirectResponse
@@ -36,6 +36,6 @@ final class ShareController extends Controller
         $unshare->handle($request->survey(), $user);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Dejaste de compartir la encuesta.']);
 
-        return to_route('tenant.surveys.show', [$tenant, $request->survey()->id]);
+        return to_route('tenant.surveys.show', [$tenant, $request->survey()->id, ...$request->detailTab()]);
     }
 }

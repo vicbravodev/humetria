@@ -401,6 +401,20 @@ describe('where each change leads', function (): void {
         $response->assertRedirect(route('tenant.surveys.builder', [$this->tenant, $survey->id, $survey->versions()->where('number', 2)->sole()->id]));
     });
 
+    it('keeps the tab of applications the detail was on', function (): void {
+        $survey = pageSurvey($this->tenant, $hr = memberOf($this->tenant, TenantRole::Hr));
+        $viewer = memberOf($this->tenant, TenantRole::Viewer);
+        $closed = route('tenant.surveys.show', [$this->tenant, $survey->id, 'status' => 'closed']);
+        $this->actingAs($hr);
+
+        $this->postJson(route('tenant.surveys.shares.store', [$this->tenant, $survey->id, 'status' => 'closed']), ['user_id' => $viewer->id])->assertRedirect($closed);
+        $this->deleteJson(route('tenant.surveys.shares.destroy', [$this->tenant, $survey->id, $viewer->id, 'status' => 'closed']))->assertRedirect($closed);
+        $this->putJson(route('tenant.surveys.mode', [$this->tenant, $survey->id, 'status' => 'closed']), ['mode' => 'identified'])->assertRedirect($closed);
+        // A tab that does not exist is the default one.
+        $this->putJson(route('tenant.surveys.mode', [$this->tenant, $survey->id, 'status' => 'other']), ['mode' => 'anonymous'])
+            ->assertRedirect(route('tenant.surveys.show', [$this->tenant, $survey->id]));
+    });
+
     it('keeps a change of mode and of sharing in the detail of the survey', function (): void {
         $survey = pageSurvey($this->tenant, $hr = memberOf($this->tenant, TenantRole::Hr));
         $viewer = memberOf($this->tenant, TenantRole::Viewer);

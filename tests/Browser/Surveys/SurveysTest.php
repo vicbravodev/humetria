@@ -76,12 +76,14 @@ it('shares a survey from its detail and stops sharing it', function (): void {
     $survey = surveyWithApplications($tenant);
     memberOf($tenant, TenantRole::Hr)->update(['name' => 'Diana Ramírez']);
 
-    $page = visitPage('surveys/show', "/admin/acme/surveys/{$survey->id}?share=1")
+    $page = visitPage('surveys/show', "/admin/acme/surveys/{$survey->id}?status=closed&share=1")
         ->assertSee('Compartir «Satisfacción de capacitación»')
         ->click('#share-member')
         ->type('[role="combobox"]', 'Diana')
         ->click('[role="option"]')
-        ->waitForText('Encuesta compartida.');
+        ->waitForText('Encuesta compartida.')
+        // The detail stays on the tab of applications it was on.
+        ->assertScript('new URLSearchParams(location.search).get("status")', 'closed');
 
     expect($survey->shares()->count())->toBe(2);
 

@@ -58,7 +58,7 @@ final class SurveyController extends Controller
         $change->handle($request->survey(), $request->mode());
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Modo cambiado.']);
 
-        return to_route('tenant.surveys.show', [$tenant, $request->survey()->id]);
+        return to_route('tenant.surveys.show', [$tenant, $request->survey()->id, ...$request->detailTab()]);
     }
 
     /** The builder of the only version of a survey just made. */

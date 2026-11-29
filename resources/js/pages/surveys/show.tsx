@@ -82,6 +82,7 @@ export default function SurveyShow(props: {
                 <ShareDialog
                     survey={survey}
                     people={props.people}
+                    status={props.filters.status}
                     open={sharing}
                     onOpenChange={setSharing}
                 />

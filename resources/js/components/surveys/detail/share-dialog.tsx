@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import Combobox from '@/components/humetria/combobox';
-import Initials from '@/components/humetria/initials';
+import SharedPeople from '@/components/surveys/detail/shared-people';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -13,9 +13,8 @@ import {
 import { Label } from '@/components/ui/label';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { serverSource } from '@/lib/server-options';
-import { personRole } from '@/lib/surveys/detail-text';
 import { destroy, options, store } from '@/routes/tenant/surveys/shares';
-import type { SurveyPerson } from '@/types';
+import type { SurveyApplicationTab, SurveyPerson } from '@/types';
 
 const VISIT = { preserveScroll: true, preserveState: true } as const;
 
@@ -26,16 +25,20 @@ const VISIT = { preserveScroll: true, preserveState: true } as const;
 export default function ShareDialog({
     survey,
     people,
+    status,
     open,
     onOpenChange,
 }: {
     survey: { id: string; name: string };
     people: SurveyPerson[];
+    /** The tab of applications the detail is on: it stays there after each change. */
+    status: SurveyApplicationTab;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
     const tenantSlug = useTenantSlug();
     const shared = people.filter((person) => !person.creator);
+    const stay = status === 'all' ? {} : { query: { status } };
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -58,7 +61,7 @@ export default function ShareDialog({
                         )}
                         onChange={(option) =>
                             router.post(
-                                store.url([tenantSlug, survey.id]),
+                                store.url([tenantSlug, survey.id], stay),
                                 { user_id: Number(option.value) },
                                 VISIT,
                             )
@@ -69,46 +72,18 @@ export default function ShareDialog({
                         de ver encuestas.
                     </p>
                 </div>
-                {shared.length > 0 && (
-                    <ul className="flex flex-col gap-3">
-                        {shared.map((person) => (
-                            <li
-                                key={person.id}
-                                className="flex items-center gap-3"
-                            >
-                                <Initials
-                                    name={person.name}
-                                    className="size-10"
-                                />
-                                <div className="flex min-w-0 flex-1 flex-col">
-                                    <span className="font-medium">
-                                        {person.name}
-                                    </span>
-                                    <span className="text-sm text-muted-foreground">
-                                        {personRole(person)}
-                                    </span>
-                                </div>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    aria-label={`Quitar a ${person.name}`}
-                                    onClick={() =>
-                                        router.delete(
-                                            destroy.url([
-                                                tenantSlug,
-                                                survey.id,
-                                                person.id,
-                                            ]),
-                                            VISIT,
-                                        )
-                                    }
-                                >
-                                    Quitar
-                                </Button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
+                <SharedPeople
+                    people={shared}
+                    onRemove={(person) =>
+                        router.delete(
+                            destroy.url(
+                                [tenantSlug, survey.id, person.id],
+                                stay,
+                            ),
+                            VISIT,
+                        )
+                    }
+                />
                 <p className="text-sm text-muted-foreground">
                     Compartir y dejar de compartir quedan en la bitácora.
                 </p>
