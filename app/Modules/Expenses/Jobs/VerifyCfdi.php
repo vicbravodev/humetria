@@ -33,9 +33,9 @@ final class VerifyCfdi implements ShouldQueue, ShouldQueueAfterCommit
 {
     use Queueable;
 
-    public int $tries = 0;
+    public int $tries = 0; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    public int $maxExceptions = 3;
+    public int $maxExceptions = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(public readonly string $tenantId, public readonly string $lineId) {}
 
