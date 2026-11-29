@@ -156,6 +156,27 @@ it('keeps the quota taken when the disk could not delete the file', function ():
     expect((int) UsageCounter::query()->where('tenant_id', $tenant->id)->where('meter', 'storage_bytes')->sum('used'))->toBe($stored->bytes);
 });
 
+it('gives the quota back when the disk could not write the file', function (): void {
+    config(['billing.versions.v2.plans.cumplimiento.quotas.storage_bytes' => 1000]);
+    [, $account] = paidCompany();
+    $tenant = planFor($account);
+    $name = config()->string('filesystems.recruitment_files');
+    Storage::set($name, Mockery::mock(Storage::disk($name), function (MockInterface $disk): void {
+        $disk->shouldReceive('put')->andReturnFalse();
+    })->makePartial());
+
+    expect(fn () => $this->files->put(recruitmentPdf(), $tenant->id, 'cv'))->toThrow(RuntimeException::class, 'The file could not be stored.')
+        ->and((int) UsageCounter::query()->where('tenant_id', $tenant->id)->where('meter', 'storage_bytes')->sum('used'))->toBe(0);
+});
+
+it('refuses an upload whose temporary file is gone, as a file of no known type', function (): void {
+    $file = recruitmentPdf()->size(1);
+    unlink((string) $file->getRealPath());
+
+    expect(fn () => $this->files->put($file, $this->tenant->id, 'cv'))->toThrow(ValidationException::class, 'El archivo debe ser un PDF o un documento de Word (.docx).')
+        ->and(recruitmentDisk()->allFiles())->toBe([]);
+});
+
 it('downloads under a clean name when the one given carries slashes', function (string $given): void {
     $stored = $this->files->put(recruitmentPdf(), $this->tenant->id, 'cv');
 

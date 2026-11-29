@@ -521,6 +521,15 @@ it('the source is mandatory, the CV is optional and a person already in the proc
     expect(Application::query()->count())->toBe(1)->and(CandidateFile::query()->count())->toBe(0);
 });
 
+it('drops the CV it stored when the person turns out to be already in the process', function (): void {
+    $add = fn (array $data) => $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), ['name' => 'Brenda Castillo', 'email' => 'brenda@example.com', 'source_id' => Source::query()->whereNull('system_key')->firstOrFail()->id, ...$data]);
+    $add([])->assertSessionHasNoErrors();
+
+    $add(['cv' => UploadedFile::fake()->createWithContent('cv.pdf', '%PDF-1.4 cv')])->assertSessionHasErrors(['email' => 'Esta persona ya está en el proceso de esta vacante.']);
+
+    expect(Storage::disk(config()->string('filesystems.recruitment_files'))->allFiles())->toBe([]);
+});
+
 it('an employee of the company comes in as internal, with the internal source', function (): void {
     $center = WorkCenter::factory()->create(['tenant_id' => $this->a->id]);
     $employee = staffOf($this->a, $center, 1)->first();

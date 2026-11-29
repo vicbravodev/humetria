@@ -216,6 +216,14 @@ it('keeps the old photo of a center and drops the new file when the center could
         ->and(careersDisk()->allFiles())->toBe($old);
 });
 
+it('drops the new team photo file when the photo could not be saved', function (): void {
+    workIn($this->a);
+    CareersPagePhoto::creating(fn () => throw new RuntimeException('down'));
+
+    expect(fn () => resolve(AddCareersPhoto::class)->handle(careersJpeg(), 'La planta'))->toThrow(RuntimeException::class, 'down')
+        ->and(careersDisk()->allFiles())->toBe([]);
+});
+
 it('a pdf renamed to jpg is refused', function (): void {
     $pdf = UploadedFile::fake()->createWithContent('portada.jpg', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF");
 

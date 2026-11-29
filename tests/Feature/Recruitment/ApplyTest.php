@@ -358,6 +358,14 @@ it('says so on the CV when the company has no room left for files, and stores no
     nothingWasStored();
 });
 
+it('discards the stored CV when the application could not be written, and stores nothing', function (): void {
+    Application::creating(fn () => throw new RuntimeException('down'));
+
+    applyTo(applicationForm($this->vacancy))->assertServerError();
+
+    nothingWasStored();
+});
+
 it('keeps a CV without readable text as unreadable', function (): void {
     applyTo(applicationForm($this->vacancy, ['cv' => cvFixture('scanned.pdf')]))->assertCreated();
 
