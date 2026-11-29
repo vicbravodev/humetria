@@ -1,9 +1,11 @@
 import { Head } from '@inertiajs/react';
 import { Inbox } from 'lucide-react';
+import PortalScreenHead from '@/components/expenses/portal-screen-head';
 import TeamRequestCard from '@/components/expenses/team-request-card';
 import Pagination from '@/components/humetria/pagination';
 import StateMessage from '@/components/worker-access/state-message';
 import WorkerFrame from '@/components/worker-access/worker-frame';
+import { countOf } from '@/lib/plural';
 import { show } from '@/routes/portal/expenses';
 import { home } from '@/routes/worker';
 import type { Paginated, TeamExpenseRequest } from '@/types';
@@ -29,7 +31,7 @@ export default function ExpensesPortalTeam({
     if (requests.total === 0) {
         return (
             <WorkerFrame company={company} centered back={back}>
-                <Head title="Gastos de mi equipo" />
+                <Head title="Gastos de su equipo" />
                 <StateMessage
                     icon={Inbox}
                     title="No tiene solicitudes por responder."
@@ -43,16 +45,11 @@ export default function ExpensesPortalTeam({
 
     return (
         <WorkerFrame company={company} back={back}>
-            <Head title="Gastos de mi equipo" />
-            <div className="flex flex-col gap-2">
-                <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
-                    Gastos de mi equipo
-                </h1>
-                <p className="text-muted-foreground">
-                    Lo que espera su respuesta. Quien pidió recibe un aviso si
-                    usted la rechaza.
-                </p>
-            </div>
+            <Head title="Gastos de su equipo" />
+            <PortalScreenHead
+                title="Gastos de su equipo"
+                subtitle={`${countOf(requests.total, 'solicitud espera', 'solicitudes esperan')} su respuesta`}
+            />
             <ul className="grid gap-3">
                 {requests.data.map((request) => (
                     <TeamRequestCard
@@ -64,7 +61,7 @@ export default function ExpensesPortalTeam({
             </ul>
             <Pagination
                 page={requests}
-                label="Gastos de mi equipo"
+                label="Gastos de su equipo"
                 pinned={false}
             />
         </WorkerFrame>

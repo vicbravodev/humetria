@@ -50,15 +50,24 @@ function expensesTeamPortal(): array
 it('shows a manager what waits for them, with its lines, what the SAT said and the invoice above a line', function (bool $dark, bool $mobile): void {
     $team = expensesTeamPortal();
 
-    visitPage('expenses/portal-team', $team['url'], $dark, $mobile, enteringTo($team['boss'], 'Gastos de mi equipo'))
+    visitPage('expenses/portal-team', $team['url'], $dark, $mobile, enteringTo($team['boss'], 'Gastos de su equipo'))
         ->assertNotPresent('[data-sidebar="sidebar"]')
-        ->assertSeeIn('li:has-text("Ana Solís")', "Anticipo de \$4,200.00\u{A0}MXN")
-        ->assertSeeIn('li:has-text("Ana Solís")', 'Visita a la planta de Monterrey')
+        ->assertSee('2 solicitudes esperan su respuesta')
+        ->assertSeeIn('li:has-text("Ana Solís")', 'Anticipo · Visita a la planta de Monterrey')
+        ->assertSeeIn('li:has-text("Ana Solís")', 'Nivel 1 de 1')
         ->assertSeeIn('li:has-text("Ana Solís")', 'Excede la política')
-        ->assertSeeIn('li:has-text("Caro Luz")', "Reembolso de \$850.00\u{A0}MXN")
-        ->assertSeeIn('li:has-text("Caro Luz")', 'Cancelada en el SAT')
-        ->assertSeeIn('li:has-text("Caro Luz")', "De una factura por \$10,403.20\u{A0}MXN")
-        ->assertAttribute('li:has-text("Caro Luz") a[aria-label="Descargar Factura (XML)"]', 'href', "/me/acme/expenses/team/{$team['taxi']->id}/lines/{$team['taxiLine']->id}/file?kind=xml")
+        ->assertSeeIn('li:has-text("Ana Solís")', 'Hospedaje $4,200.00')
+        ->assertSeeIn('li:has-text("Caro Luz")', 'Reembolso · Taxi al aeropuerto')
+        ->assertDontSeeIn('li:has-text("Caro Luz")', 'Excede la política')
+        // Approving and rejecting fill the foot of the card, 52 px tall, side by side.
+        ->assertScript("Math.round(document.querySelector('li > div.border-t > button').getBoundingClientRect().height)", 52)
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)
+        // The card opens all of the request: each line, what the SAT said, the invoice above it and its receipts.
+        ->click('li:has-text("Caro Luz") > button')
+        ->assertSeeIn('[role=dialog]', 'Taxi al aeropuerto')
+        ->assertSeeIn('[role=dialog]', 'Cancelada en el SAT')
+        ->assertSeeIn('[role=dialog]', "De una factura por \$10,403.20\u{A0}MXN")
+        ->assertAttribute('[role=dialog] a[aria-label="Descargar Factura (XML)"]', 'href', "/me/acme/expenses/team/{$team['taxi']->id}/lines/{$team['taxiLine']->id}/file?kind=xml")
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
@@ -66,7 +75,7 @@ it('shows a manager what waits for them, with its lines, what the SAT said and t
 it('lets a manager approve one request and reject another with its reason', function (): void {
     $team = expensesTeamPortal();
 
-    visitPage('expenses/portal-team', $team['url'], reach: enteringProvedTo($team['boss'], 'Gastos de mi equipo'))
+    visitPage('expenses/portal-team', $team['url'], reach: enteringProvedTo($team['boss'], 'Gastos de su equipo'))
         ->click('li:has-text("Ana Solís") button:has-text("Aprobar")')
         ->assertSee('¿Aprobar la solicitud de Ana Solís?')
         ->click('[role=dialog] button[type=submit]')
@@ -94,7 +103,7 @@ it('takes a manager from «Mis gastos» to what waits for them', function (): vo
         ->assertSee('2 solicitudes esperan su respuesta.')
         ->click('Gastos de su equipo')
         ->assertPathEndsWith('/expenses/team')
-        ->assertSee('Gastos de mi equipo')
+        ->assertSee('Gastos de su equipo')
         ->assertNoJavaScriptErrors();
 });
 

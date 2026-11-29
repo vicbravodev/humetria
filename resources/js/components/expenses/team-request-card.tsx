@@ -1,17 +1,18 @@
+import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import PortalRequestLine from '@/components/expenses/portal-request-line';
 import TeamRejectDialog from '@/components/expenses/team-reject-dialog';
+import TeamRequestSheet from '@/components/expenses/team-request-sheet';
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
-import Initials from '@/components/humetria/initials';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { pesosWithCode } from '@/lib/expenses/pesos';
+import { pesosText, pesosWithCode } from '@/lib/expenses/pesos';
 import { dateSpan } from '@/lib/leave/format';
-import { approve, file } from '@/routes/portal/expenses/team';
+import { approve } from '@/routes/portal/expenses/team';
 import type { TeamExpenseRequest } from '@/types';
 
 /**
- * A request that waits for the manager: who asks, for what and how much, why, its lines (above the policy, what the SAT
- * said of each invoice) and at which of its levels it is, with the two answers.
+ * A request that waits for the manager (lienzo PortalJefe): who asks, for what and how much, at which level, whether
+ * something goes above the policy and what it is in; the card opens all of it, and the two answers fill its foot.
  */
 export default function TeamRequestCard({
     slug,
@@ -21,57 +22,69 @@ export default function TeamRequestCard({
     request: TeamExpenseRequest;
 }) {
     const [rejecting, setRejecting] = useState(false);
+    const [open, setOpen] = useState(false);
     const what = `${request.kindLabel} de ${pesosWithCode(request.amount)}`;
     const span = dateSpan(request.startsOn, request.endsOn);
 
     return (
-        <li className="flex flex-col gap-4 card p-5">
-            <div className="flex items-center gap-3.5">
-                <Initials name={request.name} className="size-10 text-sm" />
-                <p className="flex min-w-0 flex-col">
-                    <span className="text-base font-semibold">
-                        {request.name}
+        <li className="min-w-0 overflow-hidden card">
+            <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className="flex w-full flex-col gap-2 p-4 text-left transition-colors duration-150 ease-out hover:bg-accent/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            >
+                <span className="flex items-start justify-between gap-2">
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                        <span className="font-semibold">{request.name}</span>
+                        <span className="break-words text-muted-foreground">
+                            {request.kindLabel} · {request.reason}
+                        </span>
                     </span>
-                    <span className="text-base text-muted-foreground tabular-nums">
-                        {what}
+                    <span className="flex shrink-0 items-center gap-1.5">
+                        <span className="font-semibold whitespace-nowrap tabular-nums">
+                            {pesosText(request.amount)}
+                        </span>
+                        <ChevronRight
+                            aria-hidden
+                            className="size-5 text-muted-foreground"
+                        />
                     </span>
-                </p>
-            </div>
-            <div className="flex flex-col gap-1">
-                <p className="font-medium">{span}</p>
-                <p className="text-base">{request.reason}</p>
-                {request.project !== null && (
-                    <p className="text-base text-muted-foreground">
-                        Proyecto: {request.project}
-                    </p>
-                )}
-                {request.levels > 1 && (
-                    <p className="text-base text-muted-foreground">
-                        Nivel {request.level} de {request.levels} de aprobación.
-                    </p>
-                )}
-            </div>
-            <ul aria-label="Conceptos" className="divide-y rounded-lg border">
-                {request.lines.map((line) => (
-                    <PortalRequestLine
-                        key={line.id}
-                        line={line}
-                        href={(kind) =>
-                            file.url(
-                                {
-                                    tenant: slug,
-                                    request: request.id,
-                                    line: line.id,
-                                },
-                                { query: { kind } },
-                            )
-                        }
-                    />
-                ))}
-            </ul>
-            <div className="flex flex-col gap-2 sm:flex-row">
+                </span>
+                <span className="flex flex-wrap gap-1.5">
+                    <Badge variant="secondary">
+                        Nivel {request.level} de {request.levels}
+                    </Badge>
+                    {request.lines.some((line) => line.exceedsPolicy) && (
+                        <Badge variant="warning">Excede la política</Badge>
+                    )}
+                </span>
+                <span className="text-meta text-muted-foreground">
+                    {request.lines
+                        .map(
+                            (line) =>
+                                `${line.category} ${pesosText(line.amount)}`,
+                        )
+                        .join(' · ')}
+                </span>
+            </button>
+            <div className="grid grid-cols-2 border-t">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-[52px] rounded-none border-r text-base font-medium"
+                    onClick={() => setRejecting(true)}
+                >
+                    Rechazar
+                </Button>
                 <ConfirmDialog
-                    trigger={<Button size="lg">Aprobar</Button>}
+                    trigger={
+                        <Button
+                            variant="ghost"
+                            className="h-[52px] rounded-none text-base font-semibold text-primary hover:text-primary"
+                        >
+                            Aprobar
+                        </Button>
+                    }
                     title={`¿Aprobar la solicitud de ${request.name}?`}
                     description={`${what}: ${span}. Le avisaremos a quien siga.`}
                     confirmLabel="Sí, aprobar"
@@ -80,15 +93,13 @@ export default function TeamRequestCard({
                     form={approve.form({ tenant: slug, request: request.id })}
                     preserveScroll
                 />
-                <Button
-                    type="button"
-                    size="lg"
-                    variant="outline"
-                    onClick={() => setRejecting(true)}
-                >
-                    Rechazar
-                </Button>
             </div>
+            <TeamRequestSheet
+                slug={slug}
+                request={request}
+                open={open}
+                onOpenChange={setOpen}
+            />
             <TeamRejectDialog
                 slug={slug}
                 request={request}
