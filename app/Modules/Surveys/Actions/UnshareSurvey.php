@@ -7,9 +7,10 @@ namespace App\Modules\Surveys\Actions;
 use App\Actions\RecordAudit;
 use App\Modules\Surveys\Models\Survey;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
-/** Stops sharing a survey with a member: from then on they see it only if they made it or see every one. To the audit trail. */
+/** Stops sharing a survey with a member: from then on they see it only if they made it or see every one. To the audit trail, in the same transaction. */
 final readonly class UnshareSurvey
 {
     public function __construct(private RecordAudit $recordAudit) {}
@@ -19,9 +20,11 @@ final readonly class UnshareSurvey
      */
     public function handle(Survey $survey, int $userId): void
     {
-        $survey->shares()->where('user_id', $userId)->firstOrFail()->delete();
+        DB::transaction(function () use ($survey, $userId): void {
+            $survey->shares()->where('user_id', $userId)->firstOrFail()->delete();
 
-        Log::info('surveys.unshared', ['survey_id' => $survey->id, 'user_id' => $userId]);
-        $this->recordAudit->handle('surveys.unshared', $survey, ['user_id' => $userId]);
+            Log::info('surveys.unshared', ['survey_id' => $survey->id, 'member_user_id' => $userId]);
+            $this->recordAudit->handle('surveys.unshared', $survey, ['user_id' => $userId]);
+        });
     }
 }

@@ -228,7 +228,7 @@ describe('sharing', function (): void {
             ->and($entry->actor_id)->toBe($this->creator->id)
             ->and($entry->metadata)->toBe(['user_id' => $this->viewer->id])
             ->and(resolve(SurveyAccess::class)->canSee($this->viewer, $this->survey))->toBeTrue();
-        Log::shouldHaveReceived('info')->with('surveys.shared', ['survey_id' => $this->survey->id, 'user_id' => $this->viewer->id])->once();
+        Log::shouldHaveReceived('info')->with('surveys.shared', ['survey_id' => $this->survey->id, 'member_user_id' => $this->viewer->id])->once();
     });
 
     it('does not share it with someone who cannot view surveys or is not of the company', function (Closure $who): void {
@@ -268,7 +268,17 @@ describe('sharing', function (): void {
             ->and($entry->subject_id)->toBe($this->survey->id)
             ->and($entry->metadata)->toBe(['user_id' => $this->viewer->id])
             ->and(resolve(SurveyAccess::class)->canSee($this->viewer, $this->survey))->toBeFalse();
-        Log::shouldHaveReceived('info')->with('surveys.unshared', ['survey_id' => $this->survey->id, 'user_id' => $this->viewer->id])->once();
+        Log::shouldHaveReceived('info')->with('surveys.unshared', ['survey_id' => $this->survey->id, 'member_user_id' => $this->viewer->id])->once();
+    });
+
+    it('neither shares nor stops sharing without its entry in the audit trail', function (): void {
+        $other = memberOf($this->tenant, TenantRole::Viewer);
+        shareSurveyWith($this->survey, $other);
+        AuditEntry::creating(fn () => throw new RuntimeException('The audit trail is down.'));
+
+        expect(fn () => resolve(ShareSurvey::class)->handle($this->survey, $this->viewer->id))->toThrow(RuntimeException::class)
+            ->and(fn () => resolve(UnshareSurvey::class)->handle($this->survey, $other->id))->toThrow(RuntimeException::class)
+            ->and($this->survey->shares()->pluck('user_id')->all())->toBe([$other->id]);
     });
 
     it('answers 404 to stop sharing with someone it is not shared with', function (): void {
