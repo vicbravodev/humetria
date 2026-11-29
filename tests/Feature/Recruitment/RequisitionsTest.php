@@ -526,3 +526,13 @@ it('reports the failure of one company and still reminds the others', function (
     expect(Requisition::query()->withoutGlobalScopes()->where('tenant_id', max($this->a->id, $other->id))->sole()->reminded_at)->not->toBeNull()
         ->and(Requisition::query()->withoutGlobalScopes()->where('tenant_id', $failing)->sole()->reminded_at)->toBeNull();
 });
+
+it('tells nobody of a decision on a requisition still pending, or one that is gone', function (): void {
+    $requisition = askRequisition($this);
+    Notification::fake();
+
+    App\Modules\Recruitment\Jobs\RequisitionDecided::dispatchSync($this->a->id, $requisition->id);
+    App\Modules\Recruitment\Jobs\RequisitionDecided::dispatchSync($this->a->id, '0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b');
+
+    Notification::assertNothingSent();
+});

@@ -150,3 +150,20 @@ test('a link with a path goes whole whatever its first label and case', function
     expect(cleaner()->clean('Sígueme en x.com/joseperez, t.me/joseperez y X.COM/JosePerez.', 'José Pérez'))
         ->toBe('Sígueme en [enlace], [enlace] y [enlace]');
 });
+
+test('a name without letters hides no word of the text', function () {
+    expect(cleaner()->clean('Analista de calidad, 2 años.', '-- 123 --'))->toBe('Analista de calidad, [edad].');
+});
+
+test('gives back nothing, never the text as it came, when the pattern engine gives up on it', function () {
+    $limit = ini_get('pcre.backtrack_limit');
+    ini_set('pcre.backtrack_limit', '1');
+
+    try {
+        $cleaned = cleaner()->clean('José Pérez, soltero, nacido el 4 de mayo de 1990.', 'José Pérez');
+    } finally {
+        ini_set('pcre.backtrack_limit', (string) $limit);
+    }
+
+    expect($cleaned)->toBe('');
+});

@@ -631,3 +631,9 @@ it('the action itself names each question left without a score', function (): vo
     expect($errors)->toBe(["scores.{$second->id}" => ['Falta calificar esta pregunta.']])
         ->and(Scorecard::query()->count())->toBe(0);
 });
+
+it('sends no invitation for an interview that is gone', function (): void {
+    App\Modules\Recruitment\Jobs\SendInterviewInvitation::dispatchSync($this->a->id, '0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b', App\Modules\Recruitment\Jobs\SendInterviewInvitation::CANDIDATE, $this->owner->id);
+
+    Notification::assertNothingSent();
+});

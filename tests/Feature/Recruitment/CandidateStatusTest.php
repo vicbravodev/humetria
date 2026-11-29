@@ -289,6 +289,14 @@ it('withdraw sets disposition withdrawn and writes a stage transition', function
     expect(StageTransition::query()->withoutGlobalScopes()->count())->toBe(1);
 });
 
+it('the action withdraws once and says so; a second time it says nothing changed', function (): void {
+    $withdraw = resolve(WithdrawApplication::class);
+
+    expect($withdraw->handle($this->application))->toBeTrue()
+        ->and($withdraw->handle($this->application))->toBeFalse()
+        ->and(StageTransition::query()->count())->toBe(1);
+});
+
 it('withdraws only an application of the cookie\'s candidate, with the cookie and from this site', function (): void {
     $cookie = signedIn($this->candidate);
     $someoneElse = Application::factory()->create(['tenant_id' => $this->tenant->id, 'vacancy_id' => $this->vacancy->id]);
