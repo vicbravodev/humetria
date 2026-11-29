@@ -137,7 +137,7 @@ describe('creating an application', function (): void {
         'an unknown entry' => [['entry' => 'kiosk'], 'entry'],
         'no opening day' => [['opens_on' => null], 'opens_on'],
         'an opening day that is not a date' => [['opens_on' => '01/03/2027'], 'opens_on'],
-        'an opening day of yesterday in Mexico (today in UTC)' => [['opens_on' => '2027-02-28'], 'opens_on'],
+        'an opening day of yesterday in Mexico' => [['opens_on' => '2027-02-28'], 'opens_on'],
         'a closing day before the opening one' => [['opens_on' => '2027-03-05', 'closes_on' => '2027-03-04'], 'closes_on'],
         'a field the version does not have' => [['field_values' => ['f_other001' => 'Algo']], 'field_values'],
         'a field value of 121' => [['field_values' => ['f_course01' => str_repeat('a', 121)]], 'field_values.f_course01'],
@@ -154,6 +154,25 @@ describe('creating an application', function (): void {
             ->assertRedirect();
 
         expect(Application::query()->count())->toBe(1);
+    });
+
+    it('takes exactly 100000 people expected', function (): void {
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload(['expected_count' => 100000]))
+            ->assertRedirect();
+
+        expect(Application::query()->sole()->expected_count)->toBe(100000);
+    });
+
+    it('keeps a work center or an area sent twice only once', function (): void {
+        $center = WorkCenter::factory()->create(['tenant_id' => $this->tenant->id]);
+        $area = Area::factory()->create(['tenant_id' => $this->tenant->id]);
+
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload(['entry' => 'roster', 'audience' => ['work_center_ids' => [$center->id, $center->id], 'area_ids' => [$area->id, $area->id]]]))
+            ->assertRedirect();
+
+        expect(Application::query()->sole()->audience)->toEqual(['work_center_ids' => [$center->id], 'area_ids' => [$area->id]]);
     });
 
     it('takes a field value of exactly 120 characters', function (): void {
@@ -624,6 +643,15 @@ describe('suggesting the values of a field', function (): void {
             ->assertOk()
             ->assertExactJson([['value' => 'Laura Pérez', 'label' => 'Laura Pérez']]);
     });
+
+    it('searches the wildcards typed as themselves', function (string $typed): void {
+        draftApplication($this->survey, ['field_values' => ['f_teacher1' => 'Laura Pérez']]);
+
+        $this->actingAs($this->owner)
+            ->getJson(route('tenant.surveys.fields.suggest', [$this->tenant, $this->survey, 'f_teacher1', 'q' => $typed]))
+            ->assertOk()
+            ->assertExactJson([]);
+    })->with(['a percent sign' => ['%'], 'an underscore' => ['_']]);
 
     it('answers 403 to a viewer it is shared with and 404 on a survey of another company', function (): void {
         $viewer = memberOf($this->tenant, TenantRole::Viewer);
