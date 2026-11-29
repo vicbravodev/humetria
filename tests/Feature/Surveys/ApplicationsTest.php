@@ -282,6 +282,14 @@ describe('launching an application', function (): void {
         expect($application->refresh()->min_group)->toBe(5);
     });
 
+    it('opens it when its first and last day are both today in Mexico', function (): void {
+        $application = draftApplication($this->survey, ['opens_on' => '2027-03-01', 'closes_on' => '2027-03-01']);
+
+        $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.launch', [$this->tenant, $this->survey, $application]))->assertRedirect();
+
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Open);
+    });
+
     it('schedules it when its first day is tomorrow in Mexico', function (): void {
         $application = draftApplication($this->survey, ['opens_on' => '2027-03-02']);
 
