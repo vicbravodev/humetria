@@ -13,6 +13,9 @@ use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Http\Requests\ExtendApplicationRequest;
 use App\Modules\Surveys\Http\Requests\ManageSurveyRequest;
 use App\Modules\Surveys\Http\Requests\StoreApplicationRequest;
+use App\Modules\Surveys\Http\Requests\SuggestFieldValuesRequest;
+use App\Modules\Surveys\Support\FieldSuggestions;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 
@@ -58,5 +61,13 @@ final class ApplicationController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Fecha de cierre extendida.']);
 
         return back();
+    }
+
+    /** The values a field already took in this survey, as options of a field that searches the server. */
+    public function suggest(SuggestFieldValuesRequest $request, mixed $tenant, string $survey, string $field): JsonResponse
+    {
+        $values = FieldSuggestions::for($request->survey(), $field, $request->typed());
+
+        return response()->json(array_map(fn (string $value): array => ['value' => $value, 'label' => $value], $values));
     }
 }

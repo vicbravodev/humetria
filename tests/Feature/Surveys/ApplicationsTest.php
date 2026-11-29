@@ -21,6 +21,7 @@ use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyShare;
 use App\Modules\Surveys\Models\SurveyVersion;
 use App\Modules\Surveys\Support\ApplicationFieldValues;
+use App\Modules\Surveys\Support\FieldSuggestions;
 use App\Modules\Surveys\Support\SurveyClock;
 use App\Modules\Tenancy\Actions\SetGroupMinimum;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -33,7 +34,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 
-mutates(CreateApplication::class, ApplicationFieldValues::class, LaunchApplication::class, OpenDueApplications::class, CloseApplication::class, CloseExpiredApplications::class, ExtendApplication::class, SurveyClock::class);
+mutates(CreateApplication::class, ApplicationFieldValues::class, LaunchApplication::class, OpenDueApplications::class, CloseApplication::class, CloseExpiredApplications::class, ExtendApplication::class, FieldSuggestions::class, SurveyClock::class);
 
 /*
  * An application is one time a survey is applied: a draft with its name, its days in Mexico's time, how people enter,
@@ -528,4 +529,47 @@ describe('extending an application', function (): void {
             ->assertUnprocessable()
             ->assertJsonValidationErrors('closes_on');
     })->with(['missing' => [null], 'not a date' => ['9 de marzo']]);
+});
+
+describe('suggesting the values of a field', function (): void {
+    it('offers up to 10 values already used in this survey, once each and by name', function (): void {
+        foreach (range(1, 11) as $n) {
+            draftApplication($this->survey, ['field_values' => ['f_teacher1' => sprintf('Instructor %02d', $n)]]);
+        }
+        draftApplication($this->survey, ['field_values' => ['f_teacher1' => 'Instructor 01']]);
+
+        $values = $this->actingAs($this->owner)
+            ->getJson(route('tenant.surveys.fields.suggest', [$this->tenant, $this->survey, 'f_teacher1']))
+            ->assertOk()
+            ->json();
+
+        expect($values)->toHaveCount(10)
+            ->and($values[0])->toBe(['value' => 'Instructor 01', 'label' => 'Instructor 01'])
+            ->and($values[9])->toBe(['value' => 'Instructor 10', 'label' => 'Instructor 10']);
+    });
+
+    it('finds what was typed, case and accents aside, and nothing of another survey, field or company', function (): void {
+        draftApplication($this->survey, ['field_values' => ['f_teacher1' => 'Laura Pérez', 'f_course01' => 'Perforación']]);
+        draftApplication($this->survey, ['field_values' => ['f_teacher1' => 'Mario Ruiz']]);
+        draftApplication(applicationsSurvey($this->tenant, $this->owner), ['field_values' => ['f_teacher1' => 'Pedro Pérez']]);
+        $other = surveysCompany();
+        workIn($other);
+        draftApplication(applicationsSurvey($other, ownerOf($other)), ['field_values' => ['f_teacher1' => 'Rosa Pérez']]);
+        workIn($this->tenant);
+
+        $this->actingAs($this->owner)
+            ->getJson(route('tenant.surveys.fields.suggest', [$this->tenant, $this->survey, 'f_teacher1', 'q' => 'PEREZ']))
+            ->assertOk()
+            ->assertExactJson([['value' => 'Laura Pérez', 'label' => 'Laura Pérez']]);
+    });
+
+    it('answers 403 to a viewer it is shared with and 404 on a survey of another company', function (): void {
+        $viewer = memberOf($this->tenant, TenantRole::Viewer);
+        SurveyShare::factory()->create(['tenant_id' => $this->tenant->id, 'survey_id' => $this->survey->id, 'user_id' => $viewer->id]);
+        $other = surveysCompany();
+        $alien = applicationsSurvey($other, ownerOf($other));
+
+        $this->actingAs($viewer)->getJson(route('tenant.surveys.fields.suggest', [$this->tenant, $this->survey, 'f_teacher1']))->assertForbidden();
+        $this->actingAs($this->owner)->getJson(route('tenant.surveys.fields.suggest', [$this->tenant, $alien, 'f_teacher1']))->assertNotFound();
+    });
 });
