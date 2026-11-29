@@ -61,7 +61,7 @@ it('lists the people with access, the owner first, and the open invitations', fu
                 'id' => $invitation->id, 'name' => 'Carla', 'email' => 'carla@acme.mx', 'role' => 'viewer', 'role_label' => 'Solo consulta',
                 'status' => 'pending', 'status_label' => 'Invitación enviada', 'expires_on' => '5 nov 2026',
             ])
-            ->where('roles', [['value' => 'hr', 'label' => 'Ayuda con las rutas'], ['value' => 'viewer', 'label' => 'Solo consulta'], ['value' => 'committee', 'label' => 'Comisión de seguridad e higiene'], ['value' => 'complaints', 'label' => 'Atención de quejas']]));
+            ->where('roles', [['value' => 'hr', 'label' => 'Ayuda con las rutas'], ['value' => 'viewer', 'label' => 'Solo consulta'], ['value' => 'committee', 'label' => 'Comisión de seguridad e higiene'], ['value' => 'complaints', 'label' => 'Atención de quejas'], ['value' => 'recruiter', 'label' => 'Reclutamiento']]));
 });
 
 it('says how many permissions each person has besides their role, here only', function (): void {
@@ -288,7 +288,7 @@ it('says an invitation is no longer open once it closed and its role was deleted
 
 it('names each company role by what it does (rediseño v2, decisión A6)', function (): void {
     expect(array_map(fn (TenantRole $role): string => $role->label(), TenantRole::cases()))->toBe([
-        'Administra todo', 'Ayuda con las rutas', 'Solo consulta', 'Comisión de seguridad e higiene', 'Atención de quejas',
+        'Administra todo', 'Ayuda con las rutas', 'Solo consulta', 'Comisión de seguridad e higiene', 'Atención de quejas', 'Reclutamiento',
     ]);
 });
 

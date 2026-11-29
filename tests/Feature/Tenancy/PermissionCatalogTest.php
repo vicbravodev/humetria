@@ -52,6 +52,8 @@ it('has exactly these sensitive permissions', function (): void {
     expect($sensitive)->toEqualCanonicalizing([
         'view-trauma-screenings', 'handle-complaints', 'manage-complaint-channel',
         'view-compensation', 'manage-compensation', 'review-workplaces',
+        'review-candidates', 'manage-candidate-privacy',
+        'review-onboarding-documents',
     ]);
 });
 

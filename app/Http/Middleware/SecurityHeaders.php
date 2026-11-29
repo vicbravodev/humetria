@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Http\Analytics;
 use App\Http\IndexablePages;
+use App\Modules\Tenancy\Contracts\DemoCompanies;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as IlluminateResponse;
@@ -96,13 +97,15 @@ final class SecurityHeaders
 
     /**
      * `noindex` is the default: a page is indexable only when its route is in IndexablePages, it answered 200 and the
-     * app runs in production (staging and local never get indexed).
+     * app runs in production (staging and local never get indexed), and never inside the demo company: its careers pages
+     * show fictitious jobs.
      */
     private function isIndexable(Request $request, Response $response): bool
     {
         return App::isProduction()
             && $response->getStatusCode() === 200
-            && IndexablePages::includes($request->route()?->getName());
+            && IndexablePages::includes($request->route()?->getName())
+            && ! resolve(DemoCompanies::class)->isCurrent();
     }
 
     /**

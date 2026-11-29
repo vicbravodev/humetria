@@ -24,4 +24,9 @@ final class CompanyAreas implements Areas
 
         return $names;
     }
+
+    public function search(string $query): array
+    {
+        return array_values(Area::query()->matching(['name'], $query)->orderBy('name')->orderBy('id')->limit(20)->get(['id', 'name'])->map(fn (Area $area): string => $area->name)->all());
+    }
 }

@@ -43,6 +43,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $deactivated_at
  * @property CarbonImmutable|null $terminated_on
  * @property DeactivationReason|null $deactivation_reason
+ * @property string|null $curp encrypted; also as a keyed hash in curp_hash, which the company's unique index compares
+ * @property string|null $curp_hash
+ * @property string|null $rfc encrypted; also in rfc_hash
+ * @property string|null $rfc_hash
+ * @property string|null $nss encrypted; also in nss_hash
+ * @property string|null $nss_hash
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
@@ -100,6 +106,9 @@ final class Employee extends Model
             'deactivated_at' => 'immutable_datetime',
             'terminated_on' => 'immutable_date',
             'deactivation_reason' => DeactivationReason::class,
+            'curp' => 'encrypted',
+            'rfc' => 'encrypted',
+            'nss' => 'encrypted',
         ];
     }
 }

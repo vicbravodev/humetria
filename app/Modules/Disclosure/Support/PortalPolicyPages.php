@@ -23,8 +23,9 @@ final readonly class PortalPolicyPages
      */
     public function show(WorkerIdentity $person, string $slug): array
     {
-        $center = $this->roster->find($person->employeeId)->workCenterId ?? '';
-        $fact = $this->standing->inForce([$center])[$center] ?? null;
+        // A hire the Roster cannot place yet (no center, no gender) has no policy in force: the page says there is none.
+        $center = $this->roster->find($person->employeeId)?->workCenterId;
+        $fact = $center === null ? null : $this->standing->inForce([$center])[$center] ?? null;
         $document = $fact === null ? null : Document::query()->find($fact->documentId);
         $ack = $fact === null ? null : Acknowledgment::query()->where('document_id', $fact->documentId)->where('employee_id', $person->employeeId)->first();
 

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Compensation\Providers;
 
 use App\Modules\Compensation\Contracts\CompensationStanding;
+use App\Modules\Compensation\Contracts\GradeSalaries;
 use App\Modules\Compensation\Support\CompanyCompensationStanding;
+use App\Modules\Compensation\Support\EloquentGradeSalaries;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -23,6 +25,7 @@ final class CompensationServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(CompensationStanding::class, CompanyCompensationStanding::class);
+        $this->app->bind(GradeSalaries::class, EloquentGradeSalaries::class);
     }
 
     public function boot(): void

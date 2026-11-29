@@ -1,5 +1,5 @@
 import CountTabs from '@/components/humetria/count-tabs';
-import { auditQuery } from '@/lib/audit';
+import { auditQuery } from '@/lib/audit-view';
 import { index } from '@/routes/audit';
 import type { AuditCounts, AuditFilters } from '@/types';
 

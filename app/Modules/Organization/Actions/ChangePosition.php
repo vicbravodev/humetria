@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Organization\Actions;
+
+use App\Actions\RecordAudit;
+use App\Modules\Organization\Data\PositionChangeData;
+use App\Modules\Organization\Events\EmployeePositionChanged;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Organization\Support\Placement;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+final readonly class ChangePosition
+{
+    public function __construct(private FindOrCreateArea $findOrCreateArea, private FindOrCreateJobGrade $findOrCreateJobGrade, private RecordAudit $audit) {}
+
+    /** The person's new position; a null field of the data leaves the current value. Name, contact and manager stay. */
+    public function handle(Employee $employee, PositionChangeData $data): void
+    {
+        DB::transaction(function () use ($employee, $data): void {
+            $from = $employee->work_center_id;
+            $before = Placement::snapshot($employee);
+            $employee->update([
+                'job_title' => $data->jobTitle,
+                'work_center_id' => $data->workCenterId ?? $from,
+                'area_id' => $this->findOrCreateArea->handle($data->area)->id ?? $employee->area_id,
+                'job_grade_id' => $this->findOrCreateJobGrade->handle($data->jobCategory, $data->jobLevel)->id ?? $employee->job_grade_id,
+            ]);
+
+            Placement::announceMove($employee, $from, $data->workCenterId);
+
+            event(new EmployeePositionChanged($employee->tenant_id, $employee->id));
+
+            // The date it takes effect has no column of its own: it lives in the log and the audit entry.
+            $changes = Placement::diff($before, $employee);
+
+            $effectiveOn = $data->effectiveOn->toDateString();
+            $changed = array_keys($changes);
+            sort($changed);
+            $this->audit->handle('employee.position_changed', $employee, ['employee_id' => $employee->id, 'effective_on' => $effectiveOn, 'changes' => $changes]);
+            DB::afterCommit(fn () => Log::info('employee.position_changed', ['employee_id' => $employee->id, 'changed' => $changed, 'effective_on' => $effectiveOn]));
+        });
+    }
+}

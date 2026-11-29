@@ -64,12 +64,37 @@ describe('listeningNavItems', () => {
 });
 
 describe('operationsNavItems', () => {
-    it('offers Vacaciones, the org chart and Compensación to whoever may view them in a company', () => {
+    it('offers Vacaciones, the org chart, Compensación, Reclutamiento and Ingresos to whoever may view them in a company', () => {
         expect(links(operationsNavItems(acme()))).toEqual([
             ['Vacaciones', '/admin/acme/vacations'],
             ['Organigrama', '/admin/acme/org-chart'],
             ['Compensación', '/admin/acme/compensation'],
+            ['Reclutamiento', '/admin/acme/recruitment/vacancies'],
+            ['Ingresos', '/admin/acme/onboarding'],
         ]);
+    });
+
+    it('lists the pages of Reclutamiento under it, Métricas after the offers and Privacidad for whoever attends it', () => {
+        expect(
+            operationsNavItems(acme())
+                .find((item) => item.title === 'Reclutamiento')
+                ?.children?.map((item) => [item.title, toUrl(item.href)]),
+        ).toEqual([
+            ['Vacantes', '/admin/acme/recruitment/vacancies'],
+            ['Requisiciones', '/admin/acme/recruitment/requisitions'],
+            ['Ofertas', '/admin/acme/recruitment/offers'],
+            ['Métricas', '/admin/acme/recruitment/metrics'],
+            ['Privacidad', '/admin/acme/recruitment/privacy'],
+            ['Ajustes', '/admin/acme/recruitment/settings'],
+        ]);
+        expect(
+            operationsNavItems({
+                ...acme(),
+                can: { ...acme().can, manage_candidate_privacy: false },
+            })
+                .find((item) => item.title === 'Reclutamiento')
+                ?.children?.map((item) => item.title),
+        ).not.toContain('Privacidad');
     });
 
     it('lists the pages of the org chart under it', () => {

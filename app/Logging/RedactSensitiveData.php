@@ -157,6 +157,12 @@ final class RedactSensitiveData implements ProcessorInterface
         'endpoint', // @pest-mutate-ignore: RemoveArrayItem
         'p256dh', // @pest-mutate-ignore: RemoveArrayItem
         'auth', // @pest-mutate-ignore: RemoveArrayItem
+        // Organización: identidad: a person's CURP and NSS identify them (the RFC is above), and so do their hashes.
+        'curp', // @pest-mutate-ignore: RemoveArrayItem
+        'nss', // @pest-mutate-ignore: RemoveArrayItem
+        'curp_hash', // @pest-mutate-ignore: RemoveArrayItem
+        'rfc_hash', // @pest-mutate-ignore: RemoveArrayItem
+        'nss_hash', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public function __invoke(LogRecord $record): LogRecord

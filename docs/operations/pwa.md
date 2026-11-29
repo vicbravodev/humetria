@@ -76,6 +76,9 @@ configuración se cachea al arrancar).
 - **`APP_KEY`**: firma los boletos y los pases. Al rotarla, la anterior va en `APP_PREVIOUS_KEYS` (separadas por comas) y debe
   quedarse ahí **al menos 35 días**, el horizonte de un boleto (`attendance.offline.ticket_horizon_days`). Rotar `APP_KEY` sin
   ponerla ahí invalida boletos y pases y deja marcas «No aceptada» en los teléfonos.
+  También son HMAC con `APP_KEY` las huellas de CURP, RFC y NSS (`employees.curp_hash`, `rfc_hash`, `nss_hash`), que
+  `APP_PREVIOUS_KEYS` no cubre: tras rotarla, recalcula cada huella con la llave nueva desde su valor cifrado (que aún se lee
+  con la anterior) antes de volver a abrir la app; si no, la unicidad por empresa deja de valer contra las filas viejas.
 - **VAPID** (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`): se generan con `sail artisan notifications:vapid-keys`
   (las imprime; no escribe el `.env`) y se cargan en Dokploy. `VAPID_SUBJECT` empieza con `mailto:` o `https://`. Sin las tres,
   no se manda ningún aviso (señal `push.unconfigured`). **Rotarlas invalida toda suscripción**: la app se vuelve a suscribir al

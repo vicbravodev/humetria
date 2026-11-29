@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Support;
 
-use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
@@ -23,7 +22,7 @@ final readonly class WorkerSessionStore implements WorkerSession
 {
     private const string KEY = 'worker';
 
-    public function __construct(private Companies $companies, private Roster $roster) {}
+    public function __construct(private Companies $companies, private PortalPeople $people) {}
 
     public function current(): ?WorkerIdentity
     {
@@ -104,7 +103,7 @@ final readonly class WorkerSessionStore implements WorkerSession
         }
 
         $validAfter = WorkerAccessState::query()->where('employee_id', $employeeId)->value('valid_after');
-        $person = $this->roster->find($employeeId);
+        $person = $this->people->find($employeeId);
 
         if (($validAfter instanceof CarbonImmutable && $enteredAt->lte($validAfter)) || $person === null || ! $person->active) {
             return null;

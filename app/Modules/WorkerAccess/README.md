@@ -57,10 +57,17 @@ Logs: `worker_access.proof_given` (`via`: `key` con `key_id`, o `code`), `worker
 Rutas delicadas: `portal.support.show` (el mensaje de apoyo de la NOM-035); `portal.policy.acknowledge`;
 `portal.seating.acknowledgments.store`; `portal.vacations.requests.store`, `portal.vacations.statements.acknowledge`,
 `portal.vacations.team.approve`, `portal.vacations.team.reject`; `portal.documents.acknowledge`, `portal.equipment.respond`,
-`portal.visits.confirm`; `worker.device-key.options` y `worker.device-key.store` (registrar la llave del dispositivo).
+`portal.visits.confirm`; `worker.device-key.options` y `worker.device-key.store` (registrar la llave del dispositivo); en «Contratación» (Reclutamiento, solo
+jefes que contratan), todo lo que muestra candidatos o se envía: `portal.hiring.vacancies.show`,
+`portal.hiring.applications.show`, `portal.hiring.applications.cv`, `portal.hiring.scorecards.store` y
+`portal.hiring.requisitions.*` (su inicio, `portal.hiring.show`, solo lleva conteos y no la pide); en «Vacantes internas», sus postulaciones y cómo va cada una (`portal.internal-jobs.mine`) y postularse (`portal.internal-jobs.apply`); la lista de vacantes abiertas (`portal.internal-jobs.index`) no la pide.
 
 ## Reglas
 
+- Quién es la persona lo lee de `Organization\Contracts\Newcomers` (`Support/PortalPeople`), no del `Roster`: quien
+  recién entró llega sin sexo (lo trae su CURP, que captura en «Mi ingreso») y quizá sin área ni centro, y aun así recibe su
+  enlace, abre su sesión y prueba que es ella. Solo quien no tiene nombre (un padrón sindical que no lo dio) no tiene portal.
+  Las listas de RH («Accesos», invitar a un centro) siguen en el `Roster`: ahí solo aparece quien ya tiene centro y área.
 - Crear una llave: solo con una sesión que entró con un enlace `issued` o con otra llave, hasta 3 activas. Un enlace
   `requested` nunca. Cada llave nueva avisa a la persona con «No fui yo» (dirección firmada), que la anula, mueve
   `valid_after`, anula sus enlaces y avisa al contacto de la empresa.

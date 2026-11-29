@@ -58,6 +58,8 @@ return [
         'Jornada' => 'docs/normas/jornada/criterios.md',
         'Compensación' => 'docs/normas/compensation/criterios.md',
         'Roles y permisos' => 'docs/normas/permisos/criterios.md',
+        'Reclutamiento' => 'docs/normas/reclutamiento/criterios.md',
+        'NMX-R-025' => 'docs/normas/nmx-r-025/criterios.md',
     ],
 
 ];

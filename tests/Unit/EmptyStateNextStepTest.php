@@ -78,6 +78,12 @@ const WAITING_EMPTY_STATES = [
     'pages/telework/queue.tsx' => [1, 'What waits comes from the teleworkers: nothing waits, so nothing to do.'],
     'pages/telework/reviews.tsx' => [1, 'A checklist to review comes from the teleworker: all is up to date.'],
     'pages/engagement/portal-climate.tsx' => [1, 'The person reads the commitments the company makes; they do not write them.'],
+    'components/onboarding/onboarding-empty.tsx' => [1, 'A file opens by itself when a person is hired or added to a center, and fills from the person\'s portal: a tab waits for them. A search has its way out.'],
+    'components/recruitment/hiring-candidate-empty.tsx' => [2, 'The manager who hires waits for RH to bring the candidate\'s CV and answers, or the interview: nothing to do from their portal.'],
+    'components/recruitment/offer-empty.tsx' => [1, 'An offer is made from a candidate\'s page and its answer comes from the candidate: a tab waits for them. A search has its way out.'],
+    'components/recruitment/privacy-blocked.tsx' => [1, 'A candidate is blocked by their retention period ending, never by hand: nothing to do while nobody is.'],
+    'components/recruitment/requisitions-empty.tsx' => [1, 'A requisition comes from a manager, from their portal: a tab waits for them. A search has its way out.'],
+    'pages/recruitment/portal/internal-vacancies.tsx' => [1, 'The person reads the internal vacancies RH opens; they do not open them.'],
 ];
 
 it('leads an inbox emptied by its state back to every request', function (): void {

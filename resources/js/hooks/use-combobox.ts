@@ -36,13 +36,15 @@ export function useCombobox(
         }
     }, [activeId]);
 
-    // Picking starts the next search from scratch; an added option is from then on just its label.
+    // Picking starts the next search from scratch; an added option is from then on just its label. Whoever listens gets
+    // any other field the option brings (the tabulator's figure of a grade).
     const pick = (option: Option) => {
+        const { isNew: _added, ...chosen } = option;
         setQuery('');
         setActive(0);
         setSelected({ value: option.value, label: option.label });
         setOpen(false);
-        onChange?.({ value: option.value, label: option.label });
+        onChange?.(chosen);
     };
 
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

@@ -112,6 +112,7 @@ const INWARD_FOCUS = [
     'components/demos/demo-request-item.tsx' => 'A row that fills the card of the demo requests.',
     'components/humetria/section-tabs.tsx' => 'A tab of the parts of a long report, inside the bar that scrolls sideways.',
     'components/mobile-tab-control.tsx' => 'A tab of the floating bar of the phone, which clips its pills.',
+    'components/recruitment/vacancy-stage-strip.tsx' => 'A stage of a vacancy\'s pipeline that fills its cell in the strip, which clips its corners.',
     'components/results/screened-row.tsx' => 'A row that fills the card of the people of Guía I.',
     'components/telework/question-group.tsx' => 'A question of the checklist that fills its group, which clips its corners.',
     'components/tenancy/company-module-switch.tsx' => 'A module of a company, a switch that fills its row in the card of the modules.',

@@ -81,6 +81,7 @@ it('lists the templates the company hands out and its own roles, with how many p
                 ['viewer', 'Solo consulta', 1],
                 ['committee', 'Comisión de seguridad e higiene', 0],
                 ['complaints', 'Atención de quejas', 0],
+                ['recruiter', 'Reclutamiento', 0],
                 // What each switches on, by name: the list says in a sentence what it lets do.
             ] && collect($templates)->every(fn ($row): bool => $row['permissions'] === Role::findByName($row['key'])->permissions->pluck('name')->sort()->values()->all()))
             ->where('roles.total', 2)
@@ -199,6 +200,7 @@ it('opens the editor of a new role with every permission the company can hand ou
                 ['viewer', 'Solo consulta'],
                 ['committee', 'Comisión de seguridad e higiene'],
                 ['complaints', 'Atención de quejas'],
+                ['recruiter', 'Reclutamiento'],
             ] && collect($templates)->every(fn ($row): bool => $row['permissions'] === Role::findByName($row['key'])->permissions->pluck('name')->sort()->values()->all()))
             ->where('groups.0.module', 'general')
             ->where('groups.0.label', 'General')
@@ -206,7 +208,7 @@ it('opens the editor of a new role with every permission the company can hand ou
                 'name' => 'view-dashboard', 'label' => 'Ver el tablero', 'description' => 'Abrir el tablero con el resumen de la empresa.',
                 'sensitive' => false, 'enabled' => false, 'unavailableReason' => null, 'source' => null,
             ])
-            ->where('groups', fn ($groups): bool => collect($groups)->pluck('label')->all() === ['General', 'NOM-035', 'NOM-037', 'Ley Silla', 'Quejas', 'Asistencia', 'Vacaciones', 'Organigrama', 'Pulso', 'Clima', 'Compensación']
+            ->where('groups', fn ($groups): bool => collect($groups)->pluck('label')->all() === ['General', 'NOM-035', 'NOM-037', 'Ley Silla', 'Quejas', 'Asistencia', 'Vacaciones', 'Organigrama', 'Pulso', 'Clima', 'Compensación', 'Reclutamiento', 'Ingresos']
                 // The owner's own permission is never a switch.
                 && toggleOf($groups->toArray(), 'manage-members') === null
                 && toggleOf($groups->toArray(), 'view-vacations')['unavailableReason'] === 'Tu plan no incluye Vacaciones.'
