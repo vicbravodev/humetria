@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react';
 import AuditChange from '@/components/tenancy/audit-change';
 import { Button } from '@/components/ui/button';
-import { auditActor, eventLabel } from '@/lib/audit';
+import { eventLabel } from '@/lib/audit';
+import { auditActor } from '@/lib/audit-view';
 import { show } from '@/routes/companies';
 import type { AuditEntryRow } from '@/types';
 

@@ -21,6 +21,9 @@ export const noTools = {
     view_surveys: false,
     manage_surveys: false,
     view_all_surveys: false,
+    view_recruitment: false,
+    manage_candidate_privacy: false,
+    view_onboarding: false,
 };
 
 /** What a role may do in a company, as the server shares it with every page (`tenant.can`). */
@@ -58,6 +61,9 @@ export const can = (manage_organization: boolean, manage_members: boolean) => ({
     view_all_surveys: manage_members,
     view_worker_access: true,
     manage_worker_access: manage_organization,
+    view_recruitment: manage_organization,
+    manage_candidate_privacy: manage_organization,
+    view_onboarding: manage_organization,
     ...coverage,
 });
 
@@ -77,6 +83,8 @@ const TEMPLATES: Record<string, string[]> = {
         'view_nom035_route',
         'view_org_chart',
         'view_pulse',
+        'view_recruitment',
+        'view_onboarding',
         'view_seating',
         'view_surveys',
         'view_telework',
@@ -93,6 +101,7 @@ const TEMPLATES: Record<string, string[]> = {
         'view_telework',
     ],
     complaints: ['handle_complaints', 'view_dashboard'],
+    recruiter: ['view_recruitment', 'view_onboarding'],
 };
 
 type Can = ReturnType<typeof can>;

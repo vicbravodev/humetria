@@ -80,6 +80,16 @@ describe('recordable', () => {
         ['a survey answered by its open link', 'surveys/respond'],
         ['the view by person of an identified survey', 'surveys/respondents'],
         ['a survey answered in modo tableta', 'surveys/kiosk'],
+        [
+            'the process of a vacancy, with its candidates',
+            'recruitment/vacancy',
+        ],
+        ['the page of a candidate', 'recruitment/candidate'],
+        ['the offers of the candidates', 'recruitment/offers'],
+        ['the ARCO requests of the candidates', 'recruitment/privacy'],
+        ['a public page of the careers site', 'recruitment/public/status'],
+        ['the portal of a candidate', 'recruitment/portal/status'],
+        ['the record of a new hire', 'onboarding/record'],
     ])('never records %s', (_name, component) => {
         expect(recordable(panel(component))).toBe(false);
     });

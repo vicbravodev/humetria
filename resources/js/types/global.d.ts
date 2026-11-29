@@ -6,6 +6,7 @@ import type { FirstSteps } from '@/types/first-steps';
 import type { InCourse } from '@/types/navigation';
 import type { LeaveImportSummary } from '@/types/leave-policy';
 import type { EmployeeImportSummary } from '@/types/organization';
+import type { KitQuestion } from '@/types/recruitment';
 import type { ReportLink } from '@/types/results';
 import type { PlatformNotice } from '@/types/announcements';
 import type { Brand, CurrentTenant, TenantSummary } from '@/types/tenancy';
@@ -79,6 +80,12 @@ declare module '@inertiajs/core' {
             accessLink?: { name: string; url: string };
             /** A delicate form of the person was not taken: they prove it is them (this step) and it is sent again. */
             proofRequired?: ProofStep;
+            /** «Redactar anuncio con IA»: a draft of the description, for RH to use or discard; nothing was saved. */
+            adDraft?: string;
+            /** «Proponer preguntas con IA»: questions for the kit with their four anchors, for RH to accept or edit; nothing was saved. */
+            kitProposals?: KitQuestion[];
+            /** «Áreas de oportunidad» of a closed vacancy: where its process got stuck, from counts only. */
+            opportunities?: string[];
         };
     }
 }

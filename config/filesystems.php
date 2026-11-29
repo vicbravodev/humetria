@@ -64,6 +64,29 @@ return [
 
     'disclosure_files' => env('DISCLOSURE_FILES_DISK', 'local'),
 
+    /*
+    | The disk of the candidates' files in Reclutamiento (CVs, attachments, signed offer letters).
+    | Private: never a public URL; files are served only through the app, after checking who may see them.
+    */
+
+    'recruitment_files' => env('RECRUITMENT_FILES_DISK', 'local'),
+
+    /*
+    | The disk of the documents a new person hands in for their onboarding in Ingreso (INE, CURP, proof of address…) and
+    | the CV their hire brought. Private: never a public URL; files are served only through the app, after checking who may
+    | see them.
+    */
+
+    'onboarding_files' => env('ONBOARDING_FILES_DISK', 'local'),
+
+    /*
+    | The disk of the images of each company's careers page in Reclutamiento (cover, team photos, photos of its centers).
+    | Public: the page is read without a session. Paths are `{kind}/{company}/{uuid v4}.webp`, so none is guessable, and its
+    | own root keeps them apart from the logos of the `public` disk, which the storage quota does not count.
+    */
+
+    'careers_images' => env('CAREERS_IMAGES_DISK', 'careers'),
+
     'disks' => [
 
         'local' => [
@@ -78,6 +101,15 @@ return [
             'driver' => 'local',
             'root' => storage_path('app/public'),
             'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'careers' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/careers'),
+            'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage/careers',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

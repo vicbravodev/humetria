@@ -99,6 +99,21 @@ function publicRouteNames(): array
         'sso.staff.callback', // guest: the provider comes back with a code; the session of the start is the credential, the ID token must name our issuer, client and nonce, with a verified email at the staff domain of an existing account that holds a platform role; never creates an account; the same generic refusal for everything else; throttled per address
         'sso.discover', // guest: finds the company whose proven domain is the one after the @ of a work email and sends there; the same generic refusal when none has it or SSO is not available; throttled per address
         'report.shared', // guest: a report from a temporary link (48 h at most, revocable); the token is the credential; throttled
+        'careers.index', // guest: Página pública de vacantes de la empresa, sin sesión ni datos personales; el slug de la empresa no es credencial; una empresa desconocida, bloqueada o sin Reclutamiento da el mismo 404; throttled por una huella de la dirección
+        'careers.show', // guest: Página pública de vacantes de la empresa, sin sesión ni datos personales: una vacante abierta y pública; cerrada, en pausa o en borrador da 410; interna o ajena, 404; throttled por una huella de la dirección
+        'careers.apply', // guest: Postulación sin cuenta: boleto firmado, trampa para bots y tope por dirección; sin sesión ni cookies; una vacante cerrada o en pausa da 410, una que nunca se publicó, 404
+        'careers.status.enter', // guest: el enlace personal del candidato desde su correo: un token aleatorio de un solo uso que vence en 7 días; abrirlo no lo gasta (solo muestra «Ver mi postulación»); throttled por dirección y por enlace
+        'careers.status.open', // guest: «Ver mi postulación» gasta el enlace (un UPDATE condicional: de dos a la vez solo uno gana) y abre una cookie firmada de una hora, solo bajo /empleos/{company}/seguimiento; desde este sitio
+        'careers.status.show', // guest: el estado de las postulaciones del candidato de la cookie firmada (de esta empresa y de su hora); sin ella, la misma pantalla de enlace vencido; sin sesión ni nombres internos de etapas
+        'careers.status.withdraw', // guest: el candidato de la cookie retira una postulación activa suya; una ajena o ya cerrada da 404; desde este sitio
+        'careers.status.data', // guest: el candidato de la cookie pide sus datos (ARCO); una abierta no se repite; desde este sitio
+        'careers.status.ai', // guest: el candidato de la cookie se opone a la revisión con IA; desde este sitio
+        'careers.data.enter', // guest: el enlace de la respuesta a una solicitud de acceso (R27): token aleatorio de un solo uso que vence en 7 días; abrirlo no lo gasta (solo muestra «Descargar mis datos»); throttled; sin sesión, sirve aunque la persona esté bloqueada
+        'careers.data.download', // guest: «Descargar mis datos» gasta el enlace (UPDATE condicional) y baja el ZIP, en la bitácora como exportación del candidato; desde este sitio
+        'careers.status.pool', // guest: el candidato de la cookie renueva su permiso de la bolsa de talento (un consentimiento nuevo); sin bolsa vigente no hace nada; desde este sitio
+        'careers.status.offers.accept', // guest: el candidato de la cookie acepta la oferta vigente de una postulación suya (versión, hora UTC, IP y navegador como constancia); una ajena da 404; desde este sitio
+        'careers.status.offers.decline', // guest: el candidato de la cookie declina esa oferta, sin motivo; una ajena da 404; desde este sitio
+        'careers.status.link', // guest: pedir un enlace nuevo por correo: la misma respuesta exista o no el correo; throttled por dirección y por correo; desde este sitio
         'compensation.report.shared', // guest: the report of a contract scenario from a temporary link (7 days at most, revocable); groups under the minimum folded into Otros, no annex, nobody named; the token is the credential; throttled
         'surveys.respond.show', // guest: la persona abre una encuesta de su empresa desde su correo; el token del enlace es la credencial y sirve una vez; abrirla no gasta el enlace (los filtros de correo abren los enlaces); throttle por enlace y por dirección; no-store y sin referrer
         'surveys.respond.submit', // guest: la misma encuesta: el token del enlace es la credencial y sirve una vez; bajo el candado de la aplicación y de la invitación, que solo registra «ya contestó»; quién contesta lo pone la invitación, nunca la persona; throttle por enlace y por dirección
@@ -178,7 +193,7 @@ test('the sessionless routes take no session, cookies nor forgery check', functi
         ->and($middleware)->not->toContain(Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class)
         ->and($middleware)->not->toContain(Illuminate\View\Middleware\ShareErrorsFromSession::class)
         ->and($middleware)->not->toContain(Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
-})->with(['worker.app.manifest', 'worker.app.sw', 'worker.app.offline']);
+})->with(['worker.app.manifest', 'worker.app.sw', 'worker.app.offline', 'careers.index', 'careers.show', 'careers.apply', 'careers.status.enter', 'careers.status.open', 'careers.status.show', 'careers.status.withdraw', 'careers.status.data', 'careers.status.ai', 'careers.status.pool', 'careers.data.enter', 'careers.data.download', 'careers.status.offers.accept', 'careers.status.offers.decline', 'careers.status.link']);
 
 test('the person\'s pages that take their session also enter the company of their address first', function () {
     $pages = collect(appRoutes())->filter(fn (LaravelRoute $route): bool => in_array(RequireWorkerSession::class, Route::gatherRouteMiddleware($route), true));
@@ -242,6 +257,21 @@ function credentialAddresses(): array
         'invitations.accept' => 'la misma invitación: se acepta una vez',
         'films.show' => 'no es credencial: el nombre de un video de la landing',
         'blog.show' => 'no es credencial: el slug público de un artículo, el mismo para todo el mundo',
+        'careers.index' => 'no es credencial: el slug público de la empresa, el mismo para todo el mundo',
+        'careers.show' => 'no es credencial: los slugs públicos de la empresa y de la vacante',
+        'careers.apply' => 'no es credencial: los mismos slugs públicos; el boleto firmado va en el cuerpo',
+        'careers.status.enter' => 'el enlace personal del candidato: un solo uso, vence en 7 días; mostrarlo no lo gasta',
+        'careers.status.open' => 'gasta el mismo enlace al abrir la cookie de una hora: de dos a la vez solo uno gana',
+        'careers.status.show' => 'no es credencial: el slug público de la empresa; la credencial es la cookie firmada',
+        'careers.status.withdraw' => 'no es credencial: el slug de la empresa y el id de la postulación; la credencial es la cookie firmada',
+        'careers.status.data' => 'no es credencial: el slug público de la empresa; la credencial es la cookie firmada',
+        'careers.status.ai' => 'no es credencial: el slug público de la empresa; la credencial es la cookie firmada',
+        'careers.data.enter' => 'el enlace de la respuesta a una solicitud de acceso: un solo uso, vence en 7 días; mostrarlo no lo gasta',
+        'careers.data.download' => 'gasta el mismo enlace al descargar: de dos a la vez solo uno gana',
+        'careers.status.pool' => 'no es credencial: el slug público de la empresa; la credencial es la cookie firmada',
+        'careers.status.offers.accept' => 'no es credencial: el slug de la empresa y el id de la oferta; la credencial es la cookie firmada',
+        'careers.status.offers.decline' => 'no es credencial: el slug de la empresa y el id de la oferta; la credencial es la cookie firmada',
+        'careers.status.link' => 'no es credencial: el slug público de la empresa; el correo va en el cuerpo',
         'demo.door' => 'la puerta de la empresa demo: el código es de una sesión en vivo, no de una persona; vence en horas, la sala la cierra y cada escaneo recibe un enlace de entrada de un solo uso',
         'surveys.respond.show' => 'el token del enlace es la credencial y sirve una vez',
         'surveys.respond.submit' => 'el token del enlace es la credencial y sirve una vez',

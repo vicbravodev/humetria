@@ -19,6 +19,8 @@ enum Module: string
     case Pulse = 'pulse';
     case Climate = 'climate';
     case Compensation = 'compensation';
+    case Recruitment = 'recruitment';
+    case Onboarding = 'onboarding';
     case Sso = 'sso';
     case CustomSurveys = 'custom_surveys';
 
@@ -36,6 +38,8 @@ enum Module: string
             self::Pulse => 'Pulso',
             self::Climate => 'Clima',
             self::Compensation => 'Compensación',
+            self::Recruitment => 'Reclutamiento',
+            self::Onboarding => 'Ingresos',
             self::Sso => 'Inicio de sesión único',
             self::CustomSurveys => 'Encuestas',
         };

@@ -30,6 +30,9 @@ interface JobGrades
      */
     public function findMany(array $ids): array;
 
+    /** The grade with that category and level, whatever the case or the spaces around them; null when the company has none. */
+    public function findByName(string $category, string $level): ?JobGradeData;
+
     /**
      * The grade with that category and level, whatever the case or the spaces around them, or a new one when the company
      * has none yet. Neither may be empty and they fit the columns (120 and 60 characters): the caller has checked.

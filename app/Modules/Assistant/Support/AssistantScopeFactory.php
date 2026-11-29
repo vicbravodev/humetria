@@ -35,6 +35,11 @@ final readonly class AssistantScopeFactory
         'view-surveys', // @pest-mutate-ignore: RemoveArrayItem
         'view-attendance', // @pest-mutate-ignore: RemoveArrayItem
         'view-org-chart', // @pest-mutate-ignore: RemoveArrayItem
+        'view-recruitment', // @pest-mutate-ignore: RemoveArrayItem
+        // Where a fact of Reclutamiento leads: the vacancy to complete, the ARCO requests to answer.
+        'manage-vacancies', // @pest-mutate-ignore: RemoveArrayItem
+        'manage-candidate-privacy', // @pest-mutate-ignore: RemoveArrayItem
+        'view-onboarding', // @pest-mutate-ignore: RemoveArrayItem
         'view-work-centers', // @pest-mutate-ignore: RemoveArrayItem
     ];
 

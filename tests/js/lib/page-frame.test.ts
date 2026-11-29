@@ -34,6 +34,12 @@ describe('isStandalone', () => {
         'disclosure/portal-policy',
         'results/portal-support',
         'disclosure-public/center',
+        'recruitment/public/careers',
+        'recruitment/public/vacancy',
+        'recruitment/public/closed',
+        'recruitment/portal/hiring',
+        'recruitment/portal/vacancy',
+        'recruitment/portal/candidate',
         'telework/applies',
         'tenancy/applies',
         'tenancy/onboarding',
@@ -52,6 +58,7 @@ describe('isStandalone', () => {
         'disclosure/index',
         'disclosure/policy',
         'compensation/report',
+        'recruitment/vacancies',
     ])('keeps %s inside the panel', (name) => {
         expect(isStandalone(name)).toBe(false);
     });

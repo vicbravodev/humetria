@@ -149,3 +149,15 @@ it('finds or creates a job grade through the contract, ignoring case and spaces,
         ->and($created->category)->toBe('Soldador')
         ->and(JobGrade::query()->count())->toBe(2);
 });
+
+it('finds a job grade by name through the contract, ignoring case and spaces, without creating one, inside the company only', function (): void {
+    $existing = JobGrade::factory()->create(['tenant_id' => $this->tenant->id, 'category' => 'Operador', 'level' => 'A']);
+    JobGrade::factory()->create(['category' => 'Soldador', 'level' => 'B']);
+    workIn($this->tenant);
+    $grades = resolve(JobGrades::class);
+
+    expect($grades->findByName(' OPERADOR ', 'a '))->toEqual(new JobGradeData($existing->id, 'Operador', 'A'))
+        ->and($grades->findByName('Operador', 'B'))->toBeNull()
+        ->and($grades->findByName('Soldador', 'B'))->toBeNull()
+        ->and(JobGrade::query()->count())->toBe(1);
+});

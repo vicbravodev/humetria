@@ -170,10 +170,24 @@ const ARRAY_PROPS = [
     'billing/statement:lines' => 'las líneas de un estado de cuenta: un documento, pocas',
     'billing/statement:payments' => 'resumen corto: los pagos aplicados a un estado de cuenta, pocos',
     'billing/statement:adjustments' => 'resumen corto: los ajustes de un estado de cuenta, pocos',
+    'recruitment/settings:emails' => 'catálogo fijo: los siete correos a candidatos (EmailTemplate)',
+    'recruitment/vacancy:lanes' => 'resumen corto: las etapas del proceso de la vacante, quince a lo más (PipelineTemplateRequest las topa), cada una con su conteo y sus primeras cinco tarjetas; «Ver N más» trae las siguientes del servidor',
+    'recruitment/vacancy:reasons' => 'catálogo corto: los motivos de rechazo activos de la empresa, para elegir uno',
+    'recruitment/candidate:applications' => 'resumen corto: las postulaciones de una persona, una por vacante a la que se postuló',
+    'recruitment/candidate:history' => 'resumen corto: los movimientos de una sola postulación y sus lecturas de la IA, uno por cambio de etapa',
+    'recruitment/candidate:answers' => 'resumen corto: las respuestas de una postulación, una por pregunta de su vacante',
+    'recruitment/candidate:cvs' => 'resumen corto: las versiones del CV de una persona, una por cada vez que lo mandó',
+    'recruitment/candidate:reasons' => 'catálogo corto: los motivos de rechazo activos de la empresa, para elegir uno',
+    'recruitment/candidate:interviews' => 'resumen corto: las entrevistas de una sola postulación, una por cada vez que se agendó',
+    'recruitment/candidate:scorecards' => 'resumen corto: las evaluaciones enviadas de una postulación, una por entrevistador y entrevista',
+    'recruitment/vacancy:sources' => 'catálogo corto: las fuentes activas de la empresa, para elegir de dónde llegó un candidato',
+    'recruitment/privacy:blocked' => 'resumen corto: cuántos candidatos bloqueados se borran cada día, un renglón por día de los block_days del bloqueo (30 por omisión), sin nombres',
+    'onboarding/file:documents' => 'resumen corto: los documentos de un expediente, uno por requisito del catálogo cuando se abrió, más el CV de la contratación',
+    'recruitment/settings:careersPhotos' => 'resumen corto: las fotos del equipo de la página de empleos, seis a lo más (AddCareersPhoto las topa)',
 ];
 
 /** Pages whose props are declared as an exported type in resources/js/types, not in the page: page => the type. */
-const PAGE_PROP_TYPES = ['tenancy/role-editor' => 'RoleEditorProps', 'tenancy/company' => 'CompanyPage'];
+const PAGE_PROP_TYPES = ['tenancy/role-editor' => 'RoleEditorProps', 'tenancy/company' => 'CompanyPage', 'recruitment/public/careers' => 'CareersBoardProps'];
 
 /** The source of an exported props type of resources/js/types, so what the page takes through it is scanned too. */
 function propsType(string $name): string

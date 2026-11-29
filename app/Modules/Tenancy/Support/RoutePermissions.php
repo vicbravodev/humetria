@@ -156,6 +156,43 @@ final class RoutePermissions
         'tenant.vacations.settings.show' => 'view-vacations', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.vacations.*' => 'manage-vacations', // @pest-mutate-ignore: RemoveArrayItem
 
+        // Reclutamiento. Seeing vacancies and metrics is view-recruitment; a candidate and their applications are
+        // review-candidates; deciding a requisition or approving an offer has its own permission; everything else is
+        // managing vacancies.
+        'tenant.recruitment.vacancies.index' => 'view-recruitment',
+        'tenant.recruitment.vacancies.show' => 'view-recruitment',
+        // «Copiar anuncio»: the public text of a vacancy.
+        'tenant.recruitment.vacancies.ad' => 'view-recruitment',
+        // The list filters by center.
+        'tenant.recruitment.options.centers' => 'view-recruitment',
+        'tenant.recruitment.metrics' => 'view-recruitment',
+        // The evidence of the NMX-R-025 carries the kits and the tabulator, which only whoever writes vacancies sees.
+        'tenant.recruitment.evidence' => 'manage-vacancies',
+        // The settings are read by whoever sees recruitment, like those of Vacaciones; changing them is configuring it.
+        'tenant.recruitment.settings.show' => 'view-recruitment',
+        // Joining two candidates moves their consents and ARCO requests: it is the privacy of candidates.
+        'tenant.recruitment.candidates.merge' => 'manage-candidate-privacy',
+        'tenant.recruitment.candidates.*' => 'review-candidates',
+        'tenant.recruitment.applications.*' => 'review-candidates',
+        // The queue of requisitions is read like the vacancies; answering one is approving requisitions.
+        'tenant.recruitment.requisitions.index' => 'view-recruitment',
+        'tenant.recruitment.requisitions.decide' => 'approve-requisitions',
+        'tenant.recruitment.requisitions.changes' => 'approve-requisitions',
+        'tenant.recruitment.offers.approve' => 'approve-offers',
+        // The list of offers: its counts for whoever sees recruitment; names and pay only for whoever makes or approves them.
+        'tenant.recruitment.offers.index' => 'view-recruitment',
+        'tenant.recruitment.settings.*' => 'manage-recruitment-settings',
+        'tenant.recruitment.privacy.*' => 'manage-candidate-privacy',
+        'tenant.recruitment.*' => 'manage-vacancies',
+
+        // Ingreso. The list, each file's progress and the catalog are read by whoever sees onboarding; changing the catalog is
+        // configuring it; everything else (opening a file, a person's documents and their review) is reviewing documents.
+        'tenant.onboarding.index' => 'view-onboarding',
+        'tenant.onboarding.files.show' => 'view-onboarding',
+        'tenant.onboarding.settings.show' => 'view-onboarding',
+        'tenant.onboarding.settings.*' => 'manage-onboarding-settings',
+        'tenant.onboarding.*' => 'review-onboarding-documents',
+
         // The managers' search: whoever may edit people or the reporting lines.
         'tenant.org-chart.people.options' => ['manage-organization', 'manage-org-chart'], // @pest-mutate-ignore: RemoveArrayItem
         'tenant.org-chart.index' => 'view-org-chart', // @pest-mutate-ignore: RemoveArrayItem

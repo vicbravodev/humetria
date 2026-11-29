@@ -121,6 +121,8 @@ it('redacts each sensitive key', function (string $key): void {
     'comment', 'comments', 'themes', 'heard', 'will_do', 'owner_name',
     // Encuestas: the name a person writes on an identified open link.
     'respondent_name',
+    // Organización: identidad: a person's CURP and NSS (the RFC is above), and the hashes that find a person by them.
+    'curp', 'nss', 'curp_hash', 'rfc_hash', 'nss_hash',
 ]);
 
 it('redacts every salary key at any depth', function (): void {

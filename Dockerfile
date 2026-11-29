@@ -14,9 +14,10 @@ FROM ${NODE_IMAGE} AS node
 # --- base: extensiones que pide composer.json además de las de la imagen ----
 # gd y exif son de la app; gmp y bcmath no son obligatorias, pero minishlink/web-push (llaves VAPID, JWT) las usa para ir más
 # rápido y la imagen no las trae (curl, mbstring y openssl, que sí exige, ya vienen). Los avisos push salen de este proceso.
+# zip lo exige composer.json: Reclutamiento lee los CV en DOCX y arma los ZIP de evidencia y de datos del candidato.
 FROM ${PHP_IMAGE} AS base
 USER root
-RUN install-php-extensions gd exif gmp bcmath
+RUN install-php-extensions gd exif gmp bcmath zip
 USER www-data
 WORKDIR /var/www/html
 

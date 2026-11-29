@@ -50,6 +50,8 @@ final readonly class StartRoute
         'tenant.vacations.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.org-chart.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.compensation.index', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.recruitment.vacancies.index', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.onboarding.index', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public function __construct(private CompanyRoles $roles) {}

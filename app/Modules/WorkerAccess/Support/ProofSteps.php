@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Support;
 
-use App\Modules\Organization\Contracts\Roster;
-
 /**
  * How the person of a session can prove it is them (spec «Prueba reciente»): `key` when they have a key in use (never the
  * code, so the code is no way around the key), `code` by email when they have none, and `none` when they have neither a key
@@ -13,7 +11,7 @@ use App\Modules\Organization\Contracts\Roster;
  */
 final readonly class ProofSteps
 {
-    public function __construct(private Roster $roster) {}
+    public function __construct(private PortalPeople $people) {}
 
     /**
      * @return array{mode: 'key'|'code'|'none', optionsUrl: string, proveUrl: string, sendCodeUrl: string, checkCodeUrl: string, minutes: int}
@@ -37,6 +35,6 @@ final readonly class ProofSteps
             return 'key';
         }
 
-        return $this->roster->find($employeeId)?->email === null ? 'none' : 'code';
+        return $this->people->find($employeeId)?->email === null ? 'none' : 'code';
     }
 }

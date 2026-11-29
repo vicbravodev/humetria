@@ -1,4 +1,9 @@
-import type { AuditCounts, AuditEntryRow, AuditFamily } from '@/types';
+import type {
+    AuditCounts,
+    AuditEntryRow,
+    AuditFamily,
+    AuditFilters,
+} from '@/types';
 
 export type AuditDay = { day: string; entries: AuditEntryRow[] };
 
@@ -84,4 +89,38 @@ export function periodChip(from: string, to: string): string | null {
     }
 
     return from === to ? day(from) : `${day(from)} – ${day(to)}`;
+}
+
+/** The trail's filters as its address carries them: only the ones in use. */
+export function auditQuery(
+    filters: AuditFilters,
+): Partial<Record<keyof AuditFilters, string>> {
+    const q = filters.q.trim();
+
+    return {
+        ...(q === '' ? {} : { q }),
+        ...(filters.kind === '' ? {} : { kind: filters.kind }),
+        ...(filters.family === '' ? {} : { family: filters.family }),
+        ...(filters.company === '' ? {} : { company: filters.company }),
+        ...(filters.from === '' ? {} : { from: filters.from }),
+        ...(filters.to === '' ? {} : { to: filters.to }),
+    };
+}
+
+/** Whether any filter narrows the trail: an empty list is then the filters' doing. */
+export function auditFiltered(filters: AuditFilters): boolean {
+    return Object.keys(auditQuery(filters)).length > 0;
+}
+
+/** Who acted on an entry, with their email: the system when nobody did, and who worked as whom while impersonating. */
+export function auditActor(entry: AuditEntryRow): string {
+    if (entry.actor === null) {
+        return 'Sistema';
+    }
+
+    const who = `${entry.actor.name} (${entry.actor.email})`;
+
+    return entry.impersonator === null
+        ? who
+        : `${entry.impersonator.name} como ${who}`;
 }

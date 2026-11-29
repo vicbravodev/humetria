@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Actions;
 
-use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\WorkerAccess\Data\CredentialData;
 use App\Modules\WorkerAccess\Enums\EntryVia;
@@ -12,6 +11,7 @@ use App\Modules\WorkerAccess\Exceptions\TooManyKeys;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Notifications\KeyRegistered;
 use App\Modules\WorkerAccess\Support\KeyAllowance;
+use App\Modules\WorkerAccess\Support\PortalPeople;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -27,7 +27,7 @@ use InvalidArgumentException;
  */
 final readonly class RegisterKey
 {
-    public function __construct(private RegisterCredential $register, private Roster $roster, private Companies $companies) {}
+    public function __construct(private RegisterCredential $register, private PortalPeople $people, private Companies $companies) {}
 
     /**
      * @throws TooManyKeys when the person already has the most keys allowed
@@ -61,7 +61,7 @@ final readonly class RegisterKey
     /** The person learns of every key registered to them, so they notice one that was not them. */
     private function tell(WorkerCredential $credential): void
     {
-        $person = $this->roster->find($credential->employee_id);
+        $person = $this->people->find($credential->employee_id);
         $company = $this->companies->current();
 
         if ($person?->email === null) {

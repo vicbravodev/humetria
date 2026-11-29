@@ -1,5 +1,5 @@
 import { AREAS } from '@/lib/permission-areas-data';
-import type { AreaLevel, PermissionArea } from '@/lib/permission-area-types';
+import type { AreaLevel, PermissionArea } from '@/lib/permission-area-levels';
 import type { PermissionGroup, PermissionToggle } from '@/types';
 
 export { AREAS, SECTIONS, TEMPLATE_HINTS } from '@/lib/permission-areas-data';
@@ -7,7 +7,7 @@ export type {
     AreaExtra,
     AreaLevel,
     PermissionArea,
-} from '@/lib/permission-area-types';
+} from '@/lib/permission-area-levels';
 
 /** Every permission the levels of an area give (its extras apart). */
 export const areaPermissions = (area: PermissionArea): string[] => [

@@ -6,7 +6,8 @@ namespace App\Modules\Organization\Data;
 
 /**
  * Which people of the company another module asks for: some by id (deactivated ones included), or the active people
- * of a work center; narrowed by text in the name or number (never contact data), and by area.
+ * of a work center; narrowed by text in the name or number (never contact data), by area, and to those still working
+ * in the company (`activeOnly`).
  */
 final readonly class RosterQuery
 {
@@ -18,5 +19,6 @@ final readonly class RosterQuery
         public ?string $activeInWorkCenter = null,
         public string $search = '',
         public ?string $areaId = null,
+        public bool $activeOnly = false,
     ) {}
 }

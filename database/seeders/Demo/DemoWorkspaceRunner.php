@@ -19,7 +19,9 @@ use Database\Seeders\Demo\Stories\DisclosureStory;
 use Database\Seeders\Demo\Stories\EngagementStory;
 use Database\Seeders\Demo\Stories\LeaveStory;
 use Database\Seeders\Demo\Stories\Nom035Story;
+use Database\Seeders\Demo\Stories\OnboardingStory;
 use Database\Seeders\Demo\Stories\OrganizationStory;
+use Database\Seeders\Demo\Stories\RecruitmentStory;
 use Database\Seeders\Demo\Stories\SeatingStory;
 use Database\Seeders\Demo\Stories\TeleworkStory;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +38,7 @@ use LogicException;
  */
 final readonly class DemoWorkspaceRunner implements DemoWorkspace
 {
-    public function __construct(private OrganizationStory $organization, private Nom035Story $nom035, private EngagementStory $engagement, private AttendanceStory $attendance, private LeaveStory $leave, private ComplaintsStory $complaints, private DisclosureStory $disclosure, private CompensationStory $compensation, private SeatingStory $seating, private TeleworkStory $telework, private Companies $companies, private DemoCompanies $demos, private SessionStage $sessionStage) {}
+    public function __construct(private OrganizationStory $organization, private Nom035Story $nom035, private EngagementStory $engagement, private AttendanceStory $attendance, private LeaveStory $leave, private ComplaintsStory $complaints, private DisclosureStory $disclosure, private CompensationStory $compensation, private SeatingStory $seating, private TeleworkStory $telework, private RecruitmentStory $recruitment, private OnboardingStory $onboarding, private Companies $companies, private DemoCompanies $demos, private SessionStage $sessionStage) {}
 
     /** Tables with a tenant_id the reset keeps: the audit trail is insert-only, and a demo request is a lead, not content. */
     private const array KEPT = ['audit_entries', 'demo_requests'];
@@ -154,6 +156,8 @@ final readonly class DemoWorkspaceRunner implements DemoWorkspace
             'Compensación' => $this->compensation,
             'Ley Silla' => $this->seating,
             'Teletrabajo' => $this->telework,
+            'Reclutamiento' => $this->recruitment,
+            'Ingreso' => $this->onboarding,
         ];
     }
 }

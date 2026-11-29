@@ -15,12 +15,12 @@ it('lists the pages search engines may index', function (): void {
         ->and(IndexablePages::includes('guides.workday-2027'))->toBeTrue();
 });
 
-it('lets search engines index exactly the landing, the legal pages, each tool, the guide and the blog: nothing of the app', function (): void {
+it('lets search engines index exactly the landing, the legal pages, each tool, the guide, the blog and each company\'s careers pages: nothing of the app', function (): void {
     expect(IndexablePages::ROUTES)->toBe([
         'home', 'privacy-notice', 'roadmap', 'tools.nom_035', 'tools.nom_037', 'tools.ley_silla', 'tools.complaints',
         'tools.compensation', 'tools.attendance', 'tools.leave', 'tools.org_chart', 'tools.engagement', 'guides.workday-2027',
         'blog.index',
-    ])->and(IndexablePages::WITH_PARAMETERS)->toBe(['blog.show']);
+    ])->and(IndexablePages::WITH_PARAMETERS)->toBe(['blog.show', 'careers.index', 'careers.show']);
 });
 
 it('does not list a missing name, an unknown name or the login', function (?string $name): void {
@@ -65,15 +65,19 @@ it('points robots.txt at the sitemap and blocks no path, so a crawler can read t
         ->and(array_filter($lines, fn (string $line): bool => preg_match('/^Disallow:\s*\S/', $line) === 1))->toBe([]);
 });
 
-it('lists the blog article page, which has a parameter and so is not in the static sitemap', function (): void {
-    expect(IndexablePages::includes('blog.show'))->toBeTrue()
-        ->and(IndexablePages::ROUTES)->not->toContain('blog.show');
+it('lists the pages with a parameter, which are not in the static sitemap: a blog article and the careers pages', function (): void {
+    // Each one's parameters are public slugs, the same for everybody: never a credential.
+    $parameters = ['blog.show' => ['slug'], 'careers.index' => ['company'], 'careers.show' => ['company', 'vacancy']];
+
+    expect(IndexablePages::WITH_PARAMETERS)->toBe(array_keys($parameters));
 
     foreach (IndexablePages::WITH_PARAMETERS as $name) {
         $route = Route::getRoutes()->getRoutesByName()[$name];
 
-        expect($route->methods())->toContain('GET')
-            ->and($route->parameterNames())->toBe(['slug'])
+        expect(IndexablePages::includes($name))->toBeTrue()
+            ->and(IndexablePages::ROUTES)->not->toContain($name)
+            ->and($route->methods())->toContain('GET')
+            ->and($route->parameterNames())->toBe($parameters[$name])
             ->and($route->gatherMiddleware())->not->toContain('auth');
     }
 });

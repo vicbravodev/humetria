@@ -1,38 +1,12 @@
-import type { AreaLevel, PermissionArea } from '@/lib/permission-area-types';
+import { ladder, manage, none, view } from '@/lib/permission-area-levels';
+import type { PermissionArea } from '@/lib/permission-area-levels';
+import { HIRING_AREAS } from '@/lib/permission-areas-hiring';
 
-const none: AreaLevel = {
-    key: 'none',
-    label: 'Sin acceso',
-    phrase: 'Sin acceso.',
-    permissions: [],
-    summary: null,
-};
-
-const view = (permissions: string[], phrase: string): AreaLevel => ({
-    key: 'view',
-    label: 'Ver',
-    phrase,
-    permissions,
-    summary: null,
-});
-
-const manage = (permissions: string[], phrase: string): AreaLevel => ({
-    key: 'manage',
-    label: 'Administrar',
-    phrase,
-    permissions,
-    summary: null,
-});
-
-/** The usual ladder: «Sin acceso», «Ver» (view-x), «Administrar» (view-x and manage-x). */
-const ladder = (
-    tool: string,
-    phrases: { view: string; manage: string },
-): AreaLevel[] => [
-    none,
-    view([`view-${tool}`], phrases.view),
-    manage([`view-${tool}`, `manage-${tool}`], phrases.manage),
-];
+export type {
+    AreaExtra,
+    AreaLevel,
+    PermissionArea,
+} from '@/lib/permission-area-levels';
 
 const NOM035_VIEW = [
     'view-nom035-route',
@@ -277,6 +251,7 @@ export const AREAS: PermissionArea[] = [
         }),
         extras: [],
     },
+    ...HIRING_AREAS,
 ];
 
 /** What each template of Humetría is for, in a few words, for the cards a new role starts from. */
@@ -285,4 +260,5 @@ export const TEMPLATE_HINTS: Partial<Record<string, string>> = {
     viewer: 'Ve todo, no cambia nada',
     committee: 'Teletrabajo, Ley Silla y quejas',
     complaints: 'Solo atiende quejas',
+    recruiter: 'Vacantes, candidatos y ofertas',
 };

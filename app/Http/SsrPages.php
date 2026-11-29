@@ -30,6 +30,8 @@ final class SsrPages
         'guides.workday-2027' => 'guide', // @pest-mutate-ignore: RemoveArrayItem
         'blog.index' => 'blog/index', // @pest-mutate-ignore: RemoveArrayItem
         'blog.show' => 'blog/show', // @pest-mutate-ignore: RemoveArrayItem
+        'careers.index' => 'recruitment/public/careers', // @pest-mutate-ignore: RemoveArrayItem
+        'careers.show' => 'recruitment/public/vacancy', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /** Set for a few seconds after Node could not be reached, so a stuck Node does not cost every visit its timeout. */

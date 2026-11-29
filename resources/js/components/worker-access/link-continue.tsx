@@ -10,9 +10,11 @@ import { Button } from '@/components/ui/button';
 export default function LinkContinue({
     company,
     firstUse,
+    firstStep,
 }: {
     company: string;
     firstUse: boolean;
+    firstStep: 'attendance' | 'onboarding';
 }) {
     const { url } = usePage();
     const [working, setWorking] = useState(false);
@@ -41,7 +43,7 @@ export default function LinkContinue({
             }
         >
             {firstUse ? (
-                <LinkFirstUse />
+                <LinkFirstUse firstStep={firstStep} />
             ) : (
                 <StateMessage icon={MailCheck} title="Su enlace está listo">
                     Toque «Continuar» para entrar. El enlace sirve una sola vez.

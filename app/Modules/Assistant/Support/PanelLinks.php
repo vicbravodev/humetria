@@ -112,6 +112,36 @@ final readonly class PanelLinks
         return $this->path('tenant.compensation.quick.index');
     }
 
+    /** Reclutamiento's vacancies, which whoever sees recruitment opens. */
+    public function recruitment(): string
+    {
+        return $this->path('tenant.recruitment.vacancies.index');
+    }
+
+    /** Where a vacancy is edited and «Analizar vacante» asks the AI to read it: whoever manages vacancies opens it. */
+    public function vacancyEdit(string $vacancyId): string
+    {
+        return $this->path('tenant.recruitment.vacancies.edit', ['vacancy' => $vacancyId]);
+    }
+
+    /** Reclutamiento's offers, whose counts whoever sees recruitment reads. */
+    public function recruitmentOffers(): string
+    {
+        return $this->path('tenant.recruitment.offers.index');
+    }
+
+    /** The ARCO requests of candidates, which whoever handles their privacy answers. */
+    public function recruitmentPrivacy(): string
+    {
+        return $this->path('tenant.recruitment.privacy.index');
+    }
+
+    /** «Ingresos», the files of the new people, which whoever sees onboarding opens. */
+    public function onboarding(): string
+    {
+        return $this->path('tenant.onboarding.index');
+    }
+
     public function policy(): string
     {
         return $this->path('tenant.disclosure.policy');
