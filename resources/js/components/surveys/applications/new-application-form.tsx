@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useNewApplication } from '@/hooks/use-new-application';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { modeLabel } from '@/lib/surveys/list-text';
-import { formProblem } from '@/lib/surveys/new-application';
+import { formProblem, launchLabel } from '@/lib/surveys/new-application';
 import type { ApplicationSurvey, NewApplicationField } from '@/types';
 
 /** «Nueva aplicación»: its name and days, the values of its fields, how it reaches people; saved as a draft or launched. */
@@ -69,9 +69,7 @@ export default function NewApplicationForm(props: {
                     disabled={form.processing}
                     onClick={form.launch}
                 >
-                    {form.state.entry === 'roster'
-                        ? 'Lanzar e invitar'
-                        : 'Lanzar aplicación'}
+                    {launchLabel(form.state.entry, form.invites)}
                 </Button>
             </div>
         </form>

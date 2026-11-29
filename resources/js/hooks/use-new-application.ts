@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { useAudienceCount } from '@/hooks/use-audience-count';
 import {
     applicationPayload,
     audienceProblem,
@@ -20,6 +21,7 @@ export function useNewApplication(
     const [state, setState] = useState(() => initialApplication(today));
     const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
     const [processing, setProcessing] = useState(false);
+    const people = useAudienceCount(tenantSlug, surveyId, state);
 
     const change = (next: Partial<NewApplicationState>) =>
         setState((current) => ({ ...current, ...next }));
@@ -50,6 +52,9 @@ export function useNewApplication(
         state,
         errors,
         processing,
+        people,
+        /** How many the launch invites: the whole company, or the centers and areas chosen; null while unknown. */
+        invites: state.everyone ? people.everyone : people.some,
         change,
         value: (key: string, value: string) =>
             change({ values: { ...state.values, [key]: value } }),

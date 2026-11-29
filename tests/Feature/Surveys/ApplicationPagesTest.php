@@ -338,3 +338,32 @@ describe('where a new application leads', function (): void {
         expect(Application::query()->count())->toBe(0);
     });
 });
+
+describe('how many people a roster reaches', function (): void {
+    it('counts the active people of the chosen centers and areas, or of the whole company, never who', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $plant = App\Modules\Tenancy\Models\WorkCenter::factory()->create(['tenant_id' => $this->tenant->id]);
+        $store = App\Modules\Tenancy\Models\WorkCenter::factory()->create(['tenant_id' => $this->tenant->id]);
+        $area = App\Modules\Organization\Models\Area::factory()->create(['tenant_id' => $this->tenant->id]);
+        $people = App\Modules\Organization\Models\Employee::factory()->count(3)->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $plant->id, 'area_id' => $area->id, 'name' => 'Rosaura Pérez']);
+        App\Modules\Organization\Models\Employee::factory()->count(2)->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $store->id]);
+        App\Modules\Organization\Models\Employee::factory()->deactivated()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $plant->id, 'area_id' => $area->id]);
+        $count = fn (array $query) => $this->actingAs($this->hr)->getJson(route('tenant.surveys.audience', [$this->tenant, $survey->id, ...$query]));
+
+        $count([])->assertOk()->assertExactJson(['people' => 5]);
+        $count(['work_center_ids' => [$plant->id]])->assertExactJson(['people' => 3]);
+        $count(['area_ids' => [$area->id]])->assertExactJson(['people' => 3]);
+        $count(['work_center_ids' => [$store->id], 'area_ids' => [$area->id]])->assertExactJson(['people' => 0]);
+        expect($count([])->getContent())->not->toContain('Rosaura')->not->toContain($people->first()->id);
+    });
+
+    it('is only for whoever manages the survey', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $viewer = memberOf($this->tenant, TenantRole::Viewer);
+        App\Modules\Surveys\Models\SurveyShare::factory()->create(['tenant_id' => $this->tenant->id, 'survey_id' => $survey->id, 'user_id' => $viewer->id]);
+
+        $this->actingAs($viewer)->getJson(route('tenant.surveys.audience', [$this->tenant, $survey->id]))->assertForbidden();
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->getJson(route('tenant.surveys.audience', [$this->tenant, $survey->id]))->assertNotFound();
+        $this->actingAs($this->hr)->getJson(route('tenant.surveys.audience', [$this->tenant, $survey->id, 'work_center_ids' => ['nope']]))->assertUnprocessable();
+    });
+});

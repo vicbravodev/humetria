@@ -167,3 +167,24 @@ it('never launches on Enter: only its buttons send the form', function (): void 
 
     expect(App\Modules\Surveys\Models\Application::query()->count())->toBe(0);
 });
+
+it('says how many people a roster invites, the whole company or the chosen center', function (): void {
+    $tenant = surveysPanel();
+    $survey = applicationReadySurvey($tenant);
+    $center = App\Modules\Tenancy\Models\WorkCenter::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Planta Apodaca']);
+    App\Modules\Organization\Models\Employee::factory()->count(3)->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id]);
+    $everyone = count(resolve(App\Modules\Surveys\Support\ApplicationAudience::class)->people([]));
+    $label = fn (int $n): string => $n === 1 ? '1 persona' : "{$n} personas";
+
+    visitPage('surveys/new-application', "/admin/acme/surveys/{$survey->id}/applications/create")
+        ->click('Por plantilla')
+        ->assertSee("{$label($everyone)} activas en Organización.")
+        ->assertSee("Lanzar e invitar a {$label($everyone)}")
+        ->click('Por centro y área')
+        ->assertSee('Lanzar e invitar')
+        ->click('#audience-center')
+        ->type('[role="combobox"][aria-controls="audience-center-options"]', 'Apodaca')
+        ->click('#audience-center-options [role="option"]:has-text("Planta Apodaca")')
+        ->assertSee('Lanzar e invitar a 3 personas')
+        ->assertNoJavaScriptErrors();
+});

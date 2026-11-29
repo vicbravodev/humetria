@@ -6,7 +6,11 @@ import { Label } from '@/components/ui/label';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import type { NewApplicationForm } from '@/hooks/use-new-application';
 import { serverSource } from '@/lib/server-options';
-import { addChoice, removeChoice } from '@/lib/surveys/new-application';
+import {
+    addChoice,
+    peopleLabel,
+    removeChoice,
+} from '@/lib/surveys/new-application';
 import { options as areaOptions } from '@/routes/tenant/areas';
 import { options as centerOptions } from '@/routes/tenant/work-centers';
 
@@ -29,7 +33,11 @@ export default function AudiencePicker({ form }: { form: NewApplicationForm }) {
                 name="audience"
                 value="all"
                 checked={state.everyone}
-                hint="Cada persona activa de Organización con correo, WhatsApp o portal."
+                hint={
+                    form.people.everyone === null
+                        ? 'Cada persona activa de Organización.'
+                        : `${peopleLabel(form.people.everyone)} activas en Organización.`
+                }
                 onSelect={() => change({ everyone: true })}
             >
                 Toda la empresa
@@ -38,7 +46,11 @@ export default function AudiencePicker({ form }: { form: NewApplicationForm }) {
                 name="audience"
                 value="some"
                 checked={!state.everyone}
-                hint="Solo las personas de los centros y áreas que elijas."
+                hint={
+                    form.people.some === null
+                        ? 'Solo las personas de los centros y áreas que elijas.'
+                        : peopleLabel(form.people.some)
+                }
                 onSelect={() => change({ everyone: false })}
             >
                 Por centro y área

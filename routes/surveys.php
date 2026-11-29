@@ -32,3 +32,4 @@ Route::get('admin/{tenant:slug}/surveys/{survey}/fields/{field}/suggest', [Appli
 Route::get('admin/{tenant:slug}/surveys/{survey}/applications/{application}/qr', App\Modules\Surveys\Http\Controllers\ApplicationQrController::class)->where('tenant', $notReserved)->whereUuid(['survey', 'application'])->name('tenant.surveys.applications.qr');
 Route::get('admin/{tenant:slug}/surveys/{survey}/applications/create', [ApplicationController::class, 'create'])->where('tenant', $notReserved)->whereUuid('survey')->name('tenant.surveys.applications.create');
 Route::get('admin/{tenant:slug}/surveys/{survey}/applications/{application}', [ApplicationController::class, 'show'])->where('tenant', $notReserved)->whereUuid(['survey', 'application'])->name('tenant.surveys.applications.show');
+Route::get('admin/{tenant:slug}/surveys/{survey}/audience', [ApplicationController::class, 'audience'])->where('tenant', $notReserved)->whereUuid('survey')->name('tenant.surveys.audience');

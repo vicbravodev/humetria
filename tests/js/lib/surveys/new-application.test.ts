@@ -5,6 +5,9 @@ import {
     audienceProblem,
     formProblem,
     initialApplication,
+    launchLabel,
+    peopleIn,
+    peopleLabel,
     removeChoice,
 } from '@/lib/surveys/new-application';
 
@@ -113,5 +116,24 @@ describe('a new application', () => {
             'No hay ese campo.',
         );
         expect(formProblem({ name: 'Falta.' })).toBeUndefined();
+    });
+});
+
+describe('how many people a roster reaches', () => {
+    it('reads the count of the server, and nothing else', () => {
+        expect(peopleIn({ people: 86 })).toBe(86);
+        expect(peopleIn({ people: '86' })).toBeNull();
+        expect(peopleIn(null)).toBeNull();
+    });
+
+    it('names the people under each option and on the button', () => {
+        expect(peopleLabel(1)).toBe('1 persona');
+        expect(peopleLabel(86)).toBe('86 personas');
+        expect(launchLabel('open_link', 86)).toBe('Lanzar aplicación');
+        expect(launchLabel('roster', null)).toBe('Lanzar e invitar');
+        expect(launchLabel('roster', 86)).toBe(
+            'Lanzar e invitar a 86 personas',
+        );
+        expect(launchLabel('roster', 1)).toBe('Lanzar e invitar a 1 persona');
     });
 });

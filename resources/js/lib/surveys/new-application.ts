@@ -95,3 +95,31 @@ export function formProblem(
         (message) => message !== undefined,
     );
 }
+
+/** The count the audience route answers (`{people: n}`); null for anything else. */
+export function peopleIn(body: unknown): number | null {
+    return typeof body === 'object' &&
+        body !== null &&
+        'people' in body &&
+        typeof body.people === 'number'
+        ? body.people
+        : null;
+}
+
+export function peopleLabel(people: number): string {
+    return people === 1 ? '1 persona' : `${people} personas`;
+}
+
+/** The main button: by roster, how many it invites once that is known. */
+export function launchLabel(
+    entry: EntryChannel,
+    people: number | null,
+): string {
+    if (entry === 'open_link') {
+        return 'Lanzar aplicación';
+    }
+
+    return people === null
+        ? 'Lanzar e invitar'
+        : `Lanzar e invitar a ${peopleLabel(people)}`;
+}

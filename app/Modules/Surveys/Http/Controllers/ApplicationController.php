@@ -11,11 +11,13 @@ use App\Modules\Surveys\Actions\ExtendApplication;
 use App\Modules\Surveys\Actions\LaunchApplication;
 use App\Modules\Surveys\Actions\RemindPending;
 use App\Modules\Surveys\Enums\ApplicationStatus;
+use App\Modules\Surveys\Http\Requests\AudienceCountRequest;
 use App\Modules\Surveys\Http\Requests\ExtendApplicationRequest;
 use App\Modules\Surveys\Http\Requests\ManageSurveyRequest;
 use App\Modules\Surveys\Http\Requests\StoreApplicationRequest;
 use App\Modules\Surveys\Http\Requests\SuggestFieldValuesRequest;
 use App\Modules\Surveys\Models\Application;
+use App\Modules\Surveys\Support\ApplicationAudience;
 use App\Modules\Surveys\Support\ApplicationPages;
 use App\Modules\Surveys\Support\FieldSuggestions;
 use Illuminate\Http\JsonResponse;
@@ -99,6 +101,12 @@ final class ApplicationController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => $queued === 1 ? 'Recordatorio en camino a 1 persona.' : "Recordatorio en camino a {$queued} personas."]);
 
         return back();
+    }
+
+    /** How many active people a roster of the chosen centers and areas would invite: a count, never who. */
+    public function audience(AudienceCountRequest $request, ApplicationAudience $audience): JsonResponse
+    {
+        return response()->json(['people' => count($audience->people($request->audience()))]);
     }
 
     /** The values a field already took in this survey, as options of a field that searches the server. */
