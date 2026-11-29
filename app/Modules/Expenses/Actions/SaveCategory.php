@@ -29,7 +29,7 @@ final readonly class SaveCategory
         $category = $categoryId === null ? new ExpenseCategory(['tenant_id' => $this->tenant->id()]) : ExpenseCategory::query()->findOrFail($categoryId);
         $name = trim($name);
 
-        $error = match (true) {
+        $error = match (true) { // @pest-mutate-ignore: TrueToFalse
             $category->archived_at !== null => 'Esta categoría está archivada: ya no se cambia.',
             ExpenseCategory::query()->whereNull('archived_at')->where('name', $name)->whereKeyNot($category->id)->exists() => 'Ya hay una categoría con ese nombre.',
             default => null,

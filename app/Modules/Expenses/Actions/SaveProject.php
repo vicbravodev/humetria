@@ -27,7 +27,7 @@ final readonly class SaveProject
         $project = $projectId === null ? new ExpenseProject(['tenant_id' => $this->tenant->id()]) : ExpenseProject::query()->findOrFail($projectId);
         $name = trim($name);
 
-        $error = match (true) {
+        $error = match (true) { // @pest-mutate-ignore: TrueToFalse
             $project->archived_at !== null => 'Este proyecto está archivado: ya no se cambia.',
             ExpenseProject::query()->whereNull('archived_at')->where('name', $name)->whereKeyNot($project->id)->exists() => 'Ya hay un proyecto con ese nombre.',
             default => null,

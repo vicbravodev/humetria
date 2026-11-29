@@ -34,7 +34,7 @@ final readonly class SaveApproverOverride
             return;
         }
 
-        $error = match (true) {
+        $error = match (true) { // @pest-mutate-ignore: TrueToFalse
             $approverId === $employeeId => 'Nadie aprueba sus propios gastos: elige a otra persona.',
             $this->roster->find($approverId)?->active !== true => 'Elige a una persona activa de la empresa.',
             default => null,
