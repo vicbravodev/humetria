@@ -134,7 +134,7 @@ final class SendInvitations implements ShouldQueue
     }
 
     /**
-     * Who of this block is still waiting in this job's batch.
+     * Who of this block is still waiting in this job's batch, always in the same order, so a release resumes where it stopped.
      *
      * @return Builder<Invitation>
      */
@@ -144,6 +144,7 @@ final class SendInvitations implements ShouldQueue
             ->whereKey($this->invitationIds)
             ->where('cancelled', false)
             ->where('invitation_status', InvitationStatus::Queued)
-            ->where('invitation_batch', $this->invitationBatch);
+            ->where('invitation_batch', $this->invitationBatch)
+            ->orderBy('id');
     }
 }

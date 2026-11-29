@@ -278,6 +278,25 @@ describe('sending by WhatsApp', function (): void {
         Log::shouldHaveReceived('info')->with('surveys.invitations_sent', ['application_id' => $application->id, 'sent' => 6, 'skipped_reminders' => 0])->once();
     });
 
+    it('caps only the mail per minute: every WhatsApp message goes out and only the second mail sends the job back to wait', function (): void {
+        config(['campaigns.invitations_per_minute' => 1]);
+        $staff = waSurveysPeople($this->tenant, 5);
+        Bus::fake();
+        resolve(LaunchApplication::class)->handle(waSurveysApplication($this->tenant));
+        $job = waSurveysBatch()[0];
+        // The job goes through its people in a stable order: the last two are left with mail only.
+        $last = Invitation::query()->orderBy('id')->get()->slice(3)->pluck('employee_id')->all();
+        Employee::query()->whereKey($last)->update(['mobile' => null]);
+        $job->withFakeQueueInteractions();
+
+        $job->handle();
+
+        $job->assertReleased();
+        expect(array_count_values(waSurveysChannelsSent()))->toEqual(['whatsapp' => 3, 'mail' => 1])
+            ->and(RateLimiter::attempts('survey-invitations'))->toBe(2)
+            ->and(Invitation::query()->whereIn('employee_id', $last)->where('invitation_status', InvitationStatus::Queued)->count())->toBe(1);
+    });
+
     it('holds all the WhatsApp messages of a launch or none: what does not fit launches nothing', function (): void {
         $this->tenant = waSurveysWhatsAppCompany(['billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 4]);
         waSurveysPeople($this->tenant, 5);
