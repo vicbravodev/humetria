@@ -211,14 +211,21 @@ final class Insights
     private static function distinguishes(Scope $scope): ?Finding
     {
         $main = $scope->definition->mainQuestion();
-        if ($main === null || $main->type !== QuestionType::Recommend || ! self::segmented($scope, $scope->rows($main), $main, null, true)) {
+        if ($main === null || $main->type !== QuestionType::Recommend || ! self::segmented($scope->groups, $scope->rows($main), $main, null, true)) {
             return null;
         }
 
         $found = null;
         foreach ($scope->items() as $item) {
-            $rows = array_values(array_filter($scope->rows($main, $item['question']), fn (array $answers): bool => Scope::valueIn($answers, $item['question'], $item['row']) !== null));
-            if (! self::segmented($scope, $rows, $main, $item, false)) {
+            $rows = [];
+            foreach ($scope->rowsByApplication($main, $item['question']) as $application) {
+                $answered = array_values(array_filter($application['rows'], fn (array $answers): bool => Scope::valueIn($answers, $item['question'], $item['row']) !== null));
+                // Each application's segments hold in it alone before they are summed.
+                if (self::segmented($application['thresholds'], $answered, $main, $item, false)) {
+                    array_push($rows, ...$answered);
+                }
+            }
+            if (! self::segmented($scope->groups, $rows, $main, $item, false)) {
                 continue;
             }
             $promoters = self::favorableAmong($rows, $main, $item, 9, 10);
@@ -238,7 +245,7 @@ final class Insights
      * @param  list<array<string, mixed>>  $rows
      * @param  array{question: Question, row: int|null, favorable: int}|null  $item
      */
-    private static function segmented(Scope $scope, array $rows, Question $main, ?array $item, bool $floor): bool
+    private static function segmented(Thresholds $groups, array $rows, Question $main, ?array $item, bool $floor): bool
     {
         $segments = ['promoters' => 0, 'passives' => 0, 'detractors' => 0];
         foreach ($rows as $answers) {
@@ -248,7 +255,7 @@ final class Insights
             }
         }
 
-        return count($scope->groups->visible($segments)) === 3 && (! $floor || array_sum($segments) >= config()->integer('surveys.min_recommend'));
+        return count($groups->visible($segments)) === 3 && (! $floor || array_sum($segments) >= config()->integer('surveys.min_recommend'));
     }
 
     /**

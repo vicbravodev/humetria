@@ -6,6 +6,7 @@ namespace App\Modules\Surveys\Support\Results;
 
 use App\Modules\Surveys\Enums\PriorityQuadrant;
 use App\Modules\Surveys\Models\Application;
+use App\Modules\Surveys\Support\Definition\Question;
 
 /**
  * «Qué atender primero»: each scale and matrix row the scope shows (see Scope::items()), by its favorable share and its
@@ -33,11 +34,11 @@ final readonly class PriorityMatrix
         $weighed = [];
         foreach ($scope->items() as $item) {
             $pairs = [];
-            foreach ($scope->rows($main, $item['question']) as $answers) {
-                $x = Scope::valueIn($answers, $item['question'], $item['row']);
-                $y = Scope::valueIn($answers, $main);
-                if ($x !== null && $y !== null) {
-                    $pairs[] = [$x, $y];
+            foreach ($scope->rowsByApplication($main, $item['question']) as $application) {
+                $own = self::pairs($application['rows'], $main, $item['question'], $item['row']);
+                // An application's pairs enter a sum only when they reach its own minimum.
+                if ($application['thresholds']->met(count($own))) {
+                    array_push($pairs, ...$own);
                 }
             }
             $weight = self::enough($scope, count($pairs)) ? self::pearson($pairs) : null;
@@ -56,6 +57,26 @@ final readonly class PriorityMatrix
             fn (array $point): array => [...$point, 'quadrant' => self::quadrant($point['favorable'], $point['weight'], $average, $median)],
             $weighed,
         ));
+    }
+
+    /**
+     * What each response answered to the subject and to the main question, where it answered both.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array{int|float, int|float}>
+     */
+    private static function pairs(array $rows, Question $main, Question $question, ?int $row): array
+    {
+        $pairs = [];
+        foreach ($rows as $answers) {
+            $x = Scope::valueIn($answers, $question, $row);
+            $y = Scope::valueIn($answers, $main);
+            if ($x !== null && $y !== null) {
+                $pairs[] = [$x, $y];
+            }
+        }
+
+        return $pairs;
     }
 
     /**

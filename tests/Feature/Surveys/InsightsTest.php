@@ -36,14 +36,14 @@ function clarityResponses(Application $application, int $favorable, int $of, arr
     insightsAnswer($application, $of - $favorable, ['q_clarity1' => 2], $group);
 }
 
-function sameCompany(Application $application): Tenant
+function insightsCompanyOf(Application $application): Tenant
 {
     return Tenant::query()->findOrFail($application->tenant_id);
 }
 
 it('finds the best and the worst rated, against the average, and what separates those who recommend', function (): void {
     $application = insightsApplication(insightsSurvey());
-    matrixResponses($application);
+    insightsResponses($application);
 
     $findings = Insights::for($application);
 
@@ -57,7 +57,7 @@ it('finds the best and the worst rated, against the average, and what separates 
 
 it('tells what distinguishes only when promoters, passives and detractors each reach the minimum and all of them 30', function (int $promoters, int $passives, int $detractors, bool $found): void {
     $application = insightsApplication(insightsSurvey());
-    matrixResponses($application, $promoters, $passives, $detractors);
+    insightsResponses($application, $promoters, $passives, $detractors);
 
     expect(array_key_exists('distinguishes', findingsByType(Insights::for($application))))->toBe($found);
 })->with([
@@ -70,7 +70,7 @@ it('tells what distinguishes only when promoters, passives and detractors each r
 
 it('leaves out of what distinguishes a question whose passives are under the minimum among those who answered it', function (): void {
     $application = insightsApplication(insightsSurvey());
-    matrixResponses($application, extra: ['q_clarity1' => null]);
+    insightsResponses($application, extra: ['q_clarity1' => null]);
     // Clarity is answered by 12 who recommend, 4 passives and 12 who do not: the passives could be worked out.
     insightsAnswer($application, 12, ['q_nps00001' => 10, 'q_clarity1' => 5]);
     insightsAnswer($application, 4, ['q_nps00001' => 8, 'q_clarity1' => 5]);
@@ -106,9 +106,9 @@ it('finds a change of 5 points against the application before, and none of 4', f
 it('takes the biggest change, the main indicator among them, and none without an application before', function (): void {
     $survey = insightsSurvey();
     $before = insightsApplication($survey, daysAgo: 30);
-    matrixResponses($before, 9, 6, 15);
+    insightsResponses($before, 9, 6, 15);
     $now = insightsApplication($survey, daysAgo: 1);
-    matrixResponses($now, 15, 6, 9);
+    insightsResponses($now, 15, 6, 9);
 
     expect(findingsByType(Insights::for($now))['change'])->toBe(['q_nps00001', null, ['from' => -20, 'to' => 20, 'difference' => 40], 'high'])
         ->and(findingsByType(Insights::for($before)))->not->toHaveKey('change');
@@ -138,9 +138,9 @@ it('finds no gap of 4 points', function (): void {
 it('finds nothing in an anonymous application still open, nor in one where every question is hidden', function (): void {
     $survey = insightsSurvey();
     $open = insightsApplication($survey, daysAgo: -3, state: 'open');
-    matrixResponses($open);
+    insightsResponses($open);
     $few = insightsApplication($survey);
-    matrixResponses($few, 2, 1, 1);
+    insightsResponses($few, 2, 1, 1);
 
     expect(Insights::for($open))->toBe([])
         ->and(Insights::for($few))->toBe([]);
@@ -149,7 +149,7 @@ it('finds nothing in an anonymous application still open, nor in one where every
 it('finds no opportunity when every question is rated alike, and takes the first of a tie', function (): void {
     $application = insightsApplication(insightsSurvey());
     insightsAnswer($application, 10, ['q_clarity1' => 5, 'q_useful01' => 5]);
-    $low = insightsApplication(insightsSurvey(tenant: sameCompany($application)));
+    $low = insightsApplication(insightsSurvey(tenant: insightsCompanyOf($application)));
     insightsAnswer($low, 10, ['q_clarity1' => 2, 'q_useful01' => 2, 'q_matrix01' => [5, 5]]);
 
     expect(array_keys(findingsByType(Insights::for($application))))->toBe(['strength'])
@@ -173,9 +173,9 @@ it('sums a pool: its change from the first application to the last, and its gap 
     $first = insightsApplication($survey, 30, fields: ['f_teacher1' => 'Laura']);
     $last = insightsApplication($survey, 10, fields: ['f_teacher1' => 'Laura']);
     $ricardo = insightsApplication($survey, 20, fields: ['f_teacher1' => 'Ricardo']);
-    matrixResponses($first, 9, 6, 15);
-    matrixResponses($last, 15, 6, 9);
-    matrixResponses($ricardo, 6, 6, 18);
+    insightsResponses($first, 9, 6, 15);
+    insightsResponses($last, 15, 6, 9);
+    insightsResponses($ricardo, 6, 6, 18);
 
     $findings = findingsByType(Insights::forPool(ApplicationPool::byField($survey, 'f_teacher1', 'Laura')));
 

@@ -136,14 +136,26 @@ final readonly class Scope
      */
     public function rows(Question ...$questions): array
     {
-        $rows = [];
+        return array_merge(...array_column($this->rowsByApplication(...$questions), 'rows'));
+    }
+
+    /**
+     * The same rows by application, each with the minimums it froze: what crosses several questions (a weight, the
+     * favorable share of a segment) may take an application only when that crossing holds in it alone, or one sum minus
+     * another would show what no application showed.
+     *
+     * @return list<array{thresholds: Thresholds, rows: list<array<string, mixed>>}>
+     */
+    public function rowsByApplication(Question ...$questions): array
+    {
+        $byApplication = [];
         foreach ($this->loaded as $answers) {
             if (! $this->pooled || array_all($questions, fn (Question $question): bool => $this->enters($answers, $question))) {
-                array_push($rows, ...array_column($answers->rows, 'answers'));
+                $byApplication[] = ['thresholds' => $answers->thresholds, 'rows' => array_column($answers->rows, 'answers')];
             }
         }
 
-        return $rows;
+        return $byApplication;
     }
 
     /**

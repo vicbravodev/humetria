@@ -97,7 +97,7 @@ function insightsAnswer(Application $application, int $times, array $answers, ar
  *
  * @param  array<string, mixed>  $extra
  */
-function matrixResponses(Application $application, int $promoters = 12, int $passives = 6, int $detractors = 12, array $extra = []): void
+function insightsResponses(Application $application, int $promoters = 12, int $passives = 6, int $detractors = 12, array $extra = []): void
 {
     foreach ([[10, 5, [5, 4], $promoters], [8, 4, [5, 3], $passives], [3, 2, [4, 2], $detractors]] as [$score, $clarity, $matrix, $times]) {
         $useful = intdiv($times, 2);
