@@ -4,17 +4,21 @@ import { Badge } from '@/components/ui/badge';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { applicationLine, dispositionTag } from '@/lib/recruitment/candidate';
 import { show } from '@/routes/tenant/recruitment/candidates';
-import type { ProfileApplication } from '@/types';
+import type { ProfileApplication, ProfileOffer } from '@/types';
 
 /** Every application of the person; the page is about the one marked, and another opens with its own history. */
 export default function CandidateProfileApplications({
     candidateId,
     applications,
+    offer,
 }: {
     candidateId: string;
     applications: ProfileApplication[];
+    /** The offer of the application in focus: once accepted, its line says so. */
+    offer: ProfileOffer | null;
 }) {
     const tenantSlug = useTenantSlug();
+    const accepted = offer?.status === 'accepted';
 
     return (
         <CandidateProfileSection id="applications" title="Postulaciones">
@@ -54,7 +58,10 @@ export default function CandidateProfileApplications({
                                     </Link>
                                 )}
                                 <span className="text-sm text-muted-foreground">
-                                    {applicationLine(application)}
+                                    {applicationLine(
+                                        application,
+                                        application.current && accepted,
+                                    )}
                                 </span>
                             </span>
                             <Badge variant={tag.variant}>{tag.label}</Badge>

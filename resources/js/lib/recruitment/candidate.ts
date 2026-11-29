@@ -80,16 +80,24 @@ export function recommendationTag(
 }
 
 /** «En Filtro · desde el 18 de noviembre de 2026», or what became of it. */
-export function applicationLine(application: {
-    stage: string;
-    disposition: ProfileDisposition;
-    appliedOn: string;
-}): string {
+export function applicationLine(
+    application: {
+        stage: string;
+        disposition: ProfileDisposition;
+        appliedOn: string;
+    },
+    /** Whether the candidate accepted the offer of this application: then it says so, as the header and the board do. */
+    accepted = false,
+): string {
     const since = describeDate(application.appliedOn) ?? application.appliedOn;
 
-    return application.disposition === 'active'
-        ? `En ${application.stage} · desde el ${since}`
-        : `${application.stage} · se postuló el ${since}`;
+    if (application.disposition !== 'active') {
+        return `${application.stage} · se postuló el ${since}`;
+    }
+
+    return accepted
+        ? `Aceptó la oferta · desde el ${since}`
+        : `En ${application.stage} · desde el ${since}`;
 }
 
 /** «1 parcial · 1 no cumple · 1 sin dato»: what is not met, nothing when everything is. */

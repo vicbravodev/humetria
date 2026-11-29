@@ -229,3 +229,18 @@ describe('profileLead for whoever does not make offers', () => {
         ).toBeNull();
     });
 });
+
+describe('applicationLine once the offer was accepted', () => {
+    it('says the candidate accepted it, as the header does, instead of the stage', () => {
+        expect(
+            applicationLine(
+                {
+                    stage: 'Oferta',
+                    disposition: 'active',
+                    appliedOn: '2026-11-21',
+                },
+                true,
+            ),
+        ).toBe('Aceptó la oferta · desde el 21 de noviembre de 2026');
+    });
+});

@@ -141,6 +141,7 @@ export default function RecruitmentCandidate({
                         <CandidateProfileApplications
                             candidateId={candidate.id}
                             applications={applications}
+                            offer={offerSection.offer}
                         />
                         <CandidateProfilePrivacy privacy={privacy} />
                     </aside>

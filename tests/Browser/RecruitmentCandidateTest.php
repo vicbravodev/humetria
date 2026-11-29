@@ -394,3 +394,14 @@ it('says the candidate accepted the offer in the badge of the header, as the boa
         ->assertSeeIn('header:has(h1) [data-slot="badge"]', 'Aceptó la oferta')
         ->assertNoJavaScriptErrors();
 });
+
+it('says in «Postulaciones» that the candidate accepted the offer, as the header does', function (): void {
+    $candidate = candidateForBrowser();
+    $application = Application::query()->where('candidate_id', $candidate->id)->where('disposition', Disposition::Active)->sole();
+    Database\Factories\Recruitment\OfferFactory::new()->accepted()->createOne(['tenant_id' => $application->tenant_id, 'application_id' => $application->id]);
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->assertSeeIn('[aria-labelledby="applications"]', 'Aceptó la oferta')
+        ->assertDontSeeIn('[aria-labelledby="applications"]', 'En Filtro')
+        ->assertNoJavaScriptErrors();
+});
