@@ -19,7 +19,7 @@ export default function SurveyPhoneList({ surveys }: { surveys: SurveyRow[] }) {
     return (
         <ul
             aria-label="Encuestas"
-            className="divide-y overflow-hidden card md:hidden"
+            className="divide-y overflow-hidden card xl:hidden"
         >
             {surveys.map((survey) => (
                 <li

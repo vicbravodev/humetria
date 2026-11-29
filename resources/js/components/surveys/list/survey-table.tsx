@@ -19,12 +19,12 @@ import {
 import { show } from '@/routes/tenant/surveys';
 import type { SurveyRow } from '@/types';
 
-/** The surveys of one tab as a table, from the tablet up. */
+/** The surveys of one tab as a table, on a wide screen (beside the menu, a narrower one takes the list). */
 export default function SurveyTable({ surveys }: { surveys: SurveyRow[] }) {
     const tenantSlug = useTenantSlug();
 
     return (
-        <div className="hidden overflow-hidden card md:block [&_td:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
+        <div className="hidden overflow-hidden card xl:block [&_td:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
             <StackedTable>
                 <TableHeader>
                     <TableRow>

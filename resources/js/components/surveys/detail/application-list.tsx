@@ -36,7 +36,10 @@ export default function ApplicationList({
     const tenantSlug = useTenantSlug();
 
     return (
-        <section className="flex flex-col gap-4" aria-labelledby="aplicaciones">
+        <section
+            className="flex min-w-0 flex-col gap-4"
+            aria-labelledby="aplicaciones"
+        >
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 id="aplicaciones" className="text-lg font-semibold">
                     Aplicaciones
