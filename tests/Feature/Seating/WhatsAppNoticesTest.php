@@ -120,6 +120,17 @@ it('mails the questions when their WhatsApp could not be delivered, past the loc
     Notification::assertSentOnDemandTimes(StandingQuestions::class, 1);
 });
 
+it('logs the questions as sent only when an email goes, not to a person with no channel', function (): void {
+    seatingAssessment(false);
+    $this->ana->update(['mobile' => null, 'email' => null]);
+    Illuminate\Support\Facades\Log::spy();
+
+    app()->call([new SendStandingQuestions($this->tenant->id, $this->ana->id), 'handle']);
+
+    Notification::assertNothingSent();
+    Illuminate\Support\Facades\Log::shouldNotHaveReceived('info', fn (string $message): bool => $message === 'seating.standing_questions_sent');
+});
+
 it('leaves the notices of other modules to them', function (): void {
     (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'leave_decision_v1', $this->ana->id, $this->ana->id));
 

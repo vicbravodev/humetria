@@ -69,8 +69,7 @@ final class SendStandingQuestions implements ShouldBeUniqueUntilProcessing, Shou
 
         if ($mail !== null) {
             Notification::route('mail', $mail)->notify(new StandingQuestions($company, $person->name, $links->to('portal.seating.show')));
+            Log::info('seating.standing_questions_sent', ['employee_id' => $person->id]);
         }
-
-        Log::info('seating.standing_questions_sent', ['employee_id' => $person->id]);
     }
 }
