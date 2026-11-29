@@ -14,6 +14,7 @@ use App\Modules\Expenses\Actions\SubmitProof;
 use App\Modules\Expenses\Data\LineDraft;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
@@ -476,6 +477,46 @@ it('waits for the $800 left over of an advance of $5,000 proven with $4,200, and
     expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 800_00])
         ->and($advance->settled_at?->toIso8601String())->toBe(now()->toIso8601String());
     expect(AuditEntry::query()->where('event', 'expenses.return_confirmed')->sole()->metadata)->toEqual(['employee_id' => $this->ana->id, 'returned_cents' => 800_00]);
+});
+
+/** The advance of Ana of `$given` proven with these receipts, each `[cents, how it was paid]`, sent and accepted whole. */
+function provenPaid(int $given, array ...$receipts): ExpenseRequest
+{
+    $advance = released($given);
+
+    foreach ($receipts as [$cents, $paidWith]) {
+        resolve(AddProofLine::class)->handle($advance->id, test()->ana->id, new LineDraft(test()->hotel->id, $cents, CarbonImmutable::parse('2026-11-10'), photo: proofPhoto(), overrunReason: 'Solo quedaba esa.', paidWith: $paidWith));
+    }
+
+    acceptAll(submitProof($advance));
+
+    return $advance->refresh();
+}
+
+// What the company paid, with its card or its wallet, is never owed to the person (C-27): it is not set against the advance.
+it('waits for the $400 left over of an advance of $1,000 proven with $600 of the person and $500 on the company card', function (): void {
+    $advance = provenPaid(1_000_00, [600_00, PaidWith::Own], [500_00, PaidWith::CompanyCard]);
+
+    expect($advance->status)->toBe(RequestStatus::Approved)
+        ->and(ProofClosing::proven($advance->id))->toBe(600_00)
+        ->and(ProofClosing::owed($advance))->toBe(400_00)
+        ->and(ExpenseRequest::query()->where('parent_request_id', $advance->id)->exists())->toBeFalse();
+
+    confirmReturn($advance);
+    expect($advance->refresh()->returned_cents)->toBe(400_00);
+});
+
+it('leaves an advance spent only on the company card and wallet to be returned whole', function (): void {
+    $advance = provenPaid(1_000_00, [700_00, PaidWith::CompanyCard], [300_00, PaidWith::CompanyWallet]);
+
+    expect($advance->status)->toBe(RequestStatus::Approved)->and(ProofClosing::owed($advance))->toBe(1_000_00);
+});
+
+it('asks for what the advance did not cover of the person\'s own money only, never of what the company paid', function (): void {
+    $advance = provenPaid(1_000_00, [1_200_00, PaidWith::Own], [500_00, PaidWith::CompanyWallet]);
+
+    expect($advance->status)->toBe(RequestStatus::Settled)
+        ->and(ExpenseRequest::query()->where('parent_request_id', $advance->id)->sole()->amount_cents)->toBe(200_00);
 });
 
 it('settles an advance proven to the cent with nothing to return', function (): void {

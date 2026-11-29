@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Support;
 
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseLine;
@@ -44,10 +45,13 @@ final readonly class ProofClosing
         $this->settle($request);
     }
 
-    /** What accounting accepted of what was spent, each receipt for what it recognized of it: a rejected one never counts. */
+    /**
+     * What accounting accepted of what the person spent, each receipt for what it recognized of it: a rejected one never
+     * counts, nor what the company paid with its card or its wallet (C-27), never owed to the person.
+     */
     public static function proven(string $requestId): int
     {
-        return array_sum(ExpenseLine::query()->where('request_id', $requestId)->where('phase', LinePhase::Actual)->where('status', LineStatus::Accepted)->get(['amount_cents', 'accepted_cents'])
+        return array_sum(ExpenseLine::query()->where('request_id', $requestId)->where('phase', LinePhase::Actual)->where('status', LineStatus::Accepted)->where('paid_with', PaidWith::Own)->get(['amount_cents', 'accepted_cents'])
             ->map(fn (ExpenseLine $line): int => $line->recognizedCents())->all());
     }
 
