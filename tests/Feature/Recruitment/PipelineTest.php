@@ -700,3 +700,18 @@ it('a bulk rejection locks its applications in id order, so two at once never de
     expect($locks)->toHaveCount(1)
         ->and($locks[0])->toContain('order by "id" asc for update');
 });
+
+it('closing locks the vacancy before its applications, as a hire does, so a close and a hire never cross', function (): void {
+    applicant($this->vacancy, 'Rogelio Cantú');
+    $locks = [];
+    DB::listen(function (Illuminate\Database\Events\QueryExecuted $query) use (&$locks): void {
+        if (str_ends_with($query->sql, 'for update')) {
+            preg_match('/from "([a-z_]+)"/', $query->sql, $table);
+            $locks[] = $table[1] ?? 'other';
+        }
+    });
+
+    $this->post(route('tenant.recruitment.vacancies.close', [$this->a, $this->vacancy->id]), ['reason' => 'Se canceló el puesto'])->assertSessionHasNoErrors();
+
+    expect($locks)->toBe(['vacancies', 'applications']);
+});

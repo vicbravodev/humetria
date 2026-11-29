@@ -606,7 +606,9 @@ it('a blocked hire logs recruitment.hire_blocked, never recruitment.candidate_hi
     Log::shouldNotHaveReceived('info', ['recruitment.candidate_hired', Mockery::any()]);
 });
 
-it('locks the offer, then the application, then the openings', function (): void {
+// The vacancy first (residual of the final review): a hire that fills the last opening closes it and locks its other
+// applications, so it takes the vacancy row before any application, as closing by hand does, and the two never cross.
+it('locks the vacancy, then the offer, then the application, then the openings', function (): void {
     $locks = [];
     Illuminate\Support\Facades\DB::listen(function (Illuminate\Database\Events\QueryExecuted $query) use (&$locks): void {
         if (str_ends_with($query->sql, 'for update')) {
@@ -617,7 +619,7 @@ it('locks the offer, then the application, then the openings', function (): void
 
     resolve(HireApplicant::class)->handle($this->application, $this->owner->id, 'male');
 
-    expect(array_slice($locks, 0, 3))->toBe(['offers', 'applications', 'vacancy_openings']);
+    expect(array_slice($locks, 0, 4))->toBe(['vacancies', 'offers', 'applications', 'vacancy_openings']);
 });
 
 it('after email_taken, marking the person as internal lets the hire go through as a move', function (): void {

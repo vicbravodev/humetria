@@ -36,6 +36,11 @@ final readonly class CloseVacancy
         }
 
         DB::transaction(function () use ($vacancy, $reason, $by): void {
+            // The vacancy row first, before any application, as HireApplicant takes it: a close and a hire never cross.
+            if (Vacancy::query()->whereKey($vacancy->id)->lockForUpdate()->value('status') === VacancyStatus::Closed->value) {
+                throw ValidationException::withMessages(['vacancy' => 'Esta vacante ya está cerrada.']);
+            }
+
             $now = now();
             $vacancy->update(['status' => VacancyStatus::Closed, 'closed_at' => $now, 'close_reason' => $reason]);
             VacancyOpening::query()->where('vacancy_id', $vacancy->id)->where('status', 'open')->update(['status' => 'cancelled', 'closed_at' => $now]);

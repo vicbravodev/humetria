@@ -60,7 +60,9 @@ final readonly class HireApplicant
     public function handle(Application $application, int $by, ?string $gender = null, ?string $area = null): HireResult
     {
         $result = DB::transaction(function () use ($application, $by, $gender, $area): HireResult {
-            // The offer first, then the application: the order every action on an offer locks them in.
+            // The vacancy first (a hire of its last opening closes it, which locks its applications, as closing by hand does),
+            // then the offer, then the application: the order every action on an offer locks them in.
+            Vacancy::query()->whereKey($application->vacancy_id)->lockForUpdate()->value('id');
             $offer = Offer::query()->where('application_id', $application->id)->where('status', OfferStatus::Accepted)->lockForUpdate()->first();
             $locked = Application::query()->lockForUpdate()->findOrFail($application->id);
 
