@@ -95,6 +95,17 @@ describe('starting it', function (): void {
             ->toBe(now()->addDays(365)->getTimestamp());
     });
 
+    it('forgets the key of the browser history, so «Atrás» on the tablet never shows the panel; the tablet keeps none', function (): void {
+        $application = kioskApplication($this->tenant, $this->owner);
+        $this->actingAs($this->owner);
+        startKiosk($application);
+
+        $page = onTablet($application)->get(tabletUrl($application))->viewData('page');
+
+        expect($page['clearHistory'] ?? false)->toBeTrue()
+            ->and($page)->not->toHaveKey('encryptHistory');
+    });
+
     it('forgets «recordarme»: the old cookie no longer signs in', function (): void {
         $application = kioskApplication($this->tenant, $this->owner);
         $this->owner->forceFill(['remember_token' => 'recuerdo-de-la-tableta'])->save();

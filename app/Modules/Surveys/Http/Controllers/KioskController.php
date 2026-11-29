@@ -23,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 use Inertia\Response;
 
 /**
@@ -46,6 +47,8 @@ final class KioskController extends Controller
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        // And out of the browser's history: the key of the panel's encrypted pages is forgotten, so «Atrás» finds the login.
+        Inertia::clearHistory();
 
         // Strict: only this site's own pages send it. httpOnly: no script on the tablet reads it.
         return to_route('surveys.kiosk.show', [$this->companies->current()->slug, $pass->applicationId])

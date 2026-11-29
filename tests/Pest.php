@@ -575,7 +575,21 @@ function visitPage(string $component, string $url, bool $dark = false, bool $mob
     }
 
     // Inertia keeps the current page object in the history state; before it boots, only in the initial <script data-page>.
-    $page->assertScript('() => (window.history.state?.page ?? JSON.parse(document.querySelector("script[data-page]").textContent)).component', $component);
+    // Under /admin it is encrypted (HandleInertiaRequests), with the key Inertia keeps in sessionStorage.
+    $page->assertScript('async () => {
+        const page = window.history.state?.page;
+        const stored = JSON.parse(sessionStorage.getItem("historyKey") ?? "null");
+        // A page that cleared the session storage itself took Inertia\'s key along: read the page it was opened on.
+        if (page === undefined || page === null || (page instanceof ArrayBuffer && stored === null)) {
+            return JSON.parse(document.querySelector("script[data-page]").textContent).component;
+        }
+        if (!(page instanceof ArrayBuffer)) {
+            return page.component;
+        }
+        const key = await crypto.subtle.importKey("raw", new Uint8Array(stored), { name: "AES-GCM" }, false, ["decrypt"]);
+        const bytes = new Uint8Array(page);
+        return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(0, 12) }, key, bytes.subarray(12)))).component;
+    }', $component);
 
     return pageIsHealthy($page, $mobile);
 }

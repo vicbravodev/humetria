@@ -167,3 +167,18 @@ it('takes a submission whose session expired overnight back to the same survey, 
 
     expect(AnonymousComment::query()->sole()->body)->toBe('ZZ-tableta-noche');
 });
+
+it('never shows the panel again with «Atrás» once the tablet is open: the browser asks the server, which asks to sign in', function (): void {
+    $application = tabletApplication();
+
+    $page = openTablet(visit(tabletApplicationPage($application))->resize(1024, 768))->assertSee('Empezar');
+    $page->script('() => history.back()');
+
+    $page->assertPathIs('/admin/login')
+        ->assertDontSee('Laura Garza')
+        ->assertDontSee('Seguridad en almacén · Monterrey')
+        ->assertNoJavaScriptErrors();
+
+    // The tablet still answers, with its cookie.
+    $page->navigate("/s/k/acme/{$application->id}")->assertSee('Empezar');
+});
