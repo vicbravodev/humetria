@@ -94,30 +94,48 @@ it('ties the three permissions to the module and marks seeing every survey as se
         ->and(array_map(fn ($permission): bool => $permission->ownerOnly, $permissions))->toBe([false, false, false]);
 });
 
+/**
+ * config/surveys.php read with `$env` set where env() looks: $_SERVER first (the .env of CI, copied from .env.example, puts
+ * the keys there), then $_ENV and getenv. Each place gets its value back afterwards.
+ *
+ * @param  array<string, string>  $env
+ * @return array<string, mixed>
+ */
+function surveysConfigWith(array $env): array
+{
+    $before = [];
+
+    foreach ($env as $key => $value) {
+        $before[$key] = [$_SERVER[$key] ?? null, $_ENV[$key] ?? null, getenv($key)];
+        $_SERVER[$key] = $_ENV[$key] = $value;
+        putenv("{$key}={$value}");
+    }
+
+    try {
+        return require base_path('config/surveys.php');
+    } finally {
+        foreach ($before as $key => [$server, $environment, $process]) {
+            if ($server === null) {
+                unset($_SERVER[$key]);
+            } else {
+                $_SERVER[$key] = $server;
+            }
+
+            if ($environment === null) {
+                unset($_ENV[$key]);
+            } else {
+                $_ENV[$key] = $environment;
+            }
+
+            putenv($process === false ? $key : "{$key}={$process}");
+        }
+    }
+}
+
 it('keeps the comment and recommendation minimums from being lowered by the environment', function (): void {
     $config = require base_path('config/surveys.php');
-    putenv('SURVEYS_MIN_COMMENTS=3');
-    putenv('SURVEYS_MIN_RECOMMEND=5');
-    $_ENV['SURVEYS_MIN_COMMENTS'] = '3';
-    $_ENV['SURVEYS_MIN_RECOMMEND'] = '5';
-
-    try {
-        $lowered = require base_path('config/surveys.php');
-    } finally {
-        putenv('SURVEYS_MIN_COMMENTS');
-        putenv('SURVEYS_MIN_RECOMMEND');
-        unset($_ENV['SURVEYS_MIN_COMMENTS'], $_ENV['SURVEYS_MIN_RECOMMEND']);
-    }
-
-    putenv('SURVEYS_MIN_COMMENTS=12');
-    $_ENV['SURVEYS_MIN_COMMENTS'] = '12';
-
-    try {
-        $raised = require base_path('config/surveys.php');
-    } finally {
-        putenv('SURVEYS_MIN_COMMENTS');
-        unset($_ENV['SURVEYS_MIN_COMMENTS']);
-    }
+    $lowered = surveysConfigWith(['SURVEYS_MIN_COMMENTS' => '3', 'SURVEYS_MIN_RECOMMEND' => '5']);
+    $raised = surveysConfigWith(['SURVEYS_MIN_COMMENTS' => '12']);
 
     expect($config)->toBe(['min_comments' => 10, 'min_recommend' => 30, 'kiosk_reset_seconds' => 5])
         ->and(config('surveys.min_comments'))->toBe(10)
