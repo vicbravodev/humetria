@@ -227,10 +227,11 @@ describe('the page of an application', function (): void {
         $this->actingAs(ownerOf($this->tenant))->get(route('tenant.surveys.applications.show', [$this->tenant, $theirs->survey_id, $theirs->id]))->assertNotFound();
     });
 
-    it('reads the page in the same queries for few answers or many', function (int $people): void {
+    it('reads the page of a roster in the same queries for one invitation or many, by every channel', function (int $people): void {
         $survey = applicationSurvey($this->tenant, $this->hr);
         $application = pageApplication($survey, ['field_values' => ['f_course01' => 'Montacargas']]);
-        Invitation::factory()->count($people)->answered()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        Invitation::factory()->count($people)->answered()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'invited_via' => 'mail']);
+        Invitation::factory()->count($people)->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'invited_via' => 'whatsapp']);
         AnonymousResponse::factory()->count($people)->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
         $this->actingAs($this->hr);
         $this->get(route('tenant.surveys.applications.show', [$this->tenant, $survey->id, $application->id]));
