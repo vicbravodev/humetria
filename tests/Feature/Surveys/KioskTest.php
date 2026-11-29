@@ -314,3 +314,20 @@ describe('answering on the tablet', function (): void {
         onTablet($application)->get(tabletUrl($application))->assertTooManyRequests();
     });
 });
+
+describe('a tablet left on overnight', function (): void {
+    it('sends a submission whose session expired back to the same survey, with the answers still on the tablet', function (): void {
+        // CSRF is only verified outside unit tests.
+        app()->detectEnvironment(fn (): string => 'local');
+        $application = kioskApplication($this->tenant, $this->owner);
+
+        onTablet($application)->post(tabletUrl($application), ['answers' => ['q_complete' => 'no', 'q_format01' => 'Presencial']], ['X-Inertia' => 'true'])
+            ->assertRedirect(tabletUrl($application))
+            ->assertSessionHas(Inertia\Support\SessionKey::FLASH_DATA, ['toast' => [
+                'type' => 'info',
+                'message' => 'La página se actualizó por seguridad. Sus respuestas siguen guardadas en este dispositivo: envíelas de nuevo.',
+            ]]);
+
+        expect(App\Modules\Surveys\Models\AnonymousResponse::query()->withoutGlobalScopes()->count())->toBe(0);
+    });
+});
