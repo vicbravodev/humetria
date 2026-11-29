@@ -43,7 +43,9 @@ export default function ListEditor({
                             aria-hidden
                             className={cn(
                                 'size-[18px] shrink-0 border border-input',
-                                mark === 'round' ? 'rounded-full' : 'rounded-sm',
+                                mark === 'round'
+                                    ? 'rounded-full'
+                                    : 'rounded-sm',
                             )}
                         />
                     )}
