@@ -31,6 +31,16 @@ it('finds a hire without gender, area nor center, and tells whether they still w
         ->and(array_keys($people->findMany([$hire->id, $gone->id, $elsewhere->id])))->toEqualCanonicalizing([$hire->id, $gone->id]);
 });
 
+it('tells the day someone who left left, and none for whoever works here (I4: Reclutamiento runs its retention from it)', function (): void {
+    $here = Employee::factory()->create(['tenant_id' => $this->a->id]);
+    $gone = Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id, 'terminated_on' => '2027-01-15']);
+    $people = resolve(Newcomers::class);
+
+    expect($people->find($here->id)?->leftOn)->toBeNull()
+        ->and($people->find($gone->id)?->leftOn?->toDateString())->toBe('2027-01-15')
+        ->and($people->findMany([$gone->id])[$gone->id]->leftOn?->toDateString())->toBe('2027-01-15');
+});
+
 it('searches by name, accents and case aside, and offers only the active ones', function (): void {
     $hire = Employee::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Gerardo Treviño Flores', 'gender' => null]);
     $gone = Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id, 'name' => 'Gerardo Baja']);

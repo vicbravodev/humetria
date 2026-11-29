@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 /** The people of the current company for Ingreso, each lookup one query; incomplete ones included. */
 final readonly class CompanyNewcomers implements Newcomers
 {
-    private const array COLUMNS = ['id', 'name', 'email', 'job_title', 'work_center_id', 'hired_on', 'deactivated_at'];
+    private const array COLUMNS = ['id', 'name', 'email', 'job_title', 'work_center_id', 'hired_on', 'deactivated_at', 'terminated_on'];
 
     public function find(string $employeeId): ?NewcomerEntry
     {
@@ -39,6 +39,6 @@ final readonly class CompanyNewcomers implements Newcomers
 
     private static function entry(Employee $employee): NewcomerEntry
     {
-        return new NewcomerEntry($employee->id, $employee->name, $employee->email, $employee->job_title, $employee->work_center_id, $employee->hired_on, $employee->deactivated_at === null);
+        return new NewcomerEntry($employee->id, $employee->name, $employee->email, $employee->job_title, $employee->work_center_id, $employee->hired_on, $employee->deactivated_at === null, $employee->terminated_on);
     }
 }

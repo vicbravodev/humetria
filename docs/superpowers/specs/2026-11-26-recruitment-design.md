@@ -374,8 +374,8 @@ Cost per hire queda para después: exige capturar costos.
 - **Contratados.** Su CV se copia como documento del expediente de Ingreso. Su postulación (scorecards, evaluación de la
   IA, oferta) queda en Reclutamiento ligada al empleado y no corre la retención de candidatos: se conserva mientras dure
   la relación laboral, para quality of hire, y luego aplica la retención de la empresa **[mía]**: Reclutamiento escucha
-  `EmployeeDeactivated` y guarda en el candidato el día en que la persona se fue (`employment_ended_at`, al inicio de ese
-  día en el reloj de la empresa); el plazo corre desde ahí, y `EmployeeReactivated` lo borra (revisión final, I4).
+  `EmployeeDeactivated`, lee por el contrato `Newcomers` el día en que la persona se fue (`NewcomerEntry::$leftOn`) y lo
+  guarda en el candidato (`employment_ended_at`, al inicio de ese día en el reloj de la empresa); el plazo corre desde ahí, y `EmployeeReactivated` lo borra (revisión final, I4).
 - **Retención.** Al cerrar el proceso de un candidato no contratado:
   1. corre el plazo de la empresa (6 meses por omisión);
   2. el candidato pasa a **bloqueado**, sin aparecer en listas ni búsquedas;
