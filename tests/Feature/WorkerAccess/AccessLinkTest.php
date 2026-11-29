@@ -139,3 +139,16 @@ it('slows down a link opened too often, whatever the address', function (): void
 
     $this->get(route('worker.link.show', ['acme', 'guess']))->assertTooManyRequests();
 });
+
+it('gives a person who is just joining, with their onboarding open, the step of their documents instead of their first entry', function (): void {
+    linkOf($this->ana, 'issued-token');
+
+    $this->get(route('worker.link.show', ['acme', 'issued-token']))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('firstStep', 'attendance')->etc());
+
+    Database\Factories\Onboarding\OnboardingFileFactory::new()->createOne(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+    $this->get(route('worker.link.show', ['acme', 'issued-token']))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('firstStep', 'onboarding')->etc())
+        ->assertDontSee('Ana López');
+});
