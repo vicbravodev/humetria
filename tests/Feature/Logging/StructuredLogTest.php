@@ -119,6 +119,8 @@ it('redacts each sensitive key', function (string $key): void {
     'endpoint', 'p256dh', 'auth',
     // Clima y pulso: what a person writes, the themes drawn from it, and what a company commits to answer it.
     'comment', 'comments', 'themes', 'heard', 'will_do', 'owner_name',
+    // Encuestas: the name a person writes on an identified open link.
+    'respondent_name',
 ]);
 
 it('redacts every salary key at any depth', function (): void {
