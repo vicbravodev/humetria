@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Modules\Surveys\Enums\CutAttribute;
 use App\Modules\Surveys\Enums\SurveyMode;
+use App\Modules\Surveys\Enums\TenureBand;
 use App\Modules\Surveys\Models\AnonymousComment;
 use App\Modules\Surveys\Models\AnonymousResponse;
 use App\Modules\Surveys\Models\Application;
@@ -12,6 +14,8 @@ use App\Modules\Surveys\Models\SurveyVersion;
 use App\Modules\Surveys\Support\Results\QuestionResult;
 use App\Modules\Surveys\Support\Results\ResultsBuilder;
 use App\Modules\Tenancy\Models\Tenant;
+use Database\Factories\Organization\AreaFactory;
+use Database\Factories\Tenancy\WorkCenterFactory;
 use Illuminate\Support\Facades\DB;
 
 mutates(ResultsBuilder::class);
@@ -190,3 +194,74 @@ it('reads an identified application live, with no minimum, and its texts from it
 it('has nothing for an application still in draft, identified or not', function (SurveyMode $mode): void {
     expect(ResultsBuilder::forApplication(resultsApplication($mode, 'draft')))->toBe([]);
 })->with([SurveyMode::Identified, SurveyMode::Anonymous]);
+
+it('cuts by area one at a time: hides the small group and the next smallest with it, never saying how many', function (): void {
+    $application = resultsApplication();
+    [$large, $medium, $small] = AreaFactory::new()->count(3)->create(['tenant_id' => $application->tenant_id]);
+    resultsAnswer($application, 10, ['q_lab00001' => 'yes', 'q_nps00001' => 9, 'q_labok001' => 5], ['area_id' => $large->id]);
+    resultsAnswer($application, 6, ['q_lab00001' => 'no', 'q_nps00001' => 2], ['area_id' => $medium->id]);
+    resultsAnswer($application, 3, ['q_lab00001' => 'no', 'q_nps00001' => 2], ['area_id' => $small->id]);
+    resultsComment($application, 12);
+
+    $results = resultsByKey(ResultsBuilder::forApplication($application, CutAttribute::Area));
+    $lab = $results['q_lab00001'];
+
+    expect($lab->base)->toBe(19)
+        ->and(array_keys($lab->groups ?? []))->toBe([$large->id])
+        ->and($lab->hasHiddenGroups)->toBeTrue()
+        ->and($lab->groups[$large->id]->base)->toBe(10)
+        ->and($lab->groups[$large->id]->options)->toBe([['label' => 'Sí', 'count' => 10, 'pct' => 100], ['label' => 'No', 'count' => 0, 'pct' => 0]])
+        ->and($lab->groups[$large->id]->groups)->toBeNull()
+        ->and($results['q_notes001']->textCount)->toBe(12)
+        ->and($results['q_notes001']->groups)->toBeNull();
+});
+
+it('cuts each question by the people who answered it, after the skips', function (): void {
+    $application = resultsApplication();
+    [$first, $second] = AreaFactory::new()->count(2)->create(['tenant_id' => $application->tenant_id]);
+    resultsAnswer($application, 6, ['q_lab00001' => 'yes', 'q_nps00001' => 9, 'q_labok001' => 5], ['area_id' => $first->id]);
+    resultsAnswer($application, 3, ['q_lab00001' => 'yes', 'q_nps00001' => 9, 'q_labok001' => 4], ['area_id' => $second->id]);
+    resultsAnswer($application, 6, ['q_lab00001' => 'no', 'q_nps00001' => 9], ['area_id' => $second->id]);
+
+    $results = resultsByKey(ResultsBuilder::forApplication($application, CutAttribute::Area));
+
+    expect(array_keys($results['q_lab00001']->groups ?? []))->toBe([$second->id, $first->id])
+        ->and($results['q_lab00001']->hasHiddenGroups)->toBeFalse()
+        ->and($results['q_labok001']->base)->toBe(9)
+        ->and($results['q_labok001']->groups)->toBe([])
+        ->and($results['q_labok001']->hasHiddenGroups)->toBeTrue();
+});
+
+it('counts the answers with no group, as by open link, in the suppression without ever showing them', function (): void {
+    $application = resultsApplication();
+    $center = WorkCenterFactory::new()->create(['tenant_id' => $application->tenant_id]);
+    resultsAnswer($application, 8, ['q_lab00001' => 'no', 'q_nps00001' => 9], ['work_center_id' => $center->id]);
+    resultsAnswer($application, 2, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+
+    $lab = resultsByKey(ResultsBuilder::forApplication($application, CutAttribute::WorkCenter))['q_lab00001'];
+
+    expect($lab->groups)->toBe([])
+        ->and($lab->hasHiddenGroups)->toBeTrue();
+});
+
+it('cuts by tenure band', function (): void {
+    $application = resultsApplication();
+    resultsAnswer($application, 5, ['q_lab00001' => 'no', 'q_nps00001' => 9], ['tenure_band' => TenureBand::UnderOne->value]);
+    resultsAnswer($application, 5, ['q_lab00001' => 'yes', 'q_nps00001' => 9, 'q_labok001' => 3], ['tenure_band' => TenureBand::SixPlus->value]);
+
+    $lab = resultsByKey(ResultsBuilder::forApplication($application, CutAttribute::TenureBand))['q_lab00001'];
+
+    expect(array_keys($lab->groups ?? []))->toBe(['6plus', 'lt1']);
+});
+
+it('gives no groups without a cut, nor to a cut of an identified application', function (): void {
+    $anonymous = resultsApplication();
+    resultsAnswer($anonymous, 5, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+    $uncut = ResultsBuilder::forApplication($anonymous)[0];
+    $identified = resultsApplication(SurveyMode::Identified, 'open');
+    IdentifiedResponse::factory()->named()->create(['tenant_id' => $identified->tenant_id, 'application_id' => $identified->id, 'answers' => ['q_lab00001' => 'yes', 'q_nps00001' => 10]]);
+
+    expect($uncut->base)->toBe(5)
+        ->and($uncut->groups)->toBeNull()
+        ->and(ResultsBuilder::forApplication($identified, CutAttribute::Area)[0]->groups)->toBeNull();
+});

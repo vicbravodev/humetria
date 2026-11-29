@@ -33,6 +33,17 @@ final readonly class Thresholds
         return $this->groups->visibleKeys(['n' => $n]) !== [];
     }
 
+    /**
+     * The groups of a cut that may be shown, the largest first, with the complementary suppression of Results.
+     *
+     * @param  array<string, int>  $countByGroup
+     * @return list<string>
+     */
+    public function visible(array $countByGroup): array
+    {
+        return $this->groups->visibleKeys($countByGroup);
+    }
+
     /** Whether a question's $n open texts may be counted (and read). */
     public function texts(int $n): bool
     {

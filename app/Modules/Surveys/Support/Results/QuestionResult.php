@@ -36,4 +36,10 @@ final readonly class QuestionResult
         public ?array $groups = null,
         public bool $hasHiddenGroups = false,
     ) {}
+
+    /** @param  array<string, self>  $groups */
+    public function withGroups(array $groups, bool $hasHidden): self
+    {
+        return new self($this->key, $this->type, $this->title, $this->wordingChanged, $this->hidden, $this->base, $this->options, $this->favorable, $this->matrix, $this->recommend, $this->textCount, $groups, $hasHidden);
+    }
 }
