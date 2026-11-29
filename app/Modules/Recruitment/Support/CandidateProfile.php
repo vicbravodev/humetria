@@ -311,11 +311,13 @@ final readonly class CandidateProfile
             $team = $people->where('interview_id', $interview->id)->map(function (InterviewInterviewer $person) use ($interview, $sent, $readable, $names): array {
                 $card = $sent->first(fn (Scorecard $card): bool => $card->interview_id === $interview->id && $card->interviewer_key === $person->interviewer_key);
 
-                return ['name' => $names[$person->interviewer_key] ?? '', 'status' => match (true) {
+                $status = match (true) {
                     $card === null => 'pending',
                     in_array($card->id, $readable, true) => 'shown',
                     default => 'hidden',
-                }];
+                };
+
+                return ['name' => $names[$person->interviewer_key] ?? '', 'status' => $status];
             })->sortBy('name', SORT_LOCALE_STRING)->values()->all();
 
             return [

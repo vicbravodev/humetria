@@ -394,6 +394,17 @@ it('saves the criteria and the questions in their order, keeping the ones that s
         ->and(VacancyQuestion::query()->where('vacancy_id', $vacancy->id)->pluck('text')->all())->toBe(['¿Puede rolar turnos?']);
 });
 
+it('rewrites a question that stays, keeping its id', function (): void {
+    $vacancy = createVacancy($this, ['questions' => [['text' => '¿Cuenta con licencia?', 'type' => 'yes_no', 'knockout' => false]]]);
+    $kept = VacancyQuestion::query()->where('vacancy_id', $vacancy->id)->sole();
+
+    $this->put(route('tenant.recruitment.vacancies.update', [$this->a, $vacancy->id]), vacancyForm($this, [
+        'questions' => [['text' => 'Escriba algo', 'type' => 'text', 'knockout' => false], ['id' => $kept->id, 'text' => '¿Cuenta con licencia federal?', 'type' => 'yes_no', 'knockout' => true, 'knockout_answer' => ['yes']]],
+    ]))->assertSessionHasNoErrors();
+
+    expect($kept->refresh()->only(['text', 'knockout', 'knockout_answer', 'position']))->toBe(['text' => '¿Cuenta con licencia federal?', 'knockout' => true, 'knockout_answer' => ['yes'], 'position' => 1]);
+});
+
 it('refuses a knockout answer that is not one of the options of the question', function (): void {
     $this->post(route('tenant.recruitment.vacancies.store', $this->a), vacancyForm($this, [
         'questions' => [
