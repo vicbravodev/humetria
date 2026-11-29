@@ -4,7 +4,7 @@ import PortalScreenHead from '@/components/expenses/portal-screen-head';
 import TeamRequestCard from '@/components/expenses/team-request-card';
 import Pagination from '@/components/humetria/pagination';
 import StateMessage from '@/components/worker-access/state-message';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { countOf } from '@/lib/plural';
 import { show } from '@/routes/portal/expenses';
 import { home } from '@/routes/worker';

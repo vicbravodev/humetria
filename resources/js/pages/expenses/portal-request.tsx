@@ -5,7 +5,7 @@ import PortalProveScreen from '@/components/expenses/portal-prove-screen';
 import PortalRequestDetail from '@/components/expenses/portal-request-detail';
 import PortalSendProof from '@/components/expenses/portal-send-proof';
 import PortalWaitingScreen from '@/components/expenses/portal-waiting-screen';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { portalScreen } from '@/lib/expenses/portal';
 import { show } from '@/routes/portal/expenses';
 import type {

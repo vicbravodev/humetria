@@ -5,7 +5,7 @@ import PortalRequestSheet from '@/components/expenses/portal-request-sheet';
 import PortalRequests from '@/components/expenses/portal-requests';
 import PortalTeamLink from '@/components/expenses/portal-team-link';
 import { Button } from '@/components/ui/button';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { home } from '@/routes/worker';
 import type {
     PortalNoInvoice,
