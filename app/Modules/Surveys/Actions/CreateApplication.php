@@ -41,27 +41,51 @@ final readonly class CreateApplication
         array $audience,
         ?int $expectedCount = null,
     ): Application {
-        if ($opensOn->lessThan(SurveyClock::today())) {
-            throw ValidationException::withMessages(['opens_on' => 'La fecha de apertura no puede ser anterior a hoy.']);
-        }
-
         $application = Application::query()->create([
             'tenant_id' => $version->tenant_id,
             'survey_id' => $version->survey_id,
             'version_id' => $version->id,
-            'name' => $name,
-            'entry' => $entry,
             'status' => ApplicationStatus::Draft,
-            'opens_on' => $opensOn->toDateString(),
-            'closes_on' => $closesOn->toDateString(),
-            'field_values' => ApplicationFieldValues::check($fieldValues, ApplicationFieldValues::keysOf($version->definition), ApplicationFieldValues::requiredKeysOf($version->definition)),
-            'audience' => $entry === EntryChannel::Roster ? $this->audience($audience) : [],
-            'expected_count' => $expectedCount,
+            ...$this->checked($version, $name, $entry, $opensOn, $closesOn, $fieldValues, $audience, $expectedCount),
         ]);
 
         Log::info('surveys.application_created', ['survey_id' => $version->survey_id, 'application_id' => $application->id, 'entry' => $entry->value]);
 
         return $application;
+    }
+
+    /**
+     * What a draft of `$version` keeps, once checked: also what a change of a draft keeps (UpdateDraftApplication).
+     *
+     * @param  array<array-key, mixed>  $fieldValues  by field key
+     * @param  array{work_center_ids?: list<string>, area_ids?: list<string>}  $audience  empty when none was sent
+     * @return array{name: string, entry: EntryChannel, opens_on: string, closes_on: string, field_values: array<string, string>, audience: array{work_center_ids: list<string>, area_ids: list<string>}|array{}, expected_count: int|null}
+     *
+     * @throws ValidationException when a day, a field or the audience does not hold
+     */
+    public function checked(
+        SurveyVersion $version,
+        string $name,
+        EntryChannel $entry,
+        CarbonImmutable $opensOn,
+        CarbonImmutable $closesOn,
+        array $fieldValues,
+        array $audience,
+        ?int $expectedCount,
+    ): array {
+        if ($opensOn->lessThan(SurveyClock::today())) {
+            throw ValidationException::withMessages(['opens_on' => 'La fecha de apertura no puede ser anterior a hoy.']);
+        }
+
+        return [
+            'name' => $name,
+            'entry' => $entry,
+            'opens_on' => $opensOn->toDateString(),
+            'closes_on' => $closesOn->toDateString(),
+            'field_values' => ApplicationFieldValues::check($fieldValues, ApplicationFieldValues::keysOf($version->definition), ApplicationFieldValues::requiredKeysOf($version->definition)),
+            'audience' => $entry === EntryChannel::Roster ? $this->audience($audience) : [],
+            'expected_count' => $expectedCount,
+        ];
     }
 
     /**

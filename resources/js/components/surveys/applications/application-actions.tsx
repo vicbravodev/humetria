@@ -1,12 +1,19 @@
+import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import ExtendDialog from '@/components/surveys/applications/extend-dialog';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { close, launch, remind } from '@/routes/tenant/surveys/applications';
+import {
+    close,
+    destroy,
+    edit,
+    launch,
+    remind,
+} from '@/routes/tenant/surveys/applications';
 import type { ApplicationCan, ApplicationDetail } from '@/types';
 
-/** What whoever manages an application may do now: launch a draft, extend or close one running, remind a roster. */
+/** What whoever manages an application may do now: change, delete or launch a draft, extend or close one running, remind a roster. */
 export default function ApplicationActions({
     surveyId,
     application,
@@ -64,6 +71,22 @@ export default function ApplicationActions({
                     form={remind.form(args)}
                     preserveScroll
                 />
+            )}
+            {can.launch && (
+                <>
+                    <ConfirmDialog
+                        trigger={
+                            <Button variant="outline">Eliminar borrador</Button>
+                        }
+                        title={`¿Eliminar «${application.name}»?`}
+                        description="Se borra el borrador; nada salió y nadie lo contestó. No se puede deshacer."
+                        confirmLabel="Eliminar borrador"
+                        form={destroy.form(args)}
+                    />
+                    <Button variant="outline" asChild>
+                        <Link href={edit.url(args)}>Editar</Link>
+                    </Button>
+                </>
             )}
             {can.launch && (
                 <ConfirmDialog

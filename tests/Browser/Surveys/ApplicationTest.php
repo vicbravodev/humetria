@@ -188,3 +188,47 @@ it('says how many people a roster invites, the whole company or the chosen cente
         ->assertSee('Lanzar e invitar a 3 personas')
         ->assertNoJavaScriptErrors();
 });
+
+it('changes a draft in its filled-in form, and deletes another', function (): void {
+    $tenant = surveysPanel();
+    $survey = applicationReadySurvey($tenant);
+    $today = App\Modules\Surveys\Support\SurveyClock::today();
+    $make = fn (string $name) => App\Modules\Surveys\Models\Application::factory()->openLink()->create(['tenant_id' => $tenant->id, 'survey_id' => $survey->id, 'version_id' => $survey->versions()->sole()->id, 'name' => $name, 'field_values' => ['f_course01' => 'Montacargas'], 'opens_on' => $today->toDateString(), 'closes_on' => $today->addDays(2)->toDateString()]);
+    $draft = $make('Borrador a cambiar');
+    $other = $make('Borrador a borrar');
+
+    visitPage('surveys/application', "/admin/acme/surveys/{$survey->id}/applications/{$draft->id}")
+        ->click('Editar')
+        ->assertSee('Editar borrador')
+        ->assertValue('#app-name', 'Borrador a cambiar')
+        ->assertSee('Montacargas')
+        ->fill('#app-name', 'Borrador cambiado')
+        ->click('Guardar borrador')
+        ->assertSee('Borrador guardado.')
+        ->assertSee('Borrador cambiado')
+        ->assertNoJavaScriptErrors();
+
+    visitPage('surveys/application', "/admin/acme/surveys/{$survey->id}/applications/{$other->id}")
+        ->click('Eliminar borrador')
+        ->click('[role="dialog"] button[type="submit"]:has-text("Eliminar borrador")')
+        ->assertSee('Borrador eliminado.')
+        ->assertSee('Satisfacción de capacitación')
+        ->assertNoJavaScriptErrors();
+
+    expect($draft->refresh()->name)->toBe('Borrador cambiado')
+        ->and(App\Modules\Surveys\Models\Application::query()->whereKey($other->id)->exists())->toBeFalse();
+});
+
+it('opens the form of a draft, light and dark, on a desk and a phone', function (bool $dark, bool $mobile): void {
+    $tenant = surveysPanel();
+    $survey = applicationReadySurvey($tenant);
+    $draft = App\Modules\Surveys\Models\Application::factory()->create(['tenant_id' => $tenant->id, 'survey_id' => $survey->id, 'version_id' => $survey->versions()->sole()->id, 'name' => 'Inducción', 'opens_on' => App\Modules\Surveys\Support\SurveyClock::today()->toDateString(), 'closes_on' => App\Modules\Surveys\Support\SurveyClock::today()->addDay()->toDateString()]);
+
+    visitPage('surveys/new-application', "/admin/acme/surveys/{$survey->id}/applications/{$draft->id}/edit", $dark, $mobile)
+        ->assertSee('Editar borrador')
+        ->assertSee('A quién se invita')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'light desktop' => [false, false],
+    'dark mobile' => [true, true],
+]);

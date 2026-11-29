@@ -4,10 +4,14 @@ import { useAudienceCount } from '@/hooks/use-audience-count';
 import {
     applicationPayload,
     audienceProblem,
+    draftApplication,
     initialApplication,
 } from '@/lib/surveys/new-application';
-import type { NewApplicationState } from '@/lib/surveys/new-application';
-import { store } from '@/routes/tenant/surveys/applications';
+import type {
+    ApplicationDraft,
+    NewApplicationState,
+} from '@/lib/surveys/new-application';
+import { store, update } from '@/routes/tenant/surveys/applications';
 
 /**
  * The form of a new application while it is filled in, and its send: as a draft or launched at once. Nothing goes to the
@@ -16,9 +20,12 @@ import { store } from '@/routes/tenant/surveys/applications';
 export function useNewApplication(
     tenantSlug: string,
     surveyId: string,
-    today: string,
+    opening: { today: string; draft: ApplicationDraft | null },
 ) {
-    const [state, setState] = useState(() => initialApplication(today));
+    const { today, draft } = opening;
+    const [state, setState] = useState(() =>
+        draft === null ? initialApplication(today) : draftApplication(draft),
+    );
     const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
     const [processing, setProcessing] = useState(false);
     const people = useAudienceCount(tenantSlug, surveyId, state);
@@ -35,17 +42,24 @@ export function useNewApplication(
             return;
         }
 
-        router.post(
-            store.url([tenantSlug, surveyId]),
-            applicationPayload(state, launch),
-            {
-                preserveScroll: true,
-                onStart: () => setProcessing(true),
-                onFinish: () => setProcessing(false),
-                onSuccess: () => setErrors({}),
-                onError: setErrors,
-            },
-        );
+        const payload = applicationPayload(state, launch);
+        const sending = {
+            preserveScroll: true,
+            onStart: () => setProcessing(true),
+            onFinish: () => setProcessing(false),
+            onSuccess: () => setErrors({}),
+            onError: setErrors,
+        };
+
+        if (draft === null) {
+            router.post(store.url([tenantSlug, surveyId]), payload, sending);
+        } else {
+            router.put(
+                update.url([tenantSlug, surveyId, draft.id]),
+                payload,
+                sending,
+            );
+        }
     };
 
     return {

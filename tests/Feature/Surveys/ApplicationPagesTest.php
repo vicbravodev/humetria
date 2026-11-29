@@ -15,6 +15,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Crypt;
 use Inertia\Testing\AssertableInertia as Assert;
 
+mutates(App\Modules\Surveys\Actions\UpdateDraftApplication::class, App\Modules\Surveys\Actions\DeleteDraftApplication::class);
+
 /*
  * The pages of one application of a survey: the form of a new one and the page of one already made. Counts and states,
  * never an answer nor who gave it.
@@ -387,5 +389,105 @@ describe('how many people a roster reaches', function (): void {
         $this->actingAs($viewer)->getJson(route('tenant.surveys.audience', [$this->tenant, $survey->id]))->assertForbidden();
         $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->getJson(route('tenant.surveys.audience', [$this->tenant, $survey->id]))->assertNotFound();
         $this->actingAs($this->hr)->getJson(route('tenant.surveys.audience', [$this->tenant, $survey->id, 'work_center_ids' => ['nope']]))->assertUnprocessable();
+    });
+});
+
+describe('a draft application', function (): void {
+    it('opens the same form, filled in with what the draft keeps', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $center = App\Modules\Tenancy\Models\WorkCenter::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Planta Apodaca']);
+        $area = App\Modules\Organization\Models\Area::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Almacén']);
+        $draft = pageApplication($survey, ['opens_on' => '2026-12-04', 'closes_on' => '2026-12-06', 'field_values' => ['f_course01' => 'Montacargas'], 'expected_count' => 12, 'audience' => ['work_center_ids' => [$center->id], 'area_ids' => [$area->id]]], 'roster');
+
+        $this->actingAs($this->hr)->get(route('tenant.surveys.applications.edit', [$this->tenant, $survey->id, $draft->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('surveys/new-application')
+                ->where('draft', [
+                    'id' => $draft->id,
+                    'name' => 'Seguridad en almacén · 3 dic',
+                    'expected' => 12,
+                    'opensOn' => '2026-12-04',
+                    'closesOn' => '2026-12-06',
+                    'entry' => 'roster',
+                    'values' => ['f_course01' => 'Montacargas'],
+                    'centers' => [['value' => $center->id, 'label' => 'Planta Apodaca']],
+                    'areas' => [['value' => $area->id, 'label' => 'Almacén']],
+                ]));
+    });
+
+    it('saves the changes of a draft, and can launch it with them', function (bool $launch): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $draft = pageApplication($survey, ['opens_on' => '2026-12-04', 'closes_on' => '2026-12-06', 'field_values' => ['f_course01' => 'Montacargas']], 'roster');
+
+        $this->actingAs($this->hr)->put(route('tenant.surveys.applications.update', [$this->tenant, $survey->id, $draft->id]), newApplication(['name' => 'Nuevo nombre', 'opens_on' => '2026-12-03', 'closes_on' => '2026-12-09', 'expected_count' => 7, 'launch' => $launch]))
+            ->assertRedirect(route('tenant.surveys.applications.show', [$this->tenant, $survey->id, $draft->id]));
+
+        $draft->refresh();
+        expect($draft->name)->toBe('Nuevo nombre')
+            ->and($draft->entry->value)->toBe('open_link')
+            ->and($draft->closes_on->toDateString())->toBe('2026-12-09')
+            ->and($draft->expected_count)->toBe(7)
+            ->and($draft->audience)->toBe([])
+            ->and($draft->status->value)->toBe($launch ? 'open' : 'draft');
+    })->with(['kept as a draft' => [false], 'launched' => [true]]);
+
+    it('checks a change of a draft as it checks a new one', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $draft = pageApplication($survey, ['opens_on' => '2026-12-04', 'closes_on' => '2026-12-06', 'field_values' => ['f_course01' => 'Montacargas']], 'roster');
+
+        $this->actingAs($this->hr)->putJson(route('tenant.surveys.applications.update', [$this->tenant, $survey->id, $draft->id]), newApplication(['field_values' => []]))
+            ->assertUnprocessable()->assertJsonValidationErrors('field_values.f_course01');
+        $this->actingAs($this->hr)->putJson(route('tenant.surveys.applications.update', [$this->tenant, $survey->id, $draft->id]), newApplication(['opens_on' => '2026-12-01']))
+            ->assertUnprocessable()->assertJsonValidationErrors('opens_on');
+        expect($draft->refresh()->name)->toBe('Seguridad en almacén · 3 dic');
+    });
+
+    it('deletes a draft, with a log, and goes back to its survey', function (): void {
+        Illuminate\Support\Facades\Log::spy();
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $draft = pageApplication($survey, [], 'roster');
+
+        $this->actingAs($this->hr)->delete(route('tenant.surveys.applications.destroy', [$this->tenant, $survey->id, $draft->id]))
+            ->assertRedirect(route('tenant.surveys.show', [$this->tenant, $survey->id]));
+
+        expect(Application::query()->count())->toBe(0);
+        Illuminate\Support\Facades\Log::shouldHaveReceived('info')->with('surveys.application_deleted', ['survey_id' => $survey->id, 'application_id' => $draft->id])->once();
+    });
+
+    it('logs the change of a draft', function (): void {
+        Illuminate\Support\Facades\Log::spy();
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $draft = pageApplication($survey, ['opens_on' => '2026-12-04', 'closes_on' => '2026-12-06'], 'roster');
+
+        $this->actingAs($this->hr)->put(route('tenant.surveys.applications.update', [$this->tenant, $survey->id, $draft->id]), newApplication());
+
+        Illuminate\Support\Facades\Log::shouldHaveReceived('info')->with('surveys.application_updated', ['survey_id' => $survey->id, 'application_id' => $draft->id, 'entry' => 'open_link'])->once();
+    });
+
+    it('never changes nor deletes one that launched', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $open = pageApplication($survey);
+
+        $this->actingAs($this->hr)->get(route('tenant.surveys.applications.edit', [$this->tenant, $survey->id, $open->id]))->assertNotFound();
+        $this->actingAs($this->hr)->putJson(route('tenant.surveys.applications.update', [$this->tenant, $survey->id, $open->id]), newApplication())->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->actingAs($this->hr)->deleteJson(route('tenant.surveys.applications.destroy', [$this->tenant, $survey->id, $open->id]))->assertUnprocessable()->assertJsonValidationErrors('status');
+        expect($open->refresh()->name)->toBe('Seguridad en almacén · 3 dic');
+    });
+
+    it('is only for whoever manages the survey, and only in its own company', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $draft = pageApplication($survey, [], 'roster');
+        $viewer = memberOf($this->tenant, TenantRole::Viewer);
+        App\Modules\Surveys\Models\SurveyShare::factory()->create(['tenant_id' => $this->tenant->id, 'survey_id' => $survey->id, 'user_id' => $viewer->id]);
+        $args = [$this->tenant, $survey->id, $draft->id];
+
+        $this->actingAs($viewer)->get(route('tenant.surveys.applications.edit', $args))->assertForbidden();
+        $this->actingAs($viewer)->putJson(route('tenant.surveys.applications.update', $args), newApplication())->assertForbidden();
+        $this->actingAs($viewer)->deleteJson(route('tenant.surveys.applications.destroy', $args))->assertForbidden();
+        $stranger = memberOf($this->tenant, TenantRole::Hr);
+        $this->actingAs($stranger)->deleteJson(route('tenant.surveys.applications.destroy', $args))->assertNotFound();
+        $other = applicationSurvey($this->tenant, $this->hr);
+        $this->actingAs($this->hr)->deleteJson(route('tenant.surveys.applications.destroy', [$this->tenant, $other->id, $draft->id]))->assertNotFound();
+        expect(Application::query()->whereKey($draft->id)->exists())->toBeTrue();
     });
 });

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Messaging\Contracts\DeliverySummary;
 use App\Modules\Messaging\Data\ChannelDeliveryTally;
 use App\Modules\Messaging\Data\InvitationReference;
+use App\Modules\Organization\Contracts\Areas;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Models\AnonymousResponse;
@@ -16,6 +17,7 @@ use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Tenancy\Contracts\GroupMinimums;
+use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Support\SmallCells;
 use Illuminate\Support\Facades\Crypt;
 
@@ -25,7 +27,7 @@ use Illuminate\Support\Facades\Crypt;
  */
 final readonly class ApplicationPages
 {
-    public function __construct(private GroupMinimums $minimums, private SurveyAccess $access, private DeliverySummary $deliveries) {}
+    public function __construct(private GroupMinimums $minimums, private SurveyAccess $access, private DeliverySummary $deliveries, private WorkCenters $workCenters, private Areas $areas) {}
 
     /**
      * The form of a new application of a survey the person manages: the fields of its latest version (the one it applies),
@@ -46,6 +48,52 @@ final readonly class ApplicationPages
             'minRecommend' => config()->integer('surveys.min_recommend'),
             'minComments' => config()->integer('surveys.min_comments'),
         ];
+    }
+
+    /**
+     * The form of a new application filled in with what a draft of `$survey` keeps; one that launched (or of another
+     * survey) is a 404. Its work centers and areas come with their names, to show them chosen.
+     *
+     * @return array<string, mixed>
+     */
+    public function edit(Survey $survey, string $applicationId): array
+    {
+        $draft = $survey->applications()->where('status', ApplicationStatus::Draft)->with('version:id,number,definition')->findOrFail($applicationId);
+        $centers = self::ids($draft->audience, 'work_center_ids');
+        $areas = self::ids($draft->audience, 'area_ids');
+        $centerNames = [];
+        foreach ($this->workCenters->all() as $center) {
+            $centerNames[$center->id] = $center->name;
+        }
+        $areaNames = $this->areas->names($areas);
+
+        return [
+            ...$this->create($survey),
+            'version' => $draft->version->number ?? 0,
+            'fields' => self::fields($draft->version->definition ?? []),
+            'draft' => [
+                'id' => $draft->id,
+                'name' => $draft->name,
+                'expected' => $draft->expected_count,
+                'opensOn' => $draft->opens_on->toDateString(),
+                'closesOn' => $draft->closes_on->toDateString(),
+                'entry' => $draft->entry->value,
+                'values' => $draft->field_values,
+                'centers' => array_map(fn (string $id): array => ['value' => $id, 'label' => $centerNames[$id] ?? ''], $centers),
+                'areas' => array_map(fn (string $id): array => ['value' => $id, 'label' => $areaNames[$id] ?? ''], $areas),
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $audience
+     * @return list<string>
+     */
+    private static function ids(array $audience, string $key): array
+    {
+        $ids = $audience[$key] ?? [];
+
+        return is_array($ids) ? array_values(array_filter($ids, is_string(...))) : [];
     }
 
     /**

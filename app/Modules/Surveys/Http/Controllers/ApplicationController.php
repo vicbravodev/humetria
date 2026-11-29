@@ -7,9 +7,11 @@ namespace App\Modules\Surveys\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Surveys\Actions\CloseApplication;
 use App\Modules\Surveys\Actions\CreateApplication;
+use App\Modules\Surveys\Actions\DeleteDraftApplication;
 use App\Modules\Surveys\Actions\ExtendApplication;
 use App\Modules\Surveys\Actions\LaunchApplication;
 use App\Modules\Surveys\Actions\RemindPending;
+use App\Modules\Surveys\Actions\UpdateDraftApplication;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Http\Requests\AudienceCountRequest;
 use App\Modules\Surveys\Http\Requests\ExtendApplicationRequest;
@@ -65,13 +67,42 @@ final class ApplicationController extends Controller
 
             return $request->launch() ? $launch->handle($application) : $application;
         });
-        Inertia::flash('toast', ['type' => 'success', 'message' => match ($application->status) {
-            ApplicationStatus::Open => 'Aplicación abierta.',
-            ApplicationStatus::Scheduled => 'Aplicación programada.',
-            default => 'Borrador guardado.',
-        }]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => self::savedMessage($application)]);
 
         return to_route('tenant.surveys.applications.show', [$tenant, $application->survey_id, $application->id]);
+    }
+
+    /** The same form as a new application, filled in with what a draft keeps; one that launched is a 404. */
+    public function edit(ManageSurveyRequest $request, mixed $tenant, string $survey, string $application, ApplicationPages $pages): Response
+    {
+        return Inertia::render('surveys/new-application', $pages->edit($request->survey(), $application));
+    }
+
+    /** Changes a draft and, when asked, launches it in the same transaction, locked in the order launching keeps. */
+    public function update(StoreApplicationRequest $request, mixed $tenant, string $survey, string $application, UpdateDraftApplication $update, LaunchApplication $launch): RedirectResponse
+    {
+        $draft = $request->survey()->applications()->findOrFail($application);
+        $changed = DB::transaction(function () use ($request, $draft, $update, $launch): Application {
+            Survey::query()->lockForUpdate()->findOrFail($draft->survey_id);
+            $changed = $update->handle($draft, $request->name(), $request->entry(), $request->opensOn(), $request->closesOn(), $request->fieldValues(), $request->audience(), $request->expectedCount());
+
+            return $request->launch() ? $launch->handle($changed) : $changed;
+        });
+        Inertia::flash('toast', ['type' => 'success', 'message' => self::savedMessage($changed)]);
+
+        return to_route('tenant.surveys.applications.show', [$tenant, $changed->survey_id, $changed->id]);
+    }
+
+    public function destroy(ManageSurveyRequest $request, mixed $tenant, string $survey, string $application, DeleteDraftApplication $delete): RedirectResponse
+    {
+        $draft = $request->survey()->applications()->findOrFail($application);
+        DB::transaction(function () use ($draft, $delete): void {
+            Survey::query()->lockForUpdate()->findOrFail($draft->survey_id);
+            $delete->handle($draft);
+        });
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Borrador eliminado.']);
+
+        return to_route('tenant.surveys.show', [$tenant, $draft->survey_id]);
     }
 
     public function launch(ManageSurveyRequest $request, mixed $tenant, string $survey, string $application, LaunchApplication $launch): RedirectResponse
@@ -118,5 +149,14 @@ final class ApplicationController extends Controller
         $values = FieldSuggestions::for($request->survey(), $field, $request->typed());
 
         return response()->json(array_map(fn (string $value): array => ['value' => $value, 'label' => $value], $values));
+    }
+
+    private static function savedMessage(Application $application): string
+    {
+        return match ($application->status) {
+            ApplicationStatus::Open => 'Aplicación abierta.',
+            ApplicationStatus::Scheduled => 'Aplicación programada.',
+            default => 'Borrador guardado.',
+        };
     }
 }

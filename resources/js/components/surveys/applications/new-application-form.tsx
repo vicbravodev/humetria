@@ -8,6 +8,7 @@ import { useNewApplication } from '@/hooks/use-new-application';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { modeLabel } from '@/lib/surveys/list-text';
 import { formProblem, launchLabel } from '@/lib/surveys/new-application';
+import type { ApplicationDraft } from '@/lib/surveys/new-application';
 import type { ApplicationSurvey, NewApplicationField } from '@/types';
 
 /** «Nueva aplicación»: its name and days, the values of its fields, how it reaches people; saved as a draft or launched. */
@@ -19,21 +20,31 @@ export default function NewApplicationForm(props: {
     minGroup: number;
     minRecommend: number;
     minComments: number;
+    draft: ApplicationDraft | null;
 }) {
     const { survey, version } = props;
-    const form = useNewApplication(useTenantSlug(), survey.id, props.today);
+    const form = useNewApplication(useTenantSlug(), survey.id, {
+        today: props.today,
+        draft: props.draft,
+    });
     const problem = formProblem(form.errors);
 
     return (
         <form
             className="flex w-full max-w-[880px] flex-col gap-6"
-            aria-label="Nueva aplicación"
+            aria-label={
+                props.draft === null ? 'Nueva aplicación' : 'Editar borrador'
+            }
             // Enter in a field never sends it: launching invites people and freezes the version, so only its button does.
             onSubmit={(event) => event.preventDefault()}
         >
             <PageHeader
                 caption={`${survey.name} · Versión ${version} · ${modeLabel(survey.mode)}`}
-                title="Nueva aplicación"
+                title={
+                    props.draft === null
+                        ? 'Nueva aplicación'
+                        : 'Editar borrador'
+                }
                 description={`Una aplicación es una vez que se aplica la encuesta: su nombre, sus fechas, cómo llega y sus campos. Usa las preguntas de la versión ${version}; para cambiarlas, crea una versión nueva desde la encuesta.`}
             />
             <NameDatesCard form={form} today={props.today} />

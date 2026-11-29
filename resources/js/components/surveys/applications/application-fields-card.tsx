@@ -41,6 +41,7 @@ export default function ApplicationFieldsCard({
                 {fields.map((field) => {
                     const id = `field-${field.key}`;
                     const error = form.errors[`field_values.${field.key}`];
+                    const value = form.state.values[field.key];
 
                     return (
                         <div key={field.key} className="flex flex-col gap-2">
@@ -61,6 +62,11 @@ export default function ApplicationFieldsCard({
                                     [],
                                     { allowNew: true, byName: true },
                                 )}
+                                defaultValue={
+                                    value === undefined || value === ''
+                                        ? undefined
+                                        : { value, label: value }
+                                }
                                 placeholder="Elige o escribe un valor"
                                 invalid={error !== undefined}
                                 onChange={(option) =>

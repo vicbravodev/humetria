@@ -123,3 +123,29 @@ export function launchLabel(
         ? 'Lanzar e invitar'
         : `Lanzar e invitar a ${peopleLabel(people)}`;
 }
+
+/** A draft application as the form opens it again (ApplicationPages::edit). */
+export type ApplicationDraft = {
+    id: string;
+    name: string;
+    expected: number | null;
+    opensOn: string;
+    closesOn: string;
+    entry: EntryChannel;
+    values: Record<string, string>;
+    centers: Option[];
+    areas: Option[];
+};
+
+export function draftApplication(draft: ApplicationDraft): NewApplicationState {
+    return {
+        name: draft.name,
+        expected: draft.expected === null ? '' : String(draft.expected),
+        dates: { from: draft.opensOn, to: draft.closesOn },
+        entry: draft.entry,
+        values: draft.values,
+        everyone: draft.centers.length === 0 && draft.areas.length === 0,
+        centers: draft.centers,
+        areas: draft.areas,
+    };
+}

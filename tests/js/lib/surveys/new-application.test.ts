@@ -3,6 +3,7 @@ import {
     addChoice,
     applicationPayload,
     audienceProblem,
+    draftApplication,
     formProblem,
     initialApplication,
     launchLabel,
@@ -135,5 +136,35 @@ describe('how many people a roster reaches', () => {
             'Lanzar e invitar a 86 personas',
         );
         expect(launchLabel('roster', 1)).toBe('Lanzar e invitar a 1 persona');
+    });
+});
+
+describe('a draft opened again', () => {
+    it('starts from what the draft keeps', () => {
+        const draft = {
+            id: 'd1',
+            name: 'Montacargas',
+            expected: 12,
+            opensOn: '2026-12-04',
+            closesOn: '2026-12-06',
+            entry: 'roster' as const,
+            values: { f_course01: 'Montacargas' },
+            centers: [{ value: 'c1', label: 'Planta' }],
+            areas: [],
+        };
+
+        expect(draftApplication(draft)).toEqual({
+            name: 'Montacargas',
+            expected: '12',
+            dates: { from: '2026-12-04', to: '2026-12-06' },
+            entry: 'roster',
+            values: { f_course01: 'Montacargas' },
+            everyone: false,
+            centers: [{ value: 'c1', label: 'Planta' }],
+            areas: [],
+        });
+        expect(
+            draftApplication({ ...draft, expected: null, centers: [] }),
+        ).toMatchObject({ expected: '', everyone: true });
     });
 });
