@@ -13,6 +13,7 @@ export { questionNumbers } from '@/lib/surveys/builder-numbers';
 export {
     addField,
     removeField,
+    requireField,
     updateField,
 } from '@/lib/surveys/builder-fields';
 export {
@@ -45,6 +46,8 @@ export function blankQuestion(type: QuestionType, key: string): Question {
             };
         case 'scale':
             return { ...base, type, scaleLabels: AGREEMENT };
+        case 'number':
+            return { ...base, type, min: null, max: null };
         case 'matrix':
             return {
                 ...base,

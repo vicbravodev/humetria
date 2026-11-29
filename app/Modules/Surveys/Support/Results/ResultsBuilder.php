@@ -53,30 +53,9 @@ final class ResultsBuilder
     /** @return list<QuestionResult> every question of the last launched version, summed over the applications that may enter it */
     public static function forPool(ApplicationPool $pool): array
     {
-        $reference = self::reference($pool->survey);
-        if ($reference === null) {
-            return [];
-        }
-        $loaded = ApplicationAnswers::load($pool->survey->mode, $pool->applications);
-        $summed = $pool->survey->mode === SurveyMode::Anonymous ? Thresholds::summed() : Thresholds::live();
+        $scope = Scope::pool($pool);
 
-        $results = [];
-        foreach (self::asked($reference) as $question) {
-            $values = [];
-            $texts = 0;
-            $reworded = false;
-            foreach ($loaded as $answers) {
-                $own = self::comparable($answers, $question);
-                if ($own !== null && self::standsAlone($answers, $own)) {
-                    array_push($values, ...$answers->values($question->key));
-                    $texts += $answers->textCount($question->key);
-                    $reworded = $reworded || self::reworded($own, $question);
-                }
-            }
-            $results[] = QuestionTally::of($question, $values, $texts, $summed, $reworded);
-        }
-
-        return $results;
+        return $scope === null ? [] : array_map($scope->result(...), self::asked($scope->definition));
     }
 
     /**
@@ -95,9 +74,9 @@ final class ResultsBuilder
         $points = [];
         $applications = array_values($survey->applications()->orderBy('closes_on')->orderBy('id')->get()->all());
         foreach (ApplicationAnswers::load($survey->mode, $applications) as $answers) {
-            $own = self::comparable($answers, $question);
+            $own = Scope::comparable($answers, $question);
             if ($own !== null) {
-                $result = QuestionTally::of($question, $answers->values($questionKey), $answers->textCount($questionKey), $answers->thresholds, self::reworded($own, $question));
+                $result = QuestionTally::of($question, $answers->values($questionKey), $answers->textCount($questionKey), $answers->thresholds, Scope::reworded($own, $question));
                 $points[] = [
                     'applicationId' => $answers->application->id,
                     'name' => $answers->application->name,
@@ -135,32 +114,6 @@ final class ResultsBuilder
         $version = $survey->versions()->whereNotNull('frozen_at')->orderByDesc('number')->first();
 
         return $version === null ? null : SurveyDefinition::fromArray($version->definition, $survey->mode);
-    }
-
-    /** The application's own question with the reference's key, when what it counts is the same. */
-    private static function comparable(ApplicationAnswers $answers, Question $reference): ?Question
-    {
-        $own = $answers->definition->question($reference->key);
-
-        return $own !== null && $own->comparableWith($reference) ? $own : null;
-    }
-
-    /**
-     * Whether the question may enter a sum from its application alone. A number met the minimum per group the application
-     * froze: under the index's floor the application already shows the distribution the index comes from. A text, which
-     * can tell who wrote it, needs its own floor of texts in its application, or one sum minus another would show texts
-     * no application showed.
-     */
-    private static function standsAlone(ApplicationAnswers $answers, Question $own): bool
-    {
-        $isText = $own->type === QuestionType::ShortText || $own->type === QuestionType::LongText;
-
-        return $isText ? $answers->thresholds->texts($answers->textCount($own->key)) : $answers->thresholds->met(count($answers->values($own->key)));
-    }
-
-    private static function reworded(Question $own, Question $reference): bool
-    {
-        return $own->title !== $reference->title || $own->scaleLabels !== $reference->scaleLabels;
     }
 
     /** @return list<Question> */

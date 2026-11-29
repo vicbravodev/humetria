@@ -43,16 +43,23 @@ export type MatrixQuestion = QuestionBase & {
     rows: string[];
     scaleLabels: [string, string];
 };
+/** «Desde» and «Hasta»: none when null (a definition saved before bounds existed has neither); max is never under min. */
+export type NumberQuestion = QuestionBase & {
+    type: 'number';
+    min: number | null;
+    max: number | null;
+};
 export type PlainQuestion = QuestionBase & {
     type: Exclude<
         QuestionType,
-        'single_choice' | 'multiple_choice' | 'scale' | 'matrix'
+        'single_choice' | 'multiple_choice' | 'scale' | 'matrix' | 'number'
     >;
 };
 export type Question =
     | ChoiceQuestion
     | ScaleQuestion
     | MatrixQuestion
+    | NumberQuestion
     | PlainQuestion;
 
 export type ParseContext = { mode: SurveyMode; issues: Issues };
@@ -176,6 +183,33 @@ function matrixRows(
     });
 }
 
+function bound(value: unknown, path: string, issues: Issues): number | null {
+    if (value === undefined || value === null) {
+        return null;
+    }
+    if (typeof value !== 'number') {
+        issues.set(path, MALFORMED);
+
+        return null;
+    }
+
+    return value;
+}
+
+function bounds(
+    raw: Record<string, unknown>,
+    path: string,
+    issues: Issues,
+): { min: number | null; max: number | null } {
+    const min = bound(raw['min'], `${path}.min`, issues);
+    const max = bound(raw['max'], `${path}.max`, issues);
+    if (min !== null && max !== null && min > max) {
+        issues.set(`${path}.max`, '«Hasta» no puede ser menor que «Desde».');
+    }
+
+    return { min, max };
+}
+
 function build(
     raw: Record<string, unknown>,
     path: string,
@@ -184,6 +218,9 @@ function build(
     const { base, type, issues } = context;
     if (type === 'single_choice' || type === 'multiple_choice') {
         return { ...base, type, ...choice(raw, path, context) };
+    }
+    if (type === 'number') {
+        return { ...base, type, ...bounds(raw, path, issues) };
     }
     if (type !== 'matrix' && type !== 'scale') {
         return { ...base, type };

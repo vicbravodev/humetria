@@ -18,6 +18,8 @@ final readonly class Question
      * @param  list<string>  $options  single and multiple choice only
      * @param  list<string>  $rows  matrix only
      * @param  array{string, string}|null  $scaleLabels  scale and matrix only: the labels of 1 and of 5
+     * @param  int|float|null  $min  number only: the least it takes («Desde»), none when null (or saved before bounds existed)
+     * @param  int|float|null  $max  number only: the most it takes («Hasta»), never under $min
      */
     public function __construct(
         public string $key,
@@ -28,6 +30,8 @@ final readonly class Question
         public array $rows,
         public ?array $scaleLabels,
         public bool $allowOther,
+        public int|float|null $min = null,
+        public int|float|null $max = null,
     ) {}
 
     /**
@@ -73,12 +77,13 @@ final readonly class Question
         $allowOther = self::hasOptions($type) ? self::allowOther($raw['allowOther'] ?? null, "{$path}.allowOther", $mode, $errors) : false;
         $rows = $type === QuestionType::Matrix ? Raw::distinctTexts($raw['rows'] ?? null, "{$path}.rows", [2, 15, 'Agrega de 2 a 15 afirmaciones.', 'Hay afirmaciones repetidas.'], $errors) : [];
         $scaleLabels = self::hasScale($type) ? self::scaleLabels($raw['scaleLabels'] ?? null, "{$path}.scaleLabels", $errors) : null;
+        [$min, $max] = $type === QuestionType::Number ? self::bounds($raw, $path, $errors) : [null, null];
 
         if (count($errors) !== $before || ! is_string($key) || $title === null || ! is_bool($required)) {
             return null;
         }
 
-        return new self($key, $type, $title, $required, $options, $rows, $scaleLabels, $allowOther);
+        return new self($key, $type, $title, $required, $options, $rows, $scaleLabels, $allowOther, $min, $max);
     }
 
     /** Whether its answers can be compared with the other's across versions: the wording and labels may change, not what is counted («Otra» included). */
@@ -104,6 +109,9 @@ final readonly class Question
         if (self::hasScale($this->type)) {
             $array['scaleLabels'] = $this->scaleLabels;
         }
+        if ($this->type === QuestionType::Number) {
+            $array += ['min' => $this->min, 'max' => $this->max];
+        }
 
         return $array;
     }
@@ -116,6 +124,30 @@ final readonly class Question
     private static function hasScale(QuestionType $type): bool
     {
         return $type === QuestionType::Scale || $type === QuestionType::Matrix;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $raw
+     * @param  array<string, string>  $errors
+     * @return array{int|float|null, int|float|null}
+     */
+    private static function bounds(array $raw, string $path, array &$errors): array
+    {
+        $bounds = [];
+        foreach (['min', 'max'] as $end) {
+            $value = $raw[$end] ?? null;
+            if ($value !== null && ! is_int($value) && ! is_float($value)) {
+                $errors["{$path}.{$end}"] = Raw::MALFORMED;
+                $value = null;
+            }
+            $bounds[] = $value;
+        }
+        [$min, $max] = $bounds;
+        if ($min !== null && $max !== null && $min > $max) {
+            $errors["{$path}.max"] = '«Hasta» no puede ser menor que «Desde».';
+        }
+
+        return [$min, $max];
     }
 
     /** @param  array<string, string>  $errors */

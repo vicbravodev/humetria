@@ -131,6 +131,6 @@ final readonly class LaunchApplication
         }
 
         // The draft version may have lost a field since the application was made.
-        ApplicationFieldValues::check($application->field_values, ApplicationFieldValues::keysOf($version->definition));
+        ApplicationFieldValues::check($application->field_values, ApplicationFieldValues::keysOf($version->definition), ApplicationFieldValues::requiredKeysOf($version->definition));
     }
 }

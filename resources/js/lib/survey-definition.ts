@@ -1,4 +1,6 @@
 import type { Result } from '@/lib/result';
+import { parseMain, resolveMain } from '@/lib/survey-definition-main';
+import type { Main } from '@/lib/survey-definition-main';
 import type {
     ParseContext,
     Question,
@@ -24,6 +26,7 @@ import type { Section } from '@/lib/survey-definition-section';
 export type {
     ChoiceQuestion,
     MatrixQuestion,
+    NumberQuestion,
     PlainQuestion,
     Question,
     QuestionType,
@@ -37,11 +40,16 @@ export type { Section, VisibilityRule } from '@/lib/survey-definition-section';
  * Mirror of App\Modules\Surveys\Support\Definition\SurveyDefinition for the builder and the survey screens: the same
  * checks and messages, held to the same cases by tests/Fixtures/surveys/definitions.
  */
-export type ApplicationField = { key: string; label: string };
+/** A field each application fills in; a definition saved before `required` existed reads it as false. */
+export type ApplicationField = {
+    key: string;
+    label: string;
+    required: boolean;
+};
 export type SurveyDefinition = {
     sections: Section[];
     fields: ApplicationField[];
-};
+} & Main;
 export type DefinitionIssue = { path: string; message: string };
 
 const MAX_FIELDS = 5;
@@ -129,14 +137,20 @@ function parseField(
     }
     const key = raw['key'];
     const label = text(raw['label']);
+    const required = raw['required'] ?? false;
     if (!isKey(key, 'f')) {
         issues.set(`${path}.key`, INVALID_KEY);
     }
     if (label === null) {
         issues.set(`${path}.label`, 'Escribe el texto.');
     }
+    if (typeof required !== 'boolean') {
+        issues.set(`${path}.required`, MALFORMED);
+    }
 
-    return isKey(key, 'f') && label !== null ? { key, label } : null;
+    return isKey(key, 'f') && label !== null && typeof required === 'boolean'
+        ? { key, label, required }
+        : null;
 }
 
 function parseFields(value: unknown, issues: Issues): ApplicationField[] {
@@ -171,14 +185,27 @@ export function parseDefinition(
     const issues: Issues = new Map();
     const definition = record(raw);
     const sections = parseSections(definition?.['sections'], { mode, issues });
+    // A main question or goal on questions that have their own issues says nothing new.
+    const main: Main =
+        issues.size === 0
+            ? parseMain(definition ?? {}, sections, issues)
+            : { mainQuestionKey: null, goal: null };
     const fields = parseFields(definition?.['fields'], issues);
 
     return issues.size === 0
-        ? { ok: true, value: { sections, fields } }
+        ? { ok: true, value: { sections, fields, ...main } }
         : {
               ok: false,
               error: [...issues].map(([path, message]) => ({ path, message })),
           };
+}
+
+/** The question the results lead with: the one chosen, or the first recommendation; null without either. */
+export function mainQuestion(definition: SurveyDefinition): Question | null {
+    return resolveMain(
+        definition.sections.flatMap((section) => section.questions),
+        definition.mainQuestionKey,
+    );
 }
 
 /**

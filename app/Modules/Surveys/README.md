@@ -13,5 +13,13 @@ enlace abierto, QR o tableta, y lee sus resultados con los mínimos de siempre. 
   `routes/surveys-respond.php` (desde `routes/web.php`).
 - **Mínimos** (`config/surveys.php`): el de grupo es el de la empresa (`GroupMinimums`), congelado al lanzar;
   `SURVEYS_MIN_COMMENTS` (piso 10) y `SURVEYS_MIN_RECOMMEND` (piso 30) no se pueden bajar.
+- **Definición** (`Support/Definition`, espejo en `resources/js/lib/survey-definition*.ts`, casos en
+  `tests/Fixtures/surveys/definitions`): una definición guardada antes de una llave la lee con su valor por omisión
+  (`legacy/`): un campo sin `required` es opcional, un número sin `min`/`max` no tiene límites, y sin `mainQuestionKey` ni
+  `goal` la pregunta principal es la primera de recomendación, sin meta. La meta va en la escala de esa pregunta: el índice
+  de -100 a 100, o el % favorable de una escala o matriz de 0 a 100.
+- **Lectura de resultados** (`Support/Results`): `MainIndicator` (indicador principal contra su meta y la aplicación
+  anterior), `PriorityMatrix` (peso de Pearson contra la pregunta principal, desde 30 respuestas) e `Insights` (hallazgos;
+  el texto lo arma el panel con plantillas fijas). Todo pasa por los mínimos de `Scope`/`QuestionTally`.
 - **Humi** lee el módulo solo por `Contracts\SurveysStanding` (conteos y estados de lo que la persona puede ver, nunca
   nombres, preguntas ni respuestas), en `Assistant\Support\Readers\SurveysReader`.

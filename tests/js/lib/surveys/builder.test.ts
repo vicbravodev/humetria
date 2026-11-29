@@ -11,6 +11,7 @@ import {
     moveSection,
     questionNumbers,
     removeField,
+    requireField,
     removeQuestion,
     removeSection,
     renameOption,
@@ -44,6 +45,14 @@ describe('a blank question', () => {
         expect(blankQuestion('scale', 'q_aaaaaaaa')).toMatchObject({
             scaleLabels: ['Nada de acuerdo', 'Muy de acuerdo'],
         });
+        expect(blankQuestion('number', 'q_aaaaaaaa')).toEqual({
+            key: 'q_aaaaaaaa',
+            type: 'number',
+            title: '',
+            required: false,
+            min: null,
+            max: null,
+        });
         expect(blankQuestion('info', 'q_aaaaaaaa')).toEqual({
             key: 'q_aaaaaaaa',
             type: 'info',
@@ -63,7 +72,10 @@ describe('adding', () => {
     });
 
     it('opens a first section for the first question', () => {
-        const added = addQuestion({ sections: [], fields: [] }, 'yes_no');
+        const added = addQuestion(
+            { sections: [], fields: [], mainQuestionKey: null, goal: null },
+            'yes_no',
+        );
 
         expect(added.sections).toHaveLength(1);
         expect(added.sections[0]?.key).toMatch(/^s_[a-z0-9]{8}$/);
@@ -81,6 +93,7 @@ describe('adding', () => {
         });
         expect(added.fields[1]?.key).toMatch(/^f_[a-z0-9]{8}$/);
         expect(added.fields[1]?.label).toBe('');
+        expect(added.fields[1]?.required).toBe(false);
     });
 });
 
@@ -147,6 +160,18 @@ describe('editing', () => {
         expect(edited.sections[1]?.questions[0]?.required).toBe(true);
         expect(edited.sections[0]?.title).toBe('Sobre el curso');
         expect(edited.fields[0]?.label).toBe('Nombre del curso');
+    });
+
+    it('makes a field required and optional again, by key', () => {
+        const required = requireField(definition(), 'f_course01', true);
+
+        expect(required.fields[0]?.required).toBe(true);
+        expect(
+            requireField(required, 'f_course01', false).fields[0]?.required,
+        ).toBe(false);
+        expect(requireField(definition(), 'f_missing1', true).fields).toEqual(
+            definition().fields,
+        );
     });
 
     it('takes a renamed option into the rule that waits for it', () => {

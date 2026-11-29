@@ -11,7 +11,9 @@
                         "key": "q_number01",
                         "type": "number",
                         "title": "¿Cuántos años lleva en la empresa?",
-                        "required": true
+                        "required": true,
+                        "min": 0,
+                        "max": 60
                     },
                     {
                         "key": "q_date0001",
@@ -86,25 +88,32 @@
         "fields": [
             {
                 "key": "f_field001",
-                "label": "Campo 1"
+                "label": "Campo 1",
+                "required": false
             },
             {
                 "key": "f_field002",
-                "label": "Campo 2"
+                "label": "Campo 2",
+                "required": false
             },
             {
                 "key": "f_field003",
-                "label": "Campo 3"
+                "label": "Campo 3",
+                "required": false
             },
             {
                 "key": "f_field004",
-                "label": "Campo 4"
+                "label": "Campo 4",
+                "required": false
             },
             {
                 "key": "f_field005",
-                "label": "Campo 5"
+                "label": "Campo 5",
+                "required": false
             }
-        ]
+        ],
+        "mainQuestionKey": null,
+        "goal": null
     },
     "visibility": [
         {

@@ -5,6 +5,7 @@ import BuilderHeader from '@/components/surveys/builder/builder-header';
 import BuilderPreview from '@/components/surveys/builder/builder-preview';
 import FieldErrors from '@/components/surveys/builder/field-errors';
 import FieldsCard from '@/components/surveys/builder/fields-card';
+import MainQuestionCard from '@/components/surveys/builder/main-question-card';
 import SectionCard from '@/components/surveys/builder/section-card';
 import { useSurveyBuilder } from '@/hooks/use-survey-builder';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -86,6 +87,7 @@ export default function BuilderEditor({
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
                 <div className="flex min-w-0 flex-col gap-6">
                     <FieldsCard fields={definition.fields} scope={scope} />
+                    <MainQuestionCard definition={definition} scope={scope} />
                     {definition.sections.map((section, index) => (
                         <SectionCard
                             key={section.key}

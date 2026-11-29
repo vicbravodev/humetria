@@ -27,6 +27,7 @@ type Fixture = {
     path: string;
     message: string;
     visibility: { answers: Record<string, unknown>; visible: unknown }[];
+    canonical: unknown;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -44,7 +45,9 @@ function visibilityOf(value: unknown): Fixture['visibility'] {
     }));
 }
 
-function fixtures(kind: 'valid' | 'invalid'): Fixture[] {
+type Kind = 'valid' | 'invalid' | 'legacy';
+
+function fixtures(kind: Kind): Fixture[] {
     return readdirSync(new URL(kind, root)).map((file) => {
         const raw: unknown = JSON.parse(
             readFileSync(new URL(`${kind}/${file}`, root), 'utf8'),
@@ -60,11 +63,12 @@ function fixtures(kind: 'valid' | 'invalid'): Fixture[] {
             path: stringOf(raw['path']),
             message: stringOf(raw['message']),
             visibility: visibilityOf(raw['visibility']),
+            canonical: raw['canonical'],
         };
     });
 }
 
-function fixture(kind: 'valid' | 'invalid', name: string): Fixture {
+function fixture(kind: Kind, name: string): Fixture {
     const found = fixtures(kind).find((each) => each.name === name);
     if (found === undefined) {
         throw new Error(`missing fixture ${name}`);
@@ -129,6 +133,18 @@ describe('parseDefinition', () => {
 
             expect(errorsOf(parseDefinition(definition, mode))).toEqual({
                 [path]: message,
+            });
+        },
+    );
+
+    it.each(fixtures('legacy').map((each) => each.name))(
+        'reads %s, saved before a key existed, with that key’s default',
+        (name) => {
+            const { definition, mode, canonical } = fixture('legacy', name);
+
+            expect(parseDefinition(definition, mode)).toEqual({
+                ok: true,
+                value: canonical,
             });
         },
     );

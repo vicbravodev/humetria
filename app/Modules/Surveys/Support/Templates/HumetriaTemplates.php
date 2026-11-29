@@ -27,7 +27,7 @@ final class HumetriaTemplates
                     self::plain('q_nps00001', QuestionType::Recommend, '¿Qué tan probable es que recomiende este curso a un compañero?', true),
                     self::plain('q_improve1', QuestionType::LongText, '¿Qué mejoraría del curso?', false),
                 ]),
-            ], ['f_course01' => 'Curso', 'f_teacher1' => 'Instructor', 'f_client01' => 'Empresa cliente']),
+            ], ['f_course01' => 'Curso', 'f_teacher1' => 'Instructor', 'f_client01' => 'Empresa cliente'], ['q_nps00001', 50]),
             'event' => self::template('Evaluación de evento', SurveyMode::Anonymous, [
                 self::section('s_event001', 'El evento', [
                     self::scale('q_overall1', 'En general, el evento me gustó'),
@@ -75,13 +75,14 @@ final class HumetriaTemplates
     /**
      * @param  list<array<string, mixed>>  $sections
      * @param  array<string, string>  $fields  label by key
+     * @param  array{string|null, int|null}  $main  the main question (null: the first recommendation) and its goal
      * @return array{name: string, mode: SurveyMode, definition: array<string, mixed>}
      */
-    private static function template(string $name, SurveyMode $mode, array $sections, array $fields): array
+    private static function template(string $name, SurveyMode $mode, array $sections, array $fields, array $main = [null, null]): array
     {
-        $fields = array_map(fn (string $key, string $label): array => ['key' => $key, 'label' => $label], array_keys($fields), $fields);
+        $fields = array_map(fn (string $key, string $label): array => ['key' => $key, 'label' => $label, 'required' => false], array_keys($fields), $fields);
 
-        return ['name' => $name, 'mode' => $mode, 'definition' => ['sections' => $sections, 'fields' => $fields]];
+        return ['name' => $name, 'mode' => $mode, 'definition' => ['sections' => $sections, 'fields' => $fields, 'mainQuestionKey' => $main[0], 'goal' => $main[1]]];
     }
 
     /**

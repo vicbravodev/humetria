@@ -87,6 +87,48 @@ it('builds a survey from the Capacitación template and keeps every change after
         ->assertDontSee('Cambios sin guardar');
 });
 
+it('saves a required field, the main question with its goal, and the bounds of a number', function (): void {
+    $tenant = surveysPanel();
+    $url = builderOfTemplate($tenant, 'training');
+
+    visitPage('surveys/builder', $url)
+        ->assertSee('Indicador principal')
+        ->click('#f_course01-required')
+        ->click('#main-question')
+        ->click('[role="option"]:has-text("Pregunta 1 · Escala 1 a 5")')
+        ->clear('#main-goal')
+        ->type('#main-goal', '150')
+        ->assertValue('#main-goal', '150')
+        ->assertSee('La meta va de 0 a 100 % favorable.')
+        ->assertAttribute('#main-goal', 'aria-invalid', 'true')
+        ->clear('#main-goal')
+        ->type('#main-goal', '80')
+        ->assertDontSee('La meta va de 0 a 100 % favorable.')
+        ->click('button:has-text("Guardar")')
+        ->waitForText('Encuesta guardada.')
+        ->assertNoJavaScriptErrors();
+
+    $definition = savedDefinition();
+    expect($definition['fields'][0]['required'])->toBeTrue()
+        ->and($definition['fields'][1]['required'])->toBeFalse()
+        ->and($definition['mainQuestionKey'])->toBe('q_content1')
+        ->and($definition['goal'])->toBe(80);
+
+    $identified = builderOfTemplate($tenant, 'exit', SurveyMode::Identified);
+    visitPage('surveys/builder', $identified)
+        ->click('section[aria-labelledby="agregar"] button:has-text("Número")')
+        ->type('article[aria-label="Pregunta 5"] input[id$="-title"]', '¿Cuántos años trabajó aquí?')
+        ->type('article[aria-label="Pregunta 5"] input[id$="-min"]', '0')
+        ->type('article[aria-label="Pregunta 5"] input[id$="-max"]', '40')
+        ->click('button:has-text("Guardar")')
+        ->waitForText('Encuesta guardada.')
+        ->assertNoJavaScriptErrors();
+
+    $version = SurveyVersion::query()->findOrFail(basename($identified));
+    $number = collect($version->definition['sections'][0]['questions'])->firstWhere('type', 'number');
+    expect($number['min'])->toBe(0)->and($number['max'])->toBe(40);
+});
+
 it('paints each error of a save next to its question', function (): void {
     $url = builderOfTemplate(surveysPanel(), 'event');
 

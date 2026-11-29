@@ -8,7 +8,11 @@ export function addField(definition: SurveyDefinition): SurveyDefinition {
         ...definition,
         fields: [
             ...definition.fields,
-            { key: newKey('f', keysOf(definition)), label: '' },
+            {
+                key: newKey('f', keysOf(definition)),
+                label: '',
+                required: false,
+            },
         ],
     };
 }
@@ -33,5 +37,19 @@ export function removeField(
     return {
         ...definition,
         fields: definition.fields.filter((field) => field.key !== fieldKey),
+    };
+}
+
+/** «Obligatorio»: whether each application must give the field a value. */
+export function requireField(
+    definition: SurveyDefinition,
+    fieldKey: string,
+    required: boolean,
+): SurveyDefinition {
+    return {
+        ...definition,
+        fields: definition.fields.map((field) =>
+            field.key === fieldKey ? { ...field, required } : field,
+        ),
     };
 }
