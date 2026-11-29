@@ -278,7 +278,8 @@ it('a requirement named «Certificado de no embarazo» is refused', function (st
 })->with([
     'Certificado de no embarazo', 'CERTIFICADO DE NO EMBARAZO', 'certificado de no-embarazo', 'Constancia de no gravidez', 'Prueba de embarazada',
     'Prueba de VIH', 'prueba vih/sida', 'Examen de VIH', 'HIV test', 'Estudio de salud reproductiva', 'Prueba de gestación', 'Prueba de gestacion',
-    'Método anticonceptivo', 'Prueba de embárazo',
+    'Método anticonceptivo', 'Prueba de embárazo', 'Prueba de SIDA', 'Prueba de inmunodeficiencia', 'Estudio de fertilidad',
+    'Constancia de esterilización', 'Control prenatal', 'Examen ginecológico',
 ]);
 
 it('keeps the catalog for whoever configures it: adds, renames, makes optional and archives', function (): void {

@@ -267,3 +267,9 @@ it('drops the CV it copied when another opening of the same person wins the race
     expect(resolve(OpenOnboardingFile::class)->handle($person->id))->toBeNull()
         ->and(Storage::disk(config()->string('filesystems.onboarding_files'))->allFiles())->toBe([]);
 });
+
+it('tries the opening two more times, a minute and five minutes apart: a retry finds the same file', function (): void {
+    $listener = (new ReflectionClass(OpenOnHire::class))->newInstanceWithoutConstructor();
+
+    expect($listener->tries)->toBe(3)->and($listener->backoff)->toBe([60, 300]);
+});
