@@ -16,6 +16,7 @@ use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
+use App\Modules\Surveys\Models\SurveyVersion;
 use App\Modules\Tenancy\Contracts\GroupMinimums;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Support\SmallCells;
@@ -37,8 +38,14 @@ final readonly class ApplicationPages
      */
     public function create(Survey $survey): array
     {
-        $version = $survey->versions()->orderByDesc('number')->firstOrFail();
+        return $this->form($survey, $survey->versions()->orderByDesc('number')->firstOrFail());
+    }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function form(Survey $survey, SurveyVersion $version): array
+    {
         return [
             'survey' => ['id' => $survey->id, 'name' => $survey->name, 'mode' => $survey->mode->value],
             'version' => $version->number,
@@ -59,18 +66,15 @@ final readonly class ApplicationPages
     public function edit(Survey $survey, string $applicationId): array
     {
         $draft = $survey->applications()->where('status', ApplicationStatus::Draft)->with('version:id,number,definition')->findOrFail($applicationId);
-        $centers = self::ids($draft->audience, 'work_center_ids');
-        $areas = self::ids($draft->audience, 'area_ids');
+        $version = $draft->version ?? abort(404);
         $centerNames = [];
         foreach ($this->workCenters->all() as $center) {
             $centerNames[$center->id] = $center->name;
         }
-        $areaNames = $this->areas->names($areas);
+        $areaNames = $this->areas->names(self::ids($draft->audience, 'area_ids'));
 
         return [
-            ...$this->create($survey),
-            'version' => $draft->version->number ?? 0,
-            'fields' => self::fields($draft->version->definition ?? []),
+            ...$this->form($survey, $version),
             'draft' => [
                 'id' => $draft->id,
                 'name' => $draft->name,
@@ -79,10 +83,21 @@ final readonly class ApplicationPages
                 'closesOn' => $draft->closes_on->toDateString(),
                 'entry' => $draft->entry->value,
                 'values' => $draft->field_values,
-                'centers' => array_map(fn (string $id): array => ['value' => $id, 'label' => $centerNames[$id] ?? ''], $centers),
-                'areas' => array_map(fn (string $id): array => ['value' => $id, 'label' => $areaNames[$id] ?? ''], $areas),
+                // A center or an area the company no longer has is left out: it would only show as an empty chip.
+                'centers' => self::named(self::ids($draft->audience, 'work_center_ids'), $centerNames),
+                'areas' => self::named(self::ids($draft->audience, 'area_ids'), $areaNames),
             ],
         ];
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @param  array<string, string>  $names
+     * @return list<array{value: string, label: string}>
+     */
+    private static function named(array $ids, array $names): array
+    {
+        return array_values(array_map(fn (string $id): array => ['value' => $id, 'label' => $names[$id]], array_filter($ids, fn (string $id): bool => isset($names[$id]))));
     }
 
     /**

@@ -415,6 +415,31 @@ describe('a draft application', function (): void {
                 ]));
     });
 
+    it('leaves out of the form a center or an area the company no longer has', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $area = App\Modules\Organization\Models\Area::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Almacén']);
+        $draft = pageApplication($survey, ['opens_on' => '2026-12-04', 'closes_on' => '2026-12-06', 'audience' => ['work_center_ids' => [(string) Illuminate\Support\Str::uuid()], 'area_ids' => [$area->id, (string) Illuminate\Support\Str::uuid()]]], 'roster');
+
+        $this->actingAs($this->hr)->get(route('tenant.surveys.applications.edit', [$this->tenant, $survey->id, $draft->id]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('draft.centers', [])
+                ->where('draft.areas', [['value' => $area->id, 'label' => 'Almacén']]));
+    });
+
+    it('opens the form of a draft in the same queries for few areas or many, from its own version only', function (int $areas): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $ids = App\Modules\Organization\Models\Area::factory()->count($areas)->create(['tenant_id' => $this->tenant->id])->pluck('id')->all();
+        $draft = pageApplication($survey, ['opens_on' => '2026-12-04', 'closes_on' => '2026-12-06', 'audience' => ['work_center_ids' => [], 'area_ids' => $ids]], 'roster');
+        $survey->versions()->create(['tenant_id' => $this->tenant->id, 'number' => 2, 'definition' => ['sections' => [], 'fields' => [['key' => 'f_other001', 'label' => 'Otro', 'required' => false]]]]);
+        $url = route('tenant.surveys.applications.edit', [$this->tenant, $survey->id, $draft->id]);
+        $this->actingAs($this->hr)->get($url);
+
+        $this->expectsDatabaseQueryCount(46);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('version', 1)
+            ->where('fields', [['key' => 'f_course01', 'label' => 'Curso', 'required' => true], ['key' => 'f_teacher1', 'label' => 'Instructor', 'required' => false]]));
+    })->with([1, 6]);
+
     it('saves the changes of a draft, and can launch it with them', function (bool $launch): void {
         $survey = applicationSurvey($this->tenant, $this->hr);
         $draft = pageApplication($survey, ['opens_on' => '2026-12-04', 'closes_on' => '2026-12-06', 'field_values' => ['f_course01' => 'Montacargas']], 'roster');
