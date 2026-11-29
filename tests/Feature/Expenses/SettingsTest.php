@@ -136,8 +136,8 @@ it('creates the starter categories the first time the settings are saved, and ne
 
     expect(ExpenseCategory::query()->orderBy('name')->pluck('sat_prefixes', 'name')->all())->toBe([
         'Alimentos' => ['9010'],
-        'Casetas y gasolina' => ['1510', '9512'],
-        'Hospedaje' => ['9011'],
+        'Casetas y gasolina' => ['1510', '951116'],
+        'Hospedaje' => ['901115', '901118'],
         'Otros' => [],
         'Transporte' => ['7811'],
     ]);

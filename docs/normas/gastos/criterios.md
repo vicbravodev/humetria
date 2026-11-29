@@ -268,14 +268,16 @@ iniciales son:
 
 | Categoría | Prefijos |
 |---|---|
-| Hospedaje | 9011 |
-| Alimentos | 9010 |
-| Transporte | 7811 |
-| Casetas y gasolina | 1510, 9512 |
+| Hospedaje | 901115 (hoteles, moteles y pensiones), 901118 (cuartos de hotel) |
+| Alimentos | 9010 (restaurantes y servicio de comida) |
+| Transporte | 7811 (transporte de pasajeros: taxi, autobús, renta de auto) |
+| Casetas y gasolina | 1510 (petróleo y destilados: gasolina, diésel), 951116 (vías de tráfico abierto: autopista de peaje) |
 | Otros | — |
 
-**Por confirmar.** Estos prefijos no se cotejaron con el catálogo c_ClaveProdServ del SAT, que no se pudo descargar
-(2026-11-27). Son una sugerencia: nunca deciden solos, y la empresa puede cambiarlos.
+**Fuente.** Catálogo c_ClaveProdServ del Anexo 20 del CFDI 4.0, cotejado el 2026-11-28 en la copia pública del catálogo
+(el archivo del SAT no se pudo descargar). Hospedaje no usa todo 9011 porque incluye centros de conferencias (901116) y
+campamentos (901117); casetas no es 9512, que son edificios. Son una sugerencia: nunca deciden solos, y la empresa puede
+cambiarlos.
 
 ### C-19. Se activa por empresa y por centro de trabajo · Humetría
 
