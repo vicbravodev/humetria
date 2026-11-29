@@ -21,8 +21,9 @@ use App\Modules\Surveys\Support\Definition\SurveyDefinition;
  * that takes part in the suppression and is never shown. Texts are never cut.
  *
  * A sum or a trend follows the questions of the survey's last launched version. An application enters a question only
- * when its own question is comparable with that one and, in that application alone, is shown whole (its minimum and its
- * type's floor): so subtracting one sum from another never reveals what an application hid.
+ * when its own question is comparable with that one and, in that application alone, met the minimum per group it froze:
+ * so subtracting one sum from another never reveals a group under the minimum. The type's floors (texts, index) apply to
+ * the sum.
  */
 final class ResultsBuilder
 {
@@ -64,7 +65,7 @@ final class ResultsBuilder
             $reworded = false;
             foreach ($loaded as $answers) {
                 $own = self::comparable($answers, $question);
-                if ($own !== null && self::standsAlone($answers->result($own))) {
+                if ($own !== null && self::standsAlone($answers, $own)) {
                     array_push($values, ...$answers->values($question->key));
                     $texts += $answers->textCount($question->key);
                     $reworded = $reworded || self::reworded($own, $question);
@@ -142,10 +143,16 @@ final class ResultsBuilder
         return $own !== null && $own->comparableWith($reference) ? $own : null;
     }
 
-    /** Whether the question is shown whole in its application alone: its minimum, and the index of a recommendation. */
-    private static function standsAlone(QuestionResult $result): bool
+    /**
+     * Whether the question met, in its application alone, the minimum per group the application froze. The floors of a
+     * type (the texts, the index) are for the sum: under them an application already shows the distribution the index
+     * comes from.
+     */
+    private static function standsAlone(ApplicationAnswers $answers, Question $own): bool
     {
-        return ! $result->hidden && ($result->type !== QuestionType::Recommend || $result->recommend !== null);
+        $isText = $own->type === QuestionType::ShortText || $own->type === QuestionType::LongText;
+
+        return $answers->thresholds->met($isText ? $answers->textCount($own->key) : count($answers->values($own->key)));
     }
 
     private static function reworded(Question $own, Question $reference): bool

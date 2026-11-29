@@ -307,18 +307,27 @@ it('sums only the applications where the question stood on its own: subtracting 
         ->and($onlyA['q_lab00001']->base)->toBe(10);
 });
 
-it('sums the texts only of the applications that reached 10 on their own', function (): void {
+it('sums the texts of the applications that reached the minimum per group on their own, and counts them from 10 in the sum', function (): void {
     $version = resultsSurvey();
-    $a = resultsGiven($version, 'Laura Pérez');
-    resultsAnswer($a, 10, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
-    resultsComment($a, 10);
-    $b = resultsGiven($version, 'Laura Pérez');
-    resultsAnswer($b, 10, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
-    resultsComment($b, 9);
+    foreach ([6, 6, 4] as $texts) {
+        $application = resultsGiven($version, 'Laura Pérez');
+        resultsAnswer($application, 10, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+        resultsComment($application, $texts);
+    }
+    $other = resultsSurvey();
+    foreach ([5, 4] as $texts) {
+        $application = resultsGiven($other, 'Laura Pérez');
+        resultsAnswer($application, 10, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+        resultsComment($application, $texts);
+    }
 
-    $pool = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($version->survey()->firstOrFail(), 'f_teacher1', 'Laura Pérez')));
+    $short = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($other->survey()->firstOrFail(), 'f_teacher1', 'Laura Pérez')))['q_notes001'];
+    workIn(Tenant::query()->findOrFail($version->tenant_id));
+    $pool = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($version->survey()->firstOrFail(), 'f_teacher1', 'Laura Pérez')))['q_notes001'];
 
-    expect($pool['q_notes001']->textCount)->toBe(10);
+    expect($pool->textCount)->toBe(12)
+        ->and($short->hidden)->toBeTrue()
+        ->and($short->textCount)->toBeNull();
 });
 
 it('leaves out of the sum the applications still open and those of another value', function (): void {
@@ -346,15 +355,45 @@ it('hides a summed question no application reached on its own', function (): voi
         ->and($pool['q_lab00001']->base)->toBeNull();
 });
 
-it('sums a recommendation only from applications that reached its index on their own, and gives the index of the sum', function (): void {
+it('gives the index of a sum of small applications from 30 answers in the sum, leaving out one under the minimum', function (): void {
     $version = resultsSurvey();
-    resultsAnswer(resultsGiven($version, 'Laura Pérez'), 30, ['q_lab00001' => 'no', 'q_nps00001' => 10]);
-    resultsAnswer(resultsGiven($version, 'Laura Pérez'), 20, ['q_lab00001' => 'no', 'q_nps00001' => 1]);
+    foreach (range(1, 3) as $course) {
+        resultsAnswer(resultsGiven($version, 'Laura Pérez'), 12, ['q_lab00001' => 'no', 'q_nps00001' => 10]);
+    }
+    resultsAnswer(resultsGiven($version, 'Laura Pérez'), 4, ['q_lab00001' => 'no', 'q_nps00001' => 1]);
 
     $nps = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($version->survey()->firstOrFail(), 'f_teacher1', 'Laura Pérez')))['q_nps00001'];
 
-    expect($nps->base)->toBe(30)
+    expect($nps->base)->toBe(36)
         ->and($nps->recommend)->toBe(['score' => 100, 'promoters' => 100, 'passives' => 0, 'detractors' => 0]);
+});
+
+it('gives only the distribution of a sum under 30 answers', function (): void {
+    $version = resultsSurvey();
+    resultsAnswer(resultsGiven($version, 'Laura Pérez'), 12, ['q_lab00001' => 'no', 'q_nps00001' => 10]);
+    resultsAnswer(resultsGiven($version, 'Laura Pérez'), 12, ['q_lab00001' => 'no', 'q_nps00001' => 10]);
+
+    $nps = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($version->survey()->firstOrFail(), 'f_teacher1', 'Laura Pérez')))['q_nps00001'];
+
+    expect($nps->base)->toBe(24)
+        ->and($nps->recommend)->toBeNull()
+        ->and($nps->options)->not->toBeNull();
+});
+
+it('never reveals an application under the minimum by subtracting two sums of the recommendation', function (): void {
+    $version = resultsSurvey();
+    resultsAnswer(resultsGiven($version, 'Laura Pérez'), 30, ['q_lab00001' => 'no', 'q_nps00001' => 10]);
+    $small = resultsGiven($version, 'Laura Pérez');
+    resultsAnswer($small, 4, ['q_lab00001' => 'no', 'q_nps00001' => 1]);
+    $survey = $version->survey()->firstOrFail();
+
+    $with = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($survey, 'f_teacher1', 'Laura Pérez')))['q_nps00001'];
+    $small->update(['field_values' => ['f_teacher1' => 'Otra persona']]);
+    $without = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($survey, 'f_teacher1', 'Laura Pérez')))['q_nps00001'];
+
+    expect($with->base)->toBe(30)
+        ->and($with->options)->toBe($without->options)
+        ->and($with->recommend)->toBe($without->recommend);
 });
 
 it('never reads the identified answers for the sum or the trend of an anonymous survey', function (): void {
