@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Support;
 
 use App\Modules\Expenses\Data\CfdiBreakdown;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Support\Mxn;
 use Illuminate\Support\Str;
@@ -14,7 +15,7 @@ use Illuminate\Support\Str;
  * The notices to accounting of an invoice (investigación §5.b; criterios C-24 and C-25): each a short sentence of its own,
  * in the order of their codes, read off what the invoice says and never blocking nor changing anything. Those of the caps
  * of the LISR (a meal in a restaurant, and the food or the car of a day of a request above its daily cap) only while the
- * company keeps them on. The régimen and postal code of the receiver (A14) are not compared: Humetría does not know the
+ * company keeps them on; and paid with the company card, an invoice whose form of payment is not a card's (C-27). The régimen and postal code of the receiver (A14) are not compared: Humetría does not know the
  * company's; its RFC is, and an invoice to another is refused (C-07).
  *
  * @phpstan-type Notice array{code: string, text: string}
@@ -22,7 +23,7 @@ use Illuminate\Support\Str;
 final class InvoiceWarnings
 {
     /** @return list<Notice> */
-    public static function of(CfdiBreakdown $invoice, int $totalCents, bool $isrCaps): array
+    public static function of(CfdiBreakdown $invoice, int $totalCents, bool $isrCaps, PaidWith $paidWith = PaidWith::Own): array
     {
         $taxes = InvoiceTaxes::of($invoice);
         $cash = $invoice->paymentForm === '01';
@@ -54,6 +55,10 @@ final class InvoiceWarnings
             'A13' => $invoice->version === '3.3' ? 'Factura en versión 3.3: la vigente es la 4.0.' : null,
             'A15' => $invoice->subtotalCents !== null && abs($sums - $totalCents) > 1 ? 'Las sumas de la factura no cuadran con su total.' : null,
             'A16' => $invoice->tuaMicros !== null ? 'Boleto con TUA y cargos de aerolínea (informativo).' : null,
+            'TARJETA' => $paidWith === PaidWith::CompanyCard && ! in_array($invoice->paymentForm, TaxLaw::CARD_PAYMENT_FORMS, true)
+                ? 'Pagado con la tarjeta de la empresa, pero la factura '.($invoice->paymentForm === null ? 'no dice su forma de pago' : 'dice forma de pago '.SatCatalogs::paymentForm($invoice->paymentForm))
+                    .': se esperaba 04 (tarjeta de crédito) o 28 (tarjeta de débito).'
+                : null,
         ], is_string(...));
 
         return array_map(fn (string $text, string $code): array => ['code' => $code, 'text' => $text], array_values($texts), array_keys($texts));

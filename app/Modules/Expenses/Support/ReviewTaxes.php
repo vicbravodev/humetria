@@ -55,7 +55,7 @@ final class ReviewTaxes
                 ['label' => 'Método de pago', 'value' => SatCatalogs::paymentMethod($invoice->paymentMethod)],
                 ['label' => 'Uso del CFDI', 'value' => SatCatalogs::use($invoice->use)],
             ], fn (array $fact): bool => $fact['value'] !== null)),
-            'notices' => array_column([...InvoiceWarnings::of($invoice, $line->cfdi_total_cents ?? 0, $isrCaps), ...$daily], 'text'),
+            'notices' => array_column([...InvoiceWarnings::of($invoice, $line->cfdi_total_cents ?? 0, $isrCaps, $line->paid_with), ...$daily], 'text'),
         ];
     }
 }

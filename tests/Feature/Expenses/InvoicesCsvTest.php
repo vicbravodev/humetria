@@ -65,14 +65,14 @@ it('exports one row per invoice of the period with the taxes accounting books, a
     $content = $response->streamedContent();
     $rows = invoiceRows($content);
 
-    expect($content)->toStartWith("\u{FEFF}UUID,Versión CFDI,Fecha,Serie,Folio,RFC emisor,Nombre emisor,Régimen emisor,Uso CFDI,Forma de pago,Método de pago,Moneda,Subtotal,Descuento,Base IVA 16 %,IVA 16 %,Base IVA 8 %,IVA 8 %,Base IVA 0 %,Base exenta,No objeto de impuesto,IEPS trasladado,Total trasladados federales,ISR retenido,IVA retenido,IEPS retenido,Total retenidos federales,Impuesto sobre hospedaje,Otros traslados locales,Retenciones locales,TUA,Otros cargos aerolínea,Propina detectada,Permiso combustible,Total,Avisos,Otros impuestos (detalle),Estado,Solicitud\n")
+    expect($content)->toStartWith("\u{FEFF}UUID,Versión CFDI,Fecha,Serie,Folio,RFC emisor,Nombre emisor,Régimen emisor,Uso CFDI,Forma de pago,Método de pago,Moneda,Subtotal,Descuento,Base IVA 16 %,IVA 16 %,Base IVA 8 %,IVA 8 %,Base IVA 0 %,Base exenta,No objeto de impuesto,IEPS trasladado,Total trasladados federales,ISR retenido,IVA retenido,IEPS retenido,Total retenidos federales,Impuesto sobre hospedaje,Otros traslados locales,Retenciones locales,TUA,Otros cargos aerolínea,Propina detectada,Permiso combustible,Total,Avisos,Otros impuestos (detalle),Pagado con,Estado,Solicitud\n")
         ->and($rows)->toHaveCount(2)
         ->and($rows[0])->toMatchArray([
             'UUID' => '5F7A9B1C-6D8E-4F0A-8B3C-4D5E6F7A8B05', 'Versión CFDI' => '4.0', 'Fecha' => '2026-11-13', 'Serie' => 'A', 'Folio' => '17', 'RFC emisor' => 'FIFP800101IJ6',
             'Nombre emisor' => 'INSTRUCTOR FICTICIO', 'Régimen emisor' => '612', 'Uso CFDI' => 'G03', 'Forma de pago' => '03', 'Método de pago' => 'PUE', 'Moneda' => 'MXN',
             'Subtotal' => '3000.00', 'Descuento' => '', 'Base IVA 16 %' => '3000.00', 'IVA 16 %' => '480.00', 'Total trasladados federales' => '480.00',
             'ISR retenido' => '300.00', 'IVA retenido' => '320.00', 'IEPS retenido' => '0.00', 'Total retenidos federales' => '620.00', 'Total' => '2860.00',
-            'Avisos' => 'Trae retenciones: la empresa debe enterarlas, y se paga el total, no el subtotal más el IVA.', 'Estado' => 'Por revisar', 'Solicitud' => $this->request->id,
+            'Avisos' => 'Trae retenciones: la empresa debe enterarlas, y se paga el total, no el subtotal más el IVA.', 'Pagado con' => 'Su dinero o el anticipo', 'Estado' => 'Por revisar', 'Solicitud' => $this->request->id,
         ])
         ->and($rows[1])->toMatchArray([
             'UUID' => '1B3C5D7E-2F4A-4B6C-8D9E-0A1B2C3D4E01', 'Subtotal' => '3820.00', 'Base IVA 16 %' => '3820.00', 'IVA 16 %' => '611.20', 'Impuesto sobre hospedaje' => '126.00',
@@ -100,6 +100,18 @@ it('exports the border, the flight, the tip and the fuel with every column of th
         ->and($rows['310'])->toMatchArray(['No objeto de impuesto' => '150.00', 'Propina detectada' => '150.00'])
         ->and($rows['310']['Avisos'])->toEndWith($food)
         ->and($rows['88231'])->toMatchArray(['Permiso combustible' => 'PL/00000/EXP/ES/2015-000123', 'IEPS trasladado' => '226.32', 'Otros impuestos (detalle)' => 'IEPS cuota 5.6579: 226.32']);
+});
+
+// What the company card paid counts in the CSV as every invoice, says it, and tells when its invoice is not of a card (C-27).
+it('says which invoices the company card paid, and when one says another form of payment', function (): void {
+    csvInvoice($this->request, $this->hotel, 'cfdi40-hotel', '2026-11-10', attributes: ['paid_with' => 'company_card']);
+    csvInvoice($this->request, $this->food, 'cfdi40-fees', '2026-11-13', attributes: ['paid_with' => 'company_card']);
+
+    $rows = collect(invoiceRows($this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.invoices-export', $this->tenant))->streamedContent()))->keyBy('Folio');
+
+    expect($rows->pluck('Pagado con')->unique()->all())->toBe(['Tarjeta de la empresa'])
+        ->and($rows['17']['Avisos'])->toEndWith('Pagado con la tarjeta de la empresa, pero la factura dice forma de pago 03 · Transferencia electrónica: se esperaba 04 (tarjeta de crédito) o 28 (tarjeta de débito).')
+        ->and($rows->first(fn (array $row): bool => $row['Folio'] !== '17')['Avisos'] ?? null)->not->toContain('tarjeta de la empresa');
 });
 
 it('leaves out a receipt without invoice, a rejected one, a voided one and one outside the period, and follows the filters of the dashboard', function (): void {

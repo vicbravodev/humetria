@@ -38,6 +38,9 @@ final class TaxLaw
 
     public const int CAR_RENTAL_DAILY_CENTS = 850_00;
 
+    /** The forms of payment of a card of the company: credit (04) and debit (28), c_FormaPago (catCFDI); C-27. */
+    public const array CARD_PAYMENT_FORMS = ['04', '28'];
+
     /** The RESICO, c_RegimenFiscal 626: a company withholds 1.25 % of ISR, LISR, art. 113-J. */
     public const string RESICO = '626';
 

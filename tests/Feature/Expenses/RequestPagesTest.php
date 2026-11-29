@@ -507,6 +507,16 @@ it('tells accounting of the food of a day above the cap of the LISR on every inv
             ->where('lines.1.taxes.notices.2', $food));
 });
 
+it('tells accounting when what the company card paid has an invoice of another form of payment', function (): void {
+    $request = panelRequest($this->ana, RequestStatus::InReview, ['released_cents' => 12_000_00, 'released_at' => '2026-11-03 18:00:00']);
+    taxedLine($request, $this->hotel, 'cfdi40-fees', '5f7a9b1c-6d8e-4f0a-8b3c-4d5e6f7a8b05', '2026-11-11', 2_860_00)->forceFill(['paid_with' => 'company_card'])->save();
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('lines.0.paidWith', 'company_card')
+            ->where('lines.0.taxes.notices', fn ($notices): bool => collect($notices)->last() === 'Pagado con la tarjeta de la empresa, pero la factura dice forma de pago 03 · Transferencia electrónica: se esperaba 04 (tarjeta de crédito) o 28 (tarjeta de débito).'));
+});
+
 it('gives no balance to a request without what was spent, and of a reimbursement sets what was accepted against what was asked', function (): void {
     $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, panelRequest($this->ana, RequestStatus::AwaitingAccounting)]))
         ->assertInertia(fn (Assert $page) => $page->where('balance', null)->where('request.releasedOn', null));

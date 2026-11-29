@@ -14,7 +14,8 @@ use App\Support\Mxn;
  * latest spent first, with what investigación §5.c lists and the notices in words, as DashboardCsv writes a spreadsheet
  * (BOM, commas, no formula). Only invoices still claimed: none of a receipt rejected or voided, so each invoice is once
  * (C-08). Amounts with a point and two decimals; the discount is empty when the invoice has none, and an invoice read before
- * its taxes were kept gives only what its line knows. The person, the description and why it went past the policy are
+ * its taxes were kept gives only what its line knows. Each says how it was paid: the company card's are not owed to the
+ * person (C-27). The person, the description and why it went past the policy are
  * never in it.
  */
 final readonly class InvoicesCsv
@@ -23,7 +24,7 @@ final readonly class InvoicesCsv
         'UUID', 'Versión CFDI', 'Fecha', 'Serie', 'Folio', 'RFC emisor', 'Nombre emisor', 'Régimen emisor', 'Uso CFDI', 'Forma de pago', 'Método de pago', 'Moneda',
         'Subtotal', 'Descuento', 'Base IVA 16 %', 'IVA 16 %', 'Base IVA 8 %', 'IVA 8 %', 'Base IVA 0 %', 'Base exenta', 'No objeto de impuesto', 'IEPS trasladado',
         'Total trasladados federales', 'ISR retenido', 'IVA retenido', 'IEPS retenido', 'Total retenidos federales', 'Impuesto sobre hospedaje', 'Otros traslados locales',
-        'Retenciones locales', 'TUA', 'Otros cargos aerolínea', 'Propina detectada', 'Permiso combustible', 'Total', 'Avisos', 'Otros impuestos (detalle)', 'Estado', 'Solicitud',
+        'Retenciones locales', 'TUA', 'Otros cargos aerolínea', 'Propina detectada', 'Permiso combustible', 'Total', 'Avisos', 'Otros impuestos (detalle)', 'Pagado con', 'Estado', 'Solicitud',
     ];
 
     private const array STATUS = ['pending' => 'Por revisar', 'accepted' => 'Aceptado'];
@@ -64,7 +65,7 @@ final readonly class InvoicesCsv
         $invoice = $line->breakdown();
         $taxes = $invoice === null ? null : InvoiceTaxes::of($invoice);
         $money = fn (?int $cents): string => $taxes === null || $cents === null ? '' : Mxn::plain($cents);
-        $notices = $invoice === null ? [] : [...InvoiceWarnings::of($invoice, $line->cfdi_total_cents ?? 0, $isrCaps), ...$daily];
+        $notices = $invoice === null ? [] : [...InvoiceWarnings::of($invoice, $line->cfdi_total_cents ?? 0, $isrCaps, $line->paid_with), ...$daily];
 
         return [
             mb_strtoupper($line->cfdi_uuid ?? ''),
@@ -105,6 +106,7 @@ final readonly class InvoicesCsv
             $line->cfdi_total_cents === null ? '' : Mxn::plain($line->cfdi_total_cents),
             implode('; ', array_column($notices, 'text')),
             $taxes->otherDetail ?? '',
+            $line->paid_with->forAccounting(),
             self::STATUS[$line->status->value] ?? '',
             $line->request_id,
         ];

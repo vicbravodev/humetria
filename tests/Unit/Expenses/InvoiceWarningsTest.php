@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Expenses\Data\CfdiFacts;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\InvoiceWarnings;
@@ -133,4 +134,26 @@ it('warns of the car rented in a day above $850.00 before IVA, never at it', fun
 
     expect(InvoiceWarnings::daily([cappedLine('a', 'r', 'cfdi40-fuel', '2026-11-12', $car('850.00'))], true))->toBe([])
         ->and(InvoiceWarnings::daily([cappedLine('a', 'r', 'cfdi40-fuel', '2026-11-12', $car('850.000001'))], true))->toBe(['a' => [['code' => 'ISR-AUTO', 'text' => 'Renta de auto de ese día por $850.00: la ley del ISR deduce hasta $850.00 diarios.']]]);
+});
+
+// Paid with the company card, its invoice says so with the form of a card, 04 or 28 (C-27, c_FormaPago); when it does not,
+// accounting is told, never refused.
+it('tells when what the company card paid has an invoice of another form of payment, or of none', function (array $replace, PaidWith $paidWith, ?string $notice): void {
+    $facts = noticeFacts('cfdi40-hotel', $replace);
+    $notices = array_column(InvoiceWarnings::of($facts->breakdown ?? throw new LogicException('no breakdown'), $facts->totalCents, false, $paidWith), 'text', 'code');
+
+    expect($notices['TARJETA'] ?? null)->toBe($notice);
+})->with([
+    'the card, by credit card' => [[], PaidWith::CompanyCard, null],
+    'the card, by debit card' => [['FormaPago="04"' => 'FormaPago="28"'], PaidWith::CompanyCard, null],
+    'the card, by transfer' => [['FormaPago="04"' => 'FormaPago="03"'], PaidWith::CompanyCard, 'Pagado con la tarjeta de la empresa, pero la factura dice forma de pago 03 · Transferencia electrónica: se esperaba 04 (tarjeta de crédito) o 28 (tarjeta de débito).'],
+    'the card, without a form of payment' => [['FormaPago="04" ' => ''], PaidWith::CompanyCard, 'Pagado con la tarjeta de la empresa, pero la factura no dice su forma de pago: se esperaba 04 (tarjeta de crédito) o 28 (tarjeta de débito).'],
+    'the person\'s money, by transfer' => [['FormaPago="04"' => 'FormaPago="03"'], PaidWith::Own, null],
+    'the wallet, by transfer' => [['FormaPago="04"' => 'FormaPago="03"'], PaidWith::CompanyWallet, null],
+]);
+
+it('says nothing of the card of a line paid by the person unless told how it was paid', function (): void {
+    $facts = noticeFacts('cfdi40-hotel', ['FormaPago="04"' => 'FormaPago="03"']);
+
+    expect(array_column(InvoiceWarnings::of($facts->breakdown ?? throw new LogicException('no breakdown'), $facts->totalCents, false), 'code'))->not->toContain('TARJETA');
 });
