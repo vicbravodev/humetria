@@ -33,7 +33,7 @@ final readonly class RecordOfferAnswer
     /** @throws ValidationException on `answered_on` and `letter`, and on `offer` when it is not sent or it was replaced. */
     public function handle(Offer $offer, OfferAnswerData $answer, int $by): void
     {
-        $stored = $answer->letter === null ? null : $this->store($answer, $offer->tenant_id);
+        $stored = $this->store($answer, $offer->tenant_id);
 
         try {
             DB::transaction(function () use ($offer, $answer, $by, $stored): void {
