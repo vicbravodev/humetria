@@ -102,6 +102,12 @@ final readonly class PanelLinks
         return $this->path('tenant.org-chart.quality');
     }
 
+    /** The requests of Gastos, on `$tab` («release», «review», «pay», «overdue») or on the first one. */
+    public function expenseRequests(?string $tab = null): string
+    {
+        return $this->path('tenant.expenses.requests.index', $tab === null ? [] : ['tab' => $tab]);
+    }
+
     public function compensation(): string
     {
         return $this->path('tenant.compensation.index');

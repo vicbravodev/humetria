@@ -97,6 +97,13 @@ function inventory(): array
         'worker access key disowned' => [fn () => new App\Modules\WorkerAccess\Notifications\KeyDisowned('Ana', 'iPhone', $company), true],
         'worker access proof code' => [fn () => new App\Modules\WorkerAccess\Notifications\ProofCode('123456', 'Ana', $company), true],
         'leave request to decide' => [fn () => new App\Modules\Leave\Notifications\RequestToDecide($url, $company, 'Beto', 'Ana', new App\Modules\Leave\Support\RequestSummary(true, CarbonImmutable::parse('2026-11-09'), CarbonImmutable::parse('2026-11-20'), 9, true)), true],
+        'expense to approve' => [fn () => new App\Modules\Expenses\Notifications\ExpenseToApprove($url, $company, 'Beto', 'Ana', 'Anticipo', 4_200_00), true],
+        'expense to release' => [fn () => new App\Modules\Expenses\Notifications\ExpenseToRelease($url, $company, 'Carla', 'Ana', 'Anticipo', 4_200_00, false), true],
+        'expense needs owner' => [fn () => new App\Modules\Expenses\Notifications\ExpenseNeedsOwner($url, $company, 'Olga', 'Ana', 'Anticipo', 4_200_00), true],
+        'expense decided' => [fn () => new App\Modules\Expenses\Notifications\ExpenseDecided($url, $company, 'Ana', App\Modules\Expenses\Enums\RequestKind::Advance, 4_200_00, App\Modules\Expenses\Enums\RequestStatus::Released, null), true],
+        'expense proof reminder' => [fn () => new App\Modules\Expenses\Notifications\ExpenseProofReminder($url, $company, 'Ana', 4_200_00, CarbonImmutable::parse('2026-11-25'), false), true],
+        'expense overdue alert' => [fn () => new App\Modules\Expenses\Notifications\ExpenseOverdueAlert($url, $company, 'Carla', 'Ana', 4_200_00, CarbonImmutable::parse('2026-11-25')), true],
+        'expense receipt rejected' => [fn () => new App\Modules\Expenses\Notifications\ExpenseReceiptRejected($url, $company, 'Ana', 'Hospedaje', 3_000_00, 'La foto no se lee.'), true],
         'leave request escalated' => [fn () => new App\Modules\Leave\Notifications\RequestEscalated($url, $company, 'Ana', App\Modules\Leave\Enums\EscalationReason::Timeout, new App\Modules\Leave\Support\RequestSummary(false, CarbonImmutable::parse('2026-11-09'), CarbonImmutable::parse('2026-11-20'), 9, null)), true],
         'leave request cancelled' => [fn () => new App\Modules\Leave\Notifications\RequestCancelled($url, $company, 'Beto', 'Ana', new App\Modules\Leave\Support\RequestSummary(true, CarbonImmutable::parse('2026-11-09'), CarbonImmutable::parse('2026-11-20'), 9, true)), true],
         'leave request decided' => [fn () => new App\Modules\Leave\Notifications\RequestDecided($url, $company, 'Ana', new App\Modules\Leave\Support\RequestSummary(true, CarbonImmutable::parse('2026-11-09'), CarbonImmutable::parse('2026-11-20'), 9, true), false, 'Cierre de mes'), true],
@@ -147,7 +154,7 @@ it('speaks to the worker as usted under the button too', function (Closure $make
 
     expect($html)->toContain('copie este enlace en su navegador')->not->toContain('en tu navegador');
 })->with(array_map(fn (array $row): array => [$row[0]], array_intersect_key(inventory(), array_flip([
-    'vacations portal link', 'leave request decided', 'leave request to decide',
+    'vacations portal link', 'leave request decided', 'leave request to decide', 'expense to approve', 'expense decided', 'expense proof reminder', 'expense receipt rejected',
     'policy to confirm', 'support waiting', 'risks to confirm', 'standing questions', 'portal invitation', 'portal link', 'portal reminder',
     'notice answered', 'attendance correction answered', 'attendance mark corrected', 'attendance dispute answered', 'attendance missing exit', 'attendance week to confirm', 'vacation days granted', 'vacation days expiring', 'climate feedback published', 'worker access link requested', 'worker access key registered', 'worker access invitation', 'worker access proof code',
     'onboarding document rejected',

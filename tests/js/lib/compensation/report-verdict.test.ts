@@ -15,7 +15,7 @@ describe('summaryFigures', () => {
                 caption: 'Cuesta el primer año',
                 value: 1_023_676,
                 unit: 'pesos',
-                note: 'Incluye $146,207 de 2 meses de retroactivo',
+                note: 'Incluye $146,207.06\u00A0MXN de 2 meses de retroactivo',
             },
             {
                 key: 'payroll',
@@ -33,7 +33,7 @@ describe('summaryFigures', () => {
             },
             {
                 key: 'drag',
-                caption: 'Cada $1 de aumento cuesta',
+                caption: 'Cada $1.00\u00A0MXN de aumento cuesta',
                 value: 119,
                 unit: 'drag',
                 note: 'Ya con aguinaldo, prima, IMSS e Infonavit',
@@ -51,7 +51,9 @@ describe('summaryFigures', () => {
         report.impact = { ...report.impact, payroll_growth_bp: 500 };
         const figures = summaryFigures(report, true);
 
-        expect(figures[0]?.note).toBe('$877,469 al año sin retroactivo');
+        expect(figures[0]?.note).toBe(
+            '$877,468.86\u00A0MXN al año sin retroactivo',
+        );
         expect(figures[1]?.note).toBe(
             'El salario sube 5 %; las cuotas y prestaciones suben con él',
         );
@@ -63,19 +65,19 @@ describe('summaryFigures', () => {
 
 describe('figureText', () => {
     it('writes an anchor as pesos, a signed percent with two decimals or a peso with cents', () => {
-        expect(figureText('pesos', 1_023_676)).toBe('$1,023,676');
+        expect(figureText('pesos', 1_023_676)).toBe('$1,023,676.00\u00A0MXN');
         expect(figureText('percent', 582)).toBe('+5.82 %');
         expect(figureText('percent', 500)).toBe('+5.00 %');
         expect(figureText('percent', -120)).toBe('-1.20 %');
         expect(figureText('percent', 0)).toBe('0.00 %');
-        expect(figureText('drag', 127)).toBe('$1.27');
+        expect(figureText('drag', 127)).toBe('$1.27\u00A0MXN');
     });
 });
 
 describe('verdictSentence', () => {
     it('says the cost, the real growth of the payroll against the salary and the raise against inflation', () => {
         expect(verdictSentence(boardReport(), false)).toEqual([
-            'Este aumento cuesta $1,023,676 el primer año a 90 personas. Con prestaciones y cuotas, la nómina sube 4.57 %, frente al 5 % del salario.',
+            'Este aumento cuesta $1,023,675.92\u00A0MXN el primer año a 90 personas. Con prestaciones y cuotas, la nómina sube 4.57 %, frente al 5 % del salario.',
             'Frente a una inflación de 3 %, el salario gana 1.94 % de poder de compra.',
         ]);
     });

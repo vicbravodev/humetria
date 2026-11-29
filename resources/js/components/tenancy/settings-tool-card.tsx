@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { Receipt } from 'lucide-react';
 import IconTile from '@/components/humetria/icon-tile';
 import ToolIcon from '@/components/humetria/tool-icon';
 import type { SettingsTool } from '@/lib/settings-tools';
@@ -10,7 +11,13 @@ export default function SettingsToolCard({ tool }: { tool: SettingsTool }) {
         <section className="flex flex-col gap-3 card p-6">
             <h3 className="flex items-center gap-3 text-card-title">
                 <IconTile
-                    mark={<ToolIcon tool={tool.tool} className="size-5" />}
+                    mark={
+                        tool.tool === 'expenses' ? (
+                            <Receipt aria-hidden className="size-5" />
+                        ) : (
+                            <ToolIcon tool={tool.tool} className="size-5" />
+                        )
+                    }
                 />
                 {tool.name}
             </h3>

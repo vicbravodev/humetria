@@ -49,6 +49,7 @@ const OWNER_PANEL = [
         'Ordena tu operación',
         [
             'Vacaciones',
+            'Gastos',
             'Organigrama',
             'Compensación',
             'Reclutamiento',

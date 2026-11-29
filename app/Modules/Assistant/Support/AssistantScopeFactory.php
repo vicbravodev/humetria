@@ -30,6 +30,7 @@ final readonly class AssistantScopeFactory
         'view-telework', // @pest-mutate-ignore: RemoveArrayItem
         'view-seating', // @pest-mutate-ignore: RemoveArrayItem
         'view-vacations', // @pest-mutate-ignore: RemoveArrayItem
+        'view-expenses', // @pest-mutate-ignore: RemoveArrayItem
         'view-pulse', // @pest-mutate-ignore: RemoveArrayItem
         'view-climate', // @pest-mutate-ignore: RemoveArrayItem
         'view-surveys', // @pest-mutate-ignore: RemoveArrayItem

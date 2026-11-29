@@ -160,7 +160,7 @@ describe('offerLine', () => {
                 startOn: '2026-12-07',
             }),
         ).toBe(
-            'Versión 2 · Enviada · $18,500 al mes · entra el 7 de diciembre de 2026',
+            'Versión 2 · Enviada · $18,500.00\u00A0MXN al mes · entra el 7 de diciembre de 2026',
         );
     });
 });

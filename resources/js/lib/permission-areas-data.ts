@@ -230,6 +230,23 @@ export const AREAS: PermissionArea[] = [
         extras: [],
     },
     {
+        key: 'expenses',
+        section: 'operations',
+        label: 'Gastos',
+        short: 'Gastos',
+        levels: ladder('expenses', {
+            view: 'Consulta anticipos, reembolsos y comprobaciones.',
+            manage: 'Configura niveles, topes y plazos, y exporta.',
+        }),
+        extras: [
+            {
+                permission: 'approve-expenses-accounting',
+                label: 'Aprobar como contabilidad',
+                summary: 'aprueba gastos como contabilidad',
+            },
+        ],
+    },
+    {
         key: 'org-chart',
         section: 'operations',
         label: 'Organigrama',
@@ -260,5 +277,6 @@ export const TEMPLATE_HINTS: Partial<Record<string, string>> = {
     viewer: 'Ve todo, no cambia nada',
     committee: 'Teletrabajo, Ley Silla y quejas',
     complaints: 'Solo atiende quejas',
+    accounting: 'Ve gastos y los aprueba como contabilidad',
     recruiter: 'Vacantes, candidatos y ofertas',
 };

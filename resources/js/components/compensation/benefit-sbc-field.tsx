@@ -33,7 +33,8 @@ export default function BenefitSbcField({
                 <FormField
                     name="sbc_cap"
                     idPrefix="benefit"
-                    label="Integra hasta (pesos)"
+                    label="Integra hasta"
+                    pesos
                     inputMode="decimal"
                     autoComplete="off"
                     defaultValue={benefit?.sbc_cap}

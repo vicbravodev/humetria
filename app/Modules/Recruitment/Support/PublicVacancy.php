@@ -7,6 +7,7 @@ namespace App\Modules\Recruitment\Support;
 use App\Modules\Recruitment\Enums\WorkMode;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Tenancy\Data\CompanySummary;
+use App\Support\Mxn;
 
 /**
  * A public vacancy with everything its page, its JSON-LD and its ad say, already read: the company, the place, its
@@ -114,6 +115,6 @@ final readonly class PublicVacancy
 
     public static function money(int $cents): string
     {
-        return '$'.number_format($cents / 100, $cents % 100 === 0 ? 0 : 2);
+        return Mxn::withCode($cents);
     }
 }

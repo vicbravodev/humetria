@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="G" Folio="88231" Fecha="2026-11-12T07:40:00" FormaPago="28" NoCertificado="30001000000500003416" SubTotal="862.07" Moneda="MXN" Total="1000.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="76000" Sello="ZmFrZQ==" Certificado="ZmFrZQ==">
+  <cfdi:Emisor Rfc="GFI120808GH5" Nombre="GASOLINERA FICTICIA" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="EDE200101AB1" Nombre="EMPRESA DEMO" DomicilioFiscalReceptor="06600" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="15101515" NoIdentificacion="PL/00000/EXP/ES/2015-000123" Cantidad="40.000" ClaveUnidad="LTR" Unidad="Litro" Descripcion="Gasolina premium" ValorUnitario="21.551724" Importe="862.068960" ObjetoImp="02">
+      <cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="862.068960" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="137.931034"/></cfdi:Traslados></cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="137.93">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="862.07" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="137.93"/>
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="4e6f8a0b-5c7d-4e9f-9a2b-3c4d5e6f7a04" FechaTimbrado="2026-11-10T12:00:05" RfcProvCertif="SPR190613I52" SelloCFD="ZmFrZQ==" NoCertificadoSAT="30001000000500003456" SelloSAT="ZmFrZQ=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

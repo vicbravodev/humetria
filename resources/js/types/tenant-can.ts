@@ -13,6 +13,9 @@ export type TenantCan = {
     manage_org_chart: boolean;
     view_vacations: boolean;
     manage_vacations: boolean;
+    view_expenses: boolean;
+    manage_expenses: boolean;
+    approve_expenses: boolean;
     view_climate: boolean;
     manage_climate: boolean;
     view_pulse: boolean;

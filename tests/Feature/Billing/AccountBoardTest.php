@@ -63,9 +63,9 @@ it('says what the account billed and paid this year, and how many statements and
 
     $this->actingAs(superadmin())->get(route('billing.accounts.show', $account))->assertInertia(fn (Assert $page) => $page
         ->where('year.year', 2026)
-        ->where('year.billed', '$3,000')
+        ->where('year.billed', '$3,000.00')
         ->where('year.billed_statements', 2)
-        ->where('year.paid', '$1,200')
+        ->where('year.paid', '$1,200.00')
         ->where('year.payments', 2));
 });
 

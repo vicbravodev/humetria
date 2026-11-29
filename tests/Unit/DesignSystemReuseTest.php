@@ -452,3 +452,11 @@ it('pads a card at 24 px, also the figures of the verdict of a raise and the per
     expect((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/'.$path))->toContain('p-6')
         ->not->toMatch('/(?<![\w:-])p-[45](?![\w.-])/');
 })->with(['compensation/report-figure.tsx', 'organization/org-mobile-person.tsx', 'compensation/report-fixed-tip.tsx']);
+
+it('writes a field for pesos with PesosInput: «$» before the number and «MXN» after it', function (): void {
+    expect(filesCopying('/<InputGroupText[^>]*>\$<\/InputGroupText>/'))->toBe([]);
+});
+
+it('lets the field of pesos say the currency, never «(pesos)» in its label', function (): void {
+    expect(filesCopying('/\(pesos\b/'))->toBe([]);
+});

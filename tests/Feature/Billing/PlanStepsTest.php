@@ -14,7 +14,7 @@ it('shows the price of the next band to a channel company that is about to cross
     [, $account] = paidCompany('consultant');
     $tenant = planFor($account, ['seats' => 50]);
 
-    expect(resolve(PlanSteps::class)->describe($tenant->id, 'seats', 51))->toBe('Con 51 personas el importe pasa de $2,490 a $3,990 al mes, sin IVA.');
+    expect(resolve(PlanSteps::class)->describe($tenant->id, 'seats', 51))->toBe("Con 51 personas el importe pasa de \$2,490.00\u{A0}MXN a \$3,990.00\u{A0}MXN al mes, sin IVA.");
 });
 
 it('says nothing while the next size costs the same', function (): void {
@@ -35,7 +35,7 @@ it('shows what an extra work center costs', function (): void {
     [, $account] = paidCompany();
     $tenant = planFor($account, ['plan' => Plan::Integral, 'profile' => Profile::Direct, 'seats' => 100, 'centers' => 3]);
 
-    expect(resolve(PlanSteps::class)->describe($tenant->id, 'centers', 4))->toBe('Con 4 centros de trabajo el importe pasa de $9,900 a $10,049 al mes, sin IVA.');
+    expect(resolve(PlanSteps::class)->describe($tenant->id, 'centers', 4))->toBe("Con 4 centros de trabajo el importe pasa de \$9,900.00\u{A0}MXN a \$10,049.00\u{A0}MXN al mes, sin IVA.");
 });
 
 it('says nothing for a company without a plan or whose price was negotiated', function (): void {

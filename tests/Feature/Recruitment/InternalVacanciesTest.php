@@ -129,7 +129,7 @@ section('the list in the portal', function (): void {
             ->where('vacancies.total', 2)
             ->where('vacancies.data.0', [
                 'id' => $internal->id, 'title' => 'Supervisor de turno nocturno', 'kind' => 'Solo interna', 'open' => true,
-                'where' => 'CEDIS Escobedo · Presencial', 'pay' => '$24,000 a $28,000 al mes', 'description' => 'Coordina al turno de noche.', 'ai' => false, 'applied' => null,
+                'where' => 'CEDIS Escobedo · Presencial', 'pay' => "\$24,000.00\u{A0}MXN a \$28,000.00\u{A0}MXN al mes", 'description' => 'Coordina al turno de noche.', 'ai' => false, 'applied' => null,
             ])
             ->where('vacancies.data.1.id', $both->id)
             ->where('vacancies.data.1.kind', 'Pública e interna')

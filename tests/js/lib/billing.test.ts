@@ -80,8 +80,8 @@ describe('chosenOwed', () => {
             { id: 'c', outstanding_cents: 0 },
         ];
 
-        expect(chosenOwed(rows, ['a', 'b'])).toBe('$15,900');
-        expect(chosenOwed(rows, [])).toBe('$0');
+        expect(chosenOwed(rows, ['a', 'b'])).toBe('$15,900.00\u00A0MXN');
+        expect(chosenOwed(rows, [])).toBe('$0.00\u00A0MXN');
     });
 });
 
@@ -92,9 +92,9 @@ describe('figureHints', () => {
         companies: 5,
         with_plan: 5,
         without_plan: 0,
-        subtotal: '$19,950',
-        vat: '$3,192',
-        total: '$23,142',
+        subtotal: '$19,950.00',
+        vat: '$3,192.00',
+        total: '$23,142.00',
         requiring_quotation: 0,
         next_renewal_company: null,
         next_renewal: '1 ene 2027',
@@ -106,7 +106,7 @@ describe('figureHints', () => {
         expect(figureHints(summary())).toEqual({
             companies: 'Todas con plan',
             subtotal: undefined,
-            total: '$3,192 de IVA',
+            total: '$3,192.00\u00A0MXN de IVA',
         });
     });
 
@@ -139,7 +139,7 @@ const charge: AccountChargeRow = {
     kind_label: 'Recurrente',
     description: 'Acompañamiento',
     scope: 'Toda la empresa',
-    amount: '$1,500',
+    amount: '$1,500.00',
     charge_on: '1 nov 2026',
     ends_on: null,
     approved_by: 'Victor',

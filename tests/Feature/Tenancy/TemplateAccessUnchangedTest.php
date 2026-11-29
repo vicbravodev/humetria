@@ -57,7 +57,7 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.climate.comments', 'tenant.climate.commitments.index', 'tenant.climate.export', 'tenant.climate.index',
         'tenant.climate.managers', 'tenant.climate.managers.show', 'tenant.climate.results',
         'tenant.climate.results.items', 'tenant.climate.show', 'tenant.dashboard', 'tenant.disclosure.index',
-        'tenant.disclosure.policy', 'tenant.disclosure.policy.version', 'tenant.interventions.index',
+        'tenant.disclosure.policy', 'tenant.disclosure.policy.version', 'tenant.expenses.index', 'tenant.expenses.lines.file', 'tenant.expenses.people.search', 'tenant.expenses.requests.index', 'tenant.expenses.requests.show', 'tenant.interventions.index',
         'tenant.nom035.dossier', 'tenant.nom035.inspection', 'tenant.nom035.route', 'tenant.org-chart.index',
         'tenant.org-chart.people.search', 'tenant.org-chart.quality', 'tenant.org-chart.quality.export',
         'tenant.org-chart.reports', 'tenant.pulse.commitments.index', 'tenant.pulse.export', 'tenant.pulse.index',
@@ -170,6 +170,14 @@ it('lets the owner open every company route and hr all but the owner\'s', functi
         'tenant.sso.state', 'tenant.sso.update', 'tenant.settings.tools',
     ];
 
+    // Deciding a request is accounting's (approve-expenses-accounting): releasing or rejecting an advance, reviewing its
+    // receipts, confirming a return, marking a reimbursement paid and resolving an overdue advance. The owner holds it, hr
+    // does not.
+    $accountingOnly = [
+        'tenant.expenses.requests.release', 'tenant.expenses.requests.reject', 'tenant.expenses.lines.accept', 'tenant.expenses.lines.accept-up-to-cap', 'tenant.expenses.lines.reject',
+        'tenant.expenses.requests.returned', 'tenant.expenses.requests.paid', 'tenant.expenses.requests.overdue',
+    ];
+
     expect(routesOpenedBy('owner'))->toEqualCanonicalizing($all)
-        ->and(routesOpenedBy('hr'))->toEqualCanonicalizing(array_values(array_diff($all, $ownerOnly)));
+        ->and(routesOpenedBy('hr'))->toEqualCanonicalizing(array_values(array_diff($all, $ownerOnly, $accountingOnly)));
 });

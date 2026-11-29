@@ -1,3 +1,4 @@
+import { valueField } from '@/lib/compensation/money';
 import { Trash2 } from 'lucide-react';
 import TenureTableField from '@/components/compensation/tenure-table-field';
 import FormField from '@/components/form-field';
@@ -72,7 +73,7 @@ export default function ScenarioBenefitRow({
                             <FormField
                                 name={`${field}[value]`}
                                 idPrefix="scenario"
-                                label={`Valor nuevo (${change.unit})`}
+                                {...valueField('Valor nuevo', change.unit)}
                                 inputMode="decimal"
                                 autoComplete="off"
                                 value={change.value}

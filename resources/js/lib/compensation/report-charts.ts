@@ -1,5 +1,6 @@
+import { mxnText, mxnWithCode } from '@/lib/mxn';
 import { cascade, niceCeiling, percentOf } from '@/lib/chart';
-import { amountText, percentText, wholePesos } from '@/lib/compensation/money';
+import { amountText, percentText } from '@/lib/compensation/money';
 import { countOf } from '@/lib/plural';
 import type { ReportConcept, ReportRaise, ScenarioReport } from '@/types';
 
@@ -61,8 +62,8 @@ export function waterfallBars(report: ScenarioReport): WaterfallBar[] {
         ...steps.map((step, index) => ({
             key: step.key,
             label: step.label,
-            valueText: wholePesos(step.cents),
-            tooltip: `${step.label}: ${wholePesos(step.cents)} · ${percentText(step.cents, total)} del primer año`,
+            valueText: mxnWithCode(step.cents),
+            tooltip: `${step.label}: ${mxnWithCode(step.cents)} · ${percentText(step.cents, total)} del primer año`,
             from: bars[index]?.from ?? 0,
             to: bars[index]?.to ?? 0,
             total: false,
@@ -70,8 +71,8 @@ export function waterfallBars(report: ScenarioReport): WaterfallBar[] {
         {
             key: 'total',
             label: 'Primer año',
-            valueText: wholePesos(total),
-            tooltip: `Total del primer año: ${wholePesos(total)}`,
+            valueText: mxnWithCode(total),
+            tooltip: `Total del primer año: ${mxnWithCode(total)}`,
             ...last,
             total: true,
         },
@@ -140,8 +141,8 @@ export function raiseGroups(
                 key: row.label,
                 label: row.label,
                 people: peopleText(row.people, union),
-                valueText: `+${wholePesos(row.monthly_raise_cents)}`,
-                tooltip: `${row.label}: +${wholePesos(row.monthly_raise_cents)} al mes (${amount ? 'monto fijo' : piece})`,
+                valueText: `+${mxnWithCode(row.monthly_raise_cents)}`,
+                tooltip: `${row.label}: +${mxnWithCode(row.monthly_raise_cents)} al mes (${amount ? 'monto fijo' : piece})`,
                 percent: percentOf(row.monthly_raise_cents / 100, scale),
             })),
         };
@@ -149,7 +150,7 @@ export function raiseGroups(
 
     return {
         groups: groups.filter((group) => group.rows.length > 0),
-        scaleText: `Escala común de $0 a ${wholePesos(scale * 100)} al mes. Sueldo mensual = salario diario × ${report.scenario.pay_basis === 'monthly' ? '30' : '30.4'}.`,
+        scaleText: `Escala común de ${mxnWithCode(0)} a ${mxnWithCode(scale * 100)} al mes. Sueldo mensual = salario diario × ${report.scenario.pay_basis === 'monthly' ? '30' : '30.4'}.`,
     };
 }
 
@@ -206,9 +207,9 @@ export function fixedAlternative(
     );
 
     return {
-        amountText: wholePesos(even * 100),
+        amountText: mxnWithCode(even * 100),
         lowest: lowest.label,
-        moreText: wholePesos(even * 100 - lowest.monthly_raise_cents),
+        moreText: mxnWithCode(even * 100 - lowest.monthly_raise_cents),
         query: {
             name: `${report.scenario.name} · monto fijo`,
             raise_unit: 'amount',
@@ -240,17 +241,18 @@ export function yearColumns(report: ScenarioReport): {
     return {
         columns: report.projection.map((year) => {
             const label = year.effective_on.slice(0, 4);
-            const value = wholePesos(year.cost_cents);
+            const value = mxnWithCode(year.cost_cents);
 
             return {
                 key: String(year.year),
                 label,
-                valueText: value,
+                // Above a narrow column, like a table cell: the chart's label says the currency.
+                valueText: mxnText(year.cost_cents),
                 tooltip: `${label}: ${value}${year.retroactive_text === null ? '' : ' · incluye el retroactivo'}`,
                 percent: percentOf(year.cost_cents, dearest),
             };
         }),
-        totalText: wholePesos(
+        totalText: mxnWithCode(
             report.projection.reduce((sum, year) => sum + year.cost_cents, 0),
         ),
     };

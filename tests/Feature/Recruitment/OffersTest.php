@@ -140,7 +140,7 @@ it('out-of-range salary requires approve-offers', function (): void {
     $offer = Offer::query()->sole();
 
     expect($offer->status)->toBe(OfferStatus::PendingApproval)
-        ->and(resolve(OfferApproval::class)->reason($offer, $this->vacancy))->toBe('$23,500 al mes sale del rango de la vacante ($18,000 a $22,000), un 6.8 % arriba del tope.');
+        ->and(resolve(OfferApproval::class)->reason($offer, $this->vacancy))->toBe("\$23,500.00\u{A0}MXN al mes sale del rango de la vacante (\$18,000.00\u{A0}MXN a \$22,000.00\u{A0}MXN), un 6.8 % arriba del tope.");
 
     // Not sent while it waits.
     $this->post(route('tenant.recruitment.offers.send', [$this->a, $offer->id]))->assertSessionHasErrors(['offer' => 'Esta oferta espera aprobación antes de enviarse.']);
@@ -167,9 +167,9 @@ it('asks for approval and says why when the range cannot tell, or the company al
     expect($offer->status)->toBe(OfferStatus::PendingApproval)
         ->and(resolve(OfferApproval::class)->reason($offer, $this->vacancy->refresh()))->toBe($reason);
 })->with([
-    'another unit' => [['salary_unit' => 'DAY', 'salary_min_cents' => 60_000, 'salary_max_cents' => 80_000], false, '21000', '$21,000 al mes está en otra unidad que el rango de la vacante ($600 a $800 al día).'],
-    'no range' => [['salary_min_cents' => null, 'salary_max_cents' => null, 'salary_unit' => null], false, '21000', 'La vacante no tiene rango para comparar $21,000 al mes.'],
-    'under the minimum' => [[], false, '17100', '$17,100 al mes sale del rango de la vacante ($18,000 a $22,000), un 5.0 % abajo del mínimo.'],
+    'another unit' => [['salary_unit' => 'DAY', 'salary_min_cents' => 60_000, 'salary_max_cents' => 80_000], false, '21000', "\$21,000.00\u{A0}MXN al mes está en otra unidad que el rango de la vacante (\$600.00\u{A0}MXN a \$800.00\u{A0}MXN al día)."],
+    'no range' => [['salary_min_cents' => null, 'salary_max_cents' => null, 'salary_unit' => null], false, '21000', "La vacante no tiene rango para comparar \$21,000.00\u{A0}MXN al mes."],
+    'under the minimum' => [[], false, '17100', "\$17,100.00\u{A0}MXN al mes sale del rango de la vacante (\$18,000.00\u{A0}MXN a \$22,000.00\u{A0}MXN), un 5.0 % abajo del mínimo."],
     'always asked' => [[], true, '21000', 'La empresa pide aprobar toda oferta.'],
 ]);
 
@@ -226,7 +226,7 @@ it('sending brings the application to the offer stage with its own event and ema
 
         return $to->routes['mail'] === 'abril@example.com'
             && $rendered->subject === 'Oferta para Técnico de mantenimiento eléctrico'
-            && str_contains($lines, 'Salario: $21,000 al mes.')
+            && str_contains($lines, "Salario: \$21,000.00\u{A0}MXN al mes.")
             && str_contains($lines, 'Contrato: Por tiempo indeterminado, con 30 días de prueba.')
             && str_contains($lines, 'Puede responderla hasta el 30 de noviembre de 2026 a las 23:59.')
             && str_contains((string) $rendered->actionUrl, '/empleos/acme/seguimiento/');
@@ -321,7 +321,7 @@ it('accepting records version, UTC time, IP and user agent', function (): void {
     $this->withUnencryptedCookie('candidate_access', $cookie)->get('/empleos/acme/seguimiento')
         ->assertInertia(fn (Assert $page) => $page->where('applications.0.offer.state', 'open')
             ->where('applications.0.offer.acceptUrl', route('careers.status.offers.accept', ['acme', $offer->id]))
-            ->where('applications.0.offer.terms.0', ['label' => 'Salario', 'value' => '$14,000 al mes'])
+            ->where('applications.0.offer.terms.0', ['label' => 'Salario', 'value' => "\$14,000.00\u{A0}MXN al mes"])
             ->where('applications.0.offer.terms.2', ['label' => 'Contrato', 'value' => 'Por tiempo indeterminado']));
 
     answerOffer($offer, $cookie, server: ['REMOTE_ADDR' => '198.51.100.7', 'HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone)'])->assertRedirect('/empleos/acme/seguimiento');
@@ -559,7 +559,7 @@ it('every transition is audited', function (): void {
         'recruitment.offer_drafted', 'recruitment.offer_submitted', 'recruitment.offer_sent', 'recruitment.offer_answer_recorded',
     ])->and(AuditEntry::query()->where('event', 'recruitment.offer_submitted')->first()?->metadata)->toEqual([
         'application_id' => $this->application->id, 'version' => 1, 'status' => 'pending_approval',
-        'reason' => '$23,500 al mes sale del rango de la vacante ($18,000 a $22,000), un 6.8 % arriba del tope.',
+        'reason' => "\$23,500.00\u{A0}MXN al mes sale del rango de la vacante (\$18,000.00\u{A0}MXN a \$22,000.00\u{A0}MXN), un 6.8 % arriba del tope.",
     ]);
 });
 
@@ -598,10 +598,10 @@ it('lists the offers by tab, searched by candidate or vacancy, with the one in f
             ->has('offers.data', 2)
             ->where('selected.id', $second->id)
             ->where('selected.candidate', 'Abril Montemayor')
-            ->where('selected.pay', '$23,500 al mes')
-            ->where('selected.approvalReason', '$23,500 al mes sale del rango de la vacante ($18,000 a $22,000), un 6.8 % arriba del tope.')
+            ->where('selected.pay', "\$23,500.00\u{A0}MXN al mes")
+            ->where('selected.approvalReason', "\$23,500.00\u{A0}MXN al mes sale del rango de la vacante (\$18,000.00\u{A0}MXN a \$22,000.00\u{A0}MXN), un 6.8 % arriba del tope.")
             ->where('selected.versions.0.version', 2)
-            ->where('selected.versions.1', ['id' => $first->id, 'version' => 1, 'status' => 'superseded', 'line' => '$14,000 al mes · inicio 11 dic'])
+            ->where('selected.versions.1', ['id' => $first->id, 'version' => 1, 'status' => 'superseded', 'line' => "\$14,000.00\u{A0}MXN al mes · inicio 11 dic"])
             ->where('canApprove', true));
 
     $this->get(route('tenant.recruitment.offers.index', [$this->a, 'tab' => 'sent']))
@@ -768,7 +768,7 @@ it('«Hacer oferta» starts from the floor of the vacancy\'s range and says the 
     $this->vacancy->update(['salary_min_cents' => 38_000, 'salary_max_cents' => 42_000, 'salary_unit' => 'DAY']);
 
     $this->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('offerDraft.salary', 380)->where('offerDraft.salaryUnit', 'DAY')->where('offerDraft.range', 'Rango de la vacante: $380 a $420 al día'));
+        ->assertInertia(fn (Assert $page) => $page->where('offerDraft.salary', 380)->where('offerDraft.salaryUnit', 'DAY')->where('offerDraft.range', "Rango de la vacante: \$380.00\u{A0}MXN a \$420.00\u{A0}MXN al día"));
 
     $this->vacancy->update(['salary_min_cents' => null, 'salary_max_cents' => null]);
 

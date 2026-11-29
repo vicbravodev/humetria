@@ -4,19 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing\Support;
 
-/** Cents written as pesos for people to read: "$4,900", "$149.50". Only for text; every sum is done in cents. */
+/** Pesos typed in a form and written back to it, as cents; showing an amount is App\Support\Mxn. */
 final class Money
 {
-    public static function format(int $cents): string
-    {
-        $sign = $cents < 0 ? '-' : '';
-        $absolute = abs($cents);
-        $pesos = number_format(intdiv($absolute, 100));
-        $rest = $absolute % 100;
-
-        return $sign.'$'.$pesos.($rest === 0 ? '' : '.'.str_pad((string) $rest, 2, '0', STR_PAD_LEFT));
-    }
-
     /**
      * Pesos typed as "8000" or "149.50" as cents; null for anything else (a comma, a sign, a third decimal, an amount
      * that does not fit). Done on the digits: a float would turn 149.05 into 14904.999...

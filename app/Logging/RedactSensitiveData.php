@@ -138,6 +138,8 @@ final class RedactSensitiveData implements ProcessorInterface
         'user_message', // @pest-mutate-ignore: RemoveArrayItem
         // Vacaciones: why a request was turned down is written by a person, about a person.
         'rejection_reason', // @pest-mutate-ignore: RemoveArrayItem
+        // Gastos: why an expense went past the policy, in the person's words.
+        'overrun_reason', // @pest-mutate-ignore: RemoveArrayItem
         // Inicio de sesión único: the secret of a company's identity provider and what it hands back are credentials.
         'client_secret', // @pest-mutate-ignore: RemoveArrayItem
         'id_token', // @pest-mutate-ignore: RemoveArrayItem

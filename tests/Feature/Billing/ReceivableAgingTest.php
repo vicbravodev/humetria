@@ -36,15 +36,15 @@ it('splits what the accounts owe by how long it is past due, and the parts add u
     Statement::factory()->create(['billing_account_id' => $account->id]); // a draft owes nothing yet
 
     $this->actingAs(superadmin())->get(route('billing.accounts.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('receivable.outstanding', '$21,500')
-        ->where('receivable.overdue', '$20,500')
+        ->where('receivable.outstanding', '$21,500.00')
+        ->where('receivable.overdue', '$20,500.00')
         ->where('receivable.open_statements', 7)
         ->where('receivable.overdue_accounts', 2)
         ->where('receivable.aging', [
-            ['key' => 'current', 'amount' => '$1,000', 'share' => 5],
-            ['key' => '1_30', 'amount' => '$5,500', 'share' => 26],
-            ['key' => '31_60', 'amount' => '$9,000', 'share' => 42],
-            ['key' => 'over_60', 'amount' => '$6,000', 'share' => 28],
+            ['key' => 'current', 'amount' => '$1,000.00', 'share' => 5],
+            ['key' => '1_30', 'amount' => '$5,500.00', 'share' => 26],
+            ['key' => '31_60', 'amount' => '$9,000.00', 'share' => 42],
+            ['key' => 'over_60', 'amount' => '$6,000.00', 'share' => 28],
         ]));
 });
 
@@ -55,7 +55,7 @@ it('counts what the standing payments brought in this month, in the panel time z
     Payment::factory()->create(['amount_cents' => 90_000, 'paid_on' => '2026-11-10', 'reversed_at' => now(), 'reversed_by' => superadmin()->id, 'reversal_reason' => 'Rebotó']);
 
     $this->actingAs(superadmin())->get(route('billing.accounts.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('receivable.collected', '$1,500')
+        ->where('receivable.collected', '$1,500.00')
         ->where('receivable.month', 'noviembre'));
 });
 
@@ -72,10 +72,10 @@ it('counts the plans that renew in the next 30 days, never a trial, one that end
 
 it('says nothing is owed when no statement is open', function (): void {
     $this->actingAs(superadmin())->get(route('billing.accounts.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('receivable.outstanding', '$0')
-        ->where('receivable.overdue', '$0')
+        ->where('receivable.outstanding', '$0.00')
+        ->where('receivable.overdue', '$0.00')
         ->where('receivable.open_statements', 0)
-        ->where('receivable.aging.0', ['key' => 'current', 'amount' => '$0', 'share' => 0]));
+        ->where('receivable.aging.0', ['key' => 'current', 'amount' => '$0.00', 'share' => 0]));
 });
 
 it('gives each account of the page what it owes, how old its oldest open statement is and its last payment', function (): void {
@@ -94,12 +94,12 @@ it('gives each account of the page what it owes, how old its oldest open stateme
         ->where('accounts.data.0.aging', null)
         ->where('accounts.data.0.last_payment', null)
         ->where('accounts.data.1.id', $soon->id)
-        ->where('accounts.data.1.outstanding', '$2,000')
+        ->where('accounts.data.1.outstanding', '$2,000.00')
         ->where('accounts.data.1.overdue', null)
         ->where('accounts.data.1.aging', ['bucket' => 'current', 'days' => 12])
         ->where('accounts.data.2.id', $late->id)
-        ->where('accounts.data.2.outstanding', '$4,000')
-        ->where('accounts.data.2.overdue', '$3,000')
+        ->where('accounts.data.2.outstanding', '$4,000.00')
+        ->where('accounts.data.2.overdue', '$3,000.00')
         ->where('accounts.data.2.aging', ['bucket' => '31_60', 'days' => 36])
         ->where('accounts.data.2.last_payment', '2 oct 2026'));
 });
@@ -140,9 +140,9 @@ it('tells the account page what it owes past due and how old its oldest open sta
     $clean = BillingAccount::factory()->create();
 
     $this->actingAs(superadmin())->get(route('billing.accounts.show', $account))->assertInertia(fn (Assert $page) => $page
-        ->where('receivable', ['outstanding' => '$4,000', 'open_statements' => 2, 'overdue' => '$3,000', 'aging' => ['bucket' => '31_60', 'days' => 36]]));
+        ->where('receivable', ['outstanding' => '$4,000.00', 'open_statements' => 2, 'overdue' => '$3,000.00', 'aging' => ['bucket' => '31_60', 'days' => 36]]));
     $this->get(route('billing.accounts.show', $clean))->assertInertia(fn (Assert $page) => $page
-        ->where('receivable', ['outstanding' => '$0', 'open_statements' => 0, 'overdue' => null, 'aging' => null]));
+        ->where('receivable', ['outstanding' => '$0.00', 'open_statements' => 0, 'overdue' => null, 'aging' => null]));
 });
 
 /** A credit (or charge) of this many pesos plus VAT on the statement, issued through the console's own action. */
@@ -166,19 +166,19 @@ it('nets a credit into the statement it corrects, so what is past due never pass
     agedStatement($account, 1_000, 5);
 
     $this->actingAs(superadmin())->get(route('billing.accounts.show', $account))->assertInertia(fn (Assert $page) => $page
-        ->where('receivable', ['outstanding' => '$5,200', 'open_statements' => 2, 'overdue' => '$4,200', 'aging' => ['bucket' => '31_60', 'days' => 36]]));
+        ->where('receivable', ['outstanding' => '$5,200.00', 'open_statements' => 2, 'overdue' => '$4,200.00', 'aging' => ['bucket' => '31_60', 'days' => 36]]));
     $this->get(route('billing.accounts.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('receivable.outstanding', '$5,200')
-        ->where('receivable.overdue', '$4,200')
+        ->where('receivable.outstanding', '$5,200.00')
+        ->where('receivable.overdue', '$4,200.00')
         ->where('receivable.open_statements', 2)
         ->where('receivable.aging', [
-            ['key' => 'current', 'amount' => '$1,000', 'share' => 19],
-            ['key' => '1_30', 'amount' => '$0', 'share' => 0],
-            ['key' => '31_60', 'amount' => '$4,200', 'share' => 81],
-            ['key' => 'over_60', 'amount' => '$0', 'share' => 0],
+            ['key' => 'current', 'amount' => '$1,000.00', 'share' => 19],
+            ['key' => '1_30', 'amount' => '$0.00', 'share' => 0],
+            ['key' => '31_60', 'amount' => '$4,200.00', 'share' => 81],
+            ['key' => 'over_60', 'amount' => '$0.00', 'share' => 0],
         ])
-        ->where('accounts.data.0.outstanding', '$5,200')
-        ->where('accounts.data.0.overdue', '$4,200'));
+        ->where('accounts.data.0.outstanding', '$5,200.00')
+        ->where('accounts.data.0.overdue', '$4,200.00'));
 });
 
 it('takes an account out of what is to collect when a credit leaves its statement at zero', function (): void {
@@ -186,9 +186,9 @@ it('takes an account out of what is to collect when a credit leaves its statemen
     creditOn(agedStatement($account, 11_600, 50), -10_000); // -$11,600 with VAT
 
     $this->actingAs(superadmin())->get(route('billing.accounts.show', $account))->assertInertia(fn (Assert $page) => $page
-        ->where('receivable', ['outstanding' => '$0', 'open_statements' => 0, 'overdue' => null, 'aging' => null]));
+        ->where('receivable', ['outstanding' => '$0.00', 'open_statements' => 0, 'overdue' => null, 'aging' => null]));
     $this->get(route('billing.accounts.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('receivable.outstanding', '$0')
+        ->where('receivable.outstanding', '$0.00')
         ->where('receivable.overdue_accounts', 0)
         ->where('counts.receivable', 0)
         ->where('counts.overdue', 0)
@@ -203,10 +203,10 @@ it('never shows a negative balance when a credit is larger than what was left to
     agedStatement($account, 1_000, 5);
 
     $this->actingAs(superadmin())->get(route('billing.accounts.show', $account))->assertInertia(fn (Assert $page) => $page
-        ->where('receivable', ['outstanding' => '$1,000', 'open_statements' => 1, 'overdue' => null, 'aging' => ['bucket' => 'current', 'days' => 10]]));
+        ->where('receivable', ['outstanding' => '$1,000.00', 'open_statements' => 1, 'overdue' => null, 'aging' => ['bucket' => 'current', 'days' => 10]]));
     $this->get(route('billing.accounts.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('receivable.outstanding', '$1,000')
-        ->where('receivable.overdue', '$0'));
+        ->where('receivable.outstanding', '$1,000.00')
+        ->where('receivable.overdue', '$0.00'));
 });
 
 it('owes again, net of the credit, what a reversed payment had paid', function (): void {
@@ -217,5 +217,5 @@ it('owes again, net of the credit, what a reversed payment had paid', function (
     $payment->update(['reversed_at' => now(), 'reversed_by' => superadmin()->id, 'reversal_reason' => 'Rebotó']);
 
     $this->actingAs(superadmin())->get(route('billing.accounts.show', $account))->assertInertia(fn (Assert $page) => $page
-        ->where('receivable', ['outstanding' => '$4,200', 'open_statements' => 1, 'overdue' => '$4,200', 'aging' => ['bucket' => '31_60', 'days' => 36]]));
+        ->where('receivable', ['outstanding' => '$4,200.00', 'open_statements' => 1, 'overdue' => '$4,200.00', 'aging' => ['bucket' => '31_60', 'days' => 36]]));
 });

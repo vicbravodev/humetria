@@ -62,8 +62,8 @@ describe('waterfallBars', () => {
         expect(bars[0]).toEqual({
             key: 'salary',
             label: 'Salario',
-            valueText: '$763,549',
-            tooltip: 'Salario: $763,549 · 74.6 % del primer año',
+            valueText: '$763,549.05\u00A0MXN',
+            tooltip: 'Salario: $763,549.05\u00A0MXN · 74.6 % del primer año',
             from: 0,
             to: 76_354_905 / 102_367_592,
             total: false,
@@ -71,8 +71,8 @@ describe('waterfallBars', () => {
         expect(bars.at(-1)).toEqual({
             key: 'total',
             label: 'Primer año',
-            valueText: '$1,023,676',
-            tooltip: 'Total del primer año: $1,023,676',
+            valueText: '$1,023,675.92\u00A0MXN',
+            tooltip: 'Total del primer año: $1,023,675.92\u00A0MXN',
             from: 0,
             to: 1,
             total: true,
@@ -91,8 +91,8 @@ describe('waterfallBars', () => {
             {
                 key: 'total',
                 label: 'Primer año',
-                valueText: '$0',
-                tooltip: 'Total del primer año: $0',
+                valueText: '$0.00\u00A0MXN',
+                tooltip: 'Total del primer año: $0.00\u00A0MXN',
                 from: 0,
                 to: 0,
                 total: true,
@@ -107,7 +107,7 @@ describe('raiseGroups of a salary paid monthly', () => {
         report.scenario = { ...report.scenario, pay_basis: 'monthly' };
 
         expect(raiseGroups(report, false).scaleText).toBe(
-            'Escala común de $0 a $600 al mes. Sueldo mensual = salario diario × 30.',
+            'Escala común de $0.00\u00A0MXN a $600.00\u00A0MXN al mes. Sueldo mensual = salario diario × 30.',
         );
     });
 });
@@ -117,7 +117,7 @@ describe('raiseGroups', () => {
         const { groups, scaleText } = raiseGroups(boardReport(), false);
 
         expect(scaleText).toBe(
-            'Escala común de $0 a $600 al mes. Sueldo mensual = salario diario × 30.4.',
+            'Escala común de $0.00\u00A0MXN a $600.00\u00A0MXN al mes. Sueldo mensual = salario diario × 30.4.',
         );
         expect(
             groups.map((group) => [group.key, group.title, group.people]),
@@ -129,8 +129,8 @@ describe('raiseGroups', () => {
             key: 'Operador · B',
             label: 'Operador · B',
             people: '22 personas',
-            valueText: '+$551',
-            tooltip: 'Operador · B: +$551 al mes (5 %)',
+            valueText: '+$551.00\u00A0MXN',
+            tooltip: 'Operador · B: +$551.00\u00A0MXN al mes (5 %)',
             percent: 91.8,
         });
     });
@@ -159,11 +159,11 @@ describe('raiseGroups', () => {
 
         expect(groups).toHaveLength(1);
         expect(groups[0]).toMatchObject({
-            title: 'Sindicalizados · $608.50 al mes',
+            title: 'Sindicalizados · $608.50\u00A0MXN al mes',
             people: '1 agremiado',
         });
         expect(groups[0]?.rows[0]?.tooltip).toBe(
-            'Operador · A: +$609 al mes (monto fijo)',
+            'Operador · A: +$608.50\u00A0MXN al mes (monto fijo)',
         );
     });
 });
@@ -171,9 +171,9 @@ describe('raiseGroups', () => {
 describe('fixedAlternative', () => {
     it('finds the fixed amount that costs the same in salary, and what the lowest paid would receive more', () => {
         expect(fixedAlternative(boardReport())).toEqual({
-            amountText: '$508',
+            amountText: '$508.00\u00A0MXN',
             lowest: 'Operador · A',
-            moreText: '$29',
+            moreText: '$29.00\u00A0MXN',
             query: {
                 name: 'Revisión 2027 · 5 % · monto fijo',
                 raise_unit: 'amount',
@@ -224,27 +224,28 @@ describe('yearColumns', () => {
     it('draws each year of the projection against the dearest, the first with its retroactivity, and adds them up', () => {
         const { columns, totalText } = yearColumns(boardReport());
 
-        expect(totalText).toBe('$3,013,620');
+        expect(totalText).toBe('$3,013,620.00\u00A0MXN');
         expect(columns).toEqual([
             {
                 key: '1',
                 label: '2027',
-                valueText: '$1,023,676',
-                tooltip: '2027: $1,023,676 · incluye el retroactivo',
+                valueText: '$1,023,676.00',
+                tooltip:
+                    '2027: $1,023,676.00\u00A0MXN · incluye el retroactivo',
                 percent: 98.8,
             },
             {
                 key: '2',
                 label: '2028',
-                valueText: '$953,518',
-                tooltip: '2028: $953,518',
+                valueText: '$953,518.00',
+                tooltip: '2028: $953,518.00\u00A0MXN',
                 percent: 92,
             },
             {
                 key: '3',
                 label: '2029',
-                valueText: '$1,036,426',
-                tooltip: '2029: $1,036,426',
+                valueText: '$1,036,426.00',
+                tooltip: '2029: $1,036,426.00\u00A0MXN',
                 percent: 100,
             },
         ]);
@@ -258,7 +259,7 @@ describe('compareIds', () => {
             id,
             name: id,
             first_year_cents: 1,
-            first_year_text: '$0',
+            first_year_text: '$0.00\u00A0MXN',
             raise_text: '1 %',
             payroll_growth_bp: 1,
             per_person_month_cents: 1,

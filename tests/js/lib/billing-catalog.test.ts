@@ -11,9 +11,9 @@ import type { CatalogPlan } from '@/types';
 const plan = (overrides: Partial<CatalogPlan> = {}): CatalogPlan => ({
     key: 'cumplimiento',
     label: 'Cumplimiento',
-    rate: '$49',
+    rate: '$49.00',
     flat: null,
-    minimum: '$2,990',
+    minimum: '$2,990.00',
     included_centers: 2,
     modules: ['nom035'],
     companies: 0,
@@ -29,6 +29,10 @@ describe('moduleLabel', () => {
         expect(moduleLabel('custom_surveys')).toBe('Encuestas');
     });
 
+    it('names Gastos, which the Integral plan includes, as the company menu does', () => {
+        expect(moduleLabel('expenses')).toBe('Gastos');
+    });
+
     it('shows the key of a module it does not know rather than nothing', () => {
         expect(moduleLabel('teleporting')).toBe('teleporting');
     });
@@ -37,13 +41,17 @@ describe('moduleLabel', () => {
 describe('planPrice', () => {
     it('says the rate per person and its minimum, or the flat fee of a union', () => {
         expect(planPrice(plan())).toEqual({
-            amount: '$49',
+            amount: '$49.00\u00A0MXN',
             per: 'por persona al mes',
-            note: 'Mínimo $2,990 al mes',
+            note: 'Mínimo $2,990.00\u00A0MXN al mes',
         });
         expect(
-            planPrice(plan({ rate: null, minimum: null, flat: '$1,990' })),
-        ).toEqual({ amount: '$1,990', per: 'al mes', note: 'Cuota fija' });
+            planPrice(plan({ rate: null, minimum: null, flat: '$1,990.00' })),
+        ).toEqual({
+            amount: '$1,990.00\u00A0MXN',
+            per: 'al mes',
+            note: 'Cuota fija',
+        });
     });
 });
 

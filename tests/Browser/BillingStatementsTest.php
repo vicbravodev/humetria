@@ -44,9 +44,9 @@ it('shows a statement with its lines, explanations and totals', function (bool $
     visitPage('billing/statement', "/admin/billing/statements/{$statement->id}", $dark, $mobile)
         ->assertSee('Cliente Uno · dic 2026')
         ->assertSee('Emitido')
-        ->assertSee('Conceptos')
-        ->assertSee('100 personas × $49 = $4,900')
-        ->assertSee('$5,684')
+        ->assertSee('Conceptos (MXN)')
+        ->assertSee('100 personas × $49.00 = $4,900.00')
+        ->assertSee("\$5,684.00\u{A0}MXN")
         ->assertSee('Saldo')
         ->assertSee('Aún no se aplica ningún pago')
         ->assertSee('Ver para imprimir')
@@ -134,9 +134,9 @@ it('previews the lines of a month and generates its draft', function (): void {
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}")
         ->click('Generar estado')
         ->fill('period', '2026-12')
-        ->assertSee('100 personas × $49 = $4,900')
+        ->assertSee('100 personas × $49.00 = $4,900.00')
         ->assertSee('IVA')
-        ->assertSee('$5,684')
+        ->assertSee("\$5,684.00\u{A0}MXN")
         ->press('Generar borrador')
         ->assertSee('Estado de cuenta generado.')
         ->assertSee('Borrador')
@@ -158,13 +158,13 @@ it('records a payment applied to a statement, and reverses it', function (): voi
         ->press('Guardar pago')
         ->assertSee('Pago registrado.')
         ->assertSee('SPEI-500')
-        ->assertSee('$2,684')
+        ->assertSee("\$2,684.00\u{A0}MXN")
         ->click('Revertir')
         ->fill('reason', 'Cuenta equivocada')
         ->press('Revertir pago')
         ->assertSee('Pago revertido.')
         ->assertSee('Cuenta equivocada')
-        ->assertSee('$5,684');
+        ->assertSee("\$5,684.00\u{A0}MXN");
 
     expect(Payment::query()->sole()->isReversed())->toBeTrue();
 });

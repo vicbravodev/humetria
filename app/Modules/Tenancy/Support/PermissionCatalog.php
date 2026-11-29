@@ -54,6 +54,10 @@ final class PermissionCatalog
             new PermissionDefinition('view-vacations', 'Ver vacaciones', 'vacations', 'Consultar saldos y solicitudes.', requiresModule: Module::Vacations),
             new PermissionDefinition('manage-vacations', 'Administrar vacaciones', 'vacations', 'Gestionar políticas, saldos y solicitudes.', requiresModule: Module::Vacations),
 
+            new PermissionDefinition('view-expenses', 'Ver gastos', 'expenses', 'Consultar anticipos, reembolsos y comprobaciones.', requiresModule: Module::Expenses),
+            new PermissionDefinition('manage-expenses', 'Administrar gastos', 'expenses', 'Configurar niveles, topes y plazos, y exportar.', requiresModule: Module::Expenses),
+            new PermissionDefinition('approve-expenses-accounting', 'Aprobar como contabilidad', 'expenses', 'Liberar anticipos, revisar comprobaciones y marcar pagado.', requiresModule: Module::Expenses),
+
             new PermissionDefinition('view-org-chart', 'Ver organigrama', 'org_chart', 'Consultar el organigrama.', requiresModule: Module::OrgChart),
             new PermissionDefinition('manage-org-chart', 'Administrar organigrama', 'org_chart', 'Editar las líneas de reporte.', requiresModule: Module::OrgChart),
 

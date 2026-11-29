@@ -1,3 +1,4 @@
+import { mxnText, mxnWithCode } from '@/lib/mxn';
 import type {
     BadgeVariant,
     RequisitionRow,
@@ -38,30 +39,31 @@ export function requisitionQuery(filters: {
     };
 }
 
-const PESOS = new Intl.NumberFormat('es-MX', {
-    style: 'currency',
-    currency: 'MXN',
-    maximumFractionDigits: 0,
-});
-
 const UNITS: Record<string, string> = {
     MONTH: 'al mes',
     DAY: 'al día',
     HOUR: 'por hora',
 };
 
-/** «$10,500 a $12,000 al mes», or «Sin rango» when the manager gave none. */
-export function rangeText(salary: RequisitionRow['salary']): string {
+/**
+ * «$10,500.00 a $12,000.00 al mes» in a table cell, whose header says «(MXN)»; with `code`, each amount carries it
+ * («$10,500.00 MXN a $12,000.00 MXN al mes»), for a range that stands alone. «Sin rango» when the manager gave none.
+ */
+export function rangeText(
+    salary: RequisitionRow['salary'],
+    code = false,
+): string {
     if (salary.min === null || salary.max === null) {
         return 'Sin rango';
     }
 
     const unit = salary.unit === null ? '' : ` ${UNITS[salary.unit] ?? ''}`;
-    const min = PESOS.format(salary.min / 100);
+    const money = code ? mxnWithCode : mxnText;
+    const min = money(salary.min);
 
     return salary.min === salary.max
         ? `${min}${unit}`.trimEnd()
-        : `${min} a ${PESOS.format(salary.max / 100)}${unit}`.trimEnd();
+        : `${min} a ${money(salary.max)}${unit}`.trimEnd();
 }
 
 /** «Hoy», «Ayer», «Hace 6 días». */

@@ -17,11 +17,11 @@ use App\Modules\Billing\Models\SubscriptionCharge;
 use App\Modules\Billing\Models\UsageEvent;
 use App\Modules\Billing\Support\Catalog;
 use App\Modules\Billing\Support\Eligibility;
-use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\Proration;
 use App\Modules\Billing\Support\Quote;
 use App\Modules\Billing\Support\ShortDate;
 use App\Modules\Billing\Support\SubscriptionQuoter;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 
 /**
@@ -65,7 +65,7 @@ final readonly class BuildStatement
         $subtotal = array_sum(array_map(fn (StatementLineData $line): int => $line->amountCents, $lines));
         $percent = Catalog::version($quote->catalogVersion)->vatPercent();
         $vat = Quote::divide($subtotal * $percent, 100);
-        $lines[] = new StatementLineData('vat', "IVA {$percent}%", $vat, "{$percent}% sobre el subtotal de ".Money::format($subtotal));
+        $lines[] = new StatementLineData('vat', "IVA {$percent}%", $vat, "{$percent}% sobre el subtotal de ".Mxn::text($subtotal));
 
         return new StatementDraft(
             $tenantId,

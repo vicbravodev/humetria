@@ -38,6 +38,7 @@ it('closes expired evaluations hourly, sends the Monday digests, refreshes the c
         'billing:release-holds' => '50 3 * * *',
         'leave:grant-entitlements' => '30 0 * * *',
         'leave:route-requests' => '40 0 * * *',
+        'expenses:route-requests' => '50 0 * * *',
         'recruitment:remind-requisitions' => '20 8 * * *',
         'recruitment:block-candidates' => '5 3 * * *',
         'recruitment:delete-candidates' => '10 3 * * *',

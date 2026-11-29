@@ -50,6 +50,7 @@ final class PermissionAreas
             'surveys' => self::ladder('Encuestas', 'surveys', ['view-all-surveys' => 've todas las encuestas']),
             'attendance' => self::ladder('Asistencia', 'attendance'),
             'vacations' => self::ladder('Vacaciones', 'vacations'),
+            'expenses' => self::ladder('Gastos', 'expenses', ['approve-expenses-accounting' => 'aprueba gastos como contabilidad']),
             'org-chart' => self::ladder('Organigrama', 'org-chart'),
             'compensation' => self::ladder('Compensación', 'compensation'),
             'recruitment' => ['label' => 'Reclutamiento', 'levels' => [

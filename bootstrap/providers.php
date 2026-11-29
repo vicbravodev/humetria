@@ -13,6 +13,7 @@ use App\Modules\Complaints\Providers\ComplaintsServiceProvider;
 use App\Modules\Demos\Providers\DemosServiceProvider;
 use App\Modules\Disclosure\Providers\DisclosureServiceProvider;
 use App\Modules\Engagement\Providers\EngagementServiceProvider;
+use App\Modules\Expenses\Providers\ExpensesServiceProvider;
 use App\Modules\FirstSteps\Providers\FirstStepsServiceProvider;
 use App\Modules\Instruments\Providers\InstrumentsServiceProvider;
 use App\Modules\Interventions\Providers\InterventionsServiceProvider;
@@ -56,6 +57,7 @@ return [
     NotificationsServiceProvider::class,
     LeaveServiceProvider::class,
     CompensationServiceProvider::class,
+    ExpensesServiceProvider::class,
     RecruitmentServiceProvider::class,
     OnboardingServiceProvider::class,
     ComplaintsServiceProvider::class,

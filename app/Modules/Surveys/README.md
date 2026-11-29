@@ -113,7 +113,7 @@ La excepción, como la Guía I (`CLAUDE.md`, «Privacidad»):
   borra `answers`, `body` y `respondent_name`. `OpenLinkPrivacyTest` contesta por el flujo real y revisa todos los canales
   de log, la bitácora y las demás tablas; un texto que falla al guardarse no sale en el error.
 - Van a la bitácora: compartir y dejar de compartir, lanzar y cerrar una aplicación, abrir la tableta, ver por persona y
-  exportar (`surveys.*` en `resources/js/lib/audit.ts`).
+  exportar (`surveys.*` en `resources/js/lib/surveys/audit-labels.ts`, que `resources/js/lib/audit.ts` incluye).
 
 ## Lo que no promete
 

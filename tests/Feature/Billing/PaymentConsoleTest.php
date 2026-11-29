@@ -64,7 +64,7 @@ it('records a transfer applied to two statements: one paid, the other with a bal
         ->and(PaymentAllocation::query()->where('statement_id', $two->id)->sole()->amount_cents)->toBe(300_000);
 
     $this->get(route('billing.accounts.show', $account))->assertInertia(fn (Assert $page) => $page
-        ->where('receivable.outstanding', '$980')
+        ->where('receivable.outstanding', '$980.00')
         ->where('receivable.open_statements', 1));
 });
 
@@ -159,10 +159,10 @@ it('offers the statements with a balance, oldest first, for the dialog to apply 
         ->assertJsonCount(2, 'data')
         ->assertJsonPath('data.0.id', $one->id)
         ->assertJsonPath('data.0.label', 'Cliente Uno · nov 2026')
-        ->assertJsonPath('data.0.balance', '$3,980')
+        ->assertJsonPath('data.0.balance', '$3,980.00')
         ->assertJsonPath('data.0.balance_input', '3980')
         ->assertJsonPath('data.1.id', $two->id)
-        ->assertJsonPath('data.1.balance', '$2,980');
+        ->assertJsonPath('data.1.balance', '$2,980.00');
 });
 
 it('offers a credited statement with what is left after the credit', function (): void {
@@ -172,7 +172,7 @@ it('offers a credited statement with what is left after the credit', function ()
     $this->actingAs(superadmin())->getJson(route('billing.accounts.open-statements', $account))
         ->assertJsonCount(2, 'data')
         ->assertJsonPath('data.0.id', $one->id)
-        ->assertJsonPath('data.0.balance', '$2,820')
+        ->assertJsonPath('data.0.balance', '$2,820.00')
         ->assertJsonPath('data.0.balance_input', '2820');
 });
 
@@ -193,9 +193,9 @@ it('lists the payments of the account a page at a time, with what was applied an
             ->where('payments.data.0.id', $payment->id)
             ->where('payments.data.0.reference', 'SPEI-9')
             ->where('payments.data.0.paid_on', '9 dic 2026')
-            ->where('payments.data.0.amount', '$5,000')
-            ->where('payments.data.0.applied', '$3,980')
-            ->where('payments.data.0.unapplied', '$1,020')
+            ->where('payments.data.0.amount', '$5,000.00')
+            ->where('payments.data.0.applied', '$3,980.00')
+            ->where('payments.data.0.unapplied', '$1,020.00')
             ->where('payments.data.0.note', 'Banorte')
             ->where('payments.data.0.recorded_by', 'Victor Bravo')
             ->where('payments.data.0.reversed', false)

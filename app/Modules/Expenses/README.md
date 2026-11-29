@@ -1,0 +1,95 @@
+# Expenses (Gastos)
+
+Anticipos y reembolsos de gastos de viaje y operación. La persona pide desde su portal (`/me/{slug}`, sin cuenta), su
+línea de mando decide, contabilidad libera, revisa cada comprobante y paga, y RH ve el tablero. La plataforma **no mueve
+dinero**: solo registra lo que se decidió. Diseño: `docs/superpowers/specs/2026-11-26-expenses-design.md`; criterios con
+su fuente: `docs/normas/gastos/criterios.md` (entran solos al buscador de Humi).
+
+## Flujo
+
+- **Anticipo:** se pide antes de gastar, con partidas estimadas → jefes → contabilidad lo **libera** (entregado: lo aprobado o
+  menos, nunca más; lo entregado es lo que se cierra, `released_cents`) → la persona comprueba lo real dentro del plazo → contabilidad revisa comprobante por comprobante → si sobró, la persona
+  devuelve y contabilidad lo confirma; si faltó, el faltante sale como un reembolso ligado al anticipo. Si no gastó nada,
+  lo dice en su portal («No gasté nada») y el anticipo queda «Por devolver» completo.
+- **Reembolso:** se pide ya con comprobantes → jefes → revisión de contabilidad → **pagado**.
+- Un comprobante que pasa del tope de su política se puede **aceptar hasta el tope** (`AcceptUpToCap`, ajuste
+  `accept_up_to_cap` de la política, encendido por omisión): `accepted_cents` guarda lo reconocido y que fue parcial, y lo
+  reconocido es lo que cuenta en el cierre, lo que se paga, el resumen, el CSV («Aceptado (MXN)») y Humi (criterio C-21).
+- Un comprobante rechazado (con motivo) regresa a la persona, que lo corrige, lo reemplaza (y contabilidad recibe el aviso
+  de que vuelve a revisión) o lo quita; contabilidad nunca
+  rechaza la solicitud entera en la revisión. Con uno rechazado, la persona puede cancelar; un anticipo entregado que aún
+  debe dinero no se cancela: queda «Por devolver» hasta que contabilidad confirma la devolución; comprobado al centavo, se
+  liquida sin devolución y lo aceptado sigue contando.
+
+## Estados (`RequestStatus`)
+
+`awaiting_manager` (Con su jefe) → `awaiting_accounting` (Con contabilidad, solo anticipos) → `released` (Entregado; «Vencido»
+si pasó su plazo sin comprobar y nadie lo ha resuelto) → `in_review` (En revisión; «Vencido» también si pasó su plazo
+esperando a la persona: un comprobante rechazado y ninguno por revisar) → `approved` (Aprobada; en un anticipo,
+«Por devolver») → `settled` (Liquidada). Fuera del camino: `rejected` y `cancelled`.
+
+## Quién decide
+
+- **Línea de mando** (portal, como Vacaciones): sale de `Organization\Contracts\ReportingLines`. La empresa fija cuántos
+  niveles (1 por omisión) y un umbral opcional que suma uno; un aprobador por persona solo como excepción. **Plan B**: si a
+  quien le toca está inactivo, ausente hoy (`Leave\Contracts\Absences`) o no contesta en los días hábiles de la empresa,
+  sube al siguiente jefe; sin nadie arriba, pasa a contabilidad.
+- **Contabilidad** (panel, permiso `approve-expenses-accounting`, rol plantilla «Contabilidad»): un grupo, decide el primero.
+  Si nadie del grupo está activo o se pasa de los días, se avisa al dueño, que decide en su lugar (bitácora).
+- **Nadie aprueba su propia solicitud**: quien es de contabilidad, o el último jefe de su cadena, la deja a otro integrante
+  o al dueño. Excepción: el dueño que pide sin nadie más con `approve-expenses-accounting` decide lo suyo en el paso de
+  contabilidad (recibe su aviso); queda en la bitácora como `expenses.decided_by_owner` con `own: true`.
+- `view-expenses` (dueño, RH, lector, contabilidad) lee; `manage-expenses` (dueño, RH) configura y exporta el CSV.
+
+Niveles, umbral, días del plan B, plazo de comprobación y bloqueo de anticipos son **por empresa** (`expense_settings`);
+por nivel de puesto o grupo solo van los topes de la política (pasarse no bloquea: marca «excede la política») y si se
+acepta hasta el tope.
+
+## Comprobantes y CFDI
+
+El XML se lee al subirlo (`CfdiReader`, sin DTD ni entidades, con tamaño máximo): CFDI de ingreso timbrado, RFC receptor
+del perfil del centro de la persona (`Tenancy\Contracts\WorkCenters`), UUID sin usar en la empresa y total en centavos.
+Las partidas de una solicitud rechazada o cancelada quedan anuladas (`voided_at`) y su factura libre para otra.
+La revisión del panel muestra el PDF o la foto del comprobante abierto con `?inline=1` en la misma ruta autorizada de
+descarga: se sirve `inline`, enmarcable solo por su propio origen (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`)
+y auditado igual; el XML nunca se sirve para verse (se lee como texto). El estado ante el SAT se consulta en segundo plano (`VerifyCfdi`, contrato `CfdiVerifier`): es informativo y **nunca
+bloquea**. Sin factura: foto o PDF, la partida queda no deducible.
+
+## Lo que lee de otros módulos
+
+`Organization` (`Roster`, `ReportingLines`, `Areas`, `JobGrades`; eventos `ManagerChanged` y `EmployeeDeactivated`, que
+reacomodan los pasos abiertos), `Tenancy` (`CompanyModules`, `Companies`, `Members`, `WorkCenters`), `Leave`
+(`Absences`), `Billing` (`MailBag`, `StorageGuard`) y `WorkerAccess` (sesión y sección del portal). Publica
+`Contracts\ExpenseOverview` para Humi: conteos y centavos, nunca quién pidió, el motivo, un RFC ni un folio.
+
+## Activación
+
+`Module::Expenses` en `CompanyModules`, incluido en el plan Integral (y Enterprise). Dentro de la empresa, solo los centros
+activos lo ven en el portal; un centro nuevo no lo trae. **Un centro con solicitudes abiertas no se apaga** (C-22):
+`SaveCenters` lo rechaza diciendo cuántas hay, y Ajustes deja el interruptor quieto con la liga a Solicitudes de ese centro
+(`?center=`). `Support\CenterRequests` las cuenta sin joins: agrupa las abiertas por persona y las reparte por el centro que
+`Roster::findMany` dice hoy (bajas incluidas). Cambiar a la persona a un centro sin Gastos solo bloquea pedir algo nuevo:
+lo que ya pidió lo sigue viendo, comprobando, corrigiendo, cancelando y descargando en su portal, y «Mis gastos» sigue en
+su inicio mientras tenga algo sin resolver. Apagarlo para la empresa
+cierra sus páginas del portal; lo abierto se termina desde el panel.
+
+## Rutina diaria
+
+`expenses:route-requests` (00:50, hora de México): plan B de los pasos, aviso al dueño de lo que esperó a contabilidad,
+recordatorio a la persona tres días hábiles antes de su plazo de comprobación y marca de anticipos **vencidos** (sin
+comprobar, o en revisión esperando a la persona con un comprobante rechazado), que quedan en la pestaña «Vencidos» hasta que contabilidad registra cómo se resolvió (devolución, descuento por nómina o
+ingreso de la persona). Correr dos veces no cambia nada ni manda dos correos.
+
+## Configuración (`config/expenses.php`)
+
+- `EXPENSES_SAT_ENABLED` (falso por omisión: local, tests y staging no consultan; las facturas quedan «no consultado»).
+- `EXPENSES_SAT_URL`, `EXPENSES_SAT_TIMEOUT_SECONDS`.
+- Tamaños máximos del XML y de los comprobantes, en el mismo archivo.
+
+## Privacidad y registro
+
+Logs `expenses.<acción>` con ids y conteos, nunca el motivo, la descripción ni el motivo de rechazo. Van a la bitácora las
+decisiones de contabilidad y del dueño, marcar pagado, resolver un vencido, exportar el CSV y cada comprobante que se
+descarga desde el panel (`expenses.receipt_viewed`, con la partida y su tipo); los que descargan la persona y su jefe desde
+el portal, no. Las pantallas de Gastos no
+se graban (`UNRECORDED`). Solo correo: sin avisos push ni WhatsApp en esta versión.

@@ -5,6 +5,9 @@ import type { Quote } from '@/types';
 export default function QuoteLines({ quote }: { quote: Quote }) {
     return (
         <>
+            <p className="text-caption text-muted-foreground">
+                Importes en pesos mexicanos (MXN).
+            </p>
             <ul className="grid gap-2.5">
                 {quote.lines.map((line) => (
                     <li key={line.label} className="grid gap-0.5">

@@ -440,7 +440,7 @@ it('the profile offers «Contratar» with the accepted offer and says when the p
         ->where('hire.startOn', '2026-12-01')
         ->where('hire.facts', [
             ['label' => 'Puesto', 'value' => 'Técnico de mantenimiento eléctrico'], ['label' => 'Centro', 'value' => 'CEDIS Escobedo'],
-            ['label' => 'Ingresa', 'value' => '1 de diciembre de 2026'], ['label' => 'Salario', 'value' => '$20,000 al mes'],
+            ['label' => 'Ingresa', 'value' => '1 de diciembre de 2026'], ['label' => 'Salario', 'value' => "\$20,000.00\u{A0}MXN al mes"],
         ])
         ->where('hire.internal', false)
         ->where('hire.area', 'Mantenimiento')

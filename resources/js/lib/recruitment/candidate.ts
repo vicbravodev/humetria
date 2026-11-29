@@ -152,13 +152,16 @@ export function requestLine(
     return `${REQUESTS[request.type]} · vence el ${describeDate(request.dueOn) ?? request.dueOn}`;
 }
 
-/** «Versión 2 · Enviada · $18,500 al mes · entra el 7 de diciembre de 2026». */
+/** «Versión 2 · Enviada · $18,500.00 MXN al mes · entra el 7 de diciembre de 2026». */
 export function offerLine(offer: ProfileOffer): string {
-    const salary = rangeText({
-        min: offer.salaryCents,
-        max: offer.salaryCents,
-        unit: offer.salaryUnit,
-    });
+    const salary = rangeText(
+        {
+            min: offer.salaryCents,
+            max: offer.salaryCents,
+            unit: offer.salaryUnit,
+        },
+        true,
+    );
 
     return `Versión ${offer.version} · ${OFFER_STATES[offer.status] ?? offer.status} · ${salary} · entra el ${describeDate(offer.startOn) ?? offer.startOn}`;
 }

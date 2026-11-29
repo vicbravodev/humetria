@@ -12,9 +12,9 @@ use App\Modules\Compensation\Enums\CostConcept;
 use App\Modules\Compensation\Enums\PayGroup;
 use App\Modules\Compensation\Models\Benefit;
 use App\Modules\Compensation\Models\Scenario;
-use App\Modules\Compensation\Support\Calculation\Money;
 use App\Modules\Compensation\Support\Calculation\Rate;
 use App\Modules\Compensation\Support\Calculation\ScenarioCost;
+use App\Support\Mxn;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -47,11 +47,11 @@ final readonly class ScenarioPreview
             'groups' => $this->groups($cost),
             'left_out' => $gaps->total - $gaps->costed + array_sum($cost->uncostedGrades),
             'first_year_cents' => $cost->firstYearCents(),
-            'first_year_text' => Money::pesos($cost->firstYearCents()),
-            'retroactive_text' => Money::pesos($cost->retroactiveCents),
-            'retroactive_month_text' => Money::pesos($cost->retroactiveMonthCents()),
-            'recurring_text' => Money::pesos($cost->recurringCents),
-            'per_person_month_text' => Money::pesos($cost->people === 0 ? 0 : Rate::fraction($cost->recurringCents, 12 * $cost->people)->of(1)),
+            'first_year_text' => Mxn::text($cost->firstYearCents()),
+            'retroactive_text' => Mxn::text($cost->retroactiveCents),
+            'retroactive_month_text' => Mxn::text($cost->retroactiveMonthCents()),
+            'recurring_text' => Mxn::text($cost->recurringCents),
+            'per_person_month_text' => Mxn::text($cost->people === 0 ? 0 : Rate::fraction($cost->recurringCents, 12 * $cost->people)->of(1)),
             'over_today_text' => self::share($cost->firstYearCents(), $cost->beforeCents),
             'benefits' => $this->benefits($cost, $data),
         ];
@@ -93,7 +93,7 @@ final readonly class ScenarioPreview
 
         foreach (Benefit::query()->whereIn('id', $ids)->get(['id', 'base_key']) as $benefit) {
             $concept = array_find($cost->concepts, fn (ConceptCost $concept): bool => $concept->type === CostConcept::Benefit && $concept->key === ($benefit->base_key ?? $benefit->id));
-            $rows[] = ['benefit_id' => $benefit->id, 'yearly_text' => Money::pesos($concept === null ? 0 : $concept->recurringCents)];
+            $rows[] = ['benefit_id' => $benefit->id, 'yearly_text' => Mxn::text($concept === null ? 0 : $concept->recurringCents)];
         }
 
         return $rows;

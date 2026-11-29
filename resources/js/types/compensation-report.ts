@@ -145,6 +145,8 @@ export type ScenarioReport = {
         trusted_raise: string | null;
         /** "5 % sindicalizados · 3 % confianza" or "$608 al mes a sindicalizados y confianza". */
         raise_text: string;
+        /** The same with MXN after each amount, for outside a table: "$608.00 MXN al mes a sindicalizados y confianza". */
+        raise_text_mxn: string;
         raise_unit: RaiseUnit;
         /** What it is costed on: the people of the company, or an average payroll typed in the scenario. */
         source: ScenarioSource;

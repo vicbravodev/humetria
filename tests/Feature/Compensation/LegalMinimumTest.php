@@ -42,7 +42,7 @@ it('has no minimum to compare for the other benefits and for the ones the compan
 });
 
 it('warns of a daily salary under the general minimum, to the cent', function (): void {
-    $warning = 'Está por debajo del salario mínimo general ($315.04 diarios; $440.87 en la zona libre de la frontera norte). Revísalo si la jornada es completa.';
+    $warning = "Está por debajo del salario mínimo general (\$315.04\u{A0}MXN diarios; \$440.87\u{A0}MXN en la zona libre de la frontera norte). Revísalo si la jornada es completa.";
 
     expect(SalaryRules::salaryWarning(31503, 31504, 44087))->toBe($warning)
         ->and(SalaryRules::salaryWarning(31504, 31504, 44087))->toBeNull()
@@ -55,7 +55,7 @@ it('takes the minimum in force on the date of the salary, not the one of today',
     $check = resolve(MinimumWageCheck::class);
 
     expect($check->warning(33000, CarbonImmutable::parse('2026-06-01')))->toBeNull()
-        ->and($check->warning(33000, CarbonImmutable::parse('2027-02-01')))->toContain('$360.00 diarios; $500.00 en la zona libre');
+        ->and($check->warning(33000, CarbonImmutable::parse('2027-02-01')))->toContain("\$360.00\u{A0}MXN diarios; \$500.00\u{A0}MXN en la zona libre");
 });
 
 it('says nothing of a salary dated before the platform has any minimum wage, and does not fail', function (): void {

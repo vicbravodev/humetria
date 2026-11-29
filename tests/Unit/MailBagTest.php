@@ -27,7 +27,9 @@ it('puts the emails that carry access, recovery, security or an accident in the 
         'CandidateLink', 'AddedToProcess', 'ApplicationReceived', 'DataRequestReceived', 'DataRequestAnswered', 'OfferSent', 'InterviewScheduled',
         'RequisitionRequested', 'RequisitionDecided', 'ApplicationRejected', 'StageChanged', 'TalentPoolRenewal',
         // Ingreso: what a new person must hand in again, or acknowledge, to join.
-        'DocumentRejected', 'ContractAcknowledgementRequested'];
+        'DocumentRejected', 'ContractAcknowledgementRequested',
+        // Gastos: what a person or accounting must answer, and what was decided on a person's own expenses.
+        'ExpenseToApprove', 'ExpenseToRelease', 'ExpenseDecided', 'ExpenseReceiptRejected', 'ExpenseProofReminder', 'ExpenseOverdueAlert', 'ExpenseNeedsOwner'];
 
     foreach (glob(__DIR__.'/../../app/Modules/*/Notifications/*.php') ?: [] as $file) {
         $name = basename($file, '.php');

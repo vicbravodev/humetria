@@ -2,6 +2,7 @@ import NumberStepper from '@/components/humetria/number-stepper';
 import type { RaiseDraft } from '@/lib/compensation/raise-draft';
 import {
     peopleHint,
+    raisePrefix,
     raiseSuffix,
     stepTrusted,
     trustedHint,
@@ -27,6 +28,7 @@ export default function ScenarioGroupRaises({
                 name="unionized_raise"
                 label="Sindicalizados"
                 value={draft.unionized}
+                prefix={raisePrefix(draft.unit)}
                 suffix={raiseSuffix(draft.unit)}
                 hint={peopleHint(groups?.unionized)}
                 error={errors['unionized_raise']}
@@ -46,6 +48,7 @@ export default function ScenarioGroupRaises({
                 name="trusted_raise"
                 label="Confianza"
                 value={draft.trusted}
+                prefix={raisePrefix(draft.unit)}
                 suffix={raiseSuffix(draft.unit)}
                 hint={trustedHint(draft, groups?.trusted)}
                 placeholder={draft.unionized}

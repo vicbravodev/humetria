@@ -36,14 +36,14 @@ it('prices a consultant\'s five companies of 100 people as the spec says: five l
     $this->actingAs(superadmin())->get(route('billing.accounts.show', $account))
         ->assertInertia(fn (Assert $page) => $page
             ->has('companies.data', 5)
-            ->where('companies.data.0.subscription.quote.subtotal', '$3,990')
-            ->where('companies.data.4.subscription.quote.subtotal', '$3,990')
+            ->where('companies.data.0.subscription.quote.subtotal', '$3,990.00')
+            ->where('companies.data.4.subscription.quote.subtotal', '$3,990.00')
             ->where('summary.companies', 5)
             ->where('summary.with_plan', 5)
             ->where('summary.without_plan', 0)
-            ->where('summary.subtotal', '$19,950')
-            ->where('summary.vat', '$3,192')
-            ->where('summary.total', '$23,142')
+            ->where('summary.subtotal', '$19,950.00')
+            ->where('summary.vat', '$3,192.00')
+            ->where('summary.total', '$23,142.00')
             ->where('summary.requiring_quotation', 0)
             ->where('summary.discount', null));
 });
@@ -72,13 +72,13 @@ it('shows what a company contracted and what it costs, line by line', function (
             ->where('companies.data.0.subscription.negotiated_price', '')
             ->where('companies.data.0.subscription.negotiated_valid_until', '')
             ->where('companies.data.0.subscription.quote.requires_quotation', false)
-            ->where('companies.data.0.subscription.quote.subtotal', '$10,049')
+            ->where('companies.data.0.subscription.quote.subtotal', '$10,049.00')
             ->where('companies.data.0.subscription.quote.vat', '$1,607.84')
             ->where('companies.data.0.subscription.quote.total', '$11,656.84')
             ->where('companies.data.0.subscription.quote.lines.0.label', 'Integral')
-            ->where('companies.data.0.subscription.quote.lines.0.amount', '$9,900')
-            ->where('companies.data.0.subscription.quote.lines.0.explanation', '100 personas × $99 = $9,900')
-            ->where('companies.data.0.subscription.quote.lines.1.amount', '$149'));
+            ->where('companies.data.0.subscription.quote.lines.0.amount', '$9,900.00')
+            ->where('companies.data.0.subscription.quote.lines.0.explanation', '100 personas × $99.00 = $9,900.00')
+            ->where('companies.data.0.subscription.quote.lines.1.amount', '$149.00'));
 });
 
 it('gives the channel Integral discount from three companies with paid Integral, and says why', function (): void {
@@ -89,8 +89,8 @@ it('gives the channel Integral discount from three companies with paid Integral,
 
     $this->actingAs(superadmin())->get(route('billing.accounts.show', $account))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('companies.data.0.subscription.quote.subtotal', '$7,920')
-            ->where('summary.subtotal', '$23,760')
+            ->where('companies.data.0.subscription.quote.subtotal', '$7,920.00')
+            ->where('summary.subtotal', '$23,760.00')
             ->where('summary.discount', ['applies' => true, 'reason' => 'Descuento de 20% aplicado: 3 empresas con Integral pagado (el canal pide 3).']));
 });
 
@@ -102,8 +102,8 @@ it('charges the direct rate with two companies of paid Integral, and says how ma
 
     $this->actingAs(superadmin())->get(route('billing.accounts.show', $account))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('companies.data.0.subscription.quote.subtotal', '$9,900')
-            ->where('summary.subtotal', '$19,800')
+            ->where('companies.data.0.subscription.quote.subtotal', '$9,900.00')
+            ->where('summary.subtotal', '$19,800.00')
             ->where('summary.discount', ['applies' => false, 'reason' => 'Sin descuento: 2 de las 3 empresas con Integral pagado que pide el canal. Pagan la tarifa directa; con 1 más, el descuento es de 20%.']));
 });
 
@@ -144,12 +144,12 @@ it('prices a company whose plan has a negotiated price in force with it, and the
 
     $rows = collect($this->actingAs(superadmin())->get(route('billing.accounts.show', $account))->viewData('page')['props']['companies']['data'])->keyBy('company_id');
 
-    expect($rows[$valid->id]['subscription']['quote']['subtotal'])->toBe('$8,000')
+    expect($rows[$valid->id]['subscription']['quote']['subtotal'])->toBe('$8,000.00')
         ->and($rows[$valid->id]['subscription']['negotiated_price'])->toBe('8000')
         ->and($rows[$valid->id]['subscription']['negotiated_valid_until'])->toBe(now()->addMonth()->toDateString())
         ->and($rows[$expired->id]['subscription']['quote']['requires_quotation'])->toBeTrue()
         ->and($rows[$expired->id]['subscription']['quote']['subtotal'])->toBeNull()
-        ->and($rows[$open->id]['subscription']['quote']['subtotal'])->toBe('$7,000');
+        ->and($rows[$open->id]['subscription']['quote']['subtotal'])->toBe('$7,000.00');
 });
 
 it('leaves out of the totals the companies that need a quotation, and counts them', function (): void {
@@ -160,7 +160,7 @@ it('leaves out of the totals the companies that need a quotation, and counts the
 
     $summary = portfolioSummaryOf($account);
 
-    expect($summary['subtotal'])->toBe('$4,900')
+    expect($summary['subtotal'])->toBe('$4,900.00')
         ->and($summary['requiring_quotation'])->toBe(2)
         ->and($summary['with_plan'])->toBe(3);
 });
@@ -175,7 +175,7 @@ it('counts the companies without a plan and prices none of them', function (): v
     expect($summary['companies'])->toBe(3)
         ->and($summary['with_plan'])->toBe(1)
         ->and($summary['without_plan'])->toBe(2)
-        ->and($summary['subtotal'])->toBe('$4,900');
+        ->and($summary['subtotal'])->toBe('$4,900.00');
 });
 
 it('has nothing to total for an account that pays no company, or no company with a plan', function (): void {
@@ -205,7 +205,7 @@ it('keeps the totals of all the companies, though the list shows a page of them'
     }
 
     $this->actingAs(superadmin())->get(route('billing.accounts.show', $account))
-        ->assertInertia(fn (Assert $page) => $page->has('companies.data', 25)->where('companies.total', 26)->where('summary.companies', 26)->where('summary.subtotal', '$103,740'));
+        ->assertInertia(fn (Assert $page) => $page->has('companies.data', 25)->where('companies.total', 26)->where('summary.companies', 26)->where('summary.subtotal', '$103,740.00'));
 });
 
 it('gives the day a new plan starts unless another is chosen: today where the panel shows it', function (): void {
@@ -222,7 +222,7 @@ it('lets support read the same figures', function (): void {
     planFor($account, ['profile' => Profile::Direct]);
 
     $this->actingAs(support())->get(route('billing.accounts.show', $account))
-        ->assertInertia(fn (Assert $page) => $page->where('summary.subtotal', '$4,900'));
+        ->assertInertia(fn (Assert $page) => $page->where('summary.subtotal', '$4,900.00'));
 });
 
 it('asks the contract for the whole page of companies at once, and one question per company for the people it has', function (): void {
@@ -259,11 +259,11 @@ it('writes a quote for the screen: pesos as text, lines with their explanation a
     expect($priced)->toBe([
         'requires_quotation' => false,
         'explanation' => 'Subtotal más 16% de IVA',
-        'lines' => [['label' => 'Cumplimiento', 'amount' => '$4,900', 'explanation' => '100 personas × $49 = $4,900']],
-        'subtotal' => '$4,900',
+        'lines' => [['label' => 'Cumplimiento', 'amount' => '$4,900.00', 'explanation' => '100 personas × $49.00 = $4,900.00']],
+        'subtotal' => '$4,900.00',
         'subtotal_cents' => 490_000,
-        'vat' => '$784',
-        'total' => '$5,684',
+        'vat' => '$784.00',
+        'total' => '$5,684.00',
     ])->and($open)->toBe([
         'requires_quotation' => true,
         'explanation' => 'Más de 100 personas: requiere cotización',

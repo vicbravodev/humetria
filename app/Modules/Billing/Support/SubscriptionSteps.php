@@ -8,6 +8,7 @@ use App\Modules\Billing\Contracts\PlanSteps;
 use App\Modules\Billing\Models\AccountCompany;
 use App\Modules\Billing\Models\BillingAccount;
 use App\Modules\Billing\Models\Subscription;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 
 final readonly class SubscriptionSteps implements PlanSteps
@@ -37,7 +38,7 @@ final readonly class SubscriptionSteps implements PlanSteps
         return match (true) {
             $then->requiresQuotation && ! $now->requiresQuotation => "Con {$size} tu plan requiere una cotización.",
             $now->subtotalCents === null || $then->subtotalCents === null || $now->subtotalCents === $then->subtotalCents => null,
-            default => "Con {$size} el importe pasa de ".Money::format($now->subtotalCents).' a '.Money::format($then->subtotalCents).' al mes, sin IVA.',
+            default => "Con {$size} el importe pasa de ".Mxn::withCode($now->subtotalCents).' a '.Mxn::withCode($then->subtotalCents).' al mes, sin IVA.',
         };
     }
 }

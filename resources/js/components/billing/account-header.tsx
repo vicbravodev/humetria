@@ -5,6 +5,7 @@ import RecordPaymentDialog from '@/components/billing/record-payment-dialog';
 import PageHeader from '@/components/humetria/page-header';
 import { Badge } from '@/components/ui/badge';
 import { accountFacts } from '@/lib/billing-account';
+import { withMxnCode } from '@/lib/mxn';
 import type {
     AccountCompanyRow,
     AccountDetail,
@@ -43,7 +44,7 @@ export default function AccountHeader({
                     <Badge variant="outline">{account.kind_label}</Badge>
                     {receivable.overdue !== null && (
                         <Badge variant="destructive">
-                            Vencida · {receivable.overdue}
+                            Vencida · {withMxnCode(receivable.overdue)}
                         </Badge>
                     )}
                 </>

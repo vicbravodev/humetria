@@ -14,6 +14,7 @@ use App\Modules\Recruitment\Contracts\HiredOffers;
 use App\Modules\Recruitment\Data\HiredOfferData;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterProfile;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 
 /**
@@ -144,7 +145,7 @@ final readonly class ContractSheet
         $cents = $contract->salary_cents ?? $offer?->salaryCents;
         $unit = $contract->salary_unit ?? $offer?->salaryUnit;
 
-        return self::fraction('VI', 'Salario', $cents === null || $unit === null ? null : '$'.number_format($cents / 100, 2).' '.(self::UNITS[$unit] ?? $unit).'.', 'el salario');
+        return self::fraction('VI', 'Salario', $cents === null || $unit === null ? null : Mxn::withCode($cents).' '.(self::UNITS[$unit] ?? $unit).'.', 'el salario');
     }
 
     /** @return array{number: string, title: string, body: string|null, missing: string|null, byPerson: bool} */

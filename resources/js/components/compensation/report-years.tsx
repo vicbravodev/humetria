@@ -29,7 +29,7 @@ export default function ReportYears({
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
                 <div className="break-inside-avoid card p-6">
                     <ColumnChart
-                        label={`Costo adicional por año, ${columns[0]?.label ?? ''} a ${columns.at(-1)?.label ?? ''}`}
+                        label={`Costo adicional por año en MXN, ${columns[0]?.label ?? ''} a ${columns.at(-1)?.label ?? ''}`}
                         columns={columns}
                     />
                 </div>

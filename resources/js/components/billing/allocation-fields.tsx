@@ -1,5 +1,6 @@
+import PesosInput from '@/components/humetria/pesos-input';
+import { withMxnCode } from '@/lib/mxn';
 import InputError from '@/components/humetria/input-error';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useOpenStatements } from '@/hooks/use-open-statements';
 
@@ -40,13 +41,12 @@ export default function AllocationFields({
                     <Label htmlFor={`allocation-${statement.id}`}>
                         {statement.label}
                         <span className="block text-sm font-normal text-muted-foreground">
-                            Saldo {statement.balance}
+                            Saldo {withMxnCode(statement.balance)}
                         </span>
                     </Label>
-                    <Input
+                    <PesosInput
                         id={`allocation-${statement.id}`}
                         name={`allocations[${statement.id}]`}
-                        inputMode="decimal"
                         autoComplete="off"
                         placeholder={statement.balance_input}
                     />

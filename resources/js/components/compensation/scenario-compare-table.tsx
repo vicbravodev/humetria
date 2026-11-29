@@ -29,7 +29,7 @@ export default function ScenarioCompareTable({
                 id="compare-concepts"
                 className="px-6 pt-6 pb-4 text-card-title"
             >
-                Primer año por concepto
+                Primer año por concepto (MXN)
             </h2>
             <Table>
                 <TableCaption className="sr-only">
@@ -48,7 +48,7 @@ export default function ScenarioCompareTable({
                             </TableHead>
                         ))}
                         <TableHead className="pr-6 text-right whitespace-normal">
-                            Diferencia
+                            Diferencia (MXN)
                             <span className="sr-only">
                                 {' '}
                                 entre «{last}» y «{before}»

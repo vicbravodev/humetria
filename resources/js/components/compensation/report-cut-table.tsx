@@ -26,17 +26,17 @@ export default function CutTable({
                         right: true,
                     },
                     {
-                        label: 'Antes',
+                        label: 'Antes (MXN)',
                         cell: (cut) => cut.before_text,
                         right: true,
                     },
                     {
-                        label: 'Después',
+                        label: 'Después (MXN)',
                         cell: (cut) => cut.after_text,
                         right: true,
                     },
                     {
-                        label: 'Cambio',
+                        label: 'Cambio (MXN)',
                         cell: (cut) => cut.delta_text,
                         right: true,
                     },

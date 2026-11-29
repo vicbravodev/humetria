@@ -109,7 +109,7 @@ it('shows each vacancy as a card with its place, mode, schedule, pay and link', 
             'where' => 'CEDIS Escobedo, General Escobedo',
             'mode' => 'Presencial · Tiempo completo',
             'schedule' => 'Turnos rotativos de 8 horas',
-            'pay' => '$18,000 a $22,000 al mes',
+            'pay' => "\$18,000.00\u{A0}MXN a \$22,000.00\u{A0}MXN al mes",
             'publishedOn' => 'Publicada el 28 de octubre',
         ]));
 });
@@ -296,7 +296,7 @@ it('the page shows the non-discrimination statement and the salary range', funct
         ->component('recruitment/public/vacancy')
         ->where('statement', RecruitmentDefaults::NON_DISCRIMINATION)
         ->where('vacancy.facts', [
-            'salary' => '$18,000 a $22,000',
+            'salary' => "\$18,000.00\u{A0}MXN a \$22,000.00\u{A0}MXN",
             'salaryUnit' => 'al mes, antes de impuestos',
             'place' => 'CEDIS Escobedo, General Escobedo, Nuevo León',
             'schedule' => 'Turnos rotativos de 8 horas',
@@ -357,7 +357,7 @@ it('JSON-LD and Open Graph title and description are in the page for crawlers, w
     $html = (string) $this->get(careersUrl(vacancy: 'tecnico-de-mantenimiento-electrico'))->assertOk()->getContent();
 
     expect($html)->toContain('<meta data-inertia="og-title" property="og:title" content="Técnico de mantenimiento eléctrico">')
-        ->toContain('<meta data-inertia="og-description" property="og:description" content="Acme Industrial busca Técnico de mantenimiento eléctrico en CEDIS Escobedo, General Escobedo. $18,000 a $22,000 al mes. Postúlese en línea.">')
+        ->toContain("<meta data-inertia=\"og-description\" property=\"og:description\" content=\"Acme Industrial busca Técnico de mantenimiento eléctrico en CEDIS Escobedo, General Escobedo. \$18,000.00\u{A0}MXN a \$22,000.00\u{A0}MXN al mes. Postúlese en línea.\">")
         ->toContain('<meta data-inertia="og-site-name" property="og:site_name" content="Acme Industrial">')
         ->toMatch('/<script data-inertia="json-ld" type="application\/ld\+json"\s+nonce="[^"]+"\s*>\{"@context":"https:\/\/schema.org","@type":"JobPosting"/');
 
@@ -393,7 +393,7 @@ it('copy-ad text has no HTML', function (): void {
         ->toContain('Técnico de mantenimiento eléctrico')
         ->toContain('Acme Industrial')
         ->toContain('Mantenga los tableros & las bandas.')
-        ->toContain('$18,000 a $22,000 al mes')
+        ->toContain("\$18,000.00\u{A0}MXN a \$22,000.00\u{A0}MXN al mes")
         ->toContain('CEDIS Escobedo, General Escobedo, Nuevo León')
         ->toContain('- Revisar tableros.')
         ->toContain('- Constancia DC-3')

@@ -15,7 +15,7 @@ export default function StatementLines({
             className="grid gap-4 card p-6"
         >
             <h2 id="statement-lines" className="text-h3">
-                Conceptos
+                Conceptos (MXN)
             </h2>
             <ul className="grid gap-3">
                 {lines

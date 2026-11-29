@@ -367,7 +367,7 @@ it('writes the values of the detail as a person reads them: states, dates in Mex
             'Perfil de precio' => 'Directo',
             'Estado' => 'Activa',
             'Estado anterior' => 'Solo lectura',
-            'Precio negociado' => '$12,345.50',
+            'Precio negociado' => "\$12,345.50\u{A0}MXN",
             'Activa hasta' => '26 nov 2026',
             'Empieza el' => '26 nov 2026',
             'Motivo' => '—',
@@ -417,7 +417,7 @@ it('never shows in the detail a key the logs keep out, even if an entry stored o
     $response = $this->actingAs(superadmin())->get(route('audit.index'));
 
     $response->assertInertia(fn (Assert $page) => $page
-        ->where('entries.data.0.context', ['Monto' => '$500.00'])
+        ->where('entries.data.0.context', ['Monto' => "\$500.00\u{A0}MXN"])
         ->where('entries.data.0.change', [['field' => 'Puesto', 'before' => 'A', 'after' => 'B']]));
     expect($response->getContent())->not->toContain('Mi jefe me grita')->not->toContain('ana@acme.mx');
 });

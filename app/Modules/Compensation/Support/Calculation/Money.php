@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Compensation\Support\Calculation;
 
+use App\Support\Mxn;
 use Brick\Math\BigDecimal;
 use Brick\Math\BigRational;
 use Brick\Math\Exception\RoundingNecessaryException;
@@ -39,25 +40,9 @@ final class Money
         return $cents->toScale(0, RoundingMode::HalfUp)->toInt();
     }
 
-    /** "$2,933" for 293,275 cents: whole pesos, a half going up, for the headline numbers. */
-    public static function pesos(int $cents): string
-    {
-        $pesos = self::round(BigRational::ofFraction($cents, 100));
-
-        return ($pesos < 0 ? '-' : '').'$'.number_format(abs($pesos));
-    }
-
-    /** "$126,900" for 12,690,512 cents: the nearest hundred pesos, for a figure to negotiate with ("cerca de"). */
+    /** "$126,900.00" for 12,690,512 cents: the nearest hundred pesos, for a figure to negotiate with ("cerca de"). */
     public static function about(int $cents): string
     {
-        return self::pesos(self::round(BigRational::ofFraction($cents, 10_000)) * 10_000);
-    }
-
-    /** "$2,932.75"; a negative amount is "-$2,932.75". */
-    public static function format(int $cents): string
-    {
-        $absolute = abs($cents);
-
-        return ($cents < 0 ? '-' : '').'$'.number_format(intdiv($absolute, 100)).'.'.sprintf('%02d', $absolute % 100);
+        return Mxn::text(self::round(BigRational::ofFraction($cents, 10_000)) * 10_000);
     }
 }

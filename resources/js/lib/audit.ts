@@ -1,4 +1,9 @@
+import { EXPENSES_AUDIT_LABELS } from '@/lib/expenses/audit-labels';
+import { SURVEYS_AUDIT_LABELS } from '@/lib/surveys/audit-labels';
+
 const LABELS: Record<string, string> = {
+    ...EXPENSES_AUDIT_LABELS,
+    ...SURVEYS_AUDIT_LABELS,
     'tenant.created': 'Empresa dada de alta',
     'tenant.updated': 'Empresa actualizada',
     'tenant.activated': 'Empresa activada',
@@ -201,15 +206,6 @@ const LABELS: Record<string, string> = {
     'engagement.feedback_published': 'Devolución de clima publicada',
     'engagement.survey_launched': 'Encuesta de clima lanzada',
     'engagement.pulse_schedule_saved': 'Calendario de pulso guardado',
-    'surveys.shared': 'Encuesta compartida',
-    'surveys.unshared': 'Encuesta dejada de compartir',
-    'surveys.application_launched': 'Aplicación de encuesta lanzada',
-    'surveys.application_closed': 'Aplicación de encuesta cerrada',
-    'surveys.respondents_viewed': 'Respuestas por persona vistas',
-    'surveys.exported': 'Resultados de encuesta exportados',
-    'surveys.results_viewed': 'Resultados de encuesta consultados',
-    'surveys.texts_viewed': 'Textos de encuesta consultados',
-    'surveys.kiosk_started': 'Modo tableta abierto',
     'engagement.commitment_status_changed':
         'Estado de un compromiso de clima cambiado',
     'results.share_opened': 'Reporte compartido abierto',
@@ -296,4 +292,6 @@ const LABELS: Record<string, string> = {
 };
 
 /** An event as a person reads it; one the map does not know yet shows its own name. */
-export const eventLabel = (event: string): string => LABELS[event] ?? event;
+export function eventLabel(event: string): string {
+    return LABELS[event] ?? event;
+}

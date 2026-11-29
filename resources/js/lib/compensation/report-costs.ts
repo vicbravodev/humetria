@@ -1,5 +1,6 @@
+import { mxnWithCode, withMxnCode } from '@/lib/mxn';
 import { percentOf } from '@/lib/chart';
-import { percentText, wholePesos } from '@/lib/compensation/money';
+import { percentText } from '@/lib/compensation/money';
 import { costSteps } from '@/lib/compensation/report-charts';
 import type { CostStep } from '@/lib/compensation/report-charts';
 import type { ScenarioReport } from '@/types';
@@ -49,7 +50,7 @@ export function costGroups(report: ScenarioReport): CostGroup[] {
     return merged(costSteps(report.concepts)).map((step) => ({
         key: step.key,
         label: step.label,
-        valueText: wholePesos(step.cents),
+        valueText: mxnWithCode(step.cents),
         shareText: percentText(step.cents, total),
         percent: percentOf(step.cents, total),
         note:
@@ -72,5 +73,5 @@ export function unchangedNote(report: ScenarioReport): string | null {
 
     return fixed === undefined
         ? null
-        : `No sube con el aumento: la cuota fija del IMSS, ${fixed.after_text.replace(/\.00$/, '')} al año, porque se calcula con la UMA y no con el salario.`;
+        : `No sube con el aumento: la cuota fija del IMSS, ${withMxnCode(fixed.after_text)} al año, porque se calcula con la UMA y no con el salario.`;
 }

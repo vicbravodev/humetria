@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" xsi:schemaLocation="http://www.sat.gob.mx/cfd/4 http://www.sat.gob.mx/sitio_internet/cfd/4/cfdv40.xsd" Version="4.0" Serie="H" Folio="1024" Fecha="2026-11-20T21:45:10" FormaPago="04" NoCertificado="30001000000500003416" SubTotal="8968.28" Moneda="MXN" Total="10403.2" TipoDeComprobante="E" Exportacion="01" MetodoPago="PUE" LugarExpedicion="06600" Sello="ZmFrZQ==" Certificado="ZmFrZQ==">
+  <cfdi:Emisor Rfc="aaa010101aaa" Nombre="HOTEL DE PRUEBA" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc=" XAXX010101000 " Nombre="EMPRESA DE PRUEBA" DomicilioFiscalReceptor="06600" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="90111800" Cantidad="2" ClaveUnidad="E48" Descripcion="Hospedaje" ValorUnitario="3984.14" Importe="7968.28" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="7968.28" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1274.92"/>
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+    <cfdi:Concepto ClaveProdServ="90101501" Cantidad="1" ClaveUnidad="E48" Descripcion="Alimentos" ValorUnitario="1000.00" Importe="1000.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="1000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="160.00"/>
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="1434.92">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="8968.28" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1434.92"/>
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b" FechaTimbrado="2026-11-20T21:46:02" RfcProvCertif="SPR190613I52" SelloCFD="ZmFrZQ==" NoCertificadoSAT="30001000000500003456" SelloSAT="ZmFrZQ=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

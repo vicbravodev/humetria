@@ -289,7 +289,7 @@ Figtree se carga desde Google Fonts (`wght@400;500;600`) o con `next/font/google
 
 ## Ajustes a los componentes de shadcn
 
-Cinco cambios en el código que genera `npx shadcn add`. Sin ellos, los tokens no bastan para cumplir el contraste:
+Seis cambios en el código que genera `npx shadcn add`. Sin ellos, los tokens no bastan para cumplir el contraste:
 
 1. **Foco:** reemplaza `focus-visible:ring-[3px] focus-visible:ring-ring/50` por `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`. Un anillo al 50 % no llega a 3:1.
 2. **Botón `destructive`:** `bg-destructive text-on-destructive` en los dos modos; elimina `dark:bg-destructive/60`.
@@ -299,3 +299,4 @@ Cinco cambios en el código que genera `npx shadcn add`. Sin ellos, los tokens n
 6. **Esqueleto de carga:** `Skeleton` en `bg-muted animate-pulse rounded-md`, sin `bg-primary/10`: la superficie `muted` del sistema, sin opacidad sobre un token. Lo fija `ShadcnAdjustmentsTest`.
 7. **Tamaño mínimo del texto:** la etiqueta de grupo de `Select`, el atajo de `DropdownMenu`, `SidebarMenuBadge` y el tamaño `sm` del sidebar van en `text-caption` (13 px), nunca `text-xs`.
 8. **Badge:** además de los seis estados, `count` (`primary` sólido, sin punto) y `count-muted` (`muted`, sin punto) para un conteo, con cifras tabulares.
+9. **Velo de los modales:** `DialogOverlay` y `SheetOverlay` llevan, además del oscuro, un desenfoque ligero de la página (`backdrop-blur-[4px]`), en toda la plataforma (decisión del 2026-11-28).

@@ -41,6 +41,9 @@ export default function ReportPrintHeader({
             <p className="flex flex-col text-right text-meta">
                 <span className="font-semibold">{title}</span>
                 <span className="text-muted-foreground">{issued}</span>
+                <span className="text-muted-foreground">
+                    Importes en pesos mexicanos (MXN).
+                </span>
             </p>
         </div>
     );

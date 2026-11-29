@@ -41,6 +41,7 @@ describe('the menu of each template', () => {
             listening: ['Quejas', 'Clima', 'Pulso', 'Encuestas'],
             operations: [
                 'Vacaciones',
+                'Gastos',
                 'Organigrama',
                 'Compensación',
                 'Reclutamiento',
@@ -54,6 +55,7 @@ describe('the menu of each template', () => {
             listening: ['Quejas', 'Clima', 'Pulso', 'Encuestas'],
             operations: [
                 'Vacaciones',
+                'Gastos',
                 'Organigrama',
                 'Compensación',
                 'Reclutamiento',
@@ -67,6 +69,7 @@ describe('the menu of each template', () => {
             listening: ['Clima', 'Pulso', 'Encuestas'],
             operations: [
                 'Vacaciones',
+                'Gastos',
                 'Organigrama',
                 'Reclutamiento',
                 'Ingresos',
@@ -86,6 +89,13 @@ describe('the menu of each template', () => {
             listening: [],
             operations: [],
             tabs: ['Quejas', 'Más'],
+        });
+        expect(menu(acme('accounting', 'accounting'))).toEqual({
+            main: [],
+            compliance: [],
+            listening: [],
+            operations: ['Gastos'],
+            tabs: ['Operación', 'Más'],
         });
         expect(menu(acme('recruiter', 'recruiter'))).toEqual({
             main: [],

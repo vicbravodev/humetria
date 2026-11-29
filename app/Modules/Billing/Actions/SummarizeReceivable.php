@@ -11,8 +11,8 @@ use App\Modules\Billing\Enums\SubscriptionStatus;
 use App\Modules\Billing\Models\BillingAccount;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\Subscription;
-use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\OpenBalances;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 
 final readonly class SummarizeReceivable
@@ -32,9 +32,9 @@ final readonly class SummarizeReceivable
         $oldest = $open[0]['days'] ?? null;
 
         return [
-            'outstanding' => Money::format(array_sum(array_map(fn (array $statement): int => $statement['balance'], $open))),
+            'outstanding' => Mxn::text(array_sum(array_map(fn (array $statement): int => $statement['balance'], $open))),
             'open_statements' => count($open),
-            'overdue' => $overdue === 0 ? null : Money::format($overdue),
+            'overdue' => $overdue === 0 ? null : Mxn::text($overdue),
             'aging' => $oldest === null ? null : ['bucket' => OpenBalances::bucket($oldest), 'days' => abs($oldest)],
         ];
     }
@@ -67,17 +67,17 @@ final readonly class SummarizeReceivable
         $before = $this->collected($month->startOfMonth()->subMonth());
 
         return [
-            'outstanding' => Money::format($total),
-            'overdue' => Money::format($total - $byBucket['current']),
+            'outstanding' => Mxn::text($total),
+            'overdue' => Mxn::text($total - $byBucket['current']),
             'open_statements' => count($open),
             'overdue_accounts' => count($late),
-            'aging' => array_map(fn (string $key): array => ['key' => $key, 'amount' => Money::format($byBucket[$key]), 'share' => $total === 0 ? 0 : intdiv($byBucket[$key] * 200 + $total, $total * 2)], OpenBalances::BUCKETS),
-            'collected' => Money::format($collected),
+            'aging' => array_map(fn (string $key): array => ['key' => $key, 'amount' => Mxn::text($byBucket[$key]), 'share' => $total === 0 ? 0 : intdiv($byBucket[$key] * 200 + $total, $total * 2)], OpenBalances::BUCKETS),
+            'collected' => Mxn::text($collected),
             'month' => $month->isoFormat('MMMM'),
             'previous_month' => $month->startOfMonth()->subMonth()->isoFormat('MMMM'),
             'collected_change' => $before === 0 ? null : (int) round(($collected - $before) * 100 / $before),
             'renewing' => $this->receivables->renewingWithin(30),
-            'renewing_yearly' => Money::format($this->renewingYearly()),
+            'renewing_yearly' => Mxn::text($this->renewingYearly()),
         ];
     }
 

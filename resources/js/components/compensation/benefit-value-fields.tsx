@@ -3,6 +3,7 @@ import DatePicker from '@/components/humetria/date-picker';
 import InputError from '@/components/humetria/input-error';
 import FormField from '@/components/form-field';
 import { Label } from '@/components/ui/label';
+import { valueField } from '@/lib/compensation/money';
 import { useYearStart } from '@/hooks/use-year-start';
 
 /** The first value of a new benefit and the day it starts to count, in the unit of how it is worked out. */
@@ -21,7 +22,7 @@ export default function BenefitValueFields({
                 <FormField
                     name="value"
                     idPrefix="benefit"
-                    label={unit === undefined ? 'Valor' : `Valor (${unit})`}
+                    {...valueField('Valor', unit)}
                     inputMode="decimal"
                     autoComplete="off"
                     error={errors['value']}

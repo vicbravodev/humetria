@@ -105,7 +105,11 @@ export default function DatePicker({
                     open={popover.open}
                     onOpenChange={popover.setOpen}
                     title={prompt}
-                    hint="Escribe la fecha o tócala en el calendario."
+                    hint={
+                        props.voice === 'usted'
+                            ? 'Escriba la fecha o tóquela en el calendario.'
+                            : 'Escribe la fecha o tócala en el calendario.'
+                    }
                     onClear={clear}
                 >
                     <PickerText

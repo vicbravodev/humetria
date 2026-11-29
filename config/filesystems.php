@@ -65,6 +65,13 @@ return [
     'disclosure_files' => env('DISCLOSURE_FILES_DISK', 'local'),
 
     /*
+    | The disk of the receipts of Gastos (the photo of a ticket, the PDF of an invoice). Private: never a public URL; files
+    | are served only through the app, after checking who may see them.
+    */
+
+    'expense_files' => env('EXPENSE_FILES_DISK', 'local'),
+
+    /*
     | The disk of the candidates' files in Reclutamiento (CVs, attachments, signed offer letters).
     | Private: never a public URL; files are served only through the app, after checking who may see them.
     */

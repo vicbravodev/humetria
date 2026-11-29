@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import type { BenefitPreview } from '@/lib/compensation/benefit-draft';
 import { reachText } from '@/lib/compensation/benefit-draft';
 import { countOf } from '@/lib/plural';
@@ -24,7 +25,7 @@ export default function BenefitCostAside({
             <div className="grid gap-1" aria-live="polite">
                 <p className="text-muted-foreground">Hoy cuesta</p>
                 <p className="text-kpi tabular-nums">
-                    {preview?.yearly_text ?? '—'}
+                    {withMxnCode(preview?.yearly_text ?? null)}
                 </p>
                 {preview !== null && (
                     <p className="text-sm text-muted-foreground">
@@ -38,7 +39,7 @@ export default function BenefitCostAside({
                         Por persona al mes
                     </dt>
                     <dd className="font-semibold tabular-nums">
-                        {preview?.per_person_month_text ?? '—'}
+                        {withMxnCode(preview?.per_person_month_text ?? null)}
                     </dd>
                 </div>
             </dl>

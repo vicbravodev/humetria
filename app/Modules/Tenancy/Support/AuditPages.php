@@ -8,6 +8,7 @@ use App\Logging\RedactSensitiveData;
 use App\Models\AuditEntry;
 use App\Models\User;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -53,6 +54,7 @@ final class AuditPages
         'attendance' => 'Asistencia', // @pest-mutate-ignore: RemoveArrayItem
         'worker_access' => 'Acceso de personas', // @pest-mutate-ignore: RemoveArrayItem
         'leave' => 'Vacaciones', // @pest-mutate-ignore: RemoveArrayItem
+        'expenses' => 'Gastos', // @pest-mutate-ignore: RemoveArrayItem
         'compensation' => 'Compensación', // @pest-mutate-ignore: RemoveArrayItem
         'employee' => 'Personas', // @pest-mutate-ignore: RemoveArrayItem
         'assistant' => 'Humi', // @pest-mutate-ignore: RemoveArrayItem
@@ -221,6 +223,8 @@ final class AuditPages
         'show_measures' => 'Mostrar medidas', // @pest-mutate-ignore: RemoveArrayItem
         'area' => 'Área', // @pest-mutate-ignore: RemoveArrayItem
         'area_id' => 'Área', // @pest-mutate-ignore: RemoveArrayItem
+        'category_id' => 'Categoría', // @pest-mutate-ignore: RemoveArrayItem
+        'project_id' => 'Proyecto', // @pest-mutate-ignore: RemoveArrayItem
         'monthly_token_budget' => 'Presupuesto mensual de uso', // @pest-mutate-ignore: RemoveArrayItem
         'resolution' => 'Resolución', // @pest-mutate-ignore: RemoveArrayItem
         'from' => 'Desde', // @pest-mutate-ignore: RemoveArrayItem
@@ -351,6 +355,16 @@ final class AuditPages
         'profile_before' => 'Perfil antes', // @pest-mutate-ignore: RemoveArrayItem
         'profile_after' => 'Perfil después', // @pest-mutate-ignore: RemoveArrayItem
         'approved' => 'Aprobada', // @pest-mutate-ignore: RemoveArrayItem
+        'released' => 'Liberado', // @pest-mutate-ignore: RemoveArrayItem
+        'line_id' => 'Gasto', // @pest-mutate-ignore: RemoveArrayItem
+        'accepted' => 'Aceptado', // @pest-mutate-ignore: RemoveArrayItem
+        'paid' => 'Pagado', // @pest-mutate-ignore: RemoveArrayItem
+        'returned' => 'Devuelto', // @pest-mutate-ignore: RemoveArrayItem
+        'returned_cents' => 'Monto devuelto', // @pest-mutate-ignore: RemoveArrayItem
+        'released_cents' => 'Monto entregado', // @pest-mutate-ignore: RemoveArrayItem
+        'paid_cents' => 'Monto pagado', // @pest-mutate-ignore: RemoveArrayItem
+        'accepted_cents' => 'Monto aceptado', // @pest-mutate-ignore: RemoveArrayItem
+        'partial' => 'Aceptado hasta el tope', // @pest-mutate-ignore: RemoveArrayItem
         'working_days' => 'Días hábiles', // @pest-mutate-ignore: RemoveArrayItem
         'authorized_by_employee_id' => 'Autorizó (persona)', // @pest-mutate-ignore: RemoveArrayItem
         'authorized_by_user_id' => 'Autorizó (usuario)', // @pest-mutate-ignore: RemoveArrayItem
@@ -760,7 +774,7 @@ final class AuditPages
             is_array($value) && array_is_list($value) => implode(', ', array_map(fn (mixed $item): string => $this->value($key, $item, $roles), $value)),
             is_array($value) => implode(', ', array_map(fn (mixed $item, int|string $name): string => (self::KEYS[$name] ?? ucfirst(str_replace('_', ' ', (string) $name))).': '.$this->value((string) $name, $item, $roles), $value, array_keys($value))),
             ! is_scalar($value) => '',
-            str_ends_with($key, '_cents') && is_numeric($value) => '$'.number_format((int) $value / 100, 2),
+            str_ends_with($key, '_cents') && is_numeric($value) => Mxn::withCode((int) $value),
             is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2}))?$/', $value) === 1 => $this->date($value),
             is_string($value) => self::VALUES[$value] ?? $roles[$value] ?? $value,
             default => (string) $value,

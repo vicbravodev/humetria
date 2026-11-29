@@ -132,6 +132,9 @@ final class ResolveTenant
                 'manage_org_chart' => $user->can('manage-org-chart'),
                 'view_vacations' => $user->can('view-vacations'),
                 'manage_vacations' => $user->can('manage-vacations'),
+                'view_expenses' => $user->can('view-expenses'),
+                'manage_expenses' => $user->can('manage-expenses'),
+                'approve_expenses' => $user->can('approve-expenses-accounting'),
                 'view_climate' => $user->can('view-climate'),
                 'manage_climate' => $user->can('manage-climate'),
                 'view_pulse' => $user->can('view-pulse'),
@@ -186,7 +189,7 @@ final class ResolveTenant
         }
 
         foreach ($can as $key => $allowed) {
-            if (str_starts_with($key, 'manage_') || in_array($key, ['assess_seating', 'review_workplaces', 'handle_complaints'], true)) {
+            if (str_starts_with($key, 'manage_') || in_array($key, ['assess_seating', 'review_workplaces', 'handle_complaints', 'approve_expenses'], true)) {
                 $can[$key] = false;
             }
         }

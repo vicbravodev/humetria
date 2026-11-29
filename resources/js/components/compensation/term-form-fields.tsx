@@ -1,3 +1,4 @@
+import { valueField } from '@/lib/compensation/money';
 import FormSection from '@/components/compensation/form-section';
 import TenureTableField from '@/components/compensation/tenure-table-field';
 import FormField from '@/components/form-field';
@@ -28,7 +29,7 @@ export default function TermFormFields({
                 <FormField
                     name="value"
                     idPrefix="term"
-                    label={`Valor (${benefit.unit})`}
+                    {...valueField('Valor', benefit.unit)}
                     inputMode="decimal"
                     autoComplete="off"
                     defaultValue={latest?.value}

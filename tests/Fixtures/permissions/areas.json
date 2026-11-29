@@ -236,6 +236,25 @@
         "extraLabels": {}
     },
     {
+        "key": "expenses",
+        "section": "operations",
+        "label": "Gastos",
+        "levels": {
+            "none": [],
+            "view": ["view-expenses"],
+            "manage": ["view-expenses", "manage-expenses"]
+        },
+        "levelLabels": {
+            "none": "Sin acceso",
+            "view": "Ver",
+            "manage": "Administrar"
+        },
+        "extras": ["approve-expenses-accounting"],
+        "extraLabels": {
+            "approve-expenses-accounting": "Aprobar como contabilidad"
+        }
+    },
+    {
         "key": "org-chart",
         "section": "operations",
         "label": "Organigrama",

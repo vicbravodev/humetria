@@ -51,7 +51,7 @@ export default function TenantsTable({
                         Asientos
                     </TableHead>
                     <TableHead className="hidden text-right xl:table-cell">
-                        Al mes
+                        Al mes (MXN)
                     </TableHead>
                     {/* With the quick view docked (1600 px and up) these two live in it. */}
                     <TableHead className="hidden min-[1400px]:table-cell min-[1600px]:hidden">

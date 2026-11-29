@@ -8,9 +8,9 @@ use App\Modules\Billing\Enums\AccountKind;
 use App\Modules\Billing\Models\BillingAccount;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\Statement;
-use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\OpenBalances;
 use App\Modules\Billing\Support\ShortDate;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -92,9 +92,9 @@ final readonly class ListAccounts
         }
 
         return array_map(fn (array $account): array => [
-            'outstanding' => Money::format($account['outstanding']),
+            'outstanding' => Mxn::text($account['outstanding']),
             'outstanding_cents' => $account['outstanding'],
-            'overdue' => $account['overdue'] === 0 ? null : Money::format($account['overdue']),
+            'overdue' => $account['overdue'] === 0 ? null : Mxn::text($account['overdue']),
             'aging' => ['bucket' => OpenBalances::bucket($account['days']), 'days' => abs($account['days'])],
         ], $owed);
     }

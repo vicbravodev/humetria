@@ -33,7 +33,7 @@ describe('mobileTabs', () => {
         expect(shape(tabs)).toEqual([
             'Panel',
             ['Normas', ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia']],
-            ['Operación', ['Empleados', 'Vacaciones', 'Asistencia']],
+            ['Operación', ['Empleados', 'Vacaciones', 'Gastos', 'Asistencia']],
             'Quejas',
             'Más',
         ]);
@@ -47,6 +47,7 @@ describe('mobileTabs', () => {
                 ...can(true, true),
                 manage_organization: false,
                 view_vacations: false,
+                view_expenses: false,
                 view_attendance: false,
             },
         };

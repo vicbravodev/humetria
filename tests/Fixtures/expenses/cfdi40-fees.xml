@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="A" Folio="17" Fecha="2026-11-13T10:00:00" FormaPago="03" NoCertificado="30001000000500003416" SubTotal="3000.00" Moneda="MXN" Total="2860.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="44100" Sello="ZmFrZQ==" Certificado="ZmFrZQ==">
+  <cfdi:Emisor Rfc="FIFP800101IJ6" Nombre="INSTRUCTOR FICTICIO" RegimenFiscal="612"/>
+  <cfdi:Receptor Rfc="EDE200101AB1" Nombre="EMPRESA DEMO" DomicilioFiscalReceptor="06600" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="86101705" Cantidad="1" ClaveUnidad="E48" Descripcion="Curso de capacitacion" ValorUnitario="3000.00" Importe="3000.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados><cfdi:Traslado Base="3000.000000" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="480.000000"/></cfdi:Traslados>
+        <cfdi:Retenciones>
+          <cfdi:Retencion Base="3000.000000" Impuesto="001" TipoFactor="Tasa" TasaOCuota="0.100000" Importe="300.000000"/>
+          <cfdi:Retencion Base="3000.000000" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.106666" Importe="319.998000"/>
+        </cfdi:Retenciones>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosRetenidos="620.00" TotalImpuestosTrasladados="480.00">
+    <cfdi:Retenciones>
+      <cfdi:Retencion Impuesto="001" Importe="300.00"/>
+      <cfdi:Retencion Impuesto="002" Importe="320.00"/>
+    </cfdi:Retenciones>
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="3000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="480.00"/>
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="5f7a9b1c-6d8e-4f0a-8b3c-4d5e6f7a8b05" FechaTimbrado="2026-11-10T12:00:05" RfcProvCertif="SPR190613I52" SelloCFD="ZmFrZQ==" NoCertificadoSAT="30001000000500003456" SelloSAT="ZmFrZQ=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

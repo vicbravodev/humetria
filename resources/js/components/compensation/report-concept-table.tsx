@@ -28,11 +28,11 @@ export default function ReportConceptTable({
             <TableHeader>
                 <TableRow>
                     <TableHead>Concepto</TableHead>
-                    <TableHead className="text-right">Antes</TableHead>
-                    <TableHead className="text-right">Después</TableHead>
-                    <TableHead className="text-right">Cambio</TableHead>
+                    <TableHead className="text-right">Antes (MXN)</TableHead>
+                    <TableHead className="text-right">Después (MXN)</TableHead>
+                    <TableHead className="text-right">Cambio (MXN)</TableHead>
                     <TableHead className="text-right">
-                        Con retroactivo
+                        Con retroactivo (MXN)
                     </TableHead>
                 </TableRow>
             </TableHeader>

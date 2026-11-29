@@ -39,11 +39,11 @@ it('costs a new benefit today for whoever it reaches, with its charges, and save
 
     // $100 a month to 4 people that neither integrates nor pays payroll tax: $4,800 a year, $100 a person a month.
     $this->postJson($url, benefitPreviewForm())->assertOk()->assertExactJson([
-        'people' => 4, 'yearly_text' => '$4,800', 'per_person_month_text' => '$100',
+        'people' => 4, 'yearly_text' => '$4,800.00', 'per_person_month_text' => '$100.00',
     ]);
-    $this->postJson($url, benefitPreviewForm(['group' => 'unionized']))->assertOk()->assertJson(['people' => 3, 'yearly_text' => '$3,600']);
+    $this->postJson($url, benefitPreviewForm(['group' => 'unionized']))->assertOk()->assertJson(['people' => 3, 'yearly_text' => '$3,600.00']);
     // In the payroll tax of Jalisco (3 %), it costs more than what the people receive.
-    $this->postJson($url, benefitPreviewForm(['in_payroll_tax' => '1']))->assertOk()->assertJson(['people' => 4, 'yearly_text' => '$4,944']);
+    $this->postJson($url, benefitPreviewForm(['in_payroll_tax' => '1']))->assertOk()->assertJson(['people' => 4, 'yearly_text' => '$4,944.00']);
 
     expect(Benefit::query()->count())->toBe(0);
 });

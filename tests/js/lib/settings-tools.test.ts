@@ -61,6 +61,21 @@ describe('settingsTools', () => {
         ]);
     });
 
+    it('offers the settings of Gastos, after the other tools of the operation, where they live in Gastos', () => {
+        expect(shape(acme([...ALL, 'expenses'])).at(-1)).toEqual([
+            'Ordena tu operación',
+            'Gastos',
+            [
+                ['Ajustes', '/admin/acme/expenses/settings'],
+                ['Políticas', '/admin/acme/expenses/policies'],
+                ['Catálogos', '/admin/acme/expenses/catalogs'],
+            ],
+        ]);
+        expect(
+            settingsTools(acme(['expenses'], false)).map((tool) => tool.name),
+        ).toEqual([]);
+    });
+
     it('leaves out the tools the company does not have', () => {
         expect(shape(acme(['attendance'])).map(([, name]) => name)).toEqual([
             'Asistencia',

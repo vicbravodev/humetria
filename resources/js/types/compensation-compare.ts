@@ -3,6 +3,8 @@ export type CompareScenario = {
     id: string;
     name: string;
     raise_text: string;
+    /** The raise with MXN after each amount, for the card. */
+    raise_text_mxn: string;
     retroactive_months: number;
     people: number;
     first_year_text: string;

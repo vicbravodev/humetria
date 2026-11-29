@@ -6,6 +6,7 @@ const SUMMARIES: Record<TenantRole, string> = {
     viewer: 've resultados e informes',
     committee: 'revisa y valida los lugares de teletrabajo',
     complaints: 'atiende, de forma confidencial, las quejas que se le asignan',
+    accounting: 've los gastos y los aprueba como contabilidad',
     recruiter: 'publica vacantes, revisa candidatos y aprueba ofertas',
 };
 

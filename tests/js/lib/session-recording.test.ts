@@ -80,6 +80,8 @@ describe('recordable', () => {
         ['a survey answered by its open link', 'surveys/respond'],
         ['the view by person of an identified survey', 'surveys/respondents'],
         ['a survey answered in modo tableta', 'surveys/kiosk'],
+        ['Gastos (receipts and personal amounts)', 'expenses/request'],
+        ['the dashboard of Gastos', 'expenses/index'],
         [
             'the process of a vacancy, with its candidates',
             'recruitment/vacancy',
