@@ -250,6 +250,7 @@ final class AuditPages
         'member_user_id' => 'Integrante', // @pest-mutate-ignore: RemoveArrayItem
         'active_until' => 'Activa hasta', // @pest-mutate-ignore: RemoveArrayItem
         'cut' => 'Corte', // @pest-mutate-ignore: RemoveArrayItem
+        'field' => 'Campo', // @pest-mutate-ignore: RemoveArrayItem
         'view' => 'Vista', // @pest-mutate-ignore: RemoveArrayItem
         'waves' => 'Olas', // @pest-mutate-ignore: RemoveArrayItem
         'item' => 'Elemento', // @pest-mutate-ignore: RemoveArrayItem

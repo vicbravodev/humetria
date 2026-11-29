@@ -51,6 +51,17 @@ final readonly class ResultsCsv
         return $rows;
     }
 
+    /** @return list<list<string>> the header first: the sum, question by question, as its page shows it */
+    public function pool(ApplicationPool $pool): array
+    {
+        $rows = [self::HEADER];
+        foreach (ResultsBuilder::forPool($pool) as $result) {
+            array_push($rows, ...self::questionRows('Toda la suma', $result));
+        }
+
+        return $rows;
+    }
+
     /**
      * One row per response of an identified application, by name (from the roster by contract, or the one written by open
      * link) and the day it was sent, with every answer written out; info blocks left out.

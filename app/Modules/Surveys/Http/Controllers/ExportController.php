@@ -9,8 +9,10 @@ use App\Http\Controllers\Controller;
 use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Http\Requests\ReadSurveyRequest;
+use App\Modules\Surveys\Support\Definition\SurveyDefinition;
 use App\Modules\Surveys\Support\Results\ApplicationAnswers;
 use App\Modules\Surveys\Support\Results\ResultsCsv;
+use App\Modules\Surveys\Support\ResultsPage;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -35,6 +37,22 @@ final class ExportController extends Controller
         $this->audit->handle('surveys.exported', $exported, ['survey_id' => $seen->id, 'scope' => 'application', 'cut' => $cut?->value]);
 
         return self::download($rows, "encuesta-{$exported->id}.csv");
+    }
+
+    /** The sum of the survey over its applications with one value of a field (`?field=&value=`), as its page shows it. */
+    public function pool(ReadSurveyRequest $request, mixed $tenant, string $survey): StreamedResponse
+    {
+        $seen = $request->survey();
+        $version = $seen->versions()->whereNotNull('frozen_at')->orderByDesc('number')->first();
+        $field = $request->string('field')->toString();
+        $pool = ResultsPage::chosenPool($seen, $version === null ? null : SurveyDefinition::fromArray($version->definition, $seen->mode), $field, $request->string('value')->trim()->toString());
+        abort_if($pool === null || ResultsPage::summed($seen, $pool) === [], 404);
+
+        $rows = $this->csv->pool($pool);
+        Log::info('surveys.exported', ['survey_id' => $seen->id, 'scope' => 'pool', 'field' => $field]);
+        $this->audit->handle('surveys.exported', $seen, ['survey_id' => $seen->id, 'scope' => 'pool', 'field' => $field]);
+
+        return self::download($rows, "encuesta-{$seen->id}-suma.csv");
     }
 
     /** @param  list<list<string>>  $rows */

@@ -103,5 +103,5 @@ it('keeps every response and text of an anonymous survey out of the props of eve
         }
     }
 
-    expect($visited)->toContain('tenant.surveys.index', 'tenant.surveys.show', 'tenant.surveys.builder', 'tenant.surveys.applications.results', 'tenant.surveys.applications.texts', 'tenant.surveys.results', 'tenant.surveys.fields.values', 'tenant.surveys.applications.respondents', 'tenant.surveys.applications.show', 'tenant.surveys.applications.create', 'tenant.surveys.audience', 'tenant.surveys.applications.edit', 'tenant.surveys.applications.export');
+    expect($visited)->toContain('tenant.surveys.index', 'tenant.surveys.show', 'tenant.surveys.builder', 'tenant.surveys.applications.results', 'tenant.surveys.applications.texts', 'tenant.surveys.results', 'tenant.surveys.fields.values', 'tenant.surveys.applications.respondents', 'tenant.surveys.applications.show', 'tenant.surveys.applications.create', 'tenant.surveys.audience', 'tenant.surveys.applications.edit', 'tenant.surveys.applications.export', 'tenant.surveys.export');
 });

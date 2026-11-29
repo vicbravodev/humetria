@@ -234,6 +234,76 @@ describe('an identified application', function (): void {
     });
 });
 
+function poolExportUrl(Survey $survey, array $query = []): string
+{
+    return route('tenant.surveys.export', [test()->tenant, $survey, ...$query]);
+}
+
+/** Two closed courses of Laura Pérez, an open one of hers and a closed one of Ricardo Treviño. */
+function exportPool(SurveyMode $mode): Survey
+{
+    $survey = insightsSurvey($mode, insightsDefinition([null, 50]), test()->tenant);
+    insightsResponses(insightsApplication($survey, daysAgo: 40, fields: ['f_teacher1' => 'Laura Pérez']), 12, 6, 12);
+    insightsResponses(insightsApplication($survey, daysAgo: 5, fields: ['f_teacher1' => 'Laura Pérez']), 18, 6, 6);
+    insightsResponses(insightsApplication($survey, state: 'open', fields: ['f_teacher1' => 'Laura Pérez']), 6, 0, 0);
+    insightsResponses(insightsApplication($survey, daysAgo: 10, fields: ['f_teacher1' => 'Ricardo Treviño']), 6, 6, 18);
+
+    return $survey;
+}
+
+describe('a sum by a field', function (): void {
+    it('downloads what the sum shows, one row per question and option, never a text', function (SurveyMode $mode, string $promoters, string $pct): void {
+        $survey = exportPool($mode);
+
+        $response = $this->actingAs(ownerOf($this->tenant))->get(poolExportUrl($survey, ['field' => 'f_teacher1', 'value' => 'Laura Pérez']))
+            ->assertOk()
+            ->assertDownload("encuesta-{$survey->id}-suma.csv");
+        $rows = csvRows($response);
+
+        // An anonymous sum leaves out the open application; an identified one is read live.
+        expect($rows[0])->toBe(['grupo', 'pregunta', 'opción', 'respuestas', 'porcentaje'])
+            ->and($rows)->toContain(['Toda la suma', '¿Lo recomendaría?', '10', $promoters, $pct])
+            ->and(collect($rows)->pluck(1)->all())->not->toContain('Comentarios')
+            ->and(collect($rows)->pluck(0)->unique()->values()->all())->toBe(['grupo', 'Toda la suma']);
+    })->with([
+        'anonymous' => [SurveyMode::Anonymous, '30', '50'],
+        'identified' => [SurveyMode::Identified, '36', '55'],
+    ]);
+
+    it('downloads nothing until a field of the survey and a value with results are chosen, without reading a response', function (array $query): void {
+        $survey = exportPool(SurveyMode::Anonymous);
+
+        $tables = insightsTablesRead(fn () => $this->actingAs(ownerOf($this->tenant))->get(poolExportUrl($survey, $query))->assertNotFound());
+
+        expect($tables)->not->toContain('survey_responses', 'survey_comments', 'survey_identified_responses')
+            ->and(AuditEntry::query()->where('event', 'surveys.exported')->count())->toBe(0);
+    })->with([
+        'nothing' => [[]],
+        'a field without a value' => [['field' => 'f_teacher1']],
+        'a field the survey lacks' => [['field' => 'f_missing1', 'value' => 'Laura Pérez']],
+        'a value with no application' => [['field' => 'f_teacher1', 'value' => 'Nadie']],
+    ]);
+
+    it('writes each download to the audit log and the log, with the field and no answer', function (): void {
+        $survey = exportPool(SurveyMode::Anonymous);
+        Log::spy();
+
+        $this->actingAs($owner = ownerOf($this->tenant))->get(poolExportUrl($survey, ['field' => 'f_teacher1', 'value' => 'Laura Pérez']))->assertOk()->streamedContent();
+
+        $entry = AuditEntry::query()->where('event', 'surveys.exported')->sole();
+        expect($entry->subject_id)->toBe($survey->id)
+            ->and($entry->actor_id)->toBe($owner->id)
+            ->and($entry->metadata)->toEqual(['survey_id' => $survey->id, 'scope' => 'pool', 'field' => 'f_teacher1']);
+        Log::shouldHaveReceived('info')->with('surveys.exported', ['survey_id' => $survey->id, 'scope' => 'pool', 'field' => 'f_teacher1'])->once();
+    });
+
+    it('answers 404 to whoever does not see the survey', function (): void {
+        $survey = exportPool(SurveyMode::Anonymous);
+
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->get(poolExportUrl($survey, ['field' => 'f_teacher1', 'value' => 'Laura Pérez']))->assertNotFound();
+    });
+});
+
 describe('who downloads', function (): void {
     it('answers 404 to whoever does not see the survey, to another company and to an application of another survey', function (): void {
         [$survey, $application] = exportByArea();
