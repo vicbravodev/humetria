@@ -893,3 +893,58 @@ Queda para después:
 
 Victor da de alta en Meta las dos plantillas tras el merge y revisa con su abogado la línea del aviso de privacidad
 sobre encuestas identificadas.
+
+## Ajustes del diseño aprobado (2026-11-28)
+
+Victor aprobó el canvas de diseño (https://claude.ai/artifact/Fu5MLTGeuXdLyBCfVYFihQ) tras una ronda de comentarios. Lo que cambia
+respecto de las tareas de arriba (las tareas de UI construyen lo que muestra el canvas; si el texto de una tarea choca con el
+canvas, manda el canvas):
+
+- **Recomendaciones aceptadas:** la encuesta usa su propia navegación («usted», «Enviar respuestas»), no `FlowNav`; menú
+  «Encuestas» en «Escucha a tu gente» con el conteo de aplicaciones abiertas; supresión complementaria en cortes; compartir
+  hereda permisos del rol; tarjetas «Abiertas ahora» y pestaña «No contestaron» (solo identificada por plantilla); tableta
+  con confirmación y «Gracias» con cuenta regresiva; resultados anónimos solo al cierre; la escala nunca usa colores de
+  riesgo (tonos de `primary`).
+- **Listas, no tablas, en celular y en columnas angostas:** lista de encuestas (tabla en escritorio, lista en celular),
+  aplicaciones de una encuesta, vista por persona (nombre, dos respuestas clave, «Ver respuestas»).
+- **Personas esperadas (T6, T14):** `survey_applications.expected_count` (entero ≥ 1, nulo) que se captura al crear la
+  aplicación; solo alimenta la barra «23 de 30 esperadas». No toca `min_group` ni nada de privacidad.
+- **Indicadores de la aplicación (T14):** dos tarjetas con barra: respuestas contra esperadas y tiempo («Día 2 de 3»). Sin
+  gráfica por día u hora en anónimas (no se guarda tiempo). Modo tableta solo en su tarjeta, no en el encabezado.
+- **Capa de lectura de resultados:** nueva Task 21 (backend, después de T15) y T16 construye la UI del canvas: resumen de 4
+  indicadores, «Lo que dicen los datos», «Qué atender primero» con cuatro cajas, detalle por pregunta, «Cómo se arma este
+  reporte».
+
+### Task 21: Hallazgos, indicador principal y matriz de prioridades (backend)
+
+**Archivos:**
+- **Crear:** `Support/Results/{Insights,Finding,PriorityMatrix,MainIndicator}.php`, `Enums/FindingType.php`.
+- **Modificar:** `Support/Definition/SurveyDefinition.php` y su espejo TS (`mainQuestionKey`: llave de una pregunta
+  `recommend`, `scale` o `matrix`; por omisión la primera `recommend`; `goal`: número opcional en la escala de esa pregunta),
+  sus fixtures compartidos, `HumetriaTemplates` (la de capacitación trae `mainQuestionKey` y `goal` 50), el FormRequest del
+  constructor.
+- **Test:** `tests/Unit/Surveys/InsightsTest.php`, `tests/Unit/Surveys/PriorityMatrixTest.php`,
+  `tests/Feature/Surveys/InsightsPrivacyTest.php`.
+
+**Interfaces:**
+- `MainIndicator::for(Application $a, ?Application $previous): ?{value, goal, status: 'below'|'met'|null, delta}`; `null`
+  si la pregunta principal no llega a su piso (índice desde 30).
+- `Insights::for(Application $a, ?CutAttribute $cut): list<Finding>` (a lo más 5, ordenados por impacto) y
+  `Insights::forPool(ApplicationPool $p)`. `Finding`: `{type: FindingType, impact: 'high'|'medium'|'low', questionKey,
+  numbers: array, }`; el texto lo arma el frontend con plantillas es-MX fijas por tipo (nunca texto libre generado).
+  Tipos: `strength` (mayor % favorable), `opportunity` (menor), `change` (mayor cambio contra la aplicación anterior
+  comparable, ≥ 5 puntos), `gap` (mayor brecha entre dos grupos del corte, ambos ≥ `min_group`, ≥ 5 puntos),
+  `distinguishes` (mayor diferencia de % favorable entre promotores y detractores; solo si promotores, pasivos y
+  detractores llegan cada uno a `min_group` y el total a `min_recommend`).
+- `PriorityMatrix::for(Application|ApplicationPool $scope): ?{average: float, points: list<{questionKey, favorable,
+  weight}>}`: `weight` = correlación de Pearson de la pregunta con la pregunta principal sobre las filas anónimas (no hay
+  forma de ligar filas a personas: es la misma fila), solo con ≥ `min_recommend` respuestas; cuadrantes relativos al
+  promedio de % favorable de la encuesta (Mejorar primero, Cuidar, Vigilar, Secundario) y a la mediana de `weight`.
+- Todo pasa por `Thresholds` de T15: nada de una pregunta oculta, de un grupo debajo del mínimo ni de una aplicación
+  abierta anónima entra en un hallazgo o en la matriz.
+
+- [ ] **Paso 1: tests que fallan:** cada tipo con su caso y su borde (4.9 vs 5 puntos de cambio; promotores con
+  `min_group − 1` → sin `distinguishes`; 29 respuestas → sin matriz; brecha con un grupo debajo del mínimo → no aparece;
+  aplicación anónima abierta → nada); la pregunta principal por omisión es la primera `recommend`; `goal` fuera de la
+  escala → error de definición en PHP y TS; ninguna consulta anónima toca `survey_identified_responses`.
+- [ ] **Paso 2–4:** fallan → implementar → pasan. **Paso 5: commits** por comportamiento.
