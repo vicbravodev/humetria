@@ -90,7 +90,12 @@ it('opens the tablet from the panel, signed out, with the survey ready', functio
 it('thanks, counts down and clears into a blank survey; nothing of the person before stays anywhere', function (): void {
     $application = tabletApplication();
 
-    $page = openTablet(visit(tabletApplicationPage($application))->resize(1024, 768))->click('Empezar');
+    // What the panel leaves in the browser, keyed by the person and the company, as Humi and the first steps do.
+    $panel = visit(tabletApplicationPage($application))->resize(1024, 768);
+    $panel->script("() => { localStorage.setItem('humi.suggestions.1.acme', '{}'); sessionStorage.setItem('humetria:first-steps-tour', 'acme:team'); return true; }");
+    $page = openTablet($panel)->assertSee('Empezar')
+        ->assertScript('() => Object.keys({ ...localStorage, ...sessionStorage }).filter((key) => key !== "appearance")', [])
+        ->click('Empezar');
     $page->script(tapTabletAnswer('q_complete', 'no'));
     $page->script(tapTabletAnswer('q_format01', 'Presencial'));
     $page->click('Siguiente')

@@ -3,10 +3,12 @@ import KioskThanks from '@/components/surveys/respond/kiosk-thanks';
 import RespondFrame from '@/components/surveys/respond/respond-frame';
 import RespondRunner from '@/components/surveys/respond/respond-runner';
 import RespondStatus from '@/components/surveys/respond/respond-status';
+import { useForgetPanelStorage } from '@/hooks/use-forget-panel-storage';
 import { parseDefinition } from '@/lib/survey-definition';
 import type { KioskProps } from '@/types/survey-respond';
 
 export default function Kiosk(survey: KioskProps) {
+    useForgetPanelStorage();
     const parsed =
         survey.state === 'answering'
             ? parseDefinition(survey.definition, survey.mode)
