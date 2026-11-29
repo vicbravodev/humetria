@@ -22,6 +22,7 @@ final class PageFrame
         'blog/show', // @pest-mutate-ignore: RemoveArrayItem
         'campaigns/survey', // @pest-mutate-ignore: RemoveArrayItem
         'engagement/survey', // @pest-mutate-ignore: RemoveArrayItem
+        'surveys/respond', // @pest-mutate-ignore: RemoveArrayItem
         'engagement/portal-feedback', // @pest-mutate-ignore: RemoveArrayItem
         'engagement/portal-climate', // @pest-mutate-ignore: RemoveArrayItem
         'organization/portal-team', // @pest-mutate-ignore: RemoveArrayItem

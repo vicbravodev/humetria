@@ -81,7 +81,7 @@ it('builds a survey from the Capacitación template and keeps every change after
         ->and($second['questions'][0]['title'])->toBe('¿Qué faltó?')
         ->and($second['visibleWhen'])->toEqual(['questionKey' => 'q_length01', 'equals' => 'Corta']);
 
-    $page->navigate(parse_url($page->url(), PHP_URL_PATH) ?: '/')
+    openPath($page, parse_url($page->url(), PHP_URL_PATH) ?: '/')
         ->assertValue('article[aria-label="Pregunta 5"] input[id$="-title"]', 'Pregunta nueva 6')
         ->assertSee('Mostrar esta sección solo si')
         ->assertDontSee('Cambios sin guardar');

@@ -84,7 +84,7 @@ export default function RespondWelcome({
                 </div>
             )}
             {survey.fields !== null && survey.fields.length > 0 && (
-                <dl className="flex flex-col gap-1 rounded-xl border bg-card p-4 text-base">
+                <dl className="flex flex-col gap-1 card p-4 text-base">
                     {survey.fields.map((field) => (
                         <div
                             key={field.label}
