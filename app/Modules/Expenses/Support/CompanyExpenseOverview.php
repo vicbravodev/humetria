@@ -47,6 +47,8 @@ final readonly class CompanyExpenseOverview implements ExpenseOverview
             $lines['cfdiCancelled'],
             $lines['cfdiNotFound'],
             ...$this->invoices($month, $lines['provenCount'] > 0),
+            monthCompanyCardCents: $lines['cardCents'],
+            monthCompanyWalletCents: $lines['walletCents'],
         );
     }
 

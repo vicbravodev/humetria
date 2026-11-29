@@ -138,6 +138,8 @@ it('reads counts and amounts only: never who asked, why, an RFC nor a folio', fu
         'monthVatCents' => 0,
         'monthWithheldCents' => 0,
         'monthLodgingTaxCents' => 0,
+        'monthCompanyCardCents' => 0,
+        'monthCompanyWalletCents' => 0,
     ])->and($serialized)->not->toContain('Ana Solís')
         ->not->toContain('Visita a la planta de Monterrey')
         ->not->toContain('AAA010101AAA')
@@ -174,6 +176,34 @@ it('says of one invoice accepted this month only what it has', function (): void
 
     expect(expensesLine($this)['summary'])->toEndWith("En la factura aceptada del mes: IVA desglosado \$137.93\u{A0}MXN.");
 });
+
+// C-27: what the company paid with its card or its wallet this month, the wallet to reconcile with its statement.
+it('tells what the company paid this month with its card and its wallet, in amounts only', function (): void {
+    $request = ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => $this->a->id, 'released_cents' => 5_000_00]);
+    $category = ExpenseCategory::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Hospedaje']);
+    $spent = fn (int $cents, string $paidWith, LineStatus $status = LineStatus::Accepted, string $day = '2026-11-10') => ExpenseLine::factory()->actual()->create(['tenant_id' => $this->a->id, 'request_id' => $request->id, 'category_id' => $category->id, 'amount_cents' => $cents, 'paid_with' => $paidWith, 'status' => $status, 'spent_on' => $day]);
+    $spent(2_000_00, 'company_card');
+    $spent(450_00, 'company_wallet');
+    $spent(300_00, 'own');
+    // Still to review, or of last month: not this month's.
+    $spent(900_00, 'company_card', LineStatus::Pending);
+    $spent(800_00, 'company_wallet', day: '2026-10-30');
+
+    $snapshot = resolve(ExpenseOverview::class)->snapshot();
+
+    expect([$snapshot->monthProvenCents, $snapshot->monthCompanyCardCents, $snapshot->monthCompanyWalletCents])->toBe([2_750_00, 2_000_00, 450_00])
+        ->and(expensesLine($this)['summary'])->toContain("De lo comprobado del mes, la empresa pagó \$2,000.00\u{A0}MXN con su tarjeta y \$450.00\u{A0}MXN con su monedero, por conciliar con su estado de cuenta.");
+});
+
+it('says only the card, or only the wallet, when the company paid with one alone', function (string $paidWith, string $said): void {
+    $request = ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => $this->a->id, 'released_cents' => 5_000_00]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->a->id, 'request_id' => $request->id, 'category_id' => ExpenseCategory::factory()->create(['tenant_id' => $this->a->id])->id, 'amount_cents' => 100_00, 'paid_with' => $paidWith, 'status' => LineStatus::Accepted]);
+
+    expect(expensesLine($this)['summary'])->toContain($said);
+})->with([
+    'the card' => ['company_card', "De lo comprobado del mes, la empresa pagó \$100.00\u{A0}MXN con su tarjeta."],
+    'the wallet' => ['company_wallet', "De lo comprobado del mes, la empresa pagó \$100.00\u{A0}MXN con su monedero, por conciliar con su estado de cuenta."],
+]);
 
 it('says a single thing that waits without a list', function (): void {
     ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => $this->a->id]);

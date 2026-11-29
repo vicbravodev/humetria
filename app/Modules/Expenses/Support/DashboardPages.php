@@ -82,12 +82,14 @@ final readonly class DashboardPages
     private const array APPROVED = [RequestStatus::Released, RequestStatus::InReview, RequestStatus::Approved, RequestStatus::Settled];
 
     /**
-     * The lines' totals: what was accepted (of a request not cancelled, each for what was recognized of it), what of it is not deductible, and above the policy or
+     * The lines' totals: what was accepted (of a request not cancelled, each for what was recognized of it), what of it is not deductible and what the company paid with its card and its wallet (C-27), and above the policy or
      * of an invoice the SAT refused.
      */
     private const string LINE_TOTALS = 'count(*) filter (where '.self::PROVEN.') as proven_count, '
         .'coalesce(sum('.ExpenseLine::RECOGNIZED.') filter (where '.self::PROVEN.'), 0)::bigint as proven_cents, '
         .'coalesce(sum('.ExpenseLine::RECOGNIZED.') filter (where '.self::PROVEN.' and not deductible), 0)::bigint as non_deductible_cents, '
+        .'coalesce(sum('.ExpenseLine::RECOGNIZED.') filter (where '.self::PROVEN.' and paid_with = ?), 0)::bigint as card_cents, '
+        .'coalesce(sum('.ExpenseLine::RECOGNIZED.') filter (where '.self::PROVEN.' and paid_with = ?), 0)::bigint as wallet_cents, '
         .'count(*) filter (where exceeds_policy) as exceeding, '
         .'count(*) filter (where sat_status = ?) as cfdi_cancelled, '
         .'count(*) filter (where sat_status = ?) as cfdi_not_found';
@@ -288,20 +290,22 @@ final readonly class DashboardPages
 
     /**
      * The actual lines' totals, in whole cents: what was accepted (of a request not cancelled), what of it is not deductible,
-     * and above the policy or of an invoice the SAT refused.
+     * what of it the company paid with its card and with its wallet (C-27), and above the policy or of an invoice the SAT refused.
      *
      * @param  list<string>|null  $people
-     * @return array{provenCount: int, provenCents: int, nonDeductibleCents: int, exceeding: int, cfdiCancelled: int, cfdiNotFound: int}
+     * @return array{provenCount: int, provenCents: int, nonDeductibleCents: int, cardCents: int, walletCents: int, exceeding: int, cfdiCancelled: int, cfdiNotFound: int}
      */
     public function lineTotals(DashboardFilters $filters, ?array $people): array
     {
         $proven = [LineStatus::Accepted->value, RequestStatus::Cancelled->value];
-        $row = $this->lines($filters, $people)->toBase()->selectRaw(self::LINE_TOTALS, [...$proven, ...$proven, ...$proven, SatStatus::Cancelled->value, SatStatus::NotFound->value])->first();
+        $row = $this->lines($filters, $people)->toBase()->selectRaw(self::LINE_TOTALS, [...$proven, ...$proven, ...$proven, ...$proven, PaidWith::CompanyCard->value, ...$proven, PaidWith::CompanyWallet->value, SatStatus::Cancelled->value, SatStatus::NotFound->value])->first();
 
         return [
             'provenCount' => self::int($row?->proven_count),
             'provenCents' => self::int($row?->proven_cents),
             'nonDeductibleCents' => self::int($row?->non_deductible_cents),
+            'cardCents' => self::int($row?->card_cents),
+            'walletCents' => self::int($row?->wallet_cents),
             'exceeding' => self::int($row?->exceeding),
             'cfdiCancelled' => self::int($row?->cfdi_cancelled),
             'cfdiNotFound' => self::int($row?->cfdi_not_found),

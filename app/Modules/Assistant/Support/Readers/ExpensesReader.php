@@ -17,7 +17,7 @@ use App\Support\Mxn;
  * requests in review and the reimbursements to pay, linked to the first tab that holds one. The requests still with their
  * managers are told but do not make it pending; this month's cancelled or unknown invoices and its largest category too,
  * and of the invoices accepted this month the IVA they break down, the retentions the company is to pay and the lodging tax
- * (C-26). Counts, a category of the catalog and those sums only: never who asked, why, an RFC nor a folio.
+ * (C-26), and what the company paid this month with its card and its wallet (C-27). Counts, a category of the catalog and those sums only: never who asked, why, an RFC nor a folio.
  */
 final readonly class ExpensesReader implements ComplianceReader
 {
@@ -47,6 +47,7 @@ final readonly class ExpensesReader implements ComplianceReader
             $refused === 0 ? null : 'Este mes, '.trans_choice('{1} :count factura está cancelada o el SAT no la encuentra.|[2,*] :count facturas están canceladas o el SAT no las encuentra.', $refused),
             $now->monthByCategory === [] ? null : "Lo más comprobado del mes: {$now->monthByCategory[0]['category']}.",
             self::taxes($now),
+            self::companyPaid($now),
         ]));
 
         return $waiting === []
@@ -68,6 +69,17 @@ final readonly class ExpensesReader implements ComplianceReader
         }
 
         return ($now->monthInvoices === 1 ? 'En la factura aceptada del mes: ' : "En las {$now->monthInvoices} facturas aceptadas del mes: ").self::listed($parts, ' e ').'.';
+    }
+
+    /** «De lo comprobado del mes, la empresa pagó $X MXN con su tarjeta y $Y MXN con su monedero, por conciliar …» (C-27), only what it paid. */
+    private static function companyPaid(ExpenseSnapshot $now): ?string
+    {
+        $parts = array_values(array_filter([
+            $now->monthCompanyCardCents === 0 ? null : Mxn::withCode($now->monthCompanyCardCents).' con su tarjeta',
+            $now->monthCompanyWalletCents === 0 ? null : Mxn::withCode($now->monthCompanyWalletCents).' con su monedero, por conciliar con su estado de cuenta',
+        ]));
+
+        return $parts === [] ? null : 'De lo comprobado del mes, la empresa pagó '.self::listed($parts).'.';
     }
 
     /** @param  non-empty-list<string>  $parts */
