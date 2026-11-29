@@ -28,7 +28,7 @@ export default function PreviewPhone({
     }, [moves]);
 
     return (
-        <div className="flex w-full max-w-[320px] flex-col gap-5 overflow-hidden rounded-3xl border bg-background p-4 shadow-raised">
+        <div className="flex w-full max-w-[320px] flex-col gap-5 overflow-hidden rounded-device border-[6px] border-foreground bg-background p-4 shadow-raised">
             <div className="flex items-center justify-between gap-2 border-b pb-3">
                 <span className="text-sm font-semibold">{company}</span>
                 <span className="flex items-center gap-1 text-sm font-medium text-primary">

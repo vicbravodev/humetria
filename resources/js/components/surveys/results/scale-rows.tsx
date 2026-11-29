@@ -52,7 +52,7 @@ export default function ScaleRows({ rows }: { rows: ScaleRow[] }) {
                         <span
                             aria-hidden
                             className={cn(
-                                'inline-block size-2.5 rounded-[3px]',
+                                'inline-block size-2.5 rounded-mark',
                                 tone,
                             )}
                         />

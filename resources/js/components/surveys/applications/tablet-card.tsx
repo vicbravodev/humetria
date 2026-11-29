@@ -36,7 +36,7 @@ export default function TabletCard({
                     destructive={false}
                     form={{ action: kioskUrl, method: 'post' }}
                 >
-                    <ul className="flex list-disc flex-col gap-2 pl-[18px] text-sm text-muted-foreground">
+                    <ul className="flex list-disc flex-col gap-2 pl-5 text-sm text-muted-foreground">
                         <li>
                             Úsalo en una tableta de la empresa, no en tu
                             computadora.

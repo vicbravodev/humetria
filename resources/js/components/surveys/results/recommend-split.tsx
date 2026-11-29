@@ -60,7 +60,7 @@ export default function RecommendSplit({
                         <span
                             aria-hidden
                             className={cn(
-                                'mt-1.5 inline-block size-2.5 shrink-0 rounded-[3px]',
+                                'mt-1.5 inline-block size-2.5 shrink-0 rounded-mark',
                                 part.tone,
                             )}
                         />
