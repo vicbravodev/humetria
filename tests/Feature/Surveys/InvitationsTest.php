@@ -693,3 +693,50 @@ describe('opening on its day', function (): void {
         Log::shouldHaveReceived('warning')->with('surveys.invitations_failed', ['application_id' => $application->id, 'failed' => 5, 'reason' => 'mail_quota'])->once();
     });
 });
+
+describe('who the job cannot reach by mail when it runs', function (): void {
+    beforeEach(function (): void {
+        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        Bus::fake();
+        $this->application = resolve(LaunchApplication::class)->handle(rosterApplication($this->survey));
+        $this->job = surveyBatchJobs()[0];
+    });
+
+    it('leaves as sent, with their link, whoever a reminder finds reachable only by WhatsApp', function (): void {
+        $this->job->handle();
+        Bus::fake();
+        resolve(App\Modules\Surveys\Actions\RemindPending::class)->handle($this->application);
+        $reminder = surveyBatchJobs()[0];
+        $hashes = Invitation::query()->pluck('token_hash', 'id')->all();
+        Notification::fake();
+        $this->app->instance(App\Modules\Messaging\Contracts\ChannelPicker::class, new class implements App\Modules\Messaging\Contracts\ChannelPicker
+        {
+            public function route(?string $email, ?string $mobile, bool $whatsAppAllowed = true): array
+            {
+                return $whatsAppAllowed && $mobile !== null ? ['whatsapp' => $mobile] : [];
+            }
+        });
+        Log::spy();
+
+        $reminder->handle();
+
+        Notification::assertNothingSent();
+        expect(Invitation::query()->where('invitation_status', InvitationStatus::Sent)->count())->toBe(5)
+            ->and(Invitation::query()->pluck('token_hash', 'id')->all())->toBe($hashes);
+        Log::shouldHaveReceived('info')->with('surveys.invitations_sent', ['application_id' => $this->application->id, 'sent' => 0, 'skipped_reminders' => 5])->once();
+    });
+
+    it('marks as unreachable whoever lost every channel or left the roster after being queued, and still sends to the rest', function (): void {
+        [$lost, $unplaced] = Invitation::query()->orderBy('id')->limit(2)->get()->all();
+        Employee::query()->whereKey($lost->employee_id)->update(['email' => null, 'mobile' => null]);
+        // The roster only gives the people a company tool can place: one left without an area is not among them.
+        Employee::query()->whereKey($unplaced->employee_id)->update(['area_id' => null]);
+
+        $this->job->handle();
+
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 3);
+        expect($lost->refresh()->invitation_status)->toBe(InvitationStatus::Unreachable)
+            ->and($unplaced->refresh()->invitation_status)->toBe(InvitationStatus::Unreachable)
+            ->and($lost->token_hash)->toBeNull();
+    });
+});
