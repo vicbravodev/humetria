@@ -252,3 +252,18 @@ it('opens the file without the CV when the plan has no room for it', function ()
         ->and(OnboardingDocument::query()->where('name', 'CV de la postulación')->exists())->toBeFalse()
         ->and(OnboardingDocument::query()->count())->toBe(8);
 });
+
+it('drops the CV it copied when another opening of the same person wins the race', function (): void {
+    $person = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id, 'hired_on' => null]);
+    app()->instance(App\Modules\Recruitment\Contracts\HiredFiles::class, new class implements App\Modules\Recruitment\Contracts\HiredFiles
+    {
+        public function cvFor(string $employeeId): App\Modules\Recruitment\Data\HiredCvData
+        {
+            return new App\Modules\Recruitment\Data\HiredCvData('cv.pdf', 'application/pdf', '%PDF-1.7 el cv');
+        }
+    });
+    OnboardingFile::creating(fn () => throw new Illuminate\Database\UniqueConstraintViolationException('pgsql', 'insert into onboarding_files', [], new RuntimeException('duplicate key')));
+
+    expect(resolve(OpenOnboardingFile::class)->handle($person->id))->toBeNull()
+        ->and(Storage::disk(config()->string('filesystems.onboarding_files'))->allFiles())->toBe([]);
+});
