@@ -30,7 +30,7 @@ export default function ReviewTaxes({ taxes }: { taxes: ExpenseInvoiceTaxes }) {
                         <dt className="min-w-0 break-words text-muted-foreground">
                             {row.label}
                             {row.base !== null && (
-                                <span className="block text-meta">
+                                <span className="block text-caption">
                                     Base {pesosText(row.base)}
                                 </span>
                             )}
