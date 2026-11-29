@@ -23,3 +23,8 @@ enlace abierto, QR o tableta, y lee sus resultados con los mínimos de siempre. 
   el texto lo arma el panel con plantillas fijas). Todo pasa por los mínimos de `Scope`/`QuestionTally`.
 - **Humi** lee el módulo solo por `Contracts\SurveysStanding` (conteos y estados de lo que la persona puede ver, nunca
   nombres, preguntas ni respuestas), en `Assistant\Support\Readers\SurveysReader`.
+- **Invitaciones** (`Actions/QueueInvitations`, `Jobs/SendInvitations`): un solo canal por persona (`ChannelPicker`), con el
+  cupo de cada canal apartado antes; al abrir en su día, el canal que no cabe queda fallido y el otro sale. Por WhatsApp,
+  Messaging lee el enlace al mandar (`Support/SurveyInvitationLinks`, una instancia por modo, cada una con su tipo y su
+  plantilla) y, si falla para siempre, `Listeners/FallBackToMail` rota el enlace y lo manda por correo. Los recordatorios van
+  solo por correo: quien solo tiene WhatsApp conserva el enlace que ya recibió.

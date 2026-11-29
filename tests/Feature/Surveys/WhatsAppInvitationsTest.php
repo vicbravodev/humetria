@@ -392,3 +392,17 @@ function waSurveysBatch(): array
 
     return $jobs;
 }
+
+it('keeps the answers of both modes with no column nor key towards Messaging: the channel lives only in the invitation', function (string $table): void {
+    $suspicious = array_values(array_filter(Illuminate\Support\Facades\Schema::getColumnListing($table), fn (string $column): bool => preg_match('/channel|invited_via|wamid|provider_message|token|phone|mobile|recipient|delivery|invitation/', $column) === 1));
+    $keys = DB::select(<<<'SQL'
+        select ccu.table_name as target
+        from information_schema.table_constraints tc
+        join information_schema.constraint_column_usage ccu on ccu.constraint_name = tc.constraint_name and ccu.constraint_schema = tc.constraint_schema
+        where tc.constraint_type = 'FOREIGN KEY' and tc.table_name = ?
+    SQL, [$table]);
+
+    expect(Illuminate\Support\Facades\Schema::hasTable($table))->toBeTrue()
+        ->and($suspicious)->toBe([])
+        ->and(array_values(array_filter($keys, fn (object $key): bool => str_starts_with($key->target, 'messaging_') || $key->target === 'survey_invitations')))->toBe([]);
+})->with(['survey_responses', 'survey_comments', 'survey_identified_responses']);
