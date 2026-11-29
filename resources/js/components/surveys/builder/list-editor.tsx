@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useItemKeys } from '@/hooks/use-item-keys';
 import { cn } from '@/lib/utils';
 
 /**
@@ -30,11 +31,13 @@ export default function ListEditor({
     addLabel: string;
     footer?: ReactNode;
 }) {
+    const keys = useItemKeys(items.length);
+
     return (
         <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-medium">{legend}</legend>
             {items.map((item, index) => (
-                <div key={index} className="flex items-center gap-2">
+                <div key={keys.keys[index]} className="flex items-center gap-2">
                     {mark !== null && (
                         <span
                             aria-hidden
@@ -59,9 +62,10 @@ export default function ListEditor({
                             variant="ghost"
                             size="icon"
                             aria-label={`Quitar ${noun.the} ${index + 1}`}
-                            onClick={() =>
-                                onChange(items.filter((_, at) => at !== index))
-                            }
+                            onClick={() => {
+                                keys.removeAt(index);
+                                onChange(items.filter((_, at) => at !== index));
+                            }}
                         >
                             <X aria-hidden />
                         </Button>
@@ -73,12 +77,13 @@ export default function ListEditor({
                     <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() =>
+                        onClick={() => {
+                            keys.add();
                             onChange([
                                 ...items,
                                 `${noun.one} ${items.length + 1}`,
-                            ])
-                        }
+                            ]);
+                        }}
                     >
                         {addLabel}
                     </Button>

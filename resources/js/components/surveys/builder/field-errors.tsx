@@ -12,7 +12,8 @@ export default function FieldErrors({
 
     return (
         <ul id={id} role="alert" className="flex flex-col gap-1">
-            {messages.map((message) => (
+            {/* The same message for two parts of a question is said once. */}
+            {[...new Set(messages)].map((message) => (
                 <li key={message} className="text-sm text-destructive">
                     {message}
                 </li>
