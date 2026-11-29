@@ -35,7 +35,7 @@ function fillApplication(Pest\Browser\Api\AwaitableWebpage $page): Pest\Browser\
     return $page->fill('#name', 'Rogelio Cantú Villarreal')
         ->fill('#email', 'rogelio.cantu@example.com')
         ->fill('#mobile', '81 1234 5678')
-        ->attach('#cv', base_path('tests/fixtures/recruitment/cv.pdf'))
+        ->attach('#cv', base_path('tests/Fixtures/recruitment/cv.pdf'))
         ->click('Sí')
         ->click('#consent_process');
 }

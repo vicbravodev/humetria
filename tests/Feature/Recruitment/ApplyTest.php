@@ -88,7 +88,7 @@ function applicationTicket(Vacancy $vacancy): string
 
 function cvFixture(string $file = 'cv.pdf', string $name = 'CV-Rogelio-Cantu.pdf'): UploadedFile
 {
-    return UploadedFile::fake()->createWithContent($name, (string) file_get_contents(base_path("tests/fixtures/recruitment/{$file}")));
+    return UploadedFile::fake()->createWithContent($name, (string) file_get_contents(base_path("tests/Fixtures/recruitment/{$file}")));
 }
 
 /** @return array<string, mixed> */
