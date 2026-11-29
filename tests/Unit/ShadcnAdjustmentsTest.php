@@ -119,7 +119,10 @@ it('turns a button into a brief check once its form is saved, as wide as it was'
         ->toContain('done?: boolean')
         ->toContain('(loading || done) && loadingClasses')
         ->toContain('data-slot="button-done" aria-hidden="true"')
-        ->toContain('motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:fade-in-0 duration-fast ease-out');
+        ->toContain('motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:fade-in-0 duration-fast ease-out')
+        // As big as the button's icons: 16 px in default and sm, 20 in lg (its size comes from the button, not its own).
+        ->toContain('<Check className="motion-safe:animate-in')
+        ->not->toContain('<Check className="size-');
 });
 
 // A Slot renders one child, so it has nowhere to put the spinner: with asChild the prop does not apply (Button.md).

@@ -100,7 +100,7 @@ function Button({
       )}
       {done && !loading && (
         <span data-slot="button-done" aria-hidden="true" className="absolute inset-0 grid place-items-center">
-          <Check className="size-5 motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:fade-in-0 duration-fast ease-out" />
+          <Check className="motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:fade-in-0 duration-fast ease-out" />
         </span>
       )}
     </button>
