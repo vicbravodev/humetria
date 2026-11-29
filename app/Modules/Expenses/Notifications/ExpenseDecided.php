@@ -44,13 +44,14 @@ final class ExpenseDecided extends Notification implements MailBag
     {
         $what = mb_strtolower($this->kind->label()).' de '.Mxn::withCode($this->amountCents);
         $owes = $this->settlement->owedCents !== null;
-        // Owing all of it: nothing was proven, the person said they spent nothing of it.
-        $unspent = $owes && $this->settlement->owedCents >= $this->amountCents;
+        // Owing all of it; and nothing spent when the person said so, not when what they spent the company paid (C-27).
+        $all = $owes && $this->settlement->owedCents >= $this->amountCents;
+        $unspent = $owes && $this->settlement->nothingSpent;
         $mail = (new MailMessage)->markdown('notifications::email', ['company' => $this->company, 'formal' => true])
             ->subject(match (true) {
                 $this->status === RequestStatus::Released => 'Su anticipo fue liberado',
                 $this->status === RequestStatus::Settled => 'Su anticipo quedó liquidado',
-                $unspent => 'Debe devolver su anticipo',
+                $all => 'Debe devolver su anticipo',
                 $owes => 'Debe devolver parte de su anticipo',
                 $this->status === RequestStatus::Approved => 'Su reembolso fue aprobado',
                 default => 'Su solicitud fue rechazada',

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Jobs;
 
 use App\Modules\Expenses\Enums\ApprovalDecision;
+use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseApproval;
+use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Notifications\ExpenseDecided as ExpenseDecidedMail;
 use App\Modules\Expenses\Support\ProofClosing;
@@ -70,7 +72,9 @@ final class ExpenseDecided implements ShouldQueue, ShouldQueueAfterCommit
             $request->released_cents ?? $request->amount_cents,
             $this->status,
             is_string($reason) ? $reason : null,
-            new Settlement($owed, $advance && $this->status === RequestStatus::Settled ? $request->returned_cents : null, is_int($missing) ? $missing : null, $recognized < $request->amount_cents ? $recognized : null),
+            new Settlement($owed, $advance && $this->status === RequestStatus::Settled ? $request->returned_cents : null, is_int($missing) ? $missing : null, $recognized < $request->amount_cents ? $recognized : null,
+                // Nothing spent is nothing added to prove it (DeclareNothingSpent): what the company paid was spent all the same.
+                $owed !== null && ! ExpenseLine::query()->where('request_id', $request->id)->where('phase', LinePhase::Actual)->exists()),
         ));
     }
 }

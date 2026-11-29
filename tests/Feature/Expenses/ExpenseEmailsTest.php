@@ -433,6 +433,16 @@ it('tells the person who spent nothing of their advance that they owe all of it'
         ->not->toContain('aceptó');
 });
 
+// C-27: spent all of it with the company card or wallet, the person owes all of it, but did spend it.
+it('never tells the person who spent their advance on what the company paid that they spent nothing', function (): void {
+    $advance = provenAdvance(RequestStatus::Approved, 4_200_00);
+    ExpenseLine::query()->where('request_id', $advance->id)->update(['paid_with' => 'company_card']);
+
+    expect(decidedMail($advance->id, RequestStatus::Approved))->toContain('Debe devolver su anticipo |')
+        ->toContain("Contabilidad aceptó la comprobación de su anticipo de \$5,000.00\u{A0}MXN. Debe devolver \$5,000.00\u{A0}MXN.")
+        ->not->toContain('no gastó');
+});
+
 it('tells the person their advance was settled, with what they returned', function (): void {
     $advance = provenAdvance(RequestStatus::Settled, 4_200_00, ['returned_cents' => 800_00]);
 
