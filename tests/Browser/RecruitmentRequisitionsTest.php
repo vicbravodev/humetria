@@ -89,3 +89,12 @@ it('asks for the range before approving a requisition that came without one', fu
     expect($requisition->refresh()->only(['status', 'salary_min_cents', 'salary_max_cents', 'salary_unit']))
         ->toBe(['status' => RequisitionStatus::Approved, 'salary_min_cents' => 1_050_000, 'salary_max_cents' => 1_200_000, 'salary_unit' => 'MONTH']);
 });
+
+it('keeps «Rechazar» and «Aprobar» side by side on a wide screen', function (): void {
+    waitingRequisitionForBrowser();
+    $page = visitPage('recruitment/requisitions', '/admin/acme/recruitment/requisitions');
+
+    foreach ([1024, 1350] as $width) {
+        resizeTo($page, $width)->assertScript(buttonLinesOfRow('Auxiliar de almacén'), 1);
+    }
+});

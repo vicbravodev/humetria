@@ -64,7 +64,7 @@ export default function RequisitionDecision({
     const status = REQUISITION_STATUS[requisition.status];
 
     return (
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 md:flex-nowrap md:whitespace-nowrap">
             {requisition.status === 'pending' && canDecide ? (
                 <>
                     <Button
