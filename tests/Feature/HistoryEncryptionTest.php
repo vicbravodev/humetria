@@ -40,3 +40,20 @@ it('forgets the key of the history when the person signs out', function (): void
     expect(inertiaPageOf($this->get(route('home')))['clearHistory'] ?? false)->toBeTrue()
         ->and(inertiaPageOf($this->get(route('home'))))->not->toHaveKey('clearHistory');
 });
+
+it('forgets the key when someone signs out to take an invitation with another account', function (): void {
+    $token = Illuminate\Support\Str::random(64);
+    App\Modules\Tenancy\Models\TenantInvitation::factory()->withToken($token)->create(['email' => 'ana@acme.mx']);
+
+    $this->actingAs(User::factory()->create(['email' => 'beto@otra.mx']))
+        ->post(route('invitations.switch-account', $token))
+        ->assertRedirect(route('invitations.show', $token));
+
+    expect(inertiaPageOf($this->get(route('invitations.show', $token)))['clearHistory'] ?? false)->toBeTrue();
+});
+
+it('forgets the key when the person deletes their account', function (): void {
+    $this->actingAs(User::factory()->create())->delete(route('profile.destroy'), ['password' => 'password'])->assertRedirect(route('home'));
+
+    expect(inertiaPageOf($this->get(route('home')))['clearHistory'] ?? false)->toBeTrue();
+});
