@@ -82,6 +82,19 @@ describe('starting it', function (): void {
         $this->get('/admin/'.$this->tenant->slug)->assertRedirect(route('login'));
     });
 
+    it('ends the session on the device: nothing it held stays, its token is new, and the tablet keeps its pass 365 days', function (): void {
+        $application = kioskApplication($this->tenant, $this->owner);
+        $this->withSession(['panel.marker' => 'del-panel'])->actingAs($this->owner);
+        $token = session()->token();
+
+        $response = startKiosk($application);
+
+        expect(session()->has('panel.marker'))->toBeFalse()
+            ->and(session()->token())->not->toBe($token)
+            ->and(collect($response->headers->getCookies())->firstOrFail(fn ($cookie): bool => $cookie->getName() === KioskPass::COOKIE)->getExpiresTime())
+            ->toBe(now()->addDays(365)->getTimestamp());
+    });
+
     it('forgets «recordarme»: the old cookie no longer signs in', function (): void {
         $application = kioskApplication($this->tenant, $this->owner);
         $this->owner->forceFill(['remember_token' => 'recuerdo-de-la-tableta'])->save();
@@ -217,6 +230,13 @@ describe('the tablet', function (): void {
         'not a pass' => [fn (Application $mine): mixed => test()->withCookie(KioskPass::COOKIE, '{"tenant_id": 1}')],
         'unencrypted' => [fn (Application $mine): mixed => test()->withUnencryptedCookie(KioskPass::COOKIE, (new KioskPass($mine->tenant_id, $mine->id))->value())],
     ]);
+
+    it('leads nowhere for an application by roster, even with its pass', function (): void {
+        $application = kioskApplication($this->tenant, $this->owner, ['entry' => EntryChannel::Roster]);
+
+        onTablet($application)->get(tabletUrl($application))->assertNotFound();
+        onTablet($application)->post(tabletUrl($application), ['answers' => []])->assertNotFound();
+    });
 
     it('leads nowhere under the slug of another company, nor for an unknown or suspended one', function (Closure $slug): void {
         $application = kioskApplication($this->tenant, $this->owner);
