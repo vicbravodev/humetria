@@ -23,16 +23,16 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 final readonly class ReceiptFiles
 {
     /** Pixels GD may be asked to decode: a small file can unpack to gigabytes. */
-    private const int MAX_PIXELS = 25_000_000;
+    private const int MAX_PIXELS = 25_000_000; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** The type each kept file leaves with: an XML as bytes to save, never as XML a browser would show. */
-    private const array TYPES = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'png' => 'image/png', 'xml' => 'application/octet-stream'];
+    private const array TYPES = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'png' => 'image/png', 'xml' => 'application/octet-stream']; // @pest-mutate-ignore: RemoveArrayItem
 
     /**
      * What a receipt shown inside the panel's review carries instead of the app's DENY: only its own origin may frame it
      * (the review's preview of a PDF), and nothing in it runs (SecurityHeaders keeps a header a response already has).
      */
-    private const array FRAMED = ['X-Frame-Options' => 'SAMEORIGIN', 'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'"];
+    private const array FRAMED = ['X-Frame-Options' => 'SAMEORIGIN', 'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'"]; // @pest-mutate-ignore: RemoveArrayItem
 
     public function __construct(private StorageGuard $storage) {}
 

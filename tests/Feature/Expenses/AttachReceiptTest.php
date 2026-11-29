@@ -23,6 +23,7 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -113,6 +114,18 @@ it('refuses what is not what it says, and keeps none of what it was sent', funct
     'a GIF' => [null, fn () => receiptWith(base64_decode('R0lGODlhAQABAAAAACw=', true) ?: '')],
     'an image that unpacks to more than 25 megapixels' => [null, fn () => receiptWith(substr_replace((string) file_get_contents(receiptFixture('photo.png')), pack('NN', 5001, 5000), 16, 8))],
     'a good PDF and a bad photo' => [fn () => receiptFixture('policy.pdf'), fn () => receiptWith('no soy foto')],
+]);
+
+it('takes a photo of up to 25 megapixels, never one pixel more', function (int $width, int $height, ?string $refusal): void {
+    $image = imagecreate($width, $height);
+    imagecolorallocate($image, 255, 255, 255);
+    $photo = (string) tempnam(sys_get_temp_dir(), 'receipt');
+    imagepng($image, $photo, 9);
+
+    expect(attachRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, null, null, $photo)))->toBe($refusal);
+})->with([
+    '5000 × 5000, exactly 25,000,000' => [5000, 5000, null],
+    '4901 × 5101, one pixel more' => [4901, 5101, 'receipt_unreadable'],
 ]);
 
 it('refuses a receipt whose upload it cannot read, and keeps nothing', function (?string $xml, ?string $pdf, ?string $photo): void {
@@ -375,6 +388,14 @@ it('leaves nothing behind when the line cannot be saved', function (): void {
     expect(fn () => resolve(AttachReceipt::class)->handle($this->line->id, null, receiptFixture('policy.pdf'), receiptFixture('photo.jpg')))->toThrow(RuntimeException::class, 'database down')
         ->and(receiptDisk()->allFiles())->toBe([])
         ->and(($this->used)())->toBe(0);
+});
+
+it('gives the room back when the disk fails to write a receipt', function (): void {
+    Storage::shouldReceive('disk')->andReturn(Mockery::mock(FilesystemAdapter::class, fn ($mock) => $mock->shouldReceive('put')->andReturn(false)));
+
+    expect(fn () => resolve(ReceiptFiles::class)->put("receipts/{$this->tenant->id}/recibo.pdf", str_repeat('x', 100)))->toThrow(RuntimeException::class, 'The file could not be stored.');
+
+    expect(($this->used)())->toBe(0);
 });
 
 it('refuses as a used invoice only the violation of its own index, and still leaves nothing behind for any other', function (): void {
