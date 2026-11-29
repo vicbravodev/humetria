@@ -64,7 +64,7 @@ it('reads every permission that decides what Humi may tell, for an owner who has
     expect(ownerScope($this->a)->abilities)->toBe([
         'use-assistant', 'manage-members', 'manage-organization', 'manage-campaigns', 'manage-telework', 'review-workplaces',
         'view-trauma-screenings', 'handle-complaints', 'view-compensation', 'view-nom035-route', 'view-interventions',
-        'view-disclosure', 'view-telework', 'view-seating', 'view-vacations', 'view-pulse', 'view-climate', 'view-attendance',
+        'view-disclosure', 'view-telework', 'view-seating', 'view-vacations', 'view-expenses', 'view-pulse', 'view-climate', 'view-attendance',
         'view-org-chart', 'view-work-centers',
     ]);
 });
