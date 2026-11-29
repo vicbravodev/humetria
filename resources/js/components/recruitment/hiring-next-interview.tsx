@@ -46,7 +46,7 @@ export default function HiringNextInterview({
                         tenant: slug,
                         application: interview.applicationId,
                     })}
-                    className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground transition-colors duration-150 ease-out hover:brightness-[1.07]"
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground transition-colors duration-fast ease-out hover:brightness-[1.07]"
                 >
                     Ver candidato y dar mi evaluación
                 </Link>

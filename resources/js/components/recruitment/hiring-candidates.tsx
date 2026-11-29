@@ -62,7 +62,7 @@ export default function HiringCandidates({
                                     tenant: slug,
                                     application: candidate.applicationId,
                                 })}
-                                className="flex min-h-16 items-center gap-3.5 card p-4 transition-[background-color,scale] duration-150 ease-out hover:bg-accent active:scale-[0.99]"
+                                className="flex min-h-16 items-center gap-3.5 card p-4 transition-[background-color,scale] duration-fast ease-out hover:bg-accent active:scale-[0.99] motion-reduce:active:scale-100"
                             >
                                 <Initials name={candidate.name} />
                                 <span className="flex min-w-0 flex-1 flex-col">

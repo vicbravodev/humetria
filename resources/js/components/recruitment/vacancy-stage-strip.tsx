@@ -52,7 +52,7 @@ export default function VacancyStageStrip({
                                 { query: { stage: type } },
                             )}
                             aria-label={`${count} en ${label}`}
-                            className="flex flex-1 flex-col items-center gap-0.5 px-1 py-2.5 text-foreground no-underline transition-colors duration-150 hover:bg-background focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                            className="flex flex-1 flex-col items-center gap-0.5 px-1 py-2.5 text-foreground no-underline transition-colors duration-fast hover:bg-background focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                         >
                             <span
                                 className={cn(
