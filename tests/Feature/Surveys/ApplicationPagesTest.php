@@ -3,11 +3,16 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Surveys\Models\AnonymousResponse;
+use App\Modules\Surveys\Models\Application;
+use App\Modules\Surveys\Models\IdentifiedResponse;
+use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Crypt;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
@@ -22,6 +27,26 @@ function applicationSurvey(Tenant $tenant, User $creator, array $attributes = []
     SurveyVersion::factory()->create(['tenant_id' => $tenant->id, 'survey_id' => $survey->id, 'definition' => $definition ?? validSurveyDefinition('required-field')]);
 
     return $survey;
+}
+
+/** An application of `$survey`, on its version 1, from the 3rd to the 5th of December. */
+function pageApplication(Survey $survey, array $attributes = [], string $state = 'open'): Application
+{
+    return Application::factory()->{$state}()->create([
+        'tenant_id' => $survey->tenant_id,
+        'survey_id' => $survey->id,
+        'version_id' => $survey->versions()->sole()->id,
+        'name' => 'Seguridad en almacén · 3 dic',
+        'opens_on' => '2026-12-03',
+        'closes_on' => '2026-12-05',
+        ...$attributes,
+    ]);
+}
+
+/** The page of `$application` as `$user` reads it. */
+function applicationPage(User $user, Application $application): Illuminate\Testing\TestResponse
+{
+    return test()->actingAs($user)->get(route('tenant.surveys.applications.show', [$application->tenant_id === test()->tenant->id ? test()->tenant : $application->tenant_id, $application->survey_id, $application->id]));
 }
 
 beforeEach(function (): void {
@@ -68,4 +93,136 @@ describe('the form of a new application', function (): void {
 
         $this->actingAs(ownerOf($this->tenant))->get(route('tenant.surveys.applications.create', [$this->tenant, $theirs->id]))->assertNotFound();
     });
+});
+
+describe('the page of an application', function (): void {
+    beforeEach(function (): void {
+        $this->travelTo(CarbonImmutable::parse('2026-12-04 12:00', 'America/Mexico_City'));
+    });
+
+    it('shows an open link: its answers against the expected, its days, its link and its QR', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey, ['field_values' => ['f_course01' => 'Montacargas'], 'expected_count' => 30])->fresh();
+        $token = 'abcdefghijabcdefghijabcdefghijabcdefghij';
+        $application->update(['entry' => 'open_link', 'public_token_hash' => hash('sha256', $token), 'public_token_encrypted' => Crypt::encryptString($token)]);
+        AnonymousResponse::factory()->count(3)->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+
+        applicationPage($this->hr, $application)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('surveys/application')
+                ->where('survey', ['id' => $survey->id, 'name' => 'Satisfacción de capacitación', 'mode' => 'anonymous'])
+                ->where('application', [
+                    'id' => $application->id,
+                    'name' => 'Seguridad en almacén · 3 dic',
+                    'entry' => 'open_link',
+                    'status' => 'open',
+                    'version' => 1,
+                    'dates' => '3 al 5 de diciembre',
+                    'closesOn' => '2026-12-05',
+                    'closesText' => 'sábado 5 de diciembre',
+                    'fields' => [['label' => 'Curso', 'value' => 'Montacargas']],
+                    'minGroup' => 5,
+                    'expected' => 30,
+                ])
+                ->where('participation', ['answered' => 3, 'invited' => null])
+                ->where('time', ['day' => 2, 'days' => 3, 'left' => 2])
+                ->where('openUrl', route('surveys.open.show', $token))
+                ->where('qrUrl', route('tenant.surveys.applications.qr', [$this->tenant, $survey->id, $application->id]))
+                ->where('kioskUrl', null)
+                ->where('can', ['manage' => true, 'launch' => false, 'extend' => true, 'close' => true, 'remind' => false]));
+    });
+
+    it('counts the named answers of an identified open link', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr, ['mode' => 'identified'], validSurveyDefinition('identified-every-extra'));
+        $application = pageApplication($survey, [], 'open');
+        $application->update(['entry' => 'open_link']);
+        IdentifiedResponse::factory()->count(2)->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'employee_id' => null, 'respondent_name' => 'Ana Ruiz']);
+
+        $page = applicationPage($this->hr, $application);
+
+        $page->assertInertia(fn (Assert $page) => $page
+            ->where('survey.mode', 'identified')
+            ->where('participation', ['answered' => 2, 'invited' => null]));
+        expect(json_encode($page->viewData('page'), JSON_THROW_ON_ERROR))->not->toContain('Ana Ruiz');
+    });
+
+    it('counts who answered by roster against who was invited, never who', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey, [], 'open');
+        $invitations = Invitation::factory()->count(2)->answered()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        Invitation::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        Invitation::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'cancelled' => true]);
+        AnonymousResponse::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'answers' => ['q_secret01' => 'Respuesta íntima']]);
+
+        $page = applicationPage($this->hr, $application);
+
+        $page->assertInertia(fn (Assert $page) => $page
+            ->where('application.entry', 'roster')
+            ->where('participation.answered', 2)
+            ->where('participation.invited', 3)
+            ->where('openUrl', null)
+            ->where('qrUrl', null)
+            ->where('can.remind', true));
+        $props = json_encode($page->viewData('page'), JSON_THROW_ON_ERROR);
+        expect($props)->not->toContain('Respuesta íntima')->not->toContain('q_secret01');
+        foreach ($invitations as $invitation) {
+            expect($props)->not->toContain($invitation->id)->not->toContain($invitation->employee_id);
+        }
+    });
+
+    it('offers to launch a draft, with no link nor days running yet', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey, ['opens_on' => '2026-12-06', 'closes_on' => '2026-12-08'], 'roster');
+
+        applicationPage($this->hr, $application)->assertInertia(fn (Assert $page) => $page
+            ->where('application.status', 'draft')
+            ->where('application.minGroup', 5)
+            ->where('time', null)
+            ->where('can', ['manage' => true, 'launch' => true, 'extend' => false, 'close' => false, 'remind' => false]));
+    });
+
+    it('takes nothing more from a closed one', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey, ['opens_on' => '2026-11-20', 'closes_on' => '2026-11-22'], 'closed');
+
+        applicationPage($this->hr, $application)->assertInertia(fn (Assert $page) => $page
+            ->where('time', null)
+            ->where('can', ['manage' => true, 'launch' => false, 'extend' => false, 'close' => false, 'remind' => false]));
+    });
+
+    it('lets whoever only sees the survey read it, and change nothing', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey);
+
+        applicationPage(memberWith($this->tenant, TenantRole::Hr, ['view-all-surveys']), $application)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('can', ['manage' => false, 'launch' => false, 'extend' => false, 'close' => false, 'remind' => false]));
+    });
+
+    it('answers 404 for a survey the person cannot see, an application of another survey or of another company', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey);
+        $otherSurvey = applicationSurvey($this->tenant, $this->hr);
+
+        applicationPage(memberOf($this->tenant, TenantRole::Hr), $application)->assertNotFound();
+        $this->actingAs($this->hr)->get(route('tenant.surveys.applications.show', [$this->tenant, $otherSurvey->id, $application->id]))->assertNotFound();
+
+        $other = surveysCompany();
+        workIn($other);
+        $theirs = pageApplication(applicationSurvey($other, memberOf($other, TenantRole::Hr)));
+        workIn($this->tenant);
+        $this->actingAs(ownerOf($this->tenant))->get(route('tenant.surveys.applications.show', [$this->tenant, $theirs->survey_id, $theirs->id]))->assertNotFound();
+    });
+
+    it('reads the page in the same queries for few answers or many', function (int $people): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey, ['field_values' => ['f_course01' => 'Montacargas']]);
+        Invitation::factory()->count($people)->answered()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        AnonymousResponse::factory()->count($people)->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        $this->actingAs($this->hr);
+        $this->get(route('tenant.surveys.applications.show', [$this->tenant, $survey->id, $application->id]));
+
+        $this->expectsDatabaseQueryCount(23);
+        $this->get(route('tenant.surveys.applications.show', [$this->tenant, $survey->id, $application->id]))->assertOk();
+    })->with([1, 8]);
 });

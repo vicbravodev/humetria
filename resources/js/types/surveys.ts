@@ -127,3 +127,48 @@ export type ApplicationSurvey = {
     name: string;
     mode: SurveyMode;
 };
+
+/** An application on its page (ApplicationPages::show): its days, its fields and its minimum, never an answer. */
+export type ApplicationDetail = {
+    id: string;
+    name: string;
+    entry: EntryChannel;
+    status: ApplicationStatus;
+    version: number;
+    dates: string;
+    closesOn: string;
+    /** Its last day as read: «sábado 5 de diciembre». */
+    closesText: string;
+    fields: { label: string; value: string }[];
+    minGroup: number;
+    expected: number | null;
+};
+
+/** How many answered; by roster, against who was invited (null by open link). */
+export type ApplicationParticipation = {
+    answered: number;
+    invited: number | null;
+};
+
+/** The day an open application is on, of how many, and how many are left counting today. */
+export type ApplicationTime = { day: number; days: number; left: number };
+
+export type ApplicationCan = {
+    manage: boolean;
+    launch: boolean;
+    extend: boolean;
+    close: boolean;
+    remind: boolean;
+};
+
+/** What the page of an application takes. */
+export type ApplicationPageProps = {
+    survey: ApplicationSurvey;
+    application: ApplicationDetail;
+    participation: ApplicationParticipation;
+    time: ApplicationTime | null;
+    openUrl: string | null;
+    qrUrl: string | null;
+    kioskUrl: string | null;
+    can: ApplicationCan;
+};

@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import CountTabs from '@/components/humetria/count-tabs';
 import Pagination from '@/components/humetria/pagination';
 import { Badge } from '@/components/ui/badge';
@@ -8,6 +9,7 @@ import {
     entryLabel,
 } from '@/lib/surveys/detail-text';
 import { show } from '@/routes/tenant/surveys';
+import { show as showApplication } from '@/routes/tenant/surveys/applications';
 import type {
     Paginated,
     SurveyApplicationRow,
@@ -79,9 +81,16 @@ export default function ApplicationList({
                             >
                                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span className="font-medium">
+                                        <Link
+                                            href={showApplication.url([
+                                                tenantSlug,
+                                                surveyId,
+                                                application.id,
+                                            ])}
+                                            className="font-medium text-foreground hover:text-primary"
+                                        >
                                             {application.name}
-                                        </span>
+                                        </Link>
                                         <Badge variant={state.variant}>
                                             {state.label}
                                         </Badge>

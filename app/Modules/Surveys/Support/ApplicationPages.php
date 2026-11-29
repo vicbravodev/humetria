@@ -4,8 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Surveys\Support;
 
+use App\Models\User;
+use App\Modules\Surveys\Enums\ApplicationStatus;
+use App\Modules\Surveys\Enums\EntryChannel;
+use App\Modules\Surveys\Models\AnonymousResponse;
+use App\Modules\Surveys\Models\Application;
+use App\Modules\Surveys\Models\IdentifiedResponse;
+use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Tenancy\Contracts\GroupMinimums;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Crypt;
 
 /**
  * What the pages of one application send to the browser: the form of a new one and the page of one already made. Counts
@@ -13,7 +22,7 @@ use App\Modules\Tenancy\Contracts\GroupMinimums;
  */
 final readonly class ApplicationPages
 {
-    public function __construct(private GroupMinimums $minimums) {}
+    public function __construct(private GroupMinimums $minimums, private SurveyAccess $access) {}
 
     /**
      * The form of a new application of a survey the person manages: the fields of its latest version (the one it applies),
@@ -34,6 +43,122 @@ final readonly class ApplicationPages
             'minRecommend' => config()->integer('surveys.min_recommend'),
             'minComments' => config()->integer('surveys.min_comments'),
         ];
+    }
+
+    /**
+     * The page of an application of a survey the person sees (any other, or one of another survey, is a 404): how many
+     * answered (by roster, against who was invited), the day it is on, its open link and QR once launched, and what whoever
+     * manages it may do now. Never who answered, nor when. `$tenant` is the company of the route, for the address of the QR.
+     *
+     * @return array<string, mixed>
+     */
+    public function show(User $user, mixed $tenant, string $surveyId, string $applicationId): array
+    {
+        $survey = $this->access->visibleWithManage($user)->findOrFail($surveyId);
+        $application = $survey->applications()->with('version:id,number,definition')->findOrFail($applicationId);
+        $manage = $survey->manageable === true;
+        $roster = $application->entry === EntryChannel::Roster;
+        $running = in_array($application->status, [ApplicationStatus::Scheduled, ApplicationStatus::Open], true) && ! SurveyClock::hasClosed($application->closes_on);
+        $open = $application->status === ApplicationStatus::Open && $running;
+        $participation = $this->participation($application);
+        $launched = $application->public_token_encrypted !== null && ! $roster && $application->status !== ApplicationStatus::Draft;
+
+        return [
+            'survey' => ['id' => $survey->id, 'name' => $survey->name, 'mode' => $survey->mode->value],
+            'application' => [
+                'id' => $application->id,
+                'name' => $application->name,
+                'entry' => $application->entry->value,
+                'status' => $application->status->value,
+                'version' => $application->version->number ?? 0,
+                'dates' => self::span($application->opens_on, $application->closes_on),
+                'closesOn' => $application->closes_on->toDateString(),
+                'closesText' => $application->closes_on->isoFormat('dddd D [de] MMMM'),
+                'fields' => self::fieldValues($application),
+                'minGroup' => $application->min_group ?? $this->minimums->current(),
+                'expected' => $application->expected_count,
+            ],
+            'participation' => $participation,
+            'time' => $open ? self::time($application) : null,
+            'openUrl' => $launched ? route('surveys.open.show', Crypt::decryptString($application->public_token_encrypted ?? '')) : null,
+            'qrUrl' => $launched ? route('tenant.surveys.applications.qr', [$tenant, $survey->id, $application->id]) : null,
+            // The tablet mode comes with its own page (Task 13): until then, nothing to open.
+            'kioskUrl' => null,
+            'can' => [
+                'manage' => $manage,
+                'launch' => $manage && $application->status === ApplicationStatus::Draft,
+                'extend' => $manage && $running,
+                'close' => $manage && $running,
+                'remind' => $manage && $roster && $open && ! self::remindedToday($application) && $participation['answered'] < ($participation['invited'] ?? 0),
+            ],
+        ];
+    }
+
+    /**
+     * How many answered: by roster, the invitations marked answered against those not cancelled; by open link, the answers
+     * kept (anonymous or named). Counts only.
+     *
+     * @return array{answered: int, invited: int|null}
+     */
+    private function participation(Application $application): array
+    {
+        if ($application->entry === EntryChannel::Roster) {
+            $counts = Invitation::query()->toBase()->where('application_id', $application->id)->selectRaw('count(*) filter (where answered) as answered, count(*) filter (where not cancelled) as invited')->first();
+
+            return ['answered' => self::int($counts->answered ?? 0), 'invited' => self::int($counts->invited ?? 0)];
+        }
+
+        return ['answered' => AnonymousResponse::query()->where('application_id', $application->id)->count() + IdentifiedResponse::query()->where('application_id', $application->id)->count(), 'invited' => null];
+    }
+
+    /**
+     * The day an open application is on, of how many, and how many are left counting today, by the calendar of Mexico.
+     *
+     * @return array{day: int, days: int, left: int}
+     */
+    private static function time(Application $application): array
+    {
+        $days = (int) $application->opens_on->diffInDays($application->closes_on) + 1;
+        $day = min($days, max(1, (int) $application->opens_on->diffInDays(SurveyClock::today()) + 1));
+
+        return ['day' => $day, 'days' => $days, 'left' => $days - $day + 1];
+    }
+
+    private static function remindedToday(Application $application): bool
+    {
+        return $application->reminded_on !== null && $application->reminded_on->equalTo(SurveyClock::today());
+    }
+
+    /**
+     * The fields of the application that have a value, by the label of its version.
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    private static function fieldValues(Application $application): array
+    {
+        $values = $application->field_values;
+        $shown = [];
+        foreach (self::fields($application->version->definition ?? []) as $field) {
+            $value = $values[$field['key']] ?? null;
+            if (is_string($value) && $value !== '') {
+                $shown[] = ['label' => $field['label'], 'value' => $value];
+            }
+        }
+
+        return $shown;
+    }
+
+    /** The days of an application: «3 al 5 de diciembre», or «28 de noviembre al 2 de diciembre» across months. */
+    private static function span(CarbonImmutable $opensOn, CarbonImmutable $closesOn): string
+    {
+        $from = $opensOn->isSameMonth($closesOn) ? $opensOn->isoFormat('D') : $opensOn->isoFormat('D [de] MMMM');
+
+        return $from.' al '.$closesOn->isoFormat('D [de] MMMM');
+    }
+
+    private static function int(mixed $value): int
+    {
+        return is_int($value) ? $value : 0;
     }
 
     /**

@@ -15,7 +15,11 @@ function applicationReadySurvey(Tenant $tenant, string $mode = 'anonymous'): Sur
 {
     $owner = auth()->user() ?? throw new RuntimeException('Nobody is signed in.');
     $survey = Survey::factory()->create(['tenant_id' => $tenant->id, 'owner_user_id' => $owner->id, 'name' => 'Satisfacción de capacitación', 'mode' => $mode]);
-    SurveyVersion::factory()->create(['tenant_id' => $tenant->id, 'survey_id' => $survey->id, 'definition' => validSurveyDefinition('required-field')]);
+    $definition = validSurveyDefinition('required-field');
+    if ($mode === 'identified') {
+        $definition = [...validSurveyDefinition('identified-every-extra'), 'fields' => $definition['fields']];
+    }
+    SurveyVersion::factory()->create(['tenant_id' => $tenant->id, 'survey_id' => $survey->id, 'definition' => $definition]);
 
     return $survey;
 }
@@ -33,6 +37,48 @@ it('opens the form of a new application, by open link and by roster', function (
         ->assertSee('Centros de trabajo')
         ->assertNoJavaScriptErrors();
 })->with([
+    'light desktop' => [false, false],
+    'dark mobile' => [true, true],
+]);
+
+/** An open application of `$survey`, from yesterday to tomorrow, by `$entry`, with its course written in. */
+function openApplicationOf(Survey $survey, string $entry): App\Modules\Surveys\Models\Application
+{
+    $factory = App\Modules\Surveys\Models\Application::factory()->open();
+
+    return ($entry === 'open_link' ? $factory->openLink() : $factory->roster())->create([
+        'tenant_id' => $survey->tenant_id,
+        'survey_id' => $survey->id,
+        'version_id' => $survey->versions()->sole()->id,
+        'name' => 'Seguridad en almacén · Monterrey',
+        'field_values' => ['f_course01' => 'Montacargas'],
+        'opens_on' => App\Modules\Surveys\Support\SurveyClock::today()->subDay()->toDateString(),
+        'closes_on' => App\Modules\Surveys\Support\SurveyClock::today()->addDay()->toDateString(),
+        'expected_count' => 30,
+    ]);
+}
+
+it('shows an application with its counts, its notices and, by open link, its QR', function (string $mode, string $entry, array $seen, bool $dark, bool $mobile): void {
+    $tenant = surveysPanel();
+    $survey = applicationReadySurvey($tenant, $mode);
+    $application = openApplicationOf($survey, $entry);
+    if ($entry === 'roster') {
+        App\Modules\Surveys\Models\Invitation::factory()->count(3)->create(['tenant_id' => $tenant->id, 'application_id' => $application->id]);
+        App\Modules\Surveys\Models\Invitation::factory()->count(2)->answered()->create(['tenant_id' => $tenant->id, 'application_id' => $application->id]);
+    }
+
+    $page = visitPage('surveys/application', "/admin/acme/surveys/{$survey->id}/applications/{$application->id}", $dark, $mobile)
+        ->assertSee('Seguridad en almacén · Monterrey')
+        ->assertSee('Curso: Montacargas');
+    foreach ($seen as $text) {
+        $page->assertSee($text);
+    }
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'anonymous open link' => ['anonymous', 'open_link', ['Con enlace abierto alguien puede contestar más de una vez.', 'de 30 esperadas', 'Día 2 de 3', 'Enlace y QR', 'Modo tableta']],
+    'identified open link' => ['identified', 'open_link', ['Humetria no verifica el nombre que escriben.', 'Ver por persona']],
+    'anonymous roster' => ['anonymous', 'roster', ['2 de 5 contestaron', 'nunca quiénes']],
+])->with([
     'light desktop' => [false, false],
     'dark mobile' => [true, true],
 ]);

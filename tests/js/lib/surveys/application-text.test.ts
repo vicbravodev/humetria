@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vite-plus/test';
+import {
+    answersNote,
+    daysLeft,
+    openLinkNotices,
+    privacyNote,
+    resultsNote,
+    rosterNote,
+} from '@/lib/surveys/application-text';
+
+describe('the text of the page of an application', () => {
+    it('warns of an open link, and of the names an identified one takes', () => {
+        expect(openLinkNotices('open_link', 'anonymous')).toEqual([
+            'Con enlace abierto alguien puede contestar más de una vez.',
+        ]);
+        expect(openLinkNotices('open_link', 'identified')).toEqual([
+            'Con enlace abierto alguien puede contestar más de una vez.',
+            'Humetria no verifica el nombre que escriben.',
+        ]);
+        expect(openLinkNotices('roster', 'identified')).toEqual([]);
+    });
+
+    it('counts the days left', () => {
+        expect(daysLeft(1)).toBe('1 día');
+        expect(daysLeft(2)).toBe('2 días');
+    });
+
+    it('says what the expected answers are', () => {
+        expect(answersNote('anonymous', 30)).toBe(
+            'Esperadas: las 30 personas que pusiste al crear la aplicación.',
+        );
+        expect(answersNote('identified', 30)).toBe(
+            'Cada respuesta lleva el nombre que escribió la persona.',
+        );
+        expect(answersNote('anonymous', null)).toBe(
+            'No pusiste cuántas personas esperas: solo se cuentan las respuestas.',
+        );
+    });
+
+    it('locks the results of an anonymous one until it closes', () => {
+        expect(
+            resultsNote('anonymous', 'open', 'sábado 5 de diciembre'),
+        ).toEqual({
+            text: 'Es anónima: los resultados se abren cuando la aplicación cierra, el sábado 5 de diciembre.',
+            button: 'Ver resultados',
+        });
+        expect(
+            resultsNote('anonymous', 'closed', 'sábado 5 de diciembre'),
+        ).toEqual({
+            text: 'Ya cerró: sus resultados se leen por pregunta, con el mínimo por grupo.',
+            button: 'Ver resultados',
+        });
+        expect(resultsNote('identified', 'open', 'x')).toEqual({
+            text: 'Es identificada: los resultados se ven en vivo, también por persona. Abrir la vista por persona queda en la bitácora.',
+            button: 'Ver por persona',
+        });
+    });
+
+    it('says what the privacy of each mode keeps, and warns when there is no minimum', () => {
+        expect(privacyNote('anonymous', 'open_link', 5)).toEqual({
+            title: 'Anónima',
+            text: 'No se guarda el nombre ni la hora de cada respuesta. Un grupo con menos de 5 respuestas no se muestra.',
+        });
+        expect(privacyNote('anonymous', 'roster', 5).text).toBe(
+            'La invitación solo registra si la persona ya contestó; la respuesta no lleva liga a ella. Un grupo con menos de 5 respuestas no se muestra.',
+        );
+        expect(privacyNote('anonymous', 'open_link', 1).text).toContain(
+            'podría permitir identificar respuestas',
+        );
+        expect(privacyNote('identified', 'roster', 5)).toEqual({
+            title: 'Identificada',
+            text: 'Quien contesta lee antes de empezar que su nombre va con sus respuestas y que RH puede verlas.',
+        });
+    });
+
+    it('promises never to say who answered only when anonymous', () => {
+        expect(rosterNote('anonymous')).toBe(
+            'RH ve cuántas personas contestaron, nunca quiénes. El recordatorio sale por correo solo a quien no ha contestado.',
+        );
+        expect(rosterNote('identified')).toBe(
+            'El recordatorio sale por correo solo a quien no ha contestado.',
+        );
+    });
+});

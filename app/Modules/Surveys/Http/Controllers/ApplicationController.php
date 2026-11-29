@@ -19,16 +19,23 @@ use App\Modules\Surveys\Support\ApplicationPages;
 use App\Modules\Surveys\Support\FieldSuggestions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** The applications of a survey. Their page comes later; until then each change sends back. */
+/** The applications of a survey: the form of a new one, the page of each and the changes to it. */
 final class ApplicationController extends Controller
 {
     /** The form of a new application of a survey the person manages. */
     public function create(ManageSurveyRequest $request, ApplicationPages $pages): Response
     {
         return Inertia::render('surveys/new-application', $pages->create($request->survey()));
+    }
+
+    /** The page of an application of a survey the person sees. */
+    public function show(Request $request, mixed $tenant, string $survey, string $application, ApplicationPages $pages): Response
+    {
+        return Inertia::render('surveys/application', $pages->show($request->user() ?? abort(403), $tenant, $survey, $application));
     }
 
     public function store(StoreApplicationRequest $request, CreateApplication $create): RedirectResponse
