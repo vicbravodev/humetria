@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Telework\Actions\RegisterAspirant;
 use App\Modules\Telework\Actions\RequestAcknowledgements;
+use App\Modules\Telework\Data\AddressData;
 use App\Modules\Telework\Jobs\SendNoticeAnswer;
 use App\Modules\Telework\Jobs\SendPortalInvitation;
 use App\Modules\Telework\Jobs\SendPortalReminder;
@@ -16,6 +18,7 @@ use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use App\Modules\WorkerAccess\Models\SentNotice;
 use App\Modules\WorkerAccess\Notifications\PortalNoticeMessage;
+use Database\Factories\Telework\ChecklistFactory;
 use Database\Factories\Telework\EquipmentItemFactory;
 use Database\Factories\Telework\TeleworkDocumentFactory;
 use Database\Factories\Telework\TeleworkerFactory;
@@ -191,4 +194,22 @@ it('still asks by WhatsApp when the mail quota runs out: only who goes by mail i
     Queue::assertPushed(SendPortalReminder::class, 1);
     Queue::assertPushed(SendPortalReminder::class, fn (SendPortalReminder $job): bool => $job->employeeId === $this->ana->id);
     Log::shouldHaveReceived('info')->with('telework.acknowledgement_mail_withheld', ['document_ids' => [$document->id], 'employees' => 2, 'users' => 0])->once();
+});
+
+it('invites a new teleworker who has only a mobile, for the job to send by WhatsApp', function (): void {
+    $this->ana->update(['email' => null]);
+    ChecklistFactory::new()->published()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+
+    resolve(RegisterAspirant::class)->handle($this->ana->id, 50, [new AddressData('Calle Hidalgo', '45', null, 'Centro', '76000', 'Querétaro', 'QUE')], memberOf($this->tenant, App\Modules\Tenancy\Enums\TenantRole::Hr)->id);
+
+    Queue::assertPushed(SendPortalInvitation::class, fn (SendPortalInvitation $job): bool => $job->tenantId === $this->tenant->id && $job->employeeId === $this->ana->id && ! $job->mailOnly);
+});
+
+it('invites nobody the company cannot reach: no email and no mobile', function (): void {
+    $this->ana->update(['email' => null, 'mobile' => null]);
+    ChecklistFactory::new()->published()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+
+    resolve(RegisterAspirant::class)->handle($this->ana->id, 50, [new AddressData('Calle Hidalgo', '45', null, 'Centro', '76000', 'Querétaro', 'QUE')], memberOf($this->tenant, App\Modules\Tenancy\Enums\TenantRole::Hr)->id);
+
+    Queue::assertNotPushed(SendPortalInvitation::class);
 });

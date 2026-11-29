@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Telework\Actions;
 
 use App\Actions\RecordAudit;
+use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Telework\Data\AddressData;
@@ -20,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Registers an active employee as an aspirant to telework: their workplaces, a Sección I checklist for each, and their
- * personal portal link, made and emailed by a queued job (only ids travel in it). Without an email, RH hands a link over from the page. The employee's work center is the one whose list they answer, so it must have
+ * personal portal link, sent by a queued job by WhatsApp or email (only ids travel in it). Someone the company does not reach, RH hands a link over from the page. The employee's work center is the one whose list they answer, so it must have
  * a published one.
  */
 final readonly class RegisterAspirant
@@ -30,6 +31,7 @@ final readonly class RegisterAspirant
         private CurrentTenant $tenant,
         private AddWorkplace $addWorkplace,
         private RecordAudit $audit,
+        private ChannelPicker $channels,
     ) {}
 
     /**
@@ -67,8 +69,8 @@ final readonly class RegisterAspirant
             return $teleworker;
         });
 
-        if ($person->email !== null) {
-            // The job makes the link and emails it, so the plain token never travels in the queue.
+        // Whoever the company reaches: the job writes by WhatsApp or by email (PortalNotices).
+        if ($person->email !== null || isset($this->channels->route($person->email, $person->mobile)['whatsapp'])) {
             SendPortalInvitation::dispatch($this->tenant->id(), $person->id);
         }
 
