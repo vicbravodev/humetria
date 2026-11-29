@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 
-mutates(LaunchApplication::class, ApplicationAudience::class, ApplicationCannotLaunch::class, QueueInvitations::class, SendInvitations::class, SurveyInvitation::class, InvitationComposer::class);
+mutates(LaunchApplication::class, ApplicationAudience::class, ApplicationCannotLaunch::class, QueueInvitations::class, SendInvitations::class, SurveyInvitation::class, InvitationComposer::class, App\Modules\Surveys\Support\SendingStop::class, App\Modules\Surveys\Actions\OpenDueApplications::class);
 
 /*
  * An application by roster invites the active people of its audience: the whole company, or its work centers and areas
@@ -738,5 +738,41 @@ describe('who the job cannot reach by mail when it runs', function (): void {
         expect($lost->refresh()->invitation_status)->toBe(InvitationStatus::Unreachable)
             ->and($unplaced->refresh()->invitation_status)->toBe(InvitationStatus::Unreachable)
             ->and($lost->token_hash)->toBeNull();
+    });
+});
+
+describe('opening in a company that may not send', function (): void {
+    beforeEach(function (): void {
+        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        Bus::fake();
+        $this->application = resolve(LaunchApplication::class)->handle(rosterApplication($this->survey, ['opens_on' => '2027-03-02']));
+        $this->travelTo(CarbonImmutable::parse('2027-03-02 06:00:00', 'UTC'));
+    });
+
+    it('leaves scheduled, with nothing queued, the application of a company that is blocked or lost the module, and logs it', function (Closure $stop, string $reason): void {
+        $stop($this->tenant);
+        Log::spy();
+
+        $this->artisan('surveys:open-due')->expectsOutput('Aplicaciones abiertas: 0')->assertSuccessful();
+
+        expect($this->application->refresh()->status)->toBe(ApplicationStatus::Scheduled)
+            ->and(Invitation::query()->whereNull('invitation_status')->count())->toBe(5);
+        Bus::assertNothingBatched();
+        Log::shouldHaveReceived('info')->with('surveys.application_open_skipped', ['application_id' => $this->application->id, 'reason' => $reason])->once();
+        Log::shouldNotHaveReceived('info', ['surveys.application_opened', Mockery::any()]);
+    })->with([
+        'suspended' => [fn (Tenant $tenant) => $tenant->update(['restriction' => 'suspended', 'restriction_reason' => 'Prueba', 'restricted_at' => now()]), 'blocked'],
+        'without the module' => [fn (Tenant $tenant) => resolve(App\Modules\Tenancy\Actions\RevokeModule::class)->handle($tenant, 'custom_surveys', 'Fin del piloto', superadmin()), 'module'],
+    ]);
+
+    it('holds no mail for a company that may not send', function (): void {
+        withMailQuota($this->tenant, 5);
+        $this->tenant->update(['restriction' => 'suspended', 'restriction_reason' => 'Prueba', 'restricted_at' => now()]);
+
+        $this->artisan('surveys:open-due')->assertSuccessful();
+
+        // Lifted, the whole quota is still there for the same five.
+        $this->tenant->update(['restriction' => null, 'restriction_reason' => null, 'restricted_at' => null]);
+        expect(resolve(App\Modules\Billing\Contracts\MailQuota::class)->tryReserve(5))->toBeTrue();
     });
 });

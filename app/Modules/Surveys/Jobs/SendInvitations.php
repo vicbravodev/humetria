@@ -12,9 +12,8 @@ use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Notifications\SurveyInvitation;
 use App\Modules\Surveys\Support\InvitationComposer;
+use App\Modules\Surveys\Support\SendingStop;
 use App\Modules\Surveys\Support\SurveyClock;
-use App\Modules\Tenancy\Contracts\Companies;
-use App\Modules\Tenancy\Contracts\CompanyModules;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -41,8 +40,6 @@ final class SendInvitations implements ShouldQueue
     /** The same bucket as the NOM-035 and climate invitations: the cap is the mail provider's, not a module's. */
     private const string LIMITER = 'survey-invitations';
 
-    private const string MODULE = 'custom_surveys';
-
     public int $maxExceptions = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /**
@@ -64,7 +61,7 @@ final class SendInvitations implements ShouldQueue
 
         // Closed, or past its last day: a link would only open on «cerrada». A blocked company, or one without the module,
         // sends nothing either; who was waiting is marked failed, so a reminder reaches them once it is back.
-        if ($application->status !== ApplicationStatus::Open || SurveyClock::hasClosed($application->closes_on) || $this->stopped()) {
+        if ($application->status !== ApplicationStatus::Open || SurveyClock::hasClosed($application->closes_on) || resolve(SendingStop::class)->reason() !== null) {
             $this->failed(null);
 
             return;
@@ -131,17 +128,6 @@ final class SendInvitations implements ShouldQueue
         $failed = $this->waiting()->update(['invitation_status' => InvitationStatus::Failed]);
         // The exception's class only: a mail error's message can carry the address.
         Log::warning('surveys.invitations_failed', ['application_id' => $this->applicationId, 'failed' => $failed, 'exception' => $exception === null ? null : $exception::class]);
-    }
-
-    /**
-     * Whether the company is blocked or lost the module. Asked to the modules themselves: a company with no plan reads as
-     * unrestricted in its summary, yet this module is only had by grant.
-     */
-    private function stopped(): bool
-    {
-        $company = resolve(Companies::class)->current();
-
-        return $company->blocked || ! resolve(CompanyModules::class)->enabled($company->id, self::MODULE);
     }
 
     /**

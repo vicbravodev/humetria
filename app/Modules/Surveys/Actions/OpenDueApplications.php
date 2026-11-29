@@ -7,6 +7,7 @@ namespace App\Modules\Surveys\Actions;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Models\Application;
+use App\Modules\Surveys\Support\SendingStop;
 use App\Modules\Surveys\Support\SurveyClock;
 use App\Modules\Tenancy\Contracts\Companies;
 use Illuminate\Support\Facades\Context;
@@ -20,7 +21,7 @@ use Throwable;
  */
 final readonly class OpenDueApplications
 {
-    public function __construct(private Companies $companies, private QueueInvitations $queueInvitations) {}
+    public function __construct(private Companies $companies, private QueueInvitations $queueInvitations, private SendingStop $stop) {}
 
     /** @return int how many were opened */
     public function handle(): int
@@ -37,6 +38,13 @@ final readonly class OpenDueApplications
             try {
                 Context::scope(function () use ($application, &$opened): void {
                     $this->companies->enter($application->tenant_id);
+                    // A blocked company, or one without the module, opens nothing and holds no mail; the next hour asks again.
+                    $stopped = $this->stop->reason();
+                    if ($stopped !== null) {
+                        Log::info('surveys.application_open_skipped', ['application_id' => $application->id, 'reason' => $stopped]);
+
+                        return;
+                    }
                     $opened += $this->open($application->id);
                 }, ['user_id' => null]);
             } catch (Throwable $failure) {
