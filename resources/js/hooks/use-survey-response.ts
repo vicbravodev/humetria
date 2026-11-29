@@ -1,11 +1,13 @@
 import type { RequestPayload } from '@inertiajs/core';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { useResendWhenOnline } from '@/hooks/use-resend-when-online';
 import { afterRender, revealFirstError } from '@/lib/focus';
 import { answerPayload, sectionIssues } from '@/lib/survey-answers';
 import type { Answer, Answers, OtherTexts } from '@/lib/survey-answers';
 import { visibleSections } from '@/lib/survey-definition';
 import type { Section, SurveyDefinition } from '@/lib/survey-definition';
+import type { RespondProps } from '@/types/survey-respond';
 
 const NAME_MISSING = 'Escriba su nombre.';
 
@@ -27,20 +29,40 @@ function sectionOfError(
     );
 }
 
-/** Sends the whole survey once, keeping the screen as it is while it goes. */
+/** What the server refused takes the person to where it is: the section of its first error, or the welcome for the name. */
+function goToRefused(
+    definition: SurveyDefinition,
+    moveTo: (key: string | null) => void,
+) {
+    return (errors: Record<string, string>): void => {
+        const target = sectionOfError(definition, errors);
+        if (target !== undefined) {
+            moveTo(target);
+        }
+    };
+}
+
+/** Sends the whole survey once, keeping the screen as it is while it goes; `offline` when it found no network. */
 function postAnswers(
     url: string,
     data: RequestPayload,
     on: {
         sending: (sending: boolean) => void;
         refused: (errors: Record<string, string>) => void;
+        offline: () => boolean;
+        answered: () => void;
     },
 ): void {
     router.post(url, data, {
         preserveState: true,
         onStart: () => on.sending(true),
         onFinish: () => on.sending(false),
-        onError: on.refused,
+        onSuccess: on.answered,
+        onError: (errors) => {
+            on.answered();
+            on.refused(errors);
+        },
+        onNetworkError: on.offline,
     });
 }
 
@@ -48,13 +70,15 @@ function postAnswers(
  * A person answering a survey: the welcome (with the name, when it asks for it), then one section per screen among the
  * ones their answers show, «Siguiente» and «Atrás», and all of it sent once at the end. Everything lives only in memory:
  * an open link is one address for a whole plant, often on a shared phone, so nothing is left on the device. Nothing moves
- * on by itself.
+ * on by itself. A send that finds no network says so (`offline`); only the personal link goes again by itself when the
+ * network is back (it serves once): on an open link or a tablet a request that arrived but lost its answer would count
+ * twice, so the person sends again.
  */
 export function useSurveyResponse(
     definition: SurveyDefinition,
-    submitUrl: string,
-    askName: boolean,
+    survey: Pick<RespondProps, 'submitUrl' | 'askName' | 'personal'>,
 ) {
+    const { submitUrl, askName } = survey;
     const errors = usePage().props.errors;
     const [answers, setAnswers] = useState<Answers>({});
     const [others, setOthers] = useState<OtherTexts>({});
@@ -62,6 +86,7 @@ export function useSurveyResponse(
     const [current, setCurrent] = useState<string | null>(null);
     const [issues, setIssues] = useState<Record<string, string>>({});
     const [sending, setSending] = useState(false);
+    const offline = useResendWhenOnline(() => survey.personal && send());
 
     const shown = visibleSections(definition, answers);
     const sections = definition.sections.filter((section) =>
@@ -85,13 +110,9 @@ export function useSurveyResponse(
             },
             {
                 sending: setSending,
-                // What the server refused takes the person to where it is.
-                refused: (refused) => {
-                    const target = sectionOfError(definition, refused);
-                    if (target !== undefined) {
-                        moveTo(target);
-                    }
-                },
+                offline: offline.failed,
+                answered: offline.sent,
+                refused: goToRefused(definition, moveTo),
             },
         );
     }
@@ -142,6 +163,7 @@ export function useSurveyResponse(
         total: sections.length,
         last: index === sections.length - 1,
         sending,
+        offline: offline.waiting,
         errorOf: (key: string): string | undefined =>
             issues[key] ??
             errors[key === 'respondent_name' ? key : `answers.${key}`],

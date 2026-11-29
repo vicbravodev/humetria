@@ -110,6 +110,12 @@ describe('opening it', function (): void {
         'identified' => [SurveyMode::Identified, 'Esta encuesta registra su nombre junto con sus respuestas y RH puede verlas.'],
     ]);
 
+    it('tells the page it is the link of one person: it resends by itself and its closed answers may wait on their phone', function (): void {
+        [, $token] = personalInvitation(personalLinkApplication($this->tenant));
+
+        $this->get(route('surveys.respond.show', $token))->assertInertia(fn (Assert $page) => $page->where('personal', true));
+    });
+
     it('sends nothing of the person, not even to an identified survey', function (): void {
         $employee = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'ZZ-Nombre ZZ-Apellido']);
         [$invitation, $token] = personalInvitation(personalLinkApplication($this->tenant, SurveyMode::Identified), ['employee_id' => $employee->id]);

@@ -25,10 +25,14 @@ final readonly class RespondPage
 
     public function __construct(private Companies $companies) {}
 
-    /** `$askName` only where the person writes who they are (an identified survey by open link). */
-    public function render(Application $application, string $state, string $submitUrl, bool $askName): Response
+    /**
+     * `$askName` only where the person writes who they are (an identified survey by open link). `$personal` only on the
+     * personal link of one invitation: one person on their own phone, so its closed answers may wait there and a send
+     * that found no network goes again by itself (it serves once). An open link or a tablet keeps nothing and resends nothing.
+     */
+    public function render(Application $application, string $state, string $submitUrl, bool $askName, bool $personal = false): Response
     {
-        return Inertia::render('surveys/respond', $this->props($application, $state, $submitUrl, $askName));
+        return Inertia::render('surveys/respond', [...$this->props($application, $state, $submitUrl, $askName), 'personal' => $personal]);
     }
 
     /**
@@ -39,6 +43,7 @@ final readonly class RespondPage
     {
         return Inertia::render('surveys/kiosk', [
             ...$this->props($application, $state, $submitUrl, $askName),
+            'personal' => false,
             'resetSeconds' => config()->integer('surveys.kiosk_reset_seconds'),
         ]);
     }

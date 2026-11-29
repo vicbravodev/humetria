@@ -64,6 +64,6 @@ final class RespondController extends Controller
 
     private function page(Application $application, string $token, string $state): Response
     {
-        return $this->respondPage->render($application, $state, route('surveys.respond.submit', $token), askName: false);
+        return $this->respondPage->render($application, $state, route('surveys.respond.submit', $token), askName: false, personal: true);
     }
 }

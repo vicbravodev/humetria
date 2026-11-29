@@ -23,6 +23,8 @@ export type RespondProps = {
     /** The application's fields with their values, only while answering or thanking. */
     fields: { label: string; value: string }[] | null;
     askName: boolean;
+    /** The personal link of one invitation: its closed answers wait on the phone and a send without network goes again by itself. */
+    personal: boolean;
     notice: string;
     minGroupWarning: boolean;
     submitUrl: string;

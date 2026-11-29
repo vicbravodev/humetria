@@ -236,6 +236,12 @@ function tabletUrl(Application $application): string
 }
 
 describe('the tablet', function (): void {
+    it('tells the page it is no personal link: the tablet keeps nothing and nothing resends by itself', function (): void {
+        $application = kioskApplication($this->tenant, $this->owner);
+
+        onTablet($application)->get(tabletUrl($application))->assertInertia(fn (Assert $page) => $page->where('personal', false));
+    });
+
     it('shows the survey of its application, with no account and nothing kept by the browser', function (): void {
         $application = kioskApplication($this->tenant, $this->owner);
 

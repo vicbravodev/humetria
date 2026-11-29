@@ -1,6 +1,7 @@
 import KioskIdleDialog from '@/components/surveys/respond/kiosk-idle-dialog';
 import RespondFrame from '@/components/surveys/respond/respond-frame';
 import RespondNavigation from '@/components/surveys/respond/respond-navigation';
+import RespondOffline from '@/components/surveys/respond/respond-offline';
 import RespondSection from '@/components/surveys/respond/respond-section';
 import RespondWelcome from '@/components/surveys/respond/respond-welcome';
 import { useSurveyResponse } from '@/hooks/use-survey-response';
@@ -20,11 +21,7 @@ export default function RespondRunner({
     definition: SurveyDefinition;
     kiosk?: boolean;
 }) {
-    const response = useSurveyResponse(
-        definition,
-        survey.submitUrl,
-        survey.askName,
-    );
+    const response = useSurveyResponse(definition, survey);
     const { section } = response;
     const questions = definition.sections
         .flatMap((each) => each.questions)
@@ -37,6 +34,9 @@ export default function RespondRunner({
             kiosk={kiosk ? survey.title : undefined}
             actions={
                 <>
+                    {response.offline && (
+                        <RespondOffline resends={survey.personal} />
+                    )}
                     <RespondNavigation
                         welcome={section === undefined}
                         last={response.last}

@@ -77,6 +77,31 @@ it('says it already answered, and that a cancelled link is no longer available',
     'cancelled' => [['cancelled' => true], 'Este enlace ya no está disponible'],
 ])->with(['light mobile' => [false, true], 'dark desktop' => [true, false]]);
 
+/** Every request fails as without a network until `__offline` is turned off. */
+const PERSONAL_OFFLINE = '() => { const send = XMLHttpRequest.prototype.send; window.__offline = true; XMLHttpRequest.prototype.send = function (...args) { if (window.__offline) { setTimeout(() => this.onerror?.(), 0); return; } send.apply(this, args); }; return true; }';
+
+it('says there is no signal when sending, and sends by itself, once, when it is back', function (): void {
+    $token = personalLinkInvitation();
+
+    $page = visit("/s/r/{$token}")->resize(375, 812)->click('Empezar');
+    $page->script(personalChoose('q_complete', 'no'));
+    $page->script(personalChoose('q_format01', 'Presencial'));
+    $page->click('Siguiente');
+    $page->script(PERSONAL_OFFLINE);
+    $page->click('Enviar respuestas')
+        ->assertSee('Sin conexión:')
+        ->assertSee('se enviará sola cuando vuelva la señal')
+        ->assertSee('Sección 2 de 2')
+        ->assertNoJavaScriptErrors();
+
+    expect(AnonymousResponse::query()->count())->toBe(0);
+
+    $page->script('() => { window.__offline = false; window.dispatchEvent(new Event("online")); return true; }');
+    $page->assertSee('Gracias por contestar')->assertDontSee('Sin conexión:')->assertNoJavaScriptErrors();
+
+    expect(AnonymousResponse::query()->count())->toBe(1);
+});
+
 it('takes a submission whose session expired back to the same survey, with the answers still there', function (): void {
     $token = personalLinkInvitation();
     $page = visit("/s/r/{$token}")->resize(375, 812)->click('Empezar');

@@ -254,3 +254,29 @@ it('names the question in the legend of the recommendation', function (): void {
         ->assertScript(describedText('fieldset:has(input[name="q_nps00001"])'), 'Esta pregunta es obligatoria.')
         ->assertScript(describedText('fieldset:has(input[name="q_matrix01-0"])'), 'Esta pregunta es obligatoria.');
 });
+
+it('says there is no signal when sending by the open link, and sends only when the person taps again', function (): void {
+    respondSurvey();
+
+    $page = visit('/s/'.RESPOND_LINK)->resize(375, 812)->click('Empezar');
+    $page->script(chooseAnswer('q_complete', 'no'));
+    $page->script(chooseAnswer('q_format01', 'Presencial'));
+    $page->click('Siguiente');
+    // Every request fails as without a network until `__offline` is turned off.
+    $page->script('() => { const send = XMLHttpRequest.prototype.send; window.__offline = true; XMLHttpRequest.prototype.send = function (...args) { if (window.__offline) { setTimeout(() => this.onerror?.(), 0); return; } send.apply(this, args); }; return true; }');
+    $page->click('Enviar respuestas')
+        ->assertSee('Sin conexión:')
+        ->assertSee('toque «Enviar respuestas»')
+        ->assertNoJavaScriptErrors();
+
+    // Back online, nothing goes by itself: a request that arrived but lost its answer would count twice.
+    $page->script('() => { window.__offline = false; window.dispatchEvent(new Event("online")); return new Promise((done) => setTimeout(() => done(true), 500)); }');
+    expect(AnonymousResponse::query()->count())->toBe(0);
+    $page->assertSee('Sin conexión:')
+        ->click('Enviar respuestas')
+        ->assertSee('Gracias por contestar')
+        ->assertDontSee('Sin conexión:')
+        ->assertScript("() => Object.keys(localStorage).some((key) => key.startsWith('humetria:survey:'))", false);
+
+    expect(AnonymousResponse::query()->count())->toBe(1);
+});

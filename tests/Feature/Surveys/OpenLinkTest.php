@@ -94,6 +94,12 @@ describe('opening it', function (): void {
         expect($application->refresh()->status)->toBe(ApplicationStatus::Open);
     });
 
+    it('tells the page it is no personal link: a shared phone keeps nothing and nothing resends by itself', function (): void {
+        openLinkApplication($this->tenant);
+
+        $this->get(route('surveys.open.show', OPEN_LINK))->assertInertia(fn (Assert $page) => $page->where('personal', false));
+    });
+
     it('asks for the name of an identified survey, and says RH reads it', function (): void {
         openLinkApplication($this->tenant, SurveyMode::Identified);
 
