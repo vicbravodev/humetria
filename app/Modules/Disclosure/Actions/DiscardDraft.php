@@ -23,7 +23,11 @@ final readonly class DiscardDraft
     {
         DB::transaction(function () use ($documentId): void {
             $draft = Document::query()->whereKey($documentId)->where('status', DocumentStatus::Draft)->lockForUpdate()->firstOrFail();
-            Document::query()->onlyTrashed()->where('kind', $draft->kind)->forceDelete();
+            // One by one: a builder's forceDelete() skips the company scope and would reach every company's.
+            foreach (Document::query()->onlyTrashed()->where('kind', $draft->kind)->get() as $earlier) {
+                $earlier->forceDelete();
+            }
+
             $draft->delete();
             Log::info('disclosure.draft_discarded', ['document_id' => $draft->id, 'kind' => $draft->kind->value]);
         });

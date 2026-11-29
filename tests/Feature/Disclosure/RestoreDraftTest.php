@@ -61,6 +61,29 @@ it('does not bring a draft back over the one started after it', function (): voi
         ->and(Document::query()->pluck('id')->all())->toBe([$next->id]);
 });
 
+it('brings a draft back beside a draft of another kind and the published versions of its own', function (): void {
+    Document::factory()->published()->policy()->create(['tenant_id' => $this->tenant->id]);
+    $draft = resolve(StartPolicyDraft::class)->handle($this->hr->id);
+    resolve(DiscardDraft::class)->handle($draft->id);
+    resolve(StartContentDraft::class)->handle(DocumentKind::ViolenceMeasures, $this->hr->id);
+
+    resolve(RestoreDraft::class)->handle($draft->id);
+
+    expect(Document::query()->count())->toBe(3)
+        ->and(Document::query()->onlyTrashed()->count())->toBe(0);
+});
+
+it('does not throw away the discarded draft of another company', function (): void {
+    $foreign = Document::factory()->draft()->policy()->create(['tenant_id' => Tenant::factory()->create()->id]);
+    $foreign->delete();
+    $draft = resolve(StartPolicyDraft::class)->handle($this->hr->id);
+
+    resolve(DiscardDraft::class)->handle($draft->id);
+
+    expect(Document::query()->withoutGlobalScopes()->onlyTrashed()->pluck('id')->sort()->values()->all())
+        ->toBe(collect([$foreign->id, $draft->id])->sort()->values()->all());
+});
+
 it('keeps only the last discarded draft of a kind', function (): void {
     $first = resolve(StartPolicyDraft::class)->handle($this->hr->id);
     resolve(DiscardDraft::class)->handle($first->id);
