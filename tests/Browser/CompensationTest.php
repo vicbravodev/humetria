@@ -394,7 +394,7 @@ it('sums the report up in three figures and says what each $1 of raise costs bel
 
     visitPage('compensation/report', "{$url}/compensation/scenarios/{$scenario->id}/report")
         ->assertScript('() => document.querySelectorAll("#resumen .text-kpi").length', 3)
-        ->assertSee('Cada $1 de aumento cuesta');
+        ->assertSee("Cada \$1.00\u{A0}MXN de aumento cuesta");
 });
 
 it('has the final figures of the report in print without waiting for the count', function (): void {
