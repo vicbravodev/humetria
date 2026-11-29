@@ -1396,7 +1396,8 @@ function surveysCompany(): Tenant
     $tenant = Tenant::factory()->create();
     resolve(App\Modules\Tenancy\Actions\GrantModule::class)->handle($tenant, 'custom_surveys', 'Piloto de encuestas', null, superadmin());
 
-    return $tenant;
+    // A grant writes a module row: the company is read again, as the next request would.
+    return $tenant->refresh();
 }
 
 /**
@@ -1409,4 +1410,14 @@ function validSurveyDefinition(string $name = 'anonymous-training'): array
     $fixture = json_decode((string) file_get_contents(__DIR__."/Fixtures/surveys/definitions/valid/{$name}.json"), true, flags: JSON_THROW_ON_ERROR);
 
     return is_array($fixture) && is_array($fixture['definition'] ?? null) ? $fixture['definition'] : [];
+}
+
+/** A member of `$tenant` with `$role` and, besides it, `$permissions` given directly by the owner. */
+function memberWith(Tenant $tenant, TenantRole $role, array $permissions): User
+{
+    $user = memberOf($tenant, $role);
+    resolve(App\Modules\Tenancy\Actions\GrantMemberPermissions::class)
+        ->handle(TenantMembership::query()->where('tenant_id', $tenant->id)->where('user_id', $user->id)->sole(), $permissions, ownerOf($tenant));
+
+    return $user;
 }

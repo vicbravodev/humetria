@@ -1,0 +1,191 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use App\Modules\Surveys\Models\Survey;
+use App\Modules\Surveys\Models\SurveyShare;
+use App\Modules\Surveys\Models\SurveyVersion;
+use App\Modules\Surveys\Support\SurveyAccess;
+use App\Modules\Tenancy\Actions\CreateCompanyRole;
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+use Spatie\Permission\PermissionRegistrar;
+
+mutates(SurveyAccess::class);
+
+/*
+ * SurveyAccess is the only rule of who sees and who manages a survey: the owner of the company and whoever has
+ * view-all-surveys see every one; anyone else, the ones they made and the ones shared with them. Managing asks for
+ * manage-surveys and, besides, being the owner of the company, its creator or having it shared. A survey one cannot see is a
+ * 404, the same as another company's; one seen but not managed, a 403.
+ */
+
+/** A survey of `$tenant` made by `$creator`, with its version 1 a draft. */
+function accessSurvey(Tenant $tenant, ?User $creator = null): Survey
+{
+    $survey = Survey::factory()->create(['tenant_id' => $tenant->id, 'owner_user_id' => ($creator ?? memberOf($tenant, TenantRole::Hr))->id]);
+    SurveyVersion::factory()->create(['tenant_id' => $tenant->id, 'survey_id' => $survey->id]);
+
+    return $survey;
+}
+
+function shareSurveyWith(Survey $survey, User $user): void
+{
+    SurveyShare::factory()->create(['tenant_id' => $survey->tenant_id, 'survey_id' => $survey->id, 'user_id' => $user->id]);
+}
+
+/** @return list<string> the ids of the surveys `$user` sees, in `$tenant` */
+function surveysSeenBy(Tenant $tenant, User $user): array
+{
+    workIn($tenant);
+
+    return resolve(SurveyAccess::class)->visible($user)->orderBy('id')->pluck('id')->all();
+}
+
+/**
+ * The write routes that act on one survey, with what each sends: those of later tasks join here.
+ *
+ * @return array<string, array{string, string, Closure(Survey): array<string, mixed>, Closure(Survey): array<string, mixed>}>
+ */
+function surveyWriteRoutes(): array
+{
+    return [
+        'save the draft' => ['put', 'tenant.surveys.builder.save', fn (Survey $survey): array => ['version' => $survey->versions()->sole()->id], fn (): array => ['definition' => validSurveyDefinition()]],
+    ];
+}
+
+beforeEach(function (): void {
+    $this->tenant = surveysCompany();
+});
+
+describe('who sees a survey', function (): void {
+    it('shows a member the surveys they made and the ones shared with them, and no other', function (): void {
+        $hr = memberOf($this->tenant, TenantRole::Hr);
+        $mine = accessSurvey($this->tenant, $hr);
+        $shared = accessSurvey($this->tenant);
+        shareSurveyWith($shared, $hr);
+        $alien = accessSurvey($this->tenant);
+        workIn($this->tenant);
+        $access = resolve(SurveyAccess::class);
+
+        expect(surveysSeenBy($this->tenant, $hr))->toEqualCanonicalizing([$mine->id, $shared->id])
+            ->and($access->canSee($hr, $mine))->toBeTrue()
+            ->and($access->canSee($hr, $shared))->toBeTrue()
+            ->and($access->canSee($hr, $alien))->toBeFalse();
+    });
+
+    it('shows every survey to the owner of the company and to whoever has view-all-surveys', function (Closure $who): void {
+        $surveys = [accessSurvey($this->tenant)->id, accessSurvey($this->tenant)->id];
+
+        expect(surveysSeenBy($this->tenant, $who($this->tenant)))->toEqualCanonicalizing($surveys);
+    })->with([
+        'the owner' => [fn (Tenant $tenant): User => ownerOf($tenant)],
+        'a viewer with view-all-surveys' => [fn (Tenant $tenant): User => memberWith($tenant, TenantRole::Viewer, ['view-all-surveys'])],
+    ]);
+
+    it('shows nothing to whoever cannot view surveys, not even the ones they made', function (): void {
+        $creator = memberOf($this->tenant, TenantRole::Viewer);
+        $survey = accessSurvey($this->tenant, $creator);
+        $role = resolve(CreateCompanyRole::class)->handle($this->tenant, 'Atiende quejas', ['handle-complaints'], null, ownerOf($this->tenant));
+        resolve(PermissionRegistrar::class)->setPermissionsTeamId($this->tenant->id);
+        $creator->syncRoles([$role]);
+        workIn($this->tenant);
+
+        expect(surveysSeenBy($this->tenant, $creator))->toBe([])
+            ->and(resolve(SurveyAccess::class)->canSee($creator, $survey))->toBeFalse();
+    });
+
+    it('keeps a survey whose creator left for the owner, with no owner of its own', function (): void {
+        $creator = memberOf($this->tenant, TenantRole::Hr);
+        $survey = accessSurvey($this->tenant, $creator);
+
+        $creator->delete();
+
+        expect($survey->refresh()->owner_user_id)->toBeNull()
+            ->and(surveysSeenBy($this->tenant, ownerOf($this->tenant)))->toBe([$survey->id]);
+    });
+});
+
+describe('who manages a survey', function (): void {
+    it('lets manage it whoever has manage-surveys and made it, has it shared or is the owner of the company', function (Closure $who, bool $manages): void {
+        $survey = accessSurvey($this->tenant);
+        $user = $who($this->tenant, $survey);
+        workIn($this->tenant);
+
+        expect(resolve(SurveyAccess::class)->canManage($user, $survey))->toBe($manages);
+    })->with([
+        'its creator' => [fn (Tenant $tenant, Survey $survey): User => User::query()->findOrFail($survey->owner_user_id), true],
+        'hr with it shared' => [function (Tenant $tenant, Survey $survey): User {
+            shareSurveyWith($survey, $hr = memberOf($tenant, TenantRole::Hr));
+
+            return $hr;
+        }, true],
+        'the owner of the company' => [fn (Tenant $tenant): User => ownerOf($tenant), true],
+        'hr without it shared' => [fn (Tenant $tenant): User => memberOf($tenant, TenantRole::Hr), false],
+        'a viewer with it shared' => [function (Tenant $tenant, Survey $survey): User {
+            shareSurveyWith($survey, $viewer = memberOf($tenant, TenantRole::Viewer));
+
+            return $viewer;
+        }, false],
+        'hr with view-all-surveys, not shared' => [fn (Tenant $tenant): User => memberWith($tenant, TenantRole::Hr, ['view-all-surveys']), false],
+    ]);
+
+    it('answers 404 to hr on a survey of the company neither made nor shared with them', function (string $method, string $route, Closure $parameters, Closure $payload): void {
+        $survey = accessSurvey($this->tenant);
+        workIn($this->tenant);
+
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr))
+            ->{"{$method}Json"}(route($route, [$this->tenant, $survey, ...$parameters($survey)]), $payload($survey))
+            ->assertNotFound();
+        $this->actingAs(ownerOf($this->tenant))
+            ->{"{$method}Json"}(route($route, [$this->tenant, $survey, ...$parameters($survey)]), $payload($survey))
+            ->assertRedirect();
+    })->with(surveyWriteRoutes());
+
+    it('answers 403 to whoever sees a survey but cannot manage it, before validating what they sent', function (Closure $who): void {
+        $survey = accessSurvey($this->tenant);
+        $user = $who($this->tenant, $survey);
+        workIn($this->tenant);
+
+        $this->actingAs($user)
+            ->putJson(route('tenant.surveys.builder.save', [$this->tenant, $survey, $survey->versions()->sole()]), [])
+            ->assertForbidden();
+    })->with([
+        'a viewer with it shared' => [function (Tenant $tenant, Survey $survey): User {
+            shareSurveyWith($survey, $viewer = memberOf($tenant, TenantRole::Viewer));
+
+            return $viewer;
+        }],
+        'hr with view-all-surveys, not shared' => [fn (Tenant $tenant): User => memberWith($tenant, TenantRole::Hr, ['view-all-surveys'])],
+    ]);
+
+    it('lets hr with it shared and the owner of the company edit it', function (Closure $who): void {
+        $survey = accessSurvey($this->tenant);
+        $user = $who($this->tenant, $survey);
+        workIn($this->tenant);
+
+        $this->actingAs($user)
+            ->putJson(route('tenant.surveys.builder.save', [$this->tenant, $survey, $survey->versions()->sole()]), ['definition' => validSurveyDefinition()])
+            ->assertRedirect();
+    })->with([
+        'hr with it shared' => [function (Tenant $tenant, Survey $survey): User {
+            shareSurveyWith($survey, $hr = memberOf($tenant, TenantRole::Hr));
+
+            return $hr;
+        }],
+        'the owner of the company' => [fn (Tenant $tenant): User => ownerOf($tenant)],
+    ]);
+
+    it('answers 404 to the company A on every survey of B', function (string $method, string $route, Closure $parameters, Closure $payload): void {
+        $b = surveysCompany();
+        $survey = accessSurvey($b);
+        workIn($b);
+        $parameters = $parameters($survey);
+        $payload = $payload($survey);
+
+        $this->actingAs(ownerOf($this->tenant))
+            ->{"{$method}Json"}(route($route, [$this->tenant, $survey, ...$parameters]), $payload)
+            ->assertNotFound();
+    })->with(surveyWriteRoutes());
+});
