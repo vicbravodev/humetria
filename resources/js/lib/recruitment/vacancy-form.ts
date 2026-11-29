@@ -74,3 +74,43 @@ export function aiVacancyId(
         ? vacancy.id
         : null;
 }
+
+/** «3 criterios», «1 pregunta», or what it says with none. */
+function counted(
+    count: number,
+    words: { one: string; many: string; none: string },
+) {
+    if (count === 0) {
+        return words.none;
+    }
+
+    return `${count} ${count === 1 ? words.one : words.many}`;
+}
+
+/**
+ * How each section of the editor stands as it was saved, for its index: «Falta salario», «3 criterios», «Sin jefe»,
+ * «Listo». What is typed and not saved yet does not count.
+ */
+export function savedSections(
+    vacancy: VacancyEditing,
+    counts: { criteria: number; questions: number },
+): Record<string, string> {
+    return {
+        'vacancy-job':
+            vacancy.title.trim() === '' ? 'Falta el puesto' : 'Listo',
+        'vacancy-salary':
+            vacancy.salaryMin === null ? 'Falta salario' : 'Listo',
+        'vacancy-profile': counted(counts.criteria, {
+            one: 'criterio',
+            many: 'criterios',
+            none: 'Sin criterios',
+        }),
+        'vacancy-questions': counted(counts.questions, {
+            one: 'pregunta',
+            many: 'preguntas',
+            none: 'Sin preguntas',
+        }),
+        'vacancy-team':
+            vacancy.hiringManagerEmployeeId === null ? 'Sin jefe' : 'Listo',
+    };
+}

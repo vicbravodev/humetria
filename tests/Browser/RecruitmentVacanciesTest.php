@@ -272,6 +272,7 @@ it('keeps saving in sight while the editor scrolls, with an index of its section
 
     if ($width >= 1280) {
         $page->assertSeeIn('nav[aria-label="Secciones de la vacante"]', 'Salario')
-            ->assertSeeIn('nav[aria-label="Secciones de la vacante"]', 'Publicación');
+            ->assertSeeIn('nav[aria-label="Secciones de la vacante"]', 'Publicación')
+            ->assertSeeIn('nav[aria-label="Secciones de la vacante"]', 'Según lo guardado');
     }
 })->with([375, 1024, 1350]);
