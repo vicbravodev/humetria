@@ -30,3 +30,6 @@ export type RespondProps = {
     opensOn: string;
     closesOn: string;
 };
+
+/** The props of `surveys/kiosk` (KioskController): the same page on a tablet, which clears its thanks after `resetSeconds`. */
+export type KioskProps = RespondProps & { resetSeconds: number };

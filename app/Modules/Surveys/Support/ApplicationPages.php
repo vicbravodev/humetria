@@ -148,8 +148,8 @@ final readonly class ApplicationPages
             'time' => $open ? self::time($application) : null,
             'openUrl' => $launched ? route('surveys.open.show', Crypt::decryptString($application->public_token_encrypted ?? '')) : null,
             'qrUrl' => $launched ? route('tenant.surveys.applications.qr', [$tenant, $survey->id, $application->id]) : null,
-            // The tablet mode comes with its own page (Task 13): until then, nothing to open.
-            'kioskUrl' => null,
+            // Modo tableta, for whoever manages an open link while it takes answers (StartKiosk asks again, with the module).
+            'kioskUrl' => $manage && $launched && ApplicationAvailability::reason($application) === null ? route('tenant.surveys.applications.kiosk', [$tenant, $survey->id, $application->id]) : null,
             'can' => [
                 'manage' => $manage,
                 'launch' => $manage && $application->status === ApplicationStatus::Draft,

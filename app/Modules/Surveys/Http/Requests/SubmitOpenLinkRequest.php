@@ -7,14 +7,16 @@ namespace App\Modules\Surveys\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * What someone with the open link sends: their answers by question key and, for an identified survey, their name. Whether
- * the answers hold is AnswerSheet's to say, and the name's rule is Respondent's; here only the shape and a ceiling.
+ * What someone with the open link, or at a tablet in modo tableta, sends: their answers by question key and, for an identified
+ * survey, their name. Whether the answers hold is AnswerSheet's to say, and the name's rule is Respondent's; here only the
+ * shape and a ceiling.
  */
 final class SubmitOpenLinkRequest extends FormRequest
 {
+    /** The survey's own page, at the same address it is sent to: it sends no referrer, so there is no «back» to go to. */
     protected function getRedirectUrl(): string
     {
-        return self::page($this->route('publicToken'));
+        return $this->url();
     }
 
     /** @return array<string, mixed> */

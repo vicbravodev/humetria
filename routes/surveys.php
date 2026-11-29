@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Modules\Surveys\Http\Controllers\ApplicationController;
 use App\Modules\Surveys\Http\Controllers\BuilderController;
+use App\Modules\Surveys\Http\Controllers\KioskController;
 use App\Modules\Surveys\Http\Controllers\ShareController;
 use App\Modules\Surveys\Http\Controllers\SurveyController;
 use Illuminate\Support\Facades\Route;
@@ -36,3 +37,4 @@ Route::get('admin/{tenant:slug}/surveys/{survey}/audience', [ApplicationControll
 Route::get('admin/{tenant:slug}/surveys/{survey}/applications/{application}/edit', [ApplicationController::class, 'edit'])->where('tenant', $notReserved)->whereUuid(['survey', 'application'])->name('tenant.surveys.applications.edit');
 Route::put('admin/{tenant:slug}/surveys/{survey}/applications/{application}', [ApplicationController::class, 'update'])->where('tenant', $notReserved)->whereUuid(['survey', 'application'])->name('tenant.surveys.applications.update');
 Route::delete('admin/{tenant:slug}/surveys/{survey}/applications/{application}', [ApplicationController::class, 'destroy'])->where('tenant', $notReserved)->whereUuid(['survey', 'application'])->name('tenant.surveys.applications.destroy');
+Route::post('admin/{tenant:slug}/surveys/{survey}/applications/{application}/kiosk', [KioskController::class, 'start'])->where('tenant', $notReserved)->whereUuid(['survey', 'application'])->name('tenant.surveys.applications.kiosk');

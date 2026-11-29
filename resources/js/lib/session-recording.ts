@@ -30,6 +30,7 @@ const UNRECORDED = [
     'assistant/',
     'settings/',
     'surveys/respond',
+    'surveys/kiosk',
 ];
 
 /** What the recording carries to PostHog: the frames and their session, nothing about the page or the person. */

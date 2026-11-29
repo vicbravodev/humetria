@@ -87,7 +87,12 @@ export default function ApplicationView(props: ApplicationPageProps) {
                                 qrUrl={props.qrUrl}
                                 openUrl={props.openUrl}
                             />
-                            <TabletCard kioskUrl={props.kioskUrl} />
+                            {props.kioskUrl !== null && (
+                                <TabletCard
+                                    kioskUrl={props.kioskUrl}
+                                    applicationName={application.name}
+                                />
+                            )}
                         </>
                     )}
                     <PrivacyCard

@@ -72,5 +72,8 @@ final class SurveysServiceProvider extends ServiceProvider
             Limit::perMinute(10)->by('answers:'.$personal($request)),
             Limit::perMinute(120)->by('surveys-personal-answers-address:'.$request->ip()),
         ]);
+
+        // A tablet is one person at a time, each opening and sending once: per address, which is the tablet's.
+        RateLimiter::for('surveys-kiosk', fn (Request $request): Limit => Limit::perMinute(120)->by('surveys-kiosk-address:'.$request->ip()));
     }
 }

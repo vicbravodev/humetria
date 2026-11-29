@@ -45,6 +45,7 @@ it('asks each route for the permission its line of the map decides', function (s
     ['tenant.surveys.applications.update', 'manage-surveys'],
     ['tenant.surveys.applications.destroy', 'manage-surveys'],
     ['tenant.surveys.audience', 'manage-surveys'],
+    ['tenant.surveys.applications.kiosk', 'manage-surveys'],
     ['tenant.surveys.applications.show', 'view-surveys'],
     ['tenant.campaigns.index', 'view-nom035-route'],
     ['tenant.campaigns.show', 'view-nom035-route'],

@@ -6,13 +6,18 @@ import { useSurveyResponse } from '@/hooks/use-survey-response';
 import type { SurveyDefinition } from '@/lib/survey-definition';
 import type { RespondProps } from '@/types/survey-respond';
 
-/** The survey screen by screen: the welcome, then one section per screen, sent once and whole at the end. */
+/**
+ * The survey screen by screen: the welcome, then one section per screen, sent once and whole at the end. `kiosk` on a tablet
+ * in modo tableta.
+ */
 export default function RespondRunner({
     survey,
     definition,
+    kiosk = false,
 }: {
     survey: RespondProps;
     definition: SurveyDefinition;
+    kiosk?: boolean;
 }) {
     const response = useSurveyResponse(
         definition,
@@ -28,6 +33,7 @@ export default function RespondRunner({
         <RespondFrame
             company={survey.companyName}
             mode={survey.mode}
+            kiosk={kiosk ? survey.title : undefined}
             actions={
                 <RespondNavigation
                     welcome={section === undefined}
