@@ -83,7 +83,7 @@ final readonly class ResultsCsv
             $rows[] = [
                 self::text($name),
                 $response->submitted_at->setTimezone($timezone)->toDateString(),
-                ...array_map(fn (Question $question): string => self::text(AnswerText::of($question, $response->answers) ?? ''), $questions),
+                ...array_map(fn (Question $question): string => self::answer($question, $response->answers), $questions),
             ];
         }
         usort($rows, fn (array $a, array $b): int => strcasecmp($a[0], $b[0]));
@@ -117,6 +117,18 @@ final readonly class ResultsCsv
         }
 
         return array_map(fn (array $option): array => [$group, $title, self::text($option['label']), (string) $option['count'], (string) $option['pct']], $result->options);
+    }
+
+    /**
+     * One answer written out: a number as a plain number (a negative one too), everything else as text.
+     *
+     * @param  array<string, mixed>  $answers
+     */
+    private static function answer(Question $question, array $answers): string
+    {
+        $written = AnswerText::of($question, $answers) ?? '';
+
+        return $question->type === QuestionType::Number ? $written : self::text($written);
     }
 
     /** A value the company or a person typed that starts like a formula is written as text, so a spreadsheet never runs it. */

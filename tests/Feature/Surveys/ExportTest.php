@@ -203,6 +203,21 @@ describe('an identified application', function (): void {
         expect($rows[1][0])->toBe("'=CMD()")->and($rows[1][4])->toBe("'@SUM(A1)");
     });
 
+    it('writes a number answered as a plain number, a negative one too', function (): void {
+        $definition = exportIdentifiedDefinition();
+        $definition['sections'][0]['questions'][] = ['key' => 'q_balance1', 'type' => 'number', 'title' => 'Saldo de días', 'required' => false, 'min' => -10, 'max' => 10];
+        $survey = insightsSurvey(SurveyMode::Identified, $definition, $this->tenant);
+        $application = insightsApplication($survey);
+        $application->update(['entry' => 'open_link']);
+        IdentifiedResponse::factory()->named('Zoe Ruiz')->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'submitted_at' => '2026-11-20 18:00:00', 'answers' => ['q_balance1' => -5, 'q_notes001' => '-5 días']]);
+
+        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))->assertOk());
+
+        expect($rows[0][5])->toBe('Saldo de días')
+            ->and($rows[1][5])->toBe('-5')
+            ->and($rows[1][4])->toBe("'-5 días");
+    });
+
     it('downloads nothing of a draft', function (): void {
         $survey = insightsSurvey(SurveyMode::Identified, exportIdentifiedDefinition(), $this->tenant);
         $application = insightsApplication($survey);
