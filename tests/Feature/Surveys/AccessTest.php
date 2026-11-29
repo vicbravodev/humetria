@@ -52,6 +52,13 @@ function surveyWriteRoutes(): array
 {
     return [
         'save the draft' => ['put', 'tenant.surveys.builder.save', fn (Survey $survey): array => ['version' => $survey->versions()->sole()->id], fn (): array => ['definition' => validSurveyDefinition()]],
+        'start a new version' => ['post', 'tenant.surveys.versions.store', fn (Survey $survey): array => [], function (Survey $survey): array {
+            $survey->versions()->update(['frozen_at' => now()]);
+
+            return [];
+        }],
+        'duplicate it' => ['post', 'tenant.surveys.duplicate', fn (): array => [], fn (): array => ['name' => 'Copia', 'mode' => 'anonymous']],
+        'change its mode' => ['put', 'tenant.surveys.mode', fn (): array => [], fn (): array => ['mode' => 'identified']],
     ];
 }
 

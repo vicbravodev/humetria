@@ -6,6 +6,8 @@ namespace App\Modules\Surveys\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Surveys\Actions\SaveDraft;
+use App\Modules\Surveys\Actions\StartNewVersion;
+use App\Modules\Surveys\Http\Requests\ManageSurveyRequest;
 use App\Modules\Surveys\Http\Requests\SaveDraftRequest;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -17,6 +19,14 @@ final class BuilderController extends Controller
     {
         $save->handle($request->survey()->versions()->findOrFail($version), $request->definition());
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Encuesta guardada.']);
+
+        return back();
+    }
+
+    public function startVersion(ManageSurveyRequest $request, StartNewVersion $start): RedirectResponse
+    {
+        $start->handle($request->survey());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Versión nueva creada.']);
 
         return back();
     }

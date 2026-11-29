@@ -3,8 +3,11 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Surveys\Actions\ChangeMode;
 use App\Modules\Surveys\Actions\CreateSurvey;
+use App\Modules\Surveys\Actions\DuplicateSurvey;
 use App\Modules\Surveys\Actions\SaveDraft;
+use App\Modules\Surveys\Actions\StartNewVersion;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
@@ -16,7 +19,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
-mutates(CreateSurvey::class, ValidatedDefinition::class, SaveDraft::class);
+mutates(CreateSurvey::class, ValidatedDefinition::class, SaveDraft::class, StartNewVersion::class, DuplicateSurvey::class, ChangeMode::class);
 
 /** A survey of `$tenant` made by `$creator` in `$mode`, with an empty draft as its version 1. */
 function authoredSurvey(Tenant $tenant, User $creator, SurveyMode $mode = SurveyMode::Anonymous): Survey
@@ -41,6 +44,27 @@ function sizedDefinition(int $sections, int $questions, int $title = 10): array
         ], range(1, $sections)),
         'fields' => [],
     ];
+}
+
+/** @return list<string> every key a definition gives its sections, questions and fields, in order */
+function definitionKeys(array $definition): array
+{
+    $keys = [];
+    foreach ($definition['sections'] as $section) {
+        $keys = [...$keys, $section['key'], ...array_column($section['questions'], 'key')];
+    }
+
+    return [...$keys, ...array_column($definition['fields'], 'key')];
+}
+
+/** A survey of `$tenant` by `$creator` whose only version holds the valid fixture `$fixture`, frozen or not. */
+function surveyWith(Tenant $tenant, User $creator, string $fixture, SurveyMode $mode, bool $frozen = false): Survey
+{
+    $survey = authoredSurvey($tenant, $creator, $mode);
+    workIn($tenant);
+    $survey->versions()->sole()->update(['definition' => SurveyDefinition::fromArray(validSurveyDefinition($fixture), $mode)->toArray(), 'frozen_at' => $frozen ? now() : null]);
+
+    return $survey;
 }
 
 beforeEach(function (): void {
@@ -228,5 +252,139 @@ describe('saving the draft', function (): void {
         $other = authoredSurvey($this->tenant, $this->hr);
 
         ($this->save)(['definition' => validSurveyDefinition()], $other->versions()->sole())->assertNotFound();
+    });
+});
+
+describe('a new version', function (): void {
+    it('copies the version that launched as a draft, with the keys of its questions', function (): void {
+        Log::spy();
+        $survey = surveyWith($this->tenant, $this->hr, 'anonymous-training', SurveyMode::Anonymous, frozen: true);
+
+        $this->actingAs($this->hr)->postJson(route('tenant.surveys.versions.store', [$this->tenant, $survey]))->assertRedirect();
+
+        [$first, $second] = $survey->versions()->orderBy('number')->get()->all();
+        expect($second->number)->toBe(2)
+            ->and($second->isFrozen())->toBeFalse()
+            ->and($second->definition)->toEqual($first->definition)
+            ->and(definitionKeys($second->definition))->toBe(definitionKeys($first->definition));
+        Log::shouldHaveReceived('info')->with('surveys.version_started', ['survey_id' => $survey->id, 'version_id' => $second->id, 'number' => 2])->once();
+    });
+
+    it('is not made while the latest one is still a draft', function (): void {
+        $survey = surveyWith($this->tenant, $this->hr, 'anonymous-training', SurveyMode::Anonymous);
+
+        $this->actingAs($this->hr)->postJson(route('tenant.surveys.versions.store', [$this->tenant, $survey]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['version' => 'La versión 1 sigue en borrador: edítala en lugar de crear otra.']);
+
+        expect($survey->versions()->count())->toBe(1);
+    });
+});
+
+describe('duplicating', function (): void {
+    it('makes a survey of whoever duplicates it, with new keys and its rules on them', function (): void {
+        Log::spy();
+        $source = surveyWith($this->tenant, memberOf($this->tenant, TenantRole::Hr), 'chained-rules', SurveyMode::Anonymous, frozen: true);
+        $owner = ownerOf($this->tenant);
+        $before = $source->versions()->sole()->definition;
+
+        $this->actingAs($owner)->postJson(route('tenant.surveys.duplicate', [$this->tenant, $source]), ['name' => 'Copia', 'mode' => 'identified'])->assertRedirect();
+
+        $copy = Survey::query()->where('name', 'Copia')->sole();
+        $version = $copy->versions()->sole();
+        $old = definitionKeys($before);
+        $new = definitionKeys($version->definition);
+        $renamed = array_combine($old, $new);
+        expect($copy->owner_user_id)->toBe($owner->id)
+            ->and($copy->mode)->toBe(SurveyMode::Identified)
+            ->and($version->isFrozen())->toBeFalse()
+            ->and(array_intersect($old, $new))->toBe([])
+            ->and($new)->toHaveCount(count(array_unique($new)))
+            ->and(SurveyDefinition::fromArray($version->definition, SurveyMode::Identified)->toArray())->toEqual($version->definition)
+            ->and(array_map(fn (array $section): ?string => $section['visibleWhen']['questionKey'] ?? null, $version->definition['sections']))
+            ->toBe(array_map(fn (array $section): ?string => isset($section['visibleWhen']) ? $renamed[$section['visibleWhen']['questionKey']] : null, $before['sections']))
+            ->and($source->versions()->sole()->definition)->toEqual($before);
+        Log::shouldHaveReceived('info')->with('surveys.duplicated', ['survey_id' => $copy->id, 'source_id' => $source->id, 'mode' => 'identified'])->once();
+    });
+
+    it('duplicates a survey with nothing built yet', function (): void {
+        $source = authoredSurvey($this->tenant, $this->hr);
+
+        $this->actingAs($this->hr)->postJson(route('tenant.surveys.duplicate', [$this->tenant, $source]), ['name' => 'Copia', 'mode' => 'anonymous'])->assertRedirect();
+
+        workIn($this->tenant);
+        expect(Survey::query()->where('name', 'Copia')->sole()->versions()->sole()->definition)->toEqual(CreateSurvey::BLANK);
+    });
+
+    it('refuses to make anonymous a survey with questions only an identified one asks, question by question', function (): void {
+        $source = surveyWith($this->tenant, $this->hr, 'identified-every-extra', SurveyMode::Identified);
+
+        $this->actingAs($this->hr)->postJson(route('tenant.surveys.duplicate', [$this->tenant, $source]), ['name' => 'Copia', 'mode' => 'anonymous'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['definition.sections.0.questions.0.type' => 'Este tipo de pregunta solo está disponible en encuestas identificadas.']);
+
+        expect(Survey::query()->count())->toBe(1);
+    });
+
+    it('refuses what does not name the copy', function (array $input, string $field): void {
+        $source = authoredSurvey($this->tenant, $this->hr);
+
+        $this->actingAs($this->hr)->postJson(route('tenant.surveys.duplicate', [$this->tenant, $source]), [...['name' => 'Copia', 'mode' => 'anonymous'], ...$input])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors($field);
+    })->with([
+        'no name' => [['name' => ''], 'name'],
+        'a name of 121 characters' => [['name' => str_repeat('a', 121)], 'name'],
+        'an unknown mode' => [['mode' => 'confidential'], 'mode'],
+    ]);
+});
+
+describe('changing the mode', function (): void {
+    it('changes the mode of a survey that has not launched', function (): void {
+        Log::spy();
+        $survey = surveyWith($this->tenant, $this->hr, 'anonymous-training', SurveyMode::Anonymous);
+
+        $this->actingAs($this->hr)->putJson(route('tenant.surveys.mode', [$this->tenant, $survey]), ['mode' => 'identified'])->assertRedirect();
+
+        expect($survey->refresh()->mode)->toBe(SurveyMode::Identified);
+        Log::shouldHaveReceived('info')->with('surveys.mode_changed', ['survey_id' => $survey->id, 'mode' => 'identified'])->once();
+    });
+
+    it('changes the mode of a survey with nothing built yet', function (): void {
+        $survey = authoredSurvey($this->tenant, $this->hr, SurveyMode::Identified);
+
+        $this->actingAs($this->hr)->putJson(route('tenant.surveys.mode', [$this->tenant, $survey]), ['mode' => 'anonymous'])->assertRedirect();
+
+        workIn($this->tenant);
+        expect($survey->refresh()->mode)->toBe(SurveyMode::Anonymous);
+    });
+
+    it('does not make anonymous a survey that already asks a number, question by question', function (): void {
+        $survey = surveyWith($this->tenant, $this->hr, 'identified-every-extra', SurveyMode::Identified);
+
+        $this->actingAs($this->hr)->putJson(route('tenant.surveys.mode', [$this->tenant, $survey]), ['mode' => 'anonymous'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['definition.sections.0.questions.0.type' => 'Este tipo de pregunta solo está disponible en encuestas identificadas.']);
+
+        expect($survey->refresh()->mode)->toBe(SurveyMode::Identified);
+    });
+
+    it('does not change the mode once the survey launched', function (): void {
+        $survey = surveyWith($this->tenant, $this->hr, 'anonymous-training', SurveyMode::Anonymous, frozen: true);
+        $survey->update(['mode_locked_at' => now()]);
+
+        $this->actingAs($this->hr)->putJson(route('tenant.surveys.mode', [$this->tenant, $survey]), ['mode' => 'identified'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['mode' => 'El modo ya no cambia: la encuesta ya se lanzó. Para usar otro, duplícala.']);
+
+        expect($survey->refresh()->mode)->toBe(SurveyMode::Anonymous);
+    });
+
+    it('refuses a mode that does not exist', function (): void {
+        $survey = authoredSurvey($this->tenant, $this->hr);
+
+        $this->actingAs($this->hr)->putJson(route('tenant.surveys.mode', [$this->tenant, $survey]), ['mode' => 'confidential'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('mode');
     });
 });

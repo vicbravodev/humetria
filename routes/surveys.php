@@ -12,3 +12,6 @@ use Illuminate\Support\Facades\Route;
 /** @var string $notReserved */
 Route::post('admin/{tenant:slug}/surveys', [SurveyController::class, 'store'])->where('tenant', $notReserved)->name('tenant.surveys.store');
 Route::put('admin/{tenant:slug}/surveys/{survey}/builder/{version}', [BuilderController::class, 'save'])->where('tenant', $notReserved)->whereUuid(['survey', 'version'])->name('tenant.surveys.builder.save');
+Route::post('admin/{tenant:slug}/surveys/{survey}/versions', [BuilderController::class, 'startVersion'])->where('tenant', $notReserved)->whereUuid('survey')->name('tenant.surveys.versions.store');
+Route::post('admin/{tenant:slug}/surveys/{survey}/duplicate', [SurveyController::class, 'duplicate'])->where('tenant', $notReserved)->whereUuid('survey')->name('tenant.surveys.duplicate');
+Route::put('admin/{tenant:slug}/surveys/{survey}/mode', [SurveyController::class, 'mode'])->where('tenant', $notReserved)->whereUuid('survey')->name('tenant.surveys.mode');
