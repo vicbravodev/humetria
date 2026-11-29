@@ -58,6 +58,7 @@ final class CandidateStatusPage
                 $step = array_search($type, StageType::cases(), true) + 1;
                 $active = $application->disposition === Disposition::Active;
                 $offer = $offers[$application->id] ?? null;
+                $steps = range(1, count(StageType::cases()));
 
                 return [
                     'id' => $application->id,
@@ -67,7 +68,7 @@ final class CandidateStatusPage
                     'step' => $step,
                     'stages' => array_map(fn (int $index): string => match ($index <=> $step) {
                         -1 => 'done', 0 => 'current', 1 => 'pending'
-                    }, range(1, count(StageType::cases()))),
+                    }, $steps),
                     'message' => $this->message($application, $type),
                     'withdrawUrl' => $active ? route('careers.status.withdraw', [$company->slug, $application->id]) : null,
                     'offer' => $offer instanceof Offer && ($active || $offer->status === OfferStatus::Accepted) ? $this->offer($offer, $company, $active, $vacancies->get($application->vacancy_id)->schedule ?? null) : null,

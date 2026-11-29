@@ -50,25 +50,26 @@ final class CvText
     {
         // A temporary file the system removes when it is closed: ZipArchive only opens paths.
         $file = tmpfile();
+        $xml = $file === false ? null : $this->documentXmlOf($file, $bytes);
 
-        if ($file === false) {
+        if ($xml === null) {
             return null;
         }
 
+        // Paragraphs, line and page breaks and tabs become whitespace, so a surname never sticks to the next word.
+        $xml = preg_replace(['/<\/w:p>/', '/<w:(?:br|cr)\b[^>]*\/>/', '/<w:tab\b[^>]*\/>/'], ["\n", "\n", "\t"], $xml);
+
+        return $xml === null ? null : html_entity_decode(strip_tags($xml), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    }
+
+    /** @param  resource  $file */
+    private function documentXmlOf($file, string $bytes): ?string
+    {
         try {
             fwrite($file, $bytes);
-
             $path = stream_get_meta_data($file)['uri'] ?? null;
-            $xml = $path === null ? null : $this->documentXml($path);
 
-            if ($xml === null) {
-                return null;
-            }
-
-            // Paragraphs, line and page breaks and tabs become whitespace, so a surname never sticks to the next word.
-            $xml = preg_replace(['/<\/w:p>/', '/<w:(?:br|cr)\b[^>]*\/>/', '/<w:tab\b[^>]*\/>/'], ["\n", "\n", "\t"], $xml);
-
-            return $xml === null ? null : html_entity_decode(strip_tags($xml), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+            return $path === null ? null : $this->documentXml($path);
         } finally {
             fclose($file);
         }
