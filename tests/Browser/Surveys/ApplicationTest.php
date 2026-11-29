@@ -65,6 +65,7 @@ it('shows an application with its counts, its notices and, by open link, its QR'
     if ($entry === 'roster') {
         App\Modules\Surveys\Models\Invitation::factory()->count(3)->create(['tenant_id' => $tenant->id, 'application_id' => $application->id]);
         App\Modules\Surveys\Models\Invitation::factory()->count(2)->answered()->create(['tenant_id' => $tenant->id, 'application_id' => $application->id]);
+        App\Modules\Messaging\Models\Delivery::factory()->mail()->count(6)->create(['tenant_id' => $tenant->id, 'invitation_type' => App\Modules\Messaging\Data\InvitationReference::SURVEY_INVITATION_ANONYMOUS, 'source_type' => App\Modules\Messaging\Data\InvitationReference::SURVEY_APPLICATION, 'source_id' => $application->id]);
     }
 
     $page = visitPage('surveys/application', "/admin/acme/surveys/{$survey->id}/applications/{$application->id}", $dark, $mobile)
@@ -77,7 +78,7 @@ it('shows an application with its counts, its notices and, by open link, its QR'
 })->with([
     'anonymous open link' => ['anonymous', 'open_link', ['Con enlace abierto alguien puede contestar más de una vez.', 'de 30 esperadas', 'Día 2 de 3', 'Enlace y QR', 'Modo tableta']],
     'identified open link' => ['identified', 'open_link', ['Humetria no verifica el nombre que escriben.', 'Ver por persona']],
-    'anonymous roster' => ['anonymous', 'roster', ['2 de 5 contestaron', 'nunca quiénes']],
+    'anonymous roster' => ['anonymous', 'roster', ['2 de 5 contestaron', 'nunca quiénes', 'Alcance por canal']],
 ])->with([
     'light desktop' => [false, false],
     'dark mobile' => [true, true],

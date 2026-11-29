@@ -7,6 +7,7 @@ namespace App\Modules\Surveys\Support;
 use App\Models\User;
 use App\Modules\Messaging\Contracts\DeliverySummary;
 use App\Modules\Messaging\Data\ChannelDeliveryTally;
+use App\Modules\Messaging\Data\InvitationReference;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Models\AnonymousResponse;
@@ -24,9 +25,6 @@ use Illuminate\Support\Facades\Crypt;
  */
 final readonly class ApplicationPages
 {
-    /** The source Messaging follows the invitations of an application by (InvitationReference::SURVEY_APPLICATION once it is there). */
-    private const string DELIVERY_SOURCE = 'survey_application';
-
     public function __construct(private GroupMinimums $minimums, private SurveyAccess $access, private DeliverySummary $deliveries) {}
 
     /**
@@ -137,7 +135,7 @@ final readonly class ApplicationPages
         }
 
         return [
-            'channels' => array_map(fn (ChannelDeliveryTally $tally): array => $tally->toArray(), $this->deliveries->forSource(self::DELIVERY_SOURCE, $application->id, $minimum)),
+            'channels' => array_map(fn (ChannelDeliveryTally $tally): array => $tally->toArray(), $this->deliveries->forSource(InvitationReference::SURVEY_APPLICATION, $application->id, $minimum)),
             'answeredByChannel' => SmallCells::answeredByChannel($cells, $minimum),
             'minGroup' => $minimum,
         ];

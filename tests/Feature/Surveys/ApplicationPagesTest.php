@@ -269,7 +269,17 @@ describe('how the invitations of a roster went, by channel', function (): void {
             'answeredByChannel' => [['channel' => 'mail', 'answered' => 6, 'unanswered' => 6], ['channel' => 'whatsapp', 'answered' => 7, 'unanswered' => 6]],
             'minGroup' => 6,
         ]));
-        expect($asked)->toBe([['survey_application', $application->id, 6]]);
+        expect($asked)->toBe([[App\Modules\Messaging\Data\InvitationReference::SURVEY_APPLICATION, $application->id, 6]]);
+    });
+
+    it('shows how the messages of the application went, from what Messaging kept', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey);
+        App\Modules\Messaging\Models\Delivery::factory()->mail()->count(6)->create(['tenant_id' => $this->tenant->id, 'invitation_type' => App\Modules\Messaging\Data\InvitationReference::SURVEY_INVITATION_ANONYMOUS, 'source_type' => App\Modules\Messaging\Data\InvitationReference::SURVEY_APPLICATION, 'source_id' => $application->id, 'status' => App\Modules\Messaging\Enums\DeliveryStatus::Delivered]);
+        App\Modules\Messaging\Models\Delivery::factory()->mail()->count(6)->create(['tenant_id' => $this->tenant->id, 'source_id' => $application->id]);
+
+        applicationPage($this->hr, $application)->assertInertia(fn (Assert $page) => $page
+            ->where('participation.reach.channels', [['channel' => 'mail', 'total' => 6, 'delivered' => null, 'undelivered' => null, 'undeliveredBelowMinimum' => true]]));
     });
 
     it('hides the cross when any cell is under the minimum, so nobody is worked out by subtraction', function (): void {
