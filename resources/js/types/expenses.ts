@@ -264,6 +264,8 @@ export type ExpenseShortfall = {
     createdOn: string;
     /** Since when whoever has it now has it, Y-m-d. */
     stepStartedOn: string;
+    /** The business days of the rule in force before the next manager steps in, while a manager has it; null otherwise. */
+    escalationDays: number | null;
     /** The day it was paid, Y-m-d in Mexico City; null before. */
     settledOn: string | null;
 };

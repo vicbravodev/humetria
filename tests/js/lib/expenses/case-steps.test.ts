@@ -23,7 +23,7 @@ describe('what follows on a case', () => {
             },
             {
                 title: 'Con su jefe, Beto Ruiz',
-                meta: 'Desde el 8 dic 2026',
+                meta: 'Desde el 8 dic 2026 · si no contesta en 3 días hábiles, sube al siguiente',
                 state: 'now',
             },
             {
@@ -32,6 +32,19 @@ describe('what follows on a case', () => {
                 state: 'next',
             },
         ]);
+    });
+
+    it('says the business days of the rule before it goes up, one in the singular, nothing without them', () => {
+        expect(
+            shortfallSteps(ADVANCE, { ...SHORTFALL, escalationDays: 1 })[2]
+                ?.meta,
+        ).toBe(
+            'Desde el 8 dic 2026 · si no contesta en 1 día hábil, sube al siguiente',
+        );
+        expect(
+            shortfallSteps(ADVANCE, { ...SHORTFALL, escalationDays: null })[2]
+                ?.meta,
+        ).toBe('Desde el 8 dic 2026');
     });
 
     it('names the level above the first, and the managers when nobody is named', () => {

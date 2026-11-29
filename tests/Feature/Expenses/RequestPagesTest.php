@@ -12,6 +12,7 @@ use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\CenterRequests;
 use App\Modules\Expenses\Support\RequestPages;
 use App\Modules\Organization\Models\Employee;
@@ -499,12 +500,17 @@ it('shows a settled advance with what was proven, what is returned, and the reim
     $this->get(route('tenant.expenses.requests.show', [$this->tenant, $short]))
         ->assertInertia(fn (Assert $page) => $page->where('request.returned', null)->where('request.settledOn', '2026-11-03')->where('request.shortfall', [
             'id' => $child->id, 'amount' => '600.00', 'status' => 'awaiting_manager', 'statusLabel' => 'Con su jefe', 'approver' => 'Beto Ruiz',
-            'level' => 1, 'levels' => 2, 'createdOn' => '2026-11-03', 'stepStartedOn' => '2026-11-03', 'settledOn' => null,
+            'level' => 1, 'levels' => 2, 'createdOn' => '2026-11-03', 'stepStartedOn' => '2026-11-03', 'settledOn' => null, 'escalationDays' => 3,
         ]));
+
+    // The business days of the rule in force before the next manager steps in: they say so while a manager has it.
+    ExpenseSetting::factory()->create(['tenant_id' => $this->tenant->id, 'escalation_business_days' => 1]);
+    $this->get(route('tenant.expenses.requests.show', [$this->tenant, $short]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.shortfall.escalationDays', 1));
 
     $child->forceFill(['status' => RequestStatus::Settled, 'approver_employee_id' => null, 'settled_at' => '2026-11-05 17:00:00'])->save();
     $this->get(route('tenant.expenses.requests.show', [$this->tenant, $short]))
-        ->assertInertia(fn (Assert $page) => $page->where('request.shortfall.statusLabel', 'Liquidada')->where('request.shortfall.approver', null)->where('request.shortfall.settledOn', '2026-11-05'));
+        ->assertInertia(fn (Assert $page) => $page->where('request.shortfall.statusLabel', 'Liquidada')->where('request.shortfall.approver', null)->where('request.shortfall.escalationDays', null)->where('request.shortfall.settledOn', '2026-11-05'));
     $this->get(route('tenant.expenses.requests.show', [$this->tenant, $child]))
         ->assertInertia(fn (Assert $page) => $page->where('request.parentId', $short->id)->where('request.proven', null));
 });

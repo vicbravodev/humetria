@@ -378,6 +378,7 @@ it('tells an advance that ran out: how much more was spent, where it went and wh
         ->assertSee('Hospedaje: Hotel junto a la planta')
         ->assertSeeIn('section[aria-labelledby=case-next]', 'Reembolso de $700.00 creado')
         ->assertSeeIn('section[aria-labelledby=case-next] [aria-current=step]', 'Con su jefe, Beto Ruiz')
+        ->assertSeeIn('section[aria-labelledby=case-next] [aria-current=step]', 'si no contesta en 3 días hábiles, sube al siguiente')
         ->assertSeeIn('section[aria-labelledby=case-next]', 'Contabilidad lo paga')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]')

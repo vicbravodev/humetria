@@ -12,6 +12,7 @@ use App\Modules\Expenses\Models\ExpenseApproval;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterQuery;
 use App\Modules\Tenancy\Contracts\Members;
@@ -88,7 +89,7 @@ final readonly class RequestPages
      * advance given says what was proven of it, what is owed, and once settled what was returned or the reimbursement of
      * what was missing.
      *
-     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, releasedOn: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, overdue: bool, settledOn: string|null, shortfall: array{id: string, amount: string, status: string, statusLabel: string, approver: string|null, level: int, levels: int, createdOn: string, stepStartedOn: string, settledOn: string|null}|null, parentId: string|null, overdueResolution: string|null, center: string|null, area: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<PanelLine>, balance: Balance|null, today: string, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, canResolveOverdue: bool, ownRequest: bool}
+     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, releasedOn: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, overdue: bool, settledOn: string|null, shortfall: array{id: string, amount: string, status: string, statusLabel: string, approver: string|null, level: int, levels: int, createdOn: string, stepStartedOn: string, settledOn: string|null, escalationDays: int|null}|null, parentId: string|null, overdueResolution: string|null, center: string|null, area: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<PanelLine>, balance: Balance|null, today: string, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, canResolveOverdue: bool, ownRequest: bool}
      */
     public function show(string $requestId, int $userId, bool $approves): array
     {
@@ -146,6 +147,8 @@ final readonly class RequestPages
                     'createdOn' => $shortfall->created_at->setTimezone($timezone)->toDateString(),
                     'stepStartedOn' => $shortfall->step_started_on->toDateString(),
                     'settledOn' => $shortfall->settled_at?->setTimezone($timezone)->toDateString(),
+                    // While a manager has it: the business days of the rule in force before the next one steps in.
+                    'escalationDays' => $shortfall->status === RequestStatus::AwaitingManager ? ExpenseSetting::forCurrent()->escalation_business_days : null,
                 ],
                 'parentId' => $request->parent_request_id,
                 'overdueResolution' => $request->overdue_resolution?->label(),

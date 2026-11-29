@@ -47,6 +47,7 @@ export const SHORTFALL: ExpenseShortfall = {
     createdOn: '2026-12-08',
     stepStartedOn: '2026-12-08',
     settledOn: null,
+    escalationDays: 3,
 };
 
 export function line(overrides: Partial<PortalExpenseLine>): PortalExpenseLine {

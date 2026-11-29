@@ -1,5 +1,6 @@
 import { shortDate } from '@/lib/leave/format';
 import { centsOf, mxnText } from '@/lib/mxn';
+import { countOf } from '@/lib/plural';
 import type {
     ExpenseRequestDetail,
     ExpenseShortfall,
@@ -103,6 +104,11 @@ export function overCapNotes(lines: PortalExpenseLine[]): string[] {
     );
 }
 
+/** «si no contesta en 3 días hábiles»: how long a manager has before the request goes on without them. */
+export function unanswered(days: number): string {
+    return `si no contesta en ${countOf(days, 'día hábil', 'días hábiles')}`;
+}
+
 function on(day: string | null, rest: string): string {
     return day === null ? rest : `${shortDate(day)} · ${rest}`;
 }
@@ -122,7 +128,14 @@ function withManagers(shortfall: ExpenseShortfall): CaseStep {
                 : shortfall.level === 1
                   ? `Con su jefe, ${who}`
                   : `Con ${who}, nivel ${shortfall.level} de ${shortfall.levels}`,
-        meta: `Desde el ${shortDate(shortfall.stepStartedOn)}`,
+        meta: [
+            `Desde el ${shortDate(shortfall.stepStartedOn)}`,
+            ...(shortfall.escalationDays === null
+                ? []
+                : [
+                      `${unanswered(shortfall.escalationDays)}, sube al siguiente`,
+                  ]),
+        ].join(' · '),
         state: 'now',
     };
 }
