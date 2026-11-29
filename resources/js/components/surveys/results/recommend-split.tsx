@@ -38,7 +38,7 @@ export default function RecommendSplit({
     ];
 
     return (
-        <div className="flex flex-col gap-3">
+        <div className="@container flex flex-col gap-3">
             <div
                 role="img"
                 aria-label={parts
@@ -54,7 +54,7 @@ export default function RecommendSplit({
                     />
                 ))}
             </div>
-            <ul className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+            <ul className="grid gap-x-4 gap-y-1 text-sm @sm:grid-cols-3">
                 {parts.map((part) => (
                     <li key={part.text} className="flex items-start gap-2">
                         <span

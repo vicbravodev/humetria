@@ -207,3 +207,25 @@ it('warns, with no minimum per group, and promises no protection anywhere', func
         $page->assertDontSee($promise);
     }
 })->with(['an application cut by area' => [false], 'a sum' => [true]]);
+
+/** The widths a results page is read at: a phone, a tablet, a narrow desk, a desk and a wide screen. */
+const RESULTS_WIDTHS = [375, 768, 1024, 1350, 2000];
+
+/** Opens the results of a closed application at `$width`, settled on «Qué atender primero». */
+function resultsAtWidth(int $width): mixed
+{
+    [$survey, $application] = browserResults();
+
+    return visitPage('surveys/results', browserResultsUrl($survey, $application), mobile: $width === 375)
+        ->resize($width, 900)
+        ->assertSee('Mejorar primero');
+}
+
+it('keeps each line of a legend inside its row', function (int $width): void {
+    resultsAtWidth($width)->assertScript(<<<'JS'
+        () => [...document.querySelectorAll('main li:not(nav li)')]
+            .filter((li) => li.scrollWidth > li.clientWidth + 1)
+            .map((li) => li.textContent.trim())
+            .join(' | ')
+        JS, '');
+})->with(RESULTS_WIDTHS);
