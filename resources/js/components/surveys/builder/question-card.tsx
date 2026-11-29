@@ -14,6 +14,7 @@ import type { QuestionBodyProps } from '@/types';
  */
 export default function QuestionCard({
     number,
+    edges,
     errors,
     onMove,
     onDuplicate,
@@ -22,6 +23,8 @@ export default function QuestionCard({
 }: QuestionBodyProps & {
     /** Its number among the questions; null for a block of text. */
     number: number | null;
+    /** Whether it is the first question of all, or the last. */
+    edges: { first: boolean; last: boolean };
     errors: string[] | undefined;
     onMove: (step: -1 | 1) => void;
     onDuplicate: () => void;
@@ -53,6 +56,7 @@ export default function QuestionCard({
                 {!readOnly && (
                     <CardControls
                         name={name}
+                        edges={edges}
                         onMove={onMove}
                         onDuplicate={onDuplicate}
                         onRemove={onRemove}

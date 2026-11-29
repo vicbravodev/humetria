@@ -159,3 +159,17 @@ it('says so next to the section when an edit takes its rule away', function (): 
         ->assertSee('Se quitó la regla de la sección 1 porque su pregunta ya no está en una sección anterior.')
         ->assertNoJavaScriptErrors();
 });
+
+it('does not offer to move the first card up nor the last one down', function (): void {
+    $url = builderOfTemplate(surveysPanel(), 'transport');
+    $disabled = fn (string $label): string => "document.querySelector('[aria-label=\"{$label}\"]')?.disabled";
+
+    visitPage('surveys/builder', $url)
+        ->assertScript($disabled('Subir la pregunta 1'), true)
+        ->assertScript($disabled('Bajar la pregunta 1'), false)
+        ->assertScript($disabled('Bajar la pregunta 4'), true)
+        ->assertScript($disabled('Subir la sección 1'), true)
+        ->assertScript($disabled('Bajar la sección 1'), false)
+        ->assertScript($disabled('Bajar la sección 2'), true)
+        ->assertNoJavaScriptErrors();
+});

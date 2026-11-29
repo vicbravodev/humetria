@@ -50,6 +50,10 @@ export default function SectionHeading({
             {!readOnly && (
                 <CardControls
                     name={`la sección ${ordinal}`}
+                    edges={{
+                        first: position.index === 0,
+                        last: position.index === position.total - 1,
+                    }}
                     onMove={(step) =>
                         apply((d) => moveSection(d, section.key, step))
                     }

@@ -63,11 +63,17 @@ export default function SectionCard({
                     Esta sección aún no tiene preguntas.
                 </p>
             )}
-            {section.questions.map((question) => (
+            {section.questions.map((question, at) => (
                 <QuestionCard
                     key={question.key}
                     question={question}
                     number={numbers[question.key] ?? null}
+                    edges={{
+                        first: position.index === 0 && at === 0,
+                        last:
+                            position.index === position.total - 1 &&
+                            at === section.questions.length - 1,
+                    }}
                     errors={errors[question.key]}
                     readOnly={readOnly}
                     identified={scope.identified}
