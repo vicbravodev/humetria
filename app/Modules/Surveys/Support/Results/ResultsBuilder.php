@@ -4,28 +4,25 @@ declare(strict_types=1);
 
 namespace App\Modules\Surveys\Support\Results;
 
-use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\CutAttribute;
 use App\Modules\Surveys\Enums\QuestionType;
 use App\Modules\Surveys\Enums\SurveyMode;
-use App\Modules\Surveys\Models\AnonymousComment;
-use App\Modules\Surveys\Models\AnonymousResponse;
 use App\Modules\Surveys\Models\Application;
-use App\Modules\Surveys\Models\IdentifiedResponse;
+use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Support\Definition\Question;
 use App\Modules\Surveys\Support\Definition\SurveyDefinition;
-use LogicException;
 
 /**
- * What the applications of a survey say, question by question. An anonymous application has results only once it is
- * closed (nothing is read before: watching a group grow from four to five would point at the fifth), each question goes
- * through the minimum the application froze, counted on the people who answered that question, and its texts are only
- * counted, from the comments table. An identified one is read live from its own table, with no minimums; an anonymous one
- * never reads that table.
+ * What the applications of a survey say, question by question (see ApplicationAnswers for what is read and when). Each
+ * question goes through the minimum its application froze, counted on the people who answered that question.
  *
  * Under a cut (anonymous only, one attribute at a time) each question is grouped by the people who answered it, and
  * Results' complementary suppression decides which groups are shown. The answers with no group (an open link) are a rest
  * that takes part in the suppression and is never shown. Texts are never cut.
+ *
+ * A sum or a trend follows the questions of the survey's last launched version. An application enters a question only
+ * when its own question is comparable with that one and, in that application alone, is shown whole (its minimum and its
+ * type's floor): so subtracting one sum from another never reveals what an application hid.
  */
 final class ResultsBuilder
 {
@@ -35,110 +32,130 @@ final class ResultsBuilder
     public static function forApplication(Application $application, ?CutAttribute $cut = null): array
     {
         $mode = $application->survey()->firstOrFail()->mode;
-        if (! self::available($application, $mode)) {
+        $cut = $mode === SurveyMode::Anonymous ? $cut : null;
+        $answers = ApplicationAnswers::load($mode, [$application], $cut)[$application->id] ?? null;
+        if ($answers === null) {
             return [];
         }
 
-        $thresholds = $mode === SurveyMode::Anonymous ? Thresholds::at(self::frozenMinimum($application)) : Thresholds::live();
-        $cut = $mode === SurveyMode::Anonymous ? $cut : null;
-        $rows = self::answers($mode, $application, $cut);
-        $texts = $mode === SurveyMode::Anonymous ? self::commentCounts($application) : [];
-
         $results = [];
-        foreach (self::asked(SurveyDefinition::fromArray($application->version()->firstOrFail()->definition, $mode)) as $question) {
-            $values = self::values($rows, $question->key);
-            $result = QuestionTally::of($question, $values, $texts[$question->key] ?? count($values), $thresholds);
-            $results[] = $cut === null || $result->hidden || $result->textCount !== null ? $result : self::cut($result, $question, $rows, $thresholds);
+        foreach (self::asked($answers->definition) as $question) {
+            $result = $answers->result($question);
+            $results[] = $cut === null || $result->hidden || $result->textCount !== null ? $result : self::cut($result, $question, $answers);
         }
 
         return $results;
     }
 
-    /** @param  list<array{answers: array<string, mixed>, group: string|null}>  $rows */
-    private static function cut(QuestionResult $result, Question $question, array $rows, Thresholds $thresholds): QuestionResult
+    /** @return list<QuestionResult> every question of the last launched version, summed over the applications that may enter it */
+    public static function forPool(ApplicationPool $pool): array
+    {
+        $reference = self::reference($pool->survey);
+        if ($reference === null) {
+            return [];
+        }
+        $loaded = ApplicationAnswers::load($pool->survey->mode, $pool->applications);
+        $summed = $pool->survey->mode === SurveyMode::Anonymous ? Thresholds::summed() : Thresholds::live();
+
+        $results = [];
+        foreach (self::asked($reference) as $question) {
+            $values = [];
+            $texts = 0;
+            $reworded = false;
+            foreach ($loaded as $answers) {
+                $own = self::comparable($answers, $question);
+                if ($own !== null && self::standsAlone($answers->result($own))) {
+                    array_push($values, ...$answers->values($question->key));
+                    $texts += $answers->textCount($question->key);
+                    $reworded = $reworded || self::reworded($own, $question);
+                }
+            }
+            $results[] = QuestionTally::of($question, $values, $texts, $summed, $reworded);
+        }
+
+        return $results;
+    }
+
+    /**
+     * One point for each application with results whose question is comparable with the last launched version's, in the
+     * order they close; `value` is null where the application hid it.
+     *
+     * @return list<array{applicationId: string, name: string, closesOn: string, value: QuestionResult|null}>
+     */
+    public static function trend(Survey $survey, string $questionKey): array
+    {
+        $question = self::reference($survey)?->question($questionKey);
+        if ($question === null || $question->type === QuestionType::Info) {
+            return [];
+        }
+
+        $points = [];
+        $applications = array_values($survey->applications()->orderBy('closes_on')->orderBy('id')->get()->all());
+        foreach (ApplicationAnswers::load($survey->mode, $applications) as $answers) {
+            $own = self::comparable($answers, $question);
+            if ($own !== null) {
+                $result = QuestionTally::of($question, $answers->values($questionKey), $answers->textCount($questionKey), $answers->thresholds, self::reworded($own, $question));
+                $points[] = [
+                    'applicationId' => $answers->application->id,
+                    'name' => $answers->application->name,
+                    'closesOn' => $answers->application->closes_on->toDateString(),
+                    'value' => $result->hidden ? null : $result,
+                ];
+            }
+        }
+
+        return $points;
+    }
+
+    private static function cut(QuestionResult $result, Question $question, ApplicationAnswers $answers): QuestionResult
     {
         $byGroup = [];
-        foreach ($rows as $row) {
+        foreach ($answers->rows as $row) {
             if (($row['answers'][$question->key] ?? null) !== null) {
                 $byGroup[$row['group'] ?? self::REST][] = $row;
             }
         }
 
         $shown = [];
-        foreach ($thresholds->visible(array_map(count(...), $byGroup)) as $group) {
+        foreach ($answers->thresholds->visible(array_map(count(...), $byGroup)) as $group) {
             if ($group !== self::REST) {
-                $shown[$group] = QuestionTally::of($question, self::values($byGroup[$group], $question->key), 0, $thresholds);
+                $shown[$group] = QuestionTally::of($question, ApplicationAnswers::valuesIn($byGroup[$group], $question->key), 0, $answers->thresholds);
             }
         }
 
         return $result->withGroups($shown, count($shown) !== count($byGroup));
     }
 
-    /** An anonymous application only once it closed; an identified one live, from its launch. */
-    private static function available(Application $application, SurveyMode $mode): bool
+    /** The definition of the survey's last launched version: the one sums and trends follow. */
+    private static function reference(Survey $survey): ?SurveyDefinition
     {
-        return $mode === SurveyMode::Anonymous
-            ? $application->status === ApplicationStatus::Closed
-            : $application->status !== ApplicationStatus::Draft;
+        $version = $survey->versions()->whereNotNull('frozen_at')->orderByDesc('number')->first();
+
+        return $version === null ? null : SurveyDefinition::fromArray($version->definition, $survey->mode);
     }
 
-    private static function frozenMinimum(Application $application): int
+    /** The application's own question with the reference's key, when what it counts is the same. */
+    private static function comparable(ApplicationAnswers $answers, Question $reference): ?Question
     {
-        return $application->min_group ?? throw new LogicException("The application {$application->id} launched without its minimum per group.");
+        $own = $answers->definition->question($reference->key);
+
+        return $own !== null && $own->comparableWith($reference) ? $own : null;
+    }
+
+    /** Whether the question is shown whole in its application alone: its minimum, and the index of a recommendation. */
+    private static function standsAlone(QuestionResult $result): bool
+    {
+        return ! $result->hidden && ($result->type !== QuestionType::Recommend || $result->recommend !== null);
+    }
+
+    private static function reworded(Question $own, Question $reference): bool
+    {
+        return $own->title !== $reference->title || $own->scaleLabels !== $reference->scaleLabels;
     }
 
     /** @return list<Question> */
     private static function asked(SurveyDefinition $definition): array
     {
         return array_values(array_filter($definition->questions(), fn (Question $question): bool => $question->type !== QuestionType::Info));
-    }
-
-    /** @return list<array{answers: array<string, mixed>, group: string|null}> each response, from the table of the survey's mode, with its group under the cut */
-    private static function answers(SurveyMode $mode, Application $application, ?CutAttribute $cut): array
-    {
-        if ($mode === SurveyMode::Identified) {
-            return array_values(IdentifiedResponse::query()->where('application_id', $application->id)->get(['answers'])
-                ->map(fn (IdentifiedResponse $response): array => ['answers' => $response->answers, 'group' => null])->all());
-        }
-
-        $columns = $cut === null ? ['answers'] : ['answers', $cut->column()];
-
-        return array_values(AnonymousResponse::query()->where('application_id', $application->id)->get($columns)
-            ->map(fn (AnonymousResponse $response): array => ['answers' => $response->answers, 'group' => $cut === null ? null : self::group($response->getAttribute($cut->column()))])->all());
-    }
-
-    private static function group(mixed $value): ?string
-    {
-        return is_string($value) ? $value : null;
-    }
-
-    /** @return array<string, int> how many texts each question has */
-    private static function commentCounts(Application $application): array
-    {
-        $counts = [];
-        $rows = AnonymousComment::query()->where('application_id', $application->id)->groupBy('question_key')->selectRaw('question_key, count(*) as texts')->toBase()->get();
-        foreach ($rows as $row) {
-            if (is_string($row->question_key) && is_int($row->texts)) {
-                $counts[$row->question_key] = $row->texts;
-            }
-        }
-
-        return $counts;
-    }
-
-    /**
-     * @param  list<array{answers: array<string, mixed>, group: string|null}>  $rows
-     * @return list<mixed> the answers to the question, of those who answered it
-     */
-    private static function values(array $rows, string $key): array
-    {
-        $values = [];
-        foreach ($rows as $row) {
-            if (($row['answers'][$key] ?? null) !== null) {
-                $values[] = $row['answers'][$key];
-            }
-        }
-
-        return $values;
     }
 }

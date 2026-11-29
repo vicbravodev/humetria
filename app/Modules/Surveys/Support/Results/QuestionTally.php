@@ -33,6 +33,7 @@ final class QuestionTally
             QuestionType::Matrix => self::matrix($shown, $question, $values),
             QuestionType::Recommend => self::recommend($shown, $values, $thresholds),
             QuestionType::ShortText, QuestionType::LongText => self::with($shown, textCount: $base),
+            QuestionType::Number, QuestionType::Date, QuestionType::Info => $shown,
             default => self::with($shown, options: self::options(self::labels($question), $values, $base)),
         };
     }

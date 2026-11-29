@@ -11,6 +11,8 @@ use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
+use App\Modules\Surveys\Support\Results\ApplicationAnswers;
+use App\Modules\Surveys\Support\Results\ApplicationPool;
 use App\Modules\Surveys\Support\Results\QuestionResult;
 use App\Modules\Surveys\Support\Results\ResultsBuilder;
 use App\Modules\Tenancy\Models\Tenant;
@@ -18,7 +20,7 @@ use Database\Factories\Organization\AreaFactory;
 use Database\Factories\Tenancy\WorkCenterFactory;
 use Illuminate\Support\Facades\DB;
 
-mutates(ResultsBuilder::class);
+mutates(ResultsBuilder::class, ApplicationAnswers::class, ApplicationPool::class);
 
 /**
  * A course evaluation: a yes/no that opens a section about the lab, a recommendation and an open text, with an info block.
@@ -264,4 +266,176 @@ it('gives no groups without a cut, nor to a cut of an identified application', f
     expect($uncut->base)->toBe(5)
         ->and($uncut->groups)->toBeNull()
         ->and(ResultsBuilder::forApplication($identified, CutAttribute::Area)[0]->groups)->toBeNull();
+});
+
+/** A closed application of `$version` given by `$teacher`, closed on `$closesOn`, with the minimum of 5. */
+function resultsGiven(SurveyVersion $version, string $teacher, string $closesOn = '2027-03-01', string $state = 'closed'): Application
+{
+    return Application::factory()->{$state}()->create([
+        'tenant_id' => $version->tenant_id, 'version_id' => $version->id, 'min_group' => 5,
+        'field_values' => ['f_teacher1' => $teacher], 'closes_on' => $closesOn,
+    ]);
+}
+
+/** A survey of the current company with its first version, frozen, on the course definition. */
+function resultsSurvey(SurveyMode $mode = SurveyMode::Anonymous): SurveyVersion
+{
+    $tenant = Tenant::factory()->create();
+    workIn($tenant);
+    $survey = Survey::factory()->create(['tenant_id' => $tenant->id, 'mode' => $mode]);
+
+    return SurveyVersion::factory()->frozen()->create(['tenant_id' => $tenant->id, 'survey_id' => $survey->id, 'definition' => resultsDefinition()]);
+}
+
+it('sums only the applications where the question stood on its own: subtracting A from A+B never reveals the hidden section of B', function (): void {
+    $version = resultsSurvey();
+    $a = resultsGiven($version, 'Laura Pérez');
+    resultsAnswer($a, 5, ['q_lab00001' => 'yes', 'q_nps00001' => 9, 'q_labok001' => 5]);
+    resultsAnswer($a, 5, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+    $b = resultsGiven($version, 'Laura Pérez');
+    resultsAnswer($b, 3, ['q_lab00001' => 'yes', 'q_nps00001' => 9, 'q_labok001' => 1]);
+    resultsAnswer($b, 7, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+    $survey = $version->survey()->firstOrFail();
+
+    $both = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($survey, 'f_teacher1', 'Laura Pérez')));
+    $b->update(['field_values' => ['f_teacher1' => 'Otra persona']]);
+    $onlyA = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($survey, 'f_teacher1', 'Laura Pérez')));
+
+    expect($both['q_lab00001']->base)->toBe(20)
+        ->and($both['q_labok001']->base)->toBe(5)
+        ->and($both['q_labok001']->options)->toBe($onlyA['q_labok001']->options)
+        ->and($onlyA['q_lab00001']->base)->toBe(10);
+});
+
+it('sums the texts only of the applications that reached 10 on their own', function (): void {
+    $version = resultsSurvey();
+    $a = resultsGiven($version, 'Laura Pérez');
+    resultsAnswer($a, 10, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+    resultsComment($a, 10);
+    $b = resultsGiven($version, 'Laura Pérez');
+    resultsAnswer($b, 10, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+    resultsComment($b, 9);
+
+    $pool = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($version->survey()->firstOrFail(), 'f_teacher1', 'Laura Pérez')));
+
+    expect($pool['q_notes001']->textCount)->toBe(10);
+});
+
+it('leaves out of the sum the applications still open and those of another value', function (): void {
+    $version = resultsSurvey();
+    resultsAnswer(resultsGiven($version, 'Laura Pérez'), 6, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+    resultsAnswer(resultsGiven($version, 'Laura Pérez', state: 'open'), 6, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+    resultsAnswer(resultsGiven($version, 'Luis Mora'), 6, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+    $survey = $version->survey()->firstOrFail();
+
+    $pool = ApplicationPool::byField($survey, 'f_teacher1', 'Laura Pérez');
+
+    expect(count($pool->applications))->toBe(2)
+        ->and(resultsByKey(ResultsBuilder::forPool($pool))['q_lab00001']->base)->toBe(6)
+        ->and(ApplicationPool::byField($survey, 'f_nobody01', 'Laura Pérez')->applications)->toBe([]);
+});
+
+it('hides a summed question no application reached on its own', function (): void {
+    $version = resultsSurvey();
+    resultsAnswer(resultsGiven($version, 'Laura Pérez'), 4, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+    resultsAnswer(resultsGiven($version, 'Laura Pérez'), 4, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+
+    $pool = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($version->survey()->firstOrFail(), 'f_teacher1', 'Laura Pérez')));
+
+    expect($pool['q_lab00001']->hidden)->toBeTrue()
+        ->and($pool['q_lab00001']->base)->toBeNull();
+});
+
+it('sums a recommendation only from applications that reached its index on their own, and gives the index of the sum', function (): void {
+    $version = resultsSurvey();
+    resultsAnswer(resultsGiven($version, 'Laura Pérez'), 30, ['q_lab00001' => 'no', 'q_nps00001' => 10]);
+    resultsAnswer(resultsGiven($version, 'Laura Pérez'), 20, ['q_lab00001' => 'no', 'q_nps00001' => 1]);
+
+    $nps = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($version->survey()->firstOrFail(), 'f_teacher1', 'Laura Pérez')))['q_nps00001'];
+
+    expect($nps->base)->toBe(30)
+        ->and($nps->recommend)->toBe(['score' => 100, 'promoters' => 100, 'passives' => 0, 'detractors' => 0]);
+});
+
+it('never reads the identified answers for the sum or the trend of an anonymous survey', function (): void {
+    $version = resultsSurvey();
+    resultsAnswer(resultsGiven($version, 'Laura Pérez'), 6, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+    $survey = $version->survey()->firstOrFail();
+
+    $tables = resultsTablesRead(function () use ($survey): void {
+        ResultsBuilder::forPool(ApplicationPool::byField($survey, 'f_teacher1', 'Laura Pérez'));
+        ResultsBuilder::trend($survey, 'q_lab00001');
+    });
+
+    expect($tables)->toContain('survey_responses')
+        ->and($tables)->not->toContain('survey_identified_responses');
+});
+
+it('sums an identified survey live, the open applications too', function (): void {
+    $version = resultsSurvey(SurveyMode::Identified);
+    $application = resultsGiven($version, 'Laura Pérez', state: 'open');
+    IdentifiedResponse::factory()->named()->create(['tenant_id' => $application->tenant_id, 'application_id' => $application->id, 'answers' => ['q_lab00001' => 'yes', 'q_nps00001' => 10]]);
+
+    $pool = resultsByKey(ResultsBuilder::forPool(ApplicationPool::byField($version->survey()->firstOrFail(), 'f_teacher1', 'Laura Pérez')));
+
+    expect($pool['q_lab00001']->base)->toBe(1)
+        ->and($pool['q_nps00001']->recommend)->not->toBeNull();
+});
+
+/** @param  list<string>  $options */
+function resultsTopicVersion(SurveyVersion $first, int $number, string $title, array $options): SurveyVersion
+{
+    return SurveyVersion::factory()->frozen()->create(['tenant_id' => $first->tenant_id, 'survey_id' => $first->survey_id, 'number' => $number, 'definition' => resultsTopicDefinition($title, $options)]);
+}
+
+/**
+ * @param  list<string>  $options
+ * @return array<string, mixed>
+ */
+function resultsTopicDefinition(string $title, array $options): array
+{
+    return ['fields' => [], 'sections' => [['key' => 's_topic001', 'title' => '', 'visibleWhen' => null, 'questions' => [
+        ['key' => 'q_topic001', 'type' => 'single_choice', 'title' => $title, 'required' => true, 'options' => $options, 'allowOther' => false],
+    ]]]];
+}
+
+it('follows a question across the closed applications, skipping one whose options changed and marking a changed wording', function (): void {
+    $v1 = resultsSurvey();
+    $v1->update(['definition' => resultsTopicDefinition('¿Qué tema?', ['Riesgos', 'Equipo'])]);
+    $v2 = resultsTopicVersion($v1, 2, '¿Qué tema?', ['Riesgos', 'Equipo', 'Normas']);
+    $v3 = resultsTopicVersion($v1, 3, '¿Qué tema le gustó más?', ['Riesgos', 'Equipo']);
+    $first = resultsGiven($v1, 'Laura Pérez', '2027-01-10');
+    resultsAnswer($first, 6, ['q_topic001' => 'Riesgos']);
+    $few = resultsGiven($v1, 'Laura Pérez', '2027-02-10');
+    resultsAnswer($few, 3, ['q_topic001' => 'Equipo']);
+    resultsAnswer(resultsGiven($v2, 'Laura Pérez', '2027-03-10'), 6, ['q_topic001' => 'Normas']);
+    $last = resultsGiven($v3, 'Laura Pérez', '2027-04-10');
+    resultsAnswer($last, 5, ['q_topic001' => 'Equipo']);
+    resultsAnswer(resultsGiven($v3, 'Laura Pérez', '2027-05-10', 'open'), 6, ['q_topic001' => 'Equipo']);
+
+    $trend = ResultsBuilder::trend($v1->survey()->firstOrFail(), 'q_topic001');
+
+    expect(array_column($trend, 'applicationId'))->toBe([$first->id, $few->id, $last->id])
+        ->and(array_column($trend, 'closesOn'))->toBe(['2027-01-10', '2027-02-10', '2027-04-10'])
+        ->and($trend[0]['name'])->toBe($first->name)
+        ->and($trend[0]['value']?->wordingChanged)->toBeTrue()
+        ->and($trend[0]['value']?->options[0])->toBe(['label' => 'Riesgos', 'count' => 6, 'pct' => 100])
+        ->and($trend[1]['value'])->toBeNull()
+        ->and($trend[2]['value']?->wordingChanged)->toBeFalse()
+        ->and($trend[2]['value']?->title)->toBe('¿Qué tema le gustó más?')
+        ->and(ResultsBuilder::trend($v1->survey()->firstOrFail(), 'q_missing1'))->toBe([]);
+});
+
+it('marks the sum when the wording of a question changed in one of its applications', function (): void {
+    $v1 = resultsSurvey();
+    $v1->update(['definition' => resultsTopicDefinition('¿Qué tema?', ['Riesgos', 'Equipo'])]);
+    $v2 = resultsTopicVersion($v1, 2, '¿Qué tema le gustó más?', ['Riesgos', 'Equipo']);
+    resultsAnswer(resultsGiven($v1, 'Laura Pérez'), 5, ['q_topic001' => 'Riesgos']);
+    resultsAnswer(resultsGiven($v2, 'Laura Pérez'), 5, ['q_topic001' => 'Equipo']);
+
+    $topic = ResultsBuilder::forPool(ApplicationPool::byField($v1->survey()->firstOrFail(), 'f_teacher1', 'Laura Pérez'))[0];
+
+    expect($topic->base)->toBe(10)
+        ->and($topic->title)->toBe('¿Qué tema le gustó más?')
+        ->and($topic->wordingChanged)->toBeTrue();
 });

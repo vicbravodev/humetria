@@ -21,6 +21,15 @@ final readonly class Thresholds
         return new self(resolve(SmallGroups::class)->at($minimum), true);
     }
 
+    /**
+     * A sum of anonymous applications: each one that entered a question already met its own minimum for it, so the sum
+     * only keeps the floors of the texts and the index.
+     */
+    public static function summed(): self
+    {
+        return new self(resolve(SmallGroups::class)->at(1), true);
+    }
+
     /** An identified survey: what one person answered is shown, so there is no minimum, only nothing for nobody. */
     public static function live(): self
     {

@@ -202,3 +202,14 @@ it('follows a higher floor of texts and of the index from the environment', func
 it('shows the identified texts live from the first one', function (): void {
     expect(QuestionTally::of(tallyQuestion(QuestionType::ShortText), [], 1, Thresholds::live())->textCount)->toBe(1);
 });
+
+it('gives only how many answered an identified number or date: each answer is read by person', function (QuestionType $type, array $values): void {
+    $result = QuestionTally::of(tallyQuestion($type), $values, 0, Thresholds::live());
+
+    expect($result->base)->toBe(2)
+        ->and($result->options)->toBeNull()
+        ->and($result->favorable)->toBeNull();
+})->with([
+    [QuestionType::Number, [3, 4.5]],
+    [QuestionType::Date, ['2027-01-01', '2027-02-01']],
+]);
