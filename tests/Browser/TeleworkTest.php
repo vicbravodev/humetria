@@ -85,8 +85,7 @@ it('acknowledges the save with a brief check in its button, as wide as at rest',
         ->assertSee('Ajustes de NOM-037 guardados.')
         ->assertPresent('[data-slot=button-done]')
         ->assertScript($width, $before)
-        ->wait(1.5)
-        ->assertMissing('[data-slot=button-done]')
+        ->assertScript(eventually('() => document.querySelector("[data-slot=button-done]") === null'), true)
         ->assertNoJavaScriptErrors();
 });
 
