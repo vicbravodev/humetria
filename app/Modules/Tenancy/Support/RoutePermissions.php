@@ -192,6 +192,7 @@ final class RoutePermissions
         'tenant.surveys.mode' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.surveys.shares.store' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.surveys.shares.destroy' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.store' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.surveys.*' => 'view-surveys', // @pest-mutate-ignore: RemoveArrayItem
 
         'tenant.compensation.index' => 'view-compensation', // @pest-mutate-ignore: RemoveArrayItem

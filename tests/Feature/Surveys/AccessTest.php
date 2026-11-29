@@ -72,6 +72,7 @@ function surveyWriteRoutes(): array
 
             return ['user' => $viewer->id];
         }, fn (): array => []],
+        'create an application' => ['post', 'tenant.surveys.applications.store', fn (): array => [], fn (): array => ['name' => 'Monterrey', 'entry' => 'open_link', 'opens_on' => now()->addDay()->toDateString(), 'closes_on' => now()->addDays(8)->toDateString()]],
     ];
 }
 

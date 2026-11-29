@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Required from routes/company.php, inside the company group: the panel of Encuestas, under /admin/{tenant}/surveys. Every
 // name starts with tenant.surveys. Only a company with the custom_surveys module (ModuleRoutes).
 
+use App\Modules\Surveys\Http\Controllers\ApplicationController;
 use App\Modules\Surveys\Http\Controllers\BuilderController;
 use App\Modules\Surveys\Http\Controllers\ShareController;
 use App\Modules\Surveys\Http\Controllers\SurveyController;
@@ -18,3 +19,4 @@ Route::post('admin/{tenant:slug}/surveys/{survey}/duplicate', [SurveyController:
 Route::put('admin/{tenant:slug}/surveys/{survey}/mode', [SurveyController::class, 'mode'])->where('tenant', $notReserved)->whereUuid('survey')->name('tenant.surveys.mode');
 Route::post('admin/{tenant:slug}/surveys/{survey}/shares', [ShareController::class, 'store'])->where('tenant', $notReserved)->whereUuid('survey')->name('tenant.surveys.shares.store');
 Route::delete('admin/{tenant:slug}/surveys/{survey}/shares/{user}', [ShareController::class, 'destroy'])->where('tenant', $notReserved)->whereUuid('survey')->whereNumber('user')->name('tenant.surveys.shares.destroy');
+Route::post('admin/{tenant:slug}/surveys/{survey}/applications', [ApplicationController::class, 'store'])->where('tenant', $notReserved)->whereUuid('survey')->name('tenant.surveys.applications.store');

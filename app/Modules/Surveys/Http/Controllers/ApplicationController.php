@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Surveys\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Surveys\Actions\CreateApplication;
+use App\Modules\Surveys\Http\Requests\StoreApplicationRequest;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+
+/** The applications of a survey. Their page comes later; until then each change sends back. */
+final class ApplicationController extends Controller
+{
+    public function store(StoreApplicationRequest $request, CreateApplication $create): RedirectResponse
+    {
+        $create->handle(
+            $request->survey()->versions()->orderByDesc('number')->firstOrFail(),
+            $request->name(),
+            $request->entry(),
+            $request->opensOn(),
+            $request->closesOn(),
+            $request->fieldValues(),
+            $request->audience(),
+            $request->expectedCount(),
+        );
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Aplicación creada.']);
+
+        return back();
+    }
+}

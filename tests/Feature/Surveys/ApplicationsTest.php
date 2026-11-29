@@ -1,0 +1,198 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use App\Modules\Organization\Models\Area;
+use App\Modules\Surveys\Actions\CreateApplication;
+use App\Modules\Surveys\Enums\ApplicationStatus;
+use App\Modules\Surveys\Enums\EntryChannel;
+use App\Modules\Surveys\Models\Application;
+use App\Modules\Surveys\Models\Survey;
+use App\Modules\Surveys\Models\SurveyShare;
+use App\Modules\Surveys\Models\SurveyVersion;
+use App\Modules\Surveys\Support\ApplicationFieldValues;
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Log;
+
+mutates(CreateApplication::class, ApplicationFieldValues::class);
+
+/*
+ * An application is one time a survey is applied: a draft with its name, its days in Mexico's time, how people enter,
+ * the values of its fields and, by roster, its audience. Launching freezes the version and the mode, and the minimum per
+ * group; the clock opens it at 00:00 of its first day in Mexico and closes it at 00:00 after its last one.
+ */
+
+/** A survey of `$tenant` made by `$creator`, with version 1 a draft holding a valid definition (fields «Curso» and «Instructor»). */
+function applicationsSurvey(Tenant $tenant, User $creator): Survey
+{
+    $survey = Survey::factory()->create(['tenant_id' => $tenant->id, 'owner_user_id' => $creator->id]);
+    SurveyVersion::factory()->create(['tenant_id' => $tenant->id, 'survey_id' => $survey->id, 'definition' => validSurveyDefinition()]);
+
+    return $survey;
+}
+
+/**
+ * What the form sends for a new application, open link from today to a week later, with `$overrides`.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function applicationPayload(array $overrides = []): array
+{
+    return [
+        'name' => 'Seguridad en almacén · Monterrey',
+        'entry' => 'open_link',
+        'opens_on' => '2027-03-01',
+        'closes_on' => '2027-03-08',
+        'field_values' => ['f_course01' => 'Seguridad en almacén', 'f_teacher1' => 'Laura Pérez'],
+        'expected_count' => 30,
+        ...$overrides,
+    ];
+}
+
+beforeEach(function (): void {
+    // 03:00 UTC of the 2nd is still the 1st in Mexico: «today» is 2027-03-01 everywhere below unless a test travels.
+    $this->travelTo(CarbonImmutable::parse('2027-03-02 03:00:00', 'UTC'));
+    $this->tenant = surveysCompany();
+    $this->owner = ownerOf($this->tenant);
+    $this->survey = applicationsSurvey($this->tenant, $this->owner);
+    workIn($this->tenant);
+});
+
+describe('creating an application', function (): void {
+    it('creates a draft on the latest version with its name, days, fields and people expected, and logs it', function (): void {
+        Log::spy();
+
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload(['name' => '  Primeros auxilios  ']))
+            ->assertRedirect();
+
+        $application = Application::query()->sole();
+        expect($application->status)->toBe(ApplicationStatus::Draft)
+            ->and($application->version_id)->toBe($this->survey->versions()->sole()->id)
+            ->and($application->survey_id)->toBe($this->survey->id)
+            ->and($application->name)->toBe('Primeros auxilios')
+            ->and($application->entry)->toBe(EntryChannel::OpenLink)
+            ->and($application->opens_on->toDateString())->toBe('2027-03-01')
+            ->and($application->closes_on->toDateString())->toBe('2027-03-08')
+            ->and($application->field_values)->toBe(['f_course01' => 'Seguridad en almacén', 'f_teacher1' => 'Laura Pérez'])
+            ->and($application->audience)->toBe([])
+            ->and($application->expected_count)->toBe(30)
+            ->and($application->min_group)->toBeNull()
+            ->and($application->public_token_hash)->toBeNull();
+        Log::shouldHaveReceived('info')->with('surveys.application_created', ['survey_id' => $this->survey->id, 'application_id' => $application->id, 'entry' => 'open_link'])->once();
+    });
+
+    it('leaves the people expected empty when nobody says how many', function (): void {
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload(['expected_count' => null, 'field_values' => []]))
+            ->assertRedirect();
+
+        expect(Application::query()->sole()->expected_count)->toBeNull()
+            ->and(Application::query()->sole()->field_values)->toBe([]);
+    });
+
+    it('creates it on the newest version when there are several', function (): void {
+        $this->survey->versions()->update(['frozen_at' => now()]);
+        $second = SurveyVersion::factory()->create(['tenant_id' => $this->tenant->id, 'survey_id' => $this->survey->id, 'number' => 2, 'definition' => validSurveyDefinition()]);
+
+        $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload())->assertRedirect();
+
+        expect(Application::query()->sole()->version_id)->toBe($second->id);
+    });
+
+    it('refuses what does not hold', function (array $overrides, string $field): void {
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload($overrides))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors($field);
+
+        expect(Application::query()->count())->toBe(0);
+    })->with([
+        'no name' => [['name' => ''], 'name'],
+        'a name of 121' => [['name' => str_repeat('a', 121)], 'name'],
+        'an unknown entry' => [['entry' => 'kiosk'], 'entry'],
+        'no opening day' => [['opens_on' => null], 'opens_on'],
+        'an opening day that is not a date' => [['opens_on' => '01/03/2027'], 'opens_on'],
+        'an opening day of yesterday in Mexico (today in UTC)' => [['opens_on' => '2027-02-28'], 'opens_on'],
+        'a closing day before the opening one' => [['opens_on' => '2027-03-05', 'closes_on' => '2027-03-04'], 'closes_on'],
+        'a field the version does not have' => [['field_values' => ['f_other001' => 'Algo']], 'field_values'],
+        'a field value of 121' => [['field_values' => ['f_course01' => str_repeat('a', 121)]], 'field_values.f_course01'],
+        'an empty field value' => [['field_values' => ['f_course01' => '   ']], 'field_values.f_course01'],
+        'a field value that is not text' => [['field_values' => ['f_course01' => ['a']]], 'field_values.f_course01'],
+        'no one expected' => [['expected_count' => 0], 'expected_count'],
+        'too many expected' => [['expected_count' => 100001], 'expected_count'],
+        'a fraction of a person' => [['expected_count' => 2.5], 'expected_count'],
+    ]);
+
+    it('takes an opening day of today in Mexico, the same as the closing day', function (): void {
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload(['opens_on' => '2027-03-01', 'closes_on' => '2027-03-01']))
+            ->assertRedirect();
+
+        expect(Application::query()->count())->toBe(1);
+    });
+
+    it('takes a field value of exactly 120 characters', function (): void {
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload(['field_values' => ['f_course01' => str_repeat('a', 120)]]))
+            ->assertRedirect();
+
+        expect(Application::query()->sole()->field_values)->toBe(['f_course01' => str_repeat('a', 120)]);
+    });
+
+    it('asks a roster application for its audience, and keeps only its own work centers and areas', function (): void {
+        $center = WorkCenter::factory()->create(['tenant_id' => $this->tenant->id]);
+        $area = Area::factory()->create(['tenant_id' => $this->tenant->id]);
+        $store = fn (array $overrides) => $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload(['entry' => 'roster', ...$overrides]));
+
+        $store([])->assertUnprocessable()->assertJsonValidationErrors('audience');
+        $store(['audience' => ['work_center_ids' => [WorkCenter::factory()->create()->id], 'area_ids' => []]])->assertUnprocessable()->assertJsonValidationErrors('audience.work_center_ids');
+        $store(['audience' => ['work_center_ids' => [], 'area_ids' => [Area::factory()->create()->id]]])->assertUnprocessable()->assertJsonValidationErrors('audience.area_ids');
+        expect(Application::query()->count())->toBe(0);
+
+        $store(['audience' => ['work_center_ids' => [$center->id], 'area_ids' => [$area->id]]])->assertRedirect();
+        expect(Application::query()->sole()->audience)->toEqual(['work_center_ids' => [$center->id], 'area_ids' => [$area->id]]);
+    });
+
+    it('takes the whole company as the audience of a roster application', function (): void {
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload(['entry' => 'roster', 'audience' => ['work_center_ids' => [], 'area_ids' => []]]))
+            ->assertRedirect();
+
+        expect(Application::query()->sole()->audience)->toEqual(['work_center_ids' => [], 'area_ids' => []]);
+    });
+
+    it('keeps no audience on an open link, whatever was sent', function (): void {
+        $center = WorkCenter::factory()->create(['tenant_id' => $this->tenant->id]);
+
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload(['audience' => ['work_center_ids' => [$center->id], 'area_ids' => []]]))
+            ->assertRedirect();
+
+        expect(Application::query()->sole()->audience)->toBe([]);
+    });
+
+    it('lets the database refuse fewer than one person expected', function (): void {
+        expect(fn () => Application::factory()->create(['tenant_id' => $this->tenant->id, 'expected_count' => 0]))
+            ->toThrow(QueryException::class, 'survey_applications_expected_count_positive');
+    });
+
+    it('answers 403 to a viewer it is shared with and 404 on a survey of another company', function (): void {
+        $viewer = memberOf($this->tenant, TenantRole::Viewer);
+        SurveyShare::factory()->create(['tenant_id' => $this->tenant->id, 'survey_id' => $this->survey->id, 'user_id' => $viewer->id]);
+        $other = surveysCompany();
+        $alien = applicationsSurvey($other, ownerOf($other));
+        workIn($this->tenant);
+
+        $this->actingAs($viewer)->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), [])->assertForbidden();
+        $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.store', [$this->tenant, $alien]), applicationPayload())->assertNotFound();
+
+        expect(Application::query()->withoutGlobalScopes()->count())->toBe(0);
+    });
+});
