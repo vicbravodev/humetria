@@ -120,6 +120,7 @@ it('sums the applications of one instructor, with the index application by appli
         ->assertSee('Resultados sumados')
         ->assertSee('Se suman 2 aplicaciones con resultados de Laura Pérez')
         ->assertSee('Índice de recomendación, aplicación por aplicación')
+        ->assertSee('60 respuestas · 2 de 2 aplicaciones')
         ->assertSee('Brecha')
         ->assertSee('Detalle por pregunta')
         ->assertNoJavaScriptErrors();

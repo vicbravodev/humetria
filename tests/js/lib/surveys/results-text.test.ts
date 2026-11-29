@@ -26,6 +26,7 @@ function result(over: Partial<SurveyQuestionResult>): SurveyQuestionResult {
         groups: null,
         hasHiddenGroups: false,
         hiddenGroups: [],
+        applications: null,
         ...over,
     };
 }

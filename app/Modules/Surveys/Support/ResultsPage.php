@@ -167,6 +167,11 @@ final readonly class ResultsPage
     private static function readPool(Survey $survey, ApplicationPool $pool, SurveyDefinition $definition, array $summed, int $minGroup): array
     {
         $questions = ResultsBuilder::forPool($pool);
+        $scope = Scope::pool($pool);
+        $entered = [];
+        foreach ($definition->questions() as $question) {
+            $entered[$question->key] = ['entered' => $scope?->entered($question) ?? 0, 'of' => count($summed)];
+        }
         $participation = ['answered' => 0, 'expected' => 0];
         foreach ($summed as $application) {
             $one = self::participation($survey->mode, $application);
@@ -177,13 +182,13 @@ final readonly class ResultsPage
             'summary' => [
                 'participation' => $participation,
                 'main' => self::main(MainIndicator::forPool($pool), $definition),
-                'favorable' => self::favorable(Scope::pool($pool)?->averageFavorable(), null),
+                'favorable' => self::favorable($scope?->averageFavorable(), null),
                 'comments' => self::comments($questions, $survey->mode, $minGroup),
             ],
             'previous' => null,
             'findings' => array_map(fn (Finding $finding): array => self::finding($finding, $definition, []), Insights::forPool($pool)),
             'matrix' => self::matrix(PriorityMatrix::for($pool), $definition),
-            'questions' => array_map(fn (QuestionResult $result): array => self::question($result, []), $questions),
+            'questions' => array_map(fn (QuestionResult $result): array => [...self::question($result, []), 'applications' => $entered[$result->key] ?? null], $questions),
             'trend' => self::trend($survey, $definition, $summed),
         ];
     }
@@ -384,6 +389,7 @@ final readonly class ResultsPage
             'textCount' => $result->textCount,
             'groups' => $result->groups === null ? null : $groups ?? [],
             'hasHiddenGroups' => $result->hasHiddenGroups,
+            'applications' => null,
             'hiddenGroups' => array_map(fn (string $id): array => ['id' => $id, 'name' => $names[$id] ?? 'Sin nombre'], $result->hiddenGroups),
         ];
     }

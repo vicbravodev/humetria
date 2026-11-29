@@ -9,6 +9,15 @@ import type { SurveyQuestionResult } from '@/types';
 
 /** How many answered a question, in words; a multiple choice counts people, not marks. */
 function countLine(result: SurveyQuestionResult): string {
+    const pooled =
+        result.applications === null
+            ? ''
+            : ` · ${result.applications.entered} de ${result.applications.of} ${result.applications.of === 1 ? 'aplicación' : 'aplicaciones'}`;
+
+    return result.hidden ? pooled.slice(3) : `${answers(result)}${pooled}`;
+}
+
+function answers(result: SurveyQuestionResult): string {
     const base = result.base ?? 0;
     if (result.type === 'multiple_choice') {
         return `${base} ${base === 1 ? 'persona eligió' : 'personas eligieron'} al menos una`;
@@ -57,7 +66,7 @@ export default function QuestionCard({
                 <h3 className="text-lg font-semibold text-pretty">
                     {result.title}
                 </h3>
-                {!result.hidden && (
+                {countLine(result) !== '' && (
                     <p className="text-sm text-muted-foreground">
                         {countLine(result)}
                     </p>

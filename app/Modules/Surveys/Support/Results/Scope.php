@@ -137,6 +137,12 @@ final readonly class Scope
         return $points === [] ? null : array_sum($points) / count($points);
     }
 
+    /** How many of the applications with results enter the question: all of them, or in a pool the ones that may. */
+    public function entered(Question $question): int
+    {
+        return $this->pooled ? count($this->entering($question)) : count($this->loaded);
+    }
+
     /**
      * The answers of each response, of the applications every one of these questions entered.
      *

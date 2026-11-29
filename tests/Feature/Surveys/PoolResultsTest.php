@@ -66,6 +66,27 @@ describe('the results summed by a field', function (): void {
                     && $finding['numbers']['highGroup'] === 'Laura Pérez' && $finding['numbers']['lowGroup'] === 'Ricardo Treviño')));
     });
 
+    it('says of each question how many of the applications summed entered it', function (): void {
+        $survey = poolSurvey();
+        $small = insightsApplication($survey, daysAgo: 20, fields: ['f_teacher1' => 'Laura Pérez']);
+        insightsAnswer($small, 3, ['q_nps00001' => 9, 'q_clarity1' => 4]);
+        insightsAnswer($small, 6, ['q_useful01' => 5]);
+
+        $this->actingAs(ownerOf($this->tenant))->get(poolUrl($survey, ['field' => 'f_teacher1', 'value' => 'Laura Pérez']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('questions.0.applications', ['entered' => 2, 'of' => 3])
+                ->where('questions.2.applications', ['entered' => 3, 'of' => 3])
+                ->where('questions.4.applications', ['entered' => 0, 'of' => 3]));
+    });
+
+    it('counts no applications on the results of a single one', function (): void {
+        $survey = poolSurvey();
+        $application = $survey->applications()->where('name', 'Inducción de seguridad · nov')->sole();
+
+        $this->actingAs(ownerOf($this->tenant))->get(route('tenant.surveys.applications.results', [$this->tenant, $survey, $application->id]))
+            ->assertInertia(fn (Assert $page) => $page->where('questions.0.applications', null));
+    });
+
     it('asks for a field and a value before summing anything, without reading a response', function (array $query, ?array $field): void {
         $survey = poolSurvey();
 

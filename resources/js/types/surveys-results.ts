@@ -27,6 +27,8 @@ export type SurveyQuestionResult = {
     hasHiddenGroups: boolean;
     /** Under a cut: the groups left out, by name only (never what they hold). */
     hiddenGroups: { id: string; name: string }[];
+    /** In a sum: how many of its applications entered this question, of how many. */
+    applications: { entered: number; of: number } | null;
 };
 
 export type SurveyCut = 'work_center' | 'area' | 'tenure_band';
