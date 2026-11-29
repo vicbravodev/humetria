@@ -40,6 +40,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $reminded_on the day in Mexico RH last reminded it
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
+ * @property-read int|null $answered_count only when counted so (SurveyPages)
+ * @property-read int|null $invited_count only when counted so (SurveyPages)
  */
 #[Table('survey_applications')]
 #[Fillable(['tenant_id', 'survey_id', 'version_id', 'name', 'entry', 'status', 'opens_on', 'closes_on', 'field_values', 'audience', 'min_group', 'expected_count', 'public_token_hash', 'public_token_encrypted', 'reminded_on'])] // @pest-mutate-ignore: RemoveArrayItem

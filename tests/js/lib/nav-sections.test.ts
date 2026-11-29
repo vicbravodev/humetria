@@ -51,7 +51,7 @@ describe('navSections', () => {
                 'Cumple la norma',
                 ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
             ],
-            ['Escucha a tu gente', ['Quejas', 'Clima', 'Pulso']],
+            ['Escucha a tu gente', ['Quejas', 'Clima', 'Pulso', 'Encuestas']],
             [
                 'Ordena tu operación',
                 ['Vacaciones', 'Organigrama', 'Compensación'],

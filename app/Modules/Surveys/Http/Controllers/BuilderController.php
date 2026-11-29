@@ -9,25 +9,34 @@ use App\Modules\Surveys\Actions\SaveDraft;
 use App\Modules\Surveys\Actions\StartNewVersion;
 use App\Modules\Surveys\Http\Requests\ManageSurveyRequest;
 use App\Modules\Surveys\Http\Requests\SaveDraftRequest;
+use App\Modules\Surveys\Support\SurveyPages;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
 
 /** The versions of a survey as the builder edits them. A version of another survey is a 404. */
 final class BuilderController extends Controller
 {
-    public function save(SaveDraftRequest $request, mixed $tenant, string $survey, string $version, SaveDraft $save): RedirectResponse
+    /** A version to edit or, frozen or for whoever does not manage the survey, to read. */
+    public function show(Request $request, mixed $tenant, string $survey, string $version, SurveyPages $pages): Response
     {
-        $save->handle($request->survey()->versions()->findOrFail($version), $request->definition());
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Encuesta guardada.']);
-
-        return back();
+        return Inertia::render('surveys/builder', $pages->builder($request->user() ?? abort(403), $survey, $version));
     }
 
-    public function startVersion(ManageSurveyRequest $request, StartNewVersion $start): RedirectResponse
+    public function save(SaveDraftRequest $request, mixed $tenant, string $survey, string $version, SaveDraft $save): RedirectResponse
     {
-        $start->handle($request->survey());
+        $saved = $save->handle($request->survey()->versions()->findOrFail($version), $request->definition());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Encuesta guardada.']);
+
+        return to_route('tenant.surveys.builder', [$tenant, $saved->survey_id, $saved->id]);
+    }
+
+    public function startVersion(ManageSurveyRequest $request, mixed $tenant, StartNewVersion $start): RedirectResponse
+    {
+        $version = $start->handle($request->survey());
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Versión nueva creada.']);
 
-        return back();
+        return to_route('tenant.surveys.builder', [$tenant, $version->survey_id, $version->id]);
     }
 }

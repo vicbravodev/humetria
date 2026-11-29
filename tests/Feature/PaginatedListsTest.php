@@ -377,4 +377,17 @@ it('sends each list of records as a paginator', function (string $component, Clo
 
         return route('security.edit');
     }, ['passkeys']],
+    'Encuestas' => ['surveys/index', function () {
+        $tenant = surveysCompany();
+        test()->actingAs(ownerOf($tenant));
+
+        return route('tenant.surveys.index', $tenant);
+    }, ['surveys']],
+    'a survey' => ['surveys/show', function () {
+        $tenant = surveysCompany();
+        test()->actingAs(ownerOf($tenant));
+        $survey = App\Modules\Surveys\Models\Survey::factory()->create(['tenant_id' => $tenant->id]);
+
+        return route('tenant.surveys.show', [$tenant, $survey->id]);
+    }, ['applications']],
 ]);

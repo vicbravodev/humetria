@@ -213,12 +213,20 @@ function randomKeyCharacter(): string {
     return KEY_ALPHABET.charAt(Math.floor(Math.random() * KEY_ALPHABET.length));
 }
 
-/** A new question key, q_ and 8 characters in [a-z0-9], that the definition does not have yet. */
-export function newQuestionKey(existing: ReadonlySet<string>): string {
+/** A new key of a section, a question or a field: its prefix and 8 characters in [a-z0-9], not in `existing` yet. */
+export function newKey(
+    prefix: 's' | 'q' | 'f',
+    existing: ReadonlySet<string>,
+): string {
     for (;;) {
-        const key = `q_${Array.from({ length: 8 }, randomKeyCharacter).join('')}`;
+        const key = `${prefix}_${Array.from({ length: 8 }, randomKeyCharacter).join('')}`;
         if (!existing.has(key)) {
             return key;
         }
     }
+}
+
+/** A new question key, q_ and 8 characters in [a-z0-9], that the definition does not have yet. */
+export function newQuestionKey(existing: ReadonlySet<string>): string {
+    return newKey('q', existing);
 }

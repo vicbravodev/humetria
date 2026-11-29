@@ -31,6 +31,7 @@ const MODULE_PAGES = [
     'climate' => 'tenant.climate.index',
     'compensation' => 'tenant.compensation.index',
     'sso' => 'tenant.sso.show',
+    'custom_surveys' => 'tenant.surveys.index',
 ];
 
 /** Pages that answer 404 on their own until something exists, so they cannot prove the module is what opens them. */

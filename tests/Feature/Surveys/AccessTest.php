@@ -250,6 +250,39 @@ describe('who manages a survey', function (): void {
     })->with(surveyWriteRoutes());
 });
 
+describe('a list of surveys', function (): void {
+    it('marks each survey seen with whether the person manages it, as canManage decides', function (Closure $who): void {
+        $user = $who($this->tenant);
+        $mine = accessSurvey($this->tenant, $user);
+        $shared = accessSurvey($this->tenant);
+        shareSurveyWith($shared, $user);
+        accessSurvey($this->tenant);
+        workIn($this->tenant);
+        $access = resolve(SurveyAccess::class);
+
+        $listed = $access->visibleWithManage($user)->get();
+
+        expect($listed->pluck('id')->sort()->values()->all())->toBe($access->visible($user)->orderBy('id')->pluck('id')->sort()->values()->all())
+            ->and($listed->mapWithKeys(fn (Survey $survey): array => [$survey->id => $survey->getAttribute('manageable')])->all())
+            ->toBe($listed->mapWithKeys(fn (Survey $survey): array => [$survey->id => $access->canManage($user, $survey)])->all())
+            ->and($listed->contains('id', $mine->id))->toBe($listed->contains('id', $shared->id));
+    })->with([
+        'hr' => [fn (Tenant $tenant): User => memberOf($tenant, TenantRole::Hr)],
+        'the owner' => [fn (Tenant $tenant): User => ownerOf($tenant)],
+        'a viewer with view-all-surveys' => [fn (Tenant $tenant): User => memberWith($tenant, TenantRole::Viewer, ['view-all-surveys'])],
+        'hr with view-all-surveys' => [fn (Tenant $tenant): User => memberWith($tenant, TenantRole::Hr, ['view-all-surveys'])],
+        'a viewer' => [fn (Tenant $tenant): User => memberOf($tenant, TenantRole::Viewer)],
+    ]);
+
+    it('lists nothing to whoever cannot view surveys', function (): void {
+        $user = memberHolding($this->tenant, ['manage-surveys']);
+        accessSurvey($this->tenant, $user);
+        workIn($this->tenant);
+
+        expect(resolve(SurveyAccess::class)->visibleWithManage($user)->get())->toBeEmpty();
+    });
+});
+
 describe('sharing', function (): void {
     beforeEach(function (): void {
         $this->creator = memberOf($this->tenant, TenantRole::Hr);

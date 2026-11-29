@@ -22,12 +22,27 @@ const links = (items: ReturnType<typeof listeningNavItems>) =>
     items.map((item) => [item.title, toUrl(item.href)]);
 
 describe('listeningNavItems', () => {
-    it('offers Quejas, Clima and Pulso to whoever may open them in a company', () => {
+    it('offers Quejas, Clima, Pulso and Encuestas to whoever may open them in a company', () => {
         expect(links(listeningNavItems(acme()))).toEqual([
             ['Quejas', '/admin/acme/complaints'],
             ['Clima', '/admin/acme/climate'],
             ['Pulso', '/admin/acme/pulse'],
+            ['Encuestas', '/admin/acme/surveys'],
         ]);
+    });
+
+    it('offers Encuestas only to whoever may view surveys, and none to a union', () => {
+        const tenant = acme(false, 'viewer');
+        const surveys = {
+            ...tenant,
+            can: { ...tenant.can, view_surveys: true },
+        };
+
+        expect(listeningNavItems(surveys).map((item) => item.title)).toEqual([
+            'Encuestas',
+        ]);
+        expect(listeningNavItems({ ...surveys, type: 'union' })).toEqual([]);
+        expect(listeningNavItems(tenant)).toEqual([]);
     });
 
     it('offers Clima alone to whoever may only view it, and none to a union', () => {

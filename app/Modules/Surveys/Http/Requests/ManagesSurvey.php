@@ -33,4 +33,17 @@ trait ManagesSurvey
     {
         return $this->managedSurvey ?? abort(404);
     }
+
+    /**
+     * The tab of applications the detail of the survey was on (`?status=`), to go back to it; nothing for the default tab
+     * or one that does not exist.
+     *
+     * @return array<string, string>
+     */
+    public function detailTab(): array
+    {
+        $status = $this->query('status');
+
+        return is_string($status) && in_array($status, ['open', 'scheduled', 'closed'], true) ? ['status' => $status] : [];
+    }
 }

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A numbered version of a survey: its sections, questions, rules and fields as one definition. Editable until the first
@@ -27,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $frozen_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
+ * @property-read int|null $applications_count
  */
 #[Table('survey_versions')]
 #[Fillable(['tenant_id', 'survey_id', 'number', 'definition', 'frozen_at'])] // @pest-mutate-ignore: RemoveArrayItem
@@ -47,6 +49,14 @@ final class SurveyVersion extends Model
     public function survey(): BelongsTo
     {
         return $this->belongsTo(Survey::class);
+    }
+
+    /**
+     * @return HasMany<Application, $this>
+     */
+    public function applications(): HasMany
+    {
+        return $this->hasMany(Application::class, 'version_id');
     }
 
     /**

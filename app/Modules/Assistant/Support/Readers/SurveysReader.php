@@ -30,8 +30,7 @@ final readonly class SurveysReader implements ComplianceReader
         };
         [$state, $stateLabel] = $summary->openApplications > 0 ? ['in_progress', 'En curso'] : ['not_applicable', 'Informativo'];
 
-        // ponytail: the panel has no surveys page yet; the line links to the dashboard until the list of surveys exists.
-        return new ComplianceStatus('custom_surveys', 'Encuestas', $state, $stateLabel, implode(' ', array_filter([$this->open($summary), $last])), $this->links->dashboard());
+        return new ComplianceStatus('custom_surveys', 'Encuestas', $state, $stateLabel, implode(' ', array_filter([$this->open($summary), $last])), $this->links->surveys());
     }
 
     private function open(SurveysSummary $summary): string
