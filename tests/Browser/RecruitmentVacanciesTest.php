@@ -122,7 +122,7 @@ it('offers the tabulator of the chosen grade and fills the range only when asked
         ->click('Técnico · B')
         ->assertSee('El tabulador de Compensación da')
         ->assertValue('#salary_min', '')
-        ->assertSee('Usar el tabulador: $650.00 al día')
+        ->assertSee("Usar el tabulador: \$650.00\u{A0}MXN al día")
         ->click('button:has-text("Usar el tabulador")')
         ->assertValue('#salary_min', '650')
         ->assertValue('#salary_max', '650')

@@ -57,7 +57,7 @@ it('shows the person the vacancies for the company\'s people', function (bool $d
         ->assertSee('Supervisor de turno nocturno')
         ->assertSee('Solo interna')
         ->assertSee('Planta Apodaca · Presencial')
-        ->assertSee('$24,000 a $28,000 al mes')
+        ->assertSee("\$24,000.00\u{A0}MXN a \$28,000.00\u{A0}MXN al mes")
         // Before any click: the notice of the AI is recorded with the application.
         ->assertSee('Puede oponerse desde el enlace que le enviaremos por correo.')
         // How their applications stand shows only after a recent proof.

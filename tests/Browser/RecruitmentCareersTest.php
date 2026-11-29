@@ -81,7 +81,7 @@ it('shows the job board with the company content, its vacancies and its process'
         ->assertSee('420')
         ->assertSee('Vacantes abiertas')
         ->assertSee('Técnico de mantenimiento eléctrico')
-        ->assertSee('$18,000 a $22,000 al mes')
+        ->assertSee("\$18,000.00\u{A0}MXN a \$22,000.00\u{A0}MXN al mes")
         ->assertSee('Operador de montacargas')
         ->assertDontSee('Analista de nómina')
         ->assertSee('Por qué trabajar en Aceros del Norte')
@@ -139,7 +139,7 @@ it('shows a vacancy with its facts, what it asks and offers, its process and the
         ->assertSee('Enviar mi postulación');
 
     $mobile
-        ? $page->assertSee('Postularme · $18,000 a $22,000')
+        ? $page->assertSee("Postularme · \$18,000.00\u{A0}MXN a \$22,000.00\u{A0}MXN")
         : $page->assertSee('Compartir por WhatsApp')->assertSee('Copiar enlace');
 })->with($looks);
 
@@ -156,7 +156,7 @@ it('keeps the summary of a vacancy in sight beside the page on a desk, without t
     careersCompany();
     $page = resizeTo(visitPage('recruitment/public/vacancy', '/empleos/acme/tecnico'), 1350);
 
-    $page->assertDontSeeIn('[aria-label="Resumen de la vacante"]', '$18,000 a $22,000')
+    $page->assertDontSeeIn('[aria-label="Resumen de la vacante"]', "\$18,000.00\u{A0}MXN a \$22,000.00\u{A0}MXN")
         ->assertSeeIn('[aria-label="Resumen de la vacante"]', 'Postularme')
         ->assertScript('() => { window.scrollTo(0, 1500); return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => { const top = document.querySelector(\'[aria-label="Resumen de la vacante"]\').getBoundingClientRect().top; resolve(top >= 0 && top < 200); }))); }', true);
 });

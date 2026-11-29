@@ -48,7 +48,7 @@ it('the candidate accepts the offer from their phone', function (bool $dark): vo
     $url = (string) parse_url(resolve(CandidateLinks::class)->issue($candidate), PHP_URL_PATH);
 
     $page = visitPage('recruitment/public/status', $url, $dark, mobile: true, reach: fn ($page) => $page->press('Ver mi postulación')->assertSee('Su oferta'))
-        ->assertSee('$21,000 al mes')
+        ->assertSee("\$21,000.00\u{A0}MXN al mes")
         ->assertSee('Por tiempo indeterminado, con 30 días de prueba')
         ->assertSee('Lunes a sábado, 7:00 a 15:00')
         ->assertSee('Vence el');
@@ -71,7 +71,7 @@ it('RH sees the offers and the one in focus with its versions', function (bool $
 
     $page = visitPage('recruitment/offers', "/admin/acme/recruitment/offers?offer={$offer->id}", $dark, $mobile)
         ->assertSee('Jorge Alberto Salinas')
-        ->assertSee('$21,000 al mes')
+        ->assertSee("\$21,000.00\u{A0}MXN al mes")
         ->assertSee('Oferta seleccionada')
         ->assertSee('Respaldo manual')
         ->assertSee('Versión 1');

@@ -258,7 +258,7 @@ it('opens «Hacer oferta» with the floor of the vacancy\'s range and the range 
 
     visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
         ->press('Hacer oferta')
-        ->assertSee('Rango de la vacante: $380 a $420 al día')
+        ->assertSee("Rango de la vacante: \$380.00\u{A0}MXN a \$420.00\u{A0}MXN al día")
         ->assertValue('#salary', '380')
         ->assertNoJavaScriptErrors();
 });
