@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Onboarding\Support;
 
 use App\Modules\Onboarding\Enums\DocumentStatus;
-use App\Modules\Onboarding\Enums\FileStatus;
 use App\Modules\Onboarding\Enums\MaritalStatus;
 use App\Modules\Onboarding\Models\EmploymentContract;
 use App\Modules\Onboarding\Models\OnboardingDocument;
@@ -24,10 +23,10 @@ final readonly class PortalOnboarding
 {
     public function __construct(private Newcomers $people, private WorkCenters $centers, private IdentityDocuments $identity, private ContractSheet $sheet, private WorkerCredentials $keys) {}
 
-    /** The person's file in progress; null once it is complete or when they have none. */
+    /** The person's file in progress; null once it is complete or cancelled, or when they have none. */
     public static function openFile(string $employeeId): ?OnboardingFile
     {
-        return OnboardingFile::query()->where('employee_id', $employeeId)->where('status', '!=', FileStatus::Complete)->latest()->first();
+        return OnboardingFile::inProgress()->where('employee_id', $employeeId)->latest()->first();
     }
 
     /**

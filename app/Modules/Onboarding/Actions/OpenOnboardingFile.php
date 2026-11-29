@@ -66,7 +66,7 @@ final readonly class OpenOnboardingFile
 
     private static function inProgress(string $employeeId): ?OnboardingFile
     {
-        return OnboardingFile::query()->where('employee_id', $employeeId)->where('status', '<>', FileStatus::Complete)->first();
+        return OnboardingFile::inProgress()->where('employee_id', $employeeId)->first();
     }
 
     /** @param  array{path: string, mime: string, bytes: int, name: string}|null  $cv */

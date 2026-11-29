@@ -65,8 +65,8 @@ final readonly class FillContract
      */
     private function reopen(OnboardingFile $file): void
     {
-        $anotherOpen = $file->status === FileStatus::Complete && OnboardingFile::query()->where('employee_id', $file->employee_id)
-            ->whereKeyNot($file->id)->where('status', '!=', FileStatus::Complete)->exists();
+        $anotherOpen = $file->status === FileStatus::Complete && OnboardingFile::inProgress()->where('employee_id', $file->employee_id)
+            ->whereKeyNot($file->id)->exists();
 
         if (! $anotherOpen) {
             $this->progress->settle($file);

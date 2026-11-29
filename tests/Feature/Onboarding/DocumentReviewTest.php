@@ -213,7 +213,7 @@ it('list paginated with progress and missing counts in fixed queries', function 
             'startsOn' => '2026-12-01', 'status' => 'review', 'progress' => ['done' => 0, 'total' => 1, 'toReview' => 1],
             'next' => ['kind' => 'review', 'documents' => ['Comprobante de domicilio'], 'more' => 0],
         ])
-        ->where('counts', ['review' => 1, 'collecting' => 0, 'complete' => 0, 'all' => 1])
+        ->where('counts', ['review' => 1, 'collecting' => 0, 'complete' => 0, 'cancelled' => 0, 'all' => 1])
         ->where('toReview', 1));
 
     DB::enableQueryLog();

@@ -11,10 +11,10 @@ y firmar en papel, y el acuse de la persona en su portal. RH ve el avance y revi
 
 ## API pública (solo `Contracts` y `Data`)
 
-| Pieza                           | Para qué                                                                                       |
-| ------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `Contracts\OnboardingStanding`  | `current(): OnboardingStandingData`, para Humi: expedientes abiertos, con documentos pendientes y con documentos por revisar. Nunca una persona ni un documento |
-| `Data\ContractTerms`            | lo que RH escribe en «Completar contrato», que manda sobre la oferta                           |
+| Pieza                          | Para qué                                                                                                                                                        |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Contracts\OnboardingStanding` | `current(): OnboardingStandingData`, para Humi: expedientes abiertos, con documentos pendientes y con documentos por revisar. Nunca una persona ni un documento |
+| `Data\ContractTerms`           | lo que RH escribe en «Completar contrato», que manda sobre la oferta                                                                                            |
 
 El módulo no publica eventos. Lee de otros solo por contrato: `Organization\Contracts\Newcomers` e `IdentityDocuments`
 (CURP, RFC y NSS viven en el empleado, cifrados), `Recruitment\Contracts\HiredOffers` (la oferta aceptada) y `HiredFiles`
@@ -27,6 +27,10 @@ commit, en una empresa con el módulo Ingreso. Una persona nueva lo recibe solo 
 30 días (`OpenOnHire::RECENT_DAYS`, en el reloj de la empresa) o después: una importación de quienes ya trabajan ahí, o
 sin fecha de ingreso, no abre nada. Una reactivación siempre lo abre. Un movimiento interno de Reclutamiento no es ni
 alta ni reactivación y no abre nada. RH abre a mano el de quien lo necesite (un alta sin centro, por ejemplo).
+
+`Listeners\CancelOnLeave` escucha `EmployeeDeactivated`, dentro de la transacción de la baja: el expediente que la persona
+tenía abierto queda `cancelled` (un final, como `complete`). Ya no cuenta en «Ingresos» («Todos» lo deja fuera; tiene su
+pestaña «Cancelados») ni para Humi, y nada lo reabre. Si la persona regresa, la reactivación le abre uno nuevo.
 
 ## Rutas
 

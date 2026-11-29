@@ -13,12 +13,16 @@ use App\Modules\Onboarding\Models\OnboardingFile;
 /**
  * Where a file stands: in review while a document waits for RH, complete once every required document is accepted and the
  * person acknowledged their contract as it reads today (design §7), collecting otherwise. A file without a required
- * document stays collecting: nothing was asked, nothing was delivered.
+ * document stays collecting: nothing was asked, nothing was delivered. A cancelled file stays cancelled: its person left.
  */
 final readonly class FileProgress
 {
     public function settle(OnboardingFile $file): void
     {
+        if ($file->status === FileStatus::Cancelled) {
+            return;
+        }
+
         $documents = OnboardingDocument::query()->where('onboarding_file_id', $file->id)->get(['status', 'required']);
         $required = $documents->where('required', true);
         $status = match (true) {

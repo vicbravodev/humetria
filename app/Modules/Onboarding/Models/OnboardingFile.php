@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Database\Factories\Onboarding\OnboardingFileFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -33,6 +34,16 @@ final class OnboardingFile extends Model
 {
     /** @use HasFactory<OnboardingFileFactory> */
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+
+    /**
+     * The files in progress: neither complete nor cancelled.
+     *
+     * @return Builder<self>
+     */
+    public static function inProgress(): Builder
+    {
+        return self::query()->whereIn('status', FileStatus::OPEN);
+    }
 
     /** @return HasMany<OnboardingDocument, $this> */
     public function documents(): HasMany

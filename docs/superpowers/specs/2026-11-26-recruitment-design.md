@@ -425,10 +425,12 @@ fecha de ingreso original.
 
 - `EmployeeCreated` solo se dispara cuando el empleado tiene centro. Una contratación siempre lo tiene: el de la vacante.
 - Al alta sin centro (sindicato) no se le abre expediente solo; RH lo abre a mano **[mía]**.
+- **Baja.** Con `EmployeeDeactivated`, el expediente abierto de la persona queda `cancelled`: no cuenta en «Ingresos» ni
+  para Humi (tiene su pestaña, fuera de «Todos»), y un reingreso abre uno nuevo, nunca el viejo (revisión final, I3).
 
 | Tabla | Qué guarda |
 |---|---|
-| `onboarding_files` | Uno por empleado: estado (`collecting`/`review`/`complete`), fechas |
+| `onboarding_files` | Uno en curso por empleado: estado (`collecting`/`review`/`complete`/`cancelled`), fechas |
 | `document_requirements` | Catálogo por empresa con semilla: INE, CURP, constancia de situación fiscal, NSS, comprobante de domicilio, acta de nacimiento, cuenta para nómina, aviso de retención Infonavit si aplica. **Nunca** certificado de no embarazo ni prueba de VIH (LFT 133 fr. XIV; el catálogo lo impide) |
 | `onboarding_documents` | Archivo por requisito: estado (`pending`/`uploaded`/`accepted`/`rejected`), motivo |
 | `employment_contracts` | Los datos del art. 25 LFT (I–X): tipo de relación, periodo de prueba (hasta 30 días, o 180 para dirección o especialistas), servicios, lugar, jornada, salario, día y lugar de pago, capacitación, descansos y vacaciones, beneficiarios. Se generan como PDF con una plantilla por empresa |

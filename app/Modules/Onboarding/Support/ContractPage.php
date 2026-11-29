@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Onboarding\Support;
 
 use App\Modules\Onboarding\Data\ContractTerms;
-use App\Modules\Onboarding\Enums\FileStatus;
 use App\Modules\Onboarding\Models\EmploymentContract;
 use App\Modules\Onboarding\Models\OnboardingFile;
 use App\Modules\Recruitment\Contracts\HiredOffers;
@@ -65,6 +64,6 @@ final readonly class ContractPage
 
     private static function canAsk(ContractDraft $draft, EmploymentContract $contract, OnboardingFile $file): bool
     {
-        return $draft->printable() && $contract->acknowledgement()['state'] !== 'signed' && $file->status !== FileStatus::Complete;
+        return $draft->printable() && $contract->acknowledgement()['state'] !== 'signed' && $file->status->open();
     }
 }

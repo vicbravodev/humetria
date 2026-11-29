@@ -29,7 +29,8 @@ final readonly class FilePages
     /** How many names «Lo que sigue» spells out before «y N más». */
     private const int NAMED = 3;
 
-    public const array TABS = ['review', 'collecting', 'complete', 'all'];
+    /** «Todos» is every file but the cancelled ones, which wait behind their own tab. */
+    public const array TABS = ['review', 'collecting', 'complete', 'cancelled', 'all'];
 
     public function __construct(private Newcomers $people, private WorkCenters $centers) {}
 
@@ -40,7 +41,7 @@ final readonly class FilePages
     {
         $tab = in_array($tab, self::TABS, true) ? $tab : 'all';
         $page = OnboardingFile::query()
-            ->when($tab !== 'all', fn (Builder $query) => $query->where('status', $tab))
+            ->when($tab === 'all', fn (Builder $query) => $query->where('status', '<>', FileStatus::Cancelled), fn (Builder $query) => $query->where('status', $tab))
             ->when($search !== '', fn (Builder $query) => $query->whereIn('employee_id', $this->people->matchingIds($search)))
             ->orderByDesc('created_at')->orderBy('id')
             ->paginate(self::PER_PAGE, ['id', 'employee_id', 'status', 'created_at'])->withQueryString();
@@ -101,7 +102,7 @@ final readonly class FilePages
             $counts[$status->value] = is_int($total) ? $total : 0;
         }
 
-        return [...$counts, 'all' => array_sum($counts)];
+        return [...$counts, 'all' => array_sum($counts) - $counts[FileStatus::Cancelled->value]];
     }
 
     /**

@@ -15,6 +15,10 @@ const EMPTY: Record<OnboardingTab, { title: string; text: string }> = {
         title: 'Aún no hay expedientes completos',
         text: 'Un expediente se completa cuando aceptas todos sus documentos obligatorios.',
     },
+    cancelled: {
+        title: 'Ningún expediente cancelado',
+        text: 'Si una persona se va antes de completar su expediente, se cancela y aparece aquí.',
+    },
     all: {
         title: 'Aún no hay ingresos',
         text: 'El expediente se abre solo cuando das de alta a una persona en un centro de trabajo o la contratas desde Reclutamiento.',

@@ -156,19 +156,26 @@ it('module off opens nothing', function (): void {
     expect(OnboardingFile::query()->withoutGlobalScopes()->count())->toBe(0);
 });
 
-it('a rehired person gets a new file once the last is complete, and keeps the one still open', function (): void {
+// I3 (final review): leaving cancels the file still open, so a rehire never inherits documents accepted long ago.
+it('a rehired person gets a fresh file: the one open when they left was cancelled', function (): void {
     $employee = onboardingNewHire($this);
     $first = OnboardingFile::query()->sole();
     resolve(DeactivateEmployee::class)->handle($employee);
     resolve(ReactivateEmployee::class)->handle($employee->refresh());
 
-    expect(OnboardingFile::query()->count())->toBe(1);
+    expect($first->refresh()->status)->toBe(FileStatus::Cancelled)
+        ->and(OnboardingFile::query()->whereKeyNot($first->id)->where('employee_id', $employee->id)->sole()->status)->toBe(FileStatus::Collecting);
+});
 
+it('a rehired person gets a new file once the last is complete, which stays complete', function (): void {
+    $employee = onboardingNewHire($this);
+    $first = OnboardingFile::query()->sole();
     $first->update(['status' => FileStatus::Complete, 'completed_at' => now()]);
     resolve(DeactivateEmployee::class)->handle($employee->refresh());
     resolve(ReactivateEmployee::class)->handle($employee->refresh());
 
     expect(OnboardingFile::query()->where('employee_id', $employee->id)->where('status', FileStatus::Collecting)->count())->toBe(1)
+        ->and($first->refresh()->status)->toBe(FileStatus::Complete)
         ->and(OnboardingFile::query()->count())->toBe(2);
 });
 

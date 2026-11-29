@@ -17,7 +17,8 @@ final readonly class EloquentOnboardingStanding implements OnboardingStanding
 {
     public function current(): OnboardingStandingData
     {
-        $open = fn (): Builder => OnboardingFile::query()->where('status', '<>', FileStatus::Complete);
+        // A cancelled file (its person left) is not open: nobody can finish it.
+        $open = fn (): Builder => OnboardingFile::inProgress();
 
         return new OnboardingStandingData(
             $open()->count(),

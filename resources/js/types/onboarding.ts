@@ -1,7 +1,17 @@
-/** The tabs of «Ingresos»: the files waiting for review, those still collecting, the complete ones, and all. */
-export type OnboardingTab = 'review' | 'collecting' | 'complete' | 'all';
+/** The tabs of «Ingresos»: the files waiting for review, those still collecting, the complete ones, all of those, and the cancelled ones (whoever left before finishing), out of «Todos». */
+export type OnboardingTab =
+    | 'review'
+    | 'collecting'
+    | 'complete'
+    | 'cancelled'
+    | 'all';
 
-export type OnboardingFileStatus = 'collecting' | 'review' | 'complete';
+/** Cancelled: the person left while it was still open. */
+export type OnboardingFileStatus =
+    | 'collecting'
+    | 'review'
+    | 'complete'
+    | 'cancelled';
 
 export type OnboardingDocumentStatus =
     | 'pending'

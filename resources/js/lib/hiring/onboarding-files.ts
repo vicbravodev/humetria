@@ -15,6 +15,7 @@ export const ONBOARDING_TABS: {
     { tab: 'collecting', label: 'Recolectando' },
     { tab: 'complete', label: 'Completos' },
     { tab: 'all', label: 'Todos' },
+    { tab: 'cancelled', label: 'Cancelados' },
 ];
 
 export const FILE_STATUS: Record<
@@ -24,6 +25,7 @@ export const FILE_STATUS: Record<
     review: { label: 'Por revisar', variant: 'warning' },
     collecting: { label: 'Recolectando', variant: 'secondary' },
     complete: { label: 'Completo', variant: 'success' },
+    cancelled: { label: 'Cancelado', variant: 'outline' },
 };
 
 export const DOCUMENT_STATUS: Record<
