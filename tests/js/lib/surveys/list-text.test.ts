@@ -4,6 +4,7 @@ import {
     anonymousMinimumFact,
     applicationsCount,
     applicationsNote,
+    emptyTabText,
     modeLabel,
     ownerLine,
     surveyListQuery,
@@ -99,5 +100,25 @@ describe('the address of the list', () => {
             q: 'comedor',
             tab: 'mine',
         });
+    });
+});
+
+describe('an empty tab', () => {
+    it('says what fills it and how, when nothing was searched', () => {
+        expect(emptyTabText({ q: '', tab: 'shared' })).toBe(
+            'Nadie ha compartido una encuesta contigo. Cuando alguien lo haga, aparecerá aquí.',
+        );
+        expect(emptyTabText({ q: '', tab: 'mine' })).toBe(
+            'Aún no creas una encuesta. Empieza con «Nueva encuesta» o con una plantilla.',
+        );
+        expect(emptyTabText({ q: '', tab: 'all' })).toBe(
+            'Aún no hay encuestas. Empieza con «Nueva encuesta» o con una plantilla.',
+        );
+    });
+
+    it('says nothing matched what was searched', () => {
+        expect(emptyTabText({ q: ' comedor ', tab: 'mine' })).toBe(
+            'Ninguna encuesta coincide con «comedor».',
+        );
     });
 });

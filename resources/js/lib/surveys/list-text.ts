@@ -89,3 +89,19 @@ export function surveyListQuery(filters: {
         ...(filters.tab === 'all' ? {} : { tab: filters.tab }),
     };
 }
+
+/** What an empty tab of the list says: that nothing matched the search, or what fills the tab and how. */
+export function emptyTabText(filters: { q: string; tab: string }): string {
+    const q = filters.q.trim();
+    if (q !== '') {
+        return `Ninguna encuesta coincide con «${q}».`;
+    }
+    if (filters.tab === 'shared') {
+        return 'Nadie ha compartido una encuesta contigo. Cuando alguien lo haga, aparecerá aquí.';
+    }
+    const start = 'Empieza con «Nueva encuesta» o con una plantilla.';
+
+    return filters.tab === 'mine'
+        ? `Aún no creas una encuesta. ${start}`
+        : `Aún no hay encuestas. ${start}`;
+}

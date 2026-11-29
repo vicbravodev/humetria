@@ -5,7 +5,7 @@ import SurveyPhoneList from '@/components/surveys/list/survey-phone-list';
 import SurveyTable from '@/components/surveys/list/survey-table';
 import { useQueryFilters } from '@/hooks/use-query-filters';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { surveyListQuery } from '@/lib/surveys/list-text';
+import { emptyTabText, surveyListQuery } from '@/lib/surveys/list-text';
 import { index } from '@/routes/tenant/surveys';
 import type { Paginated, SurveyRow, SurveyTab } from '@/types';
 
@@ -58,7 +58,7 @@ export default function SurveyList({
             </div>
             {surveys.data.length === 0 ? (
                 <p className="card px-6 py-8 text-center text-muted-foreground">
-                    Ninguna encuesta coincide con «{filters.q}».
+                    {emptyTabText(filters)}
                 </p>
             ) : (
                 <>
