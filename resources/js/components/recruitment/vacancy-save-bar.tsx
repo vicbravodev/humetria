@@ -50,9 +50,9 @@ export default function VacancySaveBar({
                         href={`#${section.id}`}
                         className="flex items-baseline justify-between gap-2 rounded-md px-3 py-1.5 text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
-                        <span>{section.title}</span>
+                        <span className="min-w-0">{section.title}</span>
                         {states[section.id] !== undefined && (
-                            <span className="text-caption text-muted-foreground">
+                            <span className="shrink-0 text-caption whitespace-nowrap text-muted-foreground">
                                 {states[section.id]}
                             </span>
                         )}

@@ -285,3 +285,10 @@ it('lines the interview kits up with the column of the form beside the index', f
 
     $page->assertScript("() => { const [form, kits] = ({$columns})().split(' | '); return form !== 'none' && form === kits; }", true);
 });
+
+it('keeps the state of each section of the index on one line', function (): void {
+    $vacancy = openVacancyForBrowser();
+    $page = resizeTo(visitPage('recruitment/vacancy-edit', "/admin/acme/recruitment/vacancies/{$vacancy->id}/edit"), 1350);
+
+    $page->assertScript('() => [...document.querySelectorAll(\'nav[aria-label="Secciones de la vacante"] a > span:last-child\')].every((state) => state.getBoundingClientRect().height < parseFloat(getComputedStyle(state).lineHeight) * 1.5)', true);
+});
