@@ -28,6 +28,10 @@ describe('moduleLabel', () => {
         expect(moduleLabel('sso')).toBe('Inicio de sesión único');
     });
 
+    it('names Gastos, which the Integral plan includes, as the company menu does', () => {
+        expect(moduleLabel('expenses')).toBe('Gastos');
+    });
+
     it('shows the key of a module it does not know rather than nothing', () => {
         expect(moduleLabel('teleporting')).toBe('teleporting');
     });

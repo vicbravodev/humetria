@@ -14,6 +14,7 @@ const MODULE_LABELS: Record<string, string> = {
     pulse: 'Pulso',
     climate: 'Clima',
     compensation: 'Compensación',
+    expenses: 'Gastos',
     sso: 'Inicio de sesión único',
 };
 

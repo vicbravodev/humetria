@@ -36,7 +36,7 @@ it('shows the catalog in force, its version and each plan with its price, center
         ->where('catalog.version', 'v2')
         ->where('catalog.effective_on', '26 nov 2026')
         ->where('catalog.vat_percent', 16)
-        ->where('catalog.modules', ['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'sso'])
+        ->where('catalog.modules', ['attendance', 'vacations', 'org_chart', 'nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'compensation', 'expenses', 'sso'])
         ->has('catalog.plans', 4)
         ->where('catalog.plans.0', ['key' => 'jornada', 'label' => 'Jornada', 'rate' => '$39.00', 'flat' => null, 'minimum' => '$1,990.00', 'included_centers' => 1, 'modules' => ['attendance', 'vacations', 'org_chart'], 'companies' => 0, 'renewing' => 0])
         ->where('catalog.plans.3.key', 'sindicato')
