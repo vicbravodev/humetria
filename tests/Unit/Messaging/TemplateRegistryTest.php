@@ -59,8 +59,10 @@ it('has a template for each invitation type the modules register', function (): 
     $types = collect(app()->tagged(App\Modules\Messaging\Contracts\InvitationLinks::TAG))->map(fn (App\Modules\Messaging\Contracts\InvitationLinks $links): string => $links->type())->sort()->values()->all();
     $registry = new TemplateRegistry;
 
-    expect($types)->toBe(['campaign_participant', 'engagement_invitation', 'worker_access_link'])
-        ->and(array_map(fn (string $type): string => $registry->forInvitation($type)->key, $types))->toBe(['survey_invite_v1', 'engagement_invite_v1', 'worker_invite_v1']);
+    // A notice of the portal has one template per notice: its reference always names it, so it has no template of its type.
+    expect($types)->toBe(['campaign_participant', 'engagement_invitation', 'worker_access_link', 'worker_portal_notice'])
+        ->and(array_map(fn (string $type): string => $registry->forInvitation($type)->key, array_slice($types, 0, 3)))->toBe(['survey_invite_v1', 'engagement_invite_v1', 'worker_invite_v1'])
+        ->and(fn () => $registry->forInvitation('worker_portal_notice'))->toThrow(InvalidArgumentException::class);
 });
 
 it('builds worker_invite_v1 with the access button and the accented footer', function (): void {
@@ -228,7 +230,7 @@ it('feeds the invitation templates the variables the modules fill, in the order 
     // Campaigns and Engagement pass [company trade name, last day], WorkerAccess [company trade name]; the definition names them by order.
     $filled = ['campaign_participant' => ['empresa', 'fecha_limite'], 'engagement_invitation' => ['empresa', 'fecha_limite'], 'worker_access_link' => ['empresa']];
 
-    foreach (collect(app()->tagged(App\Modules\Messaging\Contracts\InvitationLinks::TAG)) as $links) {
+    foreach (collect(app()->tagged(App\Modules\Messaging\Contracts\InvitationLinks::TAG))->filter(fn ($links): bool => isset($filled[$links->type()])) as $links) {
         expect($registry->forInvitation($links->type())->bodyVariables())->toBe($filled[$links->type()]);
     }
 });

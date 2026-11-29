@@ -17,6 +17,9 @@ final readonly class InvitationReference
     /** The portal invitation of WorkerAccess: its one-use link is both the invitation and the source. */
     public const string WORKER_ACCESS_LINK = 'worker_access_link';
 
+    /** A notice of the person's portal (WorkerAccess): the notice is both the invitation and the source. */
+    public const string WORKER_PORTAL_NOTICE = 'worker_portal_notice';
+
     public const string CAMPAIGN = 'campaign';
 
     public const string ENGAGEMENT_SURVEY = 'engagement_survey';

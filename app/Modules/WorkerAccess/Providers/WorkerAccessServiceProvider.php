@@ -8,6 +8,7 @@ use App\Modules\Messaging\Contracts\InvitationLinks;
 use App\Modules\Messaging\Events\WhatsAppMessageFailed;
 use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\WorkerAccess\Contracts\DeviceKeySignatures;
+use App\Modules\WorkerAccess\Contracts\PortalNotices;
 use App\Modules\WorkerAccess\Contracts\WorkerAccessActivity;
 use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
 use App\Modules\WorkerAccess\Contracts\WorkerInvitations;
@@ -16,6 +17,7 @@ use App\Modules\WorkerAccess\Contracts\WorkerLinks;
 use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
 use App\Modules\WorkerAccess\Http\Middleware\RequireRecentProof;
+use App\Modules\WorkerAccess\Listeners\AnnounceUndeliveredNotice;
 use App\Modules\WorkerAccess\Listeners\FallBackToMail;
 use App\Modules\WorkerAccess\Listeners\RevokeOnDeactivation;
 use App\Modules\WorkerAccess\Support\CeremonyKeys;
@@ -24,6 +26,8 @@ use App\Modules\WorkerAccess\Support\CompanyDeviceKeySignatures;
 use App\Modules\WorkerAccess\Support\CompanyWorkerAccessActivity;
 use App\Modules\WorkerAccess\Support\CompanyWorkerCredentials;
 use App\Modules\WorkerAccess\Support\LinkInvitations;
+use App\Modules\WorkerAccess\Support\PortalNoticeLinks;
+use App\Modules\WorkerAccess\Support\PortalNoticeSender;
 use App\Modules\WorkerAccess\Support\RequestWorkerSession;
 use App\Modules\WorkerAccess\Support\RouteWorkerLinks;
 use App\Modules\WorkerAccess\Support\WorkerInvitationLinks;
@@ -52,7 +56,8 @@ final class WorkerAccessServiceProvider extends ServiceProvider
         $this->app->bind(WorkerSession::class, RequestWorkerSession::class);
         $this->app->bind(WorkerLinks::class, RouteWorkerLinks::class);
         $this->app->bind(WorkerInvitations::class, LinkInvitations::class);
-        $this->app->tag([WorkerInvitationLinks::class], InvitationLinks::TAG);
+        $this->app->bind(PortalNotices::class, PortalNoticeSender::class);
+        $this->app->tag([WorkerInvitationLinks::class, PortalNoticeLinks::class], InvitationLinks::TAG);
     }
 
     public function boot(Router $router): void
@@ -65,6 +70,8 @@ final class WorkerAccessServiceProvider extends ServiceProvider
 
         // A portal invitation whose WhatsApp failed for good goes by mail (rule 9 of the WhatsApp design).
         Event::listen(WhatsAppMessageFailed::class, FallBackToMail::class);
+        // A notice of the portal whose WhatsApp failed for good is mailed by the module that sent it.
+        Event::listen(WhatsAppMessageFailed::class, AnnounceUndeliveredNotice::class);
 
         // The `worker` guard (config/auth.php): the person of the session that holds in this request, or nobody.
         Auth::viaRequest('worker-session', function (): ?GenericUser {
