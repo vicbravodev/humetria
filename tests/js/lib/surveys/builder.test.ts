@@ -11,6 +11,7 @@ import {
     moveSection,
     questionNumbers,
     removeField,
+    requireField,
     removeQuestion,
     removeSection,
     renameOption,
@@ -81,6 +82,7 @@ describe('adding', () => {
         });
         expect(added.fields[1]?.key).toMatch(/^f_[a-z0-9]{8}$/);
         expect(added.fields[1]?.label).toBe('');
+        expect(added.fields[1]?.required).toBe(false);
     });
 });
 
@@ -147,6 +149,18 @@ describe('editing', () => {
         expect(edited.sections[1]?.questions[0]?.required).toBe(true);
         expect(edited.sections[0]?.title).toBe('Sobre el curso');
         expect(edited.fields[0]?.label).toBe('Nombre del curso');
+    });
+
+    it('makes a field required and optional again, by key', () => {
+        const required = requireField(definition(), 'f_course01', true);
+
+        expect(required.fields[0]?.required).toBe(true);
+        expect(
+            requireField(required, 'f_course01', false).fields[0]?.required,
+        ).toBe(false);
+        expect(requireField(definition(), 'f_missing1', true).fields).toEqual(
+            definition().fields,
+        );
     });
 
     it('takes a renamed option into the rule that waits for it', () => {

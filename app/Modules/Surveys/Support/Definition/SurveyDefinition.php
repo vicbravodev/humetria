@@ -90,7 +90,7 @@ final readonly class SurveyDefinition
         return $visible;
     }
 
-    /** @return array{sections: list<array<string, mixed>>, fields: list<array{key: string, label: string}>} */
+    /** @return array{sections: list<array<string, mixed>>, fields: list<array{key: string, label: string, required: bool}>} */
     public function toArray(): array
     {
         return [

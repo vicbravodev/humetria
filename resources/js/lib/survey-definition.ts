@@ -37,7 +37,12 @@ export type { Section, VisibilityRule } from '@/lib/survey-definition-section';
  * Mirror of App\Modules\Surveys\Support\Definition\SurveyDefinition for the builder and the survey screens: the same
  * checks and messages, held to the same cases by tests/Fixtures/surveys/definitions.
  */
-export type ApplicationField = { key: string; label: string };
+/** A field each application fills in; a definition saved before `required` existed reads it as false. */
+export type ApplicationField = {
+    key: string;
+    label: string;
+    required: boolean;
+};
 export type SurveyDefinition = {
     sections: Section[];
     fields: ApplicationField[];
@@ -129,14 +134,20 @@ function parseField(
     }
     const key = raw['key'];
     const label = text(raw['label']);
+    const required = raw['required'] ?? false;
     if (!isKey(key, 'f')) {
         issues.set(`${path}.key`, INVALID_KEY);
     }
     if (label === null) {
         issues.set(`${path}.label`, 'Escribe el texto.');
     }
+    if (typeof required !== 'boolean') {
+        issues.set(`${path}.required`, MALFORMED);
+    }
 
-    return isKey(key, 'f') && label !== null ? { key, label } : null;
+    return isKey(key, 'f') && label !== null && typeof required === 'boolean'
+        ? { key, label, required }
+        : null;
 }
 
 function parseFields(value: unknown, issues: Issues): ApplicationField[] {

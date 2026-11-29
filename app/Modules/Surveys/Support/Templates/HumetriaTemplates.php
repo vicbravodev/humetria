@@ -79,7 +79,7 @@ final class HumetriaTemplates
      */
     private static function template(string $name, SurveyMode $mode, array $sections, array $fields): array
     {
-        $fields = array_map(fn (string $key, string $label): array => ['key' => $key, 'label' => $label], array_keys($fields), $fields);
+        $fields = array_map(fn (string $key, string $label): array => ['key' => $key, 'label' => $label, 'required' => false], array_keys($fields), $fields);
 
         return ['name' => $name, 'mode' => $mode, 'definition' => ['sections' => $sections, 'fields' => $fields]];
     }

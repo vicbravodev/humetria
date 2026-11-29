@@ -101,11 +101,13 @@
         "fields": [
             {
                 "key": "f_course01",
-                "label": "Curso"
+                "label": "Curso",
+                "required": false
             },
             {
                 "key": "f_teacher1",
-                "label": "Instructor"
+                "label": "Instructor",
+                "required": false
             }
         ]
     },

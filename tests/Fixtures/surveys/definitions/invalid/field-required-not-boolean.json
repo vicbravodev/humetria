@@ -1,0 +1,29 @@
+{
+    "mode": "anonymous",
+    "definition": {
+        "sections": [
+            {
+                "key": "s_intro001",
+                "title": "",
+                "visibleWhen": null,
+                "questions": [
+                    {
+                        "key": "q_complete",
+                        "type": "yes_no",
+                        "title": "¿Tomó el curso completo?",
+                        "required": true
+                    }
+                ]
+            }
+        ],
+        "fields": [
+            {
+                "key": "f_course01",
+                "label": "Curso",
+                "required": "yes"
+            }
+        ]
+    },
+    "path": "fields.0.required",
+    "message": "Formato no válido."
+}

@@ -13,6 +13,7 @@ export { questionNumbers } from '@/lib/surveys/builder-numbers';
 export {
     addField,
     removeField,
+    requireField,
     updateField,
 } from '@/lib/surveys/builder-fields';
 export {

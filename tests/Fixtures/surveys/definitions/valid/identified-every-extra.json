@@ -86,23 +86,28 @@
         "fields": [
             {
                 "key": "f_field001",
-                "label": "Campo 1"
+                "label": "Campo 1",
+                "required": false
             },
             {
                 "key": "f_field002",
-                "label": "Campo 2"
+                "label": "Campo 2",
+                "required": false
             },
             {
                 "key": "f_field003",
-                "label": "Campo 3"
+                "label": "Campo 3",
+                "required": false
             },
             {
                 "key": "f_field004",
-                "label": "Campo 4"
+                "label": "Campo 4",
+                "required": false
             },
             {
                 "key": "f_field005",
-                "label": "Campo 5"
+                "label": "Campo 5",
+                "required": false
             }
         ]
     },

@@ -78,6 +78,13 @@ it('rejects every invalid fixture with only its error, at its path', function (s
     expect(surveyDefinitionErrors($fixture['definition'], $mode))->toBe([$path => $fixture['message']]);
 })->with(array_keys(surveyDefinitionFixtures('invalid')));
 
+it('reads a definition saved before a key existed with that key’s default', function (string $name): void {
+    $fixture = surveyDefinitionFixture('legacy', $name);
+    $mode = SurveyMode::from(is_string($fixture['mode']) ? $fixture['mode'] : '');
+
+    expect(SurveyDefinition::fromArray(is_array($fixture['definition']) ? $fixture['definition'] : [], $mode)->toArray())->toBe($fixture['canonical']);
+})->with(array_keys(surveyDefinitionFixtures('legacy')));
+
 it('keeps number, date and «Otra» to identified surveys', function (): void {
     $definition = surveyDefinitionFixture('valid', 'identified-every-extra')['definition'];
 

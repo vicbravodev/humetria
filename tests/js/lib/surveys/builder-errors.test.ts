@@ -27,7 +27,7 @@ const sent: SurveyDefinition = {
             ],
         },
     ],
-    fields: [{ key: 'f_course01', label: '' }],
+    fields: [{ key: 'f_course01', label: '', required: false }],
 };
 
 describe('the errors of a save', () => {
