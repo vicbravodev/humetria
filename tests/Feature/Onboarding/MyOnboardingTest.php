@@ -129,6 +129,22 @@ it('hands in a pending document and may change one waiting for review, but never
     expect($this->accepted->refresh()->original_name)->toBe('recibo-luz.pdf');
 });
 
+it('a full storage of the company answers on the field, never with a 500', function (): void {
+    app()->instance(App\Modules\Billing\Contracts\StorageGuard::class, new class implements App\Modules\Billing\Contracts\StorageGuard
+    {
+        public function admit(string $path, int $bytes): void
+        {
+            throw new App\Modules\Billing\Exceptions\StorageQuotaExceeded;
+        }
+
+        public function release(string $path, int $bytes): void {}
+    });
+
+    $this->post(route('portal.onboarding.documents.store', ['acme', $this->pending->id]), ['file' => phonePhoto()])
+        ->assertSessionHasErrors(['file' => 'Por ahora no podemos recibir su archivo. Inténtelo de nuevo más tarde.']);
+    expect($this->pending->refresh()->status)->toBe(DocumentStatus::Pending);
+});
+
 it('refuses what is not a PDF nor a photo, or none at all', function (): void {
     $this->post(route('portal.onboarding.documents.store', ['acme', $this->pending->id]), ['file' => UploadedFile::fake()->createWithContent('virus.exe', 'MZ')])->assertSessionHasErrors(['file' => 'El archivo debe ser un PDF o una foto JPG o PNG.']);
     $this->post(route('portal.onboarding.documents.store', ['acme', $this->pending->id]), [])->assertSessionHasErrors('file');

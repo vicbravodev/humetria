@@ -12,6 +12,7 @@ use App\Modules\Onboarding\Support\OnboardingFiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use SplFileInfo;
 use Throwable;
 
@@ -24,10 +25,19 @@ final readonly class UploadOnboardingDocument
 {
     public function __construct(private OnboardingFiles $files, private FileProgress $progress) {}
 
-    /** @throws ValidationException on `file` when it is not a PDF nor a photo, is too big, or the document was accepted. */
+    /**
+     * @throws ValidationException on `file` when it is not a PDF nor a photo, is too big, the document was accepted, or the
+     *                             company's storage cannot take it now (as Apply answers a CV it cannot keep).
+     */
     public function handle(OnboardingDocument $document, SplFileInfo $file, string $originalName): void
     {
-        $stored = $this->files->store($file, $document->tenant_id);
+        try {
+            $stored = $this->files->store($file, $document->tenant_id);
+        } catch (RuntimeException) {
+            Log::warning('onboarding.document_refused', ['document_id' => $document->id, 'reason' => 'storage']);
+
+            throw ValidationException::withMessages(['file' => 'Por ahora no podemos recibir su archivo. Inténtelo de nuevo más tarde.']);
+        }
 
         try {
             $replaced = DB::transaction(function () use ($document, $stored, $originalName): ?string {
