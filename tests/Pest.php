@@ -609,31 +609,16 @@ function englishWords(): string
 }
 
 /**
- * Opens a page in the browser and checks it is healthy: the rendered Inertia component is exactly
- * `$component`, with no JavaScript errors, no CSP violations, no accessibility issues (axe, level 1)
- * and no English left in what it shows (see ENGLISH_STOPLIST).
- * `$reach` runs the steps that lead from `$url` to the page under check (fill a form, open a menu…).
- * Every Inertia page needs one of these tests: tests/Unit/BrowserCoverageTest.php enforces it.
- *
- * @param  (Closure(AwaitableWebpage): mixed)|null  $reach
+ * A script that answers the Inertia component on screen, waiting up to five seconds for `$component`.
+ * Inertia keeps the current page object in the history state; before it boots, only in the initial <script data-page>.
+ * Under /admin it is encrypted (HandleInertiaRequests) with the key Inertia keeps in sessionStorage, and written only once
+ * encrypted: the page is read again until it is the expected one (or five seconds pass), never once at a fixed moment.
  */
-function visitPage(string $component, string $url, bool $dark = false, bool $mobile = false, ?Closure $reach = null): AwaitableWebpage
+function currentInertiaComponent(string $component): string
 {
-    $pending = $mobile ? visit($url)->on()->mobile() : visit($url);
-    $pending = $dark ? $pending->inDarkMode() : $pending->inLightMode();
-
-    // Touching the pending page opens it; a plain assertion returns the real page to keep chaining on.
-    $page = $pending->assertNoJavaScriptErrors();
-
-    if ($reach !== null) {
-        $reach($page);
-    }
-
-    // Inertia keeps the current page object in the history state; before it boots, only in the initial <script data-page>.
-    // Under /admin it is encrypted (HandleInertiaRequests) with the key Inertia keeps in sessionStorage, and written only once
-    // encrypted: the page is read again until it is the expected one (or five seconds pass), never once at a fixed moment.
     $expected = json_encode($component, JSON_THROW_ON_ERROR);
-    $page->assertScript("async () => {
+
+    return "async () => {
         const read = async () => {
             const page = window.history.state?.page;
             const stored = JSON.parse(sessionStorage.getItem('historyKey') ?? 'null');
@@ -661,7 +646,31 @@ function visitPage(string $component, string $url, bool $dark = false, bool $mob
         }
 
         return component;
-    }", $component);
+    }";
+}
+
+/**
+ * Opens a page in the browser and checks it is healthy: the rendered Inertia component is exactly
+ * `$component`, with no JavaScript errors, no CSP violations, no accessibility issues (axe, level 1)
+ * and no English left in what it shows (see ENGLISH_STOPLIST).
+ * `$reach` runs the steps that lead from `$url` to the page under check (fill a form, open a menu…).
+ * Every Inertia page needs one of these tests: tests/Unit/BrowserCoverageTest.php enforces it.
+ *
+ * @param  (Closure(AwaitableWebpage): mixed)|null  $reach
+ */
+function visitPage(string $component, string $url, bool $dark = false, bool $mobile = false, ?Closure $reach = null): AwaitableWebpage
+{
+    $pending = $mobile ? visit($url)->on()->mobile() : visit($url);
+    $pending = $dark ? $pending->inDarkMode() : $pending->inLightMode();
+
+    // Touching the pending page opens it; a plain assertion returns the real page to keep chaining on.
+    $page = $pending->assertNoJavaScriptErrors();
+
+    if ($reach !== null) {
+        $reach($page);
+    }
+
+    $page->assertScript(currentInertiaComponent($component), $component);
 
     return pageIsHealthy($page, $mobile);
 }
