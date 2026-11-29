@@ -27,10 +27,11 @@ export default function ProgressBar({
         >
             <div
                 className={cn(
-                    'h-full rounded-full transition-[width] duration-slow',
+                    'h-full w-full rounded-full transition-transform duration-slow ease-out motion-reduce:transition-none',
                     complete ? 'bg-chart-3' : 'bg-primary',
                 )}
-                style={{ width: `${percent}%` }}
+                // The fill is the whole track slid back out of it: transform, not width, so the bar never reflows.
+                style={{ transform: `translateX(-${100 - percent}%)` }}
             />
         </div>
     );

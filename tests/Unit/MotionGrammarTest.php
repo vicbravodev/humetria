@@ -58,3 +58,24 @@ it('defines the named durations in the theme', function (): void {
         ->toContain('--transition-duration-base: 200ms;')
         ->toContain('--transition-duration-slow: 300ms;');
 });
+
+it('names what it transitions: never transition-all', function (): void {
+    expect(motionOffenders('/(?<![\w-])transition-all\b/'))->toBe([]);
+});
+
+it('eases with the strong curves: never ease-linear nor ease-in', function (): void {
+    expect(motionOffenders('/(?<![\w-])ease-(linear|in)(?![\w-])/', [
+        // The bar under a chapter follows the video's own clock: anything but linear would run ahead of it or lag behind.
+        'components/landing/film-chapters.tsx' => 'video clock',
+    ]))->toBe([]);
+});
+
+it('never transitions a property of layout outside its named exceptions', function (): void {
+    expect(motionOffenders('/transition-\[[^\]]*\b(width|height|top|left|right|bottom|inset|margin|padding)\b/', [
+        // shadcn's sidebar folds to its icons by width, the label's margin and the buttons' size: rare, and it reflows the page.
+        'components/ui/sidebar.tsx' => 'sidebar fold',
+        'components/app-sidebar.tsx' => 'sidebar fold',
+        // The chapter's bar is an SVG attribute (a style printed by the server is blocked by the CSP) on the video's clock.
+        'components/landing/film-chapters.tsx' => 'video clock',
+    ]))->toBe([]);
+});
