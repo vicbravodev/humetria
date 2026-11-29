@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Telework\Actions\RequestAcknowledgements;
 use App\Modules\Telework\Jobs\SendNoticeAnswer;
 use App\Modules\Telework\Jobs\SendPortalInvitation;
 use App\Modules\Telework\Jobs\SendPortalReminder;
@@ -16,7 +17,9 @@ use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use App\Modules\WorkerAccess\Models\SentNotice;
 use App\Modules\WorkerAccess\Notifications\PortalNoticeMessage;
 use Database\Factories\Telework\EquipmentItemFactory;
+use Database\Factories\Telework\TeleworkDocumentFactory;
 use Database\Factories\Telework\TeleworkerFactory;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
@@ -150,4 +153,42 @@ it('leaves the notices of other modules to them', function (): void {
     (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'leave_decision_v1', $this->ana->id, $this->ana->id));
 
     Queue::assertNothingPushed();
+});
+
+/** A person of the center with only the data given: `$email` and `$mobile` each or none. */
+function teleworkPerson(object $test, ?string $email, ?string $mobile): Employee
+{
+    return Employee::factory()->create(['tenant_id' => $test->tenant->id, 'work_center_id' => $test->center->id, 'area_id' => $test->ana->area_id, 'email' => $email, 'mobile' => $mobile]);
+}
+
+it('asks by WhatsApp who has only a mobile to acknowledge a document, and holds the mail only for who goes by mail', function (): void {
+    $this->ana->update(['email' => null]);
+    $both = teleworkPerson($this, 'beto@autopartes.test', '+528186875769');
+    $mailOnly = teleworkPerson($this, 'carla@autopartes.test', null);
+    $neither = teleworkPerson($this, null, null);
+    $document = TeleworkDocumentFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+
+    expect(resolve(RequestAcknowledgements::class)->handle([$document->id]))->toBe(4);
+
+    Queue::assertPushed(SendPortalReminder::class, 3);
+    foreach ([$this->ana, $both, $mailOnly] as $person) {
+        Queue::assertPushed(SendPortalReminder::class, fn (SendPortalReminder $job): bool => $job->employeeId === $person->id);
+    }
+    Queue::assertNotPushed(SendPortalReminder::class, fn (SendPortalReminder $job): bool => $job->employeeId === $neither->id);
+    expect(App\Modules\Billing\Models\UsageCounter::query()->where('meter', 'email_campaign')->sole()->reserved)->toBe(1);
+});
+
+it('still asks by WhatsApp when the mail quota runs out: only who goes by mail is withheld', function (): void {
+    teleworkPerson($this, 'carla@autopartes.test', null);
+    teleworkPerson($this, 'dora@autopartes.test', null);
+    $document = TeleworkDocumentFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+    // The plan of the company, with room for one campaign email this month.
+    config(['billing.versions.v2.plans.cumplimiento.quotas.email_minimum' => 1, 'billing.versions.v2.plans.cumplimiento.quotas.email_per_seat' => 0]);
+    Log::spy();
+
+    resolve(RequestAcknowledgements::class)->handle([$document->id]);
+
+    Queue::assertPushed(SendPortalReminder::class, 1);
+    Queue::assertPushed(SendPortalReminder::class, fn (SendPortalReminder $job): bool => $job->employeeId === $this->ana->id);
+    Log::shouldHaveReceived('info')->with('telework.acknowledgement_mail_withheld', ['document_ids' => [$document->id], 'employees' => 2, 'users' => 0])->once();
 });
