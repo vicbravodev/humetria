@@ -256,15 +256,25 @@ li[data-sonner-toast] {
     transition-property: transform, height, box-shadow;
 }
 
-/* «Deshacer» (componentes/Toast.md): the accent and the focus ring of a Button, not sonner's black or white chip. */
+/*
+ * «Deshacer» (componentes/Toast.md): the accent, the radius, the text and the focus ring of a Button, not sonner's black or
+ * white chip. 32 px tall, a finger reaches 44 through an invisible ::before, as a small Button does.
+ */
 li[data-sonner-toast][data-styled='true'] button[data-button] {
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 6px;
+    position: relative;
+    height: calc(var(--spacing) * 8);
+    padding: 0 calc(var(--spacing) * 3);
+    border-radius: var(--radius-md);
     background: var(--primary);
     color: var(--primary-foreground);
-    font-size: 14px;
+    font-size: var(--text-sm);
     font-weight: 500;
+}
+
+li[data-sonner-toast][data-styled='true'] button[data-button]::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--spacing) * -1.5) 0;
 }
 
 li[data-sonner-toast][data-styled='true'] button[data-button]:focus-visible {

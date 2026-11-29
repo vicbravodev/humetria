@@ -8,7 +8,8 @@ que la deshace, armada en el servidor: el `toast` del flash de Inertia la lleva 
 - Esquina inferior derecha en escritorio y abajo al centro en móvil.
 - **Deshacer:** una acción reversible (descartar un borrador de Difusión) ocurre al instante, sin diálogo, y su aviso dice
   lo que pasó («Borrador descartado.») con el botón «Deshacer». Ese aviso se queda 8 s, para alcanzar el botón con el
-  teclado (Tab, o Alt+T de Sonner). El botón es un `<button>` real, de 32 px, con el acento `primary` y el anillo de foco
-  de `Button` (`app.css`); el aviso se anuncia en la región `aria-live` de Sonner. «Deshacer» hace `POST` a `undo` y el
+  teclado (Tab, o Alt+T de Sonner). El botón es un `<button>` real, de 32 px con 44 de toque (un `::before` invisible, como
+  `Button sm`), con el acento `primary`, el radio `--radius-md`, el texto `--text-sm` y el anillo de foco de `Button`
+  (`app.css`); el aviso se anuncia en la región `aria-live` de Sonner. «Deshacer» hace `POST` a `undo` y el
   aviso siguiente confirma («Borrador recuperado.»); si el servidor no puede (ya hay otro borrador), un aviso de error
   dice por qué. Lo irreversible no lleva «Deshacer»: va detrás de un `ConfirmDialog` (`Dialog.md`).
