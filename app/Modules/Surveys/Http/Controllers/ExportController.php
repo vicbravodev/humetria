@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Surveys\Http\Controllers;
+
+use App\Actions\RecordAudit;
+use App\Http\Controllers\Controller;
+use App\Modules\Surveys\Http\Requests\ReadSurveyRequest;
+use App\Modules\Surveys\Support\Results\ApplicationAnswers;
+use App\Modules\Surveys\Support\Results\ResultsCsv;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Downloads what the results of a survey show, as a CSV, under the very same minimums and one cut at a time: for whoever
+ * sees the survey, and only once there is something to read. Every download is audited, with no answer.
+ */
+final class ExportController extends Controller
+{
+    public function __construct(private readonly RecordAudit $audit, private readonly ResultsCsv $csv) {}
+
+    public function application(ReadSurveyRequest $request, mixed $tenant, string $survey, string $application): StreamedResponse
+    {
+        $seen = $request->survey();
+        $exported = $seen->applications()->findOrFail($application);
+        abort_unless(ApplicationAnswers::hasResults($exported, $seen->mode), 404);
+
+        $cut = $request->cut();
+        $rows = $this->csv->application($exported, $cut);
+        Log::info('surveys.exported', ['survey_id' => $seen->id, 'application_id' => $exported->id, 'scope' => 'application', 'cut' => $cut?->value]);
+        $this->audit->handle('surveys.exported', $exported, ['survey_id' => $seen->id, 'scope' => 'application', 'cut' => $cut?->value]);
+
+        return self::download($rows, "encuesta-{$exported->id}.csv");
+    }
+
+    /** @param  list<list<string>>  $rows */
+    private static function download(array $rows, string $name): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($rows): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            // The byte order mark lets Excel read the accents.
+            fwrite($out, "\xEF\xBB\xBF");
+            foreach ($rows as $row) {
+                fputcsv($out, $row, ',', '"', '');
+            }
+            fclose($out);
+        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+}

@@ -441,7 +441,7 @@ final readonly class ResultsPage
      * @param  list<string>  $ids
      * @return array<string, string> the name of each group of a cut, by the id the responses carry
      */
-    private function groupNames(CutAttribute $cut, array $ids): array
+    public function groupNames(CutAttribute $cut, array $ids): array
     {
         $names = [];
         if ($cut === CutAttribute::Area) {
