@@ -24,6 +24,7 @@ import type { Section } from '@/lib/survey-definition-section';
 export type {
     ChoiceQuestion,
     MatrixQuestion,
+    NumberQuestion,
     PlainQuestion,
     Question,
     QuestionType,

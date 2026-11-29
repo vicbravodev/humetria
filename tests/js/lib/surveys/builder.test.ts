@@ -45,6 +45,14 @@ describe('a blank question', () => {
         expect(blankQuestion('scale', 'q_aaaaaaaa')).toMatchObject({
             scaleLabels: ['Nada de acuerdo', 'Muy de acuerdo'],
         });
+        expect(blankQuestion('number', 'q_aaaaaaaa')).toEqual({
+            key: 'q_aaaaaaaa',
+            type: 'number',
+            title: '',
+            required: false,
+            min: null,
+            max: null,
+        });
         expect(blankQuestion('info', 'q_aaaaaaaa')).toEqual({
             key: 'q_aaaaaaaa',
             type: 'info',

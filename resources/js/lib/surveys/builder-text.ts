@@ -23,3 +23,8 @@ export function builderStatus(editing: {
         ? { label: 'Cambios sin guardar', variant: 'secondary' }
         : null;
 }
+
+/** What a number input holds as a number, or null when it is empty. */
+export function numberFrom(text: string): number | null {
+    return text.trim() === '' ? null : Number(text);
+}

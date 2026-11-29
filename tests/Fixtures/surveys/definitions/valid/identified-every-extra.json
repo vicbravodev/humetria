@@ -11,7 +11,9 @@
                         "key": "q_number01",
                         "type": "number",
                         "title": "¿Cuántos años lleva en la empresa?",
-                        "required": true
+                        "required": true,
+                        "min": 0,
+                        "max": 60
                     },
                     {
                         "key": "q_date0001",

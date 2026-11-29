@@ -1,0 +1,41 @@
+{
+    "mode": "identified",
+    "definition": {
+        "sections": [
+            {
+                "key": "s_person01",
+                "title": "",
+                "visibleWhen": null,
+                "questions": [
+                    {
+                        "key": "q_number01",
+                        "type": "number",
+                        "title": "¿Cuántos años tiene?",
+                        "required": true
+                    }
+                ]
+            }
+        ],
+        "fields": []
+    },
+    "canonical": {
+        "sections": [
+            {
+                "key": "s_person01",
+                "title": "",
+                "visibleWhen": null,
+                "questions": [
+                    {
+                        "key": "q_number01",
+                        "type": "number",
+                        "title": "¿Cuántos años tiene?",
+                        "required": true,
+                        "min": null,
+                        "max": null
+                    }
+                ]
+            }
+        ],
+        "fields": []
+    }
+}
