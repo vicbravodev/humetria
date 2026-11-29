@@ -229,6 +229,24 @@ describe('by roster', function (): void {
         'cancelled' => ['cancelled', UnavailableReason::Cancelled],
     ]);
 
+    it('tells whoever answered that they did before that it closed', function (array $overrides): void {
+        $application = respondingApplication($this->tenant, entry: EntryChannel::Roster, overrides: $overrides);
+        $invitation = Invitation::factory()->answered()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+
+        expect(unavailableReason(fn () => submitTo($application, Respondent::roster($invitation), anonymousAnswers())))->toBe(UnavailableReason::Answered)
+            ->and(surveyRowsStored())->toBe(0);
+    })->with([
+        'closed' => [['status' => ApplicationStatus::Closed]],
+        'past its last day' => [['opens_on' => '2027-02-20', 'closes_on' => '2027-02-28']],
+    ]);
+
+    it('says it closed to a cancelled invitation of a closed application, as the close cancels whoever had not answered', function (): void {
+        $application = respondingApplication($this->tenant, entry: EntryChannel::Roster, overrides: ['status' => ApplicationStatus::Closed]);
+        $invitation = Invitation::factory()->cancelled()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+
+        expect(unavailableReason(fn () => submitTo($application, Respondent::roster($invitation), anonymousAnswers())))->toBe(UnavailableReason::Closed);
+    });
+
     it('sees an answer or a cancellation that landed while the invitation in hand was read', function (): void {
         $application = respondingApplication($this->tenant, entry: EntryChannel::Roster);
         $invitation = Invitation::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);

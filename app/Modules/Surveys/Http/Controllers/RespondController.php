@@ -71,11 +71,7 @@ final class RespondController extends Controller
         return match (true) {
             $this->sendingStop->reason() !== null => UnavailableReason::Suspended,
             $application->entry !== EntryChannel::Roster => UnavailableReason::Invalid,
-            default => ApplicationAvailability::reason($application) ?? match (true) {
-                $invitation->cancelled => UnavailableReason::Cancelled,
-                $invitation->answered => UnavailableReason::Answered,
-                default => null,
-            },
+            default => ApplicationAvailability::reasonFor($application, $invitation),
         };
     }
 

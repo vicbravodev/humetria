@@ -140,7 +140,9 @@ describe('opening it', function (): void {
         'closed' => [['status' => ApplicationStatus::Closed], [], 'closed'],
         // The close cancels whoever had not answered: the person reads that it closed, as the submission would say.
         'closed, its invitation cancelled' => [['status' => ApplicationStatus::Closed], ['cancelled' => true], 'closed'],
-        'closed after answering, as the submission would say' => [['status' => ApplicationStatus::Closed], ['answered' => true], 'closed'],
+        // Whoever answered always reads that they did; the link is theirs, so it tells no one else anything.
+        'closed after answering' => [['status' => ApplicationStatus::Closed], ['answered' => true], 'answered'],
+        'past its last day after answering' => [['opens_on' => '2027-02-20', 'closes_on' => '2027-02-28'], ['answered' => true], 'answered'],
         'scheduled to open tomorrow' => [['status' => ApplicationStatus::Scheduled, 'opens_on' => '2027-03-02'], [], 'not_open'],
         'a draft' => [['status' => ApplicationStatus::Draft], [], 'invalid'],
     ]);
@@ -254,6 +256,18 @@ describe('answering it', function (): void {
         postPersonalLink($token, personalAnswers())->assertOk()->assertInertia(fn (Assert $page) => $page->where('state', 'closed')->where('definition', null));
         expect(AnonymousResponse::query()->withoutGlobalScopes()->count())->toBe(0)
             ->and($invitation->refresh()->answered)->toBeFalse();
+    });
+
+    it('says «Ya contestó» to whoever answered, also once it closed, as opening it says', function (): void {
+        $application = personalLinkApplication($this->tenant);
+        [, $token] = personalInvitation($application);
+        postPersonalLink($token, personalAnswers())->assertOk();
+        workIn($this->tenant);
+        resolve(CloseApplication::class)->handle($application);
+
+        postPersonalLink($token, personalAnswers())->assertOk()->assertInertia(fn (Assert $page) => $page->where('state', 'answered')->where('definition', null));
+        $this->get(route('surveys.respond.show', $token))->assertInertia(fn (Assert $page) => $page->where('state', 'answered'));
+        expect(AnonymousResponse::query()->withoutGlobalScopes()->count())->toBe(1);
     });
 
     it('says «No disponible» for a cancelled invitation, and keeps nothing', function (): void {

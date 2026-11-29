@@ -48,8 +48,8 @@ final readonly class SubmitResponse
     {
         DB::transaction(function () use ($application, $respondent, $answers): void {
             $locked = Application::query()->lockForUpdate()->findOrFail($application->id);
-            $this->ensureAvailable($locked, $respondent);
             $invitation = $respondent->invitation === null ? null : $this->lockInvitation($respondent->invitation, $locked);
+            $this->ensureAvailable($locked, $respondent, $invitation);
 
             $survey = Survey::query()->findOrFail($locked->survey_id);
             if ($survey->mode === SurveyMode::Identified && $invitation === null && $respondent->name === null) {
@@ -68,13 +68,14 @@ final readonly class SubmitResponse
     }
 
     /** @throws ApplicationUnavailable */
-    private function ensureAvailable(Application $application, Respondent $respondent): void
+    private function ensureAvailable(Application $application, Respondent $respondent, ?Invitation $invitation): void
     {
         $byRoster = $respondent->invitation !== null;
         $reason = match (true) {
             $this->sendingStop->reason() !== null => UnavailableReason::Suspended,
             $byRoster !== ($application->entry === EntryChannel::Roster) => UnavailableReason::Invalid,
-            default => ApplicationAvailability::reason($application),
+            $invitation === null => ApplicationAvailability::reason($application),
+            default => ApplicationAvailability::reasonFor($application, $invitation),
         };
         if ($reason !== null) {
             throw new ApplicationUnavailable($reason);
@@ -87,14 +88,6 @@ final readonly class SubmitResponse
         $locked = Invitation::query()->lockForUpdate()->find($invitation->id);
         if ($locked === null || $locked->application_id !== $application->id) {
             throw new ApplicationUnavailable(UnavailableReason::Invalid);
-        }
-        $reason = match (true) {
-            $locked->cancelled => UnavailableReason::Cancelled,
-            $locked->answered => UnavailableReason::Answered,
-            default => null,
-        };
-        if ($reason !== null) {
-            throw new ApplicationUnavailable($reason);
         }
 
         return $locked;
