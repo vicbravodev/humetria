@@ -27,7 +27,7 @@ export default function PriorityChart({
             viewBox="0 0 640 410"
             role="img"
             aria-labelledby="matriz-titulo matriz-desc"
-            className="h-auto w-full overflow-visible"
+            className="mx-auto h-auto w-full max-w-[720px] overflow-visible"
         >
             <title id="matriz-titulo">Matriz de prioridades</title>
             <desc id="matriz-desc">
@@ -96,7 +96,7 @@ export default function PriorityChart({
                             x={toLeft ? cx - 12 : cx + 12}
                             y={cy + 4}
                             textAnchor={toLeft ? 'end' : 'start'}
-                            className="fill-foreground text-[13px]"
+                            className="fill-foreground text-[17px] max-lg:hidden"
                         >
                             {point.label}
                         </text>

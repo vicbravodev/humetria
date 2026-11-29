@@ -47,7 +47,7 @@ export default function TrendChart({ trend }: { trend: Trend }) {
                 x={LEFT - 13}
                 y={y(domain[0]) + 4}
                 textAnchor="end"
-                className="fill-muted-foreground text-xs"
+                className="fill-muted-foreground text-[20px] max-lg:hidden"
             >
                 {text(domain[0])}
             </text>
@@ -65,7 +65,7 @@ export default function TrendChart({ trend }: { trend: Trend }) {
                         x={RIGHT}
                         y={y(trend.goal) - 9}
                         textAnchor="end"
-                        className="fill-muted-foreground text-xs"
+                        className="fill-muted-foreground text-[20px] max-lg:hidden"
                     >
                         Meta {text(trend.goal)}
                     </text>
@@ -90,7 +90,7 @@ export default function TrendChart({ trend }: { trend: Trend }) {
                     x={x(index)}
                     y={BOTTOM + 26}
                     textAnchor="middle"
-                    className="fill-muted-foreground text-xs"
+                    className="fill-muted-foreground text-[20px] max-lg:hidden"
                 >
                     {point.closesOn}
                 </text>

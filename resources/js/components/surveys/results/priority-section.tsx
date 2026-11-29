@@ -38,7 +38,7 @@ export default function PrioritySection({
                 </p>
             ) : (
                 <>
-                    <div className="grid items-center gap-6 lg:grid-cols-2">
+                    <div className="grid items-center gap-6 2xl:grid-cols-2">
                         <PriorityChart matrix={matrix} weighsOn={weighsOn} />
                         <QuadrantBoxes matrix={matrix} />
                     </div>

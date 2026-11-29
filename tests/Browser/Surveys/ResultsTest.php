@@ -145,3 +145,41 @@ it('goes from the results of an application to the sum of its instructor, and to
         ->assertSee('Elige un campo y un valor')
         ->assertNoJavaScriptErrors();
 });
+
+/** The texts drawn inside the charts' SVGs that render smaller than 12 px, by their words. */
+function tinyChartTexts(): string
+{
+    return <<<'JS'
+        () => Array.from(document.querySelectorAll('svg[role="img"]')).flatMap((svg) => {
+            const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+
+            return Array.from(svg.querySelectorAll('text'))
+                .filter((text) => getComputedStyle(text).display !== 'none' && text.getBoundingClientRect().width > 0)
+                .filter((text) => parseFloat(getComputedStyle(text).fontSize) * scale < 12)
+                .map((text) => text.textContent.trim());
+        }).join(' | ')
+        JS;
+}
+
+it('draws no chart text under 12 px on a phone: the boxes and the list carry the names', function (bool $pool): void {
+    if ($pool) {
+        $survey = browserPool();
+        $url = "/admin/acme/surveys/{$survey->id}/results?field=f_teacher1&value=Laura+P%C3%A9rez";
+    } else {
+        [$survey, $application] = browserResults();
+        $url = browserResultsUrl($survey, $application);
+    }
+
+    visitPage('surveys/results', $url, mobile: true)
+        ->assertSee('Mejorar primero')
+        ->assertScript(tinyChartTexts(), '');
+})->with(['an application' => [false], 'a sum, with its trend' => [true]]);
+
+it('draws no chart text under 12 px on a tablet or a desk either', function (int $width): void {
+    $survey = browserPool();
+
+    visitPage('surveys/results', "/admin/acme/surveys/{$survey->id}/results?field=f_teacher1&value=Laura+P%C3%A9rez")
+        ->resize($width, 900)
+        ->assertSee('Mejorar primero')
+        ->assertScript(tinyChartTexts(), '');
+})->with([768, 1024, 1350, 2000]);

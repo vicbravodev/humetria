@@ -18,22 +18,26 @@ export default function PriorityAxes({
 
     return (
         <>
-            <g className="text-[13px] font-semibold">
-                <text x={left + 12} y={top + 22} className="fill-primary">
+            <g className="text-[17px] font-semibold max-lg:hidden">
+                <text
+                    x={left + 12}
+                    y={top + 22}
+                    className="fill-primary max-lg:hidden"
+                >
                     Mejorar primero
                 </text>
                 <text
                     x={right - 12}
                     y={top + 22}
                     textAnchor="end"
-                    className="fill-muted-foreground"
+                    className="fill-muted-foreground max-lg:hidden"
                 >
                     Cuidar
                 </text>
                 <text
                     x={left + 12}
                     y={bottom - 12}
-                    className="fill-muted-foreground"
+                    className="fill-muted-foreground max-lg:hidden"
                 >
                     Vigilar
                 </text>
@@ -41,12 +45,12 @@ export default function PriorityAxes({
                     x={right - 12}
                     y={bottom - 12}
                     textAnchor="end"
-                    className="fill-muted-foreground"
+                    className="fill-muted-foreground max-lg:hidden"
                 >
                     Secundario
                 </text>
             </g>
-            <g className="fill-muted-foreground text-xs">
+            <g className="fill-muted-foreground text-base max-lg:hidden">
                 <text x={left} y={bottom + 22}>
                     {from} %
                 </text>
