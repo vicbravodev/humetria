@@ -6,11 +6,11 @@ import ReportNote from '@/components/surveys/results/report-note';
 import ResultsHeader from '@/components/surveys/results/results-header';
 import ResultsSummary from '@/components/surveys/results/results-summary';
 import ResultsWaiting from '@/components/surveys/results/results-waiting';
-import TextCount from '@/components/surveys/results/text-count';
+import TextsCard from '@/components/surveys/results/texts-card';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { NO_GROUP_MINIMUM } from '@/lib/group-minimum';
 import { builder } from '@/routes/tenant/surveys';
-import { results } from '@/routes/tenant/surveys/applications';
+import { results, texts } from '@/routes/tenant/surveys/applications';
 import type { SurveyResultsApplication, SurveyResultsPage } from '@/types';
 
 /** The results of one application: the summary, the findings, what to attend first, each question and how it is made. */
@@ -81,9 +81,14 @@ export default function ApplicationResults({
                             cutUrl: page.cuts ? cutUrl : null,
                         }}
                         texts={(result) => (
-                            <TextCount
-                                result={result}
-                                floor={page.floors.comments}
+                            <TextsCard
+                                url={texts.url([
+                                    tenantSlug,
+                                    survey.id,
+                                    application.id,
+                                ])}
+                                question={result.key}
+                                total={result.textCount ?? 0}
                             />
                         )}
                     />

@@ -11,6 +11,7 @@ use App\Modules\Surveys\Enums\FindingType;
 use App\Modules\Surveys\Enums\QuestionType;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Enums\TenureBand;
+use App\Modules\Surveys\Models\AnonymousComment;
 use App\Modules\Surveys\Models\AnonymousResponse;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\IdentifiedResponse;
@@ -25,7 +26,10 @@ use App\Modules\Surveys\Support\Results\PriorityMatrix;
 use App\Modules\Surveys\Support\Results\QuestionResult;
 use App\Modules\Surveys\Support\Results\ResultsBuilder;
 use App\Modules\Surveys\Support\Results\Scope;
+use App\Modules\Surveys\Support\Results\Thresholds;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * What the results page of an application sends to the browser: only what the reading layer may show (ResultsBuilder,
@@ -59,6 +63,36 @@ final readonly class ResultsPage
             'builderVersionId' => $manages ? $survey->versions()->orderByDesc('number')->value('id') : null,
             ...($available ? $this->read($survey, $application, $definition, $cut, $minGroup) : self::nothing()),
         ];
+    }
+
+    /** How many texts of a question go in one page. */
+    private const int TEXTS_PER_PAGE = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
+
+    /**
+     * The texts of an open question of the application, ten at a time, in alphabetical order and never in the one they
+     * arrived: only the text. None (a 404) for a question that is not an open one of its version, an application without
+     * results yet or texts under their floor; nothing is read of those.
+     *
+     * @return LengthAwarePaginator<int, array{body: string}>
+     */
+    public function texts(Survey $survey, Application $application, string $key): LengthAwarePaginator
+    {
+        $question = SurveyDefinition::fromArray($application->version()->firstOrFail()->definition, $survey->mode)->question($key);
+        if ($question === null || ! in_array($question->type, [QuestionType::ShortText, QuestionType::LongText], true) || ! ApplicationAnswers::hasResults($application, $survey->mode)) {
+            abort(404);
+        }
+
+        if ($survey->mode === SurveyMode::Identified) {
+            $texts = IdentifiedResponse::query()->where('application_id', $application->id)->whereNotNull("answers->{$key}")
+                ->selectRaw('answers ->> ? as body', [$key])->orderByRaw('lower(answers ->> ?)', [$key]);
+        } else {
+            $texts = AnonymousComment::query()->where('application_id', $application->id)->where('question_key', $key)->select('body');
+            abort_unless(Thresholds::at($application->min_group ?? 1)->texts((clone $texts)->count()), 404);
+            $texts->orderByRaw('lower(body)');
+        }
+
+        return $texts->orderBy('id')->paginate(self::TEXTS_PER_PAGE)->withQueryString()
+            ->through(fn (Model $text): array => ['body' => is_string($text->getAttribute('body')) ? $text->getAttribute('body') : '']);
     }
 
     /** @return array<string, mixed> */

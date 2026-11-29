@@ -4,6 +4,7 @@ import GroupList from '@/components/surveys/results/group-list';
 import QuestionBody from '@/components/surveys/results/question-body';
 import { tooFewText } from '@/lib/group-minimum';
 import { questionTypeLabel } from '@/lib/surveys/question-types';
+import { cn } from '@/lib/utils';
 import type { SurveyQuestionResult } from '@/types';
 
 /** How many answered a question, in words; a multiple choice counts people, not marks. */
@@ -32,6 +33,8 @@ export default function QuestionCard({
         minGroup: number;
         recommendFloor: number;
         cut: string | null;
+        /** Whether «Leer comentarios» leads here: the first open question. */
+        anchor?: boolean;
     };
     /** What replaces the body (the texts of an open question). */
     children?: ReactNode;
@@ -40,7 +43,11 @@ export default function QuestionCard({
 
     return (
         <section
-            className="flex min-w-0 flex-col gap-5 card p-5 sm:p-6"
+            id={context.anchor === true ? 'textos' : undefined}
+            className={cn(
+                'flex min-w-0 scroll-mt-6 flex-col gap-5 card p-5 sm:p-6',
+                children !== undefined && 'lg:col-span-2',
+            )}
             aria-label={`Pregunta ${context.number}`}
         >
             <header className="flex flex-col gap-1">

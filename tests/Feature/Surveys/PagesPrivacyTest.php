@@ -68,14 +68,20 @@ it('keeps every response and text of an anonymous survey out of the props of eve
 
         $response = $this->get(route($name, [
             'tenant' => $this->tenant, 'survey' => $survey, 'application' => $application->id,
-            'version' => $application->version_id, 'field' => 'f_teacher1', 'value' => 'Laura Pérez',
+            'version' => $application->version_id, 'field' => 'f_teacher1', 'value' => 'Laura Pérez', 'question' => 'q_notes001',
         ]))->assertOk();
         $visited[] = $name;
 
-        if ($response->headers->get('X-Inertia') !== null || str_contains((string) $response->getContent(), 'data-page')) {
+        if ($name === 'tenant.surveys.applications.texts') {
+            // The one route that gives texts by design (from ten, in alphabetical order): the text alone, no id, no answer.
+            expect(collect($response->json('data'))->map(fn (array $text): array => array_keys($text))->unique()->all())->toBe([['body']]);
+            foreach (AnonymousResponse::query()->pluck('id') as $id) {
+                expect((string) $response->getContent())->not->toContain($id);
+            }
+        } elseif ($response->headers->get('X-Inertia') !== null || str_contains((string) $response->getContent(), 'data-page')) {
             $response->assertInertia(fn (Assert $page) => expectNoSurveyResponses($page->toArray()['props']));
         }
     }
 
-    expect($visited)->toContain('tenant.surveys.index', 'tenant.surveys.show', 'tenant.surveys.builder', 'tenant.surveys.applications.results');
+    expect($visited)->toContain('tenant.surveys.index', 'tenant.surveys.show', 'tenant.surveys.builder', 'tenant.surveys.applications.results', 'tenant.surveys.applications.texts');
 });

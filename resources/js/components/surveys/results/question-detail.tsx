@@ -10,6 +10,10 @@ const CUT_NOUNS: Record<SurveyCut, string> = {
     tenure_band: 'antigüedad',
 };
 
+function isOpen(result: SurveyQuestionResult): boolean {
+    return result.type === 'short_text' || result.type === 'long_text';
+}
+
 /** «Detalle por pregunta»: every question in its card and, in an application that may be cut, one cut at a time. */
 export default function QuestionDetail({
     questions,
@@ -29,6 +33,7 @@ export default function QuestionDetail({
     texts: (result: SurveyQuestionResult) => ReactNode;
 }) {
     const cutNoun = context.cut === null ? null : CUT_NOUNS[context.cut];
+    const firstText = questions.find((result) => isOpen(result))?.key;
 
     return (
         <section className="flex flex-col gap-4" aria-labelledby="detalle">
@@ -51,10 +56,6 @@ export default function QuestionDetail({
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
                 {questions.map((result, index) => {
-                    const isText =
-                        result.type === 'short_text' ||
-                        result.type === 'long_text';
-
                     return (
                         <QuestionCard
                             key={result.key}
@@ -65,9 +66,10 @@ export default function QuestionDetail({
                                 minGroup: context.minGroup,
                                 recommendFloor: context.recommendFloor,
                                 cut: cutNoun,
+                                anchor: result.key === firstText,
                             }}
                         >
-                            {isText ? texts(result) : undefined}
+                            {isOpen(result) ? texts(result) : undefined}
                         </QuestionCard>
                     );
                 })}

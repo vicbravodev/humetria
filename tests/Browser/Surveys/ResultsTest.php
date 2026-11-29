@@ -84,3 +84,16 @@ it('cuts the detail by area, one cut at a time, and protects the small groups', 
         ->assertDontSee('Mantenimiento')
         ->assertNoJavaScriptErrors();
 })->with(['desktop' => [false], 'mobile' => [true]]);
+
+it('reads the comments ten at a time, in alphabetical order', function (): void {
+    [$survey, $application] = browserResults();
+
+    visitPage('surveys/results', browserResultsUrl($survey, $application))
+        ->assertSee('12 comentarios de toda la aplicación, en orden alfabético')
+        ->assertSee('Comentario 10')
+        ->assertDontSee('Comentario 9')
+        ->click('Siguientes')
+        ->assertSee('Comentario 9')
+        ->assertDontSee('Comentario 10')
+        ->assertNoJavaScriptErrors();
+});
