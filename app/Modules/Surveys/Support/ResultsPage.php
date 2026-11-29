@@ -81,8 +81,8 @@ final readonly class ResultsPage
         $definition = $version === null ? null : SurveyDefinition::fromArray($version->definition, $survey->mode);
         $fields = array_map(fn (ApplicationField $field): array => ['key' => $field->key, 'label' => $field->label], $definition?->fields() ?? []);
         $field = array_values(array_filter($fields, fn (array $field): bool => $field['key'] === $fieldKey))[0] ?? null;
-        $pool = $field === null || $value === '' ? null : ApplicationPool::byField($survey, $fieldKey, $value);
-        $summed = array_values(array_filter($pool->applications ?? [], fn (Application $application): bool => ApplicationAnswers::hasResults($application, $survey->mode)));
+        $pool = self::chosenPool($survey, $definition, $fieldKey, $value);
+        $summed = self::summed($survey, $pool);
         $minGroup = $survey->mode === SurveyMode::Anonymous ? min([...array_map(fn (Application $application): int => $application->min_group ?? 1, $summed), PHP_INT_MAX]) : 1;
         $minGroup = $minGroup === PHP_INT_MAX ? 1 : $minGroup;
 
@@ -106,6 +106,23 @@ final readonly class ResultsPage
             'builderVersionId' => $manages ? $survey->versions()->orderByDesc('number')->value('id') : null,
             ...($pool !== null && $definition !== null && $summed !== [] ? self::readPool($survey, $pool, $definition, $summed, $minGroup) : self::nothing()),
         ];
+    }
+
+    /**
+     * The applications of the survey with one value of a field of its last launched version (`$definition`): null until a
+     * field of that version and a value are chosen.
+     */
+    public static function chosenPool(Survey $survey, ?SurveyDefinition $definition, string $fieldKey, string $value): ?ApplicationPool
+    {
+        $known = array_filter($definition?->fields() ?? [], fn (ApplicationField $field): bool => $field->key === $fieldKey) !== [];
+
+        return $known && $value !== '' ? ApplicationPool::byField($survey, $fieldKey, $value) : null;
+    }
+
+    /** @return list<Application> the applications of the pool with results: the ones summed */
+    public static function summed(Survey $survey, ?ApplicationPool $pool): array
+    {
+        return array_values(array_filter($pool->applications ?? [], fn (Application $application): bool => ApplicationAnswers::hasResults($application, $survey->mode)));
     }
 
     /** How many texts of a question go in one page. */
@@ -441,7 +458,7 @@ final readonly class ResultsPage
      * @param  list<string>  $ids
      * @return array<string, string> the name of each group of a cut, by the id the responses carry
      */
-    private function groupNames(CutAttribute $cut, array $ids): array
+    public function groupNames(CutAttribute $cut, array $ids): array
     {
         $names = [];
         if ($cut === CutAttribute::Area) {

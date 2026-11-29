@@ -1,11 +1,14 @@
 import { Filter, Lock } from 'lucide-react';
 import Notice from '@/components/humetria/notice';
 import PageHeader from '@/components/humetria/page-header';
+import CsvDownload from '@/components/surveys/results/csv-download';
 import PoolEmpty from '@/components/surveys/results/pool-empty';
 import PoolFilter from '@/components/surveys/results/pool-filter';
 import ResultsBody from '@/components/surveys/results/results-body';
 import TrendSection from '@/components/surveys/results/trend-section';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { hidesSmallGroups, NO_GROUP_MINIMUM } from '@/lib/group-minimum';
+import { resultsCsvUrl } from '@/lib/surveys/results-csv';
 import { poolText } from '@/lib/surveys/results-text';
 import type { PageFact, SurveyResultsPage } from '@/types';
 
@@ -45,6 +48,7 @@ export default function PoolResults({
     page: SurveyResultsPage;
     pool: Pool;
 }) {
+    const tenantSlug = useTenantSlug();
     const { survey, summary } = page;
     const anonymous = survey.mode === 'anonymous';
     const minimum = anonymous ? page.minGroup : null;
@@ -56,7 +60,9 @@ export default function PoolResults({
                 caption={`${survey.name} · ${anonymous ? 'Anónima' : 'Identificada'}`}
                 title="Resultados sumados"
                 facts={facts}
-            />
+            >
+                <CsvDownload url={resultsCsvUrl(tenantSlug, page)} />
+            </PageHeader>
             <PoolFilter
                 surveyId={survey.id}
                 fields={pool.fields}

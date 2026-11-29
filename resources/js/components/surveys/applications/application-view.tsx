@@ -77,6 +77,9 @@ export default function ApplicationView(props: ApplicationPageProps) {
                         status={application.status}
                         closesText={application.closesText}
                         minGroup={application.minGroup}
+                        surveyId={survey.id}
+                        applicationId={application.id}
+                        readable={props.resultsReadable}
                     />
                 </div>
                 <aside className="flex flex-col gap-4">

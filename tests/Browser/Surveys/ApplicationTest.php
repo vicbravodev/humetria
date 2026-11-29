@@ -84,6 +84,34 @@ it('shows an application with its counts, its notices and, by open link, its QR'
     'dark mobile' => [true, true],
 ]);
 
+it('links an application to its results once they can be read, and an identified one to its view by person', function (string $mode, string $state, array $links): void {
+    $tenant = surveysPanel();
+    $survey = applicationReadySurvey($tenant, $mode);
+    $application = openApplicationOf($survey, 'open_link');
+    $application->update(['status' => $state]);
+
+    $page = visitPage('surveys/application', "/admin/acme/surveys/{$survey->id}/applications/{$application->id}");
+    foreach ($links as $text => $path) {
+        $page->assertAttribute("#resultados ~ div a:has-text(\"{$text}\")", 'href', "/admin/acme/surveys/{$survey->id}/applications/{$application->id}/{$path}");
+    }
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'anonymous closed' => ['anonymous', 'closed', ['Ver resultados' => 'results']],
+    'identified open' => ['identified', 'open', ['Ver resultados' => 'results', 'Ver por persona' => 'respondents']],
+]);
+
+it('keeps the results of an open anonymous application disabled until it closes', function (): void {
+    $tenant = surveysPanel();
+    $survey = applicationReadySurvey($tenant);
+    $application = openApplicationOf($survey, 'open_link');
+
+    visitPage('surveys/application', "/admin/acme/surveys/{$survey->id}/applications/{$application->id}")
+        ->assertSee('los resultados se abren cuando la aplicación cierra')
+        ->assertPresent('#resultados ~ div button[disabled]:has-text("Ver resultados")')
+        ->assertMissing('#resultados ~ div a')
+        ->assertNoJavaScriptErrors();
+});
+
 it('makes an application with its fields offered from earlier ones, launches it and shows its QR', function (): void {
     $tenant = surveysPanel();
     $survey = applicationReadySurvey($tenant);

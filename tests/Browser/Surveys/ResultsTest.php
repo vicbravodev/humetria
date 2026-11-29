@@ -46,6 +46,7 @@ it('shows the results of a closed anonymous application', function (bool $dark, 
         ->assertSee('Mejorar primero')
         ->assertSee('Detalle por pregunta')
         ->assertSee('Cómo se arma este reporte')
+        ->assertAttribute('a:has-text("Descargar CSV")', 'href', "/admin/acme/surveys/{$survey->id}/applications/{$application->id}/export")
         ->assertNoJavaScriptErrors();
 })->with([
     'light desktop' => [false, false],
@@ -60,6 +61,7 @@ it('says the results of an open anonymous application open when it closes', func
     visitPage('surveys/results', browserResultsUrl($survey, $application), $dark, $mobile)
         ->assertSee('Los resultados se abren al cerrar')
         ->assertDontSee('Lo que dicen los datos')
+        ->assertDontSee('Descargar CSV')
         ->assertNoJavaScriptErrors();
 })->with([
     'light desktop' => [false, false],
@@ -126,6 +128,7 @@ it('sums the applications of one instructor, with the index application by appli
         ->assertSee('60 respuestas · 2 de 2 aplicaciones')
         ->assertSee('Brecha')
         ->assertSee('Detalle por pregunta')
+        ->assertAttribute('a:has-text("Descargar CSV")', 'href', "/admin/acme/surveys/{$survey->id}/export?field=f_teacher1&value=Laura+P%C3%A9rez")
         ->assertNoJavaScriptErrors();
 })->with([
     'light desktop' => [false, false],

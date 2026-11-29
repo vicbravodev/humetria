@@ -212,6 +212,20 @@ describe('the page of an application', function (): void {
             ->assertInertia(fn (Assert $page) => $page->where('can', ['manage' => false, 'launch' => false, 'extend' => false, 'close' => false, 'remind' => false]));
     });
 
+    it('says whether its results can be read: an anonymous one once closed, an identified one from its launch', function (string $mode, string $state, bool $readable): void {
+        $survey = applicationSurvey($this->tenant, $this->hr, ['mode' => $mode], $mode === 'identified' ? validSurveyDefinition('identified-every-extra') : null);
+        $application = pageApplication($survey, ['opens_on' => '2026-11-20', 'closes_on' => '2026-12-05'], $state);
+
+        applicationPage($this->hr, $application)->assertInertia(fn (Assert $page) => $page->where('resultsReadable', $readable));
+    })->with([
+        'anonymous draft' => ['anonymous', 'roster', false],
+        'anonymous open' => ['anonymous', 'open', false],
+        'anonymous closed' => ['anonymous', 'closed', true],
+        'identified draft' => ['identified', 'roster', false],
+        'identified scheduled' => ['identified', 'scheduled', true],
+        'identified open' => ['identified', 'open', true],
+    ]);
+
     it('answers 404 for a survey the person cannot see, an application of another survey or of another company', function (): void {
         $survey = applicationSurvey($this->tenant, $this->hr);
         $application = pageApplication($survey);

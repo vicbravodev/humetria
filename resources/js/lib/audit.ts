@@ -168,6 +168,7 @@ const LABELS: Record<string, string> = {
     'surveys.application_launched': 'Aplicación de encuesta lanzada',
     'surveys.application_closed': 'Aplicación de encuesta cerrada',
     'surveys.respondents_viewed': 'Respuestas por persona vistas',
+    'surveys.exported': 'Resultados de encuesta exportados',
     'engagement.commitment_status_changed':
         'Estado de un compromiso de clima cambiado',
     'results.share_opened': 'Reporte compartido abierto',

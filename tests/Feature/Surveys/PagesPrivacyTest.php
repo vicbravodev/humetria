@@ -91,10 +91,17 @@ it('keeps every response and text of an anonymous survey out of the props of eve
             foreach (AnonymousResponse::query()->pluck('id') as $id) {
                 expect((string) $response->getContent())->not->toContain($id);
             }
+        } elseif (str_ends_with($name, '.export')) {
+            // A CSV: counts by question and option, never a text nor an id.
+            $csv = (string) $response->streamedContent();
+            expect($csv)->not->toContain('Comentario secreto');
+            foreach (AnonymousResponse::query()->pluck('id') as $id) {
+                expect($csv)->not->toContain($id);
+            }
         } elseif ($response->headers->get('X-Inertia') !== null || str_contains((string) $response->getContent(), 'data-page')) {
             $response->assertInertia(fn (Assert $page) => expectNoSurveyResponses($page->toArray()['props']));
         }
     }
 
-    expect($visited)->toContain('tenant.surveys.index', 'tenant.surveys.show', 'tenant.surveys.builder', 'tenant.surveys.applications.results', 'tenant.surveys.applications.texts', 'tenant.surveys.results', 'tenant.surveys.fields.values', 'tenant.surveys.applications.respondents', 'tenant.surveys.applications.show', 'tenant.surveys.applications.create', 'tenant.surveys.audience', 'tenant.surveys.applications.edit');
+    expect($visited)->toContain('tenant.surveys.index', 'tenant.surveys.show', 'tenant.surveys.builder', 'tenant.surveys.applications.results', 'tenant.surveys.applications.texts', 'tenant.surveys.results', 'tenant.surveys.fields.values', 'tenant.surveys.applications.respondents', 'tenant.surveys.applications.show', 'tenant.surveys.applications.create', 'tenant.surveys.audience', 'tenant.surveys.applications.edit', 'tenant.surveys.applications.export', 'tenant.surveys.export');
 });

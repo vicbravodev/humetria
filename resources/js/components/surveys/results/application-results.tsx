@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import Notice from '@/components/humetria/notice';
+import CsvDownload from '@/components/surveys/results/csv-download';
 import ResultsBody from '@/components/surveys/results/results-body';
 import ResultsHeader from '@/components/surveys/results/results-header';
 import ResultsWaiting from '@/components/surveys/results/results-waiting';
@@ -7,6 +8,7 @@ import TextsCard from '@/components/surveys/results/texts-card';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { NO_GROUP_MINIMUM } from '@/lib/group-minimum';
+import { resultsCsvUrl } from '@/lib/surveys/results-csv';
 import { results as pool } from '@/routes/tenant/surveys';
 import {
     respondents,
@@ -39,6 +41,7 @@ export default function ApplicationResults({
                 application={application}
                 minGroup={page.minGroup}
             >
+                <CsvDownload url={resultsCsvUrl(tenantSlug, page)} />
                 {page.can.respondents && (
                     <Button variant="outline" asChild>
                         <Link href={respondents.url(route)}>
