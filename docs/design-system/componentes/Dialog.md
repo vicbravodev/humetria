@@ -5,7 +5,8 @@ Ventana modal centrada; equivale a `Dialog`/`AlertDialog` de shadcn (`ConfirmDia
 o dos campos sobre algo que ya existe (rechazar, cerrar un caso, compartir, publicar, extender una fecha, registrar un
 pago), y un formulario que necesita el ancho de un mapa (la zona de asistencia). La consola y los cobros siguen la misma
 regla que el resto (ver «Formularios» en `design-system.md`).
-**Cuándo no:** dar de alta o editar un registro con varios campos con una lista detrás va en el panel lateral
+**Cuándo no:** una acción que se puede deshacer no pregunta antes: ocurre y su aviso ofrece «Deshacer» (`Toast.md`).
+Dar de alta o editar un registro con varios campos con una lista detrás va en el panel lateral
 (`Sheet.md`).
 
 **Recibe:** `title` (pregunta concreta), `description` (consecuencia), `footer` (acciones) e `inline` solo para la vista previa.

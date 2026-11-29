@@ -110,6 +110,24 @@ it('shows the version in force and its history', function (bool $dark, bool $mob
         ->assertSee('Nueva versión');
 })->with($looks);
 
+// DESIGN.md, «Deshacer»: discarding a draft is reversible, so it happens at once and its notice offers to undo it.
+it('discards the draft at once and undoes it from the notice, with the keyboard', function (): void {
+    $url = signInToPanel();
+    workIn(Tenant::query()->where('slug', 'acme')->firstOrFail());
+    $draft = resolve(StartPolicyDraft::class)->handle(null);
+
+    visit("{$url}/disclosure/policy")
+        ->press('Descartar borrador')
+        ->assertSee('Borrador descartado.')
+        ->assertDontSee('¿Descartar el borrador?')
+        ->keys('[data-sonner-toast] button[data-button]', 'Enter')
+        ->assertSee('Borrador recuperado.')
+        ->assertSee('Continuar con las preguntas')
+        ->assertNoJavaScriptErrors();
+
+    expect(App\Modules\Disclosure\Models\Document::query()->withoutGlobalScopes()->sole()->id)->toBe($draft->id);
+});
+
 it('reads a published version', function (bool $dark, bool $mobile): void {
     $url = signInToPanel();
     $version = publishedPolicyForBrowser();
