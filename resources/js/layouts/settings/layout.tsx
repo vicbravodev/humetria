@@ -22,7 +22,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
         <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
             <PageHeader
                 title="Mi cuenta"
-                description="Tu perfil, tu seguridad y cómo ves Humetría. Lo de la empresa está en Configuración."
+                description="Tu cuenta personal. Lo de la empresa está en Configuración."
             />
 
             <div className="flex flex-wrap items-start gap-8">
