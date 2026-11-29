@@ -105,6 +105,11 @@ function surveyWriteRoutes(): array
 
             return ['application' => $application->id];
         }, fn (): array => ['closes_on' => SurveyClock::today()->addMonth()->toDateString()]],
+        'open the new-application form' => ['get', 'tenant.surveys.applications.create', fn (): array => [], fn (): array => []],
+        'count the audience' => ['get', 'tenant.surveys.audience', fn (): array => [], fn (): array => []],
+        'edit a draft' => ['get', 'tenant.surveys.applications.edit', fn (Survey $survey): array => ['application' => accessDraftApplication($survey)->id], fn (): array => []],
+        'update a draft' => ['put', 'tenant.surveys.applications.update', fn (Survey $survey): array => ['application' => accessDraftApplication($survey)->id], fn (): array => ['name' => 'Monterrey', 'entry' => 'open_link', 'opens_on' => SurveyClock::today()->addDay()->toDateString(), 'closes_on' => SurveyClock::today()->addDays(8)->toDateString()]],
+        'delete a draft' => ['delete', 'tenant.surveys.applications.destroy', fn (Survey $survey): array => ['application' => accessDraftApplication($survey)->id], fn (): array => []],
     ];
 }
 
@@ -199,7 +204,8 @@ describe('who manages a survey', function (): void {
             ->assertNotFound();
         $this->actingAs(ownerOf($this->tenant))
             ->{"{$method}Json"}(route($route, [$this->tenant, $survey, ...$parameters($survey)]), $payload($survey))
-            ->assertRedirect();
+            // A page or a count answers; a change goes back.
+            ->assertStatus($method === 'get' ? 200 : 302);
     })->with(surveyWriteRoutes());
 
     it('answers 403 to whoever sees a survey but cannot manage it, before validating what they sent', function (string $method, string $route, Closure $parameters, Closure $who): void {

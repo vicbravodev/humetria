@@ -199,6 +199,11 @@ final class RoutePermissions
         'tenant.surveys.fields.suggest' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.surveys.applications.remind' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.surveys.shares.options' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.create' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.edit' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.update' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.destroy' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.audience' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.surveys.*' => 'view-surveys', // @pest-mutate-ignore: RemoveArrayItem
 
         'tenant.compensation.index' => 'view-compensation', // @pest-mutate-ignore: RemoveArrayItem
