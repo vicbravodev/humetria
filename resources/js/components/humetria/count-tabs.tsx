@@ -32,12 +32,18 @@ export default function CountTabs({
     label,
     tabs,
     byAction = false,
+    prefetch = false,
 }: {
     /** What the views split, for screen readers: "Estado de las personas". */
     label: string;
     tabs: CountTab[];
     /** What asks for action goes first and a view with none is not drawn as a tab but under «Otros filtros». */
     byAction?: boolean;
+    /**
+     * Loads a view on hover, so choosing it is instant. Only for lists: never on a view whose GET writes «viewed» to the audit
+     * log (results, a case, comments, a program), where a hover would record a look nobody took (MotionGrammarTest).
+     */
+    prefetch?: boolean;
 }) {
     const { shown, hidden } = byAction
         ? splitByAction(tabs)
@@ -53,9 +59,10 @@ export default function CountTabs({
                     key={tab.label}
                     href={tab.href}
                     preserveScroll
+                    prefetch={prefetch}
                     aria-current={tab.active ? 'page' : undefined}
                     className={cn(
-                        'relative inline-flex h-[38px] shrink-0 items-center gap-2 rounded-sm px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-fast ease-out before:absolute before:inset-x-0 before:-inset-y-[3px] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                        'relative inline-flex h-[38px] shrink-0 items-center gap-2 rounded-sm px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-[color,scale] duration-fast ease-out before:absolute before:inset-x-0 before:-inset-y-[3px] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.97] motion-reduce:active:scale-100',
                         tab.active && 'text-foreground',
                     )}
                 >

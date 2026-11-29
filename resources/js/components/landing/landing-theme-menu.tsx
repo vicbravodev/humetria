@@ -20,7 +20,7 @@ export default function LandingThemeMenu() {
             <DropdownMenuTrigger
                 aria-label="Tema"
                 data-test="theme-menu"
-                className="flex size-10 items-center justify-center rounded-full text-foreground transition-[color,background-color,transform] duration-fast ease-out hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.94] data-[state=open]:bg-muted data-[state=open]:text-foreground"
+                className="flex size-10 items-center justify-center rounded-full text-foreground transition-[color,background-color,transform] duration-fast ease-out hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.94] data-[state=open]:bg-muted data-[state=open]:text-foreground motion-reduce:active:scale-100"
             >
                 <Icon aria-hidden className="size-[18px]" />
             </DropdownMenuTrigger>

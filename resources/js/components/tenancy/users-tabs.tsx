@@ -22,6 +22,7 @@ export default function UsersTabs({
 
     return (
         <CountTabs
+            prefetch
             label="Vistas del equipo"
             tabs={[
                 { label: 'Equipo', count: counts.team, ...tab('team') },

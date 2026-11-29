@@ -26,7 +26,7 @@ export default function PillChoice<V extends string>({
                     <label
                         key={option.value}
                         className={cn(
-                            'inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-input bg-card px-4 transition-colors duration-instant ease-out hover:bg-muted',
+                            'inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-input bg-card px-4 transition-[color,background-color,border-color,scale] duration-instant ease-out hover:bg-muted active:scale-[0.97] motion-reduce:active:scale-100',
                             'has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:px-[15px] has-checked:font-medium',
                             'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
                         )}

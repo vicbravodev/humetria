@@ -61,6 +61,7 @@ export default function CampaignPeopleSection({
                     Personas
                 </h2>
                 <CountTabs
+                    prefetch
                     label="Situación de las personas"
                     tabs={visibleStandings(standings, filters.status).map(
                         (standing) => ({

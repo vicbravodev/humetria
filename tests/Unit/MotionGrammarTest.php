@@ -236,3 +236,44 @@ it('glides the indicator of every kind of tab on the same spring', function (str
         ->toContain('layoutId=')
         ->toContain('transition={GLIDE}');
 })->with(['humetria/count-tabs.tsx', 'humetria/section-tabs.tsx', 'humetria/glide-chips.tsx']);
+
+it('gives a press back its scale with reduced motion, wherever it shrinks', function (): void {
+    // Shrinking under the finger is motion: with reduced motion the press is the color alone.
+    $offenders = [];
+
+    foreach (motionSources() as $path => $source) {
+        if (preg_match('/(?<![\w:-])active:scale-/', $source) === 1 && ! str_contains($source, 'motion-reduce:active:scale-100')) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
+it('answers the press on everything that is pressed', function (string $file, string $press): void {
+    // Tabs, chips and choices shrink like a button; a card a little less; a flat row of a list only darkens (a full-width
+    // row that shrinks reads as a glitch).
+    expect((string) file_get_contents(__DIR__."/../../resources/js/components/{$file}"))->toContain($press);
+})->with([
+    'the views of a list' => ['humetria/count-tabs.tsx', 'active:scale-[0.97]'],
+    'the parts of a report' => ['humetria/section-tabs.tsx', 'active:scale-[0.97]'],
+    'a choice of pills' => ['humetria/pill-choice.tsx', 'active:scale-[0.97]'],
+    'a choice of rows' => ['humetria/option-rows.tsx', 'active:scale-[0.99]'],
+    'a card that opens a review' => ['telework/review-row.tsx', 'active:scale-[0.99]'],
+    'a row of a company' => ['tenancy/company-row.tsx', 'active:bg-accent'],
+    'a row of a screening' => ['results/screened-row.tsx', 'active:bg-accent'],
+]);
+
+it('prefetches the views of a list on intent, never a page that records who saw it', function (): void {
+    // A GET of results, a case, comments or a program writes «viewed» to the audit log: a hover must not write it, and a
+    // prefetched page would then open with no entry at all. Those views never pass `prefetch`.
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/count-tabs.tsx'))
+        ->toContain('prefetch={prefetch}');
+    expect(motionOffenders('/<CountTabs\b[^>]*\bprefetch\b/s'))->each->not->toBeIn([
+        'components/engagement/results/results-nav.tsx', 'components/engagement/results/comment-tabs.tsx',
+        'components/engagement/results/group-map.tsx', 'components/results/screenings-list.tsx',
+        'components/interventions/program-tabs.tsx', 'components/complaints/cases-tabs.tsx',
+        'components/tenancy/audit-tabs.tsx',
+    ]);
+    expect(motionOffenders('/<CountTabs\b[^>]*\bprefetch\b/s'))->toContain('components/organization/employees-toolbar.tsx');
+});
