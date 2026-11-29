@@ -37,7 +37,7 @@ export default function CareersHero({
                 </p>
                 <h1
                     id="hero-title"
-                    className="text-[2rem] leading-10 font-semibold tracking-[-0.02em] text-balance md:text-[2.75rem] md:leading-[3.25rem]"
+                    className="text-[2rem] leading-10 font-semibold tracking-[-0.02em] text-balance md:text-4xl"
                 >
                     {page.headline ?? `Trabaje en ${company}`}
                 </h1>
@@ -45,7 +45,7 @@ export default function CareersHero({
                     <p className="text-muted-foreground">{page.pitch}</p>
                 )}
                 <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                    <Button asChild size="lg" className="h-12 text-[1.0625rem]">
+                    <Button asChild size="lg" className="h-12 text-lg">
                         <a href="#vacantes">
                             {openCount === 1
                                 ? 'Ver la vacante'

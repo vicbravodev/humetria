@@ -39,7 +39,7 @@ export default function CareersVacancyPage(props: CareersVacancyProps) {
                         url={vacancy.url}
                         compact
                     />
-                    <Button asChild className="h-12 flex-1 text-[1.0625rem]">
+                    <Button asChild className="h-12 flex-1 text-lg">
                         <a href="#apply">{apply}</a>
                     </Button>
                 </>

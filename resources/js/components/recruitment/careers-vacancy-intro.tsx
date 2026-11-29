@@ -42,7 +42,7 @@ export default function CareersVacancyIntro({
                         </span>
                     )}
                 </div>
-                <h1 className="text-[1.75rem] leading-9 font-semibold tracking-[-0.02em] text-balance md:text-[2.5rem] md:leading-[3rem]">
+                <h1 className="text-2xl leading-8 font-semibold tracking-[-0.02em] text-balance md:text-4xl">
                     {vacancy.title}
                 </h1>
                 {vacancy.summary !== null && (

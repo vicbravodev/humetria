@@ -18,7 +18,7 @@ export default function CareersVacancySummary({
             aria-label="Resumen de la vacante"
             className="sticky top-[84px] hidden flex-col gap-4 card p-6 md:flex"
         >
-            <Button asChild size="lg" className="h-12 w-full text-[1.0625rem]">
+            <Button asChild size="lg" className="h-12 w-full text-lg">
                 <a href="#apply">Postularme</a>
             </Button>
             <p className="text-center text-[0.9375rem] text-muted-foreground">

@@ -25,7 +25,7 @@ export default function CareersSection({
                 <div className="flex max-w-[680px] flex-col gap-1.5">
                     <h2
                         id={`${id}-title`}
-                        className="text-2xl font-semibold tracking-[-0.01em] text-balance md:text-[1.75rem] md:leading-9"
+                        className="text-2xl font-semibold tracking-[-0.01em] text-balance md:text-h1"
                     >
                         {title}
                     </h2>

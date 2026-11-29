@@ -37,7 +37,7 @@ export default function CareersKeyFacts({
                 value === null ? null : (
                     <li
                         key={label}
-                        className="-mr-px -mb-px flex items-start gap-3 border-r border-b px-5 py-[18px]"
+                        className="-mr-px -mb-px flex items-start gap-3 border-r border-b px-5 py-4"
                     >
                         <Icon
                             aria-hidden
