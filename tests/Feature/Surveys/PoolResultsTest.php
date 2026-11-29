@@ -8,6 +8,7 @@ use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyShare;
+use App\Modules\Surveys\Support\Results\Scope;
 use App\Modules\Surveys\Support\ResultsPage;
 use App\Modules\Tenancy\Enums\TenantRole;
 use Illuminate\Support\Facades\Log;
@@ -15,7 +16,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/insights-helpers.php';
 
-mutates(ResultsPage::class);
+mutates(ResultsPage::class, Scope::class);
 
 /*
  * The results of a survey summed over the applications with one value of a field (surveys/results with `?field=&value=`):

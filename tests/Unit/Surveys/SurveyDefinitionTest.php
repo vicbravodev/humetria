@@ -175,6 +175,7 @@ it('rejects what is not a definition at all', function (array $raw, string $path
     'fields that are not a list' => [['sections' => surveyDefinitionRaw('valid', 'anonymous-training')['sections'], 'fields' => 'x'], 'fields'],
     'a section that is not an object' => [['sections' => ['x'], 'fields' => []], 'sections.0'],
     'a field that is not an object' => [['sections' => surveyDefinitionRaw('valid', 'anonymous-training')['sections'], 'fields' => ['x']], 'fields.0'],
+    'an «Otra» that is neither true nor false' => [array_replace_recursive(surveyDefinitionRaw('valid', 'anonymous-training'), ['sections' => [0 => ['questions' => [2 => ['allowOther' => 'yes']]]]]), 'sections.0.questions.2.allowOther'],
 ]);
 
 it('compares a question across versions by its key, type, options, «Otra» and rows, not by its wording', function (): void {

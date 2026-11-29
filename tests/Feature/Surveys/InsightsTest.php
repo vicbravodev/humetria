@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Surveys\Enums\CutAttribute;
 use App\Modules\Surveys\Enums\FindingType;
 use App\Modules\Surveys\Models\Application;
+use App\Modules\Surveys\Models\Survey;
+use App\Modules\Surveys\Models\SurveyVersion;
 use App\Modules\Surveys\Support\Results\ApplicationPool;
 use App\Modules\Surveys\Support\Results\Finding;
 use App\Modules\Surveys\Support\Results\Insights;
@@ -182,4 +184,33 @@ it('sums a pool: its change from the first application to the last, and its gap 
     expect($findings['change'])->toBe(['q_nps00001', null, ['from' => -20, 'to' => 20, 'difference' => 40], 'high'])
         ->and($findings['gap'])->toBe(['q_nps00001', null, ['high' => 0, 'low' => -40, 'difference' => 40, 'highGroup' => 'Laura', 'lowGroup' => 'Ricardo'], 'high'])
         ->and(Insights::forPool(ApplicationPool::byField($survey, 'f_teacher1', 'Nadie')))->toBe([]);
+});
+
+it('finds nothing in a sum of a survey that never launched a version', function (): void {
+    $tenant = Tenant::factory()->create();
+    workIn($tenant);
+    $survey = Survey::factory()->create(['tenant_id' => $tenant->id]);
+    SurveyVersion::factory()->create(['tenant_id' => $tenant->id, 'survey_id' => $survey->id, 'definition' => insightsDefinition()]);
+    $pool = ApplicationPool::byField($survey, 'f_teacher1', 'Laura');
+
+    expect(Scope::pool($pool))->toBeNull()
+        ->and(Insights::forPool($pool))->toBe([]);
+});
+
+it('orders the findings of the same impact: what distinguishes, the opportunity, the gap, the change and the strength', function (): void {
+    $survey = insightsSurvey();
+    insightsResponses(insightsApplication($survey, 30, fields: ['f_teacher1' => 'Laura']), 9, 6, 15);
+    insightsResponses(insightsApplication($survey, 10, fields: ['f_teacher1' => 'Laura']), 15, 6, 9);
+    insightsResponses(insightsApplication($survey, 20, fields: ['f_teacher1' => 'Ricardo']), 6, 6, 18);
+
+    $findings = Insights::forPool(ApplicationPool::byField($survey, 'f_teacher1', 'Laura'));
+
+    // All five weigh the same (high): only the order of the kinds sorts them.
+    expect(array_map(fn (Finding $finding): array => [$finding->type, $finding->impact], $findings))->toBe([
+        [FindingType::Distinguishes, 'high'],
+        [FindingType::Opportunity, 'high'],
+        [FindingType::Gap, 'high'],
+        [FindingType::Change, 'high'],
+        [FindingType::Strength, 'high'],
+    ]);
 });
