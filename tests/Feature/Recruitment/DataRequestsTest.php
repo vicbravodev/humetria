@@ -526,3 +526,11 @@ it('names in Spanish every state, recommendation, kind of file, purpose and requ
         ->and(array_column($data['consentimientos'], 'finalidad'))->toBe(['Proceso de selección', 'Bolsa de talento', 'Aviso de revisión con IA'])
         ->and(array_column($data['solicitudes'], 'tipo'))->toBe(['Acceso a sus datos', 'Rectificación de sus datos', 'Cancelación de sus datos', 'Oposición al uso de sus datos']);
 });
+
+it('lists twenty requests a page', function (): void {
+    foreach (Candidate::factory()->count(21)->create(['tenant_id' => $this->a->id]) as $person) {
+        DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $person->id]);
+    }
+
+    $this->get(route('tenant.recruitment.privacy.index', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('requests.per_page', 20)->has('requests.data', 20)->where('requests.total', 21));
+});

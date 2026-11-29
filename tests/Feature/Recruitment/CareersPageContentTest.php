@@ -537,3 +537,7 @@ it('writes recruitment.careers_page_updated', function (): void {
         ->and($messages)->toContain('recruitment.careers_cover_changed', 'recruitment.careers_cover_removed', 'recruitment.careers_photo_added', 'recruitment.careers_photo_removed', 'recruitment.careers_location_saved', 'recruitment.careers_location_removed')
         ->and(json_encode($lines))->not->toContain('Martha');
 });
+
+it('counts the sections of the careers page out of seven', function (): void {
+    expect($this->get(route('tenant.recruitment.settings.show', [$this->a, 'tab' => 'careers']))->assertOk()->inertiaProps('careers.totalSections'))->toBe(7);
+});

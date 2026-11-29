@@ -430,3 +430,11 @@ it('tells what happens after applying, as the company has not written it yet, an
             .'opiniones, preferencias sexuales, estado civil ni por cualquier otro motivo que atente contra la dignidad de las personas. Nunca pedimos '
             .'certificado de no embarazo ni prueba de VIH para contratar a alguien ni para que conserve su empleo.'));
 });
+
+it('lists twelve vacancies a page', function (): void {
+    foreach (range(1, 13) as $n) {
+        careersVacancy($this->tenant, ['title' => "Vacante {$n}", 'slug' => "vacante-{$n}"]);
+    }
+
+    $this->get(careersUrl())->assertOk()->assertInertia(fn (Assert $page) => $page->where('vacancies.per_page', 12)->has('vacancies.data', 12)->where('vacancies.total', 13));
+});

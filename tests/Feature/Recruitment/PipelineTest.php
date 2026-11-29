@@ -758,3 +758,13 @@ it('the card names the month of the next interview, whichever it is', function (
 
     board($this)->assertInertia(fn (Assert $page) => $page->where('lanes.2.cards.0.next', ['text' => "Entrevista el 15 {$says}, 12:00", 'icon' => 'calendar']));
 })->with([[1, 'ene'], [2, 'feb'], [3, 'mar'], [4, 'abr'], [5, 'may'], [6, 'jun'], [7, 'jul'], [8, 'ago'], [9, 'sep'], [10, 'oct'], [11, 'nov'], [12, 'dic']]);
+
+it('shows five cards a lane, and a card is late from its fifth day in the stage', function (): void {
+    foreach (range(1, 6) as $n) {
+        applicant($this->vacancy, "Persona {$n}", overrides: ['applied_at' => now()->subDays($n === 1 ? 5 : 4)->subMinutes($n)]);
+    }
+
+    board($this)->assertInertia(fn (Assert $page) => $page->has('lanes.0.cards', 5)
+        ->where('lanes.0.cards.0.days', 5)->where('lanes.0.cards.0.late', true)
+        ->where('lanes.0.cards.1.days', 4)->where('lanes.0.cards.1.late', false));
+});
