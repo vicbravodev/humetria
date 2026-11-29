@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Attendance\Jobs\SendCorrectionAnswer;
+use App\Modules\Attendance\Jobs\SendDisputeAnswer;
 use App\Modules\Attendance\Jobs\SendMarkCorrected;
 use App\Modules\Disclosure\Jobs\SendPolicyReminder;
 use App\Modules\Engagement\Jobs\MailFeedbackPublished;
@@ -32,6 +33,7 @@ it('retries a job that sends one email', function (string $job): void {
     SendAccidentAlert::class,
     SendCorrectionAnswer::class,
     SendMarkCorrected::class,
+    SendDisputeAnswer::class,
     MailFeedbackPublished::class,
     SendDaysGranted::class,
     SendDaysExpiring::class,
