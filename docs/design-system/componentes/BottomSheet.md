@@ -10,7 +10,7 @@ Decisión del dueño (2026-11-28): propia, con Motion; Vaul está sin mantenimie
 
 **Recibe:** `open`, `onOpenChange`, `title`, `description` y el formulario como `children`.
 
-- **Celular (< 768 px):** hoja desde abajo, fondo `popover`, radio superior `rounded-t-2xl`, hasta 92 % de la altura.
+- **Celular (< 768 px):** hoja desde abajo, fondo `popover`, radio superior `rounded-t-2xl` (su X, a 4 px, redondea 16 − 4 = 12), hasta 92 % de la altura.
   Arriba un asa de 40 × 4 px y el encabezado, con el título «Title» del diálogo (600, 20/28); el contenido se desplaza debajo y respeta la zona segura inferior
   (`env(safe-area-inset-bottom)`).
 - **Se jala para cerrar** desde el asa o el encabezado, nunca desde el formulario (así el formulario se desplaza sin

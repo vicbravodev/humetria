@@ -279,7 +279,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 - **Corner Style:** 14px (`rounded-xl`, la utilidad `card`).
 - **Background:** `card`, borde `border`, sin sombra.
 - **Internal Padding:** 24 px; separación entre tarjetas de 16 px.
-- **Radio anidado:** lo que va dentro de una superficie con relleno redondea con el radio de afuera menos su borde y su relleno (pestaña de `CountTabs`: 10 − 1 − 3 = 6 px; opción de `Select`: 10 − 1 − 4 ≈ 6 px; botones de `NumberStepper`: 10 − 1 − 1 = 8 px). Si el relleno es mayor que el radio, el de adentro queda libre.
+- **Radio anidado:** lo que va dentro de una superficie con relleno redondea con el radio de afuera menos su borde y su relleno (pestaña de `CountTabs`: 10 − 1 − 3 = 6 px; opción de `Select`: 10 − 1 − 4 ≈ 6 px; botones de `NumberStepper`: 10 − 1 − 1 = 8 px). Sin borde, radio interior = exterior − separación: la X de `FormSheet` flotante, a 4 px de su borde de 14, redondea 10 (`rounded-lg`); la de la hoja del portal, a 4 px de sus 16, redondea 12. Si el relleno es mayor que el radio, el de adentro queda libre.
 - **Rule:** nunca tarjetas dentro de tarjetas. Pocas entidades vivas con estado y acción propios van en tarjetas; muchas y comparables van en tabla `muted`. Una fila de tarjetas se reparte según cuántas hay: nunca una columna vacía.
 
 ### Inputs / Fields

@@ -70,7 +70,7 @@ function SheetContent({
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="text-muted-foreground hover:bg-accent hover:text-foreground absolute top-1 right-1 inline-flex size-11 items-center justify-center rounded-md transition-colors duration-fast ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none">
+        <SheetPrimitive.Close data-sheet-close="" className="text-muted-foreground hover:bg-accent hover:text-foreground absolute top-1 right-1 inline-flex size-11 items-center justify-center rounded-md transition-colors duration-fast ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none">
           <XIcon className="size-4" />
           <span className="sr-only">Cerrar</span>
         </SheetPrimitive.Close>

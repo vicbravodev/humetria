@@ -88,7 +88,7 @@ export default function PhoneSheet({
                     }}
                     className="relative flex max-h-[92dvh] min-h-0 flex-col rounded-t-2xl border-t bg-popover shadow-float"
                 >
-                    <SheetClose className="absolute top-1 right-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast ease-out hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                    <SheetClose className="absolute top-1 right-1 inline-flex size-11 items-center justify-center rounded-[calc(var(--radius-2xl)-var(--spacing))] text-muted-foreground transition-colors duration-fast ease-out hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                         <XIcon className="size-4" />
                         <span className="sr-only">Cerrar</span>
                     </SheetClose>

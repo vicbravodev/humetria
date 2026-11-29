@@ -283,6 +283,15 @@ it('rounds what sits inside a padded surface with the outer radius less its bord
 
     // The close button sits 8 px inside a 14 px dialog with a 1 px border: 14 − 1 − 8 = 5 → 6 px.
     expect(uiComponent('dialog'))->toContain('absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-sm');
+    // A sheet's close button sits 4 px inside it. FormSheet floats with a 14 px radius from the tablet up: 14 − 4 = 10 →
+    // rounded-lg there. The portal's sheet rounds its top 16 px: 16 − 4 = 12, the radius less the spacing.
+    expect(uiComponent('sheet'))->toContain('data-sheet-close=""');
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/form-sheet.tsx'))
+        ->toContain('sm:rounded-xl')
+        ->toContain('sm:[&>[data-sheet-close]]:rounded-lg');
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/phone-sheet.tsx'))
+        ->toContain('rounded-t-2xl')
+        ->toContain('absolute top-1 right-1 inline-flex size-11 items-center justify-center rounded-[calc(var(--radius-2xl)-var(--spacing))]');
 });
 
 it('puts the safe action of a confirmation dialog in an outline button', function (string $component): void {
