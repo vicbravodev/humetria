@@ -38,7 +38,7 @@ export default function SectionCard({
     return (
         <section
             aria-label={`Sección ${ordinal}: ${section.title}`}
-            className="flex flex-col gap-4 rounded-xl border bg-muted p-4 sm:p-6"
+            className="flex flex-col gap-4 rounded-xl border bg-muted p-6"
         >
             <SectionHeading
                 section={section}

@@ -17,7 +17,7 @@ export default function AddQuestionPanel({
     return (
         <section
             aria-labelledby="agregar"
-            className="flex flex-col gap-4 rounded-xl border border-dashed p-5 sm:p-6"
+            className="flex flex-col gap-4 rounded-xl border border-dashed p-6"
         >
             <div className="flex flex-col gap-1">
                 <h2 id="agregar" className="text-card-title">

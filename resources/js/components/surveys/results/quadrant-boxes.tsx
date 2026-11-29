@@ -41,7 +41,7 @@ export default function QuadrantBoxes({
                     <div
                         key={quadrant}
                         className={cn(
-                            'flex min-w-0 flex-col gap-3 rounded-xl border p-4',
+                            'flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-4',
                             quadrant === 'improve_first' &&
                                 'border-primary bg-accent',
                         )}
