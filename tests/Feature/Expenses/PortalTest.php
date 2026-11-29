@@ -256,6 +256,8 @@ it('shows a request of the person with its lines and who has it', function (): v
                 'released' => null,
                 'proofDueOn' => null,
                 'overdue' => false,
+                'askedOn' => '2026-11-02',
+                'escalationDays' => 3,
             ])
             ->where('lines', [['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '3000.00', 'accepted' => null, 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'receipts' => [], 'deductible' => false, 'sat' => null, 'invoiceTotal' => null, 'invoice' => null]]));
 });
@@ -281,6 +283,30 @@ it('tells the person what was given of their advance, the day to prove it, and w
     'overdue' => [['overdue_at' => '2026-11-26 12:00:00'], ['overdue' => true, 'label' => 'Vencido']],
     'overdue and resolved' => [['overdue_at' => '2026-11-26 12:00:00', 'overdue_resolution' => 'payroll'], ['overdue' => false, 'label' => 'Entregado']],
 ]);
+
+it('tells the person when they asked and, while a manager has it, the business days of the rule before it goes on', function (): void {
+    ExpenseSetting::factory()->create(['tenant_id' => $this->tenant->id, 'escalation_business_days' => 2]);
+    $waiting = expensePortalRequest($this->ana, ['created_at' => '2026-10-30 05:00:00']);
+    $accounting = expensePortalRequest($this->ana, ['status' => RequestStatus::AwaitingAccounting, 'approver_employee_id' => null]);
+
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $waiting->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.askedOn', '2026-10-29')->where('request.escalationDays', 2));
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $accounting->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.escalationDays', null));
+});
+
+it('tells the person proving an advance the most their policy takes of a receipt without invoice, and nothing otherwise', function (): void {
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $reviewed = ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $show = fn (ExpenseRequest $request) => $this->get(route('portal.expenses.requests.show', [$this->slug, $request->id]));
+
+    $show($advance)->assertInertia(fn (Assert $page) => $page->where('noInvoiceCap', null));
+
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 1_500_00]);
+
+    $show($advance)->assertInertia(fn (Assert $page) => $page->where('noInvoiceCap', '1500.00'));
+    $show($reviewed)->assertInertia(fn (Assert $page) => $page->where('noInvoiceCap', null));
+});
 
 it('says no manager has a request that went on to accounting', function (): void {
     $request = expensePortalRequest($this->ana, ['status' => RequestStatus::AwaitingAccounting, 'approver_employee_id' => null]);

@@ -8,6 +8,7 @@ use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
 use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
@@ -90,17 +91,23 @@ it('tells a person with no requests yet how to ask', function (): void {
 });
 
 it('shows a request with its lines and who has it', function (bool $dark, bool $mobile): void {
-    $portal = expensesPortal('Conceptos');
+    $portal = expensesPortal('Lo que estimó');
     $request = ExpenseRequest::factory()->create(['tenant_id' => $portal['ana']->tenant_id, 'employee_id' => $portal['ana']->id, 'approver_employee_id' => $portal['boss']->id]);
     ExpenseLine::factory()->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 4_200_00, 'exceeds_policy' => true]);
 
     visitPage('expenses/portal-request', "{$portal['url']}/requests/{$request->id}", $dark, $mobile, $portal['enter'])
-        ->assertSee("Anticipo de \$4,200.00\u{A0}MXN")
-        ->assertSee('La tiene Beto Ruiz.')
-        ->assertSee('Visita a la planta de Monterrey')
-        ->assertSeeIn('section[aria-labelledby="expense-lines"] h2', 'Conceptos estimados')
+        ->assertSee('Anticipo de $4,200.00')
+        ->assertSee('Visita a la planta de Monterrey · 9 al 11 nov 2026')
+        // Where it goes: sent, with Beto now and the business days before it goes up, then the money.
+        ->assertSeeIn('section[aria-label="En qué va"]', 'Enviada')
+        ->assertSeeIn('section[aria-label="En qué va"] [aria-current=step]', 'Con Beto Ruiz')
+        ->assertSeeIn('section[aria-label="En qué va"] [aria-current=step]', 'Si no contesta en 3 días hábiles, pasa a su jefe.')
+        ->assertSeeIn('section[aria-label="En qué va"]', 'Entrega del dinero')
+        ->assertSeeIn('section[aria-labelledby="expense-lines"] h2', 'Lo que estimó')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Hospedaje')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Excede la política')
+        ->assertSee('Cancelar solicitud')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
@@ -189,8 +196,9 @@ it('lets a person ask for a reimbursement from the phone with the receipt of wha
         ->assertSeeIn('section[aria-labelledby="expense-requests"]', '$350.00 MXN')
         ->click('section[aria-labelledby="expense-requests"] a')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Taxi del aeropuerto')
-        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'PDF')
-        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'No deducible')
+        ->click('section[aria-labelledby="expense-lines"] li button')
+        ->assertSeeIn('[role=dialog]', 'PDF')
+        ->assertSeeIn('[role=dialog]', 'No deducible')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 
@@ -229,8 +237,9 @@ it('lets a person ask for a reimbursement from the phone with the XML of its inv
         ->assertSee('Enviamos su solicitud. Le avisaremos cuando la respondan.')
         ->click('section[aria-labelledby="expense-requests"] a')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Hospedaje')
-        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Factura (XML)')
-        ->assertDontSeeIn('section[aria-labelledby="expense-lines"]', 'No deducible')
+        ->click('section[aria-labelledby="expense-lines"] li button')
+        ->assertSeeIn('[role=dialog]', 'Factura (XML)')
+        ->assertDontSeeIn('[role=dialog]', 'No deducible')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 
@@ -273,25 +282,36 @@ function releasedAdvance(array $portal): ExpenseRequest
     return $advance;
 }
 
-it('lets a person prove their advance from the phone and send it to accounting', function (bool $dark): void {
+it('lets a person prove their advance from the phone, the camera first, and send it to accounting', function (bool $dark): void {
     Storage::fake(config()->string('filesystems.expense_files'));
-    $portal = expensesPortal('Hospedaje');
+    $portal = expensesPortal('Atrás');
     $advance = releasedAdvance($portal);
 
+    // The photo goes as the PDF of the bill: see above why a JPEG never reaches the browser tests' server whole.
     visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", $dark, true, $portal['enter'])
         ->assertSee('Compruebe su anticipo')
-        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Hospedaje')
-        ->press('Agregar gasto')
+        ->assertSee('Aún no agrega gastos.')
+        ->assertAttribute('#expense-photo', 'capture', 'environment')
+        ->assertAttribute('#expense-photo', 'accept', 'image/*')
+        ->attach('#expense-photo', __DIR__.'/../Fixtures/policy.pdf')
+        ->assertSeeIn('[role=dialog]', 'Listo: policy.pdf')
+        ->assertAttribute('[id="expense-line-0-lines[0][amount]"]', 'inputmode', 'decimal')
+        ->assertAttribute('#expense-line-0-spent-on', 'type', 'date')
         ->click('#expense-line-0-category')
         ->click('[role="option"]:has-text("Hospedaje")')
         ->type('[id="expense-line-0-lines[0][amount]"]', '3900')
-        ->click('#expense-line-0-spent-on')
-        ->click('[data-state="open"] [data-day="2026-11-02"] button')
-        ->assertScript(calendarClosed(), true)
-        ->attach('#expense-line-0-receipt', __DIR__.'/../Fixtures/policy.pdf')
+        ->type('#expense-line-0-spent-on', '2026-11-02')
         ->click('[role=dialog] button[type=submit]')
         ->assertSee('Agregamos el gasto. Envíe la comprobación cuando tenga todos.')
-        ->assertSeeIn('section[aria-labelledby="expense-proof"]', "\$3,900.00\u{A0}MXN")
+        ->assertSeeIn('section[aria-labelledby="expense-proof"]', '$3,900.00 MXN')
+        ->assertSeeIn('section[aria-labelledby="expense-proof"]', 'Por enviar')
+        ->assertSee('Comprobado')
+        ->assertSee('Le quedan por comprobar')
+        // A row opens all of the expense, with its receipt to download.
+        ->click('section[aria-labelledby="expense-proof"] li button')
+        ->assertScript("/^\\/me\\/acme\\/expenses\\/requests\\/{$advance->id}\\/lines\\/[0-9a-f-]{36}\\/file\\?kind=pdf$/.test(document.querySelector('[role=dialog] a[aria-label=\"Descargar PDF\"]').getAttribute('href'))", true)
+        ->assertSeeIn('[role=dialog]', 'Quitar este gasto')
+        ->press('Cerrar')
         ->press('Enviar comprobación')
         ->click('[role=alertdialog] button[type=submit], [role=dialog] button[type=submit]')
         ->assertSee('Enviamos su comprobación. Contabilidad revisará cada comprobante.')
@@ -300,28 +320,54 @@ it('lets a person prove their advance from the phone and send it to accounting',
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 
-    expect($advance->refresh()->status)->toBe(RequestStatus::InReview);
+    $line = ExpenseLine::query()->where('phase', 'actual')->sole();
+    expect($advance->refresh()->status)->toBe(RequestStatus::InReview)
+        ->and([$line->amount_cents, $line->spent_on?->toDateString()])->toBe([3_900_00, '2026-11-02'])
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->exists($line->pdf_path ?? ''))->toBeTrue();
 })->with(['light' => [false], 'dark' => [true]]);
 
+it('takes the XML of an invoice from «Subir factura» and says what the policy takes without invoice', function (): void {
+    Storage::fake(config()->string('filesystems.expense_files'));
+    $portal = expensesPortal('Atrás');
+    tenantOf($portal['ana']->tenant_id)->forceFill(['rfc' => 'XAXX010101000'])->save();
+    ExpensePolicy::factory()->create(['tenant_id' => $portal['ana']->tenant_id, 'no_invoice_cap_cents' => 1_500_00]);
+    $portal['hotel']->forceFill(['sat_prefixes' => ['9011']])->save();
+    $advance = releasedAdvance($portal);
+
+    visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", reach: $portal['enter'])
+        ->attach('#expense-file', __DIR__.'/../Fixtures/expenses/cfdi40-income.xml')
+        ->assertSeeIn('[role=dialog]', 'Listo: cfdi40-income.xml')
+        ->assertDontSeeIn('[role=dialog]', 'Su empresa acepta hasta')
+        ->click('[role=dialog] label:has-text("Sin factura")')
+        ->assertSeeIn('[role=dialog]', 'Su empresa acepta hasta $1,500.00 por gasto sin factura')
+        ->click('[role=dialog] label:has-text("Con factura")')
+        ->type('[id="expense-line-0-lines[0][amount]"]', '3000')
+        ->type('#expense-line-0-spent-on', '2026-11-02')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Agregamos el gasto. Envíe la comprobación cuando tenga todos.')
+        ->assertNoJavaScriptErrors();
+
+    expect(ExpenseLine::query()->where('phase', 'actual')->sole()->deductible)->toBeTrue();
+});
+
 it('tells the person what was given of their advance and the day to prove it, and what to do once that day went by', function (bool $overdue, bool $dark): void {
-    $portal = expensesPortal('Hospedaje');
+    $portal = expensesPortal('Atrás');
     $advance = releasedAdvance($portal);
     $advance->forceFill(['released_cents' => 3_000_00, 'overdue_at' => $overdue ? now() : null])->save();
 
     $page = visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", $dark, true, $portal['enter'])
-        ->assertSeeIn('section[aria-labelledby="expense-request"] dl', 'Entregado')
-        ->assertSeeIn('section[aria-labelledby="expense-request"]', "\$3,000.00\u{A0}MXN")
-        ->assertSeeIn('section[aria-labelledby="expense-request"]', 'Comprobar a más tardar')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 
     $overdue
-        ? $page->assertSee('Vencido')->assertSee('Su anticipo venció sin comprobar')->assertSee('o hable con contabilidad para resolverlo')->assertDontSee('Compruebe su anticipo')
-        : $page->assertSee('Compruebe su anticipo')->assertDontSee('Su anticipo venció');
+        ? $page->assertSee('Su plazo venció')->assertSee('Venció el 25 nov 2026')->assertSee('¿Qué hago?')->assertSee('hable con contabilidad para devolver lo que no comprobó')
+            ->assertSee('Falta comprobar')->assertSee('$3,000.00')->assertDontSee('Compruebe su anticipo')
+        : $page->assertSee('Compruebe su anticipo')->assertSee('Se le entregaron $3,000.00 · a más tardar el 25 nov 2026')->assertSee('Entregado')->assertDontSee('Su plazo venció');
 })->with(['given' => [false], 'overdue' => [true]])->with(['light' => [false], 'dark' => [true]]);
 
 it('lets a person say they spent nothing of their advance, after confirming it', function (): void {
-    $portal = expensesPortal('Hospedaje');
+    $portal = expensesPortal('Atrás');
     $advance = releasedAdvance($portal);
 
     visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", reach: $portal['enter'])
@@ -329,6 +375,7 @@ it('lets a person say they spent nothing of their advance, after confirming it',
         ->assertSee('¿No gastó nada de su anticipo?')
         ->click('[role=alertdialog] button[type=submit], [role=dialog] button[type=submit]')
         ->assertSee('Registramos que no gastó su anticipo. Contabilidad confirmará cuando lo devuelva.')
+        ->assertSee('Le sobraron $4,200.00')
         ->assertSee('Por devolver')
         ->assertDontSee('No gasté nada')
         ->assertNoJavaScriptErrors()
@@ -337,22 +384,32 @@ it('lets a person say they spent nothing of their advance, after confirming it',
     expect($advance->refresh()->status)->toBe(RequestStatus::Approved);
 });
 
-it('shows a rejected receipt with its reason and lets the person replace it', function (bool $dark, bool $mobile): void {
+it('tells the person what to fix, in accounting\'s words, and lets them take another photo at once', function (bool $dark, bool $mobile): void {
     Storage::fake(config()->string('filesystems.expense_files'));
     $portal = expensesPortal('Hospedaje');
-    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $portal['ana']->tenant_id, 'employee_id' => $portal['ana']->id, 'amount_cents' => 3_000_00]);
-    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 3_000_00, 'photo_path' => 'receipts/old.jpg', 'status' => 'rejected', 'rejection_reason' => 'La foto no se lee.']);
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $portal['ana']->tenant_id, 'employee_id' => $portal['ana']->id, 'amount_cents' => 3_400_00]);
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 3_000_00, 'description' => 'Cena con cliente', 'photo_path' => 'receipts/old.jpg', 'status' => 'rejected', 'rejection_reason' => 'La foto no se lee.']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 400_00, 'photo_path' => 'receipts/taxi.jpg', 'status' => 'accepted']);
+    // One accounting still reviews: it is neither to fix nor accepted.
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 250_00, 'photo_path' => 'receipts/bus.jpg']);
 
     visitPage('expenses/portal-request', "{$portal['url']}/requests/{$request->id}", $dark, $mobile, $portal['enter'])
-        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Rechazado')
-        ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Motivo: La foto no se lee.')
-        ->assertAttribute('section[aria-labelledby="expense-lines"] a[aria-label="Descargar Foto"]', 'href', "{$portal['url']}/requests/{$request->id}/lines/{$line->id}/file?kind=photo")
+        ->assertSee('Corrija 1 comprobante')
+        ->assertSeeIn('ul[aria-label="Comprobantes rechazados"]', 'Hospedaje · Cena con cliente')
+        ->assertSeeIn('ul[aria-label="Comprobantes rechazados"]', 'Rechazado')
+        ->assertSeeIn('ul[aria-label="Comprobantes rechazados"]', 'Contabilidad dice:')
+        ->assertSeeIn('ul[aria-label="Comprobantes rechazados"]', '«La foto no se lee.»')
+        ->assertSeeIn('section[aria-labelledby="expense-reviewing"]', 'En revisión · 1')
+        ->assertSee('Ya aceptados · 1')
         ->assertSee('Cancelar solicitud')
-        ->press('Reemplazar comprobante')
-        ->attach('#expense-line-0-receipt', __DIR__.'/../Fixtures/policy.pdf')
+        ->assertAttribute("#expense-retake-{$line->id}", 'capture', 'environment')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->attach("#expense-retake-{$line->id}", __DIR__.'/../Fixtures/policy.pdf')
+        ->assertSeeIn('[role=dialog]', 'Reemplazar comprobante de Hospedaje')
+        ->assertSeeIn('[role=dialog]', 'Listo: policy.pdf')
         ->click('[role=dialog] button[type=submit]')
         ->assertSee('Reemplazamos el comprobante. Contabilidad lo revisará de nuevo.')
-        ->assertDontSee('Motivo: La foto no se lee.')
+        ->assertDontSee('La foto no se lee.')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 
@@ -377,16 +434,18 @@ it('lets the person cancel a request with a rejected receipt', function (): void
 });
 
 it('tells the person how much of their advance they owe', function (bool $dark, bool $mobile): void {
-    $portal = expensesPortal('Hospedaje');
+    $portal = expensesPortal('Atrás');
     $advance = releasedAdvance($portal);
     $advance->forceFill(['status' => RequestStatus::Approved])->save();
     ExpenseLine::factory()->actual()->create(['tenant_id' => $advance->tenant_id, 'request_id' => $advance->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 3_400_00, 'status' => 'accepted', 'photo_path' => 'receipts/hotel.jpg']);
 
     visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", $dark, $mobile, $portal['enter'])
+        ->assertSee('Le sobraron $800.00')
         ->assertSee('Por devolver')
-        ->assertSee('Debe devolver')
-        ->assertSee("\$800.00\u{A0}MXN")
+        ->assertSee('$800.00 MXN')
+        ->assertSee('Entrégueselos a contabilidad.')
         ->assertDontSee('Cancelar solicitud')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);

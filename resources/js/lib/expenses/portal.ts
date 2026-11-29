@@ -1,7 +1,22 @@
+import type { CaseStep } from '@/lib/expenses/case';
+import { cents, unanswered } from '@/lib/expenses/case';
 import { pesosText } from '@/lib/expenses/pesos';
 import { shortDate } from '@/lib/leave/format';
 import { countOf } from '@/lib/plural';
-import type { PortalExpenseAttention } from '@/types';
+import type {
+    PortalExpenseAttention,
+    PortalExpenseDetail,
+    PortalExpenseLine,
+} from '@/types';
+
+/** The screens a request of the person opens on (lienzo Portal*): what they do next decides it. */
+export type PortalScreen =
+    | 'prove'
+    | 'overdue'
+    | 'fix'
+    | 'leftover'
+    | 'waiting'
+    | 'detail';
 
 /** The calendar days from one Y-m-d to another, negative once it went by; noon in UTC, so no change of hour moves it. */
 function daysBetween(from: string, to: string): number {
@@ -39,4 +54,88 @@ export function attentionTitle(item: PortalExpenseAttention): string {
         case 'return':
             return `Devuelva ${pesosText(item.owed ?? '0')}`;
     }
+}
+
+/** Which screen a request opens on: proving an advance (or past its day), fixing rejected receipts, returning what was left over, waiting on someone, or its detail. */
+export function portalScreen(
+    request: PortalExpenseDetail,
+    lines: PortalExpenseLine[],
+): PortalScreen {
+    switch (request.status) {
+        case 'released':
+            return request.overdue ? 'overdue' : 'prove';
+        case 'in_review':
+            return lines.some(
+                (line) => line.phase === 'actual' && line.status === 'rejected',
+            )
+                ? 'fix'
+                : 'detail';
+        case 'approved':
+            return request.kind === 'advance' && request.returned !== null
+                ? 'leftover'
+                : 'detail';
+        case 'awaiting_manager':
+        case 'awaiting_accounting':
+            return 'waiting';
+        default:
+            return 'detail';
+    }
+}
+
+/** What was given of an advance and what was spent of it, in cents: accepted (for what was recognized), still to review, and what is left to prove. */
+export function proofFigures(
+    released: string | null,
+    lines: PortalExpenseLine[],
+): { given: number; accepted: number; pending: number; left: number } {
+    const spent = lines.filter((line) => line.phase === 'actual');
+    const sum = (status: PortalExpenseLine['status']) =>
+        spent
+            .filter((line) => line.status === status)
+            .reduce(
+                (total, line) =>
+                    total +
+                    cents(
+                        status === 'accepted'
+                            ? (line.accepted ?? line.amount)
+                            : line.amount,
+                    ),
+                0,
+            );
+    const given = cents(released);
+    const accepted = sum('accepted');
+    const pending = sum('pending');
+
+    return {
+        given,
+        accepted,
+        pending,
+        left: Math.max(0, given - accepted - pending),
+    };
+}
+
+/** Where a request that waits goes: sent, with whom it is now (and the days before it goes up), and what comes after. */
+export function waitingSteps(request: PortalExpenseDetail): CaseStep[] {
+    const manager = request.status === 'awaiting_manager';
+    const who =
+        request.approver === null ? 'Con su jefe' : `Con ${request.approver}`;
+
+    return [
+        { title: 'Enviada', meta: shortDate(request.askedOn), state: 'done' },
+        {
+            title: manager ? who : 'Con contabilidad',
+            meta:
+                manager && request.escalationDays !== null
+                    ? `${unanswered(request.escalationDays).replace(/^s/, 'S')}, pasa a su jefe.`
+                    : null,
+            state: 'now',
+        },
+        {
+            title:
+                request.kind === 'advance'
+                    ? 'Entrega del dinero'
+                    : 'Pago del reembolso',
+            meta: null,
+            state: 'next',
+        },
+    ];
 }

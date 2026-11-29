@@ -30,8 +30,9 @@ export default function PortalMoneyCard({
     parts: MoneyPart[];
     lines: { before: MoneyLine[]; after: MoneyLine[] };
 }) {
-    const whole = Math.max(scale, ...parts.map((part) => part.cents), 1);
     const used = parts.reduce((sum, part) => sum + part.cents, 0);
+    // Past what was given, the parts are the whole bar.
+    const whole = Math.max(scale, used, 1);
     const segments = [
         ...parts.map((part) => ({ ...part, value: part.cents })),
         { key: 'rest', label: 'Resto', value: whole - used, tone: 'bg-muted' },

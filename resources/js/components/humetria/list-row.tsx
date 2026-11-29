@@ -13,12 +13,15 @@ export default function ListRow({
     meta,
     value,
     href,
+    onSelect,
 }: {
     title: ReactNode;
     badge?: ReactNode;
     meta?: ReactNode;
     value?: ReactNode;
     href?: string;
+    /** Opens what the row is about on the page (a sheet), instead of going somewhere. */
+    onSelect?: () => void;
 }) {
     const body = (
         <>
@@ -40,7 +43,7 @@ export default function ListRow({
                     {value}
                 </span>
             )}
-            {href !== undefined && (
+            {(href !== undefined || onSelect !== undefined) && (
                 <ChevronRight
                     aria-hidden
                     className="size-5 shrink-0 text-muted-foreground"
@@ -48,22 +51,33 @@ export default function ListRow({
             )}
         </>
     );
-    const row = 'flex min-h-14 items-center gap-3 px-4 py-3';
+    const row =
+        'flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left text-base';
+    const target =
+        'transition-colors duration-150 ease-out hover:bg-accent/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+
+    if (href !== undefined) {
+        return (
+            <li>
+                <Link href={href} className={cn(row, target)}>
+                    {body}
+                </Link>
+            </li>
+        );
+    }
 
     return (
         <li>
-            {href === undefined ? (
+            {onSelect === undefined ? (
                 <div className={row}>{body}</div>
             ) : (
-                <Link
-                    href={href}
-                    className={cn(
-                        row,
-                        'transition-colors duration-150 ease-out hover:bg-accent/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                    )}
+                <button
+                    type="button"
+                    onClick={onSelect}
+                    className={cn(row, target)}
                 >
                     {body}
-                </Link>
+                </button>
             )}
         </li>
     );

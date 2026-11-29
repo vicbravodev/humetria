@@ -1,14 +1,13 @@
 import { Head } from '@inertiajs/react';
-import PortalCancel from '@/components/expenses/portal-cancel';
-import PortalLineFix from '@/components/expenses/portal-line-fix';
-import PortalOverdueNotice from '@/components/expenses/portal-overdue-notice';
-import PortalProofActions from '@/components/expenses/portal-proof-actions';
-import PortalRequestError from '@/components/expenses/portal-request-error';
-import PortalRequestLines from '@/components/expenses/portal-request-lines';
-import PortalRequestSummary from '@/components/expenses/portal-request-summary';
+import PortalFixScreen from '@/components/expenses/portal-fix-screen';
+import PortalLeftoverScreen from '@/components/expenses/portal-leftover-screen';
+import PortalProveScreen from '@/components/expenses/portal-prove-screen';
+import PortalRequestDetail from '@/components/expenses/portal-request-detail';
+import PortalSendProof from '@/components/expenses/portal-send-proof';
+import PortalWaitingScreen from '@/components/expenses/portal-waiting-screen';
 import WorkerFrame from '@/components/worker-access/worker-frame';
+import { portalScreen } from '@/lib/expenses/portal';
 import { show } from '@/routes/portal/expenses';
-import { file } from '@/routes/portal/expenses/lines';
 import type {
     ExpenseOption,
     PortalExpenseDetail,
@@ -16,19 +15,20 @@ import type {
 } from '@/types';
 
 /**
- * One request of the person in their portal, in usted: what they asked for, where it stands and who has it, and its lines;
- * proving the advance whose money was given, fixing what accounting rejected, and cancelling it while they may.
+ * One request of the person in their portal, in usted, on the screen of what they do next: prove the advance whose money
+ * was given (or say its day went by), fix what accounting rejected, return what was left over, see where it waits; or its
+ * detail once nothing waits on them.
  */
 export default function ExpensesPortalRequest({
     slug,
     company,
     request,
     lines,
-    canAddProof,
     canSubmitProof,
     canCancel,
     today,
     categories,
+    noInvoiceCap,
 }: {
     slug: string;
     company: string;
@@ -39,60 +39,62 @@ export default function ExpensesPortalRequest({
     canCancel: boolean;
     today: string;
     categories: ExpenseOption[];
+    /** While proving, the most the person's policy takes of a receipt without invoice; null without one. */
+    noInvoiceCap: string | null;
 }) {
-    const advance = request.kind === 'advance';
-    const fixable = (line: PortalExpenseLine) =>
-        canAddProof ||
-        (request.status === 'in_review' && line.status === 'rejected');
+    const screen = portalScreen(request, lines);
+    const proving = screen === 'prove' || screen === 'overdue';
 
     return (
-        <WorkerFrame company={company} back={show.url(slug)}>
+        <WorkerFrame
+            company={company}
+            back={show.url(slug)}
+            actions={
+                proving && canSubmitProof ? (
+                    <PortalSendProof slug={slug} requestId={request.id} />
+                ) : undefined
+            }
+        >
             <Head title={`${request.kindLabel} · Mis gastos`} />
-            <PortalRequestSummary request={request} />
-            {request.overdue && !canAddProof && request.proofDueOn !== null && (
-                <PortalOverdueNotice dueOn={request.proofDueOn} />
-            )}
-            <PortalRequestError />
-            <PortalRequestLines
-                lines={lines.filter((line) => line.phase === 'estimate')}
-                title="Conceptos estimados"
-            />
-            <PortalRequestLines
-                lines={lines.filter((line) => line.phase === 'actual')}
-                title={advance ? 'Comprobación' : 'Conceptos'}
-                id={advance ? 'expense-proof' : 'expense-lines'}
-                receiptHref={(line, kind) =>
-                    file.url(
-                        { tenant: slug, request: request.id, line: line.id },
-                        { query: { kind } },
-                    )
-                }
-                actions={(line) =>
-                    fixable(line) ? (
-                        <PortalLineFix
-                            slug={slug}
-                            requestId={request.id}
-                            line={line}
-                            replaceable={line.status === 'rejected'}
-                        />
-                    ) : null
-                }
-            />
-            {canAddProof && (
-                <PortalProofActions
+            {proving && (
+                <PortalProveScreen
                     slug={slug}
-                    requestId={request.id}
+                    request={request}
+                    lines={lines}
                     today={today}
                     categories={categories}
-                    canSubmit={canSubmitProof}
-                    overdueSince={request.overdue ? request.proofDueOn : null}
+                    noInvoiceCap={noInvoiceCap}
                 />
             )}
-            {canCancel && (
-                <PortalCancel
+            {screen === 'fix' && (
+                <PortalFixScreen
                     slug={slug}
-                    requestId={request.id}
-                    given={advance && request.status === 'in_review'}
+                    request={request}
+                    lines={lines}
+                    canCancel={canCancel}
+                />
+            )}
+            {screen === 'leftover' && (
+                <PortalLeftoverScreen
+                    slug={slug}
+                    request={request}
+                    lines={lines}
+                />
+            )}
+            {screen === 'waiting' && (
+                <PortalWaitingScreen
+                    slug={slug}
+                    request={request}
+                    lines={lines}
+                    canCancel={canCancel}
+                />
+            )}
+            {screen === 'detail' && (
+                <PortalRequestDetail
+                    slug={slug}
+                    request={request}
+                    lines={lines}
+                    canCancel={canCancel}
                 />
             )}
         </WorkerFrame>

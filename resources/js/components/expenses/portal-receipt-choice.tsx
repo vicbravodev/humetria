@@ -1,0 +1,96 @@
+import { Camera, FileCode, FileText } from 'lucide-react';
+import CaptureTile from '@/components/humetria/capture-tile';
+import FileDropZone from '@/components/humetria/file-drop-zone';
+import InputError from '@/components/humetria/input-error';
+import SegmentedControl from '@/components/humetria/segmented-control';
+import type { PortalReceipt } from '@/hooks/use-portal-receipt';
+
+type Errors = Partial<Record<string, string>>;
+
+/**
+ * What proves a receipt: with its invoice, the XML (deductible) and its PDF if the person has it; without one, the photo of
+ * the ticket, big, from the camera or the phone's photos and files, not deductible. The flat names of the first line
+ * (`invoice_0`, `receipt_0`), as the server expects them.
+ */
+export default function PortalReceiptChoice({
+    receipt,
+    errors,
+}: {
+    receipt: PortalReceipt;
+    errors: Errors;
+}) {
+    return (
+        <>
+            <SegmentedControl
+                label="Comprobante"
+                options={[
+                    { value: 'invoice', label: 'Con factura' },
+                    { value: 'ticket', label: 'Sin factura' },
+                ]}
+                value={receipt.invoiced ? 'invoice' : 'ticket'}
+                onChange={(value) => receipt.setInvoiced(value === 'invoice')}
+            />
+            {receipt.invoiced ? (
+                <div className="grid gap-2">
+                    <CaptureTile
+                        id="expense-line-0-invoice"
+                        accept=".xml,text/xml,application/xml"
+                        icon={FileCode}
+                        title={
+                            receipt.invoice === null
+                                ? 'Elegir el XML de la factura'
+                                : `Listo: ${receipt.invoice.name}`
+                        }
+                        hint={
+                            receipt.invoice === null
+                                ? 'El archivo .xml que le enviaron. Con él, el gasto es deducible.'
+                                : 'Toque para cambiarlo'
+                        }
+                        onFile={receipt.setInvoice}
+                    />
+                    <InputError
+                        id="expense-line-0-invoice-error"
+                        message={errors['invoice_0']}
+                    />
+                    <FileDropZone
+                        id="expense-line-0-receipt"
+                        name="receipt_0"
+                        accept="application/pdf"
+                        icon={FileText}
+                        title="Agregar el PDF de la factura (opcional)"
+                        hint="Si también lo tiene, ayuda a revisarla."
+                        invalid={errors['receipt_0'] !== undefined}
+                        describedBy="expense-line-0-receipt-error"
+                    />
+                </div>
+            ) : (
+                <div className="grid gap-2">
+                    <CaptureTile
+                        id="expense-line-0-photo"
+                        accept="image/*,application/pdf"
+                        icon={Camera}
+                        tall
+                        title={
+                            receipt.photo === null
+                                ? 'Tomar foto del ticket'
+                                : `Listo: ${receipt.photo.name}`
+                        }
+                        hint={
+                            receipt.photo === null
+                                ? 'o elegir de sus fotos o archivos'
+                                : 'Toque para cambiarlo'
+                        }
+                        onFile={receipt.setPhoto}
+                    />
+                    <p className="text-meta text-muted-foreground">
+                        Sin factura no es deducible.
+                    </p>
+                </div>
+            )}
+            <InputError
+                id="expense-line-0-receipt-error"
+                message={errors['receipt_0']}
+            />
+        </>
+    );
+}

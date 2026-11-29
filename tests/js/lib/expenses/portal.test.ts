@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { attentionTitle, dueLabel } from '@/lib/expenses/portal';
-import type { PortalExpenseAttention } from '@/types';
+import {
+    attentionTitle,
+    dueLabel,
+    portalScreen,
+    proofFigures,
+    waitingSteps,
+} from '@/lib/expenses/portal';
+import type { PortalExpenseAttention, PortalExpenseDetail } from '@/types';
+import { line } from '../../support/expense-case';
 
 const ITEM: PortalExpenseAttention = {
     id: 'r1',
@@ -46,5 +53,128 @@ describe('what waits on the person, said as what to do', () => {
         expect(
             attentionTitle({ ...ITEM, kind: 'return', owed: '800.00' }),
         ).toBe('Devuelva $800.00');
+    });
+});
+
+const REQUEST: PortalExpenseDetail = {
+    id: 'r1',
+    kind: 'advance',
+    kindLabel: 'Anticipo',
+    startsOn: '2026-11-09',
+    endsOn: '2026-11-11',
+    reason: 'Expo Monterrey',
+    amount: '12000.00',
+    status: 'released',
+    statusLabel: 'Entregado',
+    project: null,
+    approver: null,
+    returned: null,
+    released: '12000.00',
+    proofDueOn: '2026-11-18',
+    overdue: false,
+    askedOn: '2026-11-02',
+    escalationDays: null,
+};
+
+describe('which screen a request of the person is', () => {
+    it('proves an advance given, or says its day went by', () => {
+        expect(portalScreen(REQUEST, [])).toBe('prove');
+        expect(portalScreen({ ...REQUEST, overdue: true }, [])).toBe('overdue');
+    });
+
+    it('asks to fix what accounting rejected while it is in review', () => {
+        const review = { ...REQUEST, status: 'in_review' as const };
+        expect(portalScreen(review, [line({ status: 'rejected' })])).toBe(
+            'fix',
+        );
+        expect(portalScreen(review, [line({ status: 'accepted' })])).toBe(
+            'detail',
+        );
+    });
+
+    it('tells what was left over to return, and where a request waits', () => {
+        expect(
+            portalScreen(
+                { ...REQUEST, status: 'approved', returned: '66.80' },
+                [],
+            ),
+        ).toBe('leftover');
+        expect(
+            portalScreen({ ...REQUEST, status: 'awaiting_manager' }, []),
+        ).toBe('waiting');
+        expect(
+            portalScreen({ ...REQUEST, status: 'awaiting_accounting' }, []),
+        ).toBe('waiting');
+        expect(portalScreen({ ...REQUEST, status: 'settled' }, [])).toBe(
+            'detail',
+        );
+    });
+});
+
+describe('the money of an advance being proven', () => {
+    it('splits what was spent into accepted (for what was recognized), still to review and what is left to prove', () => {
+        expect(
+            proofFigures('12000.00', [
+                line({
+                    status: 'accepted',
+                    amount: '8000.00',
+                    accepted: '7968.28',
+                }),
+                line({ status: 'pending', amount: '2919.92' }),
+                line({ status: 'rejected', amount: '500.00' }),
+                line({
+                    phase: 'estimate',
+                    status: 'pending',
+                    amount: '9000.00',
+                }),
+            ]),
+        ).toEqual({
+            given: 1_200_000,
+            accepted: 796_828,
+            pending: 291_992,
+            left: 111_180,
+        });
+    });
+
+    it('never leaves less than nothing to prove', () => {
+        expect(
+            proofFigures('100.00', [
+                line({ status: 'pending', amount: '150.00' }),
+            ]).left,
+        ).toBe(0);
+    });
+});
+
+describe('where a request that waits goes', () => {
+    it('follows an advance from sent to its manager, with the days before it goes up, to its money', () => {
+        expect(
+            waitingSteps({
+                ...REQUEST,
+                status: 'awaiting_manager',
+                approver: 'Beto Ruiz',
+                escalationDays: 2,
+            }),
+        ).toEqual([
+            { title: 'Enviada', meta: '2 nov 2026', state: 'done' },
+            {
+                title: 'Con Beto Ruiz',
+                meta: 'Si no contesta en 2 días hábiles, pasa a su jefe.',
+                state: 'now',
+            },
+            { title: 'Entrega del dinero', meta: null, state: 'next' },
+        ]);
+    });
+
+    it('follows a reimbursement with accounting to its payment', () => {
+        expect(
+            waitingSteps({
+                ...REQUEST,
+                kind: 'reimbursement',
+                status: 'awaiting_accounting',
+            }).slice(1),
+        ).toEqual([
+            { title: 'Con contabilidad', meta: null, state: 'now' },
+            { title: 'Pago del reembolso', meta: null, state: 'next' },
+        ]);
     });
 });

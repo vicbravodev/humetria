@@ -16,7 +16,10 @@ export default function PortalCancel({
     return (
         <ConfirmDialog
             trigger={
-                <Button variant="outline" size="lg" className="w-full sm:w-fit">
+                <Button
+                    variant="ghost"
+                    className="h-12 w-full text-destructive hover:text-destructive"
+                >
                     Cancelar solicitud
                 </Button>
             }

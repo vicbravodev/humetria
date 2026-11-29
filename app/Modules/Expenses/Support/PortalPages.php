@@ -12,6 +12,7 @@ use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Organization\Contracts\Roster;
 use App\Support\Mxn;
 use Carbon\CarbonImmutable;
@@ -30,7 +31,7 @@ final readonly class PortalPages
     /** The most of what waits on the person that «Mis gastos» puts first. */
     public const int ATTENTION = 5;
 
-    public function __construct(private Roster $roster) {}
+    public function __construct(private Roster $roster, private PolicyResolver $policies) {}
 
     /**
      * Their requests, the newest first, how many of their team wait for them, and the categories and projects in use to ask
@@ -68,7 +69,7 @@ final readonly class PortalPages
      * whose money was given (with the categories to choose and today, the last day what was spent can say), send that
      * proof once it has something, and cancel it while it waits or once a receipt was rejected; and what is to be returned.
      *
-     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null, released: string|null, proofDueOn: string|null, overdue: bool}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, canAddProof: bool, canSubmitProof: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>}
+     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null, released: string|null, proofDueOn: string|null, overdue: bool, askedOn: string, escalationDays: int|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, canAddProof: bool, canSubmitProof: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>, noInvoiceCap: string|null}
      */
     public function request(string $employeeId, string $requestId): array
     {
@@ -97,6 +98,9 @@ final readonly class PortalPages
                 'released' => $request->released_cents === null ? null : Mxn::plain($request->released_cents),
                 'proofDueOn' => $request->proof_due_on?->toDateString(),
                 'overdue' => $request->isOverdue(),
+                'askedOn' => $request->created_at->setTimezone(config()->string('app.display_timezone'))->toDateString(),
+                // While a manager has it: the business days of the rule in force before the next one steps in.
+                'escalationDays' => $request->status === RequestStatus::AwaitingManager ? ExpenseSetting::forCurrent()->escalation_business_days : null,
             ],
             'lines' => $lines,
             'canAddProof' => $proving,
@@ -104,6 +108,8 @@ final readonly class PortalPages
             'canCancel' => $rejected || in_array($request->status, [RequestStatus::AwaitingManager, RequestStatus::AwaitingAccounting], true),
             'today' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
             'categories' => $proving ? self::categories() : [],
+            // While proving: the most the person's policy takes of a receipt without invoice, each one.
+            'noInvoiceCap' => $proving && ($cap = ($this->policies->for([$employeeId])[$employeeId] ?? null)?->noInvoiceCap()) !== null ? Mxn::plain($cap) : null,
         ];
     }
 
