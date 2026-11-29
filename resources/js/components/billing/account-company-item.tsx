@@ -3,6 +3,7 @@ import { useState } from 'react';
 import CompanyDialogs from '@/components/billing/company-dialogs';
 import Initials from '@/components/humetria/initials';
 import RowMenu from '@/components/humetria/row-menu';
+import { withMxnCode } from '@/lib/mxn';
 import type { RowMenuItem } from '@/components/humetria/row-menu';
 import { Button } from '@/components/ui/button';
 import { companyLine } from '@/lib/billing-account';
@@ -83,7 +84,7 @@ export default function AccountCompanyItem({
                 <span className="font-medium tabular-nums">
                     {subscription.quote.requires_quotation
                         ? 'Requiere cotización'
-                        : subscription.quote.subtotal}
+                        : withMxnCode(subscription.quote.subtotal)}
                 </span>
             )}
             {auth.isSuperadmin && (

@@ -1,4 +1,5 @@
 import { BUCKET_LABELS } from '@/lib/billing-aging';
+import { withMxnCode } from '@/lib/mxn';
 import { cn } from '@/lib/utils';
 import type { AgingBucket, ReceivablePortfolio } from '@/types';
 
@@ -47,7 +48,7 @@ export default function AgingStrip({
                         />
                         {BUCKET_LABELS[part.key]}
                         <strong className="font-semibold tabular-nums">
-                            {part.amount}
+                            {withMxnCode(part.amount)}
                         </strong>
                     </li>
                 ))}

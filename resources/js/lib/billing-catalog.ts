@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import { countOf, plural } from '@/lib/plural';
 import type { CatalogPlan } from '@/types';
 
@@ -28,11 +29,11 @@ export function planPrice(plan: CatalogPlan): {
     note: string;
 } {
     return plan.flat !== null
-        ? { amount: plan.flat, per: 'al mes', note: 'Cuota fija' }
+        ? { amount: withMxnCode(plan.flat), per: 'al mes', note: 'Cuota fija' }
         : {
-              amount: plan.rate ?? '—',
+              amount: withMxnCode(plan.rate),
               per: 'por persona al mes',
-              note: `Mínimo ${plan.minimum ?? '—'} al mes`,
+              note: `Mínimo ${withMxnCode(plan.minimum)} al mes`,
           };
 }
 

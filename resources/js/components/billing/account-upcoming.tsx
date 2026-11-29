@@ -1,6 +1,7 @@
 import Notice from '@/components/humetria/notice';
 import { figureHints } from '@/lib/billing';
 import { nextMonth } from '@/lib/billing-account';
+import { withMxnCode } from '@/lib/mxn';
 import type { AccountSummary } from '@/types';
 
 /**
@@ -35,13 +36,13 @@ export default function AccountUpcoming({
                                 Estado de {nextMonth(today)}
                             </dt>
                             <dd className="font-semibold tabular-nums">
-                                {summary.total ?? '—'}
+                                {withMxnCode(summary.total)}
                             </dd>
                             <dd className="w-full text-caption text-muted-foreground">
                                 {[
                                     summary.subtotal === null
                                         ? undefined
-                                        : `${summary.subtotal} sin IVA`,
+                                        : `${withMxnCode(summary.subtotal)} sin IVA`,
                                     hints.subtotal,
                                     summary.without_plan === 0
                                         ? undefined

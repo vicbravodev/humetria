@@ -3,6 +3,7 @@ import SearchField from '@/components/humetria/search-field';
 import { Badge } from '@/components/ui/badge';
 import { useQueryFilters } from '@/hooks/use-query-filters';
 import { plansQuery } from '@/lib/billing-catalog';
+import { withMxnCode } from '@/lib/mxn';
 import { index } from '@/routes/billing/plans';
 import type { NegotiatedPriceRow, Paginated } from '@/types';
 
@@ -66,7 +67,9 @@ export default function NegotiatedPrices({
                                         : `vence ${row.valid_until}`}
                                 </p>
                             </div>
-                            <Badge variant="warning">{row.price}</Badge>
+                            <Badge variant="warning">
+                                {withMxnCode(row.price)}
+                            </Badge>
                         </li>
                     ))}
                 </ul>

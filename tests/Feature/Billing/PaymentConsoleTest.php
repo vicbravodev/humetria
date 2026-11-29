@@ -172,7 +172,7 @@ it('offers a credited statement with what is left after the credit', function ()
     $this->actingAs(superadmin())->getJson(route('billing.accounts.open-statements', $account))
         ->assertJsonCount(2, 'data')
         ->assertJsonPath('data.0.id', $one->id)
-        ->assertJsonPath('data.0.balance', '$2,820')
+        ->assertJsonPath('data.0.balance', '$2,820.00')
         ->assertJsonPath('data.0.balance_input', '2820');
 });
 

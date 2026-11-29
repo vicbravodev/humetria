@@ -27,7 +27,7 @@ it('compares what came in this month with the month before, in whole percent', f
     Payment::factory()->create(['amount_cents' => 900_000, 'paid_on' => '2026-09-15']);
 
     $this->actingAs(superadmin())->get(route('billing.accounts.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('receivable.collected', '$1,500')
+        ->where('receivable.collected', '$1,500.00')
         ->where('receivable.collected_change', 50)
         ->where('receivable.previous_month', 'octubre'));
 });
@@ -46,11 +46,11 @@ it('reads the collected figure of the month asked, and ignores a month that is n
     $this->actingAs(superadmin())->get(route('billing.accounts.index', ['month' => $month]))->assertInertia(fn (Assert $page) => $page
         ->where('receivable.collected', $collected)
         ->where('receivable.month', $name)
-        ->where('filters.month', $collected === '$1,000' ? '2026-10' : ''));
+        ->where('filters.month', $collected === '$1,000.00' ? '2026-10' : ''));
 })->with([
-    'a past month' => ['2026-10', '$1,000', 'octubre'],
-    'not a month' => ['octubre', '$1,500', 'noviembre'],
-    'a month to come' => ['2026-12', '$1,500', 'noviembre'],
+    'a past month' => ['2026-10', '$1,000.00', 'octubre'],
+    'not a month' => ['octubre', '$1,500.00', 'noviembre'],
+    'a month to come' => ['2026-12', '$1,500.00', 'noviembre'],
 ]);
 
 it('offers the last twelve months to choose from, the current one first', function (): void {
@@ -66,7 +66,7 @@ it('says what the plans that renew in 30 days are worth a year, before VAT', fun
 
     $this->actingAs(superadmin())->get(route('billing.accounts.index'))->assertInertia(fn (Assert $page) => $page
         ->where('receivable.renewing', 1)
-        ->where('receivable.renewing_yearly', '$58,800'));
+        ->where('receivable.renewing_yearly', '$58,800.00'));
 });
 
 it('narrows a view by kind of account', function (): void {

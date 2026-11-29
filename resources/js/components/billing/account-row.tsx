@@ -50,7 +50,7 @@ export default function AccountRowView({
                 {account.companies}
             </TableCell>
             <TableCell className="text-right text-sm font-medium tabular-nums">
-                {account.outstanding ?? '$0'}
+                {account.outstanding ?? '$0.00'}
             </TableCell>
             <TableCell>
                 <Badge variant={agingBadge(account.aging)}>

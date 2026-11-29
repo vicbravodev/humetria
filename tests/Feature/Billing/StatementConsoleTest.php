@@ -245,20 +245,20 @@ it('shows what is left of a statement after its credits, the same balance the ac
     $credit(-100_000); // -$1,160 of the $2,684 left
 
     $this->actingAs(support())->get(route('billing.statements.show', $statement))
-        ->assertInertia(fn (Assert $page) => $page->where('statement.paid', '$3,000')->where('statement.balance', '$1,524')->where('statement.state', 'partially_paid'));
+        ->assertInertia(fn (Assert $page) => $page->where('statement.paid', '$3,000.00')->where('statement.balance', '$1,524.00')->where('statement.state', 'partially_paid'));
     $this->get(route('billing.accounts.show', $account))
         ->assertInertia(fn (Assert $page) => $page
             ->where('statements.data.1.id', $statement->id)
-            ->where('statements.data.1.balance', '$1,524')
+            ->where('statements.data.1.balance', '$1,524.00')
             ->where('statements.data.0.state', 'credit')
-            ->where('statements.data.0.balance', '$0')
-            ->where('receivable.outstanding', '$1,524'));
+            ->where('statements.data.0.balance', '$0.00')
+            ->where('receivable.outstanding', '$1,524.00'));
 
     $credit(-200_000); // -$2,320: more than the $1,524 left
     $this->get(route('billing.statements.show', $statement))
-        ->assertInertia(fn (Assert $page) => $page->where('statement.balance', '$0')->where('statement.state', 'paid'));
+        ->assertInertia(fn (Assert $page) => $page->where('statement.balance', '$0.00')->where('statement.state', 'paid'));
     $this->get(route('billing.accounts.show', $account))
-        ->assertInertia(fn (Assert $page) => $page->where('statements.data.2.balance', '$0')->where('statements.data.2.state', 'paid')->where('receivable.outstanding', '$0'));
+        ->assertInertia(fn (Assert $page) => $page->where('statements.data.2.balance', '$0.00')->where('statements.data.2.state', 'paid')->where('receivable.outstanding', '$0.00'));
 });
 
 it('hides a statement from everyone but the staff, and answers 404 for one that does not exist', function (): void {

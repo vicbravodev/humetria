@@ -80,8 +80,8 @@ describe('chosenOwed', () => {
             { id: 'c', outstanding_cents: 0 },
         ];
 
-        expect(chosenOwed(rows, ['a', 'b'])).toBe('$15,900');
-        expect(chosenOwed(rows, [])).toBe('$0');
+        expect(chosenOwed(rows, ['a', 'b'])).toBe('$15,900.00\u00A0MXN');
+        expect(chosenOwed(rows, [])).toBe('$0.00\u00A0MXN');
     });
 });
 
