@@ -1,0 +1,31 @@
+import type { SurveyMode } from '@/lib/survey-definition';
+
+/** Why a survey takes no answers by this link now, as App\Modules\Surveys\Enums\UnavailableReason. */
+export type UnavailableReason =
+    | 'not_open'
+    | 'closed'
+    | 'answered'
+    | 'cancelled'
+    | 'invalid'
+    | 'suspended';
+
+/** What the page shows: the survey to answer, the thanks once it is in, or why it takes no answers. */
+export type RespondState = 'answering' | 'thanks' | UnavailableReason;
+
+/** The props of `surveys/respond` (OpenLinkController). */
+export type RespondProps = {
+    state: RespondState;
+    mode: SurveyMode;
+    companyName: string;
+    title: string;
+    /** The version answered, only while it takes answers; read with parseDefinition. */
+    definition: unknown;
+    fields: { label: string; value: string }[];
+    askName: boolean;
+    notice: string;
+    minGroupWarning: boolean;
+    submitUrl: string;
+    /** «jueves 3 de diciembre». */
+    opensOn: string;
+    closesOn: string;
+};

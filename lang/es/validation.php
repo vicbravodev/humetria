@@ -241,6 +241,7 @@ return [
     ],
 
     'attributes' => [
+        'respondent_name' => 'nombre',
         'audience' => 'a quién',
         'starts_time' => 'hora de inicio',
         'ends_time' => 'hora de fin',

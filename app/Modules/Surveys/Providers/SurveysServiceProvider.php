@@ -8,7 +8,10 @@ use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\Surveys\Contracts\SurveysStanding;
 use App\Modules\Surveys\Listeners\CancelOnDeactivation;
 use App\Modules\Surveys\Support\SurveysStandingReader;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -26,5 +29,21 @@ final class SurveysServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(EmployeeDeactivated::class, CancelOnDeactivation::class);
+
+        // One open link serves a whole plant, often on one Wi-Fi: generous per link and per address, so everyone answers at once
+        // and nobody tries links in bulk. The link is hashed: a key never holds it.
+        $link = function (Request $request): string {
+            $token = $request->route('publicToken');
+
+            return 'surveys:'.hash('sha256', is_string($token) ? $token : '');
+        };
+        RateLimiter::for('surveys-views', fn (Request $request): array => [
+            Limit::perMinute(600)->by('views:'.$link($request)),
+            Limit::perMinute(300)->by('surveys-views-address:'.$request->ip()),
+        ]);
+        RateLimiter::for('surveys-answers', fn (Request $request): array => [
+            Limit::perMinute(300)->by('answers:'.$link($request)),
+            Limit::perMinute(120)->by('surveys-answers-address:'.$request->ip()),
+        ]);
     }
 }

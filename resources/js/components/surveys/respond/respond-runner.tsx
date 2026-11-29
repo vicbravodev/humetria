@@ -1,0 +1,60 @@
+import RespondFrame from '@/components/surveys/respond/respond-frame';
+import RespondNavigation from '@/components/surveys/respond/respond-navigation';
+import RespondSection from '@/components/surveys/respond/respond-section';
+import RespondWelcome from '@/components/surveys/respond/respond-welcome';
+import { useSurveyResponse } from '@/hooks/use-survey-response';
+import type { SurveyDefinition } from '@/lib/survey-definition';
+import type { RespondProps } from '@/types/survey-respond';
+
+/** The survey screen by screen: the welcome, then one section per screen, sent once and whole at the end. */
+export default function RespondRunner({
+    survey,
+    definition,
+}: {
+    survey: RespondProps;
+    definition: SurveyDefinition;
+}) {
+    const response = useSurveyResponse(
+        definition,
+        survey.submitUrl,
+        survey.askName,
+    );
+    const { section } = response;
+    const questions = definition.sections
+        .flatMap((each) => each.questions)
+        .filter((question) => question.type !== 'info').length;
+
+    return (
+        <RespondFrame
+            company={survey.companyName}
+            mode={survey.mode}
+            actions={
+                <RespondNavigation
+                    welcome={section === undefined}
+                    last={response.last}
+                    sending={response.sending}
+                    onBack={response.back}
+                    onNext={response.next}
+                />
+            }
+        >
+            {section === undefined ? (
+                <RespondWelcome
+                    survey={survey}
+                    questions={questions}
+                    name={response.name}
+                    nameError={response.errorOf('respondent_name')}
+                    onName={response.writeName}
+                />
+            ) : (
+                <RespondSection
+                    // A new section is a new element: its title takes the focus as it mounts.
+                    key={section.key}
+                    section={section}
+                    surveyTitle={survey.title}
+                    response={response}
+                />
+            )}
+        </RespondFrame>
+    );
+}
