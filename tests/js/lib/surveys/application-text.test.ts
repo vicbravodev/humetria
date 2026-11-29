@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     answersNote,
     daysLeft,
+    nextDay,
     openLinkNotices,
     privacyNote,
     resultsNote,
@@ -80,5 +81,11 @@ describe('the text of the page of an application', () => {
         expect(rosterNote('identified')).toBe(
             'El recordatorio sale por correo solo a quien no ha contestado.',
         );
+    });
+
+    it('moves a day forward, across months and years', () => {
+        expect(nextDay('2026-12-05')).toBe('2026-12-06');
+        expect(nextDay('2026-11-30')).toBe('2026-12-01');
+        expect(nextDay('2026-12-31')).toBe('2027-01-01');
     });
 });

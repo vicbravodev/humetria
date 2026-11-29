@@ -109,3 +109,43 @@ it('makes an application with its fields offered from earlier ones, launches it 
     $made = App\Modules\Surveys\Models\Application::query()->where('name', 'Montacargas · 3 dic')->sole();
     expect($made->field_values)->toBe(['f_course01' => 'Montacargas', 'f_teacher1' => 'Laura Pérez'])->and($made->status->value)->toBe('open');
 });
+
+it('extends, reminds and closes an application from its page', function (): void {
+    $tenant = surveysPanel();
+    $survey = applicationReadySurvey($tenant);
+    $application = openApplicationOf($survey, 'roster');
+    App\Modules\Surveys\Models\Invitation::factory()->count(5)->create(['tenant_id' => $tenant->id, 'application_id' => $application->id]);
+    $later = App\Modules\Surveys\Support\SurveyClock::today()->addDays(5);
+
+    $page = visitPage('surveys/application', "/admin/acme/surveys/{$survey->id}/applications/{$application->id}")
+        ->click('Extender cierre')
+        ->assertSee('¿Hasta qué día?')
+        ->fill('#extend-closes-on', $later->format('d/m/Y'))
+        ->click('Guardar fecha')
+        ->assertSee('Fecha de cierre extendida.')
+        ->click('Enviar recordatorio')
+        ->click('[role="dialog"] button[type="submit"]:has-text("Enviar recordatorio")')
+        ->assertSee('Recordatorio en camino a 5 personas.')
+        ->click('Cerrar ahora')
+        ->click('[role="dialog"] button[type="submit"]:has-text("Cerrar aplicación")')
+        ->assertSee('Aplicación cerrada.')
+        ->assertDontSee('Extender cierre')
+        ->assertNoJavaScriptErrors();
+
+    expect($application->refresh()->status->value)->toBe('closed')->and($application->closes_on->toDateString())->toBe($later->toDateString());
+});
+
+it('launches a draft from its page, and only then shows its QR', function (): void {
+    $tenant = surveysPanel();
+    $survey = applicationReadySurvey($tenant);
+    $draft = App\Modules\Surveys\Models\Application::factory()->openLink()->create(['tenant_id' => $tenant->id, 'survey_id' => $survey->id, 'version_id' => $survey->versions()->sole()->id, 'name' => 'Borrador de prueba', 'field_values' => ['f_course01' => 'Montacargas'], 'opens_on' => App\Modules\Surveys\Support\SurveyClock::today()->toDateString(), 'closes_on' => App\Modules\Surveys\Support\SurveyClock::today()->addDays(2)->toDateString()]);
+
+    visitPage('surveys/application', "/admin/acme/surveys/{$survey->id}/applications/{$draft->id}")
+        ->assertSee('Borrador')
+        ->assertDontSee('Enlace y QR')
+        ->click('Lanzar aplicación')
+        ->click('[role="dialog"] button[type="submit"]:has-text("Lanzar")')
+        ->assertSee('Aplicación abierta.')
+        ->assertSee('Enlace y QR')
+        ->assertNoJavaScriptErrors();
+});

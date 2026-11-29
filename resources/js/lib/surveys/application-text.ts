@@ -92,3 +92,11 @@ export function rosterNote(mode: SurveyMode): string {
         ? `RH ve cuántas personas contestaron, nunca quiénes. ${reminder}`
         : reminder;
 }
+
+/** The day after a date (Y-m-d), counted on the calendar alone: no time zone moves it. */
+export function nextDay(day: string): string {
+    const date = new Date(`${day}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + 1);
+
+    return date.toISOString().slice(0, 10);
+}

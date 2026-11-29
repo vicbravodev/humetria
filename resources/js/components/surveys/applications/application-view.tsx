@@ -1,4 +1,5 @@
 import ChannelReachCard from '@/components/humetria/channel-reach-card';
+import ApplicationActions from '@/components/surveys/applications/application-actions';
 import AnswersCard from '@/components/surveys/applications/answers-card';
 import ApplicationHeader from '@/components/surveys/applications/application-header';
 import OpenLinkNotices from '@/components/surveys/applications/open-link-notices';
@@ -22,7 +23,13 @@ export default function ApplicationView(props: ApplicationPageProps) {
                 survey={survey}
                 application={application}
                 participation={participation}
-            />
+            >
+                <ApplicationActions
+                    surveyId={survey.id}
+                    application={application}
+                    can={props.can}
+                />
+            </ApplicationHeader>
             {application.fields.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm text-muted-foreground">
