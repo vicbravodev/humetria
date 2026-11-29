@@ -76,3 +76,51 @@ it('serves a document as the type it was kept with, and deletes it', function ()
     $files->delete($path);
     expect(Storage::disk(config()->string('filesystems.onboarding_files'))->exists($path))->toBeFalse();
 });
+
+it('takes a file of exactly 10 MB, and refuses one byte more', function (int $bytes, bool $kept): void {
+    $store = fn () => resolve(OnboardingFiles::class)->store(UploadedFile::fake()->createWithContent('doc.pdf', str_pad('%PDF-1.7', $bytes, 'a')), $this->a->id, 'document');
+
+    $kept ? expect($store()['bytes'])->toBe($bytes) : expect($store)->toThrow(ValidationException::class, 'El archivo debe pesar como máximo 10 MB.');
+})->with(['10 MB' => [10 * 1024 * 1024, true], 'one byte more' => [10 * 1024 * 1024 + 1, false]]);
+
+it('names each kept file with the extension of its type', function (string $mime, string $extension): void {
+    expect(resolve(OnboardingFiles::class)->keep($this->a->id, 'contenido', $mime))->toEndWith($extension);
+})->with([
+    ['application/pdf', '.pdf'],
+    ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.docx'],
+    ['image/jpeg', '.jpg'],
+    ['image/png', '.png'],
+]);
+
+it('keeps a PNG photo as a PNG', function (): void {
+    $image = imagecreatetruecolor(8, 8);
+    ob_start();
+    imagepng($image);
+    $png = (string) ob_get_clean();
+
+    $stored = resolve(OnboardingFiles::class)->store(UploadedFile::fake()->createWithContent('ine.png', $png), $this->a->id);
+
+    expect($stored['mime'])->toBe('image/png')->and($stored['path'])->toEndWith('.png');
+});
+
+it('gives the bytes back to the plan when the disk could not write the file', function (): void {
+    $guard = new class implements App\Modules\Billing\Contracts\StorageGuard
+    {
+        /** @var list<array{string, int}> */
+        public array $released = [];
+
+        public function admit(string $path, int $bytes): void {}
+
+        public function release(string $path, int $bytes): void
+        {
+            $this->released[] = [$path, $bytes];
+        }
+    };
+    app()->instance(App\Modules\Billing\Contracts\StorageGuard::class, $guard);
+    $name = config()->string('filesystems.onboarding_files');
+    Storage::set($name, Mockery::mock(Storage::disk($name), fn (Mockery\MockInterface $disk) => $disk->shouldReceive('put')->andReturnFalse())->makePartial());
+
+    expect(fn () => resolve(OnboardingFiles::class)->keep($this->a->id, '%PDF-1.7 cv', 'application/pdf'))->toThrow(RuntimeException::class, 'The file could not be stored.')
+        ->and($guard->released)->toHaveCount(1)
+        ->and($guard->released[0][1])->toBe(11);
+});
