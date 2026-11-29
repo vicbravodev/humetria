@@ -1,12 +1,18 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
+import PortalAttention from '@/components/expenses/portal-attention';
 import PortalRequestSheet from '@/components/expenses/portal-request-sheet';
 import PortalRequests from '@/components/expenses/portal-requests';
 import PortalTeamLink from '@/components/expenses/portal-team-link';
 import { Button } from '@/components/ui/button';
 import WorkerFrame from '@/components/worker-access/worker-frame';
 import { home } from '@/routes/worker';
-import type { ExpenseOption, Paginated, PortalExpenseRequest } from '@/types';
+import type {
+    ExpenseOption,
+    Paginated,
+    PortalExpenseAttention,
+    PortalExpenseRequest,
+} from '@/types';
 
 /**
  * «Mis gastos» in the person's portal, in usted: what they have asked for, and «Nueva solicitud» stuck to the foot, which
@@ -18,6 +24,7 @@ export default function ExpensesPortal({
     canAsk,
     today,
     teamPending,
+    attention,
     requests,
     categories,
     projects,
@@ -30,6 +37,8 @@ export default function ExpensesPortal({
     today: string;
     /** How many requests of their team wait for their answer. */
     teamPending: number;
+    /** What waits on the person, the most urgent first, five at most. */
+    attention: PortalExpenseAttention[];
     requests: Paginated<PortalExpenseRequest>;
     /** The categories in use of the company. */
     categories: ExpenseOption[];
@@ -65,6 +74,7 @@ export default function ExpensesPortal({
                 </p>
             )}
             <PortalTeamLink slug={slug} pending={teamPending} />
+            <PortalAttention slug={slug} today={today} items={attention} />
             <PortalRequests slug={slug} requests={requests} />
             {canAsk && (
                 <PortalRequestSheet

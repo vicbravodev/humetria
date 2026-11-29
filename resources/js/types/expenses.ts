@@ -82,14 +82,31 @@ export type PortalExpenseRequest = {
     kindLabel: string;
     startsOn: string;
     endsOn: string;
+    reason: string;
     amount: string;
     status: ExpenseRequestStatus;
     statusLabel: string;
 };
 
+/**
+ * What waits on the person in «Mis gastos»: an advance to prove or past its day, receipts accounting rejected, or what was
+ * left over of an advance to return. What was added to prove it leaves the rejected receipts aside.
+ */
+export type PortalExpenseAttention = {
+    id: string;
+    kind: 'prove' | 'overdue' | 'fix' | 'return';
+    reason: string;
+    startsOn: string;
+    endsOn: string;
+    released: string | null;
+    proven: string;
+    proofDueOn: string | null;
+    rejected: number;
+    owed: string | null;
+};
+
 /** One request of the person, opened: its reason, its project and who has it (none once it left the managers). */
 export type PortalExpenseDetail = PortalExpenseRequest & {
-    reason: string;
     project: string | null;
     approver: string | null;
     /** What the person is to return of an advance waiting for it, or cancelled after its money was given. */

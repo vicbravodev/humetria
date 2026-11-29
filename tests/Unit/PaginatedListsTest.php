@@ -78,6 +78,7 @@ const ARRAY_PROPS = [
     'leave/portal:periods' => 'resumen corto: los periodos con saldo de una persona',
     'leave/portal:types' => 'catálogo corto: los tipos de permiso de la empresa',
     'expenses/portal:categories' => 'catálogo corto: las categorías de gasto en uso de la empresa, para elegir la de cada concepto',
+    'expenses/portal:attention' => 'resumen corto: lo que espera a la persona (un anticipo por comprobar o vencido, comprobantes por corregir, lo que le sobró), cinco a lo más (PortalPages::ATTENTION)',
     'expenses/portal:projects' => 'catálogo corto: los proyectos y clientes en uso de la empresa, para nombrar uno en la solicitud',
     'expenses/portal-request:lines' => 'resumen corto: los conceptos de una solicitud, veinte a lo más (PortalExpenseRequest::MOST_LINES), y los veinte de su comprobación (AddProofLine::MOST_LINES)',
     'expenses/portal-request:categories' => 'catálogo corto: las categorías de gasto en uso de la empresa, para elegir la de cada gasto de la comprobación',

@@ -15,14 +15,20 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Contracts\Roster;
 use App\Support\Mxn;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * What «Mis gastos» shows a person in their portal: only what is theirs. Amounts as the form writes them («4200.50»).
+ *
+ * @phpstan-type Attention array{id: string, kind: 'prove'|'overdue'|'fix'|'return', reason: string, startsOn: string, endsOn: string, released: string|null, proven: string, proofDueOn: string|null, rejected: int, owed: string|null}
  */
 final readonly class PortalPages
 {
     public const int PER_PAGE = 10;
+
+    /** The most of what waits on the person that «Mis gastos» puts first. */
+    public const int ATTENTION = 5;
 
     public function __construct(private Roster $roster) {}
 
@@ -30,7 +36,7 @@ final readonly class PortalPages
      * Their requests, the newest first, how many of their team wait for them, and the categories and projects in use to ask
      * for another.
      *
-     * @return array{today: string, teamPending: int, requests: LengthAwarePaginator<int, array{id: string, kind: string, kindLabel: string, startsOn: string, endsOn: string, amount: string, status: string, statusLabel: string}>, categories: list<array{id: string, name: string}>, projects: list<array{id: string, name: string}>}
+     * @return array{today: string, teamPending: int, attention: list<Attention>, requests: LengthAwarePaginator<int, array{id: string, kind: string, kindLabel: string, startsOn: string, endsOn: string, reason: string, amount: string, status: string, statusLabel: string}>, categories: list<array{id: string, name: string}>, projects: list<array{id: string, name: string}>}
      */
     public function index(string $employeeId): array
     {
@@ -39,12 +45,14 @@ final readonly class PortalPages
         return [
             'today' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
             'teamPending' => PortalTeamPages::pendingFor($employeeId),
+            'attention' => self::attention($employeeId),
             'requests' => $requests->through(fn (ExpenseRequest $request): array => [
                 'id' => $request->id,
                 'kind' => $request->kind->value,
                 'kindLabel' => $request->kind->label(),
                 'startsOn' => $request->starts_on->toDateString(),
                 'endsOn' => $request->ends_on->toDateString(),
+                'reason' => $request->reason,
                 'amount' => Mxn::plain($request->amount_cents),
                 'status' => $request->status->value,
                 'statusLabel' => $request->statusLabel(),
@@ -97,6 +105,60 @@ final readonly class PortalPages
             'today' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
             'categories' => $proving ? self::categories() : [],
         ];
+    }
+
+    /**
+     * What waits on the person, in two queries whatever its number, the most urgent first: an advance past its day, one to
+     * prove (the nearest day first), receipts accounting rejected to replace or take out, and what was left over of an
+     * advance to return. Of each, what was given, what was added to prove it (rejected receipts aside), how many were
+     * rejected, and what is owed as accounting closes it (what was given less what was accepted).
+     *
+     * @return list<Attention>
+     */
+    private static function attention(string $employeeId): array
+    {
+        $requests = ExpenseRequest::query()->where('employee_id', $employeeId)
+            ->where(fn (Builder $open) => $open
+                ->where(fn (Builder $advance) => $advance->where('kind', RequestKind::Advance)->whereIn('status', [RequestStatus::Released, RequestStatus::Approved]))
+                ->orWhere(fn (Builder $review) => ExpenseRequest::waitingOnThePerson($review->where('status', RequestStatus::InReview))))
+            ->orderByRaw('case when status = ? and overdue_at is not null and overdue_resolution is null then 0 when status = ? then 1 when status = ? then 2 else 3 end', [RequestStatus::Released->value, RequestStatus::Released->value, RequestStatus::InReview->value])
+            ->orderBy('proof_due_on')->orderBy('created_at')->orderBy('id')->limit(self::ATTENTION)->get();
+        // By request: what was added to prove it (rejected aside), what was accepted of it and how many were rejected.
+        $sums = [];
+
+        foreach ($requests->isEmpty() ? [] : ExpenseLine::query()->whereIn('request_id', $requests->modelKeys())->where('phase', LinePhase::Actual)->get(['request_id', 'status', 'amount_cents', 'accepted_cents']) as $line) {
+            $sum = $sums[$line->request_id] ?? ['proven' => 0, 'accepted' => 0, 'rejected' => 0];
+            $rejected = $line->status === LineStatus::Rejected;
+            $sums[$line->request_id] = [
+                'proven' => $sum['proven'] + ($rejected ? 0 : $line->amount_cents),
+                'accepted' => $sum['accepted'] + ($line->status === LineStatus::Accepted ? $line->recognizedCents() : 0),
+                'rejected' => $sum['rejected'] + ($rejected ? 1 : 0),
+            ];
+        }
+
+        $attention = [];
+
+        foreach ($requests as $request) {
+            $sum = $sums[$request->id] ?? ['proven' => 0, 'accepted' => 0, 'rejected' => 0];
+            $attention[] = [
+                'id' => $request->id,
+                'kind' => match ($request->status) {
+                    RequestStatus::Released => $request->isOverdue() ? 'overdue' : 'prove',
+                    RequestStatus::InReview => 'fix',
+                    default => 'return',
+                },
+                'reason' => $request->reason,
+                'startsOn' => $request->starts_on->toDateString(),
+                'endsOn' => $request->ends_on->toDateString(),
+                'released' => $request->released_cents === null ? null : Mxn::plain($request->released_cents),
+                'proven' => Mxn::plain($sum['proven']),
+                'proofDueOn' => $request->proof_due_on?->toDateString(),
+                'rejected' => $sum['rejected'],
+                'owed' => $request->status === RequestStatus::Approved ? Mxn::plain(max(0, ($request->released_cents ?? 0) - $sum['accepted'])) : null,
+            ];
+        }
+
+        return $attention;
     }
 
     /** Whether the person has a request not resolved yet: one to see through after their center switched Gastos off. */

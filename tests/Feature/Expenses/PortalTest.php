@@ -98,9 +98,9 @@ function expensePortalRequest(Employee $person, array $attributes = []): Expense
     return ExpenseRequest::factory()->create(['tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'approver_employee_id' => test()->boss->id, ...$attributes]);
 }
 
-// The session, the company and its modules, the person, the page of requests and its count, the team pending and the
-// categories and projects: the same with one overdue advance in review as with many.
-const EXPENSES_PORTAL_QUERIES = 14;
+// The session, the company and its modules, the person, the page of requests and its count, the team pending, what needs
+// their attention and its lines, and the categories and projects: the same with one overdue advance in review as with many.
+const EXPENSES_PORTAL_QUERIES = 16;
 
 it('reads «Vencido» of the person\'s overdue advances in review in the same queries, however many', function (int $overdue): void {
     foreach (range(1, $overdue) as $ignored) {
@@ -159,6 +159,7 @@ it('shows the person only their own requests, the newest first, with the categor
                 'kindLabel' => 'Anticipo',
                 'startsOn' => '2026-11-09',
                 'endsOn' => '2026-11-11',
+                'reason' => 'Visita a la planta de Monterrey',
                 'amount' => '4200.50',
                 'status' => 'awaiting_manager',
                 'statusLabel' => 'Con su jefe',
@@ -166,6 +167,59 @@ it('shows the person only their own requests, the newest first, with the categor
             ->where('requests.data.1.id', $older->id)
             ->where('categories', [['id' => $this->meals->id, 'name' => 'Alimentos'], ['id' => $this->hotel->id, 'name' => 'Hospedaje']])
             ->where('projects', [['id' => $project->id, 'name' => 'Cliente Norte']]));
+});
+
+it('puts first what waits on the person: an advance to prove or overdue, receipts to fix and what is left over to return', function (): void {
+    $prove = expensePortalRequest($this->ana, ['status' => RequestStatus::Released, 'approver_employee_id' => null, 'released_cents' => 3_000_00, 'released_at' => '2026-10-20 18:00:00', 'proof_due_on' => '2026-11-06', 'reason' => 'Expo Monterrey']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $prove->id, 'amount_cents' => 1_200_00]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $prove->id, 'amount_cents' => 500_00, 'status' => LineStatus::Rejected, 'rejection_reason' => 'No se lee.']);
+    ExpenseLine::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $prove->id, 'amount_cents' => 2_000_00]);
+    $overdue = expensePortalRequest($this->ana, ['status' => RequestStatus::Released, 'approver_employee_id' => null, 'released_cents' => 1_000_00, 'released_at' => '2026-10-20 18:00:00', 'proof_due_on' => '2026-10-30', 'overdue_at' => '2026-10-31 12:00:00']);
+    $fix = expensePortalRequest($this->ana, ['kind' => 'reimbursement', 'status' => RequestStatus::InReview, 'approver_employee_id' => null]);
+    ExpenseLine::factory()->actual()->count(2)->create(['tenant_id' => $this->tenant->id, 'request_id' => $fix->id, 'status' => LineStatus::Rejected, 'rejection_reason' => 'No es de la empresa.']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $fix->id, 'status' => LineStatus::Accepted]);
+    $return = expensePortalRequest($this->ana, ['status' => RequestStatus::Approved, 'approver_employee_id' => null, 'released_cents' => 4_000_00, 'released_at' => '2026-10-20 18:00:00']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $return->id, 'amount_cents' => 3_500_00, 'accepted_cents' => 3_200_00, 'status' => LineStatus::Accepted]);
+    // Not theirs to act on: one with accounting reviewing what is still pending, a reimbursement to pay, someone else's.
+    $reviewing = expensePortalRequest($this->ana, ['kind' => 'reimbursement', 'status' => RequestStatus::InReview, 'approver_employee_id' => null]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $reviewing->id, 'status' => LineStatus::Rejected, 'rejection_reason' => 'No se lee.']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $reviewing->id]);
+    expensePortalRequest($this->ana, ['kind' => 'reimbursement', 'status' => RequestStatus::Approved, 'approver_employee_id' => null]);
+    expensePortalRequest($this->ana);
+    expensePortalRequest($this->boss, ['status' => RequestStatus::Released, 'approver_employee_id' => null, 'released_cents' => 1_000_00, 'released_at' => '2026-10-20 18:00:00', 'proof_due_on' => '2026-11-25']);
+
+    $this->get(route('portal.expenses.show', $this->slug))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('attention', 4)
+            ->where('attention.0', ['id' => $overdue->id, 'kind' => 'overdue', 'reason' => 'Visita a la planta de Monterrey', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'released' => '1000.00', 'proven' => '0.00', 'proofDueOn' => '2026-10-30', 'rejected' => 0, 'owed' => null])
+            ->where('attention.1', ['id' => $prove->id, 'kind' => 'prove', 'reason' => 'Expo Monterrey', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'released' => '3000.00', 'proven' => '1200.00', 'proofDueOn' => '2026-11-06', 'rejected' => 1, 'owed' => null])
+            ->where('attention.2.id', $fix->id)->where('attention.2.kind', 'fix')->where('attention.2.rejected', 2)
+            // What is left over is what was given less what was accepted of it, as accounting closes it.
+            ->where('attention.3.id', $return->id)->where('attention.3.kind', 'return')->where('attention.3.owed', '800.00'));
+});
+
+it('puts the advance due sooner first, and owes nothing when what was accepted covers what was given', function (): void {
+    $later = expensePortalRequest($this->ana, ['status' => RequestStatus::Released, 'approver_employee_id' => null, 'released_cents' => 1_000_00, 'released_at' => '2026-10-20 18:00:00', 'proof_due_on' => '2026-11-20']);
+    $sooner = expensePortalRequest($this->ana, ['status' => RequestStatus::Released, 'approver_employee_id' => null, 'released_cents' => 1_000_00, 'released_at' => '2026-10-20 18:00:00', 'proof_due_on' => '2026-11-10']);
+    $covered = expensePortalRequest($this->ana, ['status' => RequestStatus::Approved, 'approver_employee_id' => null, 'released_cents' => 1_000_00, 'released_at' => '2026-10-20 18:00:00']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $covered->id, 'amount_cents' => 1_200_00, 'status' => LineStatus::Accepted]);
+
+    $this->get(route('portal.expenses.show', $this->slug))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('attention.0.id', $sooner->id)
+            ->where('attention.1.id', $later->id)
+            ->where('attention.2.id', $covered->id)->where('attention.2.owed', '0.00'));
+});
+
+it('puts at most five things first, and nothing when nothing waits on the person', function (): void {
+    expensePortalRequest($this->ana);
+    $this->get(route('portal.expenses.show', $this->slug))->assertInertia(fn (Assert $page) => $page->where('attention', []));
+
+    foreach (range(1, 6) as $ignored) {
+        expensePortalRequest($this->ana, ['status' => RequestStatus::Released, 'approver_employee_id' => null, 'released_cents' => 1_000_00, 'released_at' => '2026-10-20 18:00:00', 'proof_due_on' => '2026-11-25']);
+    }
+
+    $this->get(route('portal.expenses.show', $this->slug))->assertInertia(fn (Assert $page) => $page->has('attention', 5));
 });
 
 it('lists the requests a few at a time', function (): void {

@@ -52,13 +52,36 @@ it('shows a person what they asked for', function (bool $dark, bool $mobile): vo
     visitPage('expenses/portal', $portal['url'], $dark, $mobile, $portal['enter'])
         ->assertSee('Mis gastos')
         ->assertNotPresent('[data-sidebar="sidebar"]')
-        ->assertSeeIn('section[aria-labelledby="expense-requests"]', "Anticipo de \$4,200.50\u{A0}MXN")
+        ->assertSeeIn('section[aria-labelledby="expense-requests"] li a', 'Anticipo · Visita a la planta de Monterrey')
+        ->assertSeeIn('section[aria-labelledby="expense-requests"] li a', '$4,200.50 MXN')
         ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Con su jefe')
-        ->assertSeeIn('section[aria-labelledby="expense-requests"]', '9 al 11 de noviembre de 2026')
+        ->assertSeeIn('section[aria-labelledby="expense-requests"]', '9 al 11 nov 2026')
+        // Each row is a target of 56 px at least, as the rows of an app.
+        ->assertScript("Math.round(document.querySelector('section[aria-labelledby=\"expense-requests\"] li a').getBoundingClientRect().height) >= 56", true)
+        ->assertNotPresent('section[aria-labelledby="expense-attention"]')
         ->assertSee('Nueva solicitud')
         ->assertDontSee('Enviar solicitud')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
+})->with($looks);
+
+it('puts first the advance the person has to prove, how much of it they proved and the days left, the whole card the way to it', function (bool $dark, bool $mobile): void {
+    $portal = expensesPortal();
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $portal['ana']->tenant_id, 'employee_id' => $portal['ana']->id, 'reason' => 'Expo Industrial Monterrey', 'amount_cents' => 12_000_00, 'released_cents' => 12_000_00, 'proof_due_on' => '2026-11-06']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $advance->tenant_id, 'request_id' => $advance->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 7_968_28, 'photo_path' => 'receipts/hotel.jpg']);
+
+    visitPage('expenses/portal', $portal['url'], $dark, $mobile, $portal['enter'])
+        ->assertSeeIn('section[aria-labelledby="expense-attention"]', 'Necesita su atención')
+        ->assertSeeIn('section[aria-labelledby="expense-attention"] a', 'Comprobar anticipo')
+        ->assertSeeIn('section[aria-labelledby="expense-attention"] a', 'Faltan 4 días')
+        ->assertSeeIn('section[aria-labelledby="expense-attention"] a', 'Expo Industrial Monterrey · 9 al 11 nov 2026')
+        ->assertSeeIn('section[aria-labelledby="expense-attention"] a', 'Comprobado $7,968.28 de $12,000.00')
+        ->assertPresent('section[aria-labelledby="expense-attention"] a [role="img"][aria-label="Comprobado $7,968.28 de $12,000.00"]')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]')
+        ->click('section[aria-labelledby="expense-attention"] a')
+        ->assertPathIs("{$portal['url']}/requests/{$advance->id}");
 })->with($looks);
 
 it('tells a person with no requests yet how to ask', function (): void {
@@ -121,7 +144,8 @@ it('lets a person ask for an advance from the phone and see it with their manage
         // The toast never covers «Nueva solicitud», stuck to the foot of the phone.
         ->assertScript(toastClearOf('div.sticky.bottom-0 button'), true)
         ->assertMissing('[role="dialog"]')
-        ->assertSeeIn('section[aria-labelledby="expense-requests"]', "Anticipo de \$4,200.50\u{A0}MXN")
+        ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Anticipo · Visita a la planta de Monterrey')
+        ->assertSeeIn('section[aria-labelledby="expense-requests"]', '$4,200.50 MXN')
         ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Con su jefe')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
@@ -161,7 +185,8 @@ it('lets a person ask for a reimbursement from the phone with the receipt of wha
         ->assertSee('policy.pdf')
         ->press('Enviar solicitud')
         ->assertSee('Enviamos su solicitud. Le avisaremos cuando la respondan.')
-        ->assertSeeIn('section[aria-labelledby="expense-requests"]', "Reembolso de \$350.00\u{A0}MXN")
+        ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Reembolso · Taxi a la planta de Monterrey')
+        ->assertSeeIn('section[aria-labelledby="expense-requests"]', '$350.00 MXN')
         ->click('section[aria-labelledby="expense-requests"] a')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'Taxi del aeropuerto')
         ->assertSeeIn('section[aria-labelledby="expense-lines"]', 'PDF')
