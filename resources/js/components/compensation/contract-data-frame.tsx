@@ -42,7 +42,9 @@ export default function ContractDataFrame({
                             </h2>
                             <p className="text-muted-foreground">{lead}</p>
                         </div>
-                        {action}
+                        {action !== undefined && (
+                            <div className="flex flex-wrap gap-2">{action}</div>
+                        )}
                     </div>
                     {children}
                 </section>

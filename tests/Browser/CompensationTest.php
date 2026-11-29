@@ -106,6 +106,9 @@ it('shows the tabulator with the salary of each category and level', function (b
         ->assertSee('Operador')
         ->assertSee('$524.65')
         ->assertSee('nadie todavía')
+        // Importing is an action of the header, not a card under the table.
+        ->assertDontSee('Arrastra aquí tu CSV o elige un archivo')
+        ->press('Importar CSV')
         ->assertSee('Arrastra aquí tu CSV o elige un archivo')
         ->assertSee('Descargar plantilla');
 })->with($looks);
@@ -168,8 +171,9 @@ it('imports a tabulator file from its page and lists the new categories', functi
     $path = salaryCsvOnDisk("categoria,nivel,salario_diario,vigencia\nOperador,A,524.65,2020-01-01\nTécnico,B,700,2020-01-01\n");
 
     visit("{$url}/compensation/tabulator")
+        ->press('Importar CSV')
         ->attach('file', $path)
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
         ->assertSee('Se importó el tabulador: 2 salarios.')
         ->assertSee('Operador')
         ->assertSee('$700.00')
@@ -201,8 +205,10 @@ it('lists the rows of a tabulator file to fix and imports nothing', function (bo
     $path = salaryCsvOnDisk("categoria,nivel,salario_diario,vigencia\nOperador,A,0,2020-01-01\n");
 
     visitPage('compensation/tabulator', "{$url}/compensation/tabulator", $dark, $mobile, fn ($page) => $page
+        ->press('Importar CSV')
         ->attach('file', $path)
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
+        // The dialog stays open with the rows to fix.
         ->assertSee('No se importó nada'))
         ->assertSee('Corrige 1 fila')
         ->assertSeeIn('[aria-labelledby="import-problems"] tbody tr', 'Fila 2')
@@ -257,8 +263,9 @@ it('imports a file of individual salaries from its page', function (): void {
     $path = salaryCsvOnDisk("id_de_la_empresa,salario_diario,vigencia\nE-001,650.25,2020-01-01\n");
 
     visit("{$url}/compensation/overrides")
+        ->press('Importar CSV')
         ->attach('file', $path)
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
         ->assertSee('Se importó 1 sueldo individual.')
         ->assertSee('$650.25')
         ->assertNoJavaScriptErrors();
@@ -271,8 +278,10 @@ it('lists the rows of an individual salaries file to fix and imports nothing', f
     $path = salaryCsvOnDisk("id_de_la_empresa,salario_diario,vigencia\nE-404,650.25,2020-01-01\n");
 
     visitPage('compensation/overrides', "{$url}/compensation/overrides", $dark, $mobile, fn ($page) => $page
+        ->press('Importar CSV')
         ->attach('file', $path)
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
+        // The dialog stays open with the rows to fix.
         ->assertSee('No se importó nada'))
         ->assertSee('Corrige 1 fila')
         ->assertSeeIn('[aria-labelledby="import-problems"] tbody tr', 'Fila 2')
@@ -610,8 +619,9 @@ it('takes a union from its roster to a report shared with someone who has no acc
 
     // 2. The tabulator, from its CSV.
     visit('/admin/sindicato/compensation/tabulator')
+        ->press('Importar CSV')
         ->attach('file', salaryCsvOnDisk("categoria,nivel,salario_diario,vigencia\nOperador,A,500,2018-01-01\n"))
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
         ->assertSee('Se importó el tabulador: 1 salario.')
         ->assertNoJavaScriptErrors();
 

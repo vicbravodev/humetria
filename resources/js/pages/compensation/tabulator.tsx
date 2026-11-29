@@ -12,7 +12,7 @@ import type { ContractStatus } from '@/lib/compensation/start';
 import { index } from '@/routes/tenant/compensation';
 import type { Paginated, SalaryFilters, TabulatorRow } from '@/types';
 
-/** «Tabulador» among the data of the contract (board V4-Comp-Datos): a category without salary is captured in its row, and a CSV is dropped below. */
+/** «Tabulador» among the data of the contract (board V4-Comp-Datos): a category without salary is captured in its row, and a CSV is imported from the header. */
 export default function Tabulator({
     grades,
     filters,
@@ -44,7 +44,11 @@ export default function Tabulator({
                     current="tabulator"
                     title="Tabulador"
                     lead="El salario diario de cada categoría y nivel. Cada cambio guarda su fecha; los anteriores quedan en el historial."
-                    action={<NewSalaryButton />}
+                    action={
+                        <>
+                            <NewSalaryButton />
+                        </>
+                    }
                 >
                     {(grades.total > 15 || filters.q !== '') && (
                         <SearchField
