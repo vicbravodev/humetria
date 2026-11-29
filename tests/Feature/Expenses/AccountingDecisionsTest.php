@@ -18,6 +18,7 @@ use App\Modules\Expenses\Models\ExpenseApproval;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
+use App\Modules\Expenses\Support\AccountingStep;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -31,6 +32,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 mutates(ReleaseAdvance::class, RejectRequest::class);
+mutates(AccountingStep::class);
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create());

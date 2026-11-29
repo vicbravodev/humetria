@@ -7,6 +7,7 @@ use App\Modules\Expenses\Support\StatutoryHolidays;
 use Carbon\CarbonImmutable;
 
 mutates(BusinessDays::class);
+mutates(StatutoryHolidays::class);
 
 function businessDay(string $day): CarbonImmutable
 {

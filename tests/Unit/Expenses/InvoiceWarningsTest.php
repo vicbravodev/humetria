@@ -8,11 +8,13 @@ use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\InvoiceWarnings;
+use App\Modules\Expenses\Support\TaxLaw;
 use Tests\TestCase;
 
 uses(TestCase::class);
 
 mutates(InvoiceWarnings::class);
+mutates(TaxLaw::class);
 
 // The notices to accounting of investigación §5.b and the caps of the LISR (decisión 1 de Victor): they inform and never
 // block. Each says what it is in a short sentence of its own.

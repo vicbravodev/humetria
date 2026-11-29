@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Modules\Expenses\Actions\DeletePolicy;
+use App\Modules\Expenses\Actions\SavePolicy;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpensePolicyCap;
@@ -11,6 +13,9 @@ use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+
+mutates(DeletePolicy::class);
+mutates(SavePolicy::class);
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['slug' => 'acme']));

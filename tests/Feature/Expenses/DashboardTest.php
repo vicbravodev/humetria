@@ -12,6 +12,8 @@ use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CompanyExpenseOverview;
+use App\Modules\Expenses\Support\DashboardCsv;
+use App\Modules\Expenses\Support\DashboardFilters;
 use App\Modules\Expenses\Support\DashboardPages;
 use App\Modules\Organization\Models\Area;
 use App\Modules\Organization\Models\Employee;
@@ -23,6 +25,8 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
 mutates(DashboardPages::class);
+mutates(DashboardCsv::class);
+mutates(DashboardFilters::class);
 
 // The session and the company (platform roles, company, membership, roles and permissions); who asked for anything (the
 // people and their areas), the centers, the categories and projects; the lines' totals, the page of lines, its count and

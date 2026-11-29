@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
 
 mutates(ExpenseToApprove::class, ExpenseToApproveMail::class, ExpenseToAccounting::class, ExpenseToRelease::class, ExpenseDecided::class, ExpenseDecidedMail::class, ExpenseReceiptRejected::class, ExpenseReceiptRejectedMail::class);
+mutates(ExpenseNotifier::class);
 
 // The email to the manager whose it is to answer (H05): a job, queued once the request is saved, that reads the request again
 // when it runs, so one that changed in between tells nobody what is no longer true.

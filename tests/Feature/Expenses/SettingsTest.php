@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Modules\Expenses\Actions\SaveApproverOverride;
 use App\Modules\Expenses\Actions\SaveCenters;
+use App\Modules\Expenses\Actions\SaveSettings;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseApproverOverride;
 use App\Modules\Expenses\Models\ExpenseCategory;
@@ -20,6 +22,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 
 mutates(SaveCenters::class, CenterRequests::class);
+mutates(SaveSettings::class);
+mutates(SaveApproverOverride::class);
+mutates(CenterAccess::class);
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['slug' => 'acme']));

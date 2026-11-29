@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Expenses\Models\ExpenseApproverOverride;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\ApprovalChain;
+use App\Modules\Expenses\Support\ApprovalPlan;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Organization\Contracts\ReportingLines;
 use App\Modules\Organization\Models\Employee;
@@ -13,6 +14,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
 
 mutates(ApprovalChain::class);
+mutates(ApprovalPlan::class);
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create());

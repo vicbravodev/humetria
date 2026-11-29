@@ -13,6 +13,8 @@ use App\Modules\Expenses\Jobs\ExpenseOverdueAlert;
 use App\Modules\Expenses\Jobs\ExpenseProofReminder;
 use App\Modules\Expenses\Jobs\ExpenseToAccounting;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
+use App\Modules\Expenses\Listeners\RerouteOnDeactivation;
+use App\Modules\Expenses\Listeners\RerouteOnManagerChange;
 use App\Modules\Expenses\Models\ExpenseApproval;
 use App\Modules\Expenses\Models\ExpenseApproverOverride;
 use App\Modules\Expenses\Models\ExpenseCategory;
@@ -34,6 +36,9 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 
 mutates(RouteRequests::class);
+mutates(RerouteOnDeactivation::class);
+mutates(RerouteOnManagerChange::class);
+mutates(Decider::class);
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['slug' => 'autopartes']));

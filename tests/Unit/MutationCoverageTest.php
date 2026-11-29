@@ -81,7 +81,12 @@ function mutationExemptClasses(): array
             'App\Modules\Instruments\Support\Nom037\Nom037',
         ],
         'Candado de Postgres (pg_advisory_xact_lock) que solo se nota con dos transacciones a la vez: un test de un solo proceso no puede medir si se quita, y no decide nada.' => [
+            'App\Modules\Expenses\Support\PersonLock',
+            'App\Modules\Expenses\Support\RequestLock',
             'App\Modules\Leave\Support\EmployeeLock',
+        ],
+        'Doble del verificador del SAT para las pruebas (FakeCfdiVerifier): contesta lo que el test le guiona, no decide nada de la app; la lógica que lo usa se muta en VerifyCfdi.' => [
+            'App\Modules\Expenses\Support\FakeCfdiVerifier',
         ],
         'Texto fijo del aviso de privacidad que la persona lee antes de contestar en su portal: el test del portal fija que llega, y no hay decisión que mutar.' => [
             'App\Modules\Seating\Support\PrivacyNotice',

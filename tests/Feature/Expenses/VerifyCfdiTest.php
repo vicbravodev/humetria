@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 mutates(VerifyCfdi::class);
+mutates(NullCfdiVerifier::class);
 
 // The SAT is asked in the background whether the CFDI of a line is still valid (diseño §5.3). Nothing waits for it: the
 // job writes only what the SAT said and when, and tries again later while the SAT does not answer.

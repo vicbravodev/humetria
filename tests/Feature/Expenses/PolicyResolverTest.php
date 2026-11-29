@@ -6,12 +6,14 @@ use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Expenses\Support\PolicyResolver;
+use App\Modules\Expenses\Support\PolicyTerms;
 use App\Modules\Organization\Enums\StaffGroup;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Organization\Models\JobGrade;
 use App\Modules\Tenancy\Models\Tenant;
 
 mutates(PolicyResolver::class);
+mutates(PolicyTerms::class);
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create());

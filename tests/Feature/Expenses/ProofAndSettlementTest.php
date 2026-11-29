@@ -29,6 +29,7 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Expenses\Support\ProofClosing;
+use App\Modules\Expenses\Support\Settlement;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -44,6 +45,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 mutates(ReviewLine::class, RemoveLine::class, AddProofLine::class, SubmitProof::class, DeclareNothingSpent::class, MarkPaid::class, ConfirmReturn::class);
+mutates(ProofClosing::class);
+mutates(Settlement::class);
 
 // Accounting reviews what was spent receipt by receipt (diseño §5.4, decided by Victor): a rejected one goes back to the
 // person, who replaces it or takes it out, and the request stays alive. Once every receipt is accepted, a reimbursement is

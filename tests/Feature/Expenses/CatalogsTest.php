@@ -2,13 +2,20 @@
 
 declare(strict_types=1);
 
+use App\Modules\Expenses\Actions\SaveCategory;
+use App\Modules\Expenses\Actions\SaveProject;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseProject;
+use App\Modules\Expenses\Support\ExpenseDefaults;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+
+mutates(SaveCategory::class);
+mutates(SaveProject::class);
+mutates(ExpenseDefaults::class);
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['slug' => 'acme']));
