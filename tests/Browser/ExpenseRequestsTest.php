@@ -54,6 +54,8 @@ it('lists what waits to be released, with how many each tab holds', function (bo
         ->assertSee('1 por liberar')
         ->assertSeeIn('nav[aria-label="Estado de las solicitudes"]', 'Por liberar')
         ->assertSeeIn('nav[aria-label="Estado de las solicitudes"]', 'Vencidos')
+        // «Abiertas» first, with how many are not closed yet.
+        ->assertScript('() => document.querySelector(\'nav[aria-label="Estado de las solicitudes"] a\').innerText.replace(/\\s+/g, " ").trim()', 'Abiertas 1')
         ->assertSee('Ana Solís')
         ->assertSee('Anticipo')
         ->assertSee('$4,200.00')

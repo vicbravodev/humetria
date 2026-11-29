@@ -7,8 +7,9 @@ import {
 } from '@/lib/expenses/queue';
 
 describe("the panel's requests of Gastos", () => {
-    it('lists its tabs in order', () => {
+    it('lists its tabs in order, the open ones first to find them at once', () => {
         expect(EXPENSE_QUEUE_TABS.map(({ label }) => label)).toEqual([
+            'Abiertas',
             'Por liberar',
             'Por revisar',
             'Por pagar o devolver',
@@ -24,6 +25,9 @@ describe("the panel's requests of Gastos", () => {
         expect(
             expenseQueueQuery({ tab: 'overdue', q: 'ana', center: '' }),
         ).toEqual({ tab: 'overdue', q: 'ana' });
+        expect(expenseQueueQuery({ tab: 'open', q: '', center: '' })).toEqual({
+            tab: 'open',
+        });
     });
 
     it('keeps the work center across tabs and searches', () => {
@@ -40,6 +44,9 @@ describe("the panel's requests of Gastos", () => {
             'No hay anticipos por liberar.',
         );
         expect(emptyQueueText('all', '')).toBe('Aún no hay solicitudes.');
+        expect(emptyQueueText('open', '')).toBe(
+            'No hay solicitudes abiertas: todas están cerradas.',
+        );
         expect(emptyQueueText('review', 'ana')).toBe(
             'No hay solicitudes de «ana» aquí.',
         );

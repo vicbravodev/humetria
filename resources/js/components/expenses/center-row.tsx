@@ -73,7 +73,7 @@ export default function CenterRow({ center }: { center: ExpenseCenterRow }) {
                                     <Link
                                         href={index.url(tenantSlug, {
                                             query: {
-                                                tab: 'all',
+                                                tab: 'open',
                                                 center: center.id,
                                             },
                                         })}

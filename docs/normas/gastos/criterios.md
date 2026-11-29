@@ -281,7 +281,8 @@ desde el panel.
 contabilidad (por aprobar o por entregar), entregada y por comprobar, en revisión, o aprobada y por devolver o por pagar.
 Liquidadas, rechazadas y canceladas no cuentan. El servidor lo rechaza aunque se intente fuera de la pantalla y dice
 cuántas hay («tiene 3 solicitudes abiertas. Ciérralas primero.»). En Ajustes, el interruptor de ese centro no se puede
-mover: dice cuántas hay y lleva a Solicitudes filtradas por ese centro. Cuentan las solicitudes de quien está hoy en el
+mover: dice cuántas hay y lleva a la pestaña «Abiertas» de Solicitudes, filtrada por ese centro, que junta estas mismas
+solicitudes. Cuentan las solicitudes de quien está hoy en el
 centro, también si ya se dio de baja; quien se cambió de centro cuenta en el nuevo, porque una solicitud no guarda centro.
 Un centro archivado que sigue activo tampoco se apaga con algo abierto.
 
@@ -328,4 +329,5 @@ puede ver gastos: nunca nombres, motivos, RFC ni folios.
   cuentan lo reconocido.
 - Versión 3 (2026-11-28): C-22, un centro con solicitudes abiertas no se apaga (decisión de Victor); C-19 ya no dice que
   apagar un centro deja terminar lo abierto.
-- Versión 4 (2026-11-28): C-18, una factura sin clave conocida se sugiere en la única categoría sin prefijos (Otros).
+- Versión 4 (2026-11-28): C-18, una factura sin clave conocida se sugiere en la única categoría sin prefijos (Otros);
+  C-22, la pestaña «Abiertas» de Solicitudes.

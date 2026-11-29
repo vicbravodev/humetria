@@ -146,7 +146,13 @@ export type ExpenseSatStatus =
 export type ExpenseOption = { id: string; name: string };
 
 /** The tabs of the panel's requests: to release, to review, to pay, overdue and all. */
-export type ExpenseQueueTab = 'release' | 'review' | 'pay' | 'overdue' | 'all';
+export type ExpenseQueueTab =
+    | 'open'
+    | 'release'
+    | 'review'
+    | 'pay'
+    | 'overdue'
+    | 'all';
 
 /** A request in the panel's list. */
 export type ExpenseQueueRow = {

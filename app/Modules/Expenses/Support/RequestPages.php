@@ -37,15 +37,15 @@ final readonly class RequestPages
 {
     public const int PER_PAGE = 15;
 
-    /** The tabs, the one accounting opens on first. */
-    public const array TABS = ['release', 'review', 'pay', 'overdue', 'all'];
+    /** The tabs, the one accounting opens on first; «open» holds what is not closed yet (C-22), wherever it is. */
+    public const array TABS = ['release', 'review', 'pay', 'overdue', 'open', 'all'];
 
     public function __construct(private Roster $roster, private Members $members, private AccountingStep $step, private WorkCenters $workCenters, private PolicyResolver $policies, private CenterRequests $centerRequests) {}
 
     /**
      * Narrowed by the name of who asked and by a work center of the company (one that is not is left out).
      *
-     * @return array{tab: string, q: string, center: array{value: string, label: string}|null, counts: array{release: int, review: int, pay: int, overdue: int, all: int}, requests: LengthAwarePaginator<int, Row>}
+     * @return array{tab: string, q: string, center: array{value: string, label: string}|null, counts: array{open: int, release: int, review: int, pay: int, overdue: int, all: int}, requests: LengthAwarePaginator<int, Row>}
      */
     public function index(string $tab, string $search, string $centerId = ''): array
     {
@@ -272,6 +272,7 @@ final readonly class RequestPages
             'review' => $requests->where('status', RequestStatus::InReview)->orderBy('created_at'),
             'pay' => $requests->where('status', RequestStatus::Approved)->orderBy('created_at'),
             'overdue' => self::overdue($requests)->orderBy('proof_due_on'),
+            'open' => $requests->whereIn('status', RequestStatus::open())->orderByDesc('created_at'),
             default => $requests->orderByDesc('created_at'),
         };
     }
@@ -290,7 +291,7 @@ final readonly class RequestPages
 
     /**
      * @param  list<string>|null  $people
-     * @return array{release: int, review: int, pay: int, overdue: int, all: int}
+     * @return array{open: int, release: int, review: int, pay: int, overdue: int, all: int}
      */
     private static function counts(?array $people): array
     {
@@ -298,6 +299,7 @@ final readonly class RequestPages
         $of = fn (RequestStatus $status): int => is_int($total = $byStatus->get($status->value)) ? $total : 0;
 
         return [
+            'open' => array_sum(array_map($of, RequestStatus::open())),
             'release' => $of(RequestStatus::AwaitingAccounting),
             'review' => $of(RequestStatus::InReview),
             'pay' => $of(RequestStatus::Approved),

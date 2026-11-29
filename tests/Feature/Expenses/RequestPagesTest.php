@@ -82,7 +82,7 @@ it('opens on what waits to be released, the oldest first, with how many each tab
             ->component('expenses/requests')
             ->where('tab', 'release')
             ->where('q', '')
-            ->where('counts', ['release' => 2, 'review' => 1, 'pay' => 1, 'overdue' => 1, 'all' => 6])
+            ->where('counts', ['open' => 6, 'release' => 2, 'review' => 1, 'pay' => 1, 'overdue' => 1, 'all' => 6])
             ->where('requests.total', 2)
             ->where('requests.per_page', RequestPages::PER_PAGE)
             ->where('requests.data.0', ['id' => $older->id, 'name' => 'Ana Solís', 'kindLabel' => 'Anticipo', 'amount' => '4200.50', 'status' => 'awaiting_accounting', 'statusLabel' => 'Con contabilidad', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'askedOn' => '2026-11-02', 'proofDueOn' => null])
@@ -127,6 +127,35 @@ it('shows each tab what it holds, and an unknown tab as the first', function (st
     'unknown' => ['nope', 1],
 ]);
 
+// C-22's open requests, the same that keep Gastos on in a center: with a manager or accounting, given, in review, to pay or return.
+it('holds in «Abiertas» every request not closed yet, newest first, with its count, by name and by center', function (): void {
+    $office = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas']);
+    $this->ana->update(['work_center_id' => $office->id]);
+    $open = array_map(fn (RequestStatus $status): ExpenseRequest => panelRequest($this->ana, $status, ['created_at' => '2026-11-01 18:00:00']), RequestStatus::open());
+    $newest = panelRequest($this->caro, RequestStatus::AwaitingManager, ['created_at' => '2026-11-04 20:00:00']);
+    foreach ([RequestStatus::Settled, RequestStatus::Rejected, RequestStatus::Cancelled] as $closed) {
+        panelRequest($this->ana, $closed);
+    }
+
+    $this->actingAs($this->carla);
+
+    $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'tab' => 'open', 'center' => $office->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('counts.open', 5)->where('requests.total', 5)
+            ->where('requests.data', fn ($rows): bool => collect($rows)->pluck('id')->sort()->values()->all() === collect($open)->pluck('id')->sort()->values()->all()));
+
+    $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'tab' => 'open', 'q' => 'caro']))
+        ->assertInertia(fn (Assert $page) => $page->where('counts.open', 1)->where('requests.data.0.id', $newest->id));
+
+    $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'tab' => 'open']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('tab', 'open')
+            ->where('counts.open', 6)
+            ->where('counts.all', 9)
+            ->where('requests.total', 6)
+            ->where('requests.data.0.id', $newest->id)
+            ->where('requests.data', fn ($rows): bool => collect($rows)->every(fn (array $row): bool => in_array($row['status'], array_map(fn (RequestStatus $status): string => $status->value, RequestStatus::open()), true))));
+});
+
 it('takes out of «Vencidos» an overdue advance whose proof was sent late: it is in review', function (): void {
     panelRequest($this->ana, RequestStatus::InReview, ['overdue_at' => '2026-11-04 18:00:00']);
 
@@ -156,7 +185,7 @@ it('narrows to the people of one work center, with the search, and ignores a cen
     $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'center' => $office->id]))
         ->assertInertia(fn (Assert $page) => $page
             ->where('center', ['value' => $office->id, 'label' => 'Oficinas'])
-            ->where('counts', ['release' => 1, 'review' => 0, 'pay' => 0, 'overdue' => 0, 'all' => 2])
+            ->where('counts', ['open' => 1, 'release' => 1, 'review' => 0, 'pay' => 0, 'overdue' => 0, 'all' => 2])
             ->where('requests.total', 1)
             ->where('requests.data.0.id', $mine->id));
 

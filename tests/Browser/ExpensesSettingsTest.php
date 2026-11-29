@@ -173,6 +173,8 @@ it('keeps on a center with requests still open, says how many and opens them in 
         ->waitForText('Ana Asesora')
         ->assertSee('Oficinas Monterrey')
         ->assertQueryStringHas('center', $office->id)
+        // In «Abiertas»: what keeps the center on, and nothing closed.
+        ->assertQueryStringHas('tab', 'open')
         ->assertNoJavaScriptErrors();
 
     expect(ExpenseCenter::query()->count())->toBe(1);

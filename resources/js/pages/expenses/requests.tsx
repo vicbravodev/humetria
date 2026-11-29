@@ -42,7 +42,7 @@ export default function ExpenseRequests({
                             </Badge>
                         ) : undefined
                     }
-                    description="Lo que tu línea de mando ya aprobó y espera a contabilidad, los anticipos vencidos y todo lo que se ha pedido."
+                    description="Lo que sigue abierto, lo que tu línea de mando ya aprobó y espera a contabilidad, los anticipos vencidos y todo lo que se ha pedido."
                 />
                 <RequestsToolbar
                     filters={{ tab, q, center: center?.value ?? '' }}
