@@ -15,6 +15,16 @@ final readonly class PolicyTerms
      */
     public function __construct(private array $caps = [], private ?int $noInvoiceCap = null, private bool $acceptUpToCap = true, private ?int $noInvoiceRequestCap = null) {}
 
+    /**
+     * The most per line of each category it caps, by category id.
+     *
+     * @return array<string, int>
+     */
+    public function caps(): array
+    {
+        return $this->caps;
+    }
+
     public function capFor(string $categoryId): ?int
     {
         return $this->caps[$categoryId] ?? null;
@@ -29,6 +39,17 @@ final readonly class PolicyTerms
     public function noInvoiceRequestCap(): ?int
     {
         return $this->noInvoiceRequestCap;
+    }
+
+    /**
+     * Whether a line goes past the policy (C-17): above the cap of its category, or, without invoice, past a cap without
+     * invoice (`$restCents` what its request already has without one). Past it, the person says why.
+     */
+    public function exceeds(string $categoryId, int $amountCents, bool $withoutInvoice, int $restCents): bool
+    {
+        $cap = $this->capFor($categoryId);
+
+        return ($cap !== null && $amountCents > $cap) || ($withoutInvoice && $this->overWithoutInvoice($amountCents, $restCents));
     }
 
     /**

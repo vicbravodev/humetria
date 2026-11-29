@@ -28,11 +28,12 @@ final class PortalProofLineRequest extends FormRequest
     {
         return [
             'lines' => ['required', 'list', 'size:1'],
-            'lines.*' => ['array:category_id,amount,spent_on,description'],
+            'lines.*' => ['array:category_id,amount,spent_on,description,overrun_reason'],
             'lines.0.category_id' => [$this->hasFile('invoice_0') ? 'nullable' : 'required', 'uuid'],
             'lines.0.amount' => ['required', PortalExpenseRequest::amountRule()],
             'lines.0.spent_on' => ['required', 'date_format:Y-m-d'],
             'lines.0.description' => ['nullable', 'string', 'max:500'],
+            'lines.0.overrun_reason' => ['nullable', 'string', 'max:500'],
             ...PortalExpenseRequest::receiptRules(0),
         ];
     }

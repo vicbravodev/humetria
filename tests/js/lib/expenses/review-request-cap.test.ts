@@ -14,6 +14,7 @@ const LINE: ReviewExpenseLine = {
     exceedsPolicy: true,
     spentOn: '2026-11-10',
     description: 'Cena con cliente',
+    overrunReason: null,
     receipts: ['photo'],
     deductible: false,
     sat: null,

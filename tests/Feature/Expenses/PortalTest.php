@@ -99,8 +99,9 @@ function expensePortalRequest(Employee $person, array $attributes = []): Expense
 }
 
 // The session, the company and its modules, the person, the page of requests and its count, the team pending, what needs
-// their attention and its lines, and the categories and projects: the same with one overdue advance in review as with many.
-const EXPENSES_PORTAL_QUERIES = 16;
+// their attention and its lines, the categories and projects, and the person's policy (its policies, the person and their
+// place, to ask why past a cap as it is typed): the same with one overdue advance in review as with many.
+const EXPENSES_PORTAL_QUERIES = 19;
 
 it('reads «Vencido» of the person\'s overdue advances in review in the same queries, however many', function (int $overdue): void {
     foreach (range(1, $overdue) as $ignored) {
@@ -128,6 +129,18 @@ it('reads one overdue advance in review of the person in a fixed number of queri
 
     $this->get(route('portal.expenses.requests.show', [$this->slug, $advance->id]))
         ->assertInertia(fn (Assert $page) => $page->where('request.overdue', true)->where('request.statusLabel', 'Vencido'));
+});
+
+// To ask why as soon as an expense of a new request goes past the policy (C-17), before sending it.
+it('gives the person asking the caps of their policy, of each category and without invoice', function (): void {
+    $this->get(route('portal.expenses.show', $this->slug))->assertInertia(fn (Assert $page) => $page->where('caps', [])->where('noInvoice', null));
+
+    $policy = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 2_000_00]);
+    ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $policy->id, 'category_id' => $this->hotel->id, 'max_cents' => 2_500_00]);
+
+    $this->get(route('portal.expenses.show', $this->slug))->assertInertia(fn (Assert $page) => $page
+        ->where('caps', [$this->hotel->id => '2500.00'])
+        ->where('noInvoice', ['perExpense' => null, 'perRequest' => '2000.00', 'left' => '2000.00']));
 });
 
 it('lives in the person\'s pages, outside the panel, throttled like the rest of them', function (): void {
@@ -259,7 +272,7 @@ it('shows a request of the person with its lines and who has it', function (): v
                 'askedOn' => '2026-11-02',
                 'escalationDays' => 3,
             ])
-            ->where('lines', [['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '3000.00', 'accepted' => null, 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'receipts' => [], 'deductible' => false, 'sat' => null, 'invoiceTotal' => null, 'invoice' => null]]));
+            ->where('lines', [['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '3000.00', 'accepted' => null, 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'overrunReason' => null, 'receipts' => [], 'deductible' => false, 'sat' => null, 'invoiceTotal' => null, 'invoice' => null]]));
 });
 
 it('shows the person what the SAT said of the invoice of a line and what was read of it', function (): void {
@@ -315,6 +328,11 @@ it('tells the person proving an advance the most their policy takes of a receipt
     ExpenseLine::factory()->invoiced('7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d')->create([...$line, 'amount_cents' => 900_00]);
 
     $show($advance)->assertInertia(fn (Assert $page) => $page->where('noInvoice', ['perExpense' => '1500.00', 'perRequest' => '2000.00', 'left' => '1360.00']));
+
+    // And the cap of each category, to ask why as soon as an expense goes past it.
+    ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $policy->id, 'category_id' => $this->hotel->id, 'max_cents' => 2_500_50]);
+    $show($advance)->assertInertia(fn (Assert $page) => $page->where('caps', [$this->hotel->id => '2500.50']));
+    $show($reviewed)->assertInertia(fn (Assert $page) => $page->where('caps', []));
 
     // Past it, nothing is left: never below zero.
     ExpenseLine::factory()->actual()->create([...$line, 'amount_cents' => 1_500_00, 'photo_path' => 'receipts/y.jpg']);
@@ -415,9 +433,13 @@ it('marks a line above its cap and still sends the request', function (): void {
     $policy = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id]);
     ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $policy->id, 'category_id' => $this->hotel->id, 'max_cents' => 2_500_00]);
 
-    $this->post(route('portal.expenses.requests.store', $this->slug), expenseAdvanceForm())->assertSessionHasNoErrors();
+    $form = expenseAdvanceForm();
+    $this->post(route('portal.expenses.requests.store', $this->slug), $form)->assertSessionHasErrors(['lines.0.overrun_reason' => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.']);
 
-    expect(ExpenseLine::query()->where('category_id', $this->hotel->id)->sole()->exceeds_policy)->toBeTrue();
+    $form['lines'][0]['overrun_reason'] = 'Es temporada alta.';
+    $this->post(route('portal.expenses.requests.store', $this->slug), $form)->assertSessionHasNoErrors();
+
+    expect(ExpenseLine::query()->where('category_id', $this->hotel->id)->sole()->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => true, 'overrun_reason' => 'Es temporada alta.']);
 });
 
 it('says in usted what is wrong with what was sent, and writes nothing', function (Closure $with, string $field, string $message): void {

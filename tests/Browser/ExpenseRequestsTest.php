@@ -407,6 +407,27 @@ it('tells an advance that ran out: how much more was spent, where it went and wh
         ->assertNoJavaScriptErrors();
 })->with($looks);
 
+// Why a receipt went past the policy, in the person's words, wherever accounting decides on it (C-17).
+it('shows why a receipt went past the policy in its review', function (bool $dark): void {
+    $review = expenseReviewPanel();
+    $review['line']->forceFill(['exceeds_policy' => true, 'overrun_reason' => 'Solo quedaba la suite.'])->save();
+
+    visitPage('expenses/request', "{$review['url']}/{$review['request']->id}", $dark)
+        ->assertSeeIn('aside[aria-label="Comprobante abierto"]', 'Por qué se pasó')
+        ->assertSeeIn('aside[aria-label="Comprobante abierto"]', 'Solo quedaba la suite.')
+        ->assertNoJavaScriptErrors();
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('says why a receipt went past the policy in the case of an advance that ran out, and what it was only without that', function (bool $dark): void {
+    $panel = expenseShortfallPanel();
+    ExpenseLine::query()->where('request_id', $panel['advance']->id)->update(['exceeds_policy' => true, 'overrun_reason' => 'Era la única habitación libre']);
+
+    visitPage('expenses/request', "{$panel['url']}/{$panel['advance']->id}", $dark)
+        ->assertSee('Hospedaje: Era la única habitación libre')
+        ->assertDontSee('Hospedaje: Hotel junto a la planta')
+        ->assertNoJavaScriptErrors();
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('lays every case on the page without spilling out of it nor splitting an amount', function (int $width): void {
     $panel = expenseShortfallPanel();
 

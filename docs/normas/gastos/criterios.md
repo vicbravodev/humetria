@@ -241,7 +241,13 @@ contabilidad rechazó (vuelven a contar si se reemplazan con otro ticket) ni los
 factura nunca cuenta. Se marca la partida sin factura que hace que la suma pase del tope, no las anteriores. En el portal,
 al agregar un gasto sin factura se le dice a la persona «hasta $X por gasto sin factura y $Y por solicitud; le quedan $Z»,
 y en la revisión contabilidad ve cuánto suma la solicitud sin factura contra su tope. Hay una política de la empresa y otras por grupo de personal o por nivel de puesto; gana la más
-específica. Una política de grupo o de nivel se puede borrar (su gente vuelve a la de la empresa); la de la empresa nunca
+específica. Cuando un gasto pasa de la política (el tope de su categoría, el de un gasto sin factura o el de la
+solicitud sin factura), el portal le pide a la persona **por qué se pasó**, siempre y como dato obligatorio: en cuanto el
+monto escrito pasa del tope, o cuando el servidor lo detecta (una categoría que solo la factura dice); sin el motivo no se
+guarda. También vale para lo que se estima en un anticipo. El motivo se guarda en la partida, lo ven quien aprueba (el jefe
+en su portal y el panel), contabilidad en la revisión y en el caso «Faltó dinero» (donde, sin motivo, se muestra la
+descripción) y sale en el CSV; nunca va a los registros del sistema. Reemplazar un comprobante rechazado no lo pide: la
+partida conserva el que tenía. Una política de grupo o de nivel se puede borrar (su gente vuelve a la de la empresa); la de la empresa nunca
 se borra, porque es la regla de quien no tiene otra. Pasarse **no bloquea**: la partida se marca «excede la política» y quien aprueba lo ve. Los niveles, el umbral,
 los días del plan B, el plazo de comprobación y el bloqueo de anticipos son uno solo por empresa (C-02, C-03, C-13, C-16).
 
@@ -322,7 +328,7 @@ después de capturar el gasto, cuenta la política vigente al revisarlo.
 gente que le toca decidir. En el panel, ver gastos es de dueño, RH, consulta y Contabilidad; administrarlos (políticas,
 categorías, proyectos, centros y exportar a CSV) es de dueño y RH; aprobar como contabilidad, del dueño y de Contabilidad.
 Los registros del sistema guardan ids y
-conteos, **nunca** el motivo, la descripción ni el motivo de rechazo; las decisiones de contabilidad, del dueño en su lugar,
+conteos, **nunca** el motivo, la descripción, por qué se pasó de la política ni el motivo de rechazo; las decisiones de contabilidad, del dueño en su lugar,
 marcar pagado, resolver un vencido, exportar y descargar un comprobante desde el panel quedan en la bitácora. **Humi** solo sabe conteos y montos totales (qué espera,
 qué está vencido, lo comprobado del mes por categoría por lo reconocido de cada comprobante, facturas canceladas o no encontradas), y solo se lo dice a quien
 puede ver gastos: nunca nombres, motivos, RFC ni folios.
@@ -337,4 +343,5 @@ puede ver gastos: nunca nombres, motivos, RFC ni folios.
 - Versión 3 (2026-11-28): C-22, un centro con solicitudes abiertas no se apaga (decisión de Victor); C-19 ya no dice que
   apagar un centro deja terminar lo abierto.
 - Versión 4 (2026-11-28): C-18, una factura sin clave conocida se sugiere en la única categoría sin prefijos (Otros);
-  C-22, la pestaña «Abiertas» de Solicitudes; C-11, C-17 y C-21, el tope sin factura por solicitud.
+  C-22, la pestaña «Abiertas» de Solicitudes; C-11, C-17 y C-21, el tope sin factura por solicitud; C-17 y C-20, por qué
+  se pasó de la política.

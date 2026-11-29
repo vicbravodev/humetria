@@ -9,6 +9,8 @@ use App\Modules\Expenses\Http\Controllers\PortalProofController;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
 use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpensePolicy;
+use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
@@ -166,6 +168,47 @@ it('says in usted what is wrong with what was spent, and keeps nothing', functio
     'no category without an invoice' => [fn (): array => ['lines' => [['category_id' => '', 'amount' => '4000', 'spent_on' => '2026-11-10']]], 'lines.0.category_id', 'Elija la categoría de este concepto.'],
     'two at once' => [fn (): array => ['lines' => [proofForm()['lines'][0], proofForm()['lines'][0]]], 'lines', 'Agregue un gasto a la vez.'],
 ]);
+
+// Past its policy (a cap of its category, of one without invoice or of the request without invoice), an expense says why:
+// asked always, never optional, and kept with it for whoever approves and accounting.
+it('asks why an expense goes past the policy, and keeps nothing without it', function (array $policy, string $amount): void {
+    $caps = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, ...$policy]);
+    ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $caps->id, 'category_id' => $this->hotel->id, 'max_cents' => 5_000_00]);
+    $advance = anaAdvance();
+
+    $this->post(route('portal.expenses.lines.store', [$this->slug, $advance->id]), proofForm(['lines' => [['category_id' => $this->hotel->id, 'amount' => $amount, 'spent_on' => '2026-11-10', 'overrun_reason' => '  ']]]))
+        ->assertSessionHasErrors(['lines.0.overrun_reason' => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.']);
+
+    expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->count())->toBe(0)
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([]);
+})->with([
+    'the cap of its category' => [[], '5000.01'],
+    'the cap of one without invoice' => [['no_invoice_cap_cents' => 1_000_00], '1000.01'],
+    'the cap of the request without invoice' => [['no_invoice_request_cap_cents' => 2_000_00], '2000.01'],
+]);
+
+it('keeps why an expense went past the policy, and nothing of it for one within', function (string $amount, ?string $kept): void {
+    $caps = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id]);
+    ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $caps->id, 'category_id' => $this->hotel->id, 'max_cents' => 5_000_00]);
+    $advance = anaAdvance();
+
+    $this->post(route('portal.expenses.lines.store', [$this->slug, $advance->id]), proofForm(['lines' => [['category_id' => $this->hotel->id, 'amount' => $amount, 'spent_on' => '2026-11-10', 'overrun_reason' => ' Solo quedaba la suite. ']]]))
+        ->assertSessionHasNoErrors();
+
+    expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->sole()->overrun_reason)->toBe($kept);
+
+    // The person reads it back with the expense.
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $advance->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('lines.0.overrunReason', $kept));
+})->with([
+    'past the cap' => ['5000.01', 'Solo quedaba la suite.'],
+    'at the cap' => ['5000', null],
+]);
+
+it('refuses a reason longer than 500 characters', function (): void {
+    $this->post(route('portal.expenses.lines.store', [$this->slug, anaAdvance()->id]), proofForm(['lines' => [['category_id' => $this->hotel->id, 'amount' => '100', 'spent_on' => '2026-11-10', 'overrun_reason' => str_repeat('a', 501)]]]))
+        ->assertSessionHasErrors(['lines.0.overrun_reason' => 'El campo por qué se pasó no debe tener más de 500 caracteres.']);
+});
 
 it('adds nothing to an advance already sent for review', function (): void {
     $advance = anaAdvance(RequestStatus::InReview);

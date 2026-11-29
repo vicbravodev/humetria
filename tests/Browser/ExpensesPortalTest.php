@@ -9,6 +9,7 @@ use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpensePolicy;
+use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
@@ -402,6 +403,68 @@ it('takes the XML of an invoice from «Subir factura» and says what the policy 
         ->assertNoJavaScriptErrors();
 
     expect(ExpenseLine::query()->where('phase', 'actual')->whereNotNull('xml_path')->sole()->deductible)->toBeTrue();
+});
+
+// C-17: past the policy, the person says why, asked as soon as the amount goes past the cap and never optional.
+it('asks why an expense goes past the policy as it is typed, and keeps it', function (bool $dark): void {
+    Storage::fake(config()->string('filesystems.expense_files'));
+    $portal = expensesPortal('Atrás');
+    $policy = ExpensePolicy::factory()->create(['tenant_id' => $portal['ana']->tenant_id]);
+    ExpensePolicyCap::factory()->create(['tenant_id' => $policy->tenant_id, 'policy_id' => $policy->id, 'category_id' => $portal['hotel']->id, 'max_cents' => 3_000_00]);
+    $advance = releasedAdvance($portal);
+
+    visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", $dark, true, $portal['enter'])
+        ->attach('#expense-photo', __DIR__.'/../Fixtures/policy.pdf')
+        ->click('#expense-line-0-category')
+        ->click('[role="option"]:has-text("Hospedaje")')
+        ->type('[id="expense-line-0-lines[0][amount]"]', '3000')
+        ->assertDontSee('¿Por qué se pasó de su política?')
+        ->type('[id="expense-line-0-lines[0][amount]"]', '3900')
+        ->assertSeeIn('[role=dialog]', '¿Por qué se pasó de su política?')
+        ->assertSeeIn('[role=dialog]', 'Quien aprueba y contabilidad leerán su explicación.')
+        ->click('#expense-line-0-spent-on')
+        ->click('[data-state="open"] [data-day="2026-11-02"] button')
+        ->assertScript(calendarClosed(), true)
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSeeIn('[role=dialog]', 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.')
+        ->type('#expense-line-0-overrun', 'Solo quedaba la suite del hotel.')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Agregamos el gasto. Envíe la comprobación cuando tenga todos.')
+        ->click('section[aria-labelledby="expense-proof"] li button')
+        ->assertSeeIn('[role=dialog]', 'Por qué se pasó: Solo quedaba la suite del hotel.')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect(ExpenseLine::query()->where('phase', 'actual')->sole()->overrun_reason)->toBe('Solo quedaba la suite del hotel.');
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('asks why a line of a new request goes past the policy, before sending it', function (): void {
+    $portal = expensesPortal();
+    $policy = ExpensePolicy::factory()->create(['tenant_id' => $portal['ana']->tenant_id]);
+    ExpensePolicyCap::factory()->create(['tenant_id' => $policy->tenant_id, 'policy_id' => $policy->id, 'category_id' => $portal['hotel']->id, 'max_cents' => 2_500_00]);
+
+    visitPage('expenses/portal', $portal['url'], false, true, $portal['enter'])
+        ->press('Nueva solicitud')
+        ->type('#expense-reason', 'Visita a la planta de Monterrey')
+        ->click('#expense-starts-on')
+        ->click('[data-state="open"] [data-day="2026-11-09"] button')
+        ->assertScript(calendarClosed(), true)
+        ->click('#expense-ends-on')
+        ->click('[data-state="open"] [data-day="2026-11-11"] button')
+        ->assertScript(calendarClosed(), true)
+        ->click('#expense-line-0-category')
+        ->click('[role="option"]:has-text("Hospedaje")')
+        ->type('[id="expense-line-0-lines[0][amount]"]', '3000')
+        ->assertSee('¿Por qué se pasó de su política?')
+        // Sent empty, the server says what is missing, in its words.
+        ->press('Enviar solicitud')
+        ->assertSee('Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.')
+        ->type('#expense-line-0-overrun', 'Es temporada alta en Monterrey.')
+        ->press('Enviar solicitud')
+        ->assertSee('Enviamos su solicitud. Le avisaremos cuando la respondan.')
+        ->assertNoJavaScriptErrors();
+
+    expect(ExpenseLine::query()->sole()->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => true, 'overrun_reason' => 'Es temporada alta en Monterrey.']);
 });
 
 it('tells the person what was given of their advance and the day to prove it, and what to do once that day went by', function (bool $overdue, bool $dark): void {

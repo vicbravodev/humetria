@@ -96,6 +96,8 @@ export type PortalExpenseLine = {
     exceedsPolicy: boolean;
     spentOn: string | null;
     description: string | null;
+    /** Why it went past the policy, in the person's words; asked whenever it does. */
+    overrunReason: string | null;
     receipts: ('xml' | 'pdf' | 'photo')[];
     deductible: boolean;
     /** What the SAT said of its invoice; null without an invoice or before asking. */
@@ -155,6 +157,12 @@ export type PortalNoInvoice = {
     perExpense: string | null;
     perRequest: string | null;
     left: string | null;
+};
+
+/** The caps of the person's policy as the portal asks with them (C-17): of each category and without invoice. */
+export type PortalPolicy = {
+    caps: Partial<Record<string, string>>;
+    noInvoice: PortalNoInvoice | null;
 };
 
 export type ExpenseQueueTab =

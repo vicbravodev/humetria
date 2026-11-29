@@ -54,7 +54,7 @@ final readonly class SubmitRequest
     /**
      * A receipt that cannot be kept is refused as AttachReceipt says it, with the index of its line.
      *
-     * @throws RequestRefused center_disabled, receipt_missing, spent_on_missing, spent_on_future, category_missing, invoice_unreadable, no_lines, amount_not_positive, category_unavailable, project_unavailable or open_advance
+     * @throws RequestRefused center_disabled, receipt_missing, spent_on_missing, spent_on_future, category_missing, invoice_unreadable, no_lines, amount_not_positive, category_unavailable, project_unavailable, overrun_reason_missing or open_advance
      */
     public function handle(RequestDraft $draft): ExpenseRequest
     {
@@ -135,6 +135,10 @@ final readonly class SubmitRequest
         foreach ($lines as $index => $line) {
             $cap = $terms->capFor($line->categoryId);
             $description = trim($line->description ?? '');
+            // Past the policy, never without why (C-17); an estimate has no receipt, so only its category's cap counts.
+            $overrun = $terms->exceeds($line->categoryId, $line->amountCents, $spent && $line->xml === null, $spent ? ExpenseLine::withoutInvoiceIn($request->id) : 0)
+                ? $line->overrunReasonOrRefuse($index)
+                : null;
 
             $saved = ExpenseLine::query()->create([
                 'tenant_id' => $request->tenant_id,
@@ -144,6 +148,7 @@ final readonly class SubmitRequest
                 'amount_cents' => $line->amountCents,
                 'spent_on' => $spent ? $line->spentOn?->toDateString() : null,
                 'description' => $spent && $description !== '' ? $description : null,
+                'overrun_reason' => $overrun,
                 'exceeds_policy' => $cap !== null && $line->amountCents > $cap,
             ]);
 

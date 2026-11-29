@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import LineInvoice from '@/components/expenses/line-invoice';
+import LineNote from '@/components/expenses/line-note';
 import LineReceipts from '@/components/expenses/line-receipts';
 import type { ReceiptKind } from '@/components/expenses/line-receipts';
 import LineVerdict from '@/components/expenses/line-verdict';
@@ -9,7 +10,8 @@ import { shortDate } from '@/lib/leave/format';
 import type { PortalExpenseLine } from '@/types';
 
 /**
- * A line of a request: category and amount, marked above the cap of the person's policy; what was spent also says its
+ * A line of a request: category and amount, marked above the cap of the person's policy with why it went past it, in the
+ * person's words; what was spent also says its
  * day, what it was and what proves it, that without an invoice it is not deductible, and what accounting said of it (why
  * it rejected it), what the SAT said of its invoice, and its total when the line claims only part of it; the person also
  * reads what was read of the invoice (who issued it, its folio fiscal). Its receipts are files to download where `href` says. What can be done with it goes under it.
@@ -45,6 +47,7 @@ export default function PortalRequestLine({
                     {line.description !== null && ` · ${line.description}`}
                 </span>
             )}
+            <LineNote label="Por qué se pasó:" text={line.overrunReason} />
             {line.invoice !== undefined && line.invoice !== null ? (
                 <LineInvoice invoice={line.invoice} />
             ) : (
@@ -55,12 +58,10 @@ export default function PortalRequestLine({
                 )
             )}
             <LineReceipts line={line} href={href} />
-            {rejected && line.rejectionReason !== null && (
-                <p className="text-sm break-words">
-                    <span className="font-medium">Motivo:</span>{' '}
-                    {line.rejectionReason}
-                </p>
-            )}
+            <LineNote
+                label="Motivo:"
+                text={rejected ? line.rejectionReason : null}
+            />
             {children}
         </li>
     );

@@ -5,7 +5,7 @@ import type { ReviewExpenseLine } from '@/types';
 
 const FILE_NAMES = { xml: 'XML', pdf: 'PDF', photo: 'Foto' } as const;
 
-/** What a receipt is: its concept, the day it was spent, its files to download and why it was rejected. */
+/** What a receipt is: its concept, why it went past the policy, the day it was spent, its files to download and why it was rejected. */
 export default function ReviewFacts({
     line,
     href,
@@ -15,6 +15,7 @@ export default function ReviewFacts({
 }) {
     const facts: [string, string | null][] = [
         ['Concepto', line.description],
+        ['Por qué se pasó', line.overrunReason],
         [
             'Fecha del gasto',
             line.spentOn === null ? null : shortDate(line.spentOn),

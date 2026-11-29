@@ -266,7 +266,7 @@ function released(int $cents = 5_000_00): ExpenseRequest
 
 function addProof(ExpenseRequest $advance, ExpenseCategory $category, int $cents, string $spentOn = '2026-11-10', ?string $employeeId = null): ExpenseLine
 {
-    return resolve(AddProofLine::class)->handle($advance->id, $employeeId ?? test()->ana->id, new LineDraft($category->id, $cents, CarbonImmutable::parse($spentOn), 'Cena con el cliente', photo: proofPhoto()));
+    return resolve(AddProofLine::class)->handle($advance->id, $employeeId ?? test()->ana->id, new LineDraft($category->id, $cents, CarbonImmutable::parse($spentOn), 'Cena con el cliente', photo: proofPhoto(), overrunReason: 'Solo quedaba esa mesa.'));
 }
 
 function submitProof(ExpenseRequest $advance, ?string $employeeId = null): ExpenseRequest
@@ -324,7 +324,9 @@ it('takes at most twenty lines of proof', function (): void {
 it('marks a line of proof above the cap of its category and still keeps it', function (): void {
     App\Modules\Expenses\Models\ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => App\Modules\Expenses\Models\ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id])->id, 'category_id' => $this->hotel->id, 'max_cents' => 1_500_00]);
 
-    expect(addProof(released(), $this->hotel, 1_500_01)->exceeds_policy)->toBeTrue();
+    $line = addProof(released(), $this->hotel, 1_500_01);
+
+    expect($line->exceeds_policy)->toBeTrue()->and($line->overrun_reason)->toBe('Solo quedaba esa mesa.');
 });
 
 it('lets the person take out a line of proof before sending it', function (): void {

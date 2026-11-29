@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Data;
 
+use App\Modules\Expenses\Exceptions\RequestRefused;
 use Carbon\CarbonImmutable;
 
 /**
@@ -22,6 +23,8 @@ final readonly class LineDraft
         public ?string $pdf = null,
         public ?string $photo = null,
         public ?string $xml = null,
+        /** Why it goes past the policy, as the person wrote it; asked whenever it does. */
+        public ?string $overrunReason = null,
     ) {}
 
     public function hasReceipt(): bool
@@ -29,8 +32,20 @@ final readonly class LineDraft
         return $this->xml !== null || $this->pdf !== null || $this->photo !== null;
     }
 
+    /**
+     * Why it goes past the policy, as the person wrote it, trimmed.
+     *
+     * @throws RequestRefused overrun_reason_missing, said of the line `$index`
+     */
+    public function overrunReasonOrRefuse(?int $index = null): string
+    {
+        $reason = trim($this->overrunReason ?? '');
+
+        return $reason === '' ? throw new RequestRefused('overrun_reason_missing', $index) : $reason;
+    }
+
     public function withCategory(string $categoryId): self
     {
-        return new self($categoryId, $this->amountCents, $this->spentOn, $this->description, $this->pdf, $this->photo, $this->xml);
+        return new self($categoryId, $this->amountCents, $this->spentOn, $this->description, $this->pdf, $this->photo, $this->xml, $this->overrunReason);
     }
 }

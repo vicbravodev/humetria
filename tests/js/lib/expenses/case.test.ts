@@ -121,4 +121,25 @@ describe('where the money went', () => {
             ]),
         ).toEqual(['Transporte: Vuelo de regreso cambiado']);
     });
+
+    it('says why the person went past the policy first, and what it was only without that', () => {
+        expect(
+            overCapNotes([
+                line({
+                    category: 'Transporte',
+                    exceedsPolicy: true,
+                    description: 'Vuelo de regreso',
+                    overrunReason: ' Lo cambiaron por la junta ',
+                }),
+                line({
+                    exceedsPolicy: true,
+                    description: 'Dos noches',
+                    overrunReason: '  ',
+                }),
+            ]),
+        ).toEqual([
+            'Transporte: Lo cambiaron por la junta',
+            'Hospedaje: Dos noches',
+        ]);
+    });
 });

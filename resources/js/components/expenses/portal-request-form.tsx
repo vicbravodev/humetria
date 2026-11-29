@@ -10,7 +10,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/portal/expenses/requests';
-import type { ExpenseOption, PortalExpenseRequest } from '@/types';
+import type {
+    ExpenseOption,
+    PortalExpenseRequest,
+    PortalPolicy,
+} from '@/types';
 
 /**
  * The person asks for an advance (what it is estimated in, by category) or a reimbursement (what was spent, each with its
@@ -21,11 +25,14 @@ export default function PortalRequestForm({
     slug,
     today,
     categories,
+    policy,
     projects,
 }: {
     slug: string;
     today: string;
     categories: ExpenseOption[];
+    /** The person's policy: each line past it asks why (C-17). */
+    policy: PortalPolicy;
     projects: ExpenseOption[];
 }) {
     const [kind, setKind] = useState<PortalExpenseRequest['kind']>('advance');
@@ -70,6 +77,7 @@ export default function PortalRequestForm({
                     <PortalLinesField
                         spentBy={spent ? today : null}
                         categories={categories}
+                        policy={policy}
                         errors={errors}
                     />
                     <div className="sticky bottom-0 -mx-4 border-t bg-popover px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">

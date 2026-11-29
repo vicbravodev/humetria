@@ -51,6 +51,7 @@ final class PortalExpenseRequest extends FormRequest
         'not_cancellable' => ['request', 'Esta solicitud ya no se puede cancelar.'],
         'amount_not_positive' => ['lines.{n}.amount', 'Escriba un monto mayor a cero, en pesos, como 1500.50.'],
         'spent_on_missing' => ['lines.{n}.spent_on', 'Escriba el día del gasto.'],
+        'overrun_reason_missing' => ['lines.{n}.overrun_reason', 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.'],
     ];
 
     /** The session of the person is the credential (RequireWorkerSession): the controller asks it who they are. */
@@ -83,7 +84,8 @@ final class PortalExpenseRequest extends FormRequest
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
             'lines' => ['required', 'list', 'min:1', 'max:'.self::MOST_LINES],
-            'lines.*' => ['array:category_id,amount,spent_on,description'],
+            'lines.*' => ['array:category_id,amount,spent_on,description,overrun_reason'],
+            'lines.*.overrun_reason' => ['nullable', 'string', 'max:500'],
             'lines.*.amount' => ['required', self::amountRule()],
             'lines.*.spent_on' => ['exclude_unless:kind,reimbursement', 'required', 'date_format:Y-m-d'],
             'lines.*.description' => ['exclude_unless:kind,reimbursement', 'nullable', 'string', 'max:500'],
@@ -204,6 +206,7 @@ final class PortalExpenseRequest extends FormRequest
     {
         $spentOn = $line['spent_on'] ?? null;
         $description = $line['description'] ?? null;
+        $overrun = $line['overrun_reason'] ?? null;
 
         return new LineDraft(
             is_string($line['category_id'] ?? null) ? $line['category_id'] : '',
@@ -213,6 +216,7 @@ final class PortalExpenseRequest extends FormRequest
             $receipt['pdf'],
             $receipt['photo'],
             $receipt['xml'],
+            is_string($overrun) ? $overrun : null,
         );
     }
 

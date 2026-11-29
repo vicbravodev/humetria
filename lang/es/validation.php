@@ -592,6 +592,7 @@ return [
         'lines.*.amount' => 'monto',
         'lines.*.spent_on' => 'día del gasto',
         'lines.*.description' => 'descripción',
+        'lines.*.overrun_reason' => 'por qué se pasó',
         'receipt_*' => 'comprobante',
         'invoice_*' => 'factura (XML)',
     ],

@@ -9,6 +9,7 @@ use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
 use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Organization\Models\Employee;
@@ -68,12 +69,15 @@ it('logs no reason, no description and no file along asking for a reimbursement'
     $category = ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Farmacia']);
     $slug = asPerson($ana->id);
 
+    // Past the cap without invoice: why it went past is the person's words too.
+    ExpensePolicy::factory()->create(['tenant_id' => $tenant->id, 'no_invoice_cap_cents' => 100_00]);
+
     $this->post(route('portal.expenses.requests.store', $slug), [
         'kind' => 'reimbursement',
         'reason' => 'Consulta con mi oncólogo en Houston',
         'starts_on' => '2026-10-28',
         'ends_on' => '2026-10-28',
-        'lines' => [['category_id' => $category->id, 'amount' => '350', 'spent_on' => '2026-10-28', 'description' => 'Quimioterapia oral']],
+        'lines' => [['category_id' => $category->id, 'amount' => '350', 'spent_on' => '2026-10-28', 'description' => 'Quimioterapia oral', 'overrun_reason' => 'La farmacia del hospital no factura']],
         'receipt_0' => new UploadedFile(__DIR__.'/../../Fixtures/photo.jpg', 'receta.jpg', null, null, true),
     ])->assertSessionHasNoErrors();
 
@@ -81,6 +85,7 @@ it('logs no reason, no description and no file along asking for a reimbursement'
     expect($log)->toContain('"expenses.request_submitted"')->toContain('"expenses.receipt_attached"')
         ->not->toContain('oncólogo')
         ->not->toContain('Quimioterapia')
+        ->not->toContain('farmacia del hospital')
         ->not->toContain('receta')
         ->not->toContain('receipts/');
 });

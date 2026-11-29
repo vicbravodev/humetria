@@ -31,7 +31,7 @@ final readonly class PortalTeamPages
     /**
      * The requests that wait for this person, the oldest first: the same queries whatever their number.
      *
-     * @return LengthAwarePaginator<int, array{id: string, name: string, kindLabel: string, amount: string, startsOn: string, endsOn: string, reason: string, project: string|null, level: int, levels: int, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>}>
+     * @return LengthAwarePaginator<int, array{id: string, name: string, kindLabel: string, amount: string, startsOn: string, endsOn: string, reason: string, project: string|null, level: int, levels: int, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>}>
      */
     public function requests(string $approverId): LengthAwarePaginator
     {

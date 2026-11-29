@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import DatePicker from '@/components/humetria/date-picker';
+import PortalLinePolicy from '@/components/expenses/portal-line-policy';
 import InputError from '@/components/humetria/input-error';
 import PesosField from '@/components/pesos-field';
 import { Input } from '@/components/ui/input';
@@ -11,8 +12,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { noInvoiceText } from '@/lib/expenses/no-invoice';
-import type { ExpenseOption, PortalNoInvoice } from '@/types';
+import { usedWithoutInvoice } from '@/lib/expenses/overrun';
+import type { ExpenseOption, PortalPolicy } from '@/types';
 
 type Errors = Partial<Record<string, string>>;
 
@@ -30,13 +31,12 @@ export default function PortalSpentLineFields({
     categories: ExpenseOption[];
     today: string;
     /** Whether it comes with its invoice, and the most the policy takes without one, of each and of the request. */
-    receipt: { invoiced: boolean; noInvoice: PortalNoInvoice | null };
+    receipt: { invoiced: boolean; policy: PortalPolicy };
     errors: Errors;
 }) {
     const [categoryId, setCategoryId] = useState('');
-    const noInvoice =
-        receipt.noInvoice === null ? null : noInvoiceText(receipt.noInvoice);
-
+    const [amount, setAmount] = useState('');
+    const { policy } = receipt;
     return (
         <>
             <PesosField
@@ -44,6 +44,7 @@ export default function PortalSpentLineFields({
                 label="Monto"
                 idPrefix="expense-line-0"
                 error={errors['lines.0.amount']}
+                onValueChange={setAmount}
             />
             <div className="grid grid-cols-2 gap-2">
                 <div className="grid min-w-0 content-start gap-2">
@@ -109,9 +110,14 @@ export default function PortalSpentLineFields({
                 />
                 <InputError message={errors['lines.0.description']} />
             </div>
-            {!receipt.invoiced && noInvoice !== null && (
-                <p className="text-meta text-muted-foreground">{noInvoice}</p>
-            )}
+            <PortalLinePolicy
+                index={0}
+                line={{ categoryId, amount, withoutInvoice: !receipt.invoiced }}
+                policy={policy}
+                restCents={usedWithoutInvoice(policy.noInvoice)}
+                error={errors['lines.0.overrun_reason']}
+                tellsCaps
+            />
             <InputError message={errors['lines'] ?? errors['request']} />
         </>
     );

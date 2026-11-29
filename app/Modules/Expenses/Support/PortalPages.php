@@ -37,11 +37,12 @@ final readonly class PortalPages
      * Their requests, the newest first, how many of their team wait for them, and the categories and projects in use to ask
      * for another.
      *
-     * @return array{today: string, teamPending: int, attention: list<Attention>, requests: LengthAwarePaginator<int, array{id: string, kind: string, kindLabel: string, startsOn: string, endsOn: string, reason: string, amount: string, status: string, statusLabel: string}>, categories: list<array{id: string, name: string}>, projects: list<array{id: string, name: string}>}
+     * @return array{today: string, teamPending: int, attention: list<Attention>, requests: LengthAwarePaginator<int, array{id: string, kind: string, kindLabel: string, startsOn: string, endsOn: string, reason: string, amount: string, status: string, statusLabel: string}>, categories: list<array{id: string, name: string}>, projects: list<array{id: string, name: string}>, caps: array<string, string>, noInvoice: array{perExpense: string|null, perRequest: string|null, left: string|null}|null}
      */
     public function index(string $employeeId): array
     {
         $requests = ExpenseRequest::withWaitingOnThePerson(ExpenseRequest::query()->where('employee_id', $employeeId))->orderByDesc('created_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
+        $terms = $this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms;
 
         return [
             'today' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
@@ -60,7 +61,20 @@ final readonly class PortalPages
             ]),
             'categories' => self::categories(),
             'projects' => array_values(ExpenseProject::query()->whereNull('archived_at')->orderBy('name')->orderBy('id')->get(['id', 'name'])->map(fn (ExpenseProject $project): array => ['id' => $project->id, 'name' => $project->name])->all()),
+            // The caps of the person's policy: to ask why as soon as a line of a new request goes past one (C-17).
+            'caps' => self::capsOf($terms),
+            'noInvoice' => self::noInvoice($terms, []),
         ];
+    }
+
+    /**
+     * The most per line of each category, as the form writes amounts.
+     *
+     * @return array<string, string>
+     */
+    private static function capsOf(PolicyTerms $terms): array
+    {
+        return array_map(Mxn::plain(...), $terms->caps());
     }
 
     /**
@@ -69,7 +83,7 @@ final readonly class PortalPages
      * whose money was given (with the categories to choose and today, the last day what was spent can say), send that
      * proof once it has something, and cancel it while it waits or once a receipt was rejected; and what is to be returned.
      *
-     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null, released: string|null, proofDueOn: string|null, overdue: bool, askedOn: string, escalationDays: int|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, canAddProof: bool, canSubmitProof: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>, noInvoice: array{perExpense: string|null, perRequest: string|null, left: string|null}|null}
+     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null, released: string|null, proofDueOn: string|null, overdue: bool, askedOn: string, escalationDays: int|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, canAddProof: bool, canSubmitProof: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>, noInvoice: array{perExpense: string|null, perRequest: string|null, left: string|null}|null, caps: array<string, string>}
      */
     public function request(string $employeeId, string $requestId): array
     {
@@ -79,6 +93,8 @@ final readonly class PortalPages
         $lines = self::linesOf([$request->id], withInvoice: true)[$request->id] ?? [];
         $proving = $request->kind === RequestKind::Advance && $request->status === RequestStatus::Released;
         $rejected = $request->status === RequestStatus::InReview && array_any($lines, fn (array $line): bool => $line['status'] === LineStatus::Rejected->value);
+        // While proving: the person's policy, to say what it takes without invoice and to ask why past a cap.
+        $terms = $proving ? $this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms : null;
 
         return [
             'request' => [
@@ -109,7 +125,8 @@ final readonly class PortalPages
             'today' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
             'categories' => $proving ? self::categories() : [],
             // While proving: the most the person's policy takes without invoice, of each receipt and of the request.
-            'noInvoice' => $proving ? self::noInvoice($this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms, $lines) : null,
+            'noInvoice' => $terms === null ? null : self::noInvoice($terms, $lines),
+            'caps' => $terms === null ? [] : self::capsOf($terms),
         ];
     }
 
@@ -218,7 +235,7 @@ final readonly class PortalPages
      * (criterio C-09); for the person, also what was read of the invoice (`withInvoice`).
      *
      * @param  list<string>  $requestIds
-     * @return array<string, list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>>
+     * @return array<string, list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>>
      */
     public static function linesOf(array $requestIds, bool $withInvoice = false): array
     {
@@ -239,6 +256,8 @@ final readonly class PortalPages
                 'exceedsPolicy' => $line->exceeds_policy,
                 'spentOn' => $line->spent_on?->toDateString(),
                 'description' => $line->description,
+                // Why it went past the policy, in the person's words.
+                'overrunReason' => $line->overrun_reason,
                 'receipts' => array_values(array_filter([$line->xml_path === null ? null : 'xml', $line->pdf_path === null ? null : 'pdf', $line->photo_path === null ? null : 'photo'])),
                 'deductible' => $line->deductible,
                 'sat' => $line->sat_status?->value,

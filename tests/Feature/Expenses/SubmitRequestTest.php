@@ -179,9 +179,11 @@ it('marks a line above the cap of its category, never at it, and does not stop t
     $policy = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id]);
     ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $policy->id, 'category_id' => $this->hotel->id, 'max_cents' => 2_500_00]);
 
-    $request = submitExpense(expenseAdvanceOf($this->ana, [new LineDraft($this->hotel->id, $amount), new LineDraft($this->meals->id, 1_200_00)]));
+    $request = submitExpense(expenseAdvanceOf($this->ana, [new LineDraft($this->hotel->id, $amount, overrunReason: 'Es temporada alta.'), new LineDraft($this->meals->id, 1_200_00)]));
+    $hotel = ExpenseLine::query()->where('request_id', $request->id)->where('category_id', $this->hotel->id)->sole();
 
-    expect(ExpenseLine::query()->where('request_id', $request->id)->where('category_id', $this->hotel->id)->sole()->exceeds_policy)->toBe($exceeds)
+    // Why it goes past is kept only when it does.
+    expect([$hotel->exceeds_policy, $hotel->overrun_reason])->toBe([$exceeds, $exceeds ? 'Es temporada alta.' : null])
         ->and(ExpenseLine::query()->where('request_id', $request->id)->where('category_id', $this->meals->id)->sole()->exceeds_policy)->toBeFalse();
 })->with([
     'at the cap' => [2_500_00, false],
@@ -272,11 +274,32 @@ it('refuses a reimbursement with a line without its receipt or without its day, 
 it('marks a reimbursement line without invoice above the no-invoice cap, and still sends it', function (): void {
     ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
 
-    $request = submitExpense(expenseReimbursementOf($this->ana));
+    $fixtures = __DIR__.'/../../Fixtures/';
+    $request = submitExpense(expenseReimbursementOf($this->ana, [
+        new LineDraft($this->hotel->id, 3_000_00, CarbonImmutable::parse('2026-10-28'), 'Dos noches', pdf: $fixtures.'policy.pdf', overrunReason: 'El hotel no factura.'),
+        new LineDraft($this->meals->id, 350_00, CarbonImmutable::parse('2026-10-29'), photo: $fixtures.'photo.jpg', overrunReason: 'Cena con el equipo.'),
+    ]));
 
     expect(ExpenseLine::query()->where('request_id', $request->id)->orderBy('amount_cents')->pluck('exceeds_policy')->all())->toBe([true, true])
         ->and($request->status)->toBe(RequestStatus::AwaitingManager);
 });
+
+// Past the policy, never without why (C-17): an estimate over its category's cap, and the line without invoice that takes
+// a reimbursement past its cap per request, each said of its own line; nothing is kept.
+it('refuses a line past the policy without why, on its line', function (Closure $draft, int $index): void {
+    $policy = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 3_200_00]);
+    ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $policy->id, 'category_id' => $this->meals->id, 'max_cents' => 1_000_00]);
+
+    expect(expenseRefusedLine(fn () => submitExpense($draft())))->toBe(['overrun_reason_missing', $index, null])
+        ->and(ExpenseRequest::query()->count())->toBe(0)
+        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([]);
+})->with([
+    'an estimate over its cap' => [fn () => expenseAdvanceOf(test()->ana), 1],
+    'a reimbursement over its cap without invoice per request' => [fn () => expenseReimbursementOf(test()->ana, [
+        new LineDraft(test()->hotel->id, 3_000_00, CarbonImmutable::parse('2026-10-28'), pdf: __DIR__.'/../../Fixtures/policy.pdf'),
+        new LineDraft(test()->hotel->id, 350_00, CarbonImmutable::parse('2026-10-29'), photo: __DIR__.'/../../Fixtures/photo.jpg', overrunReason: '   '),
+    ]), 1],
+]);
 
 it('does not hold a reimbursement for an open advance, even with the block on', function (): void {
     ExpenseSetting::factory()->create(['tenant_id' => $this->tenant->id, 'block_open_advances' => true]);

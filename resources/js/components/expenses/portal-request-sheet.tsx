@@ -6,7 +6,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
-import type { ExpenseOption } from '@/types';
+import type { ExpenseOption, PortalPolicy } from '@/types';
 
 /**
  * «Nueva solicitud» as a sheet from the bottom, over the page: the form of an advance or a reimbursement, and nothing
@@ -16,6 +16,7 @@ export default function PortalRequestSheet({
     slug,
     today,
     categories,
+    policy,
     projects,
     open,
     onOpenChange,
@@ -23,6 +24,8 @@ export default function PortalRequestSheet({
     slug: string;
     today: string;
     categories: ExpenseOption[];
+    /** The person's policy: each line past it asks why (C-17). */
+    policy: PortalPolicy;
     projects: ExpenseOption[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -47,6 +50,7 @@ export default function PortalRequestSheet({
                         slug={slug}
                         today={today}
                         categories={categories}
+                        policy={policy}
                         projects={projects}
                     />
                 </div>

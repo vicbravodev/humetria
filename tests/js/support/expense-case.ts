@@ -62,6 +62,7 @@ export function line(overrides: Partial<PortalExpenseLine>): PortalExpenseLine {
         exceedsPolicy: false,
         spentOn: '2026-12-02',
         description: null,
+        overrunReason: null,
         receipts: ['xml'],
         deductible: true,
         sat: 'valid',

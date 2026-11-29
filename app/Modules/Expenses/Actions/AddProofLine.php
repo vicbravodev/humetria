@@ -40,7 +40,7 @@ final readonly class AddProofLine
     /**
      * @throws ModelNotFoundException<ExpenseRequest> when the advance is not of this person
      * @throws RequestRefused category_missing, invoice_unreadable, receipt_missing, spent_on_missing, spent_on_future, amount_not_positive, category_unavailable,
-     *                        line_closed, too_many_lines, or what AttachReceipt refuses
+     *                        line_closed, too_many_lines, overrun_reason_missing, or what AttachReceipt refuses
      */
     public function handle(string $requestId, string $employeeId, LineDraft $draft): ExpenseLine
     {
@@ -73,8 +73,13 @@ final readonly class AddProofLine
                 throw new RequestRefused('too_many_lines');
             }
 
-            $cap = ($this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms)->capFor($draft->categoryId);
+            $terms = $this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms;
+            $cap = $terms->capFor($draft->categoryId);
             $description = trim($draft->description ?? '');
+            // Checked before its receipt is kept: past the policy, never without why (C-17).
+            $overrun = $terms->exceeds($draft->categoryId, $draft->amountCents, $draft->xml === null, ExpenseLine::withoutInvoiceIn($requestId))
+                ? $draft->overrunReasonOrRefuse()
+                : null;
             $line = ExpenseLine::query()->create([
                 'tenant_id' => $request->tenant_id,
                 'request_id' => $request->id,
@@ -83,6 +88,7 @@ final readonly class AddProofLine
                 'amount_cents' => $draft->amountCents,
                 'spent_on' => $draft->spentOn->toDateString(),
                 'description' => $description === '' ? null : $description,
+                'overrun_reason' => $overrun,
                 'exceeds_policy' => $cap !== null && $draft->amountCents > $cap,
             ]);
 

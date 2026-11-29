@@ -144,6 +144,8 @@ final class RedactSensitiveData implements ProcessorInterface
             'user_message',
             // Vacaciones: why a request was turned down is written by a person, about a person.
             'rejection_reason',
+            // Gastos: why an expense went past the policy, in the person's words.
+            'overrun_reason',
             // Inicio de sesión único: the secret of a company's identity provider and what it hands back are credentials.
             'client_secret',
             'id_token',

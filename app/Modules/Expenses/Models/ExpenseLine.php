@@ -32,6 +32,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $accepted_cents
  * @property CarbonImmutable|null $spent_on
  * @property string|null $description
+ * @property string|null $overrun_reason
  * @property LineStatus $status
  * @property string|null $rejection_reason
  * @property bool $exceeds_policy
@@ -50,7 +51,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'accepted_cents', 'spent_on', 'description', 'status', 'rejection_reason', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'issuer_name', 'receiver_rfc', 'cfdi_total_cents', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at', 'voided_at'])]
+#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'accepted_cents', 'spent_on', 'description', 'overrun_reason', 'status', 'rejection_reason', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'issuer_name', 'receiver_rfc', 'cfdi_total_cents', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at', 'voided_at'])]
 #[UseFactory(ExpenseLineFactory::class)]
 final class ExpenseLine extends Model
 {
@@ -72,9 +73,9 @@ final class ExpenseLine extends Model
      * What a request adds up without invoice (C-17), but `$exceptId`: what was spent and is still claimed, neither voided nor
      * rejected (a rejected receipt counts again once replaced).
      */
-    public static function withoutInvoiceIn(string $requestId, string $exceptId): int
+    public static function withoutInvoiceIn(string $requestId, ?string $exceptId = null): int
     {
-        return array_sum(self::query()->where('request_id', $requestId)->whereKeyNot($exceptId)->where('phase', LinePhase::Actual)
+        return array_sum(self::query()->where('request_id', $requestId)->when($exceptId !== null, fn ($lines) => $lines->whereKeyNot($exceptId))->where('phase', LinePhase::Actual)
             ->whereNull('cfdi_uuid')->whereNull('voided_at')->where('status', '!=', LineStatus::Rejected)->get(['amount_cents'])
             ->map(fn (self $line): int => $line->amount_cents)->all());
     }

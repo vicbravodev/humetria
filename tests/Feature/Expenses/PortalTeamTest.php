@@ -71,7 +71,7 @@ it('shows a manager only what waits for them, the oldest first, with its reason,
     $project = ExpenseProject::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Cliente Norte']);
     $later = expenseTeamRequest($this->caro, ['kind' => RequestKind::Reimbursement, 'amount_cents' => 850_00, 'starts_on' => '2026-10-28', 'ends_on' => '2026-10-28', 'reason' => 'Taxi al aeropuerto', 'required_levels' => 2]);
     $first = expenseTeamRequest($this->ana, ['created_at' => '2026-11-02 18:00:00', 'project_id' => $project->id]);
-    $line = ExpenseLine::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $first->id, 'category_id' => $this->hotel->id, 'amount_cents' => 4_200_00, 'exceeds_policy' => true]);
+    $line = ExpenseLine::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $first->id, 'category_id' => $this->hotel->id, 'amount_cents' => 4_200_00, 'exceeds_policy' => true, 'overrun_reason' => 'Es temporada alta.']);
     $invoiced = ExpenseLine::factory()->invoiced('6f0c6a40-1b7e-4b47-9a52-3d1e2f9a8c11')->create(['tenant_id' => $this->tenant->id, 'request_id' => $later->id, 'category_id' => $this->hotel->id, 'amount_cents' => 850_00, 'sat_status' => SatStatus::Cancelled]);
     // Not theirs to answer: a peer's, one already answered, one with accounting.
     expenseTeamRequest($this->dan);
@@ -91,10 +91,10 @@ it('shows a manager only what waits for them, the oldest first, with its reason,
             ->where('requests.per_page', PortalTeamPages::PER_PAGE)
             ->where('requests.data', [
                 ['id' => $first->id, 'name' => 'Ana Solís', 'kindLabel' => 'Anticipo', 'amount' => '4200.00', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'reason' => 'Visita a la planta de Monterrey', 'project' => 'Cliente Norte', 'level' => 1, 'levels' => 1, 'lines' => [
-                    ['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '4200.00', 'accepted' => null, 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'receipts' => [], 'deductible' => false, 'sat' => null, 'invoiceTotal' => null],
+                    ['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '4200.00', 'accepted' => null, 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'overrunReason' => 'Es temporada alta.', 'receipts' => [], 'deductible' => false, 'sat' => null, 'invoiceTotal' => null],
                 ]],
                 ['id' => $later->id, 'name' => 'Caro Luz', 'kindLabel' => 'Reembolso', 'amount' => '850.00', 'startsOn' => '2026-10-28', 'endsOn' => '2026-10-28', 'reason' => 'Taxi al aeropuerto', 'project' => null, 'level' => 1, 'levels' => 2, 'lines' => [
-                    ['id' => $invoiced->id, 'phase' => 'actual', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '850.00', 'accepted' => null, 'exceedsPolicy' => false, 'spentOn' => $invoiced->spent_on?->toDateString(), 'description' => $invoiced->description, 'receipts' => ['xml'], 'deductible' => $invoiced->deductible, 'sat' => 'cancelled', 'invoiceTotal' => '10403.20'],
+                    ['id' => $invoiced->id, 'phase' => 'actual', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '850.00', 'accepted' => null, 'exceedsPolicy' => false, 'spentOn' => $invoiced->spent_on?->toDateString(), 'description' => $invoiced->description, 'overrunReason' => null, 'receipts' => ['xml'], 'deductible' => $invoiced->deductible, 'sat' => 'cancelled', 'invoiceTotal' => '10403.20'],
                 ]],
             ]));
 });

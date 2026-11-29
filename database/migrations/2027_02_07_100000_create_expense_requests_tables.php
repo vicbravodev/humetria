@@ -82,6 +82,8 @@ return new class extends Migration
             $table->bigInteger('accepted_cents')->nullable();
             $table->date('spent_on')->nullable();
             $table->text('description')->nullable();
+            // Why it went past the policy, in the person's words (asked whenever it does): never to the logs.
+            $table->text('overrun_reason')->nullable();
             $table->string('status', 8)->default('pending');
             $table->text('rejection_reason')->nullable();
             $table->boolean('exceeds_policy')->default(false);
@@ -161,7 +163,8 @@ return new class extends Migration
                 ADD CONSTRAINT expense_lines_within_the_invoice CHECK (cfdi_total_cents IS NULL OR amount_cents <= cfdi_total_cents),
                 ADD CONSTRAINT expense_lines_deductible_needs_invoice CHECK (NOT deductible OR cfdi_uuid IS NOT NULL),
                 ADD CONSTRAINT expense_lines_sat_checked_after CHECK (sat_checked_at IS NULL OR sat_status IS NOT NULL),
-                ADD CONSTRAINT expense_lines_rejection_explained CHECK (status <> 'rejected' OR length(btrim(coalesce(rejection_reason, ''))) > 0);
+                ADD CONSTRAINT expense_lines_rejection_explained CHECK (status <> 'rejected' OR length(btrim(coalesce(rejection_reason, ''))) > 0),
+                ADD CONSTRAINT expense_lines_overrun_reason_length CHECK (overrun_reason IS NULL OR length(btrim(overrun_reason)) BETWEEN 1 AND 500);
 
             ALTER TABLE expense_approvals
                 ADD CONSTRAINT expense_approvals_level_range CHECK (level BETWEEN 1 AND 6),

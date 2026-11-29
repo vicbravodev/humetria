@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import WorkerFrame from '@/components/worker-access/worker-frame';
 import { home } from '@/routes/worker';
 import type {
+    PortalNoInvoice,
+    PortalPolicy,
     ExpenseOption,
     Paginated,
     PortalExpenseAttention,
@@ -27,6 +29,8 @@ export default function ExpensesPortal({
     attention,
     requests,
     categories,
+    caps,
+    noInvoice,
     projects,
 }: {
     slug: string;
@@ -42,6 +46,9 @@ export default function ExpensesPortal({
     requests: Paginated<PortalExpenseRequest>;
     /** The categories in use of the company. */
     categories: ExpenseOption[];
+    /** The caps of the person's policy, to ask why past one (C-17). */
+    caps: PortalPolicy['caps'];
+    noInvoice: PortalNoInvoice | null;
     /** The projects and clients in use of the company. */
     projects: ExpenseOption[];
 }) {
@@ -81,6 +88,7 @@ export default function ExpensesPortal({
                     slug={slug}
                     today={today}
                     categories={categories}
+                    policy={{ caps, noInvoice }}
                     projects={projects}
                     open={openedAt === requests.total}
                     onOpenChange={(open) =>

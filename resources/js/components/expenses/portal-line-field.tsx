@@ -1,18 +1,11 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import InputError from '@/components/humetria/input-error';
+import PortalCategoryField from '@/components/expenses/portal-category-field';
+import PortalLinePolicy from '@/components/expenses/portal-line-policy';
 import PortalSpentFields from '@/components/expenses/portal-spent-fields';
 import PesosField from '@/components/pesos-field';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import type { ExpenseOption } from '@/types';
+import type { ExpenseOption, PortalPolicy } from '@/types';
 
 /**
  * One line of the request: its category and the amount (estimated in an advance; spent, with its day and receipt, in a
@@ -23,7 +16,9 @@ export default function PortalLineField({
     spentBy,
     categories,
     errors,
+    policy,
     onAmount,
+    onInvoiced,
     onRemove,
 }: {
     index: number;
@@ -31,11 +26,16 @@ export default function PortalLineField({
     spentBy: string | null;
     categories: ExpenseOption[];
     errors: Record<string, string | undefined>;
+    /** The person's policy, and what the lines before this one add up without invoice (C-17). */
+    policy: PortalPolicy & { restCents: number };
     /** Told what is written as its amount, for the total. */
     onAmount: (text: string) => void;
+    /** Told whether it comes with its invoice, for the cap per request. */
+    onInvoiced: (invoiced: boolean) => void;
     onRemove?: () => void;
 }) {
     const [categoryId, setCategoryId] = useState('');
+    const [amount, setAmount] = useState('');
     const [invoiced, setInvoiced] = useState(false);
     const id = `expense-line-${index}`;
     // With an invoice the category may stay empty: the server takes the one its SAT key says.
@@ -43,57 +43,47 @@ export default function PortalLineField({
 
     return (
         <li className="grid gap-3 p-4">
-            <div className="grid gap-2">
-                <Label htmlFor={`${id}-category`}>Categoría</Label>
-                <input
-                    type="hidden"
-                    name={`lines[${index}][category_id]`}
-                    value={categoryId}
-                />
-                <Select value={categoryId} onValueChange={setCategoryId}>
-                    <SelectTrigger
-                        id={`${id}-category`}
-                        className="h-12 w-full"
-                    >
-                        <SelectValue
-                            placeholder={
-                                fromInvoice
-                                    ? 'La que diga la factura'
-                                    : 'Elija una categoría'
-                            }
-                        />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {categories.map((category) => (
-                            <SelectItem key={category.id} value={category.id}>
-                                {category.name}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-                {fromInvoice && (
-                    <p className="text-sm text-muted-foreground">
-                        Si no la elige, la tomamos de la factura.
-                    </p>
-                )}
-                <InputError message={errors[`lines.${index}.category_id`]} />
-            </div>
+            <PortalCategoryField
+                index={index}
+                categories={categories}
+                value={categoryId}
+                onChange={setCategoryId}
+                fromInvoice={fromInvoice}
+                error={errors[`lines.${index}.category_id`]}
+            />
             <PesosField
                 name={`lines[${index}][amount]`}
                 label={spentBy === null ? 'Monto estimado' : 'Monto'}
                 idPrefix={id}
                 error={errors[`lines.${index}.amount`]}
-                onValueChange={onAmount}
+                onValueChange={(text) => {
+                    setAmount(text);
+                    onAmount(text);
+                }}
             />
             {spentBy !== null && (
                 <PortalSpentFields
                     index={index}
                     today={spentBy}
                     invoiced={invoiced}
-                    onInvoicedChange={setInvoiced}
+                    onInvoicedChange={(withInvoice) => {
+                        setInvoiced(withInvoice);
+                        onInvoiced(withInvoice);
+                    }}
                     errors={errors}
                 />
             )}
+            <PortalLinePolicy
+                index={index}
+                line={{
+                    categoryId,
+                    amount,
+                    withoutInvoice: spentBy !== null && !invoiced,
+                }}
+                policy={policy}
+                restCents={policy.restCents}
+                error={errors[`lines.${index}.overrun_reason`]}
+            />
             {onRemove !== undefined && (
                 <Button
                     type="button"

@@ -91,17 +91,24 @@ export function spentByCategory(lines: PortalExpenseLine[]): CategorySpend[] {
         .sort((a, b) => b.cents - a.cents);
 }
 
-/** What the person wrote of each accepted receipt that went over its cap: «Transporte: Vuelo de regreso cambiado». */
+/**
+ * What the person wrote of each accepted receipt that went over its cap: why it went past the policy, or without that
+ * what it was («Transporte: Lo cambiaron por la junta»).
+ */
 export function overCapNotes(lines: PortalExpenseLine[]): string[] {
-    return lines.flatMap((line) =>
-        line.phase === 'actual' &&
-        line.status === 'accepted' &&
-        line.exceedsPolicy &&
-        line.description !== null &&
-        line.description.trim() !== ''
-            ? [`${line.category}: ${line.description.trim()}`]
-            : [],
-    );
+    return lines.flatMap((line) => {
+        const note =
+            [line.overrunReason, line.description]
+                .map((text) => text?.trim() ?? '')
+                .find((text) => text !== '') ?? '';
+
+        return line.phase === 'actual' &&
+            line.status === 'accepted' &&
+            line.exceedsPolicy &&
+            note !== ''
+            ? [`${line.category}: ${note}`]
+            : [];
+    });
 }
 
 /** «si no contesta en 3 días hábiles»: how long a manager has before the request goes on without them. */

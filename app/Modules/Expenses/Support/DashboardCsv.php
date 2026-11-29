@@ -18,7 +18,7 @@ use Illuminate\Database\Query\JoinClause;
  */
 final readonly class DashboardCsv
 {
-    public const array HEADER = ['Fecha', 'Persona', 'Centro de trabajo', 'Área', 'Categoría', 'Proyecto', 'Monto (MXN)', 'Estado', 'Aceptado (MXN)', 'Deducible', 'Excede la política', 'SAT', 'Solicitud'];
+    public const array HEADER = ['Fecha', 'Persona', 'Centro de trabajo', 'Área', 'Categoría', 'Proyecto', 'Monto (MXN)', 'Estado', 'Aceptado (MXN)', 'Deducible', 'Excede la política', 'Por qué se pasó', 'SAT', 'Solicitud'];
 
     private const array STATUS = ['pending' => 'Por revisar', 'accepted' => 'Aceptado', 'rejected' => 'Rechazado'];
 
@@ -41,7 +41,7 @@ final readonly class DashboardCsv
             ->join('expense_requests', fn (JoinClause $join) => $join->on('expense_requests.id', '=', 'expense_lines.request_id')->on('expense_requests.tenant_id', '=', 'expense_lines.tenant_id'))
             ->orderByDesc('expense_lines.spent_on')->orderBy('expense_lines.id')
             ->toBase()
-            ->select('expense_lines.spent_on', 'expense_lines.category_id', 'expense_lines.amount_cents', 'expense_lines.accepted_cents', 'expense_lines.status', 'expense_lines.deductible', 'expense_lines.exceeds_policy', 'expense_lines.sat_status', 'expense_lines.request_id', 'expense_requests.employee_id', 'expense_requests.project_id')
+            ->select('expense_lines.spent_on', 'expense_lines.category_id', 'expense_lines.amount_cents', 'expense_lines.accepted_cents', 'expense_lines.status', 'expense_lines.deductible', 'expense_lines.exceeds_policy', 'expense_lines.overrun_reason', 'expense_lines.sat_status', 'expense_lines.request_id', 'expense_requests.employee_id', 'expense_requests.project_id')
             ->cursor();
 
         foreach ($rows as $row) {
@@ -59,6 +59,7 @@ final readonly class DashboardCsv
                 $row->status === LineStatus::Accepted->value ? Mxn::plain(is_int($row->accepted_cents) ? $row->accepted_cents : (is_int($row->amount_cents) ? $row->amount_cents : 0)) : '',
                 $row->deductible === true ? 'Sí' : 'No',
                 $row->exceeds_policy === true ? 'Sí' : 'No',
+                self::text($row->overrun_reason),
                 $row->sat_status === null ? '' : self::SAT[SatStatus::from(self::text($row->sat_status))->value],
                 self::text($row->request_id),
             ]));
