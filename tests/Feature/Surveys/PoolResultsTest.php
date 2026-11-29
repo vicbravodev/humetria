@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Surveys\Enums\SurveyMode;
+use App\Modules\Surveys\Models\Survey;
+use App\Modules\Surveys\Models\SurveyShare;
+use App\Modules\Tenancy\Enums\TenantRole;
+use Inertia\Testing\AssertableInertia as Assert;
+
+require_once __DIR__.'/insights-helpers.php';
+
+/*
+ * The results of a survey summed over the applications with one value of a field (surveys/results with `?field=&value=`):
+ * the same reading as an application, plus the main indicator application by application. Only applications with results
+ * enter, each question only from those that met their own minimum.
+ */
+
+beforeEach(function (): void {
+    $this->tenant = surveysCompany();
+    workIn($this->tenant);
+});
+
+function poolUrl(Survey $survey, array $query = []): string
+{
+    return route('tenant.surveys.results', [test()->tenant, $survey, ...$query]);
+}
+
+/** Two closed courses of Laura Pérez (a worse one first), an open one of hers and a closed one of Ricardo Treviño. */
+function poolSurvey(SurveyMode $mode = SurveyMode::Anonymous): Survey
+{
+    $survey = insightsSurvey($mode, insightsDefinition([null, 50]), test()->tenant);
+    $first = insightsApplication($survey, daysAgo: 40, fields: ['f_teacher1' => 'Laura Pérez']);
+    $first->update(['name' => 'Seguridad en almacén · 3 oct']);
+    insightsResponses($first, 12, 6, 12);
+    $last = insightsApplication($survey, daysAgo: 5, fields: ['f_teacher1' => 'Laura Pérez']);
+    $last->update(['name' => 'Inducción de seguridad · nov']);
+    insightsResponses($last, 18, 6, 6);
+    insightsResponses(insightsApplication($survey, state: 'open', fields: ['f_teacher1' => 'Laura Pérez']), 6, 0, 0);
+    insightsResponses(insightsApplication($survey, daysAgo: 10, fields: ['f_teacher1' => 'Ricardo Treviño']), 6, 6, 18);
+
+    return $survey;
+}
+
+describe('the results summed by a field', function (): void {
+    it('sums the applications with results of one value, with the trend of the main indicator and the gap against the other values', function (): void {
+        $survey = poolSurvey();
+
+        $this->actingAs(ownerOf($this->tenant))->get(poolUrl($survey, ['field' => 'f_teacher1', 'value' => 'Laura Pérez']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('surveys/results')
+                ->where('scope.kind', 'pool')
+                ->where('scope.field', ['key' => 'f_teacher1', 'label' => 'Instructor'])
+                ->where('scope.value', 'Laura Pérez')
+                ->where('scope.fields', [['key' => 'f_teacher1', 'label' => 'Instructor']])
+                ->where('scope.applications', fn ($applications): bool => collect($applications)->pluck('name')->all() === ['Seguridad en almacén · 3 oct', 'Inducción de seguridad · nov'])
+                ->where('available', true)
+                ->where('cuts', false)
+                ->where('summary.participation', ['answered' => 60, 'expected' => 0])
+                ->where('summary.main.value', 20)
+                ->where('questions.0.base', 60)
+                ->where('trend.type', 'recommend')
+                ->where('trend.goal', 50)
+                ->where('trend.points', fn ($points): bool => collect($points)->pluck('value')->all() === [0, 40])
+                ->where('findings', fn ($findings): bool => collect($findings)->contains(fn (array $finding): bool => $finding['type'] === 'gap' && $finding['index'] === true
+                    && $finding['numbers']['highGroup'] === 'Laura Pérez' && $finding['numbers']['lowGroup'] === 'Ricardo Treviño')));
+    });
+
+    it('asks for a field and a value before summing anything, without reading a response', function (array $query, ?array $field): void {
+        $survey = poolSurvey();
+
+        $tables = insightsTablesRead(fn () => $this->actingAs(ownerOf($this->tenant))->get(poolUrl($survey, $query))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('scope.field', $field)
+                ->where('scope.value', null)
+                ->where('available', false)
+                ->where('questions', [])
+                ->where('trend', null)
+                ->where('scope.fields', [['key' => 'f_teacher1', 'label' => 'Instructor']])));
+
+        expect($tables)->not->toContain('survey_responses', 'survey_comments', 'survey_identified_responses');
+    })->with([
+        'nothing' => [[], null],
+        'a field without a value' => [['field' => 'f_teacher1'], ['key' => 'f_teacher1', 'label' => 'Instructor']],
+        'a field the survey lacks' => [['field' => 'f_missing1', 'value' => 'Laura Pérez'], null],
+    ]);
+
+    it('shows nothing of a value with no application with results', function (): void {
+        $survey = poolSurvey();
+
+        $this->actingAs(ownerOf($this->tenant))->get(poolUrl($survey, ['field' => 'f_teacher1', 'value' => 'Nadie']))
+            ->assertInertia(fn (Assert $page) => $page->where('scope.value', 'Nadie')->where('available', false)->where('scope.applications', []));
+    });
+
+    it('never reads the identified responses of an anonymous sum', function (): void {
+        $survey = poolSurvey();
+
+        expect(insightsTablesRead(fn () => $this->actingAs(ownerOf($this->tenant))->get(poolUrl($survey, ['field' => 'f_teacher1', 'value' => 'Laura Pérez']))->assertOk()))
+            ->not->toContain('survey_identified_responses');
+    });
+
+    it('reads the same number of queries whatever the responses', function (int $times): void {
+        $survey = insightsSurvey(definition: insightsDefinition([null, 50]), tenant: $this->tenant);
+        foreach ([40, 5] as $daysAgo) {
+            insightsResponses(insightsApplication($survey, daysAgo: $daysAgo, fields: ['f_teacher1' => 'Laura Pérez']), $times, $times, $times);
+        }
+        $owner = ownerOf($this->tenant);
+
+        $this->expectsDatabaseQueryCount(POOL_QUERIES);
+        $this->actingAs($owner)->get(poolUrl($survey, ['field' => 'f_teacher1', 'value' => 'Laura Pérez']))->assertOk();
+    })->with([4, 20]);
+
+    it('answers 404 to whoever does not see the survey', function (): void {
+        $survey = poolSurvey();
+
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->get(poolUrl($survey))->assertNotFound();
+    });
+});
+
+const POOL_QUERIES = 86;
+
+describe('the values of a field', function (): void {
+    it('offers the values a field took, to whoever sees the survey', function (): void {
+        $survey = poolSurvey();
+        SurveyShare::factory()->create(['tenant_id' => $this->tenant->id, 'survey_id' => $survey->id, 'user_id' => ($viewer = memberOf($this->tenant, TenantRole::Viewer))->id]);
+
+        $this->actingAs($viewer)->getJson(route('tenant.surveys.fields.values', [$this->tenant, $survey, 'f_teacher1', 'q' => 'lau']))
+            ->assertOk()
+            ->assertExactJson([['value' => 'Laura Pérez', 'label' => 'Laura Pérez']]);
+        $this->actingAs($viewer)->getJson(route('tenant.surveys.fields.values', [$this->tenant, $survey, 'f_teacher1']))
+            ->assertOk()
+            ->assertExactJson([['value' => 'Laura Pérez', 'label' => 'Laura Pérez'], ['value' => 'Ricardo Treviño', 'label' => 'Ricardo Treviño']]);
+    });
+
+    it('answers 404 to whoever does not see the survey', function (): void {
+        $survey = poolSurvey();
+
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->getJson(route('tenant.surveys.fields.values', [$this->tenant, $survey, 'f_teacher1']))->assertNotFound();
+    });
+});

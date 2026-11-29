@@ -97,3 +97,50 @@ it('reads the comments ten at a time, in alphabetical order', function (): void 
         ->assertDontSee('Comentario 10')
         ->assertNoJavaScriptErrors();
 });
+
+/** Two closed courses of Laura Pérez and one of Ricardo Treviño, of acme. */
+function browserPool(): Survey
+{
+    $tenant = surveysPanel();
+    $survey = insightsSurvey(SurveyMode::Anonymous, insightsDefinition([null, 50]), $tenant);
+    $survey->update(['name' => 'Satisfacción de capacitación']);
+    foreach ([[40, 'Laura Pérez', 'Seguridad en almacén', [12, 6, 12]], [5, 'Laura Pérez', 'Inducción de seguridad', [18, 6, 6]], [10, 'Ricardo Treviño', 'Montacargas', [6, 6, 18]]] as [$daysAgo, $teacher, $name, [$promoters, $passives, $detractors]]) {
+        $application = insightsApplication($survey, daysAgo: $daysAgo, fields: ['f_teacher1' => $teacher]);
+        $application->update(['name' => $name]);
+        insightsResponses($application, $promoters, $passives, $detractors);
+    }
+
+    return $survey;
+}
+
+it('sums the applications of one instructor, with the index application by application', function (bool $dark, bool $mobile): void {
+    $survey = browserPool();
+
+    visitPage('surveys/results', "/admin/acme/surveys/{$survey->id}/results?field=f_teacher1&value=Laura+P%C3%A9rez", $dark, $mobile)
+        ->assertSee('Resultados sumados')
+        ->assertSee('Se suman 2 aplicaciones con resultados de Laura Pérez')
+        ->assertSee('Índice de recomendación, aplicación por aplicación')
+        ->assertSee('Brecha')
+        ->assertSee('Detalle por pregunta')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'light desktop' => [false, false],
+    'dark desktop' => [true, false],
+    'light mobile' => [false, true],
+    'dark mobile' => [true, true],
+]);
+
+it('goes from the results of an application to the sum of its instructor, and to another one', function (): void {
+    $survey = browserPool();
+    $application = $survey->applications()->where('name', 'Inducción de seguridad')->sole();
+
+    visitPage('surveys/results', browserResultsUrl($survey, $application))
+        ->click('Comparar con otras aplicaciones')
+        ->assertSee('Se suman 2 aplicaciones con resultados de Laura Pérez')
+        ->click('#pool-value')
+        ->click('Ricardo Treviño')
+        ->assertSee('Se suma 1 aplicación con resultados de Ricardo Treviño')
+        ->click('Quitar filtro')
+        ->assertSee('Elige un campo y un valor')
+        ->assertNoJavaScriptErrors();
+});

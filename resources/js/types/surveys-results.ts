@@ -160,5 +160,10 @@ export type SurveyResultsPage = {
     findings: SurveyFinding[];
     matrix: SurveyPriorityMatrix | null;
     questions: SurveyQuestionResult[];
-    trend: SurveyTrendPoint[] | null;
+    /** A sum: the main indicator application by application, with its goal. */
+    trend: {
+        type: 'recommend' | 'scale' | 'matrix';
+        goal: number | null;
+        points: SurveyTrendPoint[];
+    } | null;
 };

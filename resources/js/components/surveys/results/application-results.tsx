@@ -1,15 +1,13 @@
+import { Link } from '@inertiajs/react';
 import Notice from '@/components/humetria/notice';
-import FindingsList from '@/components/surveys/results/findings-list';
-import PrioritySection from '@/components/surveys/results/priority-section';
-import QuestionDetail from '@/components/surveys/results/question-detail';
-import ReportNote from '@/components/surveys/results/report-note';
+import ResultsBody from '@/components/surveys/results/results-body';
 import ResultsHeader from '@/components/surveys/results/results-header';
-import ResultsSummary from '@/components/surveys/results/results-summary';
 import ResultsWaiting from '@/components/surveys/results/results-waiting';
 import TextsCard from '@/components/surveys/results/texts-card';
+import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { NO_GROUP_MINIMUM } from '@/lib/group-minimum';
-import { builder } from '@/routes/tenant/surveys';
+import { results as pool } from '@/routes/tenant/surveys';
 import { results, texts } from '@/routes/tenant/surveys/applications';
 import type { SurveyResultsApplication, SurveyResultsPage } from '@/types';
 
@@ -23,15 +21,12 @@ export default function ApplicationResults({
 }) {
     const tenantSlug = useTenantSlug();
     const { survey, summary } = page;
-    const anonymous = survey.mode === 'anonymous';
-    const cutUrl = (cut: string | null) =>
-        results.url(
-            [tenantSlug, survey.id, application.id],
-            cut === null ? undefined : { query: { cut } },
-        );
-    const main = page.questions.find(
-        (question) => question.key === page.mainKey,
-    );
+    const compared = application.fields[0];
+    const route: [string, string, string] = [
+        tenantSlug,
+        survey.id,
+        application.id,
+    ];
 
     return (
         <>
@@ -39,74 +34,60 @@ export default function ApplicationResults({
                 survey={survey}
                 application={application}
                 minGroup={page.minGroup}
-            />
+            >
+                {compared !== undefined && (
+                    <Button variant="outline" asChild>
+                        <Link
+                            href={pool.url([tenantSlug, survey.id], {
+                                query: {
+                                    field: compared.key,
+                                    value: compared.value,
+                                },
+                            })}
+                        >
+                            Comparar con otras aplicaciones
+                        </Link>
+                    </Button>
+                )}
+            </ResultsHeader>
             {page.minGroupWarning && <Notice>{NO_GROUP_MINIMUM}</Notice>}
             {!page.available || summary === null ? (
                 <ResultsWaiting
-                    anonymous={anonymous}
+                    anonymous={survey.mode === 'anonymous'}
                     closesOn={application.closesOn}
                 />
             ) : (
-                <>
-                    <ResultsSummary
-                        summary={summary}
-                        against={
+                <ResultsBody
+                    page={page}
+                    summary={summary}
+                    reading={{
+                        scope: 'application',
+                        against:
                             page.previous === null
                                 ? null
-                                : 'la aplicación anterior'
-                        }
-                        recommendFloor={page.floors.recommend}
-                    />
-                    <FindingsList
-                        findings={page.findings}
-                        scope="application"
-                        intro={
+                                : 'la aplicación anterior',
+                        intro:
                             page.previous === null
                                 ? ''
-                                : `Se comparan con «${page.previous}», la aplicación anterior con las mismas preguntas.`
-                        }
-                    />
-                    <PrioritySection
-                        matrix={page.matrix}
-                        recommend={main?.type === 'recommend'}
-                        floor={page.floors.recommend}
-                    />
-                    <QuestionDetail
-                        questions={page.questions}
-                        context={{
-                            mainKey: page.mainKey,
-                            minGroup: page.minGroup,
-                            recommendFloor: page.floors.recommend,
-                            cut: page.cut,
-                            cutUrl: page.cuts ? cutUrl : null,
-                        }}
-                        texts={(result) => (
+                                : `Se comparan con «${page.previous}», la aplicación anterior con las mismas preguntas.`,
+                        cutUrl: page.cuts
+                            ? (cut) =>
+                                  results.url(
+                                      route,
+                                      cut === null
+                                          ? undefined
+                                          : { query: { cut } },
+                                  )
+                            : null,
+                        texts: (result) => (
                             <TextsCard
-                                url={texts.url([
-                                    tenantSlug,
-                                    survey.id,
-                                    application.id,
-                                ])}
+                                url={texts.url(route)}
                                 question={result.key}
                                 total={result.textCount ?? 0}
                             />
-                        )}
-                    />
-                    <ReportNote
-                        anonymous={anonymous}
-                        minGroup={page.minGroup}
-                        recommendFloor={page.floors.recommend}
-                        builderUrl={
-                            page.builderVersionId === null
-                                ? null
-                                : builder.url([
-                                      tenantSlug,
-                                      survey.id,
-                                      page.builderVersionId,
-                                  ])
-                        }
-                    />
-                </>
+                        ),
+                    }}
+                />
             )}
         </>
     );

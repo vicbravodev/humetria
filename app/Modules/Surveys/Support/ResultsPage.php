@@ -17,8 +17,10 @@ use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
+use App\Modules\Surveys\Support\Definition\ApplicationField;
 use App\Modules\Surveys\Support\Definition\SurveyDefinition;
 use App\Modules\Surveys\Support\Results\ApplicationAnswers;
+use App\Modules\Surveys\Support\Results\ApplicationPool;
 use App\Modules\Surveys\Support\Results\Finding;
 use App\Modules\Surveys\Support\Results\Insights;
 use App\Modules\Surveys\Support\Results\MainIndicator;
@@ -28,6 +30,7 @@ use App\Modules\Surveys\Support\Results\ResultsBuilder;
 use App\Modules\Surveys\Support\Results\Scope;
 use App\Modules\Surveys\Support\Results\Thresholds;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 
@@ -62,6 +65,46 @@ final readonly class ResultsPage
             'mainKey' => $definition->mainQuestion()?->key,
             'builderVersionId' => $manages ? $survey->versions()->orderByDesc('number')->value('id') : null,
             ...($available ? $this->read($survey, $application, $definition, $cut, $minGroup) : self::nothing()),
+        ];
+    }
+
+    /**
+     * What a survey says summed over its applications with one value of a field («Instructor = Laura Pérez»), following its
+     * last launched version; with the main indicator application by application. Until a field of that version and a value
+     * are chosen nothing is summed, and no response is read.
+     *
+     * @return array<string, mixed>
+     */
+    public function pool(Survey $survey, string $fieldKey, string $value, bool $manages): array
+    {
+        $version = $survey->versions()->whereNotNull('frozen_at')->orderByDesc('number')->first();
+        $definition = $version === null ? null : SurveyDefinition::fromArray($version->definition, $survey->mode);
+        $fields = array_map(fn (ApplicationField $field): array => ['key' => $field->key, 'label' => $field->label], $definition?->fields() ?? []);
+        $field = array_values(array_filter($fields, fn (array $field): bool => $field['key'] === $fieldKey))[0] ?? null;
+        $pool = $field === null || $value === '' ? null : ApplicationPool::byField($survey, $fieldKey, $value);
+        $summed = array_values(array_filter($pool->applications ?? [], fn (Application $application): bool => ApplicationAnswers::hasResults($application, $survey->mode)));
+        $minGroup = $survey->mode === SurveyMode::Anonymous ? min([...array_map(fn (Application $application): int => $application->min_group ?? 1, $summed), PHP_INT_MAX]) : 1;
+        $minGroup = $minGroup === PHP_INT_MAX ? 1 : $minGroup;
+
+        return [
+            'survey' => ['id' => $survey->id, 'name' => $survey->name, 'mode' => $survey->mode->value],
+            'scope' => [
+                'kind' => 'pool',
+                'field' => $field,
+                'value' => $field === null ? null : ($value === '' ? null : $value),
+                'fields' => $fields,
+                'applications' => array_map(fn (Application $application): array => ['id' => $application->id, 'name' => $application->name], $summed),
+            ],
+            'available' => $pool !== null && $summed !== [],
+            'minGroup' => $minGroup,
+            'minGroupWarning' => $survey->mode === SurveyMode::Anonymous && $summed !== [] && $minGroup === 1,
+            'floors' => self::floors(),
+            'cuts' => false,
+            'cut' => null,
+            'mainKey' => $definition?->mainQuestion()?->key,
+            'can' => ['respondents' => false, 'manage' => $manages],
+            'builderVersionId' => $manages ? $survey->versions()->orderByDesc('number')->value('id') : null,
+            ...($pool !== null && $definition !== null && $summed !== [] ? self::readPool($survey, $pool, $definition, $summed, $minGroup) : self::nothing()),
         ];
     }
 
@@ -115,6 +158,61 @@ final readonly class ResultsPage
             'questions' => array_map(fn (QuestionResult $result): array => self::question($result, $names), $questions),
             'trend' => null,
         ];
+    }
+
+    /**
+     * @param  list<Application>  $summed  the applications of the pool with results
+     * @return array<string, mixed>
+     */
+    private static function readPool(Survey $survey, ApplicationPool $pool, SurveyDefinition $definition, array $summed, int $minGroup): array
+    {
+        $questions = ResultsBuilder::forPool($pool);
+        $participation = ['answered' => 0, 'expected' => 0];
+        foreach ($summed as $application) {
+            $one = self::participation($survey->mode, $application);
+            $participation = ['answered' => $participation['answered'] + $one['answered'], 'expected' => $participation['expected'] + ($one['expected'] ?? 0)];
+        }
+
+        return [
+            'summary' => [
+                'participation' => $participation,
+                'main' => self::main(MainIndicator::forPool($pool), $definition),
+                'favorable' => self::favorable(Scope::pool($pool)?->averageFavorable(), null),
+                'comments' => self::comments($questions, $survey->mode, $minGroup),
+            ],
+            'previous' => null,
+            'findings' => array_map(fn (Finding $finding): array => self::finding($finding, $definition, []), Insights::forPool($pool)),
+            'matrix' => self::matrix(PriorityMatrix::for($pool), $definition),
+            'questions' => array_map(fn (QuestionResult $result): array => self::question($result, []), $questions),
+            'trend' => self::trend($survey, $definition, $summed),
+        ];
+    }
+
+    /**
+     * The main indicator in each application of the sum alone, in the order they close; null where it is protected.
+     *
+     * @param  list<Application>  $summed
+     * @return array<string, mixed>|null
+     */
+    private static function trend(Survey $survey, SurveyDefinition $definition, array $summed): ?array
+    {
+        $main = $definition->mainQuestion();
+        if ($main === null) {
+            return null;
+        }
+        $ids = array_map(fn (Application $application): string => $application->id, $summed);
+        $points = [];
+        foreach (ResultsBuilder::trend($survey, $main->key) as $point) {
+            if (in_array($point['applicationId'], $ids, true)) {
+                $points[] = [
+                    'name' => $point['name'],
+                    'closesOn' => CarbonImmutable::parse($point['closesOn'])->isoFormat('D [de] MMMM'),
+                    'value' => $point['value'] === null ? null : MainIndicator::valueOf($point['value']),
+                ];
+            }
+        }
+
+        return ['type' => $main->type->value, 'goal' => $definition->goal(), 'points' => $points];
     }
 
     /** @return array<string, mixed> */
