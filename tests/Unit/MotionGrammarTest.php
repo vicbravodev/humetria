@@ -312,7 +312,10 @@ it('moves the items of a short list of cards as they come and go, never the rows
 
     expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/moving-list.tsx'))
         ->toContain('<AnimatePresence initial={false}>')
-        ->toContain('layout="position"');
+        ->toContain('layout="position"')
+        // The item that had the focus leaves: the focus goes to its neighbor, or to the list, never to the body.
+        ->toContain('neighborAfterLeaving(')
+        ->toContain('tabIndex={-1}');
 });
 
 it('asks over the portal with the sheet the thumb drags, a dialog on a computer', function (string $file): void {

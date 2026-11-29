@@ -191,7 +191,8 @@ hace cumplir lo que sigue leyendo el código.
   error (403, 404, 500), se ve esa página. Hoy: ocultar los primeros pasos. Nunca en lanzar, cobrar ni nada que vaya a la bitácora.
 - **Listas que se mueven:** en una lista corta de tarjetas cuyos elementos van y vienen por lo que hace la persona
   (`MovingList`: lo que espera en el portal), lo que se va se desvanece en 150 ms y sus vecinos cierran el hueco con
-  `glide`; al abrir la página nada se mueve. Nunca en una tabla ni en una lista paginada.
+  `glide`; al abrir la página nada se mueve. Nunca en una tabla ni en una lista paginada. Si lo que se va tenía el foco,
+  el foco pasa al que toma su lugar (o al de arriba, o a la lista), nunca al `body`.
 - **Cifras que cuentan** (`CountingFigure`): al abrir un tablero o un informe, desde el 70 % de su valor (un 0 se leería
   como dato), y al cambiar por tu acción (el costo de un escenario), desde la que mostraba; 600 ms con `COUNT`, cifras
   tabulares. El lector de pantalla y el papel reciben la final de inmediato; con movimiento reducido no cuenta. Escribe
