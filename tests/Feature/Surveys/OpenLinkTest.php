@@ -120,7 +120,6 @@ describe('opening it', function (): void {
             ->where('companyName', 'Aceros del Norte'));
     })->with([
         'scheduled to open tomorrow' => [['status' => ApplicationStatus::Scheduled, 'opens_on' => '2027-03-02'], '2027-03-02 03:00:00', 'not_open'],
-        'scheduled, its day come but the clock not yet run' => [['status' => ApplicationStatus::Scheduled], '2027-03-02 03:00:00', 'not_open'],
         'closed' => [['status' => ApplicationStatus::Closed], '2027-03-02 03:00:00', 'closed'],
         'still open at 00:00 after its last day in Mexico' => [[], '2027-03-09 06:00:00', 'closed'],
     ]);
@@ -130,6 +129,15 @@ describe('opening it', function (): void {
         $this->travelTo(CarbonImmutable::parse('2027-03-09 05:59:59', 'UTC'));
 
         $this->get(route('surveys.open.show', OPEN_LINK))->assertInertia(fn (Assert $page) => $page->where('state', 'answering'));
+    });
+
+    it('answers from 00:00 of its first day in Mexico, though the clock has not opened it yet', function (): void {
+        openLinkApplication($this->tenant, overrides: ['status' => ApplicationStatus::Scheduled, 'opens_on' => '2027-03-04', 'closes_on' => '2027-03-11']);
+        $this->travelTo(CarbonImmutable::parse('2027-03-04 06:00:00', 'UTC'));
+
+        $this->get(route('surveys.open.show', OPEN_LINK))->assertInertia(fn (Assert $page) => $page->where('state', 'answering'));
+        postOpenLink(['answers' => openLinkAnswers()])->assertOk()->assertInertia(fn (Assert $page) => $page->where('state', 'thanks'));
+        expect(AnonymousResponse::query()->withoutGlobalScopes()->count())->toBe(1);
     });
 
     it('names the day it opens', function (): void {

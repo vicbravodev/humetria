@@ -282,10 +282,21 @@ describe('when it takes answers', function (): void {
         expect(unavailableReason(fn () => submitTo($application, Respondent::openAnonymous(), anonymousAnswers())))->toBe($reason)
             ->and(surveyRowsStored())->toBe(0);
     })->with([
-        'scheduled to open today' => [['status' => ApplicationStatus::Scheduled, 'opens_on' => '2027-03-01'], UnavailableReason::NotOpen],
         'scheduled to open tomorrow' => [['status' => ApplicationStatus::Scheduled, 'opens_on' => '2027-03-02'], UnavailableReason::NotOpen],
         'a draft' => [['status' => ApplicationStatus::Draft], UnavailableReason::Invalid],
         'closed' => [['status' => ApplicationStatus::Closed], UnavailableReason::Closed],
+    ]);
+
+    it('takes answers from 00:00 of its first day in Mexico, before the clock opens it', function (string $utc, ?UnavailableReason $reason): void {
+        $application = respondingApplication($this->tenant, overrides: ['status' => ApplicationStatus::Scheduled, 'opens_on' => '2027-03-04']);
+        $this->travelTo(CarbonImmutable::parse($utc, 'UTC'));
+
+        expect(unavailableReason(fn () => submitTo($application, Respondent::openAnonymous(), anonymousAnswers())))->toBe($reason)
+            ->and(AnonymousResponse::query()->count())->toBe($reason === null ? 1 : 0);
+    })->with([
+        // The 4th starts at 06:00 UTC.
+        'the last second before its first day' => ['2027-03-04 05:59:59', UnavailableReason::NotOpen],
+        '00:00 of its first day' => ['2027-03-04 06:00:00', null],
     ]);
 
     it('takes answers until its last day ends in Mexico, still open or not', function (string $utc, ?UnavailableReason $reason): void {

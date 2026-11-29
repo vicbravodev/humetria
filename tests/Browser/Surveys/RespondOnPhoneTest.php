@@ -98,7 +98,7 @@ it('says why it takes no answers', function (array $overrides, ?Closure $stop, s
         ->assertDontSee('Empezar')
         ->assertDontSee('¿Tomó el curso completo?');
 })->with([
-    'not open yet' => [['status' => ApplicationStatus::Scheduled], null, 'Esta encuesta abre el'],
+    'not open yet' => [['status' => ApplicationStatus::Scheduled, 'opens_on' => now()->addDays(3)->toDateString()], null, 'Esta encuesta abre el'],
     'closed' => [['status' => ApplicationStatus::Closed], null, 'Esta encuesta ya cerró'],
     'not available' => [[], fn (Tenant $tenant) => resolve(App\Modules\Tenancy\Actions\RevokeModule::class)->handle($tenant, 'custom_surveys', 'Fin del piloto', superadmin()), 'La encuesta no está disponible por ahora'],
 ])->with(['light mobile' => [false, true], 'dark desktop' => [true, false]]);

@@ -9,8 +9,9 @@ use App\Modules\Surveys\Enums\UnavailableReason;
 use App\Modules\Surveys\Models\Application;
 
 /**
- * Whether an application takes answers now, by its status and its days: open, until its last day ends in Mexico (the clock
- * closes it a moment later). A scheduled one waits for the clock that opens it; a draft leads nowhere.
+ * Whether an application takes answers now, by its status and its days: from 00:00 of its first day in Mexico (a scheduled
+ * one too, before the clock that opens it runs) until its last day ends there (the clock closes it a moment later). A draft
+ * leads nowhere.
  */
 final class ApplicationAvailability
 {
@@ -19,7 +20,7 @@ final class ApplicationAvailability
     {
         return match (true) {
             $application->status === ApplicationStatus::Draft => UnavailableReason::Invalid,
-            $application->status === ApplicationStatus::Scheduled => UnavailableReason::NotOpen,
+            $application->status === ApplicationStatus::Scheduled && ! SurveyClock::hasOpened($application->opens_on) => UnavailableReason::NotOpen,
             $application->status === ApplicationStatus::Closed, SurveyClock::hasClosed($application->closes_on) => UnavailableReason::Closed,
             default => null,
         };
