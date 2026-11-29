@@ -232,3 +232,20 @@ it('assesses the CV when RH presses «Evaluar con IA», as a starting point', fu
         ->assertSee('Evaluar de nuevo')
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps every crumb of a long trail readable, folding the middle ones into «…»', function (): void {
+    $candidate = candidateForBrowser();
+    $page = visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}");
+    // The crumbs on screen (not «…») narrower than three letters: a crumb squeezed to nothing.
+    $squeezed = '() => Array.from(document.querySelectorAll(\'nav[aria-label="Ruta"] li:not(:has(button))\')).filter((crumb) => crumb.offsetWidth > 0 && crumb.offsetWidth < 28).length';
+
+    foreach ([1024, 1350] as $width) {
+        resizeTo($page, $width)->assertScript($squeezed, 0);
+    }
+
+    $page->assertSeeIn('nav[aria-label="Ruta"]', 'Óscar Medina Ruiz')
+        ->click('nav[aria-label="Ruta"] button[aria-label="Ver la ruta completa"]')
+        ->assertSeeIn('[role="menu"]', 'Reclutamiento')
+        ->assertSeeIn('[role="menu"]', 'Vacantes')
+        ->assertNoJavaScriptErrors();
+});
