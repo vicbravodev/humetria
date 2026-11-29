@@ -95,3 +95,20 @@ export const templateCan = (template: string, extra: string[] = []): Can => {
 
     return result;
 };
+
+/** The tools beyond compliance, all off: the palette tests look at the compliance pages. */
+export const noTools = {
+    view_attendance: false,
+    manage_attendance: false,
+    view_org_chart: false,
+    manage_org_chart: false,
+    view_vacations: false,
+    manage_vacations: false,
+    view_expenses: false,
+    manage_expenses: false,
+    approve_expenses: false,
+    view_climate: false,
+    manage_climate: false,
+    view_pulse: false,
+    manage_pulse: false,
+};

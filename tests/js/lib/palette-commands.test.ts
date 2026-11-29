@@ -3,24 +3,7 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 import { paletteCommands } from '@/lib/palette-commands';
 import { toUrl } from '@/lib/utils';
 
-import { can, coverage } from '../support/tenant-can';
-
-/** The tools beyond compliance, all off: the palette tests look at the compliance pages. */
-const noTools = {
-    view_attendance: false,
-    manage_attendance: false,
-    view_org_chart: false,
-    manage_org_chart: false,
-    view_vacations: false,
-    manage_vacations: false,
-    view_expenses: false,
-    manage_expenses: false,
-    approve_expenses: false,
-    view_climate: false,
-    manage_climate: false,
-    view_pulse: false,
-    manage_pulse: false,
-};
+import { can, coverage, noTools } from '../support/tenant-can';
 
 const actions = () => ({
     visit: vi.fn(),
