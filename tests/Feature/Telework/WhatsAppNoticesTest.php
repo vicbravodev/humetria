@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Telework\Jobs\SendNoticeAnswer;
 use App\Modules\Telework\Jobs\SendPortalInvitation;
 use App\Modules\Telework\Jobs\SendPortalReminder;
 use App\Modules\Telework\Listeners\MailUndeliveredNotice;
+use App\Modules\Telework\Notifications\NoticeAnswered;
 use App\Modules\Telework\Notifications\PortalInvitation;
 use App\Modules\Telework\Notifications\PortalReminder;
 use App\Modules\Tenancy\Models\Tenant;
@@ -18,7 +20,7 @@ use Database\Factories\Telework\TeleworkerFactory;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
-mutates(SendPortalInvitation::class, SendPortalReminder::class, MailUndeliveredNotice::class);
+mutates(SendPortalInvitation::class, SendPortalReminder::class, SendNoticeAnswer::class, MailUndeliveredNotice::class);
 
 /*
  * The notices of telework reach the person through the channel the company put first for them: by WhatsApp, a notice with no
@@ -106,6 +108,42 @@ it('mails the reminder when its WhatsApp could not be delivered, past the lock o
 
     expect(whatsAppNotices())->toBe([]);
     Notification::assertSentOnDemandTimes(PortalReminder::class, 1);
+});
+
+it('tells the person their notice was answered by WhatsApp, with no detail', function (): void {
+    $teleworker = TeleworkerFactory::new()->active()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->center->id]);
+
+    app()->call([new SendNoticeAnswer($this->tenant->id, $teleworker->id), 'handle']);
+
+    expect(whatsAppNotices())->toBe([['telework_answered_v1', $this->ana->id, ['Autopartes Demo']]])
+        ->and(SentNotice::query()->sole()->route_name)->toBe('portal.notices.show')
+        ->and(SentNotice::query()->sole()->subject_id)->toBe($teleworker->id);
+    Notification::assertSentOnDemandTimes(NoticeAnswered::class, 0);
+});
+
+it('mails the answer to who has no mobile, as always, and to nobody who left', function (): void {
+    $teleworker = TeleworkerFactory::new()->active()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->center->id]);
+    $this->ana->update(['mobile' => null]);
+
+    app()->call([new SendNoticeAnswer($this->tenant->id, $teleworker->id), 'handle']);
+    $this->ana->update(['mobile' => '+528186875767', 'deactivated_at' => now()]);
+    app()->call([new SendNoticeAnswer($this->tenant->id, $teleworker->id, mailOnly: true), 'handle']);
+
+    expect(whatsAppNotices())->toBe([]);
+    Notification::assertSentOnDemandTimes(NoticeAnswered::class, 1);
+    Notification::assertSentOnDemand(NoticeAnswered::class, fn (NoticeAnswered $mail, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === 'ana@autopartes.test');
+});
+
+it('mails the answer when its WhatsApp could not be delivered', function (): void {
+    $teleworker = TeleworkerFactory::new()->active()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->center->id]);
+
+    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'telework_answered_v1', $teleworker->id, $this->ana->id));
+
+    Queue::assertPushed(SendNoticeAnswer::class, fn (SendNoticeAnswer $job): bool => $job->tenantId === $this->tenant->id && $job->teleworkerId === $teleworker->id && $job->mailOnly);
+    app()->call([new SendNoticeAnswer($this->tenant->id, $teleworker->id, mailOnly: true), 'handle']);
+
+    expect(whatsAppNotices())->toBe([]);
+    Notification::assertSentOnDemandTimes(NoticeAnswered::class, 1);
 });
 
 it('leaves the notices of other modules to them', function (): void {
