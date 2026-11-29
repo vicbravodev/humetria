@@ -11,13 +11,21 @@ final class ApplicationCannotLaunch extends ValidationException
 {
     public const string NOT_DRAFT = 'Esta aplicación ya se lanzó.';
 
-    public const string ROSTER_SOON = 'Disponible pronto: por ahora lánzala con enlace abierto.';
+    public const string NO_PEOPLE = 'La audiencia no tiene personas activas. Elige otros centros o áreas.';
 
     public const string CLOSES_ON_PAST = 'La fecha de cierre ya pasó. Elige otra.';
 
     public const string OPENS_ON_PAST = 'La fecha de apertura ya pasó. Elige hoy o un día después.';
 
     public const string NO_QUESTIONS = 'La encuesta necesita al menos una pregunta, sin errores, antes de lanzarse.';
+
+    /** An anonymous application by roster whose audience is smaller than the minimum per group it would freeze. */
+    public static function tooFewPeople(int $people, int $minimum): self
+    {
+        $who = $people === 1 ? '1 persona activa' : "{$people} personas activas";
+
+        return self::because('audience', "La audiencia tiene {$who} y esta encuesta anónima necesita al menos {$minimum} para lanzarse.");
+    }
 
     public static function because(string $field, string $message): self
     {

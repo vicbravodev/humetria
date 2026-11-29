@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Modules\Surveys\Actions;
 
 use App\Actions\RecordAudit;
+use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Enums\QuestionType;
+use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Exceptions\ApplicationCannotLaunch;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
+use App\Modules\Surveys\Support\ApplicationAudience;
 use App\Modules\Surveys\Support\ApplicationFieldValues;
 use App\Modules\Surveys\Support\Definition\DefinitionError;
 use App\Modules\Surveys\Support\Definition\Question;
@@ -29,16 +32,17 @@ use Illuminate\Validation\ValidationException;
  * group of today is the one it keeps. It opens today when its first day is today in Mexico; a later one waits, scheduled.
  * An open link gets its token: only its hash finds it, and an encrypted copy draws the QR again. The survey, the version and
  * the application are locked in that order (the one SaveDraft and ChangeMode keep), so a save at the same time never lands
- * on a frozen version.
+ * on a frozen version. By roster, its audience is invited at launch, each person in the group they are in today; an anonymous
+ * one with fewer people than its minimum never launches.
  */
 final readonly class LaunchApplication
 {
     public const int TOKEN_LENGTH = 40;
 
-    public function __construct(private GroupMinimums $groupMinimums, private RecordAudit $recordAudit) {}
+    public function __construct(private GroupMinimums $groupMinimums, private RecordAudit $recordAudit, private ApplicationAudience $audience) {}
 
     /**
-     * @throws ApplicationCannotLaunch when it already launched, its days are over or its version has no question
+     * @throws ApplicationCannotLaunch when it already launched, its days are over, its version has no question or its audience is too small
      * @throws ValidationException when a field of it is not in the version any more
      */
     public function handle(Application $application): Application
@@ -52,6 +56,7 @@ final readonly class LaunchApplication
 
             $token = Str::random(self::TOKEN_LENGTH);
             $minGroup = $this->groupMinimums->current();
+            $people = $locked->entry === EntryChannel::Roster ? $this->audienceOf($locked, $survey->mode, $minGroup) : [];
             $status = $locked->opens_on->greaterThan(SurveyClock::today()) ? ApplicationStatus::Scheduled : ApplicationStatus::Open;
 
             if (! $version->isFrozen()) {
@@ -66,12 +71,33 @@ final readonly class LaunchApplication
                 'public_token_hash' => hash('sha256', $token),
                 'public_token_encrypted' => Crypt::encryptString($token),
             ]);
+            $this->audience->invite($locked, $people);
 
             Log::info('surveys.application_launched', ['survey_id' => $survey->id, 'application_id' => $locked->id, 'status' => $status->value, 'min_group' => $minGroup]);
             $this->recordAudit->handle('surveys.application_launched', $locked, ['survey_id' => $survey->id, 'entry' => $locked->entry->value, 'status' => $status->value, 'min_group' => $minGroup]);
 
             return $locked;
         });
+    }
+
+    /**
+     * The people an application by roster invites: someone at least, and, when anonymous, as many as its minimum per group.
+     *
+     * @return array<string, RosterEntry>
+     *
+     * @throws ApplicationCannotLaunch
+     */
+    private function audienceOf(Application $application, SurveyMode $mode, int $minGroup): array
+    {
+        $people = $this->audience->people($application->audience);
+        if ($people === []) {
+            throw ApplicationCannotLaunch::because('audience', ApplicationCannotLaunch::NO_PEOPLE);
+        }
+        if ($mode === SurveyMode::Anonymous && count($people) < $minGroup) {
+            throw ApplicationCannotLaunch::tooFewPeople(count($people), $minGroup);
+        }
+
+        return $people;
     }
 
     /**
@@ -83,8 +109,6 @@ final readonly class LaunchApplication
         $today = SurveyClock::today();
         $problem = match (true) {
             $application->status !== ApplicationStatus::Draft => ['status', ApplicationCannotLaunch::NOT_DRAFT],
-            // By roster it launches once it sends its invitations; until then, only by open link.
-            $application->entry === EntryChannel::Roster => ['entry', ApplicationCannotLaunch::ROSTER_SOON],
             $application->closes_on->lessThan($today) => ['closes_on', ApplicationCannotLaunch::CLOSES_ON_PAST],
             $application->opens_on->lessThan($today) => ['opens_on', ApplicationCannotLaunch::OPENS_ON_PAST],
             default => null,

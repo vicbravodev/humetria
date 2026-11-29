@@ -362,7 +362,6 @@ describe('launching an application', function (): void {
             return draftApplication($survey, ['field_values' => []]);
         }, 'definition', ApplicationCannotLaunch::NO_QUESTIONS],
         'a field the version no longer has' => [fn (Survey $survey): Application => draftApplication($survey, ['field_values' => ['f_gone0001' => 'Algo']]), 'field_values', 'Esta versión no tiene ese campo.'],
-        'a roster application, not yet available' => [fn (Survey $survey): Application => draftApplication($survey, ['entry' => EntryChannel::Roster, 'audience' => ['work_center_ids' => [], 'area_ids' => []]]), 'entry', ApplicationCannotLaunch::ROSTER_SOON],
     ]);
 
     it('launches an application once: a launched or closed one answers 422 and stays as it was', function (Closure $state, ApplicationStatus $status): void {
