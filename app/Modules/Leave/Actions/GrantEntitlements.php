@@ -15,6 +15,7 @@ use App\Modules\Organization\Contracts\Seniority;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
+use App\Modules\WorkerAccess\Data\PortalNotice;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -140,7 +141,7 @@ final readonly class GrantEntitlements
 
             // A run that makes up several anniversaries tells only the newest: the days the person has to ask for now.
             if ($newest !== null) {
-                SendDaysGranted::dispatch($tenantId, $newest->id);
+                SendDaysGranted::dispatch($tenantId, $newest->id)->delay(PortalNotice::morning(config()->string('app.display_timezone')));
             }
         }
 

@@ -16,6 +16,7 @@ use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use App\Modules\WorkerAccess\Data\PortalNotice;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Log;
@@ -122,7 +123,7 @@ final readonly class CloseDays
 
             // Told once, when it opens; a person who left keeps the week but is not told (their portal is closed).
             if ($confirmation->wasRecentlyCreated && $person->active) {
-                SendWeekToConfirm::dispatch($tenantId, $confirmation->id);
+                SendWeekToConfirm::dispatch($tenantId, $confirmation->id)->delay(PortalNotice::morning($week->timezone()));
             }
         }
     }

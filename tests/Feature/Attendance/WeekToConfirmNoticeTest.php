@@ -61,6 +61,13 @@ it('queues one notice for the week it opens, after the commit, with two more tri
         && $job instanceof Illuminate\Contracts\Queue\ShouldQueueAfterCommit && $job->tries === 3 && $job->backoff === [60, 300]);
 });
 
+it('holds the notice of the nightly close until 8 in the morning of the center: no message at midnight', function (): void {
+    openAnaWeek($this);
+    resolve(CloseDays::class)->center($this->tenant->id, $this->center->id);
+
+    Queue::assertPushed(SendWeekToConfirm::class, fn (SendWeekToConfirm $job): bool => $job->delay instanceof DateTimeInterface && $job->delay->getTimestamp() === CarbonImmutable::parse('2026-11-11 08:00:00', 'America/Mexico_City')->getTimestamp());
+});
+
 it('does not queue a notice for the last week of a person who left: it still opens', function (): void {
     $this->ana->update(['deactivated_at' => now()]);
 

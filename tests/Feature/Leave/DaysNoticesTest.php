@@ -14,6 +14,7 @@ use App\Modules\Leave\Notifications\DaysGranted;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use App\Modules\WorkerAccess\Models\SentNotice;
+use Carbon\CarbonImmutable;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -146,6 +147,26 @@ it('runs the warning with the daily grant, in every company that uses Vacaciones
     resolve(GrantEntitlements::class)->handle();
 
     Queue::assertPushed(SendDaysExpiring::class, fn (SendDaysExpiring $job): bool => $job->tenantId === $this->tenant->id);
+});
+
+it('holds the notices of the 00:30 grant until 8 in the morning, and sends them at once by day', function (): void {
+    config(['leave.expiring_notice_days' => 30]);
+    LeaveEntitlement::factory()->withGrant()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'extra_days' => 3, 'extra_expires_on' => '2026-04-01']);
+    $this->travelTo('2026-03-15 06:30:00');
+    Queue::fake();
+
+    resolve(GrantEntitlements::class)->handle();
+
+    $eight = CarbonImmutable::parse('2026-03-15 08:00:00', 'America/Mexico_City')->getTimestamp();
+    foreach ([SendDaysGranted::class, SendDaysExpiring::class] as $job) {
+        Queue::assertPushed($job, fn ($pushed): bool => $pushed->delay instanceof DateTimeInterface && $pushed->delay->getTimestamp() === $eight);
+    }
+
+    LeaveEntitlement::query()->update(['extra_expiry_warned_at' => null]);
+    $this->travelTo('2026-03-15 18:00:00');
+    Queue::fake();
+    resolve(WarnExpiringExtraDays::class)->handle();
+    Queue::assertPushed(SendDaysExpiring::class, fn (SendDaysExpiring $pushed): bool => $pushed->delay === null);
 });
 
 it('mails the warning to whoever has no mobile', function (): void {

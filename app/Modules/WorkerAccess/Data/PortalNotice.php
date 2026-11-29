@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Data;
 
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
@@ -21,6 +22,18 @@ final readonly class PortalNotice
         public array $parameters,
         public string $subjectId,
     ) {}
+
+    /**
+     * How long a notice queued by a nightly task waits: until 8 in the morning in `$timezone` if it is earlier than that, otherwise
+     * not at all (null). Nobody gets a WhatsApp at midnight.
+     */
+    public static function morning(string $timezone): ?CarbonImmutable
+    {
+        $now = CarbonImmutable::now($timezone);
+        $eight = $now->setTime(8, 0);
+
+        return $now->lessThan($eight) ? $eight : null;
+    }
 
     /** A day as the notices say it: «lunes 16 de noviembre». */
     public static function day(CarbonInterface $date): string

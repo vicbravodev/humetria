@@ -9,6 +9,7 @@ use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Support\Balances;
 use App\Modules\Leave\Support\PeriodWindow;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
+use App\Modules\WorkerAccess\Data\PortalNotice;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -36,7 +37,7 @@ final readonly class WarnExpiringExtraDays
                 continue;
             }
 
-            SendDaysExpiring::dispatch($this->tenant->id(), $period->id);
+            SendDaysExpiring::dispatch($this->tenant->id(), $period->id)->delay(PortalNotice::morning(config()->string('app.display_timezone')));
             Log::info('leave.extra_days_expiring', ['entitlement_id' => $period->id, 'employee_id' => $period->employee_id, 'days' => $days]);
             $warned++;
         }

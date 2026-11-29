@@ -59,6 +59,12 @@ it('claims the day once and queues one notice, after the commit, with two more t
         && $job instanceof Illuminate\Contracts\Queue\ShouldQueueAfterCommit && $job->tries === 3 && $job->backoff === [60, 300]);
 });
 
+it('holds the notice of the nightly close until 8 in the morning: no message at midnight', function (): void {
+    resolve(WarnMissingExit::class)->handle(new DayClosed($this->ana->id, '2026-11-09', true));
+
+    Queue::assertPushed(SendMissingExit::class, fn (SendMissingExit $job): bool => $job->delay instanceof DateTimeInterface && $job->delay->getTimestamp() === CarbonImmutable::parse('2026-11-11 08:00:00', 'America/Mexico_City')->getTimestamp());
+});
+
 it('claims nothing for a day closed with its exit', function (): void {
     resolve(WarnMissingExit::class)->handle(new DayClosed($this->ana->id, '2026-11-09', false));
 
