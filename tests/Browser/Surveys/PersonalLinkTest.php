@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Enums\SurveyMode;
+use App\Modules\Surveys\Models\AnonymousComment;
 use App\Modules\Surveys\Models\AnonymousResponse;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
+use Illuminate\Contracts\Encryption\Encrypter;
+use Illuminate\Contracts\Foundation\Application as Container;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 
 /*
  * A person of the roster answers by the link of their message, on a phone, once: the link serves a single time and reopening
@@ -72,3 +76,39 @@ it('says it already answered, and that a cancelled link is no longer available',
     'answered' => [['answered' => true], 'Ya contestó esta encuesta'],
     'cancelled' => [['cancelled' => true], 'Este enlace ya no está disponible'],
 ])->with(['light mobile' => [false, true], 'dark desktop' => [true, false]]);
+
+it('takes a submission whose session expired back to the same survey, with the answers still there', function (): void {
+    $token = personalLinkInvitation();
+    $page = visit("/s/r/{$token}")->resize(375, 812)->click('Empezar');
+    $page->script(personalChoose('q_complete', 'no'));
+    $page->script(personalChoose('q_format01', 'Presencial'));
+    $page->click('Siguiente')->type('#answer-q_long0001', 'ZZ-enlace-noche');
+
+    // The session runs out: forget what this process still holds and let the real CSRF check run, for a browser that sends
+    // no Fetch Metadata (as KioskTest does).
+    $this->travel((int) config('session.lifetime') + 1)->minutes();
+    app('session')->driver()->flush();
+    app()->bind(PreventRequestForgery::class, fn (Container $app) => new class($app, $app->make(Encrypter::class)) extends PreventRequestForgery
+    {
+        public function handle($request, Closure $next)
+        {
+            $request->headers->remove('Sec-Fetch-Site');
+
+            return parent::handle($request, $next);
+        }
+
+        protected function runningUnitTests()
+        {
+            return false;
+        }
+    });
+
+    $page->click('Enviar respuestas')
+        ->assertSee('La página se actualizó por seguridad.')
+        ->assertPathIs("/s/r/{$token}")
+        ->assertValue('#answer-q_long0001', 'ZZ-enlace-noche')
+        ->click('Enviar respuestas')
+        ->assertSee('Gracias por contestar');
+
+    expect(AnonymousComment::query()->sole()->body)->toBe('ZZ-enlace-noche');
+});

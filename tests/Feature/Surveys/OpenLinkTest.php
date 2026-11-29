@@ -313,6 +313,36 @@ describe('answering it', function (): void {
     });
 });
 
+describe('a link left open past the session', function (): void {
+    it('sends a submission whose session expired back to the same survey, in «usted», with nothing taken', function (): void {
+        // CSRF is only verified outside unit tests.
+        app()->detectEnvironment(fn (): string => 'local');
+        openLinkApplication($this->tenant);
+        $url = route('surveys.open.submit', OPEN_LINK);
+
+        $this->post($url, ['answers' => openLinkAnswers()], ['X-Inertia' => 'true'])
+            ->assertRedirect($url)
+            ->assertSessionHas(Inertia\Support\SessionKey::FLASH_DATA, ['toast' => [
+                'type' => 'info',
+                'message' => 'La página se actualizó por seguridad. Sus respuestas siguen guardadas en este dispositivo: envíelas de nuevo.',
+            ]]);
+
+        expect(AnonymousResponse::query()->withoutGlobalScopes()->count())->toBe(0);
+    });
+
+    it('answers too many sends with a word in «usted»', function (): void {
+        openLinkApplication($this->tenant);
+        $url = route('surveys.open.submit', OPEN_LINK);
+        foreach (range(1, 120) as $attempt) {
+            $this->postJson($url, ['answers' => []]);
+        }
+
+        $this->from($url)->post($url, ['answers' => []], ['X-Inertia' => 'true'])
+            ->assertRedirect($url)
+            ->assertSessionHas(Inertia\Support\SessionKey::FLASH_DATA, ['toast' => ['type' => 'error', 'message' => 'Demasiados intentos. Espere un minuto y vuelva a intentarlo.']]);
+    });
+});
+
 describe('its QR', function (): void {
     /** The application of the test with its token stored as launching stores it, so the QR can be drawn again. */
     beforeEach(function (): void {

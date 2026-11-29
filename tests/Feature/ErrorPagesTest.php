@@ -133,6 +133,14 @@ it('speaks «usted» on the error page of every page a worker opens with a link'
     'engagement.survey.show', 'complaints.public.create', 'complaints.follow-up.show', 'worker.enter',
 ]);
 
+it('speaks «usted» on the error page of the personal and open links of a custom survey, with no way into the panel', function (string $name): void {
+    Route::middleware('web')->get('/test/survey-link-gone', fn () => abort(404))->name($name);
+
+    $this->get('/test/survey-link-gone')
+        ->assertNotFound()
+        ->assertInertia(fn (Assert $page) => $page->component('error')->where('survey', true));
+})->with(['surveys.respond.show', 'surveys.respond.submit', 'surveys.open.show', 'surveys.open.submit']);
+
 it('says which error page is of the time clock screen, for it to ask RH for a new link (hallazgo 24)', function (string $name, bool $screen): void {
     Route::middleware('web')->get('/test/screen-gone', fn () => abort(404))->name($name);
 
