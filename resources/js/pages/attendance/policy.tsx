@@ -5,7 +5,7 @@ import ReadOnlyNotice from '@/components/humetria/read-only-notice';
 import { Badge } from '@/components/ui/badge';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { fieldCentersLine } from '@/lib/attendance/center-state';
-import { index } from '@/routes/tenant/attendance';
+import { centers, index } from '@/routes/tenant/attendance';
 import type { AttendancePolicyProps } from '@/types';
 
 /** The company's policy of the registro (pantalla Ajustes: one setting per row, its icon, what it does, the save at the end). */
@@ -44,7 +44,7 @@ export default function AttendancePolicyPage({
                 <p className="-mt-4 text-sm text-pretty text-muted-foreground">
                     {fieldCentersLine(fieldCenters)}{' '}
                     <Link
-                        href={`${index.url(tenantSlug)}#centros`}
+                        href={centers(tenantSlug)}
                         className="font-medium text-primary underline underline-offset-4"
                     >
                         Cómo marca cada centro

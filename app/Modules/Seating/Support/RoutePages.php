@@ -150,7 +150,7 @@ final readonly class RoutePages
      */
     private function fix(mixed $tenant, WorkCenterSummary $center, string $key, bool $met): array
     {
-        $at = [$tenant, $center->id];
+        $at = [$tenant, $center->id, ...($key === 'r11' ? ['tab' => 'agreements'] : [])];
         $assess = Gate::allows('assess-seating');
         $manage = Gate::allows('manage-seating');
         [$route, $action, $may] = match ($key) {

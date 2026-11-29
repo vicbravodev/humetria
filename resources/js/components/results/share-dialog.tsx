@@ -4,6 +4,7 @@ import { useState } from 'react';
 import FormDialog from '@/components/humetria/form-dialog';
 import InputError from '@/components/humetria/input-error';
 import ReportLink from '@/components/results/report-link';
+import ReportShares from '@/components/results/report-shares';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -15,18 +16,20 @@ import {
 } from '@/components/ui/select';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/campaigns/shares';
-import type { ShareDurationOption } from '@/types';
+import type { Paginated, ReportShareRow, ShareDurationOption } from '@/types';
 
 /**
  * Opens a temporary link to the report for someone with no account: from 15 minutes to 48 hours. The dialog stays open
- * with the link, which is shown only once.
+ * with the link, which is shown only once, over the links still open.
  */
 export default function ShareDialog({
     campaignId,
     durations,
+    shares,
 }: {
     campaignId: string;
     durations: ShareDurationOption[];
+    shares: Paginated<ReportShareRow>;
 }) {
     const tenantSlug = useTenantSlug();
     const [open, setOpen] = useState(false);
@@ -77,6 +80,7 @@ export default function ShareDialog({
                         />
                     </div>
                     {link !== undefined && <ReportLink link={link} />}
+                    <ReportShares campaignId={campaignId} shares={shares} />
                 </>
             )}
         </FormDialog>

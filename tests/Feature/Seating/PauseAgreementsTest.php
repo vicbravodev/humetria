@@ -82,6 +82,18 @@ it('rejects what an agreement cannot be', function (array $bad, string $field): 
     'no date' => [['agreed_on' => null], 'agreed_on'],
 ]);
 
+it('opens the plan on its measures and shows the pause agreements in their own tab', function (?string $asked, string $tab): void {
+    $this->actingAs($this->hr);
+
+    $this->get(route('tenant.seating.plan', [$this->tenant, $this->center->id, ...($asked === null ? [] : ['tab' => $asked])]))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->component('seating/plan')->where('tab', $tab));
+})->with([
+    'nothing asked: the measures' => [null, 'measures'],
+    'the measures' => ['measures', 'measures'],
+    'the agreements' => ['agreements', 'agreements'],
+    'unknown: the measures' => ['everything', 'measures'],
+]);
+
 it('keeps the earlier agreements: a new one for the same position is a new row and the latest counts', function (): void {
     $this->actingAs($this->hr);
     $this->post(agreementUrl(), agreementForm(['agreed_on' => '2026-01-10', 'minutes_each' => 5]));

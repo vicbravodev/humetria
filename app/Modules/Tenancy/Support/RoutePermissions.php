@@ -136,6 +136,7 @@ final class RoutePermissions
         'tenant.complaints.*' => 'manage-complaint-channel', // @pest-mutate-ignore: RemoveArrayItem
 
         'tenant.attendance.index' => 'view-attendance', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.attendance.centers' => 'view-attendance', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.attendance.center' => 'view-attendance', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.attendance.setup' => 'view-attendance', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.attendance.corrections.index' => 'view-attendance', // @pest-mutate-ignore: RemoveArrayItem

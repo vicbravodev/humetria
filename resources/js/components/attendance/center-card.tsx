@@ -9,16 +9,14 @@ import { center as show, index } from '@/routes/tenant/attendance';
 import type { ModedCenter } from '@/types';
 
 /**
- * A center in use (board A1 «Centros y zonas»): its people, zones and active screens, whether its people can mark in it and,
+ * A center in use (Asistencia › Centros y zonas): its people, zones and active screens, whether its people can mark in it and,
  * when they cannot, why and the shortcut to what it lacks first.
  */
 export default function CenterCard({
     center,
-    week,
     requiresQr,
 }: {
     center: ModedCenter;
-    week: string;
     requiresQr: boolean;
 }) {
     const tenantSlug = useTenantSlug();
@@ -57,7 +55,7 @@ export default function CenterCard({
                             query: overviewQuery({
                                 q: '',
                                 status: 'all',
-                                week,
+                                week: '',
                                 center: center.id,
                             }),
                         })}

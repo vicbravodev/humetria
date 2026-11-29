@@ -12,7 +12,7 @@ import {
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import type { Paginated, ReportShareRow } from '@/types';
 
-/** The links to the report that still open, each one revocable once confirmed. Nothing when there are none. */
+/** The links to the report that still open, each one revocable once confirmed, in «Compartir» where they are made. Nothing when there are none. */
 export default function ReportShares({
     campaignId,
     shares,
@@ -26,9 +26,11 @@ export default function ReportShares({
     }
 
     return (
-        <section className="flex flex-col gap-4 print:hidden">
+        <section className="flex flex-col gap-3 border-t pt-4">
             <div className="flex flex-col gap-1">
-                <h2 className="text-card-title">Enlaces abiertos</h2>
+                <h3 className="text-caption text-muted-foreground">
+                    Enlaces abiertos
+                </h3>
                 <p className="text-sm text-muted-foreground">
                     Quien tenga uno abre el informe sin cuenta hasta que vence o
                     lo revocas.
@@ -64,6 +66,7 @@ export default function ReportShares({
                 page={shares}
                 label="Páginas de enlaces"
                 pinned={false}
+                preserveState
             />
         </section>
     );

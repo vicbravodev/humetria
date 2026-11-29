@@ -11,6 +11,7 @@ use App\Modules\Leave\Models\LeavePolicy;
 use App\Modules\Leave\Support\LeaveDefaults;
 use App\Modules\Leave\Support\PolicyPages;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,12 +22,14 @@ use Inertia\Response;
  */
 final readonly class PolicyController
 {
-    public function index(LeaveDefaults $defaults, PolicyPages $pages): Response
+    /** The policies, by default, or to whom each applies (`?tab=assignments`): the configuration has its own tab. */
+    public function index(Request $request, LeaveDefaults $defaults, PolicyPages $pages): Response
     {
         Gate::authorize('view-vacations');
         $defaults->ensure();
+        $tab = $request->string('tab')->toString();
 
-        return Inertia::render('leave/policies', [...$pages->index(), 'canManage' => Gate::allows('manage-vacations')]);
+        return Inertia::render('leave/policies', [...$pages->index(), 'tab' => $tab === 'assignments' ? 'assignments' : 'policies', 'canManage' => Gate::allows('manage-vacations')]);
     }
 
     public function create(LeaveDefaults $defaults, PolicyPages $pages): Response

@@ -30,9 +30,9 @@ final class CampaignController extends Controller
 {
     public function __construct(private readonly CampaignPages $pages) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        return Inertia::render('campaigns/index', $this->pages->index());
+        return Inertia::render('campaigns/index', $this->pages->index($request->string('tab')->toString()));
     }
 
     /**
