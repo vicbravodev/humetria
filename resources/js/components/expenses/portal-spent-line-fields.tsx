@@ -99,8 +99,8 @@ export default function PortalSpentLineFields({
                 </div>
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="expense-line-0-description">
-                    Descripción (opcional)
+                <Label htmlFor="expense-line-0-description" optional>
+                    Descripción
                 </Label>
                 <Input
                     id="expense-line-0-description"

@@ -61,7 +61,8 @@ export default function PortalReceiptChoice({
                         name="receipt_0"
                         accept="application/pdf"
                         icon={FileText}
-                        title="Agregar el PDF de la factura (opcional)"
+                        title="Agregar el PDF de la factura"
+                        optional
                         hint="Si también lo tiene, ayuda a revisarla."
                         invalid={errors['receipt_0'] !== undefined}
                         describedBy="expense-line-0-receipt-error"

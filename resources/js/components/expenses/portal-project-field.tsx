@@ -26,8 +26,8 @@ export default function PortalProjectField({
 
     return (
         <div className="grid gap-2">
-            <Label htmlFor="expense-project">
-                Proyecto o cliente (opcional)
+            <Label htmlFor="expense-project" optional>
+                Proyecto o cliente
             </Label>
             <input type="hidden" name="project_id" value={value} />
             <Select

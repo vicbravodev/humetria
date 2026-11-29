@@ -15,7 +15,7 @@ export default function GroupedList({
     return (
         <ul
             aria-label={label}
-            className="divide-y overflow-hidden rounded-xl border bg-card"
+            className="divide-y overflow-hidden card"
         >
             {children}
         </ul>

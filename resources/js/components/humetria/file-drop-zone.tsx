@@ -2,6 +2,7 @@ import { Upload } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { buttonVariants } from '@/components/ui/button';
+import { OptionalMark } from '@/components/ui/label';
 import { useFileDrop } from '@/hooks/use-file-drop';
 import { cn } from '@/lib/utils';
 
@@ -38,9 +39,14 @@ function looks(
 function face(
     look: Look,
     Icon: LucideIcon,
-    text: { title: string; hint: string | undefined; chosen: string[] },
+    text: {
+        title: string;
+        hint: string | undefined;
+        chosen: string[];
+        optional: boolean;
+    },
 ): ReactNode {
-    const { title, hint, chosen } = text;
+    const { title, hint, chosen, optional } = text;
 
     if (look !== 'zone') {
         return (
@@ -48,7 +54,6 @@ function face(
                 <Icon
                     aria-hidden
                     className={cn(look === 'tile' && 'size-6 text-primary')}
-                    strokeWidth={1.75}
                 />
                 {title}
                 {hint !== undefined && look === 'tile' && (
@@ -66,7 +71,10 @@ function face(
                 <Icon aria-hidden className="size-5" />
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-medium">{title}</span>
+                <span className="font-medium">
+                    {title}
+                    {optional && <OptionalMark />}
+                </span>
                 {chosen.length > 0 ? (
                     <span className="truncate text-sm text-primary">
                         {chosen.join(', ')}
@@ -109,6 +117,7 @@ export default function FileDropZone({
     tall,
     capture,
     onFiles,
+    optional = false,
 }: {
     title: string;
     hint?: string;
@@ -127,6 +136,8 @@ export default function FileDropZone({
     /** Straight to the camera at the back of the phone, for the photo of a ticket. */
     capture?: boolean;
     onFiles?: (files: File[]) => void;
+    /** Marks the zone as optional beside its title, with the shared mark of Label. */
+    optional?: boolean;
 }) {
     const { chosen, over, zone, onChange } = useFileDrop(onFiles);
 
@@ -138,7 +149,7 @@ export default function FileDropZone({
                 looks(look, tall === true, { over, invalid }),
             )}
         >
-            {face(look, icon, { title, hint, chosen })}
+            {face(look, icon, { title, hint, chosen, optional })}
             <input
                 id={id}
                 name={name}

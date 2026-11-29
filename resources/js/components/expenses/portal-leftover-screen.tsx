@@ -59,7 +59,6 @@ export default function PortalLeftoverScreen({
                     <Banknote
                         aria-hidden
                         className="size-6 shrink-0 text-primary"
-                        strokeWidth={1.75}
                     />
                 }
             >

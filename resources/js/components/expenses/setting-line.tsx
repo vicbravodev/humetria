@@ -16,7 +16,7 @@ export default function SettingLine({
     children: ReactNode;
 }) {
     return (
-        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-[18px] sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-4 sm:px-6">
             <div className="flex max-w-[440px] min-w-0 flex-[1_1_14rem] flex-col gap-0.5">
                 <span id={id} className="font-medium">
                     {label}

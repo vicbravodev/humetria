@@ -44,7 +44,7 @@ export default function PortalLinesField({
             <GroupHeading id="expense-lines-field">
                 {spentBy === null ? 'Cuánto estima' : 'Sus gastos'}
             </GroupHeading>
-            <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+            <ul className="divide-y overflow-hidden card">
                 {keys.map((key, index) => (
                     <PortalLineField
                         key={key}

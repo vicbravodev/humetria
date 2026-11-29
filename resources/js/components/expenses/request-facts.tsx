@@ -40,7 +40,7 @@ export default function RequestFacts({
     ];
 
     return (
-        <section aria-label="Solicitud" className="card p-[22px]">
+        <section aria-label="Solicitud" className="card p-6">
             <dl className="grid gap-5 sm:grid-cols-2">
                 {facts.map(([label, value]) =>
                     value === null ? null : (

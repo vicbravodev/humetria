@@ -62,9 +62,10 @@ export default function PortalReceiptField({
                 icon={invoiced ? FileText : Camera}
                 title={
                     invoiced
-                        ? 'Agregar el PDF de la factura (opcional)'
+                        ? 'Agregar el PDF de la factura'
                         : 'Tomar foto o elegir archivo'
                 }
+                optional={invoiced}
                 hint={
                     invoiced
                         ? 'Si también lo tiene, ayuda a revisarla.'

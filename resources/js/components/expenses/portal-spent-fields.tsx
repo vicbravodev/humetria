@@ -43,8 +43,8 @@ export default function PortalSpentFields({
                 />
             </div>
             <div className="grid gap-2">
-                <Label htmlFor={`${id}-description`}>
-                    Descripción (opcional)
+                <Label htmlFor={`${id}-description`} optional>
+                    Descripción
                 </Label>
                 <Input
                     id={`${id}-description`}
