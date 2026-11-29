@@ -485,6 +485,46 @@ describe('the clock', function (): void {
         expect($application->refresh()->status)->toBe(ApplicationStatus::Scheduled);
     });
 
+    it('keeps opening the other companies\' applications when one fails, and reports the failure', function (): void {
+        $broken = launchedApplication($this->survey, ApplicationStatus::Scheduled, '2027-03-02', '2027-03-08');
+        $other = surveysCompany();
+        workIn($other);
+        $fine = launchedApplication(applicationsSurvey($other, ownerOf($other)), ApplicationStatus::Scheduled, '2027-03-02', '2027-03-08');
+        workIn($this->tenant);
+        Exceptions::fake();
+        // Opening the first one fails (say, the database hiccups); the other company's must still open.
+        Application::updating(function (Application $application) use ($broken): void {
+            throw_if($application->id === $broken->id, new RuntimeException('Database hiccup'));
+        });
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-02 06:00:00', 'UTC'));
+        $this->artisan('surveys:open-due')->expectsOutput('Aplicaciones abiertas: 1')->assertSuccessful();
+
+        Exceptions::assertReported(fn (RuntimeException $failure): bool => $failure->getMessage() === 'Database hiccup');
+        expect(Application::query()->withoutGlobalScopes()->findOrFail($fine->id)->status)->toBe(ApplicationStatus::Open)
+            ->and(Application::query()->withoutGlobalScopes()->findOrFail($broken->id)->status)->toBe(ApplicationStatus::Scheduled);
+    });
+
+    it('keeps closing the other companies\' applications when one fails, and reports the failure', function (): void {
+        $broken = launchedApplication($this->survey, ApplicationStatus::Open, '2027-02-20', '2027-02-27');
+        $other = surveysCompany();
+        workIn($other);
+        $fine = launchedApplication(applicationsSurvey($other, ownerOf($other)), ApplicationStatus::Open, '2027-02-20', '2027-02-27');
+        workIn($this->tenant);
+        Exceptions::fake();
+        // Closing the first one fails (say, the database hiccups); the other company's must still close.
+        Application::updating(function (Application $application) use ($broken): void {
+            throw_if($application->id === $broken->id, new RuntimeException('Database hiccup'));
+        });
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-03 06:00:00', 'UTC'));
+        $this->artisan('surveys:close-expired')->expectsOutput('Aplicaciones cerradas: 1')->assertSuccessful();
+
+        Exceptions::assertReported(fn (RuntimeException $failure): bool => $failure->getMessage() === 'Database hiccup');
+        expect(Application::query()->withoutGlobalScopes()->findOrFail($fine->id)->status)->toBe(ApplicationStatus::Closed)
+            ->and(Application::query()->withoutGlobalScopes()->findOrFail($broken->id)->status)->toBe(ApplicationStatus::Open);
+    });
+
     it('keeps an application open the whole of its last day in Mexico and closes it at 00:00 of the next one', function (): void {
         $application = launchedApplication($this->survey, ApplicationStatus::Open, '2027-03-01', '2027-03-02');
 
