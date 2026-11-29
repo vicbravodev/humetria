@@ -102,7 +102,7 @@ final class SendInvitations implements ShouldQueue
             // The hash first, the rest once the email left: a retry after a failed send is still the invitation, with the same link.
             $token = $invitation->surveyToken();
             $invitation->update(['token_hash' => Invitation::hashToken($token)]);
-            Notification::route('mail', (string) $person->email)->notify($composer->compose($application, $survey, $person, $token, $reminder));
+            Notification::route('mail', (string) $person->email)->notify($composer->compose($invitation, $application, $survey, $person, $token, $reminder));
             // A reminder does not change how the invitation went out: invited_via is the channel of the invitation.
             $invitation->update(['invited_at' => $invitation->invited_at ?? now(), 'invited_via' => $invitation->invited_via ?? $channel, 'invitation_status' => InvitationStatus::Sent]);
         }
