@@ -83,6 +83,21 @@ it('lists only open vacancies of that company with audience external or both', f
         ->where('vacancies.data', fn ($rows): bool => collect($rows)->pluck('title')->sort()->values()->all() === ['Pública', 'Pública e interna']));
 });
 
+it('reads the profile of a center once for every vacancy of the page in it', function (): void {
+    careersVacancy($this->tenant, ['work_center_id' => $this->plant->id]);
+    careersVacancy($this->tenant, ['title' => 'Almacenista', 'slug' => 'almacenista', 'work_center_id' => $this->plant->id]);
+    $real = resolve(App\Modules\Tenancy\Contracts\WorkCenters::class);
+    $counted = Mockery::mock(App\Modules\Tenancy\Contracts\WorkCenters::class);
+    $counted->shouldReceive('profile')->once()->andReturnUsing(fn (string $id) => $real->profile($id));
+    $counted->shouldReceive('all')->andReturnUsing(fn () => $real->all());
+    $counted->shouldReceive('states')->andReturnUsing(fn () => $real->states());
+    app()->instance(App\Modules\Tenancy\Contracts\WorkCenters::class, $counted);
+
+    $this->get(careersUrl())->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('vacancies.data.0.where', 'CEDIS Escobedo, General Escobedo')
+        ->where('vacancies.data.1.where', 'CEDIS Escobedo, General Escobedo'));
+});
+
 it('shows each vacancy as a card with its place, mode, schedule, pay and link', function (): void {
     careersVacancy($this->tenant, ['work_center_id' => $this->plant->id]);
 

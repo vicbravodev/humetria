@@ -212,3 +212,16 @@ it('Humi search finds the Reclutamiento criterion on the probation period', func
     expect($chunk->norm)->toBe('Reclutamiento')
         ->and($chunk->text)->toContain('39-A');
 });
+
+it('leaves out a kit without questions and still packs the kits after it', function (): void {
+    $empty = PipelineStage::factory()->create(['tenant_id' => $this->a->id, 'pipeline_template_id' => null, 'vacancy_id' => $this->vacancy->id, 'name' => 'Entrevista con RH', 'type' => StageType::Interview, 'position' => 1]);
+    InterviewKit::factory()->create(['tenant_id' => $this->a->id, 'pipeline_stage_id' => $empty->id]);
+    $stage = PipelineStage::factory()->create(['tenant_id' => $this->a->id, 'pipeline_template_id' => null, 'vacancy_id' => $this->vacancy->id, 'name' => 'Entrevista técnica', 'type' => StageType::Interview, 'position' => 2]);
+    $criterion = JobCriterion::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'text' => 'Lee planos eléctricos']);
+    $kit = InterviewKit::factory()->create(['tenant_id' => $this->a->id, 'pipeline_stage_id' => $stage->id]);
+    KitQuestion::factory()->create(['tenant_id' => $this->a->id, 'interview_kit_id' => $kit->id, 'job_criterion_id' => $criterion->id, 'text' => 'Cuénteme de un plano que leyó', 'position' => 1]);
+
+    $kits = array_values(array_filter(array_keys(evidenceEntries(evidenceExport()->assertOk()->streamedContent())), fn (string $name): bool => str_starts_with($name, 'kits/')));
+
+    expect($kits)->toBe(['kits/'.$this->vacancy->slug.'-2.txt']);
+});

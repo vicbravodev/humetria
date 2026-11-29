@@ -109,6 +109,10 @@ it('a remote vacancy is TELECOMMUTE from Mexico, without a place', function (): 
         ->and($schema)->not->toHaveKey('jobLocation');
 });
 
+it('names the place of a remote vacancy as anywhere in Mexico, whatever its center', function (): void {
+    expect(postingOf(['work_mode' => WorkMode::Remote], plantPlace())->placeName())->toBe('Desde cualquier lugar de México');
+});
+
 it('places an onsite vacancy without a center in Mexico, and a center without a public address without its street', function (): void {
     expect(JobPostingSchema::for(postingOf())['jobLocation'])->toBe(['@type' => 'Place', 'address' => ['@type' => 'PostalAddress', 'addressCountry' => 'MX']])
         ->and(JobPostingSchema::for(postingOf(place: new VacancyPlace('Planta', 'Apodaca', 'Nuevo León', '66600', null, null, null)))['jobLocation']['address'])

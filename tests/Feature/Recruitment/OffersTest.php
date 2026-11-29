@@ -642,6 +642,13 @@ it('the board card says what its offer waits for', function (OfferStatus $status
     'withdrawn' => [OfferStatus::Withdrawn, null, 'Entrevista por agendar'],
 ]);
 
+it('the board card of an accepted offer says so, with its check', function (): void {
+    offerSent($this->application, ['status' => OfferStatus::Accepted]);
+
+    $this->get(route('tenant.recruitment.vacancies.show', [$this->a, $this->vacancy->id]))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('lanes.2.cards.0.next', ['text' => 'Aceptó la oferta', 'icon' => 'check']));
+});
+
 it('the page of the candidate offers «Hacer oferta» only while the application may get one', function (): void {
     $page = fn () => $this->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->assertOk();
 
@@ -780,3 +787,11 @@ it('the accepted offer of a hire leads to their onboarding file', function (): v
     $this->application->update(['disposition' => Disposition::Hired, 'employee_id' => $employee->id, 'disposed_at' => now()]);
     $show()->assertInertia(fn (Assert $page) => $page->where('selected.onboardingUrl', route('tenant.onboarding.files.show', [$this->a, $file->id])));
 });
+
+it('words the probation of the contract by its days', function (int $days, string $says): void {
+    expect(App\Modules\Recruitment\Support\OfferWording::contract(Offer::factory()->make(['contract_type' => 'indefinite', 'probation_days' => $days])))->toBe($says);
+})->with([
+    'none' => [0, 'Por tiempo indeterminado'],
+    'one day' => [1, 'Por tiempo indeterminado, con 1 día de prueba'],
+    'two days' => [2, 'Por tiempo indeterminado, con 2 días de prueba'],
+]);
