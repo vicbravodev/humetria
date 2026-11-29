@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import DatePicker from '@/components/humetria/date-picker';
 import InputError from '@/components/humetria/input-error';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 /**
- * The first and the last day of the expense, «Del» and «Al» side by side on the phone's own calendar, the last never before
- * the first: from today on for an advance, up to today for what was already spent.
+ * The first and the last day of the expense, «Del» and «Al» side by side on the design system's calendar (a sheet from
+ * the bottom on the phone), each 48 px tall, the last never before the first: from today on for an advance, up to today
+ * for what was already spent.
  */
 export default function PortalDatesField({
     today,
@@ -19,39 +20,41 @@ export default function PortalDatesField({
     lastError: string | undefined;
 }) {
     const [first, setFirst] = useState('');
+    const max = spent ? today : undefined;
 
     return (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2 [&_[data-slot=input-group]]:h-12">
             <div className="grid min-w-0 content-start gap-2">
                 <Label htmlFor="expense-starts-on">Del</Label>
-                <Input
+                <DatePicker
                     id="expense-starts-on"
                     name="starts_on"
-                    type="date"
-                    {...(spent ? { max: today } : { min: today })}
+                    required
+                    min={spent ? undefined : today}
+                    max={max}
                     value={first}
-                    onChange={(event) => setFirst(event.target.value)}
-                    className="h-12"
-                    aria-invalid={firstError === undefined ? undefined : true}
+                    onChange={setFirst}
+                    prompt="Elija una fecha"
+                    voice="usted"
+                    invalid={firstError !== undefined}
+                    describedBy="expense-starts-on-error"
                 />
-                <InputError message={firstError} />
+                <InputError id="expense-starts-on-error" message={firstError} />
             </div>
             <div className="grid min-w-0 content-start gap-2">
                 <Label htmlFor="expense-ends-on">Al</Label>
-                <Input
+                <DatePicker
                     id="expense-ends-on"
                     name="ends_on"
-                    type="date"
-                    {...(spent ? { max: today } : {})}
-                    {...(first !== ''
-                        ? { min: first }
-                        : spent
-                          ? {}
-                          : { min: today })}
-                    className="h-12"
-                    aria-invalid={lastError === undefined ? undefined : true}
+                    required
+                    min={first !== '' ? first : spent ? undefined : today}
+                    max={max}
+                    prompt="Elija una fecha"
+                    voice="usted"
+                    invalid={lastError !== undefined}
+                    describedBy="expense-ends-on-error"
                 />
-                <InputError message={lastError} />
+                <InputError id="expense-ends-on-error" message={lastError} />
             </div>
         </div>
     );

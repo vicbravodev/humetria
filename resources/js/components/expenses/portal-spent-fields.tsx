@@ -1,10 +1,11 @@
 import PortalReceiptField from '@/components/expenses/portal-receipt-field';
+import DatePicker from '@/components/humetria/date-picker';
 import InputError from '@/components/humetria/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 /**
- * What a line of a reimbursement adds: the day it was spent (never after today), what it was, and its receipt, with its
+ * What a line of a reimbursement adds: the day it was spent on the design system's calendar (never after today, 48 px tall), what it was, and its receipt, with its
  * invoice or without one (PortalReceiptField).
  */
 export default function PortalSpentFields({
@@ -24,21 +25,22 @@ export default function PortalSpentFields({
 
     return (
         <>
-            <div className="grid gap-2">
+            <div className="grid gap-2 [&_[data-slot=input-group]]:h-12">
                 <Label htmlFor={`${id}-spent-on`}>Día del gasto</Label>
-                <Input
+                <DatePicker
                     id={`${id}-spent-on`}
                     name={`lines[${index}][spent_on]`}
-                    type="date"
+                    required
                     max={today}
-                    className="h-12"
-                    aria-invalid={
-                        errors[`lines.${index}.spent_on`] === undefined
-                            ? undefined
-                            : true
-                    }
+                    prompt="Elija una fecha"
+                    voice="usted"
+                    invalid={errors[`lines.${index}.spent_on`] !== undefined}
+                    describedBy={`${id}-spent-on-error`}
                 />
-                <InputError message={errors[`lines.${index}.spent_on`]} />
+                <InputError
+                    id={`${id}-spent-on-error`}
+                    message={errors[`lines.${index}.spent_on`]}
+                />
             </div>
             <div className="grid gap-2">
                 <Label htmlFor={`${id}-description`}>
