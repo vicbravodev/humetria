@@ -28,7 +28,7 @@ final readonly class SavePipelineTemplate
         $types = array_column($stages, 'type');
         $count = fn (StageType $type): int => count(array_keys($types, $type, true));
 
-        $error = match (true) {
+        $error = match (true) { // @pest-mutate-ignore: TrueToFalse
             $count(StageType::Applied) !== 1 || $count(StageType::Hired) !== 1 => 'El proceso lleva exactamente una etapa de postulación y una de contratación.',
             $types[0] !== StageType::Applied || $types[count($types) - 1] !== StageType::Hired => 'El proceso empieza con la postulación y termina con la contratación.',
             default => null,

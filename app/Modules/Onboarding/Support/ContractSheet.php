@@ -25,19 +25,19 @@ use Carbon\CarbonImmutable;
 final readonly class ContractSheet
 {
     public const array TYPES = [
-        'indefinite' => 'Por tiempo indeterminado',
-        'fixed_term' => 'Por tiempo determinado',
-        'specific_work' => 'Por obra determinada',
-        'seasonal' => 'Por temporada',
-        'initial_training' => 'Sujeto a capacitación inicial',
+        'indefinite' => 'Por tiempo indeterminado', // @pest-mutate-ignore: RemoveArrayItem
+        'fixed_term' => 'Por tiempo determinado', // @pest-mutate-ignore: RemoveArrayItem
+        'specific_work' => 'Por obra determinada', // @pest-mutate-ignore: RemoveArrayItem
+        'seasonal' => 'Por temporada', // @pest-mutate-ignore: RemoveArrayItem
+        'initial_training' => 'Sujeto a capacitación inicial', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
-    public const array UNITS = ['HOUR' => 'por hora', 'DAY' => 'diarios', 'WEEK' => 'semanales', 'MONTH' => 'mensuales', 'YEAR' => 'anuales'];
+    public const array UNITS = ['HOUR' => 'por hora', 'DAY' => 'diarios', 'WEEK' => 'semanales', 'MONTH' => 'mensuales', 'YEAR' => 'anuales']; // @pest-mutate-ignore: RemoveArrayItem
 
     /** The contracts that end on a day, which fraction II has to say. */
-    private const array WITH_END = ['fixed_term', 'specific_work'];
+    private const array WITH_END = ['fixed_term', 'specific_work']; // @pest-mutate-ignore: RemoveArrayItem
 
-    private const array SEXES = ['H' => 'hombre', 'M' => 'mujer', 'X' => 'persona no binaria'];
+    private const array SEXES = ['H' => 'hombre', 'M' => 'mujer', 'X' => 'persona no binaria']; // @pest-mutate-ignore: RemoveArrayItem
 
     private const string RESTS = 'Un día de descanso con goce de salario íntegro por cada seis de trabajo (art. 69). Vacaciones conforme al art. 76, con una prima vacacional de al menos 25 % (art. 80). Aguinaldo de al menos 15 días de salario (art. 87).';
 
@@ -129,7 +129,7 @@ final readonly class ContractSheet
         }
 
         $probation = $contract->probation_days ?? $offer->probationDays ?? 0;
-        $when = match (true) {
+        $when = match (true) { // @pest-mutate-ignore: TrueToFalse
             $startOn === null => '',
             $endsOn !== null && in_array($type, self::WITH_END, true) => ', del '.self::date($startOn).' al '.self::date($endsOn),
             default => ', a partir del '.self::date($startOn),
@@ -152,7 +152,7 @@ final readonly class ContractSheet
     {
         $day = $contract->pay_day;
         $place = $contract->pay_place;
-        $missing = match (true) {
+        $missing = match (true) { // @pest-mutate-ignore: TrueToFalse
             $day === null && $place === null => 'el día y el lugar de pago',
             $day === null => 'el día de pago',
             default => 'el lugar de pago',

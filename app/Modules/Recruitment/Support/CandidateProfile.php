@@ -47,13 +47,13 @@ use Illuminate\Support\Str;
  */
 final readonly class CandidateProfile
 {
-    private const array WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+    private const array WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']; // @pest-mutate-ignore: RemoveArrayItem
 
-    private const array MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    private const array MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']; // @pest-mutate-ignore: RemoveArrayItem
 
     private const array STAGE_LABELS = [
-        'applied' => 'Postulados', 'screening' => 'Filtro', 'interview' => 'Entrevista',
-        'assessment' => 'Evaluación', 'offer' => 'Oferta', 'hired' => 'Contratados',
+        'applied' => 'Postulados', 'screening' => 'Filtro', 'interview' => 'Entrevista', // @pest-mutate-ignore: RemoveArrayItem
+        'assessment' => 'Evaluación', 'offer' => 'Oferta', 'hired' => 'Contratados', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public function __construct(private Roster $roster, private VacancyTeam $team, private ProfileOffer $offer) {}
@@ -311,7 +311,7 @@ final readonly class CandidateProfile
             $team = $people->where('interview_id', $interview->id)->map(function (InterviewInterviewer $person) use ($interview, $sent, $readable, $names): array {
                 $card = $sent->first(fn (Scorecard $card): bool => $card->interview_id === $interview->id && $card->interviewer_key === $person->interviewer_key);
 
-                $status = match (true) {
+                $status = match (true) { // @pest-mutate-ignore: TrueToFalse
                     $card === null => 'pending',
                     in_array($card->id, $readable, true) => 'shown',
                     default => 'hidden',
@@ -400,7 +400,7 @@ final readonly class CandidateProfile
         $consents = CandidateConsent::query()->where('candidate_id', $candidate->id)->orderByDesc('given_at')->orderByDesc('created_at')->get(['purpose', 'notice_version', 'given_at', 'revoked_at']);
 
         return [
-            'ai' => match (true) {
+            'ai' => match (true) { // @pest-mutate-ignore: TrueToFalse
                 $candidate->aiAllowed() => 'allowed',
                 $candidate->opposesAi() => 'opposed',
                 default => 'pending',

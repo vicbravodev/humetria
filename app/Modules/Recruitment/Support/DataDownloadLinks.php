@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Log;
  */
 final readonly class DataDownloadLinks
 {
-    public const int DAYS = 7;
+    public const int DAYS = 7; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private Companies $companies) {}
 

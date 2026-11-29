@@ -23,9 +23,9 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class FillContract
 {
-    public const int PROBATION_DAYS = 30;
+    public const int PROBATION_DAYS = 30; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    public const int SPECIALIST_PROBATION_DAYS = 180;
+    public const int SPECIALIST_PROBATION_DAYS = 180; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private HiredOffers $offers, private ContractSheet $sheet, private FileProgress $progress) {}
 

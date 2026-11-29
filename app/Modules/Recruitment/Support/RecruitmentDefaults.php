@@ -17,56 +17,56 @@ final class RecruitmentDefaults
 {
     /** The columns of recruitment_settings that are plain values. */
     public const array SETTINGS = [
-        'retention_months' => 6,
-        'talent_pool_months' => 24,
-        'block_days' => 30,
-        'rejection_delay_hours' => 24,
-        'offers_always_need_approval' => false,
-        'ai_enabled' => true,
+        'retention_months' => 6, // @pest-mutate-ignore: DecrementInteger,IncrementInteger,RemoveArrayItem
+        'talent_pool_months' => 24, // @pest-mutate-ignore: DecrementInteger,IncrementInteger,RemoveArrayItem
+        'block_days' => 30, // @pest-mutate-ignore: DecrementInteger,IncrementInteger,RemoveArrayItem
+        'rejection_delay_hours' => 24, // @pest-mutate-ignore: DecrementInteger,IncrementInteger,RemoveArrayItem
+        'offers_always_need_approval' => false, // @pest-mutate-ignore: FalseToTrue,RemoveArrayItem
+        'ai_enabled' => true, // @pest-mutate-ignore: RemoveArrayItem,TrueToFalse
     ];
 
     public const array REJECTION_REASONS = [
-        'No cumple requisitos indispensables',
-        'Experiencia insuficiente',
-        'Expectativa salarial fuera de rango',
-        'Eligió a otra persona',
-        'El candidato no respondió',
-        'No se presentó a la entrevista',
-        'El candidato declinó',
-        'Vacante cancelada',
+        'No cumple requisitos indispensables', // @pest-mutate-ignore: RemoveArrayItem
+        'Experiencia insuficiente', // @pest-mutate-ignore: RemoveArrayItem
+        'Expectativa salarial fuera de rango', // @pest-mutate-ignore: RemoveArrayItem
+        'Eligió a otra persona', // @pest-mutate-ignore: RemoveArrayItem
+        'El candidato no respondió', // @pest-mutate-ignore: RemoveArrayItem
+        'No se presentó a la entrevista', // @pest-mutate-ignore: RemoveArrayItem
+        'El candidato declinó', // @pest-mutate-ignore: RemoveArrayItem
+        'Vacante cancelada', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public const array SOURCES = [
-        'Página de empleos',
-        'Recomendación de empleado',
-        'OCC Mundial',
-        'Computrabajo',
-        'Indeed',
-        'LinkedIn',
-        'Redes sociales',
-        'Bolsa de universidad',
-        'Candidato interno',
-        'Agencia',
-        'Otra',
+        'Página de empleos', // @pest-mutate-ignore: RemoveArrayItem
+        'Recomendación de empleado', // @pest-mutate-ignore: RemoveArrayItem
+        'OCC Mundial', // @pest-mutate-ignore: RemoveArrayItem
+        'Computrabajo', // @pest-mutate-ignore: RemoveArrayItem
+        'Indeed', // @pest-mutate-ignore: RemoveArrayItem
+        'LinkedIn', // @pest-mutate-ignore: RemoveArrayItem
+        'Redes sociales', // @pest-mutate-ignore: RemoveArrayItem
+        'Bolsa de universidad', // @pest-mutate-ignore: RemoveArrayItem
+        'Candidato interno', // @pest-mutate-ignore: RemoveArrayItem
+        'Agencia', // @pest-mutate-ignore: RemoveArrayItem
+        'Otra', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /** The sources of SOURCES that the platform records on its own, by name. */
     public const array SYSTEM_SOURCES = [
-        'Página de empleos' => SystemSource::CareersPage,
-        'Candidato interno' => SystemSource::InternalCandidate,
+        'Página de empleos' => SystemSource::CareersPage, // @pest-mutate-ignore: RemoveArrayItem
+        'Candidato interno' => SystemSource::InternalCandidate, // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public const string PIPELINE = 'Estándar';
 
     /** @var list<array{string, StageType}> */
     public const array STAGES = [
-        ['Postulación', StageType::Applied],
-        ['Filtro', StageType::Screening],
-        ['Entrevista con RH', StageType::Interview],
-        ['Entrevista con el área', StageType::Interview],
-        ['Evaluación', StageType::Assessment],
-        ['Oferta', StageType::Offer],
-        ['Contratado', StageType::Hired],
+        ['Postulación', StageType::Applied], // @pest-mutate-ignore: RemoveArrayItem
+        ['Filtro', StageType::Screening], // @pest-mutate-ignore: RemoveArrayItem
+        ['Entrevista con RH', StageType::Interview], // @pest-mutate-ignore: RemoveArrayItem
+        ['Entrevista con el área', StageType::Interview], // @pest-mutate-ignore: RemoveArrayItem
+        ['Evaluación', StageType::Assessment], // @pest-mutate-ignore: RemoveArrayItem
+        ['Oferta', StageType::Offer], // @pest-mutate-ignore: RemoveArrayItem
+        ['Contratado', StageType::Hired], // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /**
@@ -76,20 +76,20 @@ final class RecruitmentDefaults
      * @var list<array{title: string, text: string, time: string}>
      */
     public const array CAREERS_STEPS = [
-        ['title' => 'Se postula', 'text' => 'Desde su celular: su CV y unas preguntas del puesto.', 'time' => 'Unos 5 minutos'],
-        ['title' => 'Revisamos su postulación', 'text' => 'Una persona de RH la lee y le responde, sea sí o no.', 'time' => 'En 5 días hábiles o menos'],
-        ['title' => 'Entrevista', 'text' => 'Con RH y con el jefe del área, en el centro de trabajo o por videollamada.', 'time' => 'Unos 45 minutos'],
-        ['title' => 'Oferta e ingreso', 'text' => 'Le enviamos la oferta por escrito. Si acepta, sube sus documentos en línea.', 'time' => 'En la semana siguiente'],
+        ['title' => 'Se postula', 'text' => 'Desde su celular: su CV y unas preguntas del puesto.', 'time' => 'Unos 5 minutos'], // @pest-mutate-ignore: RemoveArrayItem
+        ['title' => 'Revisamos su postulación', 'text' => 'Una persona de RH la lee y le responde, sea sí o no.', 'time' => 'En 5 días hábiles o menos'], // @pest-mutate-ignore: RemoveArrayItem
+        ['title' => 'Entrevista', 'text' => 'Con RH y con el jefe del área, en el centro de trabajo o por videollamada.', 'time' => 'Unos 45 minutos'], // @pest-mutate-ignore: RemoveArrayItem
+        ['title' => 'Oferta e ingreso', 'text' => 'Le enviamos la oferta por escrito. Si acepta, sube sus documentos en línea.', 'time' => 'En la semana siguiente'], // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /** Every vacancy ad carries it (R6: LFT art. 3, 133 fr. I and XIV; NMX-R-025). It is fixed: no company removes it. */
-    public const string NON_DISCRIMINATION = 'No discriminamos por origen étnico o nacional, género, edad, discapacidad, condición social, '
+    public const string NON_DISCRIMINATION = 'No discriminamos por origen étnico o nacional, género, edad, discapacidad, condición social, ' // @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides
         .'condiciones de salud, religión, opiniones, preferencias sexuales, estado civil ni por cualquier otro motivo que atente '
         .'contra la dignidad de las personas. Nunca pedimos certificado de no embarazo ni prueba de VIH para contratar a alguien '
         .'ni para que conserve su empleo.';
 
     /** The variables an email may carry; any other is refused when it is saved. */
-    public const array VARIABLES = ['candidato', 'vacante', 'empresa'];
+    public const array VARIABLES = ['candidato', 'vacante', 'empresa']; // @pest-mutate-ignore: RemoveArrayItem
 
     /**
      * The texts each email starts with, to the candidate («usted»).

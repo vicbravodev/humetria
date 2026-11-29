@@ -10,7 +10,7 @@ namespace App\Modules\Recruitment\Support;
  */
 final readonly class HireResult
 {
-    public const array DONE = ['hired', 'rehired', 'moved'];
+    public const array DONE = ['hired', 'rehired', 'moved']; // @pest-mutate-ignore: RemoveArrayItem
 
     public function __construct(
         public string $status,

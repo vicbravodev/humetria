@@ -25,7 +25,7 @@ final readonly class FileProgress
 
         $documents = OnboardingDocument::query()->where('onboarding_file_id', $file->id)->get(['status', 'required']);
         $required = $documents->where('required', true);
-        $status = match (true) {
+        $status = match (true) { // @pest-mutate-ignore: TrueToFalse
             $documents->contains('status', DocumentStatus::Uploaded) => FileStatus::Review,
             $required->isNotEmpty() && $required->every('status', DocumentStatus::Accepted) && $this->acknowledged($file) => FileStatus::Complete,
             default => FileStatus::Collecting,

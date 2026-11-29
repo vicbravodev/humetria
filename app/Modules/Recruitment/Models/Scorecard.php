@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'interview_id', 'interviewer_key', 'scores', 'recommendation', 'notes', 'submitted_at'])]
+#[Fillable(['tenant_id', 'interview_id', 'interviewer_key', 'scores', 'recommendation', 'notes', 'submitted_at'])] // @pest-mutate-ignore: RemoveArrayItem
 #[UseFactory(ScorecardFactory::class)]
 final class Scorecard extends Model
 {

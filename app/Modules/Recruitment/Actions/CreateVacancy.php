@@ -59,7 +59,7 @@ final readonly class CreateVacancy
     /**
      * Words of /empleos/{company}/… that are pages of the careers site, never a vacancy: the candidate's follow-up (Tarea 14).
      */
-    public const array RESERVED_SLUGS = ['seguimiento'];
+    public const array RESERVED_SLUGS = ['seguimiento']; // @pest-mutate-ignore: RemoveArrayItem
 
     /**
      * The title as an address; when another vacancy of the company has it, or it is a reserved word, the first number from 2

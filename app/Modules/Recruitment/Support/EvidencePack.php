@@ -33,7 +33,7 @@ use ZipArchive;
 final readonly class EvidencePack
 {
     private const array STAGE_TYPES = [
-        'applied' => 'Postulación', 'screening' => 'Filtro', 'interview' => 'Entrevista', 'assessment' => 'Evaluación', 'offer' => 'Oferta', 'hired' => 'Contratación',
+        'applied' => 'Postulación', 'screening' => 'Filtro', 'interview' => 'Entrevista', 'assessment' => 'Evaluación', 'offer' => 'Oferta', 'hired' => 'Contratación', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public function __construct(

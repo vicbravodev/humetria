@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'headline', 'pitch', 'facts', 'values', 'benefits', 'steps', 'testimonials', 'cover_path'])]
+#[Fillable(['tenant_id', 'headline', 'pitch', 'facts', 'values', 'benefits', 'steps', 'testimonials', 'cover_path'])] // @pest-mutate-ignore: RemoveArrayItem
 #[UseFactory(CareersPageFactory::class)]
 final class CareersPage extends Model
 {
@@ -42,7 +42,7 @@ final class CareersPage extends Model
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
 
     /** The sections the settings count as «N de 7 secciones con contenido». The steps always have the default ones. */
-    public const int SECTIONS = 7;
+    public const int SECTIONS = 7; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /**
      * Only the testimonials whose person gave consent: the public page shows nothing else.

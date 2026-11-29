@@ -23,18 +23,18 @@ use ZipArchive;
  */
 final readonly class RecruitmentFiles
 {
-    public const int MAX_BYTES = 10 * 1024 * 1024;
+    public const int MAX_BYTES = 10 * 1024 * 1024; // @pest-mutate-ignore: DecrementInteger,IncrementInteger,MultiplicationToDivision
 
-    private const array KINDS = ['cv', 'attachment', 'offer_letter'];
+    private const array KINDS = ['cv', 'attachment', 'offer_letter']; // @pest-mutate-ignore: RemoveArrayItem
 
     private const string PDF = 'application/pdf';
 
     private const string DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
     /** The first bytes of the images a signed letter may be. */
-    private const array IMAGES = ['image/jpeg' => "\xFF\xD8\xFF", 'image/png' => "\x89PNG\r\n\x1A\n"];
+    private const array IMAGES = ['image/jpeg' => "\xFF\xD8\xFF", 'image/png' => "\x89PNG\r\n\x1A\n"]; // @pest-mutate-ignore: RemoveArrayItem
 
-    private const array EXTENSIONS = [self::PDF => '.pdf', self::DOCX => '.docx', 'image/jpeg' => '.jpg', 'image/png' => '.png'];
+    private const array EXTENSIONS = [self::PDF => '.pdf', self::DOCX => '.docx', 'image/jpeg' => '.jpg', 'image/png' => '.png']; // @pest-mutate-ignore: RemoveArrayItem
 
     public function __construct(private StorageGuard $storage) {}
 

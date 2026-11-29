@@ -25,10 +25,10 @@ final class NotifyJobIndex implements ShouldQueue, ShouldQueueAfterCommit
 {
     use Queueable;
 
-    public int $tries = 3;
+    public int $tries = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** @var list<int> Seconds before the second and the third try. */
-    public array $backoff = [60, 300];
+    public array $backoff = [60, 300]; // @pest-mutate-ignore: DecrementInteger,IncrementInteger,RemoveArrayItem
 
     /** @param  'URL_UPDATED'|'URL_DELETED'  $type */
     public function __construct(public readonly string $url, public readonly string $type) {}

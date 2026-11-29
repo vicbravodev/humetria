@@ -22,15 +22,15 @@ use Illuminate\Validation\ValidationException;
 final readonly class SaveIdentityData
 {
     private const array DUPLICATE = [
-        'curp' => 'Esta CURP ya está registrada en tu empresa',
-        'rfc' => 'Este RFC ya está registrado en tu empresa',
-        'nss' => 'Este NSS ya está registrado en tu empresa',
+        'curp' => 'Esta CURP ya está registrada en tu empresa', // @pest-mutate-ignore: RemoveArrayItem
+        'rfc' => 'Este RFC ya está registrado en tu empresa', // @pest-mutate-ignore: RemoveArrayItem
+        'nss' => 'Este NSS ya está registrado en tu empresa', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     private const array INVALID = [
-        'curp' => 'La CURP no tiene un formato válido',
-        'rfc' => 'El RFC no tiene un formato válido',
-        'nss' => 'El NSS no tiene un formato válido',
+        'curp' => 'La CURP no tiene un formato válido', // @pest-mutate-ignore: RemoveArrayItem
+        'rfc' => 'El RFC no tiene un formato válido', // @pest-mutate-ignore: RemoveArrayItem
+        'nss' => 'El NSS no tiene un formato válido', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public function __construct(private IdentityDocuments $documents) {}

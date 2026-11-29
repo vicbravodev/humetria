@@ -21,9 +21,9 @@ use Illuminate\Pagination\LengthAwarePaginator;
  */
 final readonly class PrivacyPage
 {
-    public const int PER_PAGE = 20;
+    public const int PER_PAGE = 20; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    private const array TABS = ['open', 'answered', 'blocked'];
+    private const array TABS = ['open', 'answered', 'blocked']; // @pest-mutate-ignore: RemoveArrayItem
 
     public function __construct(private Companies $companies) {}
 

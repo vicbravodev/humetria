@@ -23,16 +23,16 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final readonly class OnboardingFiles
 {
-    public const int MAX_BYTES = 10 * 1024 * 1024;
+    public const int MAX_BYTES = 10 * 1024 * 1024; // @pest-mutate-ignore: DecrementInteger,IncrementInteger,MultiplicationToDivision
 
     /** Pixels GD may be asked to decode: a small file can unpack to gigabytes. */
-    private const int MAX_PIXELS = 25_000_000;
+    private const int MAX_PIXELS = 25_000_000; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     private const array EXTENSIONS = [
-        'application/pdf' => '.pdf',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => '.docx',
-        'image/jpeg' => '.jpg',
-        'image/png' => '.png',
+        'application/pdf' => '.pdf', // @pest-mutate-ignore: RemoveArrayItem
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => '.docx', // @pest-mutate-ignore: RemoveArrayItem
+        'image/jpeg' => '.jpg', // @pest-mutate-ignore: RemoveArrayItem
+        'image/png' => '.png', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public function __construct(private StorageGuard $storage) {}

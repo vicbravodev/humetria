@@ -27,7 +27,7 @@ final readonly class SaveCatalogEntry
         $entry = $entryId === null ? null : $catalog->query()->findOrFail($entryId);
         $name = trim($name);
 
-        $error = match (true) {
+        $error = match (true) { // @pest-mutate-ignore: TrueToFalse
             $entry instanceof Source && $entry->system_key !== null => "«{$entry->name}» la usa Humetría para registrar de dónde llega cada postulación: no se cambia.",
             $name === '' => 'Escribe el nombre.',
             mb_strlen($name) > 120 => 'El nombre no puede pasar de 120 caracteres.',

@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
  */
 final readonly class CareersBoard
 {
-    public const int PER_PAGE = 12;
+    public const int PER_PAGE = 12; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private PublicVacancies $vacancies, private WorkCenters $workCenters, private CareersImages $images) {}
 

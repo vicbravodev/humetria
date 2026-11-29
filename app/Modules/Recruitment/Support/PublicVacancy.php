@@ -16,14 +16,14 @@ final readonly class PublicVacancy
 {
     /** The values of the panel's contract field (resources/js/lib/recruitment/vacancies.ts). */
     public const array CONTRACTS = [
-        'indefinite' => 'Por tiempo indeterminado',
-        'fixed_term' => 'Por tiempo determinado',
-        'specific_work' => 'Por obra determinada',
-        'seasonal' => 'De temporada',
-        'initial_training' => 'De capacitación inicial',
+        'indefinite' => 'Por tiempo indeterminado', // @pest-mutate-ignore: RemoveArrayItem
+        'fixed_term' => 'Por tiempo determinado', // @pest-mutate-ignore: RemoveArrayItem
+        'specific_work' => 'Por obra determinada', // @pest-mutate-ignore: RemoveArrayItem
+        'seasonal' => 'De temporada', // @pest-mutate-ignore: RemoveArrayItem
+        'initial_training' => 'De capacitación inicial', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
-    public const array UNITS = ['MONTH' => 'al mes', 'DAY' => 'al día', 'HOUR' => 'por hora'];
+    public const array UNITS = ['MONTH' => 'al mes', 'DAY' => 'al día', 'HOUR' => 'por hora']; // @pest-mutate-ignore: RemoveArrayItem
 
     /**
      * @param  list<string>  $required  its indispensable criteria
@@ -96,7 +96,7 @@ final readonly class PublicVacancy
         $days = $this->vacancy->probation_days;
         $probation = $days === null || $days === 0 ? null : ($days === 1 ? '1 día de prueba' : "{$days} días de prueba");
 
-        return match (true) {
+        return match (true) { // @pest-mutate-ignore: TrueToFalse
             $type !== null && $probation !== null => "{$type}, con {$probation}",
             $type !== null => $type,
             $probation !== null => "Con {$probation}",

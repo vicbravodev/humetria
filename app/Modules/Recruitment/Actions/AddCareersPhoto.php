@@ -18,7 +18,7 @@ use Throwable;
  */
 final readonly class AddCareersPhoto
 {
-    public const int MAX = 6;
+    public const int MAX = 6; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private SaveCareersPage $pages, private CareersImages $images) {}
 

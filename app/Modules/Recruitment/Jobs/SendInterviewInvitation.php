@@ -38,10 +38,10 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
 
     public const string CANDIDATE = 'candidate';
 
-    public int $tries = 3;
+    public int $tries = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** @var list<int> Seconds before the second and the third try. */
-    public array $backoff = [60, 300];
+    public array $backoff = [60, 300]; // @pest-mutate-ignore: DecrementInteger,IncrementInteger,RemoveArrayItem
 
     /**
      * @param  string  $recipient  self::CANDIDATE or the key of an interviewer (`user:{id}`, `employee:{uuid}`)

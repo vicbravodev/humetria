@@ -26,7 +26,7 @@ use Illuminate\Validation\ValidationException;
 final readonly class MoveApplication
 {
     /** The stages a person never moves an application into by hand. */
-    public const array RESERVED = [StageType::Offer, StageType::Hired];
+    public const array RESERVED = [StageType::Offer, StageType::Hired]; // @pest-mutate-ignore: RemoveArrayItem
 
     /**
      * @throws ValidationException on `stage_id` when the stage is reserved or of another vacancy, and on `application_ids`

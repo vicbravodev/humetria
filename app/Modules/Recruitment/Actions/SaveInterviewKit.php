@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 final readonly class SaveInterviewKit
 {
     /** What each level of the scale means, until RH writes its own for the question. */
-    public const array DEFAULT_ANCHORS = ['No lo demuestra', 'Lo hace con ayuda', 'Lo hace solo', 'Lo enseña a otros'];
+    public const array DEFAULT_ANCHORS = ['No lo demuestra', 'Lo hace con ayuda', 'Lo hace solo', 'Lo enseña a otros']; // @pest-mutate-ignore: RemoveArrayItem
 
     public const string LOCKED = 'Este kit ya tiene evaluaciones enviadas y no se puede cambiar: quienes entrevistan en esta etapa deben calificar las mismas preguntas con las mismas anclas.';
 

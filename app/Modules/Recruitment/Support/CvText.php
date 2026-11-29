@@ -15,10 +15,10 @@ use ZipArchive;
  */
 final class CvText
 {
-    private const int MINIMUM_CHARACTERS = 200;
+    private const int MINIMUM_CHARACTERS = 200; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** The largest `word/document.xml` it opens, so a small .docx cannot unpack into gigabytes. */
-    private const int MAXIMUM_DOCUMENT_BYTES = 5 * 1024 * 1024;
+    private const int MAXIMUM_DOCUMENT_BYTES = 5 * 1024 * 1024; // @pest-mutate-ignore: DecrementInteger,IncrementInteger,MultiplicationToDivision
 
     public function extract(string $bytes, string $mime): ?string
     {

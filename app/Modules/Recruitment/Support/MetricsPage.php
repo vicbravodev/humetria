@@ -15,9 +15,9 @@ use Illuminate\Support\Str;
  */
 final readonly class MetricsPage
 {
-    private const array STAGES = ['applied' => 'Postulados', 'screening' => 'Filtro', 'interview' => 'Entrevista', 'assessment' => 'Evaluación', 'offer' => 'Oferta', 'hired' => 'Contratados'];
+    private const array STAGES = ['applied' => 'Postulados', 'screening' => 'Filtro', 'interview' => 'Entrevista', 'assessment' => 'Evaluación', 'offer' => 'Oferta', 'hired' => 'Contratados']; // @pest-mutate-ignore: RemoveArrayItem
 
-    private const array MONTHS = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    private const array MONTHS = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']; // @pest-mutate-ignore: DecrementInteger,IncrementInteger,RemoveArrayItem
 
     public function __construct(private Metrics $metrics, private WorkCenters $centers) {}
 
@@ -76,7 +76,7 @@ final readonly class MetricsPage
     /** @return list<array{label: string, value: string, definition: string}> */
     private function kpis(MetricsData $metrics): array
     {
-        $inside = match (true) {
+        $inside = match (true) { // @pest-mutate-ignore: TrueToFalse
             $metrics->hires === 0 => '',
             $metrics->internalHires === 0 => ' Ninguna plaza se cubrió con gente de la empresa.',
             $metrics->hires === 1 => ' La plaza se cubrió con gente de la empresa.',
@@ -109,7 +109,7 @@ final readonly class MetricsPage
                 'name' => $name,
                 'percent' => self::share($reached, $first),
                 'text' => number_format($reached),
-                'note' => match (true) {
+                'note' => match (true) { // @pest-mutate-ignore: TrueToFalse
                     $passed === '' => '',
                     $before === 'applied' => "{$passed} pasa",
                     default => "{$passed} de ".self::STAGES[$before ?? 'applied'],

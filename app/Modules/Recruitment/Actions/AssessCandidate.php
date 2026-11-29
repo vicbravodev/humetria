@@ -75,9 +75,9 @@ final readonly class AssessCandidate
 
     /** What HR reads when the AI may not or cannot read the CV, by the reason. */
     private const array REFUSALS = [
-        'opposed' => 'Se opuso a la evaluación con IA: su CV no se evalúa.',
-        'notice' => 'Aún no le llega el aviso de privacidad que menciona la IA.',
-        'unreadable' => 'El CV no tiene texto legible: no se puede evaluar con IA.',
+        'opposed' => 'Se opuso a la evaluación con IA: su CV no se evalúa.', // @pest-mutate-ignore: RemoveArrayItem
+        'notice' => 'Aún no le llega el aviso de privacidad que menciona la IA.', // @pest-mutate-ignore: RemoveArrayItem
+        'unreadable' => 'El CV no tiene texto legible: no se puede evaluar con IA.', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /**

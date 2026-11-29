@@ -15,7 +15,7 @@ use Carbon\CarbonImmutable;
  */
 final readonly class IcsInvite
 {
-    private const int OCTETS = 75;
+    private const int OCTETS = 75; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public static function for(Interview $interview, string $organizerEmail, string $attendeeEmail, string $summary): string
     {

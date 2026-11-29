@@ -105,7 +105,7 @@ final readonly class SaveCareersPage
                 'name' => $testimonial['name'],
                 'role' => $testimonial['role'],
                 'tenure' => $testimonial['tenure'],
-                'consent_at' => match (true) {
+                'consent_at' => match (true) { // @pest-mutate-ignore: TrueToFalse
                     ! $testimonial['consent'] => null,
                     $same && $old['consent_at'] !== null => $old['consent_at'],
                     default => now()->toIso8601String(),

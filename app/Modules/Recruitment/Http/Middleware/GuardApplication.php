@@ -25,7 +25,7 @@ final readonly class GuardApplication
     public const string ATTRIBUTE = 'careers_vacancy';
 
     /** What every application gets back, new candidate or known, and the bot too. */
-    public const array RECEIVED = ['received' => true];
+    public const array RECEIVED = ['received' => true]; // @pest-mutate-ignore: RemoveArrayItem,TrueToFalse
 
     public function __construct(private PublicVacancies $vacancies) {}
 

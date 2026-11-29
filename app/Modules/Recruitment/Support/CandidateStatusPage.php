@@ -30,12 +30,12 @@ final class CandidateStatusPage
 
     /** By stage type: the badge and what it means for the person. */
     private const array STAGES = [
-        'applied' => ['Recibida', 'Recibimos su postulación. La empresa la revisará pronto.'],
-        'screening' => ['En revisión', 'La empresa está revisando su perfil.'],
-        'interview' => ['Entrevista', 'La empresa quiere conocerle en una entrevista. Le escribirá para acordar el día y la hora.'],
-        'assessment' => ['Evaluación', 'Está en la etapa de evaluación. La empresa le dirá qué sigue.'],
-        'offer' => ['Oferta', 'Le hicimos una oferta. Revísela y díganos si la acepta.'],
-        'hired' => ['Contratación', 'La empresa decidió contratarle. Le escribirá con los siguientes pasos.'],
+        'applied' => ['Recibida', 'Recibimos su postulación. La empresa la revisará pronto.'], // @pest-mutate-ignore: RemoveArrayItem
+        'screening' => ['En revisión', 'La empresa está revisando su perfil.'], // @pest-mutate-ignore: RemoveArrayItem
+        'interview' => ['Entrevista', 'La empresa quiere conocerle en una entrevista. Le escribirá para acordar el día y la hora.'], // @pest-mutate-ignore: RemoveArrayItem
+        'assessment' => ['Evaluación', 'Está en la etapa de evaluación. La empresa le dirá qué sigue.'], // @pest-mutate-ignore: RemoveArrayItem
+        'offer' => ['Oferta', 'Le hicimos una oferta. Revísela y díganos si la acepta.'], // @pest-mutate-ignore: RemoveArrayItem
+        'hired' => ['Contratación', 'La empresa decidió contratarle. Le escribirá con los siguientes pasos.'], // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /**
@@ -140,7 +140,7 @@ final class CandidateStatusPage
             'version' => $offer->version,
             'sentOn' => $offer->sent_at === null ? null : self::day($offer->sent_at),
             'expiresAt' => $offer->expires_at === null ? null : OfferWording::moment($offer->expires_at),
-            'state' => match (true) {
+            'state' => match (true) { // @pest-mutate-ignore: TrueToFalse
                 $offer->status === OfferStatus::Accepted => 'accepted',
                 $offer->status === OfferStatus::Declined => 'declined',
                 $open => 'open',

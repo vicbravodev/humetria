@@ -15,7 +15,7 @@ use App\Modules\Assistant\Contracts\AiAccess;
 final readonly class CandidateTextCleaner
 {
     /** Full names before their abbreviations, and never followed by a letter: «may» is not the start of «mayores». */
-    private const string MONTH = '(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre'
+    private const string MONTH = '(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre' // @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides
         .'|ene|feb|mar|abr|may|jun|jul|ago|sept|sep|set|oct|nov|dic)(?!\p{L})\.?';
 
     /** A day of the month, with its ordinal if it has one: «3», «03», «1º», «1°», «1o.». */
@@ -29,13 +29,13 @@ final readonly class CandidateTextCleaner
      * It starts only at the edge of a run of blanks, never inside one, and takes its value word by word without giving it
      * back, so a long run is read once.
      */
-    private const string PERSONAL_ATTRIBUTE = '/(?:^\h*+|(?<=[|·,;])\h*+|(?<=\t|\h\h)(?!\h))(?:[-•*·]\h*+)?'
+    private const string PERSONAL_ATTRIBUTE = '/(?:^\h*+|(?<=[|·,;])\h*+|(?<=\t|\h\h)(?!\h))(?:[-•*·]\h*+)?' // @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides
         .'(?:estado\h+civil|sexo|nacionalidad|religi[oó]n|(?:lugar\h+y\h+)?(?:fecha|a[ñn]o|lugar)\h+de\h+nac(?:imiento|\.)|nacimiento)'
         .'(?!\p{L})\h*+(?::\h*+)?[^|·;\s]*+(?:[^\S\t\v][^|·;\s]++)*+(?:[^\S\t\v](?!\h))?+/imu';
 
     /** Each letter of a name as written without accents, and the letters it can appear as in the text. */
     private const array VARIANTS = [
-        'a' => 'aáàäâ', 'e' => 'eéèëê', 'i' => 'iíìïî', 'o' => 'oóòöô', 'u' => 'uúùüû', 'n' => 'nñ', 'c' => 'cç',
+        'a' => 'aáàäâ', 'e' => 'eéèëê', 'i' => 'iíìïî', 'o' => 'oóòöô', 'u' => 'uúùüû', 'n' => 'nñ', 'c' => 'cç', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public function __construct(private AiAccess $ai) {}

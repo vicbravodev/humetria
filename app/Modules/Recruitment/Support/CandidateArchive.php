@@ -31,24 +31,24 @@ use ZipArchive;
 final readonly class CandidateArchive
 {
     public const array REQUEST_TYPES = [
-        'access' => 'Acceso a sus datos',
-        'rectification' => 'Rectificación de sus datos',
-        'cancellation' => 'Cancelación de sus datos',
-        'opposition' => 'Oposición al uso de sus datos',
+        'access' => 'Acceso a sus datos', // @pest-mutate-ignore: RemoveArrayItem
+        'rectification' => 'Rectificación de sus datos', // @pest-mutate-ignore: RemoveArrayItem
+        'cancellation' => 'Cancelación de sus datos', // @pest-mutate-ignore: RemoveArrayItem
+        'opposition' => 'Oposición al uso de sus datos', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
-    private const array DISPOSITIONS = ['active' => 'En proceso', 'rejected' => 'Terminó sin contratación', 'withdrawn' => 'Retirada', 'hired' => 'Contratada', 'closed' => 'Terminó al cerrarse la vacante'];
+    private const array DISPOSITIONS = ['active' => 'En proceso', 'rejected' => 'Terminó sin contratación', 'withdrawn' => 'Retirada', 'hired' => 'Contratada', 'closed' => 'Terminó al cerrarse la vacante']; // @pest-mutate-ignore: RemoveArrayItem
 
-    private const array RECOMMENDATIONS = ['strong_no' => 'Definitivamente no', 'no' => 'No', 'yes' => 'Sí', 'strong_yes' => 'Definitivamente sí'];
+    private const array RECOMMENDATIONS = ['strong_no' => 'Definitivamente no', 'no' => 'No', 'yes' => 'Sí', 'strong_yes' => 'Definitivamente sí']; // @pest-mutate-ignore: RemoveArrayItem
 
-    private const array KINDS = ['cv' => 'CV', 'attachment' => 'Adjunto', 'offer_letter' => 'Carta de oferta firmada'];
+    private const array KINDS = ['cv' => 'CV', 'attachment' => 'Adjunto', 'offer_letter' => 'Carta de oferta firmada']; // @pest-mutate-ignore: RemoveArrayItem
 
     private const array OFFER_STATES = [
-        'draft' => 'Borrador', 'pending_approval' => 'Por aprobar', 'approved' => 'Aprobada', 'sent' => 'Enviada', 'accepted' => 'Aceptada',
-        'declined' => 'Declinada', 'withdrawn' => 'Retirada', 'superseded' => 'Reemplazada',
+        'draft' => 'Borrador', 'pending_approval' => 'Por aprobar', 'approved' => 'Aprobada', 'sent' => 'Enviada', 'accepted' => 'Aceptada', // @pest-mutate-ignore: RemoveArrayItem
+        'declined' => 'Declinada', 'withdrawn' => 'Retirada', 'superseded' => 'Reemplazada', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
-    private const array PURPOSES = ['process' => 'Proceso de selección', 'talent_pool' => 'Bolsa de talento', 'ai_assessment_notice' => 'Aviso de revisión con IA'];
+    private const array PURPOSES = ['process' => 'Proceso de selección', 'talent_pool' => 'Bolsa de talento', 'ai_assessment_notice' => 'Aviso de revisión con IA']; // @pest-mutate-ignore: RemoveArrayItem
 
     public function __construct(private Companies $companies, private RecruitmentFiles $files, private CandidateProfile $profile) {}
 

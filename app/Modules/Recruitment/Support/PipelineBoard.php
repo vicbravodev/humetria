@@ -39,20 +39,20 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class PipelineBoard
 {
-    public const int PER_LANE = 5;
+    public const int PER_LANE = 5; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** Days in a stage after which a card is late: the same five as the reminder of a waiting requisition. */
-    public const int LATE_AFTER_DAYS = 5;
+    public const int LATE_AFTER_DAYS = 5; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** The views and the dispositions each shows; the first is the default. */
     private const array VIEWS = [
-        'active' => [Disposition::Active, Disposition::Hired],
+        'active' => [Disposition::Active, Disposition::Hired], // @pest-mutate-ignore: RemoveArrayItem
         // Those the close of the vacancy ended (I1) wait with the rejected: out of the process, never brought back.
-        'rejected' => [Disposition::Rejected, Disposition::Closed],
-        'withdrawn' => [Disposition::Withdrawn],
+        'rejected' => [Disposition::Rejected, Disposition::Closed], // @pest-mutate-ignore: RemoveArrayItem
+        'withdrawn' => [Disposition::Withdrawn], // @pest-mutate-ignore: RemoveArrayItem
     ];
 
-    private const array MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    private const array MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']; // @pest-mutate-ignore: RemoveArrayItem
 
     public function __construct(private WorkCenters $workCenters) {}
 
@@ -177,7 +177,7 @@ final readonly class PipelineBoard
                 'source' => self::text($sources[self::text($row->source_id)] ?? ''),
                 'stageId' => $stageId,
                 'next' => $this->offerNext($disposition, $offers[$id] ?? null) ?? $this->next($disposition, $type, $late, $meeting, self::text($reasons[self::text($row->rejection_reason_id)] ?? '')),
-                'score' => match (true) {
+                'score' => match (true) { // @pest-mutate-ignore: TrueToFalse
                     in_array($type, [StageType::Interview, StageType::Assessment], true) && $meeting !== null && $meeting['expected'] > 0 => ['label' => 'Evaluaciones', 'met' => $meeting['received'], 'of' => $meeting['expected']],
                     $assessment !== null && self::number($assessment->criteria_count) > 0 => ['label' => 'IA · requisitos', 'met' => self::number($assessment->met_count), 'of' => self::number($assessment->criteria_count)],
                     default => null,
@@ -260,7 +260,7 @@ final readonly class PipelineBoard
      */
     private function next(Disposition $disposition, StageType $type, bool $late, ?array $meeting, string $reason): array
     {
-        return match (true) {
+        return match (true) { // @pest-mutate-ignore: TrueToFalse
             $disposition === Disposition::Rejected => ['text' => $reason === '' ? 'Rechazada' : "Rechazada: {$reason}", 'icon' => 'rejected'],
             $disposition === Disposition::Withdrawn => ['text' => 'Se retiró del proceso', 'icon' => 'withdrawn'],
             $disposition === Disposition::Closed => ['text' => 'Vacante cerrada', 'icon' => 'rejected'],

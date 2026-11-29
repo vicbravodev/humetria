@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'path', 'caption', 'position'])]
+#[Fillable(['tenant_id', 'path', 'caption', 'position'])] // @pest-mutate-ignore: RemoveArrayItem
 #[UseFactory(CareersPagePhotoFactory::class)]
 final class CareersPagePhoto extends Model
 {

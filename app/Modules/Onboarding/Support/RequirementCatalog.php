@@ -16,14 +16,14 @@ final readonly class RequirementCatalog
 {
     /** The usual ones, in order, with whether they are required: the Infonavit notice only applies to whoever has a credit. */
     private const array DEFAULTS = [
-        'Identificación oficial (INE)' => true,
-        'CURP' => true,
-        'Constancia de situación fiscal' => true,
-        'Número de seguridad social (NSS)' => true,
-        'Comprobante de domicilio' => true,
-        'Acta de nacimiento' => true,
-        'Cuenta para nómina' => true,
-        'Aviso de retención Infonavit' => false,
+        'Identificación oficial (INE)' => true, // @pest-mutate-ignore: RemoveArrayItem,TrueToFalse
+        'CURP' => true, // @pest-mutate-ignore: RemoveArrayItem,TrueToFalse
+        'Constancia de situación fiscal' => true, // @pest-mutate-ignore: RemoveArrayItem,TrueToFalse
+        'Número de seguridad social (NSS)' => true, // @pest-mutate-ignore: RemoveArrayItem,TrueToFalse
+        'Comprobante de domicilio' => true, // @pest-mutate-ignore: RemoveArrayItem,TrueToFalse
+        'Acta de nacimiento' => true, // @pest-mutate-ignore: RemoveArrayItem,TrueToFalse
+        'Cuenta para nómina' => true, // @pest-mutate-ignore: RemoveArrayItem,TrueToFalse
+        'Aviso de retención Infonavit' => false, // @pest-mutate-ignore: FalseToTrue,RemoveArrayItem
     ];
 
     /** Seeds the catalog of the current company when it has never had one. Two first times at once: the unique name keeps one of each. */

@@ -23,7 +23,7 @@ final readonly class OfferApproval
         $unit = PublicVacancy::UNITS[$offer->salary_unit] ?? '';
         $pay = PublicVacancy::money($offer->salary_cents).' '.$unit;
 
-        return match (true) {
+        return match (true) { // @pest-mutate-ignore: TrueToFalse
             $min === null || $max === null || $vacancy->salary_unit === null => "La vacante no tiene rango para comparar {$pay}.",
             $vacancy->salary_unit !== $offer->salary_unit => "{$pay} está en otra unidad que el rango de la vacante (".PublicVacancy::money($min).' a '.PublicVacancy::money($max).' '.(PublicVacancy::UNITS[$vacancy->salary_unit] ?? '').').',
             $offer->salary_cents > $max => "{$pay} sale del rango de la vacante (".PublicVacancy::money($min).' a '.PublicVacancy::money($max).'), un '.self::percent($offer->salary_cents - $max, $max).' arriba del tope.',

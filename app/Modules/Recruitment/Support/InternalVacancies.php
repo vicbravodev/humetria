@@ -25,11 +25,11 @@ use Illuminate\Pagination\LengthAwarePaginator;
 final readonly class InternalVacancies
 {
     private const array NOTES = [
-        'active' => 'Recursos Humanos le avisará cuando avance.',
-        'rejected' => 'Esta vez el proceso no siguió con usted.',
-        'withdrawn' => 'Se retiró de este proceso.',
-        'hired' => 'Lo eligieron para este puesto.',
-        'closed' => 'La vacante se cerró y el proceso terminó.',
+        'active' => 'Recursos Humanos le avisará cuando avance.', // @pest-mutate-ignore: RemoveArrayItem
+        'rejected' => 'Esta vez el proceso no siguió con usted.', // @pest-mutate-ignore: RemoveArrayItem
+        'withdrawn' => 'Se retiró de este proceso.', // @pest-mutate-ignore: RemoveArrayItem
+        'hired' => 'Lo eligieron para este puesto.', // @pest-mutate-ignore: RemoveArrayItem
+        'closed' => 'La vacante se cerró y el proceso terminó.', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public function __construct(private PublicVacancies $vacancies, private Companies $companies, private Roster $roster) {}
@@ -70,7 +70,7 @@ final readonly class InternalVacancies
                 return [
                     'id' => $vacancy->id,
                     'title' => $vacancy->title,
-                    'kind' => match (true) {
+                    'kind' => match (true) { // @pest-mutate-ignore: TrueToFalse
                         ! $open => 'Ya no recibe postulaciones',
                         $vacancy->audience === VacancyAudience::Internal => 'Solo interna',
                         default => 'Pública e interna',

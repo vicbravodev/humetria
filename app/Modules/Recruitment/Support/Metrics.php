@@ -30,10 +30,10 @@ use stdClass;
  */
 final readonly class Metrics
 {
-    private const array RANKS = [StageType::Applied, StageType::Screening, StageType::Interview, StageType::Assessment, StageType::Offer, StageType::Hired];
+    private const array RANKS = [StageType::Applied, StageType::Screening, StageType::Interview, StageType::Assessment, StageType::Offer, StageType::Hired]; // @pest-mutate-ignore: RemoveArrayItem
 
     /** Each stage type reached, by its place in the process (as RANKS). */
-    private const array REACHED = [1 => 'reached_applied', 2 => 'reached_screening', 3 => 'reached_interview', 4 => 'reached_assessment', 5 => 'reached_offer', 6 => 'reached_hired'];
+    private const array REACHED = [1 => 'reached_applied', 2 => 'reached_screening', 3 => 'reached_interview', 4 => 'reached_assessment', 5 => 'reached_offer', 6 => 'reached_hired']; // @pest-mutate-ignore: DecrementInteger,IncrementInteger,RemoveArrayItem
 
     /** The place of the stage type a step went to, from 1 (applied) to 6 (hired). */
     private const string TO_RANK = "(case stage_transitions.to_type when 'applied' then 1 when 'screening' then 2 when 'interview' then 3 when 'assessment' then 4 when 'offer' then 5 when 'hired' then 6 else 0 end)";

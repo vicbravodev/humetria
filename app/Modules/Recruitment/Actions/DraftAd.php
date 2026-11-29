@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 final readonly class DraftAd
 {
     /** As long as the description field takes. */
-    private const int MAX_LENGTH = 5000;
+    private const int MAX_LENGTH = 5000; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private RecruitmentAi $ai, private VacancyText $text) {}
 

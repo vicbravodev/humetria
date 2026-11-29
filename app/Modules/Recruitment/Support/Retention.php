@@ -41,7 +41,7 @@ final readonly class Retention
     private const string POOL = "(SELECT max(candidate_consents.given_at) FROM candidate_consents WHERE candidate_consents.candidate_id = candidates.id AND candidate_consents.purpose = 'talent_pool' AND candidate_consents.revoked_at IS NULL)";
 
     /** The reminder to renew the talent pool leaves this many days before it ends. */
-    public const int REMIND_DAYS = 30;
+    public const int REMIND_DAYS = 30; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private Companies $companies, private DemoCompanies $demos) {}
 

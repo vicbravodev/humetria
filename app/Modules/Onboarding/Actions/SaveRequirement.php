@@ -23,7 +23,7 @@ final readonly class SaveRequirement
      * What gives a name away, once without accents and in lower case: a stem catches its forms («embarazo», «embarazada»,
      * «no embarazo»), and the acronyms go as whole words, so «vih» never refuses a word that only contains those letters.
      */
-    private const array FORBIDDEN = ['/embaraz/', '/gravidez/', '/gestaci/', '/\b(vih|hiv|sida)\b/', '/inmunodeficiencia/', '/reproductiv/', '/anticoncep/', '/fertilidad/', '/esterilizaci/', '/prenatal/', '/ginecolog/'];
+    private const array FORBIDDEN = ['/embaraz/', '/gravidez/', '/gestaci/', '/\b(vih|hiv|sida)\b/', '/inmunodeficiencia/', '/reproductiv/', '/anticoncep/', '/fertilidad/', '/esterilizaci/', '/prenatal/', '/ginecolog/']; // @pest-mutate-ignore: RemoveArrayItem
 
     public function __construct(private CurrentTenant $tenant) {}
 

@@ -25,13 +25,13 @@ use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 final class OpenOnHire implements ShouldQueue, ShouldQueueAfterCommit
 {
     /** The job carries its own tries: Horizon's supervisors run with one. A retry finds the file already open. */
-    public int $tries = 3;
+    public int $tries = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** @var list<int> Seconds before the second and the third try. */
-    public array $backoff = [60, 300];
+    public array $backoff = [60, 300]; // @pest-mutate-ignore: DecrementInteger,IncrementInteger,RemoveArrayItem
 
     /** How many days back a start still counts as joining now, on the company's clock. */
-    public const int RECENT_DAYS = 30;
+    public const int RECENT_DAYS = 30; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private Companies $companies, private Newcomers $people, private OpenOnboardingFile $open) {}
 

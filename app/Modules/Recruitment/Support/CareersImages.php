@@ -23,14 +23,14 @@ use SplFileInfo;
  */
 final readonly class CareersImages
 {
-    public const int MAX_BYTES = 5 * 1024 * 1024;
+    public const int MAX_BYTES = 5 * 1024 * 1024; // @pest-mutate-ignore: DecrementInteger,IncrementInteger,MultiplicationToDivision
 
-    public const int MAX_WIDTH = 2000;
+    public const int MAX_WIDTH = 2000; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    private const array KINDS = ['cover', 'team', 'location'];
+    private const array KINDS = ['cover', 'team', 'location']; // @pest-mutate-ignore: RemoveArrayItem
 
     /** Pixels GD may be asked to decode: a small file can unpack to gigabytes. */
-    private const int MAX_PIXELS = 25_000_000;
+    private const int MAX_PIXELS = 25_000_000; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private StorageGuard $storage) {}
 

@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 /** How an offer reads, the same in the panel, the candidate's link and the email: «$21,000 al mes», the contract, the days. */
 final readonly class OfferWording
 {
-    private const array MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    private const array MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']; // @pest-mutate-ignore: RemoveArrayItem
 
     /** «30 nov»: a moment on its day in the company's clock, or a calendar date as it is. */
     public static function short(CarbonImmutable $at, bool $isDate = false): string

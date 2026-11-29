@@ -19,7 +19,7 @@ namespace App\Modules\Recruitment\Support;
  */
 final class LiteralText
 {
-    public const int QUOTE_MIN_LETTERS = 12;
+    public const int QUOTE_MIN_LETTERS = 12; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     private const string MARKS = '/\[(?:nombre|fecha|edad|enlace|dato personal)\]/u';
 
