@@ -53,6 +53,25 @@ function standardStages(): array
     ];
 }
 
+it('two first visits at once seed the catalogs once: the visit that did not write the settings seeds nothing', function (): void {
+    workIn($this->a);
+    $other = null;
+    Illuminate\Support\Facades\Event::listen(Illuminate\Database\Events\TransactionBeginning::class, function () use (&$other): void {
+        // The other visit writes the settings between this one's look and its own write.
+        $other ??= RecruitmentSetting::query()->create([
+            'tenant_id' => $this->a->id, ...RecruitmentDefaults::SETTINGS, 'privacy_notice' => 'Aviso de la otra visita', 'privacy_notice_version' => 1,
+            'non_discrimination_statement' => RecruitmentDefaults::NON_DISCRIMINATION, 'email_templates' => RecruitmentDefaults::emailTemplates(),
+        ]);
+    });
+
+    $setting = resolve(EnsureRecruitmentDefaults::class)->handle();
+
+    expect($setting->privacy_notice)->toBe('Aviso de la otra visita')
+        ->and(RecruitmentSetting::query()->count())->toBe(1)
+        ->and(RejectionReason::query()->count())->toBe(0)
+        ->and(PipelineTemplate::query()->count())->toBe(0);
+});
+
 it('adds a template the company never had, keeping the ones it wrote', function (): void {
     workIn($this->a);
     resolve(EnsureRecruitmentDefaults::class)->handle();
