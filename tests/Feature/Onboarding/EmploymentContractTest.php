@@ -603,3 +603,10 @@ it('lets only whoever reviews the documents ask, and only in their company', fun
 
     Illuminate\Support\Facades\Notification::assertNothingSent();
 });
+
+it('opening the contract leaves it in the audit trail, as opening a document of the file does: it shows CURP, RFC and address', function (): void {
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))->assertOk();
+
+    expect(App\Models\AuditEntry::query()->where('event', 'onboarding.contract_viewed')->sole()->only(['subject_id', 'metadata']))
+        ->toBe(['subject_id' => $this->file->id, 'metadata' => []]);
+});

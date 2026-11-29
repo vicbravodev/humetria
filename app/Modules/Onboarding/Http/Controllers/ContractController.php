@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Onboarding\Http\Controllers;
 
+use App\Actions\RecordAudit;
 use App\Modules\Onboarding\Actions\FillContract;
 use App\Modules\Onboarding\Actions\RequestContractAcknowledgement;
 use App\Modules\Onboarding\Http\Requests\AcknowledgementAskRequest;
@@ -20,9 +21,11 @@ use Inertia\Response;
  */
 final readonly class ContractController
 {
-    public function show(mixed $tenant, string $file, ContractPage $page): Response
+    /** It shows the person's CURP, RFC, address and beneficiaries: opening it stays in the audit trail, as a document does. */
+    public function show(mixed $tenant, string $file, ContractPage $page, RecordAudit $audit): Response
     {
         $found = OnboardingFile::query()->findOrFail($file);
+        $audit->handle('onboarding.contract_viewed', $found);
 
         return Inertia::render('onboarding/contract-print', $page->for($found, route('tenant.onboarding.contract.request', [$tenant, $found->id])));
     }
