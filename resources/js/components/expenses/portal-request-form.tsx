@@ -8,7 +8,6 @@ import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/portal/expenses/requests';
 import type {
     ExpenseOption,
@@ -82,10 +81,9 @@ export default function PortalRequestForm({
                     />
                     <div className="sticky bottom-0 -mx-4 border-t bg-popover px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
                         <Button
-                            disabled={processing}
+                            loading={processing}
                             className="h-14 w-full text-lg font-semibold"
                         >
-                            {processing && <Spinner />}
                             Enviar solicitud
                         </Button>
                     </div>
