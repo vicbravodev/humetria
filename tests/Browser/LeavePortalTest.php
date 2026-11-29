@@ -137,6 +137,48 @@ it('lets a person ask for days and see the request waiting', function (bool $dar
     expect(LeaveRequest::query()->sole()->only(['employee_id', 'note', 'working_days']))->toBe(['employee_id' => $portal['ana']->id, 'note' => 'Viaje familiar', 'working_days' => 9]);
 })->with($looks);
 
+// On a phone the form is a sheet from the bottom that the thumb pulls down to close (BottomSheet); a short pull goes back.
+it('closes the sheet of a request when it is pulled down from its grip, and keeps it on a short pull', function (): void {
+    $portal = leaveVacationsPortal();
+    // A thumb on the grip, moved down by `by` px in ten steps and let go anywhere: it says whether the sheet is still open.
+    $pull = fn (int $by): string => <<<JS
+        () => new Promise((resolve) => {
+            const open = () => document.querySelector('[data-sheet-grip]') !== null;
+            if (!open()) { resolve(false); return; }
+            const grip = document.querySelector('[data-sheet-grip]').getBoundingClientRect();
+            const at = (y) => ({ bubbles: true, pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: grip.left + 40, clientY: y, button: 0, buttons: 1 });
+            document.querySelector('[data-sheet-grip]').dispatchEvent(new PointerEvent('pointerdown', at(grip.top + 10)));
+            let step = 0;
+            const move = () => {
+                step += 1;
+                window.dispatchEvent(new PointerEvent('pointermove', at(grip.top + 10 + ({$by} * step) / 10)));
+                if (step < 10) { setTimeout(move, 30); return; }
+                window.dispatchEvent(new PointerEvent('pointerup', { ...at(grip.top + 10 + {$by}), buttons: 0 }));
+                setTimeout(() => resolve(open()), 700);
+            };
+            setTimeout(move, 30);
+        })
+        JS;
+
+    $page = visitPage('leave/portal', $portal['url'], false, true, $portal['enter'])
+        ->press('Pedir días')
+        ->assertPresent('[data-bottom-sheet][role="dialog"][aria-modal="true"]')
+        // Let go short, it glides back up and stays; pulled far, it closes. (The pull says whether the sheet is still open.)
+        ->assertScript($pull(40), true)
+        ->assertScript($pull(260), false)
+        ->assertMissing('[role="dialog"]')
+        // Esc closes it too, and the focus goes back to the button that opened it.
+        ->press('Pedir días')
+        ->keys('[data-bottom-sheet]', 'Escape')
+        ->assertMissing('[role="dialog"]')
+        ->assertScript('() => document.activeElement?.textContent.includes("Pedir días")', true);
+
+    // On a computer the same form is a dialog, without a grip.
+    visit($portal['url'])->press('Pedir días')
+        ->assertPresent('[data-slot="dialog-content"]')
+        ->assertMissing('[data-sheet-grip]');
+});
+
 it('says a person has no days for the dates and still lets them send the request', function (): void {
     $portal = leaveVacationsPortal(periods: false);
 

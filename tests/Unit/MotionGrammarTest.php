@@ -165,6 +165,7 @@ it('uses Motion where CSS cannot, each place with its reason', function (): void
         'components/humetria/section-tabs.tsx' => 'the underline that travels between two sections (layoutId)',
         'lib/motion-features.ts' => 'the features, imported only on demand',
         'lib/motion.ts' => 'the named springs',
+        'components/humetria/phone-sheet.tsx' => 'the sheet the thumb drags down (drag) and that glides back',
         'components/humetria/moving-list.tsx' => 'items that leave a list (AnimatePresence) and neighbors that close the gap (layout)',
         'hooks/use-count-to.ts' => 'a figure that counts, written to its element: no re-render per frame',
         'hooks/use-scroll-fill.ts' => 'the landing line that fills with the scroll',
@@ -313,3 +314,31 @@ it('moves the items of a short list of cards as they come and go, never the rows
         ->toContain('<AnimatePresence initial={false}>')
         ->toContain('layout="position"');
 });
+
+it('asks over the portal with the sheet the thumb drags, a dialog on a computer', function (string $file): void {
+    expect((string) file_get_contents(__DIR__."/../../resources/js/components/{$file}"))
+        ->toContain('<BottomSheet')
+        ->not->toContain('side="bottom"');
+})->with([
+    'attendance/correction-sheet.tsx', 'attendance/week-dispute-sheet.tsx', 'attendance/punch-offline-sheet.tsx',
+    'leave/request-sheet.tsx',
+]);
+
+it('drags the sheet only from its grip, only down, never with reduced motion', function (): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/phone-sheet.tsx'))
+        ->toContain("drag={drags ? 'y' : false}")
+        ->toContain('useReducedMotion() !== true')
+        ->toContain('dragListener={false}')
+        ->toContain('dragConstraints={{ top: 0 }}')
+        ->toContain('aria-modal="true"')
+        ->toContain('env(safe-area-inset-bottom)')
+        ->toContain('animate(y, 0, GLIDE)');
+    // Only the portal's own sheets go from the bottom; the panel's list of requests keeps its sheet on a phone.
+    expect(motionOffenders('/<SheetContent\b[^>]*side="bottom"/s', [
+        // A picker's list on a phone (dates, times): a choice, not a form to drag away.
+        'components/ui/picker.tsx' => 'a picker',
+        'components/humetria/phone-sheet.tsx' => 'the piece',
+        'components/leave/requests-workspace.tsx' => 'the panel, not the portal',
+    ]))->toBe([]);
+});
+

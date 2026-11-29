@@ -1,11 +1,5 @@
 import DisputeForm from '@/components/attendance/dispute-form';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
+import BottomSheet from '@/components/humetria/bottom-sheet';
 
 /** «No estoy de acuerdo» in the same sheet from the bottom as a correction (hallazgo 22): the reason, then send or cancel. */
 export default function WeekDisputeSheet({
@@ -20,32 +14,17 @@ export default function WeekDisputeSheet({
     onClose: () => void;
 }) {
     return (
-        <Sheet
+        <BottomSheet
             open={open}
-            onOpenChange={(next) => {
-                if (!next) {
+            onOpenChange={(open) => {
+                if (!open) {
                     onClose();
                 }
             }}
+            title="No estoy de acuerdo"
+            description="Diga qué no está bien; Recursos Humanos lo revisará."
         >
-            <SheetContent
-                side="bottom"
-                className="max-h-[92dvh] gap-4 overflow-y-auto rounded-t-2xl bg-popover px-4 pt-5 pb-7"
-            >
-                <SheetHeader className="gap-1 p-0 pr-12">
-                    <SheetTitle className="text-xl leading-[30px]">
-                        No estoy de acuerdo
-                    </SheetTitle>
-                    <SheetDescription className="text-base">
-                        Diga qué no está bien; Recursos Humanos lo revisará.
-                    </SheetDescription>
-                </SheetHeader>
-                <DisputeForm
-                    working={working}
-                    onSend={onSend}
-                    onCancel={onClose}
-                />
-            </SheetContent>
-        </Sheet>
+            <DisputeForm working={working} onSend={onSend} onCancel={onClose} />
+        </BottomSheet>
     );
 }
