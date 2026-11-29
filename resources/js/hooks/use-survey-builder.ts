@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSave } from '@/hooks/use-save';
 import type { SurveyDefinition } from '@/lib/survey-definition';
+import { droppedRules } from '@/lib/surveys/builder';
 import { errorsByKey } from '@/lib/surveys/builder-errors';
 
 /**
@@ -11,6 +12,8 @@ export function useSurveyBuilder(initial: SurveyDefinition, saveUrl: string) {
     const [definition, setDefinition] = useState(initial);
     const [changed, setChanged] = useState(false);
     const [sent, setSent] = useState<SurveyDefinition>(initial);
+    // The rules the last change took away on its own, by section: the person is told next to it.
+    const [dropped, setDropped] = useState<Record<string, string>>({});
     const saving = useSave({ preserveState: true });
 
     return {
@@ -19,8 +22,11 @@ export function useSurveyBuilder(initial: SurveyDefinition, saveUrl: string) {
         saving: saving.processing,
         failed: saving.failed,
         errors: errorsByKey(saving.errors, sent),
+        dropped,
         apply: (change: (current: SurveyDefinition) => SurveyDefinition) => {
-            setDefinition(change);
+            const next = change(definition);
+            setDefinition(next);
+            setDropped(droppedRules(definition, next));
             setChanged(true);
         },
         save: () => {
@@ -29,6 +35,7 @@ export function useSurveyBuilder(initial: SurveyDefinition, saveUrl: string) {
         },
         retry: saving.retry,
         discard: () => {
+            setDropped({});
             setDefinition(initial);
             setChanged(false);
         },

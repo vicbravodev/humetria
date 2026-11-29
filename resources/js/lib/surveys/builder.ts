@@ -8,6 +8,8 @@ import type {
 import { keysOf } from '@/lib/surveys/builder-keys';
 import { swapped, withValidRules } from '@/lib/surveys/builder-rules';
 
+export { droppedRules } from '@/lib/surveys/builder-dropped';
+export { questionNumbers } from '@/lib/surveys/builder-numbers';
 export {
     addField,
     removeField,
@@ -250,21 +252,4 @@ export function duplicateQuestion(
             ),
         })),
     };
-}
-
-/** The number of each question among all of them, across sections; a block of text asks nothing and has none. */
-export function questionNumbers(
-    definition: SurveyDefinition,
-): Record<string, number | null> {
-    const questions = definition.sections.flatMap(
-        (section) => section.questions,
-    );
-    const asked = questions.filter((question) => question.type !== 'info');
-
-    return Object.fromEntries(
-        questions.map((question) => [
-            question.key,
-            question.type === 'info' ? null : asked.indexOf(question) + 1,
-        ]),
-    );
 }

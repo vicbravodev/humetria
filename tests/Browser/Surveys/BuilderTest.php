@@ -150,3 +150,12 @@ it('takes the focus to the preview only when moving through it, never on a chang
         ->assertScript('document.activeElement?.tagName === "H3"', false)
         ->assertNoJavaScriptErrors();
 });
+
+it('says so next to the section when an edit takes its rule away', function (): void {
+    $url = builderOfTemplate(surveysPanel(), 'transport');
+
+    visitPage('surveys/builder', $url)
+        ->click('[aria-label="Subir la sección 2"]')
+        ->assertSee('Se quitó la regla de la sección 1 porque su pregunta ya no está en una sección anterior.')
+        ->assertNoJavaScriptErrors();
+});

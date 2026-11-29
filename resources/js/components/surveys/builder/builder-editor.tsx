@@ -40,6 +40,7 @@ export default function BuilderEditor({
     const scope = {
         apply: builder.apply,
         errors: builder.errors,
+        dropped: builder.dropped,
         readOnly,
         identified: survey.mode === 'identified',
     };

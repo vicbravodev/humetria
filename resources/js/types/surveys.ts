@@ -91,6 +91,8 @@ export type QuestionBodyProps = {
 export type BuilderScope = {
     apply: (change: (definition: SurveyDefinition) => SurveyDefinition) => void;
     errors: Record<string, string[]>;
+    /** The rules the last change took away on its own, by section, with why. */
+    dropped: Record<string, string>;
     readOnly: boolean;
     identified: boolean;
 };

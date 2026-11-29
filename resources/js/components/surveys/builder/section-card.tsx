@@ -1,3 +1,4 @@
+import Notice from '@/components/humetria/notice';
 import FieldErrors from '@/components/surveys/builder/field-errors';
 import QuestionCard from '@/components/surveys/builder/question-card';
 import RuleEditor from '@/components/surveys/builder/rule-editor';
@@ -44,6 +45,9 @@ export default function SectionCard({
                 position={position}
                 scope={scope}
             />
+            {scope.dropped[section.key] !== undefined && (
+                <Notice>{scope.dropped[section.key]}</Notice>
+            )}
             <RuleEditor
                 rule={section.visibleWhen}
                 candidates={candidates}
