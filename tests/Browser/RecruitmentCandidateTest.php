@@ -313,3 +313,18 @@ it('keeps one column up to 1280 px, so the history reads in whole lines', functi
 
     resizeTo($page, 1024)->assertScript("() => ({$what})() > 400", true);
 });
+
+it('chooses the area of a hire among the company\'s, starting from the vacancy\'s', function (): void {
+    $candidate = candidateForBrowser();
+    $application = Application::query()->where('candidate_id', $candidate->id)->where('disposition', Disposition::Active)->sole();
+    Vacancy::query()->whereKey($application->vacancy_id)->update(['area' => 'Mantenimiento']);
+    App\Modules\Organization\Models\Area::factory()->create(['tenant_id' => $application->tenant_id, 'name' => 'Producción turno 1']);
+    Database\Factories\Recruitment\OfferFactory::new()->accepted()->createOne(['tenant_id' => $application->tenant_id, 'application_id' => $application->id]);
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->click('header:has(h1) button:has-text("Contratar")')
+        ->assertSeeIn('#hire-area[data-slot="combobox"]', 'Mantenimiento')
+        ->click('#hire-area')
+        ->assertSee('Producción turno 1')
+        ->assertNoJavaScriptErrors();
+});
