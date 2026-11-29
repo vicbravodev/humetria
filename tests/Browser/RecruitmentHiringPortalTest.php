@@ -159,3 +159,17 @@ it('lists the hiring managers in the settings', function (bool $dark, bool $mobi
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
+
+it('says what comes next for a candidate who has nothing to read yet', function (): void {
+    $team = hiringPortalForBrowser();
+    CandidateFile::query()->delete();
+    AiAssessment::query()->delete();
+    InterviewInterviewer::query()->delete();
+    Interview::query()->delete();
+    $url = "/me/acme/hiring/applications/{$team['application']}";
+
+    visitPage('recruitment/portal/candidate', '/me/acme/hiring', reach: hiringProvedAt($team['boss'], $url, 'Daniel Rocha Garza'))
+        ->assertSee('Aún no tiene CV ni respuestas')
+        ->assertSee('Recursos Humanos le avisará cuando le toque evaluarlo.')
+        ->assertNoJavaScriptErrors();
+});

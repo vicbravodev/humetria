@@ -3,6 +3,7 @@ import { FileText, ShieldCheck } from 'lucide-react';
 import Initials from '@/components/humetria/initials';
 import HiringCandidateAi from '@/components/recruitment/hiring-candidate-ai';
 import HiringCandidateAnswers from '@/components/recruitment/hiring-candidate-answers';
+import HiringCandidateEmpty from '@/components/recruitment/hiring-candidate-empty';
 import HiringEvaluation from '@/components/recruitment/hiring-evaluation';
 import HiringScorecards from '@/components/recruitment/hiring-scorecards';
 import { Button } from '@/components/ui/button';
@@ -88,6 +89,7 @@ export default function HiringPortalCandidate({
                 <HiringEvaluation slug={slug} evaluation={evaluation} />
             )}
             <HiringScorecards scorecards={candidate.scorecards} />
+            <HiringCandidateEmpty candidate={candidate} />
         </WorkerFrame>
     );
 }
