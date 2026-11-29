@@ -98,9 +98,28 @@ final class AnswerSheet
             QuestionType::ShortText => self::text($answer, self::SHORT_TEXT),
             QuestionType::LongText => self::text($answer, self::LONG_TEXT),
             QuestionType::YesNo => $answer === 'yes' || $answer === 'no' ? [$answer, null] : 'Responda sí o no.',
-            QuestionType::Number => (is_int($answer) || (is_float($answer) && is_finite($answer))) ? [$answer, null] : 'Escriba un número.',
+            QuestionType::Number => self::number($question, $answer),
             QuestionType::Date => self::isDate($answer) ? [$answer, null] : 'Escriba una fecha válida.',
             QuestionType::Info => [null, null],
+        };
+    }
+
+    /** @return array{int|float, null}|string */
+    private static function number(Question $question, mixed $answer): array|string
+    {
+        if (! is_int($answer) && ! (is_float($answer) && is_finite($answer))) {
+            return 'Escriba un número.';
+        }
+        [$min, $max] = [$question->min, $question->max];
+        if (($min === null || $answer >= $min) && ($max === null || $answer <= $max)) {
+            return [$answer, null];
+        }
+
+        return match (true) {
+            $max === null => "Escriba un número de {$min} o más.",
+            $min === null => "Escriba un número de {$max} o menos.",
+            $min === $max => "Escriba el número {$min}.",
+            default => "Escriba un número de {$min} a {$max}.",
         };
     }
 

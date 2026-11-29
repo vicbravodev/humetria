@@ -182,6 +182,26 @@ describe('ranges', function (): void {
         ['q_date0001', '2026-02-30', 'Escriba una fecha válida.'], ['q_date0001', "2026-11-28\n", 'Escriba una fecha válida.'], ['q_date0001', '28/11/2026', 'Escriba una fecha válida.'], ['q_date0001', 20261128, 'Escriba una fecha válida.'],
     ]);
 
+    it('keeps a number within «Desde» and «Hasta», each end included', function (?float $min, ?float $max, int|float $answer, ?string $error): void {
+        $definition = SurveyDefinition::fromArray(['sections' => [[
+            'key' => 's_every001', 'title' => '', 'visibleWhen' => null,
+            'questions' => [sheetQuestion('q_number01', 'number', extra: ['min' => $min, 'max' => $max])],
+        ]], 'fields' => []], SurveyMode::Identified);
+
+        expect(sheetErrors($definition, ['q_number01' => $answer]))->toBe($error === null ? [] : ['answers.q_number01' => [$error]]);
+    })->with([
+        'the least' => [18.0, 65.0, 18, null],
+        'the most' => [18.0, 65.0, 65, null],
+        'under the least' => [18.0, 65.0, 17.5, 'Escriba un número de 18 a 65.'],
+        'over the most' => [18.0, 65.0, 65.5, 'Escriba un número de 18 a 65.'],
+        'only a least, met' => [0.5, null, 0.5, null],
+        'only a least, missed' => [0.5, null, 0.25, 'Escriba un número de 0.5 o más.'],
+        'only a most, met' => [null, 10.0, -3, null],
+        'only a most, missed' => [null, 10.0, 11, 'Escriba un número de 10 o menos.'],
+        'the one number both ends allow' => [3.0, 3.0, 3, null],
+        'beside the one number' => [3.0, 3.0, 4, 'Escriba el número 3.'],
+    ]);
+
     it('answers yes or no', function (mixed $answer, ?string $error): void {
         expect(sheetError('q_yesno001', $answer))->toBe($error);
     })->with([['yes', null], ['no', null], ['sí', 'Responda sí o no.'], [true, 'Responda sí o no.']]);
