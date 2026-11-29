@@ -23,7 +23,7 @@ export default function HiringNextInterview({
         >
             <h2
                 id="next-interview"
-                className="text-caption text-muted-foreground uppercase"
+                className="text-caption caps text-muted-foreground"
             >
                 Su próxima entrevista
             </h2>

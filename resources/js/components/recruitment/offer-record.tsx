@@ -36,7 +36,7 @@ export default function OfferRecord({
             className="flex min-w-0 flex-[1_1_320px] flex-col gap-6 card p-6"
         >
             <div className="flex flex-col gap-1">
-                <p className="text-caption text-muted-foreground uppercase">
+                <p className="text-caption caps text-muted-foreground">
                     Respaldo manual
                 </p>
                 <h2 id="record-answer" className="text-h3">

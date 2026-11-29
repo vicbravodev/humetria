@@ -29,7 +29,7 @@ export default function CareersWhere({
                 <dl className="flex flex-col gap-3.5">
                     {rows.map((row) => (
                         <div key={row.label}>
-                            <dt className="text-caption text-muted-foreground uppercase">
+                            <dt className="text-caption caps text-muted-foreground">
                                 {row.label}
                             </dt>
                             <dd className="mt-0.5 text-base whitespace-pre-line">

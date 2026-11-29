@@ -19,7 +19,7 @@ export default function HiringVacancies({
         <section aria-labelledby="my-vacancies" className="flex flex-col gap-2">
             <h2
                 id="my-vacancies"
-                className="text-caption text-muted-foreground uppercase"
+                className="text-caption caps text-muted-foreground"
             >
                 Sus vacantes
             </h2>

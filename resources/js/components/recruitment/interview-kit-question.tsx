@@ -39,7 +39,7 @@ export default function InterviewKitQuestion({
                 />
             )}
             <div className="flex items-center justify-between gap-3">
-                <p className="text-caption text-muted-foreground uppercase">
+                <p className="text-caption caps text-muted-foreground">
                     Pregunta {index + 1}
                 </p>
                 <Button

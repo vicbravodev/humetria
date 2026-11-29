@@ -44,7 +44,7 @@ export default function CareersKeyFacts({
                             className="mt-[3px] size-[22px] shrink-0 text-primary"
                         />
                         <span>
-                            <span className="block text-caption text-muted-foreground uppercase">
+                            <span className="block text-caption caps text-muted-foreground">
                                 {label}
                             </span>
                             <span

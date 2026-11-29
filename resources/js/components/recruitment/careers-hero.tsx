@@ -32,7 +32,7 @@ export default function CareersHero({
             )}
         >
             <div className="flex max-w-[760px] flex-col gap-5">
-                <p className="text-caption text-muted-foreground uppercase">
+                <p className="text-caption caps text-muted-foreground">
                     Empleos en {company}
                 </p>
                 <h1

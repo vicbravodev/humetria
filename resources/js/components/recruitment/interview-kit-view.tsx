@@ -42,7 +42,7 @@ export default function InterviewKitView({
                             key={question.id ?? index}
                             className="grid gap-2 rounded-lg border bg-card p-4"
                         >
-                            <p className="text-caption text-muted-foreground uppercase">
+                            <p className="text-caption caps text-muted-foreground">
                                 {criteria.find(
                                     (criterion) =>
                                         criterion.id === question.criterionId,
