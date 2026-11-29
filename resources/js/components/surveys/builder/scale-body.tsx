@@ -17,7 +17,11 @@ export default function ScaleBody({
             labels={question.scaleLabels}
             readOnly={readOnly}
             onChange={(scaleLabels) =>
-                change(() => ({ ...question, scaleLabels }))
+                change((current) =>
+                    current.type === 'scale'
+                        ? { ...current, scaleLabels }
+                        : current,
+                )
             }
         />
     );

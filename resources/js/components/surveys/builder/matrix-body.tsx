@@ -21,14 +21,24 @@ export default function MatrixBody({
                 mark={null}
                 readOnly={readOnly}
                 onRename={(index, text) =>
-                    change(() => ({
-                        ...question,
-                        rows: question.rows.map((row, at) =>
-                            at === index ? text : row,
-                        ),
-                    }))
+                    change((current) =>
+                        current.type === 'matrix'
+                            ? {
+                                  ...current,
+                                  rows: current.rows.map((row, at) =>
+                                      at === index ? text : row,
+                                  ),
+                              }
+                            : current,
+                    )
                 }
-                onChange={(rows) => change(() => ({ ...question, rows }))}
+                onChange={(rows) =>
+                    change((current) =>
+                        current.type === 'matrix'
+                            ? { ...current, rows }
+                            : current,
+                    )
+                }
                 addLabel="Agregar afirmación"
             />
             <ScaleLabels
@@ -36,7 +46,11 @@ export default function MatrixBody({
                 labels={question.scaleLabels}
                 readOnly={readOnly}
                 onChange={(scaleLabels) =>
-                    change(() => ({ ...question, scaleLabels }))
+                    change((current) =>
+                        current.type === 'matrix'
+                            ? { ...current, scaleLabels }
+                            : current,
+                    )
                 }
             />
         </>

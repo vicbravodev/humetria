@@ -22,10 +22,12 @@ export default function ChoiceBody({
             size="sm"
             aria-pressed={question.allowOther}
             onClick={() =>
-                change(() => ({
-                    ...question,
-                    allowOther: !question.allowOther,
-                }))
+                change((current) =>
+                    current.type === 'single_choice' ||
+                    current.type === 'multiple_choice'
+                        ? { ...current, allowOther: !current.allowOther }
+                        : current,
+                )
             }
         >
             {question.allowOther
@@ -47,7 +49,14 @@ export default function ChoiceBody({
                 mark={question.type === 'single_choice' ? 'round' : 'square'}
                 readOnly={readOnly}
                 onRename={renameOption}
-                onChange={(options) => change(() => ({ ...question, options }))}
+                onChange={(options) =>
+                    change((current) =>
+                        current.type === 'single_choice' ||
+                        current.type === 'multiple_choice'
+                            ? { ...current, options }
+                            : current,
+                    )
+                }
                 addLabel="Agregar opción"
                 footer={other}
             />

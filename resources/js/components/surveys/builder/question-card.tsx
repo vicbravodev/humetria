@@ -63,7 +63,9 @@ export default function QuestionCard({
                 question={question}
                 readOnly={readOnly}
                 describedBy={invalid ? `${id}-errors` : undefined}
-                onChange={(title) => change(() => ({ ...question, title }))}
+                onChange={(title) =>
+                    change((current) => ({ ...current, title }))
+                }
             />
             <QuestionBody {...body} />
             {question.type !== 'info' && (
@@ -73,8 +75,8 @@ export default function QuestionCard({
                         checked={question.required}
                         disabled={readOnly}
                         onCheckedChange={(checked) =>
-                            change(() => ({
-                                ...question,
+                            change((current) => ({
+                                ...current,
                                 required: checked === true,
                             }))
                         }
