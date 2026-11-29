@@ -117,13 +117,24 @@ it('takes over an identified survey too', function (): void {
     Notification::assertSentOnDemandTimes(SurveyInvitation::class, 1);
 });
 
-it('does not put the phone in the logs', function (): void {
-    Log::spy();
+it('does not put the phone in the logs, whether it falls back or not', function (Closure $prepare): void {
+    $prepare($this->employee);
+    $logged = [];
+    Illuminate\Support\Facades\Event::listen(Illuminate\Log\Events\MessageLogged::class, function (Illuminate\Log\Events\MessageLogged $log) use (&$logged): void {
+        $logged[] = $log->message.' '.json_encode($log->context, JSON_THROW_ON_ERROR);
+    });
 
     event(customSurveyWaFailure($this->invitation, $this->application));
+    (new FallBackToMail)->failed(customSurveyWaFailure($this->invitation, $this->application), new RuntimeException('x'));
 
-    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => ! str_contains((string) json_encode($context), '8186875'));
-});
+    // Every line it wrote, its own ones among them, and none carries the phone, in any shape.
+    $digits = substr((string) $this->employee->mobile, 3);
+    expect(array_filter($logged, fn (string $line): bool => str_starts_with($line, 'surveys.fallback_')))->toHaveCount(2)
+        ->and(array_filter($logged, fn (string $line): bool => str_contains($line, $digits) || str_contains($line, (string) $this->employee->mobile)))->toBe([]);
+})->with([
+    'it falls back' => [fn (Employee $employee) => null],
+    'no email' => [fn (Employee $employee) => $employee->update(['email' => null])],
+]);
 
 it('does nothing for a cause the mail does not take over from, or for an invitation of another module', function (): void {
     foreach ([FailureCause::Paused, FailureCause::InvitationClosed, FailureCause::SpamLimited] as $cause) {
