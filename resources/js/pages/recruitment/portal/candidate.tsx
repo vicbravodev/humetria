@@ -7,7 +7,7 @@ import HiringCandidateEmpty from '@/components/recruitment/hiring-candidate-empt
 import HiringEvaluation from '@/components/recruitment/hiring-evaluation';
 import HiringScorecards from '@/components/recruitment/hiring-scorecards';
 import { Button } from '@/components/ui/button';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { EVALUATION_FORM } from '@/lib/recruitment/hiring';
 import { cv } from '@/routes/portal/hiring/applications';
 import { show } from '@/routes/portal/hiring/vacancies';

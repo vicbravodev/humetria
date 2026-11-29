@@ -3,7 +3,7 @@ import PersonHeading from '@/components/humetria/person-heading';
 import HiringNextInterview from '@/components/recruitment/hiring-next-interview';
 import HiringRequisitions from '@/components/recruitment/hiring-requisitions';
 import HiringVacancies from '@/components/recruitment/hiring-vacancies';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { home } from '@/routes/worker';
 import type {
     HiringNextInterview as NextInterview,

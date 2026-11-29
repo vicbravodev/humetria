@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 import PersonHeading from '@/components/humetria/person-heading';
 import HiringCandidates from '@/components/recruitment/hiring-candidates';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { show } from '@/routes/portal/hiring';
 import type { HiringCandidateRow, Paginated, VacancyStatus } from '@/types';
 

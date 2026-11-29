@@ -5,7 +5,7 @@ import Pagination from '@/components/humetria/pagination';
 import PersonHeading from '@/components/humetria/person-heading';
 import InternalVacancyCard from '@/components/recruitment/internal-vacancy-card';
 import InternalVacancyPrivacy from '@/components/recruitment/internal-vacancy-privacy';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { mine as mineRoute } from '@/routes/portal/internal-jobs';
 import { home } from '@/routes/worker';
 import type { InternalVacancyRow, Paginated } from '@/types';

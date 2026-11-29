@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 import PersonHeading from '@/components/humetria/person-heading';
 import PortalOnboardingSteps from '@/components/onboarding/portal-onboarding-steps';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { firstDayText } from '@/lib/hiring/onboarding-files';
 import { owedDocuments, owedText } from '@/lib/hiring/my-onboarding';
 import { home } from '@/routes/worker';
