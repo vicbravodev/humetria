@@ -8,6 +8,7 @@ import {
     consentLine,
     dispositionTag,
     offerLine,
+    profileLead,
     recommendationTag,
     requestLine,
     verdictTag,
@@ -161,5 +162,51 @@ describe('offerLine', () => {
         ).toBe(
             'Versión 2 · Enviada · $18,500 al mes · entra el 7 de diciembre de 2026',
         );
+    });
+});
+
+describe('profileLead', () => {
+    const offer = {
+        version: 1,
+        status: 'sent',
+        salaryCents: 40_000,
+        salaryUnit: 'DAY',
+        startOn: '2026-12-12',
+    };
+
+    it('leads with the step the stage asks for: hire an accepted offer, look at one in play, open the file of a hire', () => {
+        expect(
+            profileLead({ offer, hire: true, onboardingUrl: null }),
+        ).toBe('hire');
+        expect(
+            profileLead({ offer, hire: false, onboardingUrl: null }),
+        ).toBe('offer');
+        expect(
+            profileLead({
+                offer: { ...offer, status: 'pending_approval' },
+                hire: false,
+                onboardingUrl: null,
+            }),
+        ).toBe('offer');
+        expect(
+            profileLead({
+                offer: { ...offer, status: 'accepted' },
+                hire: false,
+                onboardingUrl: '/admin/acme/onboarding/files/1',
+            }),
+        ).toBe('onboarding');
+    });
+
+    it('leaves the usual actions while no offer is in play', () => {
+        expect(
+            profileLead({ offer: null, hire: false, onboardingUrl: null }),
+        ).toBeNull();
+        expect(
+            profileLead({
+                offer: { ...offer, status: 'declined' },
+                hire: false,
+                onboardingUrl: null,
+            }),
+        ).toBeNull();
     });
 });

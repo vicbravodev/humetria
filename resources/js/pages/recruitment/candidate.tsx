@@ -49,6 +49,7 @@ export default function RecruitmentCandidate({
     privacy,
     reasons,
     aiAssess,
+    onboardingUrl,
     ...offerSection
 }: ProfileOfferSection & {
     candidate: ProfileCandidate;
@@ -65,6 +66,7 @@ export default function RecruitmentCandidate({
     privacy: ProfilePrivacy;
     reasons: Option[];
     aiAssess: ProfileAiAssess | null;
+    onboardingUrl: string | null;
 }) {
     const tenantSlug = useTenantSlug();
 
@@ -95,6 +97,7 @@ export default function RecruitmentCandidate({
                     focus={focus}
                     reasons={reasons}
                     interviews={{ list: interviews, scheduling }}
+                    offers={{ section: offerSection, onboardingUrl }}
                 />
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
                     <div className="flex min-w-0 flex-col gap-6">

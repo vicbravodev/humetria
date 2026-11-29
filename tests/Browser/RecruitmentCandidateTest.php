@@ -260,3 +260,36 @@ it('opens «Hacer oferta» with the floor of the vacancy\'s range and the range 
         ->assertValue('#salary', '380')
         ->assertNoJavaScriptErrors();
 });
+
+it('leads the header with the step the offer asks for: «Ver oferta» while it waits, «Contratar» once accepted', function (): void {
+    $candidate = candidateForBrowser();
+    $application = Application::query()->where('candidate_id', $candidate->id)->where('disposition', Disposition::Active)->sole();
+    $offer = Database\Factories\Recruitment\OfferFactory::new()->sent()->createOne(['tenant_id' => $application->tenant_id, 'application_id' => $application->id]);
+    $url = "/admin/acme/recruitment/candidates/{$candidate->id}";
+
+    visitPage('recruitment/candidate', $url)
+        ->assertSeeIn('header:has(h1)', 'Ver oferta')
+        ->assertDontSeeIn('header:has(h1)', 'Agendar entrevista');
+
+    $offer->update(['status' => App\Modules\Recruitment\Enums\OfferStatus::Accepted, 'answered_at' => now(), 'answered_by' => 'candidate']);
+
+    visitPage('recruitment/candidate', $url)
+        ->assertSeeIn('header:has(h1)', 'Contratar')
+        ->assertDontSeeIn('header:has(h1)', 'Agendar entrevista')
+        ->assertDontSeeIn('header:has(h1)', 'Ver oferta')
+        ->assertNoJavaScriptErrors();
+});
+
+it('takes a hired candidate to their onboarding file from the header', function (): void {
+    $candidate = candidateForBrowser();
+    $application = Application::query()->where('candidate_id', $candidate->id)->where('disposition', Disposition::Active)->sole();
+    $employee = App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $application->tenant_id]);
+    $application->update(['disposition' => Disposition::Hired, 'employee_id' => $employee->id, 'disposed_at' => now()]);
+    $file = Database\Factories\Onboarding\OnboardingFileFactory::new()->createOne(['tenant_id' => $application->tenant_id, 'employee_id' => $employee->id]);
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->assertSeeIn('header:has(h1)', 'Ver expediente de ingreso')
+        ->click('Ver expediente de ingreso')
+        ->assertPathIs("/admin/acme/onboarding/files/{$file->id}")
+        ->assertNoJavaScriptErrors();
+});

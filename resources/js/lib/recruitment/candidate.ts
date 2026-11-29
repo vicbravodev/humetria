@@ -154,3 +154,30 @@ export function offerLine(offer: ProfileOffer): string {
 
     return `Versión ${offer.version} · ${OFFER_STATES[offer.status] ?? offer.status} · ${salary} · entra el ${describeDate(offer.startOn) ?? offer.startOn}`;
 }
+
+/** What leads the header of a candidate once there is an offer: hire it, look at it while it is in play, or the file of the hire. */
+export type ProfileLead = 'hire' | 'offer' | 'onboarding';
+
+const IN_PLAY = ['draft', 'pending_approval', 'approved', 'sent'];
+
+/**
+ * The primary action of a candidate's header as their stage asks for it: «Contratar» once they accepted, «Ver oferta» while
+ * it waits for its answer, «Ver expediente de ingreso» once hired; null keeps «Agendar entrevista» and «Mover a…».
+ */
+export function profileLead(state: {
+    offer: ProfileOffer | null;
+    hire: boolean;
+    onboardingUrl: string | null;
+}): ProfileLead | null {
+    if (state.onboardingUrl !== null) {
+        return 'onboarding';
+    }
+
+    if (state.hire) {
+        return 'hire';
+    }
+
+    return state.offer !== null && IN_PLAY.includes(state.offer.status)
+        ? 'offer'
+        : null;
+}

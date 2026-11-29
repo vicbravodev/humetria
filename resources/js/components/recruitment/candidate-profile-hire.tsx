@@ -1,12 +1,7 @@
-import { useState } from 'react';
-import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import Notice from '@/components/humetria/notice';
 import PlanLimitNotice from '@/components/humetria/plan-limit-notice';
-import CandidateProfileHireDialog from '@/components/recruitment/candidate-profile-hire-dialog';
-import { Button } from '@/components/ui/button';
-import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { hireBlocked, hireDescription } from '@/lib/recruitment/hire';
-import { store } from '@/routes/tenant/recruitment/hires';
+import CandidateHireButton from '@/components/recruitment/candidate-hire-button';
+import { hireBlocked } from '@/lib/recruitment/hire';
 import type { ProfileHire } from '@/types';
 
 const PEOPLE = { singular: 'persona', plural: 'personas' };
@@ -14,7 +9,7 @@ const PEOPLE = { singular: 'persona', plural: 'personas' };
 /**
  * «Contratar» once the candidate accepted their offer (estado-plan-sin-lugares): the position, the center, the first day
  * and the pay; the seats of the plan, and, with none left, why it cannot hire yet. Someone who already works here is
- * moved instead, which takes no seat. It asks before hiring; a hire, with the area and the person's sex.
+ * moved instead, which takes no seat. The header leads with «Contratar»; here it stays as a second way.
  */
 export default function CandidateProfileHire({
     applicationId,
@@ -26,9 +21,6 @@ export default function CandidateProfileHire({
     /** Null until the candidate accepts, or for whoever does not make offers. */
     hire: ProfileHire | null;
 }) {
-    const tenant = useTenantSlug();
-    const [asking, setAsking] = useState(false);
-
     if (hire === null || applicationId === null) {
         return null;
     }
@@ -63,34 +55,12 @@ export default function CandidateProfileHire({
                 </Notice>
             )}
             <div className="flex justify-end">
-                {hire.internal ? (
-                    <ConfirmDialog
-                        trigger={<Button>Contratar</Button>}
-                        title={`¿Contratar a ${name}?`}
-                        description={hireDescription(true)}
-                        confirmLabel="Contratar"
-                        destructive={false}
-                        preserveScroll
-                        form={store.form({
-                            tenant,
-                            application: applicationId,
-                        })}
-                    />
-                ) : (
-                    <>
-                        <Button disabled={full} onClick={() => setAsking(true)}>
-                            Contratar
-                        </Button>
-                        <CandidateProfileHireDialog
-                            open={asking}
-                            onOpenChange={setAsking}
-                            tenant={tenant}
-                            applicationId={applicationId}
-                            name={name}
-                            hire={hire}
-                        />
-                    </>
-                )}
+                <CandidateHireButton
+                    applicationId={applicationId}
+                    name={name}
+                    hire={hire}
+                    variant="outline"
+                />
             </div>
         </div>
     );
