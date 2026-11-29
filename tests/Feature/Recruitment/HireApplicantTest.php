@@ -193,6 +193,10 @@ it('«Contratar» asks RH for the sex of the person: without it nothing is hired
     expectNothingHired($this, 1);
 })->with(['missing' => [null], 'unknown' => ['mujer']]);
 
+it('a wrong value names the field «sexo», as the dialog does', function (): void {
+    applicantHire($this, data: ['gender' => ['female']])->assertSessionHasErrors(['gender' => 'El campo sexo debe ser una cadena de texto.']);
+});
+
 it('the person hired has the sex RH gave and the area of the vacancy, and the Roster finds them from their first day', function (): void {
     applicantHire($this, data: ['gender' => 'female'])->assertSessionHasNoErrors();
 

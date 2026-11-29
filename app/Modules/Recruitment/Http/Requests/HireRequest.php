@@ -40,6 +40,16 @@ final class HireRequest extends FormRequest
         ];
     }
 
+    /**
+     * `gender` is «género» everywhere else (lang/es/validation.php): «Contratar» asks it as «Sexo».
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return ['gender' => 'sexo'];
+    }
+
     public function gender(): ?string
     {
         return $this->filled('gender') ? $this->string('gender')->toString() : null;
