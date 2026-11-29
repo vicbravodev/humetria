@@ -28,3 +28,17 @@ it('says no without the mark, and for anyone but whom it was left for', function
     expect(resolve(SsoSession::class)->signedIn(7))->toBeTrue()
         ->and(resolve(SsoSession::class)->signedIn(8))->toBeFalse();
 });
+
+it('says yes for a staff member who came in through the provider of the platform, and drops the companies a sign-in before left', function (): void {
+    config(['sso.staff' => ['issuer' => 'https://accounts.google.com', 'client_id' => 'humetria-staff', 'client_secret' => 'secret', 'domain' => 'humetria.mx']]);
+    $staff = superadmin();
+    $staff->forceFill(['email' => 'yo@humetria.mx'])->save();
+    idpAnswers(['aud' => 'humetria-staff', 'email' => 'yo@humetria.mx'], issuer: 'https://accounts.google.com');
+
+    $this->withSession(['sso.staff_nonce' => 'n-1', 'state' => 'st-1', 'code_verifier' => 'v-1', 'sso.user_id' => $staff->id + 1000, 'sso.tenants' => ['otra-empresa']])
+        ->get(route('sso.staff.callback', ['code' => 'c-1', 'state' => 'st-1']))
+        ->assertRedirect();
+
+    expect(resolve(SsoSession::class)->signedIn($staff->id))->toBeTrue()
+        ->and(session('sso.tenants'))->toBe([]);
+});

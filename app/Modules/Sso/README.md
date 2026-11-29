@@ -54,7 +54,8 @@ soporte): `config/sso.php` → `staff`, desde `SSO_STAFF_ISSUER`, `SSO_STAFF_CLI
 Se entra por `GET /admin/sso-staff`, o escribiendo el correo del personal en «Continuar con SSO» del login (`POST admin/sso/discover` lo manda ahí cuando el dominio es `SSO_STAFF_DOMAIN`). Mismo flujo (state, nonce, PKCE, ID token), y
 `Actions/CompleteStaffSsoSignIn` exige correo verificado del dominio del personal, de una cuenta que ya existe y tiene rol de
 plataforma; nunca crea cuentas. Sin las cuatro variables la ruta responde 404. Contraseña, 2FA y llave siguen funcionando.
-Bitácora y log: `sso.staff_signed_in`; fallos: `sso.staff_sign_in_failed` con `reason`.
+Bitácora y log: `sso.staff_signed_in`; fallos: `sso.staff_sign_in_failed` con `reason`. La sesión queda marcada como de SSO
+(`sso.user_id`, sin empresas en `sso.tenants`), así `Contracts/SsoSession` la cuenta igual que la de una empresa.
 
 ## Bitácora y logs
 
