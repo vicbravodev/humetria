@@ -61,7 +61,7 @@ export default function PhoneSheet({
                 data-bottom-sheet=""
                 onOpenAutoFocus={onOpened}
                 aria-modal="true"
-                className="max-h-[92dvh] gap-0 border-0 bg-transparent p-0 shadow-none [&>button]:hidden"
+                className="max-h-[92dvh] gap-0 border-0 bg-transparent p-0 text-base shadow-none [&_[data-slot=label]]:text-base [&>button]:hidden"
             >
                 <m.div
                     drag={drags ? 'y' : false}
