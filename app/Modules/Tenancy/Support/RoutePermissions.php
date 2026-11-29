@@ -185,6 +185,7 @@ final class RoutePermissions
         'tenant.pulse.trend' => 'view-pulse', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.pulse.*' => 'manage-pulse', // @pest-mutate-ignore: RemoveArrayItem
         // Encuestas: SurveyAccess decides survey by survey; each task puts its managing routes, on manage-surveys, before this.
+        'tenant.surveys.store' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.surveys.*' => 'view-surveys', // @pest-mutate-ignore: RemoveArrayItem
 
         'tenant.compensation.index' => 'view-compensation', // @pest-mutate-ignore: RemoveArrayItem

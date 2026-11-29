@@ -1389,3 +1389,24 @@ function failToEnter(string $tenantId): void
         }
     });
 }
+
+/** A company with Encuestas granted from the console, as the module is never in a plan. */
+function surveysCompany(): Tenant
+{
+    $tenant = Tenant::factory()->create();
+    resolve(App\Modules\Tenancy\Actions\GrantModule::class)->handle($tenant, 'custom_surveys', 'Piloto de encuestas', null, superadmin());
+
+    return $tenant;
+}
+
+/**
+ * The definition of a valid fixture of tests/Fixtures/surveys/definitions/valid.
+ *
+ * @return array<array-key, mixed>
+ */
+function validSurveyDefinition(string $name = 'anonymous-training'): array
+{
+    $fixture = json_decode((string) file_get_contents(__DIR__."/Fixtures/surveys/definitions/valid/{$name}.json"), true, flags: JSON_THROW_ON_ERROR);
+
+    return is_array($fixture) && is_array($fixture['definition'] ?? null) ? $fixture['definition'] : [];
+}
