@@ -8,6 +8,9 @@ use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
 use App\Modules\Surveys\Support\SurveyClock;
+use Illuminate\Contracts\Encryption\Encrypter;
+use Illuminate\Contracts\Foundation\Application as Container;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 
 /*
  * Modo tableta in the browser: whoever manages an open link opens it on a tablet from the page of the application, asked
@@ -127,4 +130,40 @@ it('starts a new survey at once from the thanks, and «Atrás» never shows the 
     $page->wait(1)
         ->assertDontSee('ZZ-tableta-atras')
         ->assertScript(tabletRemembers('ZZ-tableta-atras'), false);
+});
+
+it('takes a submission whose session expired overnight back to the same survey, with the answers still on screen', function (): void {
+    $application = tabletApplication();
+    $page = openTablet(visit(tabletApplicationPage($application))->resize(1024, 768))->click('Empezar');
+    $page->script(tapTabletAnswer('q_complete', 'no'));
+    $page->script(tapTabletAnswer('q_format01', 'Presencial'));
+    $page->click('Siguiente')->type('#answer-q_long0001', 'ZZ-tableta-noche');
+
+    // The session runs out overnight: forget what this process still holds and let the real CSRF check run, for a browser
+    // that sends no Fetch Metadata (as tests/Browser/SurveyTest.php does).
+    $this->travel((int) config('session.lifetime') + 1)->minutes();
+    app('session')->driver()->flush();
+    app()->bind(PreventRequestForgery::class, fn (Container $app) => new class($app, $app->make(Encrypter::class)) extends PreventRequestForgery
+    {
+        public function handle($request, Closure $next)
+        {
+            $request->headers->remove('Sec-Fetch-Site');
+
+            return parent::handle($request, $next);
+        }
+
+        protected function runningUnitTests()
+        {
+            return false;
+        }
+    });
+
+    $page->click('Enviar respuestas')
+        ->assertSee('La página se actualizó por seguridad. Sus respuestas siguen guardadas en este dispositivo: envíelas de nuevo.')
+        ->assertPathIs("/s/k/acme/{$application->id}")
+        ->assertValue('#answer-q_long0001', 'ZZ-tableta-noche')
+        ->click('Enviar respuestas')
+        ->assertSee('Gracias. Su respuesta llegó.');
+
+    expect(AnonymousComment::query()->sole()->body)->toBe('ZZ-tableta-noche');
 });
