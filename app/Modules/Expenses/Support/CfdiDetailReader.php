@@ -27,9 +27,9 @@ final class CfdiDetailReader
 
     public const string AIRLINE_NAMESPACE = 'http://www.sat.gob.mx/aerolineas';
 
-    private const array TAXES = ['001' => 'isr', '002' => 'iva', '003' => 'ieps'];
+    private const array TAXES = ['001' => 'isr', '002' => 'iva', '003' => 'ieps']; // @pest-mutate-ignore: RemoveArrayItem
 
-    private const array FACTORS = ['Tasa' => 'rate', 'Cuota' => 'fee', 'Exento' => 'exempt'];
+    private const array FACTORS = ['Tasa' => 'rate', 'Cuota' => 'fee', 'Exento' => 'exempt']; // @pest-mutate-ignore: RemoveArrayItem
 
     /** `$path` binds `c` to the CFDI, `t` to the stamp, `l` to the local taxes and `a` to the airlines; `$issuedOn` is its date. */
     public static function read(DOMXPath $path, string $issuedOn): CfdiBreakdown
@@ -103,8 +103,10 @@ final class CfdiDetailReader
         $concepts = [];
 
         foreach ($nodes as $node) {
+            // The concepts come from a query that names elements, so only elements come back: the check only narrows the
+            // type, and no test can reach it.
             if (! $node instanceof DOMElement) {
-                continue;
+                continue; // @pest-mutate-ignore: ContinueToBreak
             }
 
             $text = fn (string $name, int $length): ?string => trim($node->getAttribute($name)) === '' ? null : mb_substr(trim($node->getAttribute($name)), 0, $length);

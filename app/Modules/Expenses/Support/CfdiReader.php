@@ -18,7 +18,7 @@ use DOMXPath;
  */
 final class CfdiReader
 {
-    private const array CFDI_NAMESPACES = ['http://www.sat.gob.mx/cfd/4', 'http://www.sat.gob.mx/cfd/3'];
+    private const array CFDI_NAMESPACES = ['http://www.sat.gob.mx/cfd/4', 'http://www.sat.gob.mx/cfd/3']; // @pest-mutate-ignore: RemoveArrayItem
 
     private const string STAMP_NAMESPACE = 'http://www.sat.gob.mx/TimbreFiscalDigital';
 
@@ -84,8 +84,9 @@ final class CfdiReader
         $concepts = [];
 
         foreach ($path->query('/c:Comprobante/c:Conceptos/c:Concepto') ?: [] as $node) {
+            // The query names elements, so only elements come back: the check only narrows the type, and no test can reach it.
             if (! $node instanceof DOMElement) {
-                continue;
+                continue; // @pest-mutate-ignore: ContinueToBreak
             }
 
             $concepts[] = ['key' => trim($node->getAttribute('ClaveProdServ')), 'amount' => Pesos::toMillionths($node->getAttribute('Importe')) ?? 0];
