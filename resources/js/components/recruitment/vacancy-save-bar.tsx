@@ -30,7 +30,7 @@ export default function VacancySaveBar({
         ).length ?? 0;
 
     return (
-        <aside className="sticky bottom-[calc(var(--tab-bar-clearance)+3.75rem)] z-20 flex flex-col gap-4 md:bottom-4 xl:top-24 xl:bottom-auto">
+        <aside className="sticky bottom-[calc(var(--tab-bar-clearance)+3.75rem)] z-20 flex flex-col gap-4 md:bottom-20 xl:top-24 xl:bottom-auto">
             <nav
                 aria-label="Secciones de la vacante"
                 className="hidden flex-col gap-1 xl:flex"

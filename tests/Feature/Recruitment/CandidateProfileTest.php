@@ -45,7 +45,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(MarkCandidateInternal::class, CandidateProfile::class);
+mutates(MarkCandidateInternal::class, CandidateProfile::class, App\Modules\Onboarding\Support\EloquentOnboardingFileOf::class);
 
 // The page of one candidate in the panel: who they are and how to reach them, their CV and its versions, each application
 // with its history and answers, the scorecards, what the AI read, the offer and what they consented to. Only whoever
@@ -441,6 +441,10 @@ it('takes a hired candidate to their onboarding file, and one still in the proce
     $page = fn () => $this->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->assertOk();
 
     $page()->assertInertia(fn (Assert $page) => $page->where('onboardingUrl', route('tenant.onboarding.files.show', [$this->a, $file->id])));
+
+    // A file cancelled when the person left is no way to follow: none.
+    $file->update(['status' => App\Modules\Onboarding\Enums\FileStatus::Cancelled]);
+    $page()->assertInertia(fn (Assert $page) => $page->where('onboardingUrl', null));
 
     $this->application->update(['disposition' => Disposition::Active, 'employee_id' => null, 'disposed_at' => null]);
     $page()->assertInertia(fn (Assert $page) => $page->where('onboardingUrl', null));
