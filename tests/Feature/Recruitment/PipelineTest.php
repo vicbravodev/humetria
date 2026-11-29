@@ -126,6 +126,17 @@ it('moving writes a transition with who and when', function (): void {
         ->and($transition->occurred_at->toIso8601String())->toBe(CarbonImmutable::now()->toIso8601String());
 });
 
+it('moving an active application to the stage it is in changes nothing and writes nothing', function (): void {
+    Queue::fake();
+    $application = applicant($this->vacancy, 'Rogelio Cantú', StageType::Screening);
+
+    resolve(MoveApplication::class)->handle($application, laneOf($this->vacancy, StageType::Screening), $this->owner->id);
+
+    expect(StageTransition::query()->where('application_id', $application->id)->exists())->toBeFalse()
+        ->and($application->refresh()->pipeline_stage_id)->toBe(laneOf($this->vacancy, StageType::Screening)->id);
+    Queue::assertNothingPushed();
+});
+
 it('tells the candidate when the stage says so, with their personal link, and stays quiet otherwise', function (): void {
     $first = applicant($this->vacancy, 'Rogelio Cantú');
     $second = applicant($this->vacancy, 'Itzel Garza');

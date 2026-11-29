@@ -53,6 +53,20 @@ function standardStages(): array
     ];
 }
 
+it('adds a template the company never had, keeping the ones it wrote', function (): void {
+    workIn($this->a);
+    resolve(EnsureRecruitmentDefaults::class)->handle();
+    $mine = ['subject' => 'Mi asunto', 'body' => 'Mi texto'];
+    RecruitmentSetting::query()->update(['email_templates' => json_encode(['received' => $mine])]);
+
+    $templates = resolve(EnsureRecruitmentDefaults::class)->handle()->email_templates;
+
+    expect($templates['received'])->toEqual($mine)
+        ->and(RecruitmentSetting::query()->sole()->email_templates)->toEqual($templates)
+        ->and(array_keys($templates))->toEqualCanonicalizing(array_keys(RecruitmentDefaults::emailTemplates()))
+        ->and($templates['offer'])->toEqual(RecruitmentDefaults::emailTemplates()['offer']);
+});
+
 it('first visit seeds defaults once', function (): void {
     openRecruitmentSettings($this)->assertOk();
     openRecruitmentSettings($this)->assertOk();
