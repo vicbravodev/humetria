@@ -11,6 +11,7 @@ use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Support\ResultsPage;
 use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\WorkCenter;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -311,6 +312,19 @@ describe('one cut at a time', function (): void {
         $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'tenure_band']))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('questions.1.groups', fn ($groups): bool => collect($groups)->pluck('name')->sort()->values()->all() === ['6 años o más', 'De 1 a 3 años']));
+    });
+    it('names the work centers', function (): void {
+        $survey = resultsPageSurvey();
+        $application = insightsApplication($survey);
+        foreach (['Planta Norte' => 5, 'Tienda Centro' => 4] as $name => $clarity) {
+            $center = WorkCenter::factory()->create(['tenant_id' => $this->tenant->id, 'name' => $name]);
+            insightsAnswer($application, 6, ['q_clarity1' => $clarity], ['work_center_id' => $center->id]);
+        }
+
+        $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'work_center']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('cut', 'work_center')
+                ->where('questions.1.groups', fn ($groups): bool => collect($groups)->pluck('name')->sort()->values()->all() === ['Planta Norte', 'Tienda Centro']));
     });
 });
 

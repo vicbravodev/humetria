@@ -8,10 +8,13 @@ use App\Modules\Surveys\Models\AnonymousComment;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Survey;
+use App\Modules\Surveys\Support\ResultsPage;
 use App\Modules\Tenancy\Enums\TenantRole;
 use Illuminate\Support\Facades\Log;
 
 require_once __DIR__.'/insights-helpers.php';
+
+mutates(ResultsPage::class);
 
 /*
  * The texts of an open question of an application, read apart from the page (tenant.surveys.applications.texts): only the

@@ -8,11 +8,14 @@ use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyShare;
+use App\Modules\Surveys\Support\ResultsPage;
 use App\Modules\Tenancy\Enums\TenantRole;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/insights-helpers.php';
+
+mutates(ResultsPage::class);
 
 /*
  * The results of a survey summed over the applications with one value of a field (surveys/results with `?field=&value=`):
@@ -150,6 +153,19 @@ describe('the results summed by a field', function (): void {
         'a field without a value' => [['field' => 'f_teacher1'], ['key' => 'f_teacher1', 'label' => 'Instructor']],
         'a field the survey lacks' => [['field' => 'f_missing1', 'value' => 'Laura Pérez'], null],
     ]);
+
+    it('draws no trend of a survey without a main question', function (): void {
+        $definition = insightsDefinition();
+        $definition['sections'][0]['questions'] = array_values(array_filter($definition['sections'][0]['questions'], fn (array $question): bool => $question['type'] !== 'recommend'));
+        $survey = insightsSurvey(SurveyMode::Anonymous, $definition, $this->tenant);
+        foreach ([40, 5] as $daysAgo) {
+            insightsAnswer(insightsApplication($survey, daysAgo: $daysAgo, fields: ['f_teacher1' => 'Laura Pérez']), 6, ['q_clarity1' => 4]);
+        }
+
+        $this->actingAs(ownerOf($this->tenant))->get(poolUrl($survey, ['field' => 'f_teacher1', 'value' => 'Laura Pérez']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('available', true)->where('mainKey', null)->where('trend', null));
+    });
 
     it('shows nothing of a value with no application with results', function (): void {
         $survey = poolSurvey();
