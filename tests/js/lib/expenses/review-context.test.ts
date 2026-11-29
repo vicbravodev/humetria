@@ -25,6 +25,8 @@ const REQUEST: ExpenseRequestDetail = {
     proven: '0.00',
     owed: null,
     returned: null,
+    overdue: false,
+    settledOn: null,
     shortfall: null,
     parentId: null,
     overdueResolution: null,

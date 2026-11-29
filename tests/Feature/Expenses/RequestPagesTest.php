@@ -189,7 +189,7 @@ it('opens a request with who had it, what each one decided, its lines and what t
                 'reason' => 'Visita a la planta de Monterrey', 'project' => 'Cliente Norte', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'askedOn' => '2026-11-02',
                 'amount' => '4200.00', 'released' => null, 'proofDueOn' => null, 'approver' => null, 'level' => 1, 'levels' => 1,
                 'proven' => null, 'owed' => null, 'returned' => null, 'shortfall' => null, 'parentId' => null, 'overdueResolution' => null,
-                'releasedOn' => null, 'center' => $center, 'area' => $area,
+                'releasedOn' => null, 'center' => $center, 'area' => $area, 'settledOn' => null, 'overdue' => false,
             ])
             ->where('approvals', [['id' => $approval->id, 'step' => 'Nivel 1', 'who' => 'Beto Ruiz', 'decision' => 'approved', 'decisionLabel' => 'Aprobó', 'decidedOn' => '2026-11-03', 'reason' => null]])
             ->where('lines.0.id', $line->id)
@@ -491,15 +491,33 @@ it('marks an approved reimbursement paid from the panel and says so', function (
 it('shows a settled advance with what was proven, what is returned, and the reimbursement of what was missing', function (): void {
     $advance = panelRequest($this->ana, RequestStatus::Settled, ['amount_cents' => 5_000_00, 'released_cents' => 5_000_00, 'returned_cents' => 800_00]);
     ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => 4_200_00, 'status' => LineStatus::Accepted]);
-    $short = panelRequest($this->caro, RequestStatus::Settled, ['released_cents' => 5_000_00]);
-    $child = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->caro->id, 'parent_request_id' => $short->id, 'amount_cents' => 600_00]);
+    $short = panelRequest($this->caro, RequestStatus::Settled, ['released_cents' => 5_000_00, 'settled_at' => '2026-11-04 05:30:00']);
+    $child = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::AwaitingManager)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->caro->id, 'parent_request_id' => $short->id, 'amount_cents' => 600_00, 'approver_employee_id' => $this->boss->id, 'current_level' => 1, 'required_levels' => 2, 'step_started_on' => '2026-11-03', 'created_at' => '2026-11-04 05:30:00']);
 
     $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
         ->assertInertia(fn (Assert $page) => $page->where('request.proven', '4200.00')->where('request.returned', '800.00')->where('request.shortfall', null)->where('request.parentId', null));
     $this->get(route('tenant.expenses.requests.show', [$this->tenant, $short]))
-        ->assertInertia(fn (Assert $page) => $page->where('request.returned', null)->where('request.shortfall', ['id' => $child->id, 'amount' => '600.00']));
+        ->assertInertia(fn (Assert $page) => $page->where('request.returned', null)->where('request.settledOn', '2026-11-03')->where('request.shortfall', [
+            'id' => $child->id, 'amount' => '600.00', 'status' => 'awaiting_manager', 'statusLabel' => 'Con su jefe', 'approver' => 'Beto Ruiz',
+            'level' => 1, 'levels' => 2, 'createdOn' => '2026-11-03', 'stepStartedOn' => '2026-11-03', 'settledOn' => null,
+        ]));
+
+    $child->forceFill(['status' => RequestStatus::Settled, 'approver_employee_id' => null, 'settled_at' => '2026-11-05 17:00:00'])->save();
+    $this->get(route('tenant.expenses.requests.show', [$this->tenant, $short]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.shortfall.statusLabel', 'Liquidada')->where('request.shortfall.approver', null)->where('request.shortfall.settledOn', '2026-11-05'));
     $this->get(route('tenant.expenses.requests.show', [$this->tenant, $child]))
         ->assertInertia(fn (Assert $page) => $page->where('request.parentId', $short->id)->where('request.proven', null));
+});
+
+it('says whether an advance is overdue to whoever looks, not only to who resolves it', function (): void {
+    $advance = panelRequest($this->ana, RequestStatus::Released, ['released_cents' => 4_200_00, 'released_at' => '2026-10-20 18:00:00', 'proof_due_on' => '2026-11-03', 'overdue_at' => '2026-11-04 06:50:00']);
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Viewer))->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.overdue', true)->where('request.statusLabel', 'Vencido')->where('canResolveOverdue', false));
+
+    $advance->forceFill(['status' => RequestStatus::Settled, 'overdue_resolution' => 'payroll', 'settled_at' => '2026-11-05 17:00:00'])->save();
+    $this->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.overdue', false)->where('request.settledOn', '2026-11-05')->where('request.overdueResolution', 'Descuento por nómina'));
 });
 
 it('offers paying only a reimbursement, and confirming the return only of an advance', function (): void {

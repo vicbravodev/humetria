@@ -88,26 +88,27 @@ final readonly class RequestPages
      * advance given says what was proven of it, what is owed, and once settled what was returned or the reimbursement of
      * what was missing.
      *
-     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, releasedOn: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, shortfall: array{id: string, amount: string}|null, parentId: string|null, overdueResolution: string|null, center: string|null, area: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<PanelLine>, balance: Balance|null, today: string, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, canResolveOverdue: bool, ownRequest: bool}
+     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, releasedOn: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, overdue: bool, settledOn: string|null, shortfall: array{id: string, amount: string, status: string, statusLabel: string, approver: string|null, level: int, levels: int, createdOn: string, stepStartedOn: string, settledOn: string|null}|null, parentId: string|null, overdueResolution: string|null, center: string|null, area: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<PanelLine>, balance: Balance|null, today: string, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, canResolveOverdue: bool, ownRequest: bool}
      */
     public function show(string $requestId, int $userId, bool $approves): array
     {
         $request = ExpenseRequest::query()->findOrFail($requestId);
         $project = $request->project_id === null ? null : ExpenseProject::query()->whereKey($request->project_id)->value('name');
         $approvals = ExpenseApproval::query()->where('request_id', $request->id)->orderBy('decided_at')->orderBy('id')->get();
-        $people = $this->roster->findMany(array_values(array_unique(array_filter([$request->employee_id, $request->approver_employee_id, ...$approvals->pluck('approver_employee_id')->all()], is_string(...)))));
+        // What was missing of a settled advance, asked for as a reimbursement of its own: where it goes now, and who has it.
+        $shortfall = $request->status === RequestStatus::Settled && $request->kind === RequestKind::Advance
+            ? ExpenseRequest::query()->where('parent_request_id', $request->id)->first(['id', 'kind', 'status', 'amount_cents', 'approver_employee_id', 'current_level', 'required_levels', 'step_started_on', 'created_at', 'settled_at'])
+            : null;
+        $people = $this->roster->findMany(array_values(array_unique(array_filter([$request->employee_id, $request->approver_employee_id, $shortfall?->approver_employee_id, ...$approvals->pluck('approver_employee_id')->all()], is_string(...)))));
         $own = $this->step->askedBy($userId, $request->employee_id);
         // Whoever asked never decides it, save the owner with nobody else approving as accounting (final ruling #6).
         $ownerAlone = $own && $approves && $this->step->mayDecide($userId, $request->employee_id);
         $decides = $approves && (! $own || $ownerAlone);
         $waits = $request->status === RequestStatus::AwaitingAccounting && $request->kind === RequestKind::Advance;
-        // What was missing of a settled advance, asked for as a reimbursement of its own.
-        $shortfall = $request->status === RequestStatus::Settled && $request->kind === RequestKind::Advance
-            ? ExpenseRequest::query()->where('parent_request_id', $request->id)->first(['id', 'amount_cents'])
-            : null;
         $person = $people[$request->employee_id] ?? null;
         $timezone = config()->string('app.display_timezone');
         $actual = ExpenseLine::query()->where('request_id', $request->id)->where('phase', LinePhase::Actual)->get();
+        $overdue = $request->isOverdue();
 
         return [
             'request' => [
@@ -116,7 +117,8 @@ final readonly class RequestPages
                 'kind' => $request->kind->value,
                 'kindLabel' => $request->kind->label(),
                 'status' => $request->status->value,
-                'statusLabel' => $request->statusLabel(),
+                'statusLabel' => $overdue ? 'Vencido' : $request->status->labelFor($request->kind),
+                'overdue' => $overdue,
                 'reason' => $request->reason,
                 'project' => is_string($project) ? $project : null,
                 'startsOn' => $request->starts_on->toDateString(),
@@ -132,7 +134,19 @@ final readonly class RequestPages
                 'proven' => $request->released_cents === null ? null : Mxn::plain(ProofClosing::proven($request->id)),
                 'owed' => self::owed($request),
                 'returned' => $request->status !== RequestStatus::Settled || $request->returned_cents === null ? null : Mxn::plain($request->returned_cents),
-                'shortfall' => $shortfall === null ? null : ['id' => $shortfall->id, 'amount' => Mxn::plain($shortfall->amount_cents)],
+                'settledOn' => $request->settled_at?->setTimezone($timezone)->toDateString(),
+                'shortfall' => $shortfall === null ? null : [
+                    'id' => $shortfall->id,
+                    'amount' => Mxn::plain($shortfall->amount_cents),
+                    'status' => $shortfall->status->value,
+                    'statusLabel' => $shortfall->status->labelFor($shortfall->kind),
+                    'approver' => $shortfall->approver_employee_id === null ? null : ($people[$shortfall->approver_employee_id] ?? null)?->name,
+                    'level' => $shortfall->current_level,
+                    'levels' => $shortfall->required_levels,
+                    'createdOn' => $shortfall->created_at->setTimezone($timezone)->toDateString(),
+                    'stepStartedOn' => $shortfall->step_started_on->toDateString(),
+                    'settledOn' => $shortfall->settled_at?->setTimezone($timezone)->toDateString(),
+                ],
                 'parentId' => $request->parent_request_id,
                 'overdueResolution' => $request->overdue_resolution?->label(),
                 'center' => $person === null ? null : $this->workCenters->profile($person->workCenterId)?->name,

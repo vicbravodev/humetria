@@ -238,12 +238,34 @@ export type ExpenseRequestDetail = {
     owed: string | null;
     /** What the person returned of a settled advance. */
     returned: string | null;
-    /** The reimbursement of what a settled advance did not cover. */
-    shortfall: { id: string; amount: string } | null;
+    /** An advance past its day without its proof and not resolved yet: whoever looks reads it, not only who resolves it. */
+    overdue: boolean;
+    /** The day it was settled in Mexico City, Y-m-d; null before. */
+    settledOn: string | null;
+    /** The reimbursement of what a settled advance did not cover, and where it goes now. */
+    shortfall: ExpenseShortfall | null;
     /** The advance whose shortfall this reimbursement asks for. */
     parentId: string | null;
     /** How an advance not proven by its day was resolved, as the panel says it; null for the rest. */
     overdueResolution: string | null;
+};
+
+/** The reimbursement of what an advance did not cover: who has it now and when it was asked, approved or paid. */
+export type ExpenseShortfall = {
+    id: string;
+    amount: string;
+    status: ExpenseRequestStatus;
+    statusLabel: string;
+    /** The manager who has it now; null once it left the managers. */
+    approver: string | null;
+    level: number;
+    levels: number;
+    /** The day it was created with the advance closed, Y-m-d in Mexico City. */
+    createdOn: string;
+    /** Since when whoever has it now has it, Y-m-d. */
+    stepStartedOn: string;
+    /** The day it was paid, Y-m-d in Mexico City; null before. */
+    settledOn: string | null;
 };
 
 /** A step a request went through: a level of its managers, or accounting. */
