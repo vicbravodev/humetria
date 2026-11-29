@@ -491,6 +491,7 @@ describe('closing an application', function (): void {
         $application = launchedApplication($this->survey, ApplicationStatus::Open, '2027-03-01', '2027-03-08');
         $pending = Invitation::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
         $answered = Invitation::factory()->answered()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        Invitation::factory()->cancelled()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
         $elsewhere = Invitation::factory()->create(['tenant_id' => $this->tenant->id]);
         Log::spy();
 
@@ -515,17 +516,20 @@ describe('closing an application', function (): void {
         expect($application->refresh()->status)->toBe(ApplicationStatus::Closed);
     });
 
-    it('closes only a launched application, once: a draft or a closed one answers 422', function (ApplicationStatus $status): void {
+    it('closes only a launched application, once: a draft or a closed one answers 422', function (ApplicationStatus $status, string $message): void {
         $application = $status === ApplicationStatus::Draft ? draftApplication($this->survey) : launchedApplication($this->survey, $status, '2027-02-20', '2027-02-27');
 
         $this->actingAs($this->owner)
             ->postJson(route('tenant.surveys.applications.close', [$this->tenant, $this->survey, $application]))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('status');
+            ->assertJsonValidationErrors(['status' => $message]);
 
         expect($application->refresh()->status)->toBe($status)
             ->and(AuditEntry::query()->where('event', 'surveys.application_closed')->count())->toBe(0);
-    })->with([ApplicationStatus::Draft, ApplicationStatus::Closed]);
+    })->with([
+        'a draft' => [ApplicationStatus::Draft, CloseApplication::NOT_LAUNCHED],
+        'a closed one' => [ApplicationStatus::Closed, CloseApplication::ALREADY_CLOSED],
+    ]);
 
     it('never opens again: a closed application can be neither launched nor opened by the clock', function (): void {
         $application = launchedApplication($this->survey, ApplicationStatus::Open, '2027-03-01', '2027-03-08');

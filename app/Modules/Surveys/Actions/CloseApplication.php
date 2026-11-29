@@ -19,6 +19,10 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class CloseApplication
 {
+    public const string ALREADY_CLOSED = 'Esta aplicación ya está cerrada.';
+
+    public const string NOT_LAUNCHED = 'Solo se cierra una aplicación lanzada.';
+
     public function __construct(private RecordAudit $recordAudit) {}
 
     /**
@@ -29,7 +33,7 @@ final readonly class CloseApplication
         DB::transaction(function () use ($application, $automatic): void {
             $locked = Application::query()->lockForUpdate()->findOrFail($application->id);
             if (! in_array($locked->status, [ApplicationStatus::Scheduled, ApplicationStatus::Open], true)) {
-                throw ValidationException::withMessages(['status' => $locked->status === ApplicationStatus::Closed ? 'Esta aplicación ya está cerrada.' : 'Solo se cierra una aplicación lanzada.']);
+                throw ValidationException::withMessages(['status' => $locked->status === ApplicationStatus::Closed ? self::ALREADY_CLOSED : self::NOT_LAUNCHED]);
             }
 
             $locked->update(['status' => ApplicationStatus::Closed]);
