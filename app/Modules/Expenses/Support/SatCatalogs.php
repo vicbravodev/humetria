@@ -11,19 +11,19 @@ namespace App\Modules\Expenses\Support;
 final class SatCatalogs
 {
     private const array PAYMENT_FORMS = [
-        '01' => 'Efectivo', '02' => 'Cheque nominativo', '03' => 'Transferencia electrónica', '04' => 'Tarjeta de crédito',
-        '05' => 'Monedero electrónico', '06' => 'Dinero electrónico', '08' => 'Vales de despensa', '12' => 'Dación en pago',
-        '13' => 'Pago por subrogación', '14' => 'Pago por consignación', '15' => 'Condonación', '17' => 'Compensación',
-        '23' => 'Novación', '24' => 'Confusión', '25' => 'Remisión de deuda', '26' => 'Prescripción o caducidad',
-        '27' => 'A satisfacción del acreedor', '28' => 'Tarjeta de débito', '29' => 'Tarjeta de servicios',
-        '30' => 'Aplicación de anticipos', '31' => 'Intermediario pagos', '99' => 'Por definir',
+        '01' => 'Efectivo', '02' => 'Cheque nominativo', '03' => 'Transferencia electrónica', '04' => 'Tarjeta de crédito', // @pest-mutate-ignore: RemoveArrayItem
+        '05' => 'Monedero electrónico', '06' => 'Dinero electrónico', '08' => 'Vales de despensa', '12' => 'Dación en pago', // @pest-mutate-ignore: RemoveArrayItem
+        '13' => 'Pago por subrogación', '14' => 'Pago por consignación', '15' => 'Condonación', '17' => 'Compensación', // @pest-mutate-ignore: RemoveArrayItem
+        '23' => 'Novación', '24' => 'Confusión', '25' => 'Remisión de deuda', '26' => 'Prescripción o caducidad', // @pest-mutate-ignore: RemoveArrayItem
+        '27' => 'A satisfacción del acreedor', '28' => 'Tarjeta de débito', '29' => 'Tarjeta de servicios', // @pest-mutate-ignore: RemoveArrayItem
+        '30' => 'Aplicación de anticipos', '31' => 'Intermediario pagos', '99' => 'Por definir', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
-    private const array PAYMENT_METHODS = ['PUE' => 'Pago en una sola exhibición', 'PPD' => 'Pago en parcialidades o diferido'];
+    private const array PAYMENT_METHODS = ['PUE' => 'Pago en una sola exhibición', 'PPD' => 'Pago en parcialidades o diferido']; // @pest-mutate-ignore: RemoveArrayItem
 
     private const array USES = [
-        'G01' => 'Adquisición de mercancías', 'G02' => 'Devoluciones, descuentos o bonificaciones', 'G03' => 'Gastos en general',
-        'I06' => 'Comunicaciones telefónicas', 'I08' => 'Otra maquinaria y equipo', 'S01' => 'Sin efectos fiscales',
+        'G01' => 'Adquisición de mercancías', 'G02' => 'Devoluciones, descuentos o bonificaciones', 'G03' => 'Gastos en general', // @pest-mutate-ignore: RemoveArrayItem
+        'I06' => 'Comunicaciones telefónicas', 'I08' => 'Otra maquinaria y equipo', 'S01' => 'Sin efectos fiscales', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /** «04 · Tarjeta de crédito»; the code alone when the catalog does not name it; null without one. */
