@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Seating\Actions\RequestAcknowledgmentsForCenter;
 use App\Modules\Seating\Jobs\SendRisksToConfirm;
 use App\Modules\Seating\Jobs\SendStandingQuestions;
 use App\Modules\Seating\Listeners\MailUndeliveredNotice;
@@ -135,4 +136,23 @@ it('leaves the notices of other modules to them', function (): void {
     (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'leave_decision_v1', $this->ana->id, $this->ana->id));
 
     Queue::assertNothingPushed();
+});
+
+it('asks a center by WhatsApp who has only a mobile, holds the mail only for who goes by mail, and counts who the company cannot reach', function (): void {
+    $people = ['mobile only' => [null, '+528186875768'], 'both' => ['beto@autopartes.test', '+528186875769'], 'mail only' => ['carla@autopartes.test', null], 'neither' => [null, null]];
+    $ids = [];
+
+    foreach ($people as $who => [$email, $mobile]) {
+        $person = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'area_id' => $this->ana->area_id, 'email' => $email, 'mobile' => $mobile]);
+        RiskAssessment::factory()->signed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $person->id, 'position_id' => $this->position->id, 'work_center_id' => $this->center->id]);
+        $ids[$who] = $person->id;
+    }
+
+    expect(resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))->toBe(['queued' => 3, 'withoutEmail' => 1]);
+
+    foreach (['mobile only', 'both', 'mail only'] as $who) {
+        Queue::assertPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->employeeId === $ids[$who]);
+    }
+    Queue::assertNotPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->employeeId === $ids['neither']);
+    expect(App\Modules\Billing\Models\UsageCounter::query()->where('meter', 'email_campaign')->sole()->reserved)->toBe(1);
 });
