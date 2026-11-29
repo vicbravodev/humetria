@@ -77,6 +77,12 @@ it('keeps every response and text of an anonymous survey out of the props of eve
 
             continue;
         }
+        if ($name === 'tenant.surveys.applications.edit') {
+            // Only a draft is edited: a launched application has no form.
+            $response->assertNotFound();
+
+            continue;
+        }
         $response->assertOk();
 
         if ($name === 'tenant.surveys.applications.texts') {
@@ -90,5 +96,5 @@ it('keeps every response and text of an anonymous survey out of the props of eve
         }
     }
 
-    expect($visited)->toContain('tenant.surveys.index', 'tenant.surveys.show', 'tenant.surveys.builder', 'tenant.surveys.applications.results', 'tenant.surveys.applications.texts', 'tenant.surveys.results', 'tenant.surveys.fields.values', 'tenant.surveys.applications.respondents');
+    expect($visited)->toContain('tenant.surveys.index', 'tenant.surveys.show', 'tenant.surveys.builder', 'tenant.surveys.applications.results', 'tenant.surveys.applications.texts', 'tenant.surveys.results', 'tenant.surveys.fields.values', 'tenant.surveys.applications.respondents', 'tenant.surveys.applications.show', 'tenant.surveys.applications.create', 'tenant.surveys.audience', 'tenant.surveys.applications.edit');
 });
