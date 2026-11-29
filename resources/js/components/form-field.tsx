@@ -1,12 +1,6 @@
 import type { ComponentProps } from 'react';
+import FormFieldInput from '@/components/form-field-input';
 import InputError from '@/components/humetria/input-error';
-import PesosInput from '@/components/humetria/pesos-input';
-import { Input } from '@/components/ui/input';
-import {
-    InputGroup,
-    InputGroupInput,
-    InputGroupText,
-} from '@/components/ui/input-group';
 import { Label } from '@/components/ui/label';
 
 export type FormFieldProps = Omit<ComponentProps<'input'>, 'id' | 'name'> & {
@@ -60,17 +54,7 @@ export default function FormField({
             <Label htmlFor={id} optional={optional}>
                 {label}
             </Label>
-            {pesos ? (
-                <PesosInput {...control} />
-            ) : prefix === undefined ? (
-                <Input {...control} />
-            ) : (
-                // The prefix sits inside the box, as part of the address being typed.
-                <InputGroup>
-                    <InputGroupText>{prefix}</InputGroupText>
-                    <InputGroupInput {...control} />
-                </InputGroup>
-            )}
+            <FormFieldInput prefix={prefix} pesos={pesos} {...control} />
             {hint !== undefined && (
                 <p id={hintId} className="text-caption text-muted-foreground">
                     {hint}
