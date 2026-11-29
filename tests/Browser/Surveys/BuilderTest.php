@@ -247,3 +247,11 @@ it('leaves without asking once saved, and the save itself never asks', function 
         ->click('nav[aria-label="Ruta"] a:has-text("Encuestas")')
         ->assertPathIs('/admin/acme/surveys');
 });
+
+it('masks in recordings what the preview and «Agregar a» draw of questions not saved yet', function (): void {
+    $url = builderOfTemplate(surveysPanel(), 'transport');
+
+    visit($url)
+        ->assertScript("() => document.querySelector('section[aria-labelledby=\"vista-previa\"] h3')?.closest('.ph-mask') !== null", true)
+        ->assertScript("() => document.getElementById('agregar')?.closest('.ph-mask') !== null", true);
+});

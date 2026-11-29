@@ -20,7 +20,8 @@ export default function AddQuestionPanel({
             className="flex flex-col gap-4 rounded-xl border border-dashed p-6"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="agregar" className="text-card-title">
+                {/* The title of a section not saved yet is in no prop: masked in recordings. */}
+                <h2 id="agregar" className="ph-mask text-card-title">
                     {lastSection === null
                         ? 'Agregar la primera pregunta'
                         : `Agregar a «${lastSection}»`}
