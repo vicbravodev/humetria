@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Actions;
 
 use App\Actions\RecordAudit;
+use App\Modules\Recruitment\Data\OfferAnswerData;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\OfferStatus;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\CandidateFile;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Models\StageTransition;
-use App\Modules\Recruitment\Support\OfferAnswerData;
 use App\Modules\Recruitment\Support\RecruitmentFiles;
 use App\Modules\Recruitment\Support\StoredFile;
 use Carbon\CarbonImmutable;

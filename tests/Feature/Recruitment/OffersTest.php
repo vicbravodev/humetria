@@ -360,7 +360,7 @@ it('answering, revising and recording read the application under its lock, after
     match ($step) {
         'answer' => resolve(AnswerOffer::class)->handle($offer, true, '198.51.100.7', 'Navegador'),
         'revise' => resolve(ReviseOffer::class)->handle($offer, new App\Modules\Recruitment\Data\OfferTerms(2_100_000, 'MONTH', now()->toImmutable()->addWeek(), 'indefinite', 0, false, null, now()->toImmutable()->addDays(3)), $this->owner->id),
-        'record' => resolve(RecordOfferAnswer::class)->handle($offer, new App\Modules\Recruitment\Support\OfferAnswerData(true, now()->toImmutable(), null), $this->owner->id),
+        'record' => resolve(RecordOfferAnswer::class)->handle($offer, new App\Modules\Recruitment\Data\OfferAnswerData(true, now()->toImmutable(), null), $this->owner->id),
     };
 
     expect($locks)->toBe(['offers', 'applications']);

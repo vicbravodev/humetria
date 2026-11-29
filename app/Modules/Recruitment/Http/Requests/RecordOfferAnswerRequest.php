@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Http\Requests;
 
+use App\Modules\Recruitment\Data\OfferAnswerData;
 use App\Modules\Recruitment\Models\Offer;
-use App\Modules\Recruitment\Support\OfferAnswerData;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
