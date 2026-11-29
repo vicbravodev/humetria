@@ -1,6 +1,6 @@
 import { Camera } from 'lucide-react';
 import ReviewAmount from '@/components/expenses/review-amount';
-import CaptureTile from '@/components/humetria/capture-tile';
+import FileDropZone from '@/components/humetria/file-drop-zone';
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -50,14 +50,18 @@ export default function PortalFixCard({
                 )}
             </div>
             <div className="flex flex-col gap-2 border-t p-4">
-                <CaptureTile
+                <FileDropZone
                     id={`expense-retake-${line.id}`}
                     accept="image/*"
                     capture
                     look="button"
                     icon={Camera}
                     title="Tomar otra foto"
-                    onFile={onPhoto}
+                    onFiles={([file]) => {
+                        if (file !== undefined) {
+                            onPhoto(file);
+                        }
+                    }}
                 />
                 <Button
                     type="button"

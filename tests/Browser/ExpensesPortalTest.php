@@ -305,6 +305,8 @@ it('lets a person prove their advance from the phone, the camera first, and send
         ->assertAttribute('#expense-photo', 'accept', 'image/*')
         ->attach('#expense-photo', __DIR__.'/../Fixtures/policy.pdf')
         ->assertSeeIn('[role=dialog]', 'Listo: policy.pdf')
+        // «Tomar foto» hands the photo over and forgets it, so the same one can be taken again.
+        ->assertScript("() => document.querySelector('#expense-photo').value", '')
         ->assertAttribute('[id="expense-line-0-lines[0][amount]"]', 'inputmode', 'decimal')
         // The day on the design system's calendar, never after today, a target of 48 px.
         ->assertScript("() => document.querySelector('[data-slot=date-picker]:has(#expense-line-0-spent-on) [data-slot=input-group]').getBoundingClientRect().height >= 48", true)

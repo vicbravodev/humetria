@@ -1,5 +1,4 @@
 import { Camera, FileCode, FileText } from 'lucide-react';
-import CaptureTile from '@/components/humetria/capture-tile';
 import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import SegmentedControl from '@/components/humetria/segmented-control';
@@ -32,7 +31,8 @@ export default function PortalReceiptChoice({
             />
             {receipt.invoiced ? (
                 <div className="grid gap-2">
-                    <CaptureTile
+                    <FileDropZone
+                        look="tile"
                         id="expense-line-0-invoice"
                         accept=".xml,text/xml,application/xml"
                         icon={FileCode}
@@ -46,7 +46,11 @@ export default function PortalReceiptChoice({
                                 ? 'El archivo .xml que le enviaron. Con él, el gasto es deducible.'
                                 : 'Toque para cambiarlo'
                         }
-                        onFile={receipt.setInvoice}
+                        onFiles={([file]) => {
+                            if (file !== undefined) {
+                                receipt.setInvoice(file);
+                            }
+                        }}
                     />
                     <InputError
                         id="expense-line-0-invoice-error"
@@ -65,7 +69,8 @@ export default function PortalReceiptChoice({
                 </div>
             ) : (
                 <div className="grid gap-2">
-                    <CaptureTile
+                    <FileDropZone
+                        look="tile"
                         id="expense-line-0-photo"
                         accept="image/*,application/pdf"
                         icon={Camera}
@@ -80,7 +85,11 @@ export default function PortalReceiptChoice({
                                 ? 'o elegir de sus fotos o archivos'
                                 : 'Toque para cambiarlo'
                         }
-                        onFile={receipt.setPhoto}
+                        onFiles={([file]) => {
+                            if (file !== undefined) {
+                                receipt.setPhoto(file);
+                            }
+                        }}
                     />
                     <p className="text-meta text-muted-foreground">
                         Sin factura no es deducible.
