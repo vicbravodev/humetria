@@ -130,3 +130,10 @@ it('saves the data of a step and moves on with one «Guardar y seguir», and sta
         ->assertSee('Los porcentajes deben sumar 100 %.')
         ->assertNoJavaScriptErrors();
 });
+
+it('lines the note of the steps up with their buttons when it drops below them', function (): void {
+    $person = myOnboardingForBrowser($this);
+
+    visitPage('onboarding/portal/mine', '/me/acme', false, true, intoMyOnboarding($person))
+        ->assertScript('() => { const note = [...document.querySelectorAll("span")].find((span) => span.textContent === "Puede volver a cualquier paso"); const back = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Anterior"); return Math.round(note.getBoundingClientRect().left) === Math.round(back.getBoundingClientRect().left); }', true);
+});
