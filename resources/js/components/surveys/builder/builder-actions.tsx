@@ -1,6 +1,5 @@
 import { router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store as startVersion } from '@/routes/tenant/surveys/versions';
 
@@ -44,8 +43,7 @@ export default function BuilderActions({
             >
                 Descartar cambios
             </Button>
-            <Button disabled={editing.saving} onClick={editing.onSave}>
-                {editing.saving && <Spinner />}
+            <Button loading={editing.saving} onClick={editing.onSave}>
                 Guardar
             </Button>
         </>
