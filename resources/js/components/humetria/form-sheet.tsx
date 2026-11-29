@@ -13,6 +13,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
+import { openerOf } from '@/lib/dialog-origin';
 
 type Errors = Partial<Record<string, string>>;
 
@@ -60,13 +61,10 @@ export default function FormSheet({
                 <SheetContent
                     onOpenAutoFocus={() => {
                         // An item of a menu goes away with the menu: the button that opened the menu takes its place.
-                        const active = document.activeElement;
-                        const menu = active?.closest('[role="menu"]');
-                        const origin = menu
-                            ? document.querySelector(
-                                  `[aria-controls="${menu.id}"]`,
-                              )
-                            : active;
+                        const origin = openerOf(
+                            document.activeElement,
+                            document,
+                        );
                         returnTo.current =
                             origin instanceof HTMLElement ? origin : null;
                         remember();

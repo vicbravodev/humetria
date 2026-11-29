@@ -302,6 +302,8 @@ it('marks a badge with a dot on a soft fill, never a solid block of color', func
 
 it('opens a dialog with a short scale-in and closes it faster', function (): void {
     expect(uiComponent('dialog'))
+        // It comes from its button: a few pixels from the side of what opened it (lib/dialog-origin.ts), and leaves back there.
+        ->toContain('ref={startFromOpener}')
         ->toContain('data-[state=open]:zoom-in-96')
         ->toContain('data-[state=open]:duration-base')
         ->toContain('data-[state=closed]:duration-fast')
