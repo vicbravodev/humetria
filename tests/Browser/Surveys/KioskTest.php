@@ -107,7 +107,8 @@ it('thanks, counts down and clears into a blank survey; nothing of the person be
         ->assertScript(tabletRemembers('ZZ-tableta-primera'), false);
 
     // After kiosk_reset_seconds the survey is blank again, at the same address.
-    $page->wait(6)->assertSee('Empezar')->assertDontSee('Gracias. Su respuesta llegó.')
+    // Pest retries each assertion until its timeout (15 s), longer than the 5 s of the reset.
+    $page->assertDontSee('Gracias. Su respuesta llegó.')->assertSee('Empezar')
         ->assertScript('() => location.pathname', "/s/k/acme/{$application->id}")
         ->click('Empezar')
         ->assertScript("() => [...document.querySelectorAll('input[name=\"q_complete\"]')].some((input) => input.checked)", false)
@@ -131,8 +132,9 @@ it('starts a new survey at once from the thanks, and «Atrás» never shows the 
         ->assertSee('Empezar')
         ->assertDontSee('Gracias. Su respuesta llegó.');
 
-    $page->script('() => history.back()');
-    $page->wait(1)
+    // «Atrás» has landed once the browser says so: nothing left to wait for.
+    $page->script('() => { window.wentBack = false; window.addEventListener("popstate", () => { window.wentBack = true; }); history.back(); }');
+    $page->assertScript('window.wentBack', true)
         ->assertDontSee('ZZ-tableta-atras')
         ->assertScript(tabletRemembers('ZZ-tableta-atras'), false);
 });
@@ -185,7 +187,7 @@ it('never shows the panel again with «Atrás» once the tablet is open: the bro
         ->assertNoJavaScriptErrors();
 
     // The tablet still answers, with its cookie.
-    $page->navigate("/s/k/acme/{$application->id}")->assertSee('Empezar');
+    openPath($page, "/s/k/acme/{$application->id}")->assertSee('Empezar');
 });
 
 /** Moves the tablet's clock `$seconds` ahead of now (Date.now only), as two idle minutes would. */
