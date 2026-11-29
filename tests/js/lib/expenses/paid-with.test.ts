@@ -8,14 +8,22 @@ import {
 } from '@/lib/expenses/paid-with';
 
 describe('how what was spent was paid (C-27)', () => {
-    it('offers the person their money or the advance first, then the company card and wallet, in usted', () => {
+    it('offers the person their money or the advance first, then the company card and wallet, in short names that fit a phone, each with what it means, in usted', () => {
         expect(PAID_WITH_CHOICES).toEqual([
-            { value: 'own', label: 'Su dinero', hint: 'o el anticipo' },
-            { value: 'company_card', label: 'Tarjeta', hint: 'de la empresa' },
+            {
+                value: 'own',
+                label: 'Su dinero',
+                help: 'Su dinero o el anticipo: suba su factura o la foto del ticket.',
+            },
+            {
+                value: 'company_card',
+                label: 'Tarjeta',
+                help: 'Tarjeta de la empresa: suba la factura a nombre de la empresa.',
+            },
             {
                 value: 'company_wallet',
                 label: 'Monedero',
-                hint: 'de la empresa',
+                help: 'Monedero de la empresa: basta con la foto del ticket.',
             },
         ]);
     });

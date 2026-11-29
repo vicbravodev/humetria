@@ -1,14 +1,29 @@
 import type { ExpensePaidWith, PortalPolicy } from '@/types';
 
-/** How the person says what they spent was paid (C-27), in usted: their money or the advance unless they say otherwise. */
+/**
+ * How the person says what they spent was paid (C-27), in usted: their money or the advance unless they say otherwise. Short
+ * names, so three fit side by side on a phone; `help` says under them what the chosen one means and what to upload.
+ */
 export const PAID_WITH_CHOICES: {
     value: ExpensePaidWith;
     label: string;
-    hint: string;
+    help: string;
 }[] = [
-    { value: 'own', label: 'Su dinero', hint: 'o el anticipo' },
-    { value: 'company_card', label: 'Tarjeta', hint: 'de la empresa' },
-    { value: 'company_wallet', label: 'Monedero', hint: 'de la empresa' },
+    {
+        value: 'own',
+        label: 'Su dinero',
+        help: 'Su dinero o el anticipo: suba su factura o la foto del ticket.',
+    },
+    {
+        value: 'company_card',
+        label: 'Tarjeta',
+        help: 'Tarjeta de la empresa: suba la factura a nombre de la empresa.',
+    },
+    {
+        value: 'company_wallet',
+        label: 'Monedero',
+        help: 'Monedero de la empresa: basta con la foto del ticket.',
+    },
 ];
 
 /** How accounting reads it (as the CSV says it): the wallet, to reconcile with the statement the company gets. */

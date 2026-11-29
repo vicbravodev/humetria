@@ -424,6 +424,12 @@ it('lets a person say the company wallet paid an expense, never asks why past th
         ->assertDontSeeIn('[role=dialog]', 'Su empresa acepta hasta')
         // Three choices side by side, each a target of 48 px, inside the sheet of a phone.
         ->assertScript('() => [...document.querySelectorAll(\'[role=dialog] fieldset:has(input[name="lines[0][paid_with]"]) label\')].every((choice) => choice.getBoundingClientRect().height >= 48 && choice.getBoundingClientRect().right <= document.querySelector("[role=dialog]").getBoundingClientRect().right)', true)
+        // Short names, each on one line of a 48 px target, and a line under them that says what the chosen one means.
+        ->assertScript('() => [...document.querySelectorAll(\'[role=dialog] fieldset:has(input[name="lines[0][paid_with]"]) label\')].every((choice) => choice.getBoundingClientRect().height <= 56)', true)
+        ->assertSeeIn('[role=dialog]', 'Monedero de la empresa: basta con la foto del ticket.')
+        ->click('[role=dialog] label:has-text("Tarjeta")')
+        ->assertSeeIn('[role=dialog]', 'Tarjeta de la empresa: suba la factura a nombre de la empresa.')
+        ->click('[role=dialog] label:has-text("Monedero")')
         ->click('#expense-line-0-category')
         ->click('[role="option"]:has-text("Hospedaje")')
         ->type('[id="expense-line-0-lines[0][amount]"]', '900')

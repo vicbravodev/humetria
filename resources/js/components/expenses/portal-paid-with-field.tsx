@@ -3,7 +3,7 @@ import InputError from '@/components/humetria/input-error';
 import { PAID_WITH_CHOICES } from '@/lib/expenses/paid-with';
 import type { ExpensePaidWith } from '@/types';
 
-/** How the person paid what they spent of their advance (C-27): their money or the advance unless they say otherwise, or the company's card or wallet. */
+/** How the person paid what they spent of their advance (C-27): their money or the advance unless they say otherwise, or the company's card or wallet, and under it what the chosen one means. */
 export default function PortalPaidWithField({
     value,
     onChange,
@@ -25,6 +25,12 @@ export default function PortalPaidWithField({
                 value={value}
                 onChange={onChange}
             />
+            <p aria-live="polite" className="text-meta text-muted-foreground">
+                {
+                    PAID_WITH_CHOICES.find((choice) => choice.value === value)
+                        ?.help
+                }
+            </p>
             <InputError message={error} />
         </div>
     );
