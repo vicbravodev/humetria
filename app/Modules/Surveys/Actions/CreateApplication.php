@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Prepares a time a version is applied, as a draft: nothing goes out until it launches. Its fields take only the keys of the
- * version, each from 1 to 120 characters. By roster it needs its audience (work centers and areas of the company; none of
+ * version, each from 1 to 120 characters, the required ones always. By roster it needs its audience (work centers and areas of the company; none of
  * either is the whole company); an open link reaches whoever has it, so it keeps none.
  */
 final readonly class CreateApplication
@@ -54,7 +54,7 @@ final readonly class CreateApplication
             'status' => ApplicationStatus::Draft,
             'opens_on' => $opensOn->toDateString(),
             'closes_on' => $closesOn->toDateString(),
-            'field_values' => ApplicationFieldValues::check($fieldValues, ApplicationFieldValues::keysOf($version->definition)),
+            'field_values' => ApplicationFieldValues::check($fieldValues, ApplicationFieldValues::keysOf($version->definition), ApplicationFieldValues::requiredKeysOf($version->definition)),
             'audience' => $entry === EntryChannel::Roster ? $this->audience($audience) : [],
             'expected_count' => $expectedCount,
         ]);

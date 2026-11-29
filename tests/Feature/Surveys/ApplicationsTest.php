@@ -148,6 +148,26 @@ describe('creating an application', function (): void {
         'a fraction of a person' => [['expected_count' => 2.5], 'expected_count'],
     ]);
 
+    it('asks for the value of a required field, and takes the application without an optional one', function (): void {
+        $definition = validSurveyDefinition();
+        $definition['fields'][0]['required'] = true;
+        $this->survey->versions()->update(['definition' => $definition]);
+
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload(['field_values' => ['f_teacher1' => 'Laura Pérez']]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['field_values.f_course01' => 'Este campo es obligatorio.']);
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload(['field_values' => ['f_course01' => '  ']]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['field_values.f_course01' => 'Cada campo lleva de 1 a 120 caracteres.']);
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload(['field_values' => ['f_course01' => 'Seguridad en almacén']]))
+            ->assertRedirect();
+
+        expect(Application::query()->sole()->field_values)->toBe(['f_course01' => 'Seguridad en almacén']);
+    });
+
     it('takes an opening day of today in Mexico, the same as the closing day', function (): void {
         $this->actingAs($this->owner)
             ->postJson(route('tenant.surveys.applications.store', [$this->tenant, $this->survey]), applicationPayload(['opens_on' => '2027-03-01', 'closes_on' => '2027-03-01']))
@@ -362,6 +382,13 @@ describe('launching an application', function (): void {
             return draftApplication($survey, ['field_values' => []]);
         }, 'definition', ApplicationCannotLaunch::NO_QUESTIONS],
         'a field the version no longer has' => [fn (Survey $survey): Application => draftApplication($survey, ['field_values' => ['f_gone0001' => 'Algo']]), 'field_values', 'Esta versión no tiene ese campo.'],
+        'a field the version made required since' => [function (Survey $survey): Application {
+            $definition = validSurveyDefinition();
+            $definition['fields'][1]['required'] = true;
+            $survey->versions()->update(['definition' => $definition]);
+
+            return draftApplication($survey);
+        }, 'field_values.f_teacher1', 'Este campo es obligatorio.'],
     ]);
 
     it('launches an application once: a launched or closed one answers 422 and stays as it was', function (Closure $state, ApplicationStatus $status): void {

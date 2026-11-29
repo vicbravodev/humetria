@@ -8,7 +8,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The values an application gives the fields of its version (course, instructor…): only the version's keys, each a text of
- * 1 to 120 characters once trimmed. A field left out stays without a value.
+ * 1 to 120 characters once trimmed. An optional field left out stays without a value; a required one must have its value.
  */
 final class ApplicationFieldValues
 {
@@ -29,13 +29,28 @@ final class ApplicationFieldValues
     }
 
     /**
+     * The keys of the fields a version's definition marks as required (a definition saved before `required` has none).
+     *
+     * @param  array<array-key, mixed>  $definition
+     * @return list<string>
+     */
+    public static function requiredKeysOf(array $definition): array
+    {
+        $fields = is_array($definition['fields'] ?? null) ? $definition['fields'] : [];
+        $required = array_filter($fields, fn (mixed $field): bool => is_array($field) && ($field['required'] ?? false) === true);
+
+        return self::keysOf(['fields' => array_values($required)]);
+    }
+
+    /**
      * @param  array<array-key, mixed>  $values  by field key
      * @param  list<string>  $keys  the fields of the version
+     * @param  list<string>  $required  those of them that must have a value
      * @return array<string, string> the values, trimmed
      *
      * @throws ValidationException
      */
-    public static function check(array $values, array $keys): array
+    public static function check(array $values, array $keys, array $required = []): array
     {
         $checked = [];
         $errors = [];
@@ -53,6 +68,11 @@ final class ApplicationFieldValues
                 continue;
             }
             $checked[$key] = $text;
+        }
+        foreach ($required as $key) {
+            if (! isset($checked[$key]) && ! isset($errors["field_values.{$key}"])) {
+                $errors["field_values.{$key}"] = 'Este campo es obligatorio.';
+            }
         }
 
         if ($errors !== []) {
