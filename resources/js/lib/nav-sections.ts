@@ -1,5 +1,4 @@
 import {
-    adminNavItems,
     complianceNavItems,
     mainNavItems,
     type NavSection,
@@ -28,7 +27,7 @@ type Options = {
 /**
  * The panel's pages in the groups the sidebar shows, the trail names and the ⌘K palette lists: the company's daily
  * pages, the three families the landing offers (Cumple la norma, Escucha a tu gente, Ordena tu operación), the
- * company's administration and, for Humetría staff in the console, Ventas and Plataforma. A group the role has
+ * company's settings among its pages and, for Humetría staff in the console, Ventas and Plataforma. A group the role has
  * nothing to open in is left out.
  */
 export function navSections({
@@ -48,8 +47,6 @@ export function navSections({
                     ? homeNavItems(isSuperadmin)
                     : mainNavItems(tenant, isStaff),
         },
-        // Right after the daily pages, where they always were: the menu's order is a contract with StartRoute.
-        { key: 'admin', label: 'Administración', items: adminNavItems(tenant) },
         {
             key: 'compliance',
             label: 'Cumple la norma',

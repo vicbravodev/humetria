@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import CountTabs from '@/components/humetria/count-tabs';
 import Notice from '@/components/humetria/notice';
+import CompanySettingsFrame from '@/components/company-settings-frame';
 import PageHeader from '@/components/humetria/page-header';
 import ReadOnlyNotice from '@/components/humetria/read-only-notice';
 import OwnRoles from '@/components/tenancy/own-roles';
@@ -44,10 +45,11 @@ export default function Roles({
     const areas = openAreas(groups);
 
     return (
-        <>
+        <CompanySettingsFrame>
             <Head title="Roles y permisos" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8">
                 <PageHeader
+                    caption="Configuración"
                     title="Roles y permisos"
                     description="Decide qué puede hacer cada persona. Empieza con una plantilla y quita o agrega lo que haga falta."
                 >
@@ -115,6 +117,6 @@ export default function Roles({
                     rol propio a partir de ellas.
                 </p>
             </div>
-        </>
+        </CompanySettingsFrame>
     );
 }
