@@ -111,7 +111,7 @@ final readonly class AddCandidateManually
         $now = now();
         // An employee is one candidate however they came (here or from their portal, maybe without an email).
         $candidate = ($data->employeeId === null ? null : Candidate::query()->where('employee_id', $data->employeeId)->first())
-            ?? Candidate::query()->createOrFirst(['email' => mb_strtolower(trim($data->email))], [
+            ?? Candidate::query()->createOrFirst(['email' => mb_strtolower(trim($data->email)), 'possible_duplicate' => false], [
                 'tenant_id' => $vacancy->tenant_id, 'name' => $data->name, 'mobile' => $data->mobile, 'employee_id' => $data->employeeId,
             ]);
 

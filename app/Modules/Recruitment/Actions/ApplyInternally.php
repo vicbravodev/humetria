@@ -109,7 +109,7 @@ final readonly class ApplyInternally
     private function candidate(Vacancy $vacancy, RosterEntry $person): Candidate
     {
         $candidate = Candidate::query()->where('employee_id', $person->id)->first()
-            ?? ($person->email === null ? null : Candidate::query()->where('email', mb_strtolower(trim($person->email)))->first());
+            ?? ($person->email === null ? null : Candidate::query()->where('email', mb_strtolower(trim($person->email)))->where('possible_duplicate', false)->first());
 
         if ($candidate !== null && $candidate->employee_id !== null && $candidate->employee_id !== $person->id) {
             throw ValidationException::withMessages(['vacancy' => 'No pudimos registrar su postulación. Pida ayuda a Recursos Humanos.']);

@@ -20,8 +20,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * A person who applies, once per email in the company however many vacancies they apply to. Never their age, sex,
- * marital status, photo or health.
+ * A person who applies, once per email in the company however many vacancies they apply to; a public application that came
+ * with a known email is another one, a possible duplicate, until RH merges it. Never their age, sex, marital status, photo
+ * or health.
  *
  * @property string $id
  * @property string $tenant_id
@@ -32,11 +33,12 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * @property string|null $employee_id
  * @property CarbonImmutable|null $blocked_at
  * @property CarbonImmutable|null $retention_starts_at
+ * @property bool $possible_duplicate a public application that came with the email of a candidate the company already had (I2): RH merges it
  * @property CarbonImmutable|null $employment_ended_at the start of the day the person the company hired left it; null while they work there
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'name', 'email', 'mobile', 'linkedin_url', 'employee_id', 'blocked_at', 'retention_starts_at', 'employment_ended_at'])]
+#[Fillable(['tenant_id', 'name', 'email', 'mobile', 'linkedin_url', 'employee_id', 'blocked_at', 'retention_starts_at', 'employment_ended_at', 'possible_duplicate'])]
 #[UseFactory(CandidateFactory::class)]
 final class Candidate extends Model
 {
@@ -93,6 +95,7 @@ final class Candidate extends Model
             'blocked_at' => 'immutable_datetime',
             'retention_starts_at' => 'immutable_datetime',
             'employment_ended_at' => 'immutable_datetime',
+            'possible_duplicate' => 'boolean',
         ];
     }
 

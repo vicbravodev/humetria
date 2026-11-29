@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Actions;
 
 use App\Actions\RecordAudit;
+use App\Modules\Recruitment\Enums\ConsentPurpose;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\CandidateAccessToken;
@@ -19,7 +20,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * «Unir las dos candidaturas» (ruling R23): a person of the company who applied from outside with a personal email and again
- * as an employee is two candidates. The one from outside (`$source`) goes into the employee's (`$target`): its applications
+ * as an employee is two candidates; and so is a public application that came with the email of a known candidate, flagged
+ * as a possible duplicate (I2), which goes into the candidate with that email. Whatever the source brings, an opposition to
+ * the AI of the target stays: the source's notices are revoked. The one from outside (`$source`) goes into the employee's (`$target`): its applications
  * (now the employee's), files, consents and ARCO requests move, its personal links stop opening, and it is deleted. The
  * history of each application travels with it (stage_transitions point at the application). The employee's keeps its name;
  * an email or phone it lacked comes from the other. Two applications to one vacancy, or two open ARCO requests of one kind,
@@ -36,9 +39,11 @@ final readonly class MergeCandidates
     public function handle(Candidate $source, Candidate $target, int $by): void
     {
         $employeeId = $target->employee_id;
+        $duplicate = $source->possible_duplicate && ! $target->possible_duplicate && $source->email !== null && $source->email === $target->email;
+        $employee = $employeeId !== null && ($source->employee_id === null || $source->employee_id === $employeeId);
 
-        if ($employeeId === null || $source->id === $target->id || ($source->employee_id !== null && $source->employee_id !== $employeeId)) {
-            throw ValidationException::withMessages(['into' => 'Solo se une una candidatura con la de la persona de la empresa que es.']);
+        if ($source->id === $target->id || ! ($duplicate || $employee)) {
+            throw ValidationException::withMessages(['into' => 'Solo se une una candidatura con la de la persona de la empresa que es, o con la que tiene su correo.']);
         }
 
         $moved = DB::transaction(function () use ($source, $target, $employeeId): ?int {
@@ -55,6 +60,11 @@ final readonly class MergeCandidates
 
             $moved = Application::query()->where('candidate_id', $source->id)->update(['candidate_id' => $target->id, 'employee_id' => $employeeId]);
             CandidateFile::query()->where('candidate_id', $source->id)->update(['candidate_id' => $target->id]);
+
+            if ($target->opposesAi()) {
+                CandidateConsent::query()->where('candidate_id', $source->id)->where('purpose', ConsentPurpose::AiAssessmentNotice)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+            }
+
             CandidateConsent::query()->where('candidate_id', $source->id)->update(['candidate_id' => $target->id]);
             DataRequest::query()->where('candidate_id', $source->id)->update(['candidate_id' => $target->id]);
             CandidateAccessToken::query()->where('candidate_id', $source->id)->delete();

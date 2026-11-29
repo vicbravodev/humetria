@@ -163,7 +163,7 @@ y `BelongsToCurrentTenant`.
 | `vacancy_openings` | Cada plaza: estado, quién la cubrió, motivo de cierre | `positionOpenQuantity` de HR Open; Greenhouse `openings` |
 | `job_criteria` | Requisitos del perfil: texto, tipo (indispensable o deseable), orden | **Columna vertebral**: el anuncio, el kit de entrevista y la evaluación de la IA salen de aquí |
 | `pipeline_templates`, `pipeline_stages` | Plantillas por empresa; cada etapa con su **tipo fijo** (`applied`, `screening`, `interview`, `assessment`, `offer`, `hired`) | `applied` y `hired` no se mueven ni se borran; la vacante copia la plantilla al crearse |
-| `candidates` | La persona: nombre, correo, teléfono, CV, LinkedIn opcional | **Nunca** edad, sexo, estado civil, foto ni salud (R7). Único por correo dentro del tenant: una persona, N postulaciones |
+| `candidates` | La persona: nombre, correo, teléfono, CV, LinkedIn opcional | **Nunca** edad, sexo, estado civil, foto ni salud (R7). Único por correo dentro del tenant: una persona, N postulaciones. Una postulación pública con un correo conocido crea otro candidato marcado `possible_duplicate`, que RH une; nunca escribe sobre el conocido (revisión final, I2) |
 | `applications` | Candidato × vacante: etapa actual, fuente (catálogo, obligatoria), respuestas a las preguntas de la vacante, disposición (`active`/`rejected`/`withdrawn`/`hired`) con motivo de catálogo y fecha, quién la decidió | R14, R16, R20 |
 | `stage_transitions` | Historial inmutable: de, a, quién, cuándo | Alimenta las métricas (R17); solo inserción |
 | `rejection_reasons`, `sources` | Catálogos por empresa con semilla inicial | La semilla se define en el plan |

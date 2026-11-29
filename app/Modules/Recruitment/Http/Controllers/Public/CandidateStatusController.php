@@ -109,7 +109,8 @@ final readonly class CandidateStatusController
     /** The same answer whether the email is a candidate's or not: the link, if any, leaves by the queue. */
     public function requestLink(CandidateLinkRequest $request): JsonResponse
     {
-        $candidate = Candidate::query()->whereNull('blocked_at')->where('email', $request->email())->first();
+        // The candidate of the email before its possible duplicates: the link reaches the same inbox either way.
+        $candidate = Candidate::query()->whereNull('blocked_at')->where('email', $request->email())->orderBy('possible_duplicate')->orderBy('created_at')->first();
 
         if ($candidate !== null) {
             SendCandidateLink::dispatch($candidate->tenant_id, $candidate->id);

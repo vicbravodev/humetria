@@ -45,8 +45,10 @@ final readonly class CandidateController
 
         return Inertia::render('recruitment/candidate', [
             ...$profile->show($model, $focus, 'user:'.($request->user()->id ?? abort(403))),
-            // «Unir las dos candidaturas», offered when marking as internal an employee who already has one.
+            // «Unir las dos candidaturas», offered when marking as internal an employee who already has one, and on a possible duplicate.
             'canMerge' => Gate::allows('manage-candidate-privacy'),
+            // A public application that came with the email of a known candidate (I2): whose, for RH to merge it.
+            'duplicateOf' => $model->possible_duplicate ? Candidate::query()->where('email', $model->email)->where('possible_duplicate', false)->whereNull('blocked_at')->first(['id', 'name'])?->only(['id', 'name']) : null,
             // «Hacer oferta», for whoever makes offers.
             'canOffer' => Gate::allows('manage-vacancies'),
             'today' => now(config()->string('app.display_timezone'))->toDateString(),

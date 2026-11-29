@@ -115,7 +115,7 @@ function applyTo(array $form, string $vacancy = 'tecnico', string $company = 'ac
 
 function storedCandidate(): Candidate
 {
-    return Candidate::query()->withoutGlobalScopes()->where('email', APPLICANT_EMAIL)->sole();
+    return Candidate::query()->withoutGlobalScopes()->where('email', APPLICANT_EMAIL)->where('possible_duplicate', false)->sole();
 }
 
 function nothingWasStored(): void
@@ -183,9 +183,12 @@ it('writes the email from the text the company set for it', function (): void {
     });
 });
 
-it('same email twice to the same vacancy keeps one application, adds a CV version and never changes the stored name or phone', function (): void {
+// I2 (final review): the public form proves nothing about who sends it. A known email never writes onto its candidate: not
+// their CV, not their consents (an opposition to the AI stays), not their personal link.
+it('same email twice to the same vacancy keeps one application and adds nothing to it, nor emails a new link', function (): void {
     applyTo(applicationForm($this->vacancy))->assertCreated();
     $first = Application::query()->withoutGlobalScopes()->sole();
+    $consents = CandidateConsent::query()->withoutGlobalScopes()->count();
 
     applyTo(applicationForm($this->vacancy, [
         'name' => 'Alguien Más', 'email' => 'ROGELIO.CANTU@example.com', 'mobile' => '55 9999 8888',
@@ -193,17 +196,41 @@ it('same email twice to the same vacancy keeps one application, adds a CV versio
     ]))->assertCreated()->assertExactJson(['received' => true]);
 
     $candidate = storedCandidate();
-    $files = CandidateFile::query()->withoutGlobalScopes()->orderBy('created_at')->orderBy('original_name')->get();
 
     expect(Candidate::query()->withoutGlobalScopes()->count())->toBe(1)
         ->and($candidate->name)->toBe('Rogelio Cantú Villarreal')
         ->and($candidate->mobile)->toBe('+528112345678')
         ->and(Application::query()->withoutGlobalScopes()->sole()->only(['id', 'answers', 'knockout_failed_at']))->toBe(['id' => $first->id, 'answers' => [$this->shifts->id => 'yes'], 'knockout_failed_at' => null])
-        ->and($files->pluck('original_name')->sort()->values()->all())->toBe(['CV-Rogelio-Cantu.pdf', 'CV-nuevo.docx'])
-        ->and($files->pluck('kind')->unique()->all())->toBe(['cv'])
-        ->and($files->pluck('application_id')->unique()->all())->toBe([$first->id])
-        ->and(StageTransition::query()->withoutGlobalScopes()->count())->toBe(1);
+        ->and(CandidateFile::query()->withoutGlobalScopes()->pluck('original_name')->all())->toBe(['CV-Rogelio-Cantu.pdf'])
+        ->and(CandidateConsent::query()->withoutGlobalScopes()->count())->toBe($consents)
+        ->and(StageTransition::query()->withoutGlobalScopes()->count())->toBe(1)
+        ->and(Storage::disk(config()->string('filesystems.recruitment_files'))->allFiles())->toHaveCount(1);
 
+    Notification::assertSentOnDemandTimes(ApplicationReceived::class, 1);
+});
+
+it('an application with the email of a known candidate never touches them: it is a new candidate, flagged as a possible duplicate', function (): void {
+    RecruitmentSetting::query()->withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->update(['ai_enabled' => true]);
+    $this->vacancy->update(['ai_enabled' => true]);
+    applyTo(applicationForm($this->vacancy, ['opposes_ai' => '1']))->assertCreated();
+    $known = storedCandidate();
+    $cv = CandidateFile::query()->withoutGlobalScopes()->sole();
+    $link = App\Modules\Recruitment\Models\CandidateAccessToken::query()->withoutGlobalScopes()->where('candidate_id', $known->id)->get(['id', 'token_hash', 'used_at'])->toArray();
+    $other = applyVacancy($this->tenant, 'operador', 'Operador', ['ai_enabled' => true]);
+
+    applyTo(applicationForm($other, ['name' => 'Alguien Más', 'cv' => cvFixture('cv.docx', 'CV-ajeno.docx')]), 'operador')->assertCreated()->assertExactJson(['received' => true]);
+
+    $duplicate = Candidate::query()->withoutGlobalScopes()->where('possible_duplicate', true)->sole();
+    expect($known->refresh()->only(['name', 'mobile', 'possible_duplicate']))->toBe(['name' => 'Rogelio Cantú Villarreal', 'mobile' => '+528112345678', 'possible_duplicate' => false])
+        ->and($known->opposesAi())->toBeTrue()
+        ->and(CandidateFile::query()->withoutGlobalScopes()->where('candidate_id', $known->id)->pluck('id')->all())->toBe([$cv->id])
+        ->and(App\Modules\Recruitment\Models\CandidateAccessToken::query()->withoutGlobalScopes()->where('candidate_id', $known->id)->get(['id', 'token_hash', 'used_at'])->toArray())->toBe($link)
+        ->and(Application::query()->withoutGlobalScopes()->where('candidate_id', $known->id)->pluck('vacancy_id')->all())->toBe([$this->vacancy->id])
+        ->and($duplicate->only(['name', 'email']))->toBe(['name' => 'Alguien Más', 'email' => APPLICANT_EMAIL])
+        ->and(Application::query()->withoutGlobalScopes()->where('candidate_id', $duplicate->id)->sole()->vacancy_id)->toBe($other->id)
+        ->and(CandidateFile::query()->withoutGlobalScopes()->where('candidate_id', $duplicate->id)->sole()->original_name)->toBe('CV-ajeno.docx');
+
+    // Whoever sent it gets the normal confirmation.
     Notification::assertSentOnDemandTimes(ApplicationReceived::class, 2);
 });
 
@@ -219,7 +246,7 @@ it('the response is identical whether the email existed or not', function (): vo
         ->and(Candidate::query()->withoutGlobalScopes()->find($known->id)?->name)->toBe('Conocida');
 });
 
-it('a blocked candidate who reapplies is unblocked and the retention clock restarts', function (): void {
+it('a blocked candidate stays blocked when someone applies with their email: the application is a new candidate', function (): void {
     $blocked = Candidate::factory()->create([
         'tenant_id' => $this->tenant->id, 'email' => APPLICANT_EMAIL, 'name' => 'Rogelio Cantú',
         'blocked_at' => CarbonImmutable::parse('2026-11-01 12:00:00'), 'retention_starts_at' => CarbonImmutable::parse('2026-05-01 12:00:00'),
@@ -227,23 +254,20 @@ it('a blocked candidate who reapplies is unblocked and the retention clock resta
 
     applyTo(applicationForm($this->vacancy))->assertCreated();
 
-    $candidate = storedCandidate();
-
-    expect($candidate->id)->toBe($blocked->id)
-        ->and($candidate->blocked_at)->toBeNull()
-        ->and($candidate->retention_starts_at?->toIso8601String())->toBe(now()->toIso8601String())
-        ->and($candidate->name)->toBe('Rogelio Cantú');
+    expect($blocked->refresh()->blocked_at?->toIso8601String())->toBe('2026-11-01T12:00:00+00:00')
+        ->and($blocked->retention_starts_at?->toIso8601String())->toBe('2026-05-01T12:00:00+00:00')
+        ->and(Application::query()->withoutGlobalScopes()->sole()->candidate_id)->toBe(Candidate::query()->withoutGlobalScopes()->where('possible_duplicate', true)->sole()->id);
 });
 
-it('same person to another vacancy reuses the candidate', function (): void {
+it('the same email to another vacancy is a second candidate, flagged for RH to merge', function (): void {
     $other = applyVacancy($this->tenant, 'operador', 'Operador');
 
     applyTo(applicationForm($this->vacancy))->assertCreated();
     applyTo(applicationForm($other), 'operador')->assertCreated();
 
-    expect(Candidate::query()->withoutGlobalScopes()->count())->toBe(1)
-        ->and(Application::query()->withoutGlobalScopes()->where('candidate_id', storedCandidate()->id)->pluck('vacancy_id')->sort()->values()->all())
-        ->toBe(collect([$this->vacancy->id, $other->id])->sort()->values()->all())
+    expect(Candidate::query()->withoutGlobalScopes()->count())->toBe(2)
+        ->and(Application::query()->withoutGlobalScopes()->where('candidate_id', storedCandidate()->id)->sole()->vacancy_id)->toBe($this->vacancy->id)
+        ->and(Candidate::query()->withoutGlobalScopes()->where('possible_duplicate', true)->count())->toBe(1)
         ->and(StageTransition::query()->withoutGlobalScopes()->count())->toBe(2);
 });
 

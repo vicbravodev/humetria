@@ -53,6 +53,12 @@ RH y quienes entrevistan en esa vacante, no el jefe actual de la persona.
 
 ## Privacidad y retención
 
+- **Un correo conocido no escribe sobre nadie.** El formulario público no prueba quién lo manda: una postulación con el
+  correo de un candidato que la empresa ya tiene crea otro, marcado `possible_duplicate`, con su propio CV,
+  consentimientos y enlace. El conocido no cambia (ni su CV, ni su oposición a la IA, ni su enlace, ni su bloqueo). RH ve
+  «Posible duplicado» en su ficha y lo une con «Unir las dos candidaturas» (`MergeCandidates`), que no levanta la
+  oposición a la IA del que se queda. Repetir la misma vacante con el mismo correo no guarda nada ni manda correo.
+
 - **Lo que no se pide.** El formulario no pide edad, sexo, estado civil, foto ni salud; nunca un certificado de no
   embarazo, y la vacante lleva la declaración fija de no discriminación (C-01 a C-04).
 - **Consentimiento.** Aviso de privacidad de la empresa con su versión; casilla obligatoria del proceso, opcional de la

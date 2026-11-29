@@ -221,3 +221,34 @@ it('a link to download the data survives the merge and exports the person they b
     expect($data['contacto']['nombre'])->toBe('Pedro Salinas Ortiz')
         ->and(AuditEntry::query()->where('event', 'recruitment.candidate_exported')->sole()->subject_id)->toBe($this->target->id);
 });
+
+// I2: a public application with a known email is a new candidate flagged as a possible duplicate; RH sees it on its page and
+// joins it into the candidate who has that email, with this same «Unir las dos candidaturas».
+it('RH sees a possible duplicate on its page and merges it into the candidate with its email, whose opposition to the AI stays', function (): void {
+    $known = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Rosa Elena Garza', 'email' => 'rosa@example.com']);
+    CandidateConsent::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $known->id, 'purpose' => ConsentPurpose::AiAssessmentNotice, 'given_at' => now()->subWeek(), 'revoked_at' => now()->subWeek()]);
+    $duplicate = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Rosa G.', 'email' => 'rosa@example.com', 'possible_duplicate' => true]);
+    CandidateConsent::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $duplicate->id, 'purpose' => ConsentPurpose::AiAssessmentNotice, 'given_at' => now(), 'revoked_at' => null]);
+    $application = mergeApplication($duplicate, mergeVacancy($this->a, 'Montacarguista'));
+
+    $this->get(route('tenant.recruitment.candidates.show', [$this->a, $duplicate->id]))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+        ->where('duplicateOf', ['id' => $known->id, 'name' => 'Rosa Elena Garza']));
+    $this->get(route('tenant.recruitment.candidates.show', [$this->a, $known->id]))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('duplicateOf', null));
+
+    $this->post(route('tenant.recruitment.candidates.merge', [$this->a, $duplicate->id]), ['into' => $known->id])
+        ->assertSessionHasNoErrors()->assertRedirect(route('tenant.recruitment.candidates.show', [$this->a, $known->id]));
+
+    expect(Candidate::query()->whereKey($duplicate->id)->exists())->toBeFalse()
+        ->and($application->refresh()->candidate_id)->toBe($known->id)
+        ->and($known->refresh()->name)->toBe('Rosa Elena Garza')
+        ->and($known->opposesAi())->toBeTrue();
+});
+
+it('a possible duplicate joins only the candidate who has its email', function (): void {
+    $duplicate = Candidate::factory()->create(['tenant_id' => $this->a->id, 'email' => 'rosa@example.com', 'possible_duplicate' => true]);
+    $stranger = Candidate::factory()->create(['tenant_id' => $this->a->id, 'email' => 'otra@example.com']);
+
+    $this->post(route('tenant.recruitment.candidates.merge', [$this->a, $duplicate->id]), ['into' => $stranger->id])->assertSessionHasErrors('into');
+
+    expect(Candidate::query()->whereKey($duplicate->id)->exists())->toBeTrue();
+});

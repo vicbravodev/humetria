@@ -30,10 +30,12 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * A person applies to a vacancy from its public page. One candidate per email in the company, and the form never
- * overwrites one: a known person keeps their name and phone, and a blocked one is unblocked with the retention clock
- * started again. Applying twice to the same vacancy only adds a version of the CV. A knockout answer that does not pass is
- * flagged, never rejected: a person decides. The text of the files is read after the commit, in the queue.
+ * A person applies to a vacancy from its public page. The form proves nothing about who sends it (I2), so it never writes
+ * onto a candidate the company already has: an email it knows becomes a new candidate, flagged as a possible duplicate, with
+ * its own CV, consents and personal link, which RH merges (MergeCandidates). The known one keeps their CV, their
+ * opposition to the AI, their link and, if blocked, their block. An email that already applied to this vacancy records
+ * nothing more. A knockout answer that does not pass is flagged, never rejected: a person decides. The text of the files is
+ * read after the commit, in the queue.
  */
 final readonly class Apply
 {
@@ -44,8 +46,16 @@ final readonly class Apply
      */
     public function handle(Vacancy $vacancy, ApplicantData $data): Application
     {
-        // A repeated application keeps its first answers: the files of those are not taken again.
-        $stored = $this->files->store($data, $vacancy->tenant_id, withAttachments: ! $this->alreadyApplied($vacancy, $data->email));
+        // A repeated application keeps the first as it came: nothing is stored, nobody is written to.
+        $repeated = $this->earlier($vacancy, $data->email);
+
+        if ($repeated !== null) {
+            Log::info('recruitment.application_received', ['application_id' => $repeated->id, 'vacancy_id' => $vacancy->id, 'repeated' => true, 'knockout_failed' => $repeated->knockout_failed_at !== null]);
+
+            return $repeated;
+        }
+
+        $stored = $this->files->store($data, $vacancy->tenant_id, withAttachments: true);
 
         try {
             [$application, $fileIds, $created] = DB::transaction(fn (): array => $this->record($vacancy, $data, $stored));
@@ -119,17 +129,14 @@ final readonly class Apply
         return [$application, $fileIds, $created];
     }
 
+    /** The candidate of this email; when the company already has one, a new one flagged as its possible duplicate. */
     private function candidate(Vacancy $vacancy, ApplicantData $data): Candidate
     {
-        $candidate = Candidate::query()->createOrFirst(['email' => mb_strtolower(trim($data->email))], [
-            'tenant_id' => $vacancy->tenant_id, 'name' => $data->name, 'mobile' => $data->mobile,
-        ]);
+        $person = ['tenant_id' => $vacancy->tenant_id, 'name' => $data->name, 'mobile' => $data->mobile];
+        $email = mb_strtolower(trim($data->email));
+        $candidate = Candidate::query()->createOrFirst(['email' => $email, 'possible_duplicate' => false], $person);
 
-        if ($candidate->blocked_at !== null) {
-            $candidate->update(['blocked_at' => null, 'retention_starts_at' => now()]);
-        }
-
-        return $candidate;
+        return $candidate->wasRecentlyCreated ? $candidate : Candidate::query()->create([...$person, 'email' => $email, 'possible_duplicate' => true]);
     }
 
     /**
@@ -163,10 +170,11 @@ final readonly class Apply
             ->contains(fn (VacancyQuestion $question): bool => ! in_array($answers[$question->id] ?? null, is_array($question->knockout_answer) ? $question->knockout_answer : [], true));
     }
 
-    private function alreadyApplied(Vacancy $vacancy, string $email): bool
+    /** The application this email already made to the vacancy, by whichever of its candidates. */
+    private function earlier(Vacancy $vacancy, string $email): ?Application
     {
         return Application::query()->where('vacancy_id', $vacancy->id)
             ->whereIn('candidate_id', Candidate::query()->select('id')->where('email', mb_strtolower(trim($email))))
-            ->exists();
+            ->first();
     }
 }

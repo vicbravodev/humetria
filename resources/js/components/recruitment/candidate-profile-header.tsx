@@ -1,6 +1,7 @@
 import { CalendarDays, Mail, Phone, UserCheck } from 'lucide-react';
 import PageHeader from '@/components/humetria/page-header';
 import CandidateProfileActions from '@/components/recruitment/candidate-profile-actions';
+import CandidateProfileDuplicate from '@/components/recruitment/candidate-profile-duplicate';
 import CandidateProfileMove from '@/components/recruitment/candidate-profile-move';
 import CandidateProfileSchedule from '@/components/recruitment/candidate-profile-schedule';
 import { Badge } from '@/components/ui/badge';
@@ -62,34 +63,37 @@ export default function CandidateProfileHeader({
     const tag = focus === null ? null : dispositionTag(focus.disposition);
 
     return (
-        <PageHeader
-            {...(focus === null
-                ? {}
-                : { caption: `Candidato · ${focus.vacancyTitle}` })}
-            title={candidate.name}
-            status={
-                focus !== null &&
-                tag !== null && (
-                    <Badge variant={tag.variant}>
-                        {focus.disposition === 'active'
-                            ? `En ${focus.stage}`
-                            : tag.label}
-                    </Badge>
-                )
-            }
-            facts={facts(candidate, focus)}
-        >
-            <CandidateProfileActions
-                candidate={candidate}
-                focus={focus}
-                reasons={reasons}
-                interviews={interviews}
-            />
-            <CandidateProfileSchedule
-                focus={focus}
-                scheduling={interviews.scheduling}
-            />
-            <CandidateProfileMove focus={focus} />
-        </PageHeader>
+        <>
+            <PageHeader
+                {...(focus === null
+                    ? {}
+                    : { caption: `Candidato · ${focus.vacancyTitle}` })}
+                title={candidate.name}
+                status={
+                    focus !== null &&
+                    tag !== null && (
+                        <Badge variant={tag.variant}>
+                            {focus.disposition === 'active'
+                                ? `En ${focus.stage}`
+                                : tag.label}
+                        </Badge>
+                    )
+                }
+                facts={facts(candidate, focus)}
+            >
+                <CandidateProfileActions
+                    candidate={candidate}
+                    focus={focus}
+                    reasons={reasons}
+                    interviews={interviews}
+                />
+                <CandidateProfileSchedule
+                    focus={focus}
+                    scheduling={interviews.scheduling}
+                />
+                <CandidateProfileMove focus={focus} />
+            </PageHeader>
+            <CandidateProfileDuplicate candidateId={candidate.id} />
+        </>
     );
 }
