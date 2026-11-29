@@ -61,14 +61,19 @@ export function goalRange(
         : { min: 0, max: 100, index: false };
 }
 
-/** The definition without a main question that no longer is one, nor a goal with no main question to measure. */
+/**
+ * The definition without a main question that no longer is one, nor a goal its main question cannot take: none left, or
+ * out of the range of its type (a goal of -40 on the index, once a scale is the main question).
+ */
 export function withValidMain(definition: SurveyDefinition): SurveyDefinition {
     const kept =
         definition.mainQuestionKey !== null && mainQuestion(definition) === null
             ? { ...definition, mainQuestionKey: null, goal: null }
             : definition;
+    const range = goalRange(kept);
+    const fits =
+        kept.goal === null ||
+        (range !== null && kept.goal >= range.min && kept.goal <= range.max);
 
-    return kept.goal !== null && mainQuestion(kept) === null
-        ? { ...kept, goal: null }
-        : kept;
+    return fits ? kept : { ...kept, goal: null };
 }

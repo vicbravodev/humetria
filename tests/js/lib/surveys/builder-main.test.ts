@@ -98,4 +98,21 @@ describe('the main question in the builder', () => {
             ).definition.goal,
         ).toBeNull();
     });
+
+    it('clears a goal the new main question cannot take, and keeps one it can', () => {
+        const d = withMeasures();
+        const index = { definition: setGoal(d, -40), dropped: {} };
+        const both = { definition: setGoal(d, 60), dropped: {} };
+        const toScale = (current: SurveyDefinition) =>
+            setMainQuestion(current, keyOf(d, 'scale'));
+
+        expect(edited(index, toScale).definition.goal).toBeNull();
+        expect(edited(both, toScale).definition.goal).toBe(60);
+        expect(
+            edited(
+                { definition: setGoal(toScale(d), 0), dropped: {} },
+                (current) => setMainQuestion(current, null),
+            ).definition.goal,
+        ).toBe(0);
+    });
 });
