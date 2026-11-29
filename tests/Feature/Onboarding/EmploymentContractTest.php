@@ -436,6 +436,22 @@ it('takes the sex and the age from the CURP of a woman and of a non-binary perso
     'a non-binary person born in 1990' => ['GOXE900515XDFRRN03', 'de 36 años, persona no binaria, soltero(a)'],
 ]);
 
+it('writes the duration without a date when neither the offer nor the person says the first day', function (): void {
+    hiredWith(null);
+    $this->person->update(['hired_on' => null]);
+    $this->contract->update(['contract_type' => 'indefinite', 'probation_days' => 30]);
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.fractions.1.body', 'Por tiempo indeterminado, con un periodo de prueba de 30 días (art. 39-A).')->etc());
+});
+
+it('names the salary unit as the offer says it', function (string $unit, string $says): void {
+    hiredWith(acceptedOffer($this->center->id, ['salaryUnit' => $unit]));
+
+    $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('contract.fractions.5.body', "\$20,000.00 {$says}.")->etc());
+})->with([['HOUR', 'por hora'], ['DAY', 'diarios'], ['WEEK', 'semanales'], ['MONTH', 'mensuales'], ['YEAR', 'anuales']]);
+
 it('misses the work center in fractions I and IV for a person without one', function (): void {
     hiredWith(null);
     $this->person->update(['work_center_id' => null]);

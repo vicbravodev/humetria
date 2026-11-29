@@ -186,12 +186,7 @@ final readonly class ContractSheet
     private static function age(string $curp, ?CarbonImmutable $on): string
     {
         $century = ctype_digit(substr($curp, 16, 1)) ? '19' : '20';
-        $born = CarbonImmutable::createFromFormat('!Ymd', $century.substr($curp, 4, 6));
-
-        if ($born === null) {
-            return '';
-        }
-
+        $born = CarbonImmutable::parse($century.substr($curp, 4, 6));
         $on ??= CarbonImmutable::today();
         $years = $on->year - $born->year - ($on->format('md') < $born->format('md') ? 1 : 0);
 
