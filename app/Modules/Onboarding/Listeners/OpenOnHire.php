@@ -17,9 +17,10 @@ use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
  * Whoever joins a work center (by hand, by an import or by a hire) or comes back to one (a rehire) gets their onboarding
  * file, in a company that has Ingreso. A hire of Reclutamiento announces itself here too: Organization creates or
  * reactivates the person; an internal move is neither, and opens nothing. Queued, after the commit, entering the company the
- * event names: an import of many rows must not wait for one file per row. Only for someone who starts within the last
- * RECENT_DAYS days or later (design §7): an import of people who have long worked there, or with no hire date, opens
- * nothing, and RH opens theirs by hand.
+ * event names: an import of many rows must not wait for one file per row. A new person gets one only when they start
+ * within the last RECENT_DAYS days or later (design §7): an import of people who have long worked there, or with no hire
+ * date, opens nothing, and RH opens theirs by hand. Someone reactivated always gets one: a rehire from the panel keeps
+ * their first hire date.
  */
 final class OpenOnHire implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -43,7 +44,7 @@ final class OpenOnHire implements ShouldQueue, ShouldQueueAfterCommit
         $hiredOn = $this->people->find($event->employeeId)?->hiredOn?->toDateString();
         $since = CarbonImmutable::now(config()->string('app.display_timezone'))->subDays(self::RECENT_DAYS)->toDateString();
 
-        if ($hiredOn === null || $hiredOn < $since) {
+        if ($event instanceof EmployeeCreated && ($hiredOn === null || $hiredOn < $since)) {
             return;
         }
 

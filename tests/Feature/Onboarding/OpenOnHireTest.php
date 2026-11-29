@@ -105,14 +105,17 @@ it('opens nothing on its own for someone with no hire date: RH opens theirs by h
         ->and(resolve(OpenOnboardingFile::class)->handle($employee->id, $this->owner->id)?->employee_id)->toBe($employee->id);
 });
 
-it('opens a file for a person reactivated with a recent hire date, and none for one reactivated with an old one', function (): void {
+it('opens a file for every person reactivated, whatever their hire date: a rehire from the panel keeps the first one', function (): void {
     $recent = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id, 'hired_on' => onboardingDaysAgo(2)]);
     $old = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id, 'hired_on' => onboardingDaysAgo(400)]);
 
     event(new EmployeeReactivated($this->a->id, $recent->id, $this->center->id));
     event(new EmployeeReactivated($this->a->id, $old->id, $this->center->id));
 
-    expect(OnboardingFile::query()->pluck('employee_id')->all())->toBe([$recent->id]);
+    $undated = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id, 'hired_on' => null]);
+    event(new EmployeeReactivated($this->a->id, $undated->id, $this->center->id));
+
+    expect(OnboardingFile::query()->pluck('employee_id')->sort()->values()->all())->toBe(collect([$recent->id, $old->id, $undated->id])->sort()->values()->all());
 });
 
 it('asks only for the requirements still active, and seeds the catalog only once', function (): void {

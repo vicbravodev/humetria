@@ -413,7 +413,8 @@ Sale por `Notifications/` del módulo, con el acento de la empresa, `tries=3` y 
 **Cuándo arranca.** Con `EmployeeCreated`, venga de una contratación, de un alta manual o de una importación. Abre
 expediente solo a quien entra (fecha de ingreso) en los últimos 30 días o después: una importación de personas que ya
 trabajan ahí, o sin fecha de ingreso, no abre ninguno, y RH abre el de quien lo necesite a mano (`OpenOnHire::RECENT_DAYS`).
-Lo mismo vale para una reactivación.
+Una reactivación (`EmployeeReactivated`) siempre abre uno, sea cual sea la fecha: el reingreso desde el panel conserva la
+fecha de ingreso original.
 
 - `EmployeeCreated` solo se dispara cuando el empleado tiene centro. Una contratación siempre lo tiene: el de la vacante.
 - Al alta sin centro (sindicato) no se le abre expediente solo; RH lo abre a mano **[mía]**.
