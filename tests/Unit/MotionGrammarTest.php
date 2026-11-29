@@ -161,6 +161,7 @@ it('uses Motion where CSS cannot, each place with its reason', function (): void
     expect(motionOffenders("/from 'motion\\/react'/", [
         'components/humetria/motion-provider.tsx' => 'the provider',
         'components/humetria/glide-chips.tsx' => 'the chip that travels between two places (layoutId)',
+        'components/humetria/count-tabs.tsx' => 'the chip that travels between two views (layoutId)',
         'components/humetria/section-tabs.tsx' => 'the underline that travels between two sections (layoutId)',
         'lib/motion-features.ts' => 'the features, imported only on demand',
         'lib/motion.ts' => 'the named springs',
@@ -228,3 +229,10 @@ it('keeps the portal bars as their own layers, so the page does not paint over t
     expect((string) file_get_contents(__DIR__.'/../../resources/js/components/person-frame.tsx'))
         ->toContain('[view-transition-name:portal-actions]');
 });
+
+it('glides the indicator of every kind of tab on the same spring', function (string $tabs): void {
+    // The views of a list, the parts of a report, the phone's bars and the landing's header: one spring, GLIDE.
+    expect((string) file_get_contents(__DIR__."/../../resources/js/components/{$tabs}"))
+        ->toContain('layoutId=')
+        ->toContain('transition={GLIDE}');
+})->with(['humetria/count-tabs.tsx', 'humetria/section-tabs.tsx', 'humetria/glide-chips.tsx']);

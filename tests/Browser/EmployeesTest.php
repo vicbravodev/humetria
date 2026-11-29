@@ -66,6 +66,32 @@ it('fits the search, the filters and the status tabs inside the page at every wi
     }
 });
 
+// Decision of the owner (decisiones.md, «Acabado fino y movimiento»): the chip of the tab glides, even within the same page.
+it('glides the chip of the status tabs to the tab chosen, and the list changes in place', function (): void {
+    acmeWithEmployees();
+
+    visit('/admin/acme/employees')
+        ->assertScript("() => document.querySelector('nav[aria-label=\"Estado de las personas\"] [aria-current] [data-chip=\"tab\"]') !== null", true)
+        ->assertScript(<<<'JS'
+            async () => {
+                const tabs = 'nav[aria-label="Estado de las personas"]';
+                [...document.querySelectorAll(`${tabs} a`)].find((tab) => tab.textContent.includes('Bajas')).click();
+                const moves = [];
+                const start = performance.now();
+                while (performance.now() - start < 3000) {
+                    await new Promise((resolve) => requestAnimationFrame(resolve));
+                    const chip = document.querySelector(`${tabs} [aria-current] [data-chip="tab"]`);
+                    if (chip?.closest('a').textContent.includes('Bajas')) {
+                        moves.push(chip.style.transform);
+                        if (moves.length > 1 && ['', 'none'].includes(chip.style.transform)) break;
+                    }
+                }
+                return moves.some((transform) => !['', 'none'].includes(transform));
+            }
+            JS, true)
+        ->assertQueryStringHas('status', 'inactive');
+});
+
 it('shows only the people the survey email cannot reach, and everyone again', function (): void {
     acmeWithEmployees();
 
