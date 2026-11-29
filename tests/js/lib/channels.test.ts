@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { channelsPayload, initialChoice, needsConsent } from '@/lib/channels';
+import {
+    capCost,
+    capOptions,
+    capPick,
+    channelsPayload,
+    initialChoice,
+    needsConsent,
+} from '@/lib/channels';
 import type { CompanyChannelsPage } from '@/types';
 
 const page = (
@@ -26,6 +33,7 @@ const page = (
     consent: { version: '2026-11-18', text: 'Acepto' },
     costNotice: 'Cuesta',
     whatsAppQuota: { used: 0, quota: 1000 },
+    whatsAppPrice: { micros: 130_000, currency: 'MXN' },
     isDemo: false,
     ...over,
 });
@@ -207,5 +215,55 @@ describe('channelsPayload', () => {
                 accepted: true,
             }).preferred,
         ).toBe('whatsapp');
+    });
+});
+
+describe('capOptions', () => {
+    it('offers the whole quota of the plan, half and a quarter, and one of its own', () => {
+        expect(capOptions(1000)).toEqual([
+            { value: 'all', label: 'Todo tu cupo · 1,000' },
+            { value: '500', label: '500' },
+            { value: '250', label: '250' },
+            { value: 'other', label: 'Otro' },
+        ]);
+    });
+
+    it('leaves out a share that rounds to nothing or repeats another', () => {
+        expect(capOptions(1).map(({ value }) => value)).toEqual([
+            'all',
+            'other',
+        ]);
+        expect(capOptions(3).map(({ value }) => value)).toEqual([
+            'all',
+            '1',
+            'other',
+        ]);
+        expect(capOptions(0).map(({ value }) => value)).toEqual([
+            'all',
+            'other',
+        ]);
+    });
+});
+
+describe('capPick', () => {
+    it('reads the chosen cap as one of the options', () => {
+        expect(capPick('', 1000, false)).toBe('all');
+        expect(capPick('500', 1000, false)).toBe('500');
+        expect(capPick('730', 1000, false)).toBe('other');
+        expect(capPick('500', 1000, true)).toBe('other');
+    });
+});
+
+describe('capCost', () => {
+    it('says the most the month can cost by WhatsApp, more VAT', () => {
+        expect(capCost(500, { micros: 130_000, currency: 'MXN' })).toBe(
+            'Como máximo 500 mensajes al mes: hasta $65.00 MXN más IVA.',
+        );
+        expect(capCost(1, { micros: 133_333, currency: 'MXN' })).toBe(
+            'Como máximo 1 mensaje al mes: hasta $0.13 MXN más IVA.',
+        );
+        expect(capCost(12_000, { micros: 130_000, currency: 'MXN' })).toBe(
+            'Como máximo 12,000 mensajes al mes: hasta $1,560.00 MXN más IVA.',
+        );
     });
 });
