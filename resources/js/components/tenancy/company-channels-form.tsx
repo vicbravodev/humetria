@@ -2,11 +2,9 @@ import { Form, usePage } from '@inertiajs/react';
 import { Mail } from 'lucide-react';
 import ChoiceField from '@/components/humetria/choice-field';
 import InputError from '@/components/humetria/input-error';
-import SettingRow from '@/components/humetria/setting-row';
+import ChannelToggleRow from '@/components/tenancy/channel-toggle-row';
 import WhatsAppChannelRow from '@/components/tenancy/whatsapp-channel-row';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useChannelsChoice } from '@/hooks/use-channels-choice';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -35,37 +33,39 @@ export default function CompanyChannelsForm({
             {...update.form(tenantSlug)}
             transform={() => channelsPayload(choice)}
             options={{ preserveScroll: true }}
-            className="flex flex-col gap-6"
+            className="flex flex-col gap-6 card p-6"
         >
             {({ processing, errors }) => (
                 <>
-                    <SettingRow
-                        icon={Mail}
-                        title="Correo"
-                        description="El canal de siempre: sin costo adicional."
-                    >
-                        <div className="flex min-h-11 items-center gap-3">
-                            <Checkbox
+                    <fieldset className="flex flex-col gap-3">
+                        <legend className="mb-3 text-card-title">
+                            Canales activos
+                        </legend>
+                        <div className="overflow-hidden card">
+                            <ChannelToggleRow
                                 id="channel-mail"
+                                mark={<Mail aria-hidden className="size-5" />}
+                                name="Correo"
+                                about="El canal de siempre: sin costo adicional."
                                 checked={choice.mail}
-                                onCheckedChange={(next) =>
-                                    change({ mail: next === true })
-                                }
+                                onChange={(mail) => change({ mail })}
                             />
-                            <Label htmlFor="channel-mail">
-                                Mandar por correo
-                            </Label>
+                            {page.whatsAppAvailable && (
+                                <WhatsAppChannelRow
+                                    page={page}
+                                    choice={choice}
+                                    onChange={change}
+                                    errors={errors}
+                                />
+                            )}
                         </div>
                         <InputError message={errors['mail_enabled']} />
-                    </SettingRow>
-                    {page.whatsAppAvailable && (
-                        <WhatsAppChannelRow
-                            page={page}
-                            choice={choice}
-                            onChange={change}
-                            errors={errors}
-                        />
-                    )}
+                        {page.whatsAppAvailable && (
+                            <p className="text-sm text-muted-foreground">
+                                Activa uno o los dos. {page.costNotice}
+                            </p>
+                        )}
+                    </fieldset>
                     {both && (
                         <ChoiceField
                             name="preferred"

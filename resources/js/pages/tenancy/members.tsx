@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ShieldCheck, UserPlus } from 'lucide-react';
 import Pagination from '@/components/humetria/pagination';
+import CompanySettingsFrame from '@/components/company-settings-frame';
 import PageHeader from '@/components/humetria/page-header';
 import MembersEmpty from '@/components/tenancy/members-empty';
 import MembersTable from '@/components/tenancy/members-table';
@@ -35,10 +36,11 @@ export default function Members({
     const shown = filters.view === 'members' ? members : invitations;
 
     return (
-        <>
+        <CompanySettingsFrame>
             <Head title="Usuarios" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8">
                 <PageHeader
+                    caption="Configuración"
                     title="Usuarios"
                     description={`Quién entra a Humetría por ${tradeName} y qué puede hacer.`}
                 >
@@ -95,6 +97,6 @@ export default function Members({
                     </div>
                 )}
             </div>
-        </>
+        </CompanySettingsFrame>
     );
 }

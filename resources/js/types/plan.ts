@@ -29,6 +29,8 @@ export type CompanyChannelsPage = {
     consent: { version: string; text: string };
     costNotice: string;
     whatsAppQuota: { used: number; quota: number };
+    /** What one accepted message costs now, in millionths of the currency. */
+    whatsAppPrice: { micros: number; currency: string };
     /** The demo company never writes by WhatsApp, whatever its channels say. */
     isDemo: boolean;
 };

@@ -45,7 +45,9 @@ it('shows the owner the channels with their defaults, the words to accept and th
         ->where('consent.version', config('whatsapp.consent.version'))
         ->where('consent.text', str_replace('{empresa}', 'Autopartes del Bajío', config('whatsapp.consent.text')))
         ->where('costNotice', 'WhatsApp tiene costo adicional: cada mensaje aceptado se cobra en tu estado de cuenta a $0.13 MXN más IVA.')
-        ->where('whatsAppQuota', ['used' => 0, 'quota' => 1000]));
+        ->where('whatsAppQuota', ['used' => 0, 'quota' => 1000])
+        // What one message costs, so each cap the owner picks says the most it would cost in the month.
+        ->where('whatsAppPrice', ['micros' => 130_000, 'currency' => 'MXN']));
 });
 
 it('tells the owner whether the company is the demo, which never writes by WhatsApp', function (): void {
@@ -154,16 +156,16 @@ it('refuses what the rules refuse', function (array $over, string $field): void 
     'a preferred channel that is off' => [['whatsapp_enabled' => false, 'preferred' => 'whatsapp', 'consent_accepted' => false], 'preferred'],
     'a preferred channel that does not exist' => [['preferred' => 'sms'], 'preferred'],
     'a cap of 0' => [['whatsapp_monthly_cap' => 0], 'whatsapp_monthly_cap'],
-    'a cap over 100000' => [['whatsapp_monthly_cap' => 100_001], 'whatsapp_monthly_cap'],
+    'a cap over 20000' => [['whatsapp_monthly_cap' => 20_001], 'whatsapp_monthly_cap'],
     'a cap that is not a number' => [['whatsapp_monthly_cap' => 'mucho'], 'whatsapp_monthly_cap'],
     'a missing mail flag' => [['mail_enabled' => null], 'mail_enabled'],
 ]);
 
-it('takes a cap of 1 and of 100000', function (int $cap): void {
+it('takes a cap of 1 and of 20000', function (int $cap): void {
     $this->actingAs($this->owner)->put(route('tenant.channels.update', $this->tenant), channelsForm(['whatsapp_monthly_cap' => $cap]))->assertSessionHasNoErrors();
 
     expect(whatsAppRow($this->tenant)?->monthly_cap)->toBe($cap);
-})->with([1, 100_000]);
+})->with([1, 20_000]);
 
 it('does not turn WhatsApp on while the function is off in this deployment', function (): void {
     config(['whatsapp.enabled' => false]);
