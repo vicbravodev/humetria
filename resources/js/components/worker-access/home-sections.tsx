@@ -4,6 +4,7 @@ import IconTile from '@/components/humetria/icon-tile';
 import MovingList from '@/components/humetria/moving-list';
 import { sectionIcon } from '@/lib/worker-access/sections';
 import type { WorkerSection } from '@/types';
+import { Badge } from '@/components/ui/badge';
 
 /** The tools the person has, one big card each (at least 64 px tall, for a thumb), one line each, with what waits in it. */
 export default function HomeSections({
@@ -20,7 +21,7 @@ export default function HomeSections({
 
     return (
         <section className="flex flex-col gap-2">
-            <h2 className="text-caption font-medium caps text-muted-foreground">
+            <h2 className="text-base font-medium text-muted-foreground">
                 {label}
             </h2>
             <MovingList
@@ -31,7 +32,7 @@ export default function HomeSections({
                 {(section) => (
                     <Link
                         href={section.href}
-                        className="flex min-h-16 items-center gap-3.5 card p-4 transition-[background-color,scale] duration-fast ease-out hover:bg-accent/50 active:scale-[0.99] motion-reduce:active:scale-100"
+                        className="flex min-h-16 items-center gap-3.5 card p-6 transition-[background-color,scale] duration-fast ease-out hover:bg-accent active:scale-[0.99] motion-reduce:active:scale-100"
                     >
                         <IconTile icon={sectionIcon(section.key)} />
                         <span className="flex min-w-0 flex-1 flex-col">
@@ -43,14 +44,14 @@ export default function HomeSections({
                             </span>
                         </span>
                         {section.pending !== null && section.pending > 0 && (
-                            <span className="inline-flex pill-6 items-center bg-primary text-sm font-semibold text-primary-foreground">
+                            <Badge variant="count">
                                 {section.pending}
                                 <span className="sr-only">
                                     {section.pending === 1
                                         ? ' pendiente'
                                         : ' pendientes'}
                                 </span>
-                            </span>
+                            </Badge>
                         )}
                         <ChevronRight
                             aria-hidden="true"

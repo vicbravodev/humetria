@@ -24,7 +24,7 @@ export default function GroupMap({ results }: { results: EngagementResults }) {
             className="flex flex-col gap-4"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="by-group" className="text-xl font-semibold">
+                <h2 id="by-group" className="text-h3">
                     Por grupo
                 </h2>
                 <p className="text-sm text-muted-foreground">

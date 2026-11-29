@@ -12,7 +12,7 @@ export default function SurveyNote({
         <div
             ref={focusOnMount}
             tabIndex={-1}
-            className="flex flex-col gap-2.5 rounded-xl bg-accent px-4 py-3.5 text-lg leading-[26px] text-accent-foreground focus:outline-none"
+            className="flex flex-col gap-2.5 rounded-xl bg-accent px-4 py-3.5 text-lg text-accent-foreground focus:outline-none"
         >
             <p className="font-semibold">{title}</p>
             <p>{children}</p>

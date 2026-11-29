@@ -14,12 +14,8 @@ export default function AccountFigure({
 }) {
     return (
         <div className={cn('flex flex-col gap-1', className)}>
-            <dt className="text-caption font-medium caps text-muted-foreground">
-                {label}
-            </dt>
-            <dd className="text-[32px] leading-10 font-semibold tracking-[-0.01em] tabular-nums">
-                {value}
-            </dd>
+            <dt className="text-caption caps text-muted-foreground">{label}</dt>
+            <dd className="text-kpi tabular-nums">{value}</dd>
             {hint !== undefined && (
                 <dd className="text-sm text-muted-foreground">{hint}</dd>
             )}

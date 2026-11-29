@@ -28,7 +28,7 @@ export default function PunchButton({
         <>
             {primary !== null && (
                 <Button
-                    className="h-14 w-full text-lg font-semibold"
+                    className="h-14 w-full text-lead font-semibold"
                     onClick={() => onMark(primary.type)}
                 >
                     <Fingerprint aria-hidden className="size-5" />

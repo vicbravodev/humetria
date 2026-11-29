@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react';
 import Humi from '@/components/humetria/humi';
 import HumiStarters from '@/components/assistant/humi-starters';
 import type { Starter } from '@/lib/assistant/suggestions';
+import Notice from '@/components/humetria/notice';
 
 /**
  * What the panel shows before the first question: Humi greeting and saying what it does, the questions to start from (by
@@ -25,7 +26,7 @@ export default function HumiEmptyState({
                     className="shrink-0"
                 />
                 <div className="flex flex-col gap-0.5">
-                    <h2 className="text-xl font-semibold">Hola, soy Humi</h2>
+                    <h2 className="text-h3">Hola, soy Humi</h2>
                     <p className="text-sm text-muted-foreground">
                         Leo el cumplimiento de tu empresa y te explico la norma.
                         No cambio datos.
@@ -36,15 +37,11 @@ export default function HumiEmptyState({
                 <p className="text-sm font-semibold">Para empezar</p>
                 <HumiStarters starters={starters} onPick={onPick} />
             </div>
-            <p className="mt-auto flex items-start gap-2.5 rounded-lg bg-accent px-3.5 py-3 text-sm">
-                <Lock
-                    aria-hidden
-                    className="mt-0.5 size-4 shrink-0 text-primary"
-                />
+            <Notice tone="info" icon={Lock}>
                 Humi nunca ve respuestas individuales ni la Guía I. Solo
                 resultados de grupos, con el mínimo de personas que fijó cada
                 evaluación.
-            </p>
+            </Notice>
         </div>
     );
 }

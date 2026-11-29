@@ -10,9 +10,7 @@ export default function PersonHeading({
 }) {
     return (
         <div className="flex flex-col gap-2">
-            <h1 className="text-2xl leading-8 font-semibold tracking-tight text-balance">
-                {title}
-            </h1>
+            <h1 className="text-title-portal text-balance">{title}</h1>
             {children !== undefined && (
                 <p className="text-muted-foreground">{children}</p>
             )}

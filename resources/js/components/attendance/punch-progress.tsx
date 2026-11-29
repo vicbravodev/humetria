@@ -1,5 +1,6 @@
-import { Check } from 'lucide-react';
-import PersonFrame from '@/components/attendance/person-frame';
+import StepNumber from '@/components/humetria/step-number';
+import WorkerFrame from '@/components/worker-frame';
+import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import { phaseRows } from '@/lib/attendance/punch-phase';
 import type { PhaseRow, PunchPhase } from '@/lib/attendance/punch-phase';
 import { cn } from '@/lib/utils';
@@ -26,7 +27,7 @@ export default function PunchProgress({
     phase: PunchPhase;
 }) {
     return (
-        <PersonFrame company={company} centered>
+        <WorkerFrame company={company} area={TIME_RECORD} centered>
             <div
                 role="status"
                 className="flex w-full max-w-md flex-col items-center gap-4 text-center"
@@ -53,48 +54,47 @@ export default function PunchProgress({
                         pathLength={100}
                     />
                 </svg>
-                <h1 className="text-2xl leading-[34px] font-semibold tracking-[-0.01em]">
-                    Verificando
-                </h1>
-                <p className="max-w-xs text-lg leading-[26px] text-muted-foreground">
+                <h1 className="text-title-portal">Verificando</h1>
+                <p className="max-w-xs text-lead text-muted-foreground">
                     Comprobamos el código y su ubicación. Con una conexión lenta
                     puede tardar unos segundos.
                 </p>
-                <ol className="mt-2 flex w-full flex-col gap-3.5 card p-4 text-left">
-                    {phaseRows(phase).map(({ label, state }) => (
+                <ol className="mt-2 flex w-full flex-col gap-3.5 card p-6 text-left">
+                    {phaseRows(phase).map(({ label, state }, index) => (
                         <li
                             key={label}
                             aria-current={
                                 state === 'current' ? 'step' : undefined
                             }
                             className={cn(
-                                'flex items-center gap-3 text-lg leading-6',
+                                'flex items-center gap-3 text-lead',
                                 state === 'current' && 'font-medium',
                                 state === 'pending' && 'text-muted-foreground',
                             )}
                         >
-                            <span
-                                aria-hidden
-                                className={cn(
-                                    'flex size-6 shrink-0 items-center justify-center rounded-full',
-                                    state === 'done' &&
-                                        'bg-primary text-primary-foreground',
-                                    state === 'current' &&
-                                        'animate-spin border-2 border-input border-t-primary motion-reduce:animate-none',
-                                    state === 'pending' &&
-                                        'border-2 border-input opacity-60',
-                                )}
-                            >
-                                {state === 'done' && (
-                                    <Check className="size-4" />
-                                )}
-                            </span>
+                            {state === 'done' ? (
+                                <StepNumber
+                                    number={index + 1}
+                                    tone="done"
+                                    size="sm"
+                                />
+                            ) : (
+                                <span
+                                    aria-hidden
+                                    className={cn(
+                                        'size-6 shrink-0 rounded-full border-2',
+                                        state === 'current'
+                                            ? 'animate-spin border-input border-t-primary motion-reduce:animate-none'
+                                            : 'border-track',
+                                    )}
+                                />
+                            )}
                             {label}
                             <span className="sr-only">: {STATE[state]}</span>
                         </li>
                     ))}
                 </ol>
             </div>
-        </PersonFrame>
+        </WorkerFrame>
     );
 }

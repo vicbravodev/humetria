@@ -5,7 +5,7 @@ import type { ComplianceRow as Row } from '@/types';
 export default function ComplianceRows({ rows }: { rows: Row[] }) {
     return (
         <section className="grid gap-3" aria-labelledby="rows-title">
-            <h2 id="rows-title" className="text-xl font-semibold">
+            <h2 id="rows-title" className="text-h3">
                 Tabla de inspección (10.3)
             </h2>
             <ol

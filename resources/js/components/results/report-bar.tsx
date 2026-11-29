@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import SectionTabs from '@/components/humetria/section-tabs';
 import { cn } from '@/lib/utils';
 
 /**
@@ -25,20 +26,11 @@ export default function ReportBar({
         >
             <div className="flex max-w-[1120px] flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-10">
                 {start}
-                <nav
-                    aria-label="Secciones del informe"
-                    className="hidden flex-1 justify-center gap-1 @5xl:flex"
-                >
-                    {sections.map((section) => (
-                        <a
-                            key={section.id}
-                            href={`#${section.id}`}
-                            className="rounded-md px-3 py-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors duration-fast ease-out hover:bg-accent hover:text-foreground"
-                        >
-                            {section.label}
-                        </a>
-                    ))}
-                </nav>
+                <SectionTabs
+                    label="Secciones del informe"
+                    sections={sections}
+                    className="static hidden flex-1 justify-center border-b-0 @5xl:flex"
+                />
                 <div className="flex flex-wrap gap-2">{children}</div>
             </div>
         </div>

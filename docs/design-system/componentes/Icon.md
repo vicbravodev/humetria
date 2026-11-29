@@ -2,7 +2,7 @@
 
 En la app no hay un componente `Icon`: se importa de `lucide-react`. Para el ícono propio de cada herramienta usa `ToolIcon` (`components/humetria/tool-icon.tsx`).
 
-Tamaño: 20 px en botones y navegación, 24 px en vistas sueltas.
+Tamaño: 16 px dentro de un botón o de un elemento de menú (`Button` y `DropdownMenu` lo ponen solos cuando el ícono no trae su `size-*`), 20 px en la navegación, 24 px en vistas sueltas.
 
 - Trazo de 1.75 px con remates redondos, como el símbolo de Humetría, a cualquier tamaño: `app.css` hace que el trazo
   de Lucide no escale con el ícono (`vector-effect: non-scaling-stroke`) y cambia su 2 por defecto a 1.75 px.

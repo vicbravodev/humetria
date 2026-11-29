@@ -1,5 +1,5 @@
-import PunchOfflineForm from '@/components/attendance/punch-offline-form';
 import BottomSheet from '@/components/humetria/bottom-sheet';
+import PunchOfflineForm from '@/components/attendance/punch-offline-form';
 import { markName } from '@/lib/attendance/next-step';
 import type { MarkType } from '@/lib/attendance/next-step';
 
@@ -21,18 +21,18 @@ export default function PunchOfflineSheet({
 }) {
     return (
         <BottomSheet
-            open={type !== null}
-            onOpenChange={(open) => {
-                if (!open) {
-                    onClose();
-                }
-            }}
             title={
                 type === null
                     ? 'Marcar sin internet'
                     : `${markName(type)} sin internet`
             }
             description="No hay internet: su marca se guarda en este teléfono y se envía sola."
+            open={type !== null}
+            onOpenChange={(open) => {
+                if (!open) {
+                    onClose();
+                }
+            }}
         >
             {type !== null && <PunchOfflineForm busy={busy} onSave={onSave} />}
         </BottomSheet>

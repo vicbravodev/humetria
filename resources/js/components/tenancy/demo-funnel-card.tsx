@@ -12,7 +12,7 @@ export default function DemoFunnelCard({
     return (
         <section className="card">
             <div className="flex items-center justify-between gap-3 border-b px-6 py-4">
-                <h2 className="text-lg font-semibold">Solicitudes de demo</h2>
+                <h2 className="text-card-title">Solicitudes de demo</h2>
                 <Link
                     href={demoRequests({ query: { view: 'board' } })}
                     className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"

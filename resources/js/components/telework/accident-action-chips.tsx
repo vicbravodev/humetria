@@ -1,5 +1,5 @@
+import OptionCard from '@/components/humetria/option-card';
 import SteadyText from '@/components/humetria/steady-text';
-import { cn } from '@/lib/utils';
 import type { Choice } from '@/types';
 
 /**
@@ -20,32 +20,26 @@ export default function AccidentActionChips({
             <legend className="sr-only">Qué se hizo</legend>
             <div className="flex flex-wrap gap-2">
                 {choices.map((choice) => (
-                    <label
+                    <OptionCard
                         key={choice.value}
-                        className={cn(
-                            'inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-card px-3.5 transition-colors duration-instant ease-out hover:bg-muted',
-                            'has-checked:border-primary has-checked:bg-accent has-checked:font-medium',
-                            'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
-                        )}
+                        type="checkbox"
+                        name="actions[]"
+                        value={choice.value}
+                        checked={chosen.includes(choice.value)}
+                        onChange={(checked) =>
+                            onChange(
+                                checked
+                                    ? [...chosen, choice.value]
+                                    : chosen.filter(
+                                          (value) => value !== choice.value,
+                                      ),
+                            )
+                        }
+                        compact
+                        className="inline-flex gap-2.5"
                     >
-                        <input
-                            type="checkbox"
-                            name="actions[]"
-                            value={choice.value}
-                            checked={chosen.includes(choice.value)}
-                            onChange={(event) =>
-                                onChange(
-                                    event.currentTarget.checked
-                                        ? [...chosen, choice.value]
-                                        : chosen.filter(
-                                              (value) => value !== choice.value,
-                                          ),
-                                )
-                            }
-                            className="size-4 shrink-0 accent-primary"
-                        />
                         <SteadyText text={choice.label} weight="medium" />
-                    </label>
+                    </OptionCard>
                 ))}
             </div>
         </fieldset>

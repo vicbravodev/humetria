@@ -40,7 +40,7 @@ export default function SectionTabs({
                             active === section.id ? 'location' : undefined
                         }
                         className={cn(
-                            'relative -mb-px flex min-h-11 shrink-0 items-center border-b-2 border-transparent px-3 text-sm whitespace-nowrap transition-[color,scale] duration-fast ease-out active:scale-[0.97] motion-reduce:active:scale-100',
+                            'relative -mb-px flex min-h-11 shrink-0 items-center border-b-2 border-transparent px-3 text-sm whitespace-nowrap transition-[color,scale] duration-fast ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:scale-[0.97] motion-reduce:active:scale-100',
                             active === section.id
                                 ? 'font-medium text-foreground'
                                 : 'text-muted-foreground hover:text-foreground',

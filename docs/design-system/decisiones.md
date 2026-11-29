@@ -57,9 +57,9 @@ Una línea por decisión importante, con el porqué frente a la personalidad: cl
 
 ## Acabado fino y movimiento (2026-11-28, decisiones del dueño tras `auditoria-ui-ux.md` y `auditoria-motion.md`)
 
-- **Escala tipográfica cerrada.** 17 → 18, 26 → 24, 22 → 20 o 24 según el caso, 12 → 13; un test prohíbe tamaños fuera de la escala.
+- **Escala tipográfica cerrada.** 12 → 13 y 22 → 20 o 24 según el caso; 17 y 26 quedan como los tokens `lead` y `title-portal` de la ronda de decisiones de #182 (2026-11-29, al unir las dos ramas); un test prohíbe tamaños fuera de la escala.
 - **Espacio en retícula de 4.** 18 → 16 o 20, 22 → 24 (tarjetas con los 24 px de la regla); se conservan 15/11/9, que compensan bordes de 2 px.
-- **Mayúsculas con +0.06 em,** y los encabezados de tabla en mayúsculas, como ya decía `DESIGN.md`.
+- **Mayúsculas con +0.06 em** (`caps`), y los encabezados de tabla en mayúsculas, como ya decía `DESIGN.md`; el `caption` en minúsculas conserva el +0.02 em de su token (#182).
 - **Ícono en botones:** 16 px en `default` y `sm`, 20 px en `lg`.
 - **El error de un campo lleva ícono:** no depende solo del color (WCAG 1.4.1).
 - **Cerrar un formulario con cambios pregunta** «¿Descartar los cambios?»; sin cambios cierra directo.

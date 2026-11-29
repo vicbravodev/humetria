@@ -46,7 +46,7 @@ export default function SignedColumns({
                                     />
                                     <span
                                         aria-hidden
-                                        className="absolute inset-x-0 rounded-[3px] bg-primary"
+                                        className="absolute inset-x-0 rounded-mark bg-primary"
                                         style={{
                                             top: `${column.top}%`,
                                             height: `${column.height}%`,

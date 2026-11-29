@@ -11,7 +11,7 @@ const CONSOLE_PAGES = [
     'operations/messaging', 'tenancy/audit', 'tenancy/company', 'tenancy/index', 'tenancy/overview', 'tenancy/users',
 ];
 
-const PAGE_CONTAINER = 'flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16';
+const PAGE_CONTAINER = 'flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8';
 
 it('opens every page of the console with PageHeader, inside the page container of the design system', function (string $page): void {
     $source = (string) file_get_contents(dirname(__DIR__, 2)."/resources/js/pages/{$page}.tsx");

@@ -24,11 +24,11 @@ export default function RoomSessionActive({
     return (
         <section
             aria-labelledby="room-session"
-            className="flex max-w-3xl flex-col gap-5 card p-5 md:p-6"
+            className="flex max-w-3xl flex-col gap-6 card p-6"
         >
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-1">
-                    <h2 id="room-session" className="text-lg font-semibold">
+                    <h2 id="room-session" className="text-card-title">
                         {sessionTitle(session.client)}
                     </h2>
                     <p className="text-meta text-pretty text-muted-foreground">

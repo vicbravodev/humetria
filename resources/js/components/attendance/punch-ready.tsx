@@ -5,7 +5,7 @@ import DayStatusCard from '@/components/attendance/day-status-card';
 import LinkDeviceNote from '@/components/attendance/link-device-note';
 import LocationNote from '@/components/attendance/location-note';
 import NotYou from '@/components/attendance/not-you';
-import PersonFrame from '@/components/attendance/person-frame';
+import WorkerFrame from '@/components/worker-frame';
 import PersonHeading from '@/components/humetria/person-heading';
 import PunchButton from '@/components/attendance/punch-button';
 import PunchFeedback from '@/components/attendance/punch-feedback';
@@ -22,6 +22,7 @@ import {
     greeting,
     needsScanFirst,
     nextAsksQr,
+    TIME_RECORD,
 } from '@/lib/attendance/punch-view';
 import { workerSlug } from '@/lib/pwa/sw-rules';
 import { dayTitle } from '@/lib/attendance/week-text';
@@ -84,8 +85,9 @@ export default function PunchReady({
     const asksQr = nextAsksQr(qrTypes, person?.next ?? null);
 
     return (
-        <PersonFrame
+        <WorkerFrame
             company={company}
+            area={TIME_RECORD}
             back={enterUrl}
             actions={
                 <>
@@ -134,6 +136,6 @@ export default function PunchReady({
                     onClose={() => setScanning(null)}
                 />
             )}
-        </PersonFrame>
+        </WorkerFrame>
     );
 }

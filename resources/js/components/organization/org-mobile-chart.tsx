@@ -75,7 +75,7 @@ export default function OrgMobileChart({
                 <>
                     {panel.manager !== null && (
                         <section aria-label="Su jefe" className="grid gap-2">
-                            <p className="text-caption font-semibold caps text-muted-foreground">
+                            <p className="text-caption caps text-muted-foreground">
                                 Su jefe
                             </p>
                             <OrgMiniPerson

@@ -1,5 +1,7 @@
 import { CameraOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import ToneTile from '@/components/humetria/tone-tile';
+import Notice from '@/components/humetria/notice';
 
 /**
  * The reader when the phone does not let Humetría use the camera: what is off, where to turn it on, that Marcar may still
@@ -15,26 +17,19 @@ export default function QrDenied({
     return (
         <div className="relative flex flex-1 flex-col items-center gap-6 bg-background p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
             <div className="flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 text-center">
-                <span
-                    aria-hidden
-                    className="flex size-24 items-center justify-center rounded-full bg-muted text-muted-foreground"
-                >
-                    <CameraOff className="size-11" />
-                </span>
-                <h2 className="text-2xl leading-[34px] font-semibold tracking-[-0.01em]">
-                    La cámara está apagada
-                </h2>
+                <ToneTile icon={CameraOff} tone="muted" size="portal" />
+                <h2 className="text-title-portal">La cámara está apagada</h2>
                 <p className="text-base text-pretty text-muted-foreground">
                     Humetría no puede leer el código sin la cámara. Permítala en
                     los ajustes de su teléfono, para Humetría o para su
                     navegador. Después regrese y toque «Intentar de nuevo».
                 </p>
-                <p className="rounded-xl bg-muted/50 p-3 text-base text-pretty">
+                <Notice tone="info" size="portal">
                     <span className="font-medium">
                         Sin cámara también puede marcar
                     </span>{' '}
                     cuando su centro lo permite: se toma con su ubicación.
-                </p>
+                </Notice>
             </div>
             <div className="flex w-full max-w-md flex-col gap-2">
                 <Button size="lg" className="h-14 w-full" onClick={onRetry}>

@@ -23,7 +23,7 @@ export default function NextStepCard({
             <p className="text-sm font-semibold text-primary">
                 Siguiente paso recomendado
             </p>
-            <h2 id="next-step" className="text-xl leading-7 font-semibold">
+            <h2 id="next-step" className="text-h3">
                 {title}
             </h2>
             <p className="text-sm">{children}</p>

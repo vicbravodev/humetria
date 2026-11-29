@@ -39,7 +39,7 @@ export default function SetupStepCard({
     return (
         <article
             className={cn(
-                'flex min-w-0 flex-col gap-3.5 card p-5',
+                'flex min-w-0 flex-col gap-3.5 card p-6',
                 current && 'border-primary ring-1 ring-primary',
             )}
         >
@@ -52,11 +52,9 @@ export default function SetupStepCard({
                 )}
             </div>
             <div className="flex flex-col gap-0.5">
-                <h3 className="font-semibold">{step.title}</h3>
+                <h3 className="font-medium">{step.title}</h3>
                 <p className="flex items-baseline gap-2">
-                    <span className="text-3xl leading-[34px] font-semibold tabular-nums">
-                        {step.done}
-                    </span>
+                    <span className="text-kpi tabular-nums">{step.done}</span>
                     <span className="text-muted-foreground">
                         de {step.total}
                     </span>

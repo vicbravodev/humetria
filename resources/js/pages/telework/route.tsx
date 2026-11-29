@@ -1,4 +1,5 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
+import PageHeader from '@/components/humetria/page-header';
 import RouteBefore from '@/components/telework/route-before';
 import ProgressBar from '@/components/humetria/progress-bar';
 import RouteHumiCard from '@/components/humetria/route-humi-card';
@@ -47,15 +48,15 @@ export default function TeleworkRoute({
     return (
         <>
             <Head title={`Ruta NOM-037 · ${workCenter.name}`} />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-10">
-                <header className="flex max-w-[760px] flex-col gap-2">
-                    <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em] text-balance">
-                        Tu ruta para cumplir con el teletrabajo
-                    </h1>
-                    <p className="text-lg text-muted-foreground">
-                        {routeIntro(workCenter.name, teleworkers, route)}
-                    </p>
-                </header>
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+                <PageHeader
+                    title="Tu ruta para cumplir con el teletrabajo"
+                    description={routeIntro(
+                        workCenter.name,
+                        teleworkers,
+                        route,
+                    )}
+                />
                 <div className="grid gap-8 wide:grid-cols-[minmax(0,1fr)_360px] wide:grid-rows-[auto_1fr]">
                     {accidents.length > 0 && (
                         <div className="flex flex-col gap-4 wide:col-start-2 wide:row-start-1">
@@ -88,7 +89,7 @@ export default function TeleworkRoute({
                                 {stage.number === 6 && (
                                     <Link
                                         href={inspectionHref}
-                                        className="touch-hit self-start text-sm font-medium text-primary hover:underline"
+                                        className="touch-hit self-start rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                     >
                                         Ver lo que te pediría una inspección
                                     </Link>

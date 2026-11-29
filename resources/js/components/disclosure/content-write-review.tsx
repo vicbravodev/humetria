@@ -42,7 +42,7 @@ export default function ContentWriteReview({
                     max={questions.length}
                 />
             )}
-            <h2 className="text-xl leading-7 font-semibold">
+            <h2 className="text-h3">
                 {questions.length > 0
                     ? 'Revisa el texto antes de publicarlo'
                     : 'Revisa el borrador antes de publicarlo'}

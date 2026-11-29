@@ -9,6 +9,7 @@ import {
     DialogDescription,
     DialogFooter,
     DialogTitle,
+    DialogTrigger,
 } from '@/components/ui/dialog';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { cn } from '@/lib/utils';
@@ -18,7 +19,8 @@ type Errors = Partial<Record<string, string>>;
 
 /**
  * A dialog that holds one form (pantallas: Canalizacion, a dialog with its fields, Cancelar and the main action). It
- * closes when the server accepts the form; the page behind keeps its scroll. Closed with changes, it asks first.
+ * closes when the server accepts the form, unless `keepOpen` shows what it gave back; the page behind keeps its scroll.
+ * Closed with changes, it asks first.
  */
 export default function FormDialog({
     open,
@@ -30,6 +32,10 @@ export default function FormDialog({
     tone = 'default',
     wide = false,
     blocked = false,
+    keepOpen = false,
+    cancel = 'Cancelar',
+    trigger,
+    onError,
     children,
 }: {
     open: boolean;
@@ -43,6 +49,14 @@ export default function FormDialog({
     wide?: boolean;
     /** The main action waits for something the form asks for (a confirmation) before it can be sent. */
     blocked?: boolean;
+    /** The dialog stays open when the server accepts the form, to show what it gave back (a link to copy). */
+    keepOpen?: boolean;
+    /** The safe action: «Cerrar» when the dialog stays open with what the form gave back. */
+    cancel?: string;
+    /** The button that opens it, when it has one: focus goes back to it when the dialog closes. */
+    trigger?: ReactNode;
+    /** When the server refuses the form: to bring the focus back to the field it refused (a password to retype). */
+    onError?: () => void;
     children: (errors: Errors) => ReactNode;
 }) {
     const {
@@ -57,6 +71,9 @@ export default function FormDialog({
     return (
         <>
             <Dialog open={open} onOpenChange={requestOpenChange}>
+                {trigger !== undefined && (
+                    <DialogTrigger asChild>{trigger}</DialogTrigger>
+                )}
                 <DialogContent
                     onOpenAutoFocus={remember}
                     className={cn(
@@ -70,7 +87,12 @@ export default function FormDialog({
                         {...form}
                         ref={formRef}
                         options={{ preserveScroll: true }}
-                        onSuccess={() => onOpenChange(false)}
+                        onSuccess={() => {
+                            // What the server accepted is no longer a change to lose: closing after it does not ask.
+                            remember();
+                            onOpenChange(keepOpen);
+                        }}
+                        {...(onError === undefined ? {} : { onError })}
                         noValidate
                         className="grid gap-6"
                     >
@@ -80,17 +102,13 @@ export default function FormDialog({
                                 <DialogFooter className="gap-2">
                                     <DialogClose asChild>
                                         <Button variant="outline">
-                                            Cancelar
+                                            {cancel}
                                         </Button>
                                     </DialogClose>
                                     <Button
                                         loading={processing}
                                         type="submit"
-                                        variant={
-                                            tone === 'destructive'
-                                                ? 'destructive'
-                                                : 'default'
-                                        }
+                                        variant={tone}
                                         disabled={blocked}
                                     >
                                         {submit}

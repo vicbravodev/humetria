@@ -22,7 +22,7 @@ export default function Settings({
     return (
         <>
             <Head title="Ajustes de NOM-037" />
-            <div className="flex w-full max-w-[880px] flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full max-w-[880px] flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Ajustes de NOM-037"
                     description="Cada cuánto se revisan los lugares de teletrabajo y qué consentimiento aceptan las personas."

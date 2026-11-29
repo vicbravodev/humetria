@@ -1,12 +1,13 @@
+import { Badge } from '@/components/ui/badge';
 import type { WeekView } from '@/lib/attendance/week';
 import { statusText } from '@/lib/attendance/week-text';
-import { cn } from '@/lib/utils';
+import Notice from '@/components/humetria/notice';
+import Quote from '@/components/humetria/quote';
 
-const CHIPS: Record<string, string> = {
-    pending: 'bg-warning text-warning-foreground',
-    confirmed: 'bg-risk-bajo-bg text-risk-bajo-fg',
-    disputed: 'bg-risk-alto-bg text-risk-alto-fg',
-    open: 'bg-muted text-foreground',
+const TONES: Record<string, 'warning' | 'success' | 'destructive'> = {
+    pending: 'warning',
+    confirmed: 'success',
+    disputed: 'destructive',
 };
 
 /**
@@ -18,21 +19,12 @@ export default function WeekHeading({ week }: { week: WeekView }) {
 
     return (
         <div className="flex flex-col gap-1.5">
-            <p className="text-caption font-medium caps text-primary">
-                {week.name}
-            </p>
+            <p className="text-base font-medium text-primary">{week.name}</p>
             <div className="flex items-center justify-between gap-3">
-                <h1 className="text-2xl leading-[34px] font-semibold tracking-[-0.01em]">
-                    Su semana
-                </h1>
-                <span
-                    className={cn(
-                        'inline-flex pill-8 shrink-0 items-center text-sm font-medium whitespace-nowrap pill-pad-3',
-                        CHIPS[week.status] ?? CHIPS['open'],
-                    )}
-                >
+                <h1 className="text-title-portal">Su semana</h1>
+                <Badge variant={TONES[week.status] ?? 'secondary'}>
                     {label}
-                </span>
+                </Badge>
             </div>
             <p role="status" className="text-muted-foreground">
                 {detail}
@@ -45,15 +37,13 @@ export default function WeekHeading({ week }: { week: WeekView }) {
                 </p>
             )}
             {week.disputeReason !== null && (
-                <blockquote className="mt-1 border-l-2 pl-3 text-base text-muted-foreground">
-                    {week.disputeReason}
-                </blockquote>
+                <Quote className="mt-1">{week.disputeReason}</Quote>
             )}
             {week.resolution !== null && (
-                <p className="mt-1 rounded-lg bg-muted/50 p-3 text-base text-pretty">
+                <Notice tone="info" size="portal">
                     <span className="font-medium">Respuesta de RH: </span>
                     {week.resolution}
-                </p>
+                </Notice>
             )}
         </div>
     );

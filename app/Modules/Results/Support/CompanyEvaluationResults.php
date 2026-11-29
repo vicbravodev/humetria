@@ -31,11 +31,20 @@ final readonly class CompanyEvaluationResults implements EvaluationResults
             return [];
         }
 
-        $counts = [];
+        $found = [];
 
         foreach (ScreeningReferral::query()->whereIn('campaign_id', $campaignIds)->toBase()->selectRaw('campaign_id, count(*)::int as channeled')->groupBy('campaign_id')->get() as $row) {
             if (is_string($row->campaign_id) && is_int($row->channeled)) {
-                $counts[$row->campaign_id] = $row->channeled;
+                $found[$row->campaign_id] = $row->channeled;
+            }
+        }
+
+        // A GROUP BY comes back in no set order: the counts follow the order the evaluations were asked in.
+        $counts = [];
+
+        foreach ($campaignIds as $id) {
+            if (isset($found[$id])) {
+                $counts[$id] = $found[$id];
             }
         }
 

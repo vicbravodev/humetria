@@ -80,8 +80,9 @@ export default function HumiComposer({
                         type="button"
                         size="icon"
                         aria-label="Detener"
+                        variant="secondary"
                         onClick={onStop}
-                        className="size-11 bg-foreground text-background"
+                        className="size-11"
                     >
                         <Square aria-hidden className="size-3.5 fill-current" />
                     </Button>

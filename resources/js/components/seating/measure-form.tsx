@@ -1,12 +1,18 @@
-import { Form } from '@inertiajs/react';
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
+import FormSheet from '@/components/humetria/form-sheet';
 import MeasureFollowUpFields from '@/components/seating/measure-follow-up-fields';
 import MeasureNewFields from '@/components/seating/measure-new-fields';
 import { Button } from '@/components/ui/button';
+import { SheetTrigger } from '@/components/ui/sheet';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store, update } from '@/routes/tenant/seating/measures';
 import type { MeasureEditing, SeatOption } from '@/types';
 
-/** Registers a measure (kind and what it is for) or follows one up (status, owner, due date, evidence). */
+/**
+ * Registers a measure (kind and what it is for) or follows one up (status, owner, due date, evidence), in the side panel. A
+ * new one opens from its button; the one followed up (`?edit=`) opens by itself, without a button.
+ */
 export default function MeasureForm({
     workCenterId,
     editing,
@@ -21,27 +27,41 @@ export default function MeasureForm({
     owners: SeatOption[];
 }) {
     const tenantSlug = useTenantSlug();
-    const action =
-        editing === null
-            ? store.form([tenantSlug, workCenterId])
-            : update.form([tenantSlug, editing.id]);
+    const [open, setOpen] = useState(editing !== null);
 
     return (
-        <Form
-            key={editing?.id ?? 'new'}
-            {...action}
-            options={{ preserveScroll: true }}
-            resetOnSuccess
-            noValidate
-            className="grid gap-5"
+        <FormSheet
+            open={open}
+            onOpenChange={setOpen}
+            title={
+                editing === null
+                    ? 'Registrar una medida'
+                    : `Dar seguimiento: ${editing.kindLabel}`
+            }
+            description="Nada se borra: una medida se cancela y queda en el historial."
+            form={
+                editing === null
+                    ? store.form([tenantSlug, workCenterId])
+                    : update.form([tenantSlug, editing.id])
+            }
+            submit={
+                editing === null ? 'Registrar medida' : 'Guardar seguimiento'
+            }
+            {...(editing === null
+                ? {
+                      trigger: (
+                          <SheetTrigger asChild>
+                              <Button>
+                                  <Plus aria-hidden />
+                                  Registrar medida
+                              </Button>
+                          </SheetTrigger>
+                      ),
+                  }
+                : {})}
         >
-            {({ processing, errors }) => (
+            {(errors) => (
                 <>
-                    <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
-                        {editing === null
-                            ? 'Registrar una medida'
-                            : `Dar seguimiento: ${editing.kindLabel}`}
-                    </h2>
                     {editing === null && (
                         <MeasureNewFields
                             workCenterId={workCenterId}
@@ -55,13 +75,8 @@ export default function MeasureForm({
                         owners={owners}
                         errors={errors}
                     />
-                    <Button loading={processing} className="w-fit">
-                        {editing === null
-                            ? 'Registrar medida'
-                            : 'Guardar seguimiento'}
-                    </Button>
                 </>
             )}
-        </Form>
+        </FormSheet>
     );
 }

@@ -12,17 +12,15 @@ export default function ImportPlan({
     return (
         <div className="grid gap-6">
             <section aria-label="Resumen" className="grid grid-cols-2 gap-3">
-                <div className="card px-5 py-4">
+                <div className="card p-6">
                     <p className="text-sm text-muted-foreground">
                         Periodos que se cargan
                     </p>
-                    <p className="text-3xl leading-[38px] font-semibold tabular-nums">
-                        {summary.ready}
-                    </p>
+                    <p className="text-kpi tabular-nums">{summary.ready}</p>
                 </div>
                 <div
                     className={cn(
-                        'card px-5 py-4',
+                        'card p-6',
                         summary.rejected > 0 && 'border-destructive',
                     )}
                 >
@@ -36,9 +34,7 @@ export default function ImportPlan({
                     >
                         Filas que se quedan fuera
                     </p>
-                    <p className="text-3xl leading-[38px] font-semibold tabular-nums">
-                        {summary.rejected}
-                    </p>
+                    <p className="text-kpi tabular-nums">{summary.rejected}</p>
                 </div>
             </section>
             {summary.rejectedRows.length > 0 && (

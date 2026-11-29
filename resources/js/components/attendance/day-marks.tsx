@@ -16,11 +16,11 @@ export default function DayMarks({
     return (
         <section
             aria-labelledby="day-marks-title"
-            className="flex flex-col card px-4 pt-3 pb-1"
+            className="flex flex-col card px-6 pt-3 pb-1"
         >
             <h2
                 id="day-marks-title"
-                className="text-caption font-medium caps text-muted-foreground"
+                className="text-base font-medium text-muted-foreground"
             >
                 Su día
             </h2>
@@ -38,7 +38,7 @@ export default function DayMarks({
                             <span className="flex flex-col">
                                 {markName(mark.type)}
                                 {how !== null && index === marks.length - 1 && (
-                                    <small className="text-sm text-muted-foreground">
+                                    <small className="text-base text-muted-foreground">
                                         {how}
                                     </small>
                                 )}

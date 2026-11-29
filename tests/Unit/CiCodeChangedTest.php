@@ -89,6 +89,8 @@ it('runs the pipeline when anything else changed', function (array $paths): void
     'the operations manual a test reads' => [['docs/operations/ssr.md']],
     'the share image a test reads' => [['docs/design-system/og/og-v1.html']],
     'the Button sheet a test reads' => [['docs/design-system/componentes/Button.md']],
+    'the rules of the design system a test reads' => [['docs/design-system/design-system.md']],
+    'a piece of the design system a test reads' => [['docs/design-system/componentes/Alert.md']],
     'the rules of the project, which a test reads' => [['CLAUDE.md']],
     'no path at all, when the change could not be read' => [[]],
 ]);

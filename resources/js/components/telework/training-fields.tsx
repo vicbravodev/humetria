@@ -2,6 +2,7 @@ import Combobox from '@/components/humetria/combobox';
 import DatePicker from '@/components/humetria/date-picker';
 import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
+import OptionCardGroup from '@/components/humetria/option-card-group';
 import TrainingAttendeesField from '@/components/telework/training-attendees-field';
 import TrainingTopicsField from '@/components/telework/training-topics-field';
 import { Label, OptionalMark } from '@/components/ui/label';
@@ -10,9 +11,6 @@ import type { Option } from '@/lib/option-search';
 import { serverSource } from '@/lib/server-options';
 import { options } from '@/routes/tenant/telework/work-centers';
 import type { TrainingChoice } from '@/types';
-
-const CARD =
-    'flex cursor-pointer items-center gap-3 rounded-lg border border-input bg-card px-4 py-3 transition-colors duration-instant ease-out hover:bg-muted has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:px-[15px] has-checked:py-[11px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring';
 
 type Errors = Partial<Record<string, string>>;
 
@@ -68,23 +66,13 @@ export default function TrainingFields({
                     />
                 </div>
             </div>
-            <fieldset className="grid gap-2">
-                <legend className="mb-1 font-medium">Modalidad</legend>
-                <div className="grid gap-2 sm:grid-cols-3">
-                    {modalities.map((modality) => (
-                        <label key={modality.value} className={CARD}>
-                            <input
-                                type="radio"
-                                name="modality"
-                                value={modality.value}
-                                className="size-5 shrink-0 accent-primary"
-                            />
-                            {modality.label}
-                        </label>
-                    ))}
-                </div>
-                <InputError message={errors['modality']} />
-            </fieldset>
+            <OptionCardGroup
+                name="modality"
+                legend="Modalidad"
+                columns={3}
+                options={modalities}
+                error={errors['modality']}
+            />
             <TrainingTopicsField topics={topics} error={errors['topics']} />
             <TrainingAttendeesField
                 key={center?.value ?? ''}

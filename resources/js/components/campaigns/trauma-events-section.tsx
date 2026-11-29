@@ -14,7 +14,7 @@ export default function TraumaEventsSection({
 
     return (
         <section aria-labelledby="events" className="flex flex-col gap-3.5">
-            <h2 id="events" className="text-lg leading-[26px] font-semibold">
+            <h2 id="events" className="text-card-title">
                 Guía I por acontecimiento en curso
             </h2>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(440px,100%),1fr))] gap-5">

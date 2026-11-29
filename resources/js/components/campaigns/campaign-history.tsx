@@ -14,7 +14,7 @@ export default function CampaignHistory({
 
     return (
         <section aria-labelledby="history" className="flex flex-col gap-3.5">
-            <h2 id="history" className="text-lg leading-[26px] font-semibold">
+            <h2 id="history" className="text-card-title">
                 Historial
             </h2>
             <ClosedCampaignsTable campaigns={closed.data} />

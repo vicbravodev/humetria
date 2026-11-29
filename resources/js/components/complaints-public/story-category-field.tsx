@@ -45,7 +45,7 @@ export default function StoryCategoryField({
                     ))}
                 </SelectContent>
             </Select>
-            <p className="text-caption text-muted-foreground">
+            <p className="text-muted-foreground">
                 Es una clasificación de Humetría para ordenar los casos; no
                 tiene que acertar.
             </p>

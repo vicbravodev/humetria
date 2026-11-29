@@ -33,7 +33,7 @@ export default function Notice({
     return (
         <>
             <Head title={`Aviso de ${notice.person}`} />
-            <div className="grid w-full gap-8 px-4 py-6 md:px-10 md:py-10 wide:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="grid w-full gap-8 px-4 py-6 md:px-10 md:py-8 wide:grid-cols-[minmax(0,1fr)_340px]">
                 <div className="flex min-w-0 flex-col gap-6">
                     <AccidentHeader notice={notice} />
                     <section

@@ -90,7 +90,7 @@ final readonly class BuildFirstSteps
         $questions = $link($active === [] ? 'tenant.work-centers.index' : 'tenant.work-centers.onboarding');
 
         return match ($tool) {
-            'nom035' => new FirstStep('evaluation', $this->campaigns->anyLaunched(), $link('tenant.campaigns.index'), $tool),
+            'nom035' => new FirstStep('evaluation', $this->campaigns->anyLaunched(), $link('tenant.campaigns.create'), $tool),
             'nom037' => new FirstStep('evaluation', $this->telework->declarations($active) !== [], $questions, $tool),
             'seating' => new FirstStep('evaluation', $this->seating->declarations($active) !== [], $questions, $tool),
             default => new FirstStep('evaluation', $this->attendance->among([$tenantId]) !== [], $link('tenant.attendance.setup'), $tool),

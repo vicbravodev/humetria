@@ -22,7 +22,7 @@ export default function AccuracyNotice({
     return (
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
             <div className="grid gap-1">
-                <h2 className="text-xl leading-7 font-semibold">{title}</h2>
+                <h2 className="text-h3">{title}</h2>
                 <p className="text-muted-foreground">
                     {accuracySentence(accuracy)}
                 </p>

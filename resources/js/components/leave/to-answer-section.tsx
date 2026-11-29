@@ -27,10 +27,7 @@ export default function ToAnswerSection({
             aria-labelledby="leave-to-answer"
             className="flex flex-col gap-4"
         >
-            <h2
-                id="leave-to-answer"
-                className="text-xl leading-7 font-semibold"
-            >
+            <h2 id="leave-to-answer" className="text-h3">
                 {readingLine(
                     summary.escalated,
                     rows[0]?.startsOn ?? null,

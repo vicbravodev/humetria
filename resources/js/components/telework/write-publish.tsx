@@ -38,7 +38,7 @@ export default function WritePublish({
 
     return (
         <div className="flex flex-col gap-4">
-            <p className="text-lg leading-[26px] text-muted-foreground">
+            <p className="text-lead text-muted-foreground">
                 {policy ? 'Léela' : 'Léelo'} a la derecha. {copy.text}
             </p>
             {publication.version !== null && (

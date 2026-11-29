@@ -38,11 +38,21 @@ export default function Tenants({
 }) {
     const { auth } = usePage().props;
     const filtered = tenantsFiltered(counts, filters);
+    // Support sees the console and enters companies; only the superadmin changes them. The dialog a demo request fills
+    // opens from the header only: the empty list's copy starts blank, so the two never open at once.
+    const create = (filled: TenantPrefill | null) =>
+        auth.isSuperadmin ? (
+            <CreateTenantDialog
+                // A new request opens it again, filled.
+                key={filled?.demo_request_id ?? 'new'}
+                prefill={filled}
+            />
+        ) : null;
 
     return (
         <>
             <Head title="Empresas" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Empresas"
                     description={companiesSummary(
@@ -51,14 +61,7 @@ export default function Tenants({
                         revenueCents,
                     )}
                 >
-                    {/* Support sees the console and enters companies; only the superadmin changes them. */}
-                    {auth.isSuperadmin && (
-                        <CreateTenantDialog
-                            // A new request opens it again, filled.
-                            key={prefill?.demo_request_id ?? 'new'}
-                            prefill={prefill}
-                        />
-                    )}
+                    {create(prefill)}
                 </PageHeader>
                 {filtered && (
                     <TenantsToolbar
@@ -69,7 +72,11 @@ export default function Tenants({
                     />
                 )}
                 {tenants.data.length === 0 ? (
-                    <TenantsEmpty filtered={filtered} filters={filters} />
+                    <TenantsEmpty
+                        filtered={filtered}
+                        filters={filters}
+                        create={create(null)}
+                    />
                 ) : (
                     <TenantsWorkArea
                         tenants={tenants.data}

@@ -20,7 +20,7 @@ export default function DemoBoardCard({
                 aria-current={chosen ? 'true' : undefined}
                 onClick={onChoose}
                 className={cn(
-                    'flex w-full flex-col gap-2 rounded-[10px] border bg-card p-3.5 text-left transition-colors duration-fast ease-out hover:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                    'flex w-full flex-col gap-2 rounded-lg border bg-card p-4 text-left transition-colors duration-fast ease-out hover:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                     chosen &&
                         'border-2 border-primary p-[13px] hover:border-primary',
                 )}

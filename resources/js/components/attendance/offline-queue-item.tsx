@@ -28,7 +28,7 @@ export default function OfflineQueueItem({
     const canAsk = correction !== null && online;
 
     return (
-        <li className="flex flex-col gap-3 card p-4">
+        <li className="flex flex-col gap-3 card p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-base font-semibold">{markName(mark.type)}</p>
                 <Badge variant="destructive">No aceptada</Badge>
@@ -71,7 +71,7 @@ export default function OfflineQueueItem({
             {!canAsk && (
                 <p
                     id={`${mark.seq}-offline`}
-                    className="text-meta text-muted-foreground"
+                    className="text-base text-muted-foreground"
                 >
                     Necesita internet para pedirla
                 </p>

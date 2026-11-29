@@ -844,6 +844,12 @@ it('shows the superadmin the platform in four figures, each a way into its list'
         ->assertSee('1 espera respuesta.');
 })->with($looks);
 
+it('writes each figure of the overview in the kpi step of KpiCard', function (): void {
+    signInAsSuperadmin();
+
+    visitPage('tenancy/overview', '/admin/overview')->assertScript(inKpiStep('main p.tabular-nums'), true);
+});
+
 it('shows when each company and each user last came in', function (): void {
     signInAsSuperadmin();
     $tenant = Tenant::factory()->create(['trade_name' => 'Grupo Ejemplo']);

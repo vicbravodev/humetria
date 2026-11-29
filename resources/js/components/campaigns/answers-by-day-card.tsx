@@ -16,9 +16,7 @@ export default function AnswersByDayCard({
     return (
         <article className="flex flex-col gap-4 card p-6 md:col-span-2">
             <div className="flex flex-col gap-0.5">
-                <h2 className="text-lg leading-7 font-semibold">
-                    Respuestas por día
-                </h2>
+                <h2 className="text-card-title">Respuestas por día</h2>
                 <p className="text-sm text-muted-foreground">
                     {days === null
                         ? `Se muestran cuando terminen al menos ${answers.minimum} personas, para que ningún día delate quién contestó.`

@@ -4,6 +4,7 @@ import OrgChartActions from '@/components/organization/org-chart-actions';
 import OrgListActions from '@/components/organization/org-list-actions';
 import OrgViewSwitch from '@/components/organization/org-view-switch';
 import { factTexts } from '@/lib/org-chart/canvas-labels';
+import { Badge } from '@/components/ui/badge';
 
 type Edit = { editing: boolean; onChange: (editing: boolean) => void };
 
@@ -27,15 +28,7 @@ export default function OrgChartHeader({
         <PageHeader
             title="Organigrama"
             status={
-                edit?.editing === true ? (
-                    <span className="inline-flex pill-6 items-center gap-1.5 bg-accent pill-lead-1.5 text-sm font-medium whitespace-nowrap text-accent-foreground">
-                        <span
-                            aria-hidden
-                            className="size-1.5 rounded-full bg-primary"
-                        />
-                        Editando
-                    </span>
-                ) : undefined
+                edit?.editing === true ? <Badge>Editando</Badge> : undefined
             }
             facts={[
                 { icon: Users, text: people },

@@ -31,7 +31,7 @@ export default function WeekDay({
                     <span className="w-16 shrink-0 font-semibold whitespace-nowrap">
                         {dayShort(day.date)}
                     </span>
-                    <span className="flex-1 text-meta text-muted-foreground">
+                    <span className="flex-1 text-base text-muted-foreground">
                         {dayRange(day)}
                     </span>
                     <span className="font-semibold tabular-nums">

@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { Clock } from 'lucide-react';
-import PublicShell from '@/components/complaints-public/public-shell';
+import PublicFrame from '@/components/public-frame';
 import AlternativeCard from '@/components/complaints-public/alternative-card';
 import StatusMessage from '@/components/humetria/status-message';
 import LinkUnavailable from '@/components/link-unavailable';
@@ -18,7 +18,7 @@ export default function Unavailable({
     const paused = reason === 'paused';
 
     return (
-        <PublicShell company={company}>
+        <PublicFrame company={company ?? 'Quejas y denuncias'}>
             <Head title={paused ? 'Canal en pausa' : 'Enlace no disponible'} />
             <div className="flex w-full max-w-2xl flex-col items-center gap-8">
                 {paused ? (
@@ -37,6 +37,6 @@ export default function Unavailable({
                 )}
                 <AlternativeCard alternative={alternative} />
             </div>
-        </PublicShell>
+        </PublicFrame>
     );
 }

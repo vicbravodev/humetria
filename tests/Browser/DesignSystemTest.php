@@ -24,7 +24,7 @@ function assertLogoInsideItsBox(AwaitableWebpage $page): void
 
 it('renders the login page accessibly', function (bool $dark, bool $mobile): void {
     assertLogoInsideItsBox(visitPage('auth/login', '/admin/login', $dark, $mobile)
-        // The title reads as a page title of the closed type scale (Headline): 30/38 in 600.
+        // The title reads as one, in the h1 step of tokens.json: 30/38 in 600.
         ->assertScript('() => { const title = getComputedStyle(document.querySelector("h1")); return title.fontSize === "30px" && title.lineHeight === "38px" && title.fontWeight === "600"; }'));
 })->with($looks);
 
@@ -48,6 +48,23 @@ it('renders the dashboard accessibly with the company\'s mark in the sidebar, no
         }
     })->assertScript('() => { const header = document.querySelector(\'[data-slot="sidebar-header"]\'); return header !== null && header.querySelector(\'img[alt="Humetría"]\') === null && header.textContent.trim().length > 0; }');
 })->with($looks);
+
+// Without a logo the head of the sidebar carries only the company's initials: TenantSwitcher, right below, names it.
+it('heads the sidebar of a company without a logo with its initials alone, its name left to the card below', function (): void {
+    signInToPanel();
+    Tenant::query()->where('slug', 'acme')->update(['trade_name' => 'Acme Industrial']);
+
+    visitPage('dashboard', '/admin/acme')
+        ->assertScript(<<<'JS'
+            () => {
+                const mark = document.querySelector('[data-slot="sidebar-header"] > a');
+                const shown = [...mark.querySelectorAll('span')].filter((span) => span.children.length === 0 && span.getBoundingClientRect().width > 1);
+
+                return `${shown.map((span) => span.textContent).join()} ${mark.textContent.includes('Acme Industrial')}`;
+            }
+            JS, 'AI true')
+        ->assertSeeIn('[data-test="tenant-switcher"]', 'Acme Industrial');
+});
 
 it('gives every tab of the phone\'s menu, «Más» included, a 44 px touch target', function (bool $dark): void {
     $panel = signInToPanel();

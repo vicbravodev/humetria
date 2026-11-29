@@ -91,19 +91,23 @@ function humetriaComponent(string $name): string
     return (string) file_get_contents(__DIR__."/../../resources/js/components/humetria/{$name}.tsx");
 }
 
-// Nested radii: the inner one is the outer one less the border and the padding.
+// Nested radii: the inner one is the outer one less the border and the padding. The track takes radius-lg (10 px) from
+// the scale; «Otros filtros» is a tab like the others (TAB), one gap tighter for its chevron.
 it('rounds a tab 10 − 1 − 3 = 6 px inside its 10 px track', function (): void {
     expect(humetriaComponent('count-tabs'))
-        ->toContain('rounded-[10px] border bg-muted p-[3px]')
+        ->toContain('rounded-lg border bg-muted p-[3px]')
         ->toContain('inline-flex h-[38px] shrink-0 items-center gap-2 rounded-sm')
-        ->toContain('inline-flex h-[38px] shrink-0 items-center gap-1 rounded-sm')
-        ->not->toContain('rounded-lg');
+        ->toContain("cn(TAB, 'gap-1')")
+        ->not->toContain('items-center gap-2 rounded-lg')
+        ->not->toContain('items-center gap-1 rounded-lg');
 });
 
-it('rounds the stepper buttons 10 − 1 − 1 = 8 px inside its 10 px field', function (): void {
+// NumberStepper is a 44 px field in radius-md, as InputGroup (PolishScaleTest): its buttons fill its height against the
+// border and never round wider than the field.
+it('rounds the stepper buttons no wider than its 8 px field', function (): void {
     expect(humetriaComponent('number-stepper'))
-        ->toContain('flex min-h-12 items-center rounded-lg border')
-        ->toContain('grid size-11 shrink-0 place-items-center rounded-md')
+        ->toContain('flex h-11 items-center rounded-md border')
+        ->toContain('grid h-full w-11 shrink-0 place-items-center rounded-md')
         ->not->toContain('place-items-center rounded-lg');
 });
 
@@ -121,11 +125,13 @@ it('keeps each heavier check at the pixels it drew before its stroke stopped sca
     expect((string) file_get_contents(__DIR__."/../../resources/js/components/{$file}.tsx"))->toContain($icon);
 })->with([
     // Width × size / 24: what each one rendered while the stroke scaled.
-    '40 px, 3 → 5 px' => ['attendance/qr-viewfinder', '<Check className="size-10" strokeWidth={5} />'],
-    '26 px, 2.5 → 2.75 px (disclosure)' => ['disclosure/policy-write-review', '<Check className="size-[26px]" strokeWidth={2.75} />'],
-    '26 px, 2.5 → 2.75 px (telework)' => ['telework/write-review', '<Check className="size-[26px]" strokeWidth={2.75} />'],
-    '18 px, 3 → 2.25 px' => ['telework/supporting-row', "className=\"size-[18px]\"\n                        strokeWidth={2.25}"],
-    '24 px, 2.5 → 2.5 px' => ['complaints-public/receipt-card', '<Check className="size-6" strokeWidth={2.5} />'],
+    // No icon takes a strokeWidth (PolishScaleTest: app.css draws every svg.lucide at 1.75): the heavier stroke is a utility.
+    '40 px, 3 → 5 px' => ['attendance/qr-viewfinder', '<Check className="size-10 stroke-[5px]" />'],
+    // The heavy checks at the head of a screen became ToneTile, which draws its icon at the stroke of the theme.
+    '26 px check, now a ToneTile (disclosure)' => ['disclosure/policy-write-review', '<ToneTile icon={Check} tone="strong" size="lg" />'],
+    '26 px check, now a ToneTile (telework)' => ['telework/write-review', '<ToneTile icon={Check} tone="strong" size="lg" />'],
+    '18 px check, now a CircleCheck at the theme stroke' => ['telework/supporting-row', '<CircleCheck'],
+    '24 px check, now a ToneTile' => ['complaints-public/receipt-card', '<ToneTile icon={Check} size="portal" />'],
 ]);
 
 it('lets a check that drew 1.75 px or less take the default stroke', function (string $file): void {
@@ -190,8 +196,8 @@ it('outlines the OTP slot that takes the next digit like any focused control', f
 // One «disabled» (NN/g, heuristic 4): what cannot be used fades to 50 %, as Button does.
 it('fades everything disabled to the same 50 %', function (): void {
     // Not a disabled look: the chosen answer of a Humi card stays solid once the others lock, and a whole settings form a
-    // viewer can only read stays legible (90).
-    $exempt = ['humi-choices-card.tsx' => 'disabled:opacity-100', 'policy-form.tsx' => 'disabled:opacity-90'];
+    // viewer can only read stays legible (90); the scores of a Ley Silla assessment the Comisión only reads stay solid (100).
+    $exempt = ['humi-choices-card.tsx' => 'disabled:opacity-100', 'policy-form.tsx' => 'disabled:opacity-90', 'assessment-score-field.tsx' => 'disabled:opacity-100'];
     $offenders = [];
 
     foreach (frontendSourceFiles() as $file) {
@@ -211,9 +217,11 @@ it('fades everything disabled to the same 50 %', function (): void {
 // The chosen pill goes in 500 (DESIGN.md), but a pill is as wide as its text: the bolder text widened it and pushed the
 // ones beside it. An invisible copy in 500 shares its grid column, so every pill is already as wide as its chosen self.
 it('keeps a pill as wide when it is chosen', function (): void {
+    // The chosen weight comes with the look of an option (lib/option-card), shared by PillChoice.
     expect(humetriaComponent('pill-choice'))
-        ->toContain('has-checked:font-medium')
-        ->toContain('<SteadyText text={option.label} weight="medium" />');
+        ->toContain('optionCardClass(')
+        ->toContain('<SteadyText text={option.label} weight="medium" />')
+        ->and((string) file_get_contents(__DIR__.'/../../resources/js/lib/option-card.ts'))->toContain('has-checked:font-medium');
 
     expect(humetriaComponent('steady-text'))
         ->toContain('data-label={text}')
@@ -224,13 +232,15 @@ it('keeps a pill as wide when it is chosen', function (): void {
 
 // Chips of free width side by side widened when chosen and pushed the next ones: each holds its chosen width with SteadyText.
 // The gender field and the 0 to 10 scale sit in equal grid columns, so a heavier weight there moves nothing.
-it('keeps sibling chips as wide when one is chosen', function (string $file, string $weight): void {
-    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/'.$file))
+// A chip drawn with OptionCard takes its chosen weight from lib/option-card.
+it('keeps sibling chips as wide when one is chosen', function (string $file, string $weight, string $weightFrom): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/'.$weightFrom))
         ->toContain('has-checked:font-'.$weight)
+        ->and((string) file_get_contents(__DIR__.'/../../resources/js/components/'.$file))
         ->toMatch('/<SteadyText\s+text=\{\w+\.label\}\s+weight="'.$weight.'"/');
 })->with([
-    'accident actions' => ['telework/accident-action-chips.tsx', 'medium'],
-    'access level' => ['tenancy/level-control.tsx', 'semibold'],
+    'accident actions' => ['telework/accident-action-chips.tsx', 'medium', 'lib/option-card.ts'],
+    'access level' => ['tenancy/level-control.tsx', 'medium', 'components/tenancy/level-control.tsx'],
 ]);
 
 // WCAG 2.4.11 (C43): the document scrolls under fixed bars, so a focused control or a section a link jumps to stops clear
@@ -377,8 +387,10 @@ it('keeps spacing on the 4 px grid', function (): void {
 
 // The portal's sheet is titled as a dialog is (DialogTitle, «Title» in DESIGN.md): the same size, line, weight and tracking,
 // so a phone and a computer read the same heading.
+// A side panel's title is h2, 24/32 (DesignTokensOnlyTest): the dialog of a tablet or a computer takes the same.
 it('titles the sheet of the portal with the dialog title', function (): void {
     expect(humetriaComponent('phone-sheet'))
-        ->toContain('<SheetTitle className="text-xl leading-7 font-semibold tracking-[-0.01em]">')
-        ->not->toContain('leading-[30px]');
+        ->toContain('<SheetTitle className="text-2xl">')
+        ->not->toContain('leading-[30px]')
+        ->and(humetriaComponent('bottom-sheet'))->toContain('<DialogTitle className="text-2xl font-semibold">');
 });

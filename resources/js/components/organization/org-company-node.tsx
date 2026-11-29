@@ -3,6 +3,7 @@ import type { NodeProps } from '@xyflow/react';
 import { Building2 } from 'lucide-react';
 import type { CompanyFlowNode } from '@/lib/org-chart/flow';
 import { countOf } from '@/lib/plural';
+import IconTile from '@/components/humetria/icon-tile';
 
 const HIDDEN_HANDLE =
     'pointer-events-none size-px! min-h-0! min-w-0! border-0! bg-transparent!';
@@ -17,12 +18,7 @@ export default function OrgCompanyNode({ data }: NodeProps<CompanyFlowNode>) {
             data-slot="org-company"
             className="flex h-[72px] w-[216px] items-center gap-3 rounded-xl border border-dashed border-input bg-card p-3"
         >
-            <span
-                aria-hidden
-                className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"
-            >
-                <Building2 className="size-5" />
-            </span>
+            <IconTile icon={Building2} />
             <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="truncate text-sm leading-5 font-semibold">
                     {data.name}

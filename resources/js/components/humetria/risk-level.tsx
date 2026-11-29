@@ -26,7 +26,7 @@ export default function RiskLevel({
                 'inline-flex items-center whitespace-nowrap normal-case',
                 large
                     ? 'gap-3.5'
-                    : 'gap-1.5 rounded-md px-2 py-[3px] text-caption font-medium tracking-normal',
+                    : 'gap-1.5 rounded-md px-2 py-[3px] text-caption',
                 !large && riskLabel(level),
             )}
         >
@@ -39,8 +39,8 @@ export default function RiskLevel({
                         key={value}
                         className={cn(
                             large
-                                ? 'h-[34px] w-3.5 rounded-[5px]'
-                                : 'h-3 w-1 rounded-[2px]',
+                                ? 'h-[34px] w-3.5 rounded-mark'
+                                : 'h-3 w-1 rounded-mark',
                             index < filled ? riskFill(level) : 'bg-border',
                         )}
                     />

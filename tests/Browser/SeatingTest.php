@@ -70,6 +70,8 @@ it('shows a center with its declaration form', function (bool $dark, bool $mobil
 
     visitPage('seating/center', "{$url}/seating/centers/{$center->id}", $dark, $mobile)
         ->assertSee('Planta Querétaro')
+        // The declaration opens in the side panel, from the header (docs/design-system/componentes/Sheet.md).
+        ->press('Declarar sector')
         ->assertSee('Sector del centro')
         ->assertSee('Guardar declaración');
 })->with($looks);
@@ -93,6 +95,7 @@ it('declares the sector of a center from the page', function (): void {
     [$url, $center] = seatingCenter();
 
     visit("{$url}/seating/centers/{$center->id}")
+        ->press('Declarar sector')
         ->click('Servicios')
         ->press('Guardar declaración')
         ->assertSee('Declaración guardada.')
@@ -172,6 +175,14 @@ it('shows a saved position with its result and its people', function (bool $dark
         ->assertSee('Quitar');
 })->with($looks);
 
+// Two fields side by side start at the same line, though only one carries a hint under it.
+it('lines up the minutes and the people of a position though only the minutes carry a hint', function (): void {
+    [$url, $center] = seatingCenter();
+
+    visit("{$url}/seating/centers/{$center->id}/positions/create")
+        ->assertScript('() => Math.abs(document.querySelector("#position-minutes").getBoundingClientRect().top - document.querySelector("#position-people").getBoundingClientRect().top) < 1', true);
+});
+
 it('shows what a new position still misses instead of moving on', function (): void {
     [$url, $center] = seatingCenter();
 
@@ -207,8 +218,25 @@ it('shows what a new seat still misses instead of registering it', function (): 
     [$url, $center] = seatingCenter();
 
     visit("{$url}/seating/centers/{$center->id}/seats")
-        ->press('Registrar asiento')
+        // The button of the empty inventory opens the same side panel as the header's.
+        ->click('[data-slot="empty-state"] button')
+        ->assertSee('El asiento y dónde está')
+        ->click('[role="dialog"] button[type="submit"]')
         ->assertSee('es obligatorio')
+        ->assertNoJavaScriptErrors();
+});
+
+it('opens the seat being edited in the side panel, with its data', function (): void {
+    [$url, $center] = seatingCenter();
+    $seat = Seat::factory()->restArea()->create(['tenant_id' => $center->tenant_id, 'work_center_id' => $center->id, 'quantity' => 4]);
+
+    visit("{$url}/seating/centers/{$center->id}/seats")
+        ->click('a:has-text("Editar")')
+        ->assertSee('Editar asiento')
+        ->assertValue('#seat-quantity', '4')
+        ->click('[role="dialog"] button[type="submit"]')
+        ->assertDontSee('Editar asiento')
+        ->assertSee('4 × Silla ergonómica ajustable')
         ->assertNoJavaScriptErrors();
 });
 
@@ -533,9 +561,26 @@ it('shows the action plan with its measures and its pause agreements', function 
         ->assertSee('Planeada')
         ->assertSee('Alternar tareas para cambiar de postura')
         ->assertSee('3 por turno de 10 min')
-        ->assertSee('Arrastra la evidencia aquí o elígela')
-        ->assertSee('Registrar un acuerdo de pausas');
+        ->press('Registrar acuerdo')
+        ->assertSee('Registrar un acuerdo de pausas')
+        ->assertSee('Arrastra la evidencia aquí o elígela');
 })->with($looks);
+
+it('follows a measure up in the side panel, opened from the board', function (): void {
+    [$url, , $position, $center] = assessableCenter();
+    PreventiveMeasure::factory()->create(['tenant_id' => $center->tenant_id, 'work_center_id' => $center->id, 'position_id' => $position->id, 'kind' => 'task_rotation']);
+
+    visit("{$url}/seating/centers/{$center->id}/plan")
+        ->click('a:has-text("Dar seguimiento")')
+        ->assertSee('Dar seguimiento: Alternar tareas para cambiar de postura')
+        ->assertSee('Guardar seguimiento')
+        ->press('Cancelar')
+        // The header's button registers a new measure, not the one followed up.
+        ->press('Registrar medida')
+        ->assertSee('Registrar una medida')
+        ->assertSee('Tipo de medida')
+        ->assertNoJavaScriptErrors();
+});
 
 it('lets the Comisión propose a measure from the assessment', function (): void {
     [$url, $ana, $position, $center] = assessableCenter();
@@ -555,7 +600,8 @@ it('lists the documents of a center with their incisos and the form to add one',
         ->assertSee('Acta de febrero')
         ->assertSee('Acta de la Comisión')
         ->assertSee('B, C')
-        // C4: the file is dropped on or chosen from the zone, never the native field.
+        // C4: the file is dropped on or chosen from the zone, never the native field; the form opens in the side panel.
+        ->press('Guardar documento')
         ->assertSee('Arrastra el PDF aquí o elígelo')
         ->assertSee('Guardar documento');
 })->with($looks);
@@ -605,8 +651,9 @@ it('offers to launch the survey of a center that has none', function (bool $dark
 
     visitPage('seating/survey', "{$url}/seating/centers/{$center->id}/survey", $dark, $mobile)
         ->assertSee('Encuesta confidencial')
-        ->assertSee('Último día para contestar')
-        ->assertSee('Lanzar la encuesta');
+        ->assertSee('Aún no hay encuesta en este centro')
+        ->press('Lanzar la encuesta')
+        ->assertSee('Último día para contestar');
 })->with($looks);
 
 it('shows the closed survey counted per question, with the minimum of people', function (bool $dark, bool $mobile): void {
@@ -727,10 +774,11 @@ it('says why the survey cannot be launched on a center with nobody in it', funct
     [$url, $center] = seatingCenter();
 
     visit("{$url}/seating/centers/{$center->id}/survey")
+        ->press('Lanzar la encuesta')
         ->click('#survey-closes-on')
         // The last day that can still be picked in the month on screen, or the first of the next one at the end of the month.
         ->assertScript('() => { const days = [...document.querySelectorAll("[role=gridcell] button:not([disabled])")]; if (days.length > 0) { days.at(-1).click(); return true; } document.querySelector(".rdp-button_next").click(); return new Promise((resolve) => setTimeout(() => { document.querySelector("[role=gridcell] button:not([disabled])").click(); resolve(true); }, 300)); }')
-        ->press('Lanzar la encuesta')
+        ->click('[role="dialog"] button[type="submit"]')
         ->assertSee('Este centro no tiene personas activas a quienes preguntar')
         ->assertNoJavaScriptErrors();
 });

@@ -1,4 +1,5 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
+import PageHeader from '@/components/humetria/page-header';
 import RouteHumiCard from '@/components/humetria/route-humi-card';
 import RouteInspectionCard from '@/components/humetria/route-inspection-card';
 import Nom035InspectionGaps from '@/components/tenancy/nom035-inspection-gaps';
@@ -56,7 +57,7 @@ export default function Nom035Route({
         return (
             <>
                 <Head title={`Ruta NOM-035 · ${workCenter.name}`} />
-                <div className="flex w-full flex-col gap-6 px-4 py-6 md:px-10 md:py-10">
+                <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                     <RouteDone
                         norm={normOf('nom035')}
                         until={until}
@@ -71,15 +72,15 @@ export default function Nom035Route({
     return (
         <>
             <Head title={`Ruta NOM-035 · ${workCenter.name}`} />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-10">
-                <header className="flex max-w-[760px] flex-col gap-2">
-                    <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em] text-balance">
-                        Tu ruta para cumplir con la NOM-035
-                    </h1>
-                    <p className="text-lg text-muted-foreground">
-                        {routeIntro(workCenter.name, people, evaluation)}
-                    </p>
-                </header>
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+                <PageHeader
+                    title="Tu ruta para cumplir con la NOM-035"
+                    description={routeIntro(
+                        workCenter.name,
+                        people,
+                        evaluation,
+                    )}
+                />
                 <div className="grid gap-8 wide:grid-cols-[minmax(0,1fr)_360px] wide:grid-rows-[auto_1fr]">
                     {urgencies.length > 0 && (
                         <div className="flex flex-col gap-4 wide:col-start-2 wide:row-start-1">

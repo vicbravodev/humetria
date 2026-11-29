@@ -22,6 +22,8 @@ it('leaves no shadcn default that breaks the design system', function (string $f
     'destructive-foreground', 'dark:bg-destructive/60', 'ring-ring/', 'outline-ring/',
     // A lighter tint drops white text under 4.5:1; hover brightens the solid fill instead (pantallas: .btn-p:hover).
     'hover:bg-primary/90', 'hover:bg-destructive/90',
+    // 12 px is below caption, the minimum of the system (tokens.json): a badge, a group label or a shortcut goes in text-caption.
+    'text-xs',
 ]);
 
 it('keeps shadows only on floating surfaces', function (string $component): void {
@@ -74,9 +76,12 @@ it('sizes the icon of a button to 16 px and to 20 px in lg', function (): void {
 });
 
 // A 20 px count (tabs, sidebar) takes its shape from countPill (tests/js/lib/count-pill.test.ts): a circle with one digit,
-// a pill with the strip of its curve with two or more. SidebarMenuBadge keeps only the box, so the shape is the caller's.
+// a pill with the strip of its curve with two or more. SidebarMenuBadge is the one counter of lib/counter, placed at the
+// end of its row, and its caller passes the shape, which replaces the counter's own round box through cn.
 it('leaves the shape of a sidebar count to countPill', function (): void {
-    expect(uiComponent('sidebar'))->toContain('absolute right-2.5 flex h-5 min-w-5 items-center justify-center')
+    expect(uiComponent('sidebar'))->toContain('counterClass("accent", "pointer-events-none absolute right-2.5 select-none")')
+        ->and((string) file_get_contents(__DIR__.'/../../resources/js/lib/counter.ts'))->toContain("'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5")
+        ->and((string) file_get_contents(__DIR__.'/../../resources/js/components/nav-main.tsx'))->toContain('<SidebarMenuBadge className={countPill(item.badge)}>')
         ->and((string) file_get_contents(__DIR__.'/../../resources/js/lib/count-pill.ts'))->toContain("'pill-5 shrink-0 pill-pad-1.75'");
 });
 
@@ -194,27 +199,30 @@ it('draws the hand-made pills with text with the pill utility', function (string
         ->toContain(...explode(' ', $classes))
         ->not->toContain($before);
 })->with([
-    'more people, 32 px' => ['components/campaigns/chosen-people-field.tsx', 'pill-8', 'h-8 items-center rounded-full bg-accent px-2.5'],
+    // A state, a count or a chosen thing is a Badge (26 px) or a ChosenChip (32 px), which draw the pill themselves.
+    'chosen chip, 32 px with what goes before and its button' => ['components/humetria/chosen-chip.tsx', 'pill-8 pill-lead-6 pill-trail-6', 'h-8 max-w-full items-center gap-1.5 rounded-full'],
+    'more people, 32 px' => ['components/campaigns/chosen-people-field.tsx', '<ChosenChip', 'h-8 items-center rounded-full bg-accent px-2.5'],
     'Humi suggestions, 44 px and 36 px from xl' => ['components/assistant/humi-suggestions.tsx', 'pill-11 xl:pill-9 pill-pad-3', 'rounded-full border border-input bg-card px-3'],
     'risk label, 36 px' => ['components/humetria/risk-level.tsx', 'pill-9 pill-pad-3.5', 'min-h-9 items-center rounded-full px-3.5'],
-    'kiosk offline, 26 px with its dot' => ['components/attendance/kiosk-status.tsx', 'pill-[26px] pill-pad-3 pill-lead-2.5', 'rounded-full bg-risk-alto-bg px-3'],
+    'kiosk offline, 26 px with its dot' => ['components/attendance/kiosk-status.tsx', '<Badge', 'rounded-full bg-risk-alto-bg px-3'],
     'survey intro, 36 px with its icon' => ['components/campaigns/survey/intro-chip.tsx', 'pill-9 pill-pad-3 pill-lead-4', 'rounded-full bg-muted px-3'],
     'engagement intro, 36 px with its icon' => ['components/engagement/survey/intro-chip.tsx', 'pill-9 pill-pad-3 pill-lead-4', 'rounded-full bg-muted px-3'],
-    'centers of a guide, 26 px with its icon' => ['components/campaigns/guide-sizes.tsx', 'pill-[26px] pill-lead-3.5', 'rounded-full bg-accent px-2.5'],
-    'areas, 26 px' => ['components/tenancy/work-center-areas.tsx', 'pill-[26px]', 'rounded-full bg-secondary px-2.5'],
-    'sidebar warning, 26 px' => ['components/app-sidebar.tsx', 'pill-[26px]', 'rounded-full bg-warning px-2.5'],
-    'week status, 32 px' => ['components/attendance/week-heading.tsx', 'pill-8 pill-pad-3', 'rounded-full px-3'],
-    'org chart filter, 24 px with its dot' => ['components/organization/org-chart-header.tsx', 'pill-6 pill-lead-1.5', 'rounded-full bg-accent px-2.5'],
-    'seating task, 24 px' => ['components/seating/portal-task-card.tsx', 'pill-6', 'rounded-full bg-primary px-2.5'],
-    'worker home, 24 px' => ['components/worker-access/home-sections.tsx', 'pill-6', 'rounded-full bg-primary px-2.5'],
-    'onboarding tag, 24 px' => ['components/tenancy/onboarding-tag.tsx', 'pill-6', 'rounded-full px-2.5'],
-    'telework settings, 22 px' => ['components/telework/settings-form.tsx', 'pill-[22px]', 'rounded-full bg-muted px-2.5'],
-    'committee, 22 px' => ['components/telework/register-committee-form.tsx', 'pill-[22px]', 'rounded-full bg-muted px-2.5'],
-    'privacy, 22 px' => ['pages/tenancy/privacy.tsx', 'pill-[22px]', 'rounded-full bg-muted px-2.5'],
-    'screened row, 22 px' => ['components/results/screened-row.tsx', 'pill-[22px]', 'rounded-full px-2.5'],
-    'report hint, 22 px with its icon' => ['components/compensation/report-part.tsx', 'pill-[22px] pill-lead-3.5', 'rounded-full border bg-muted px-2.5'],
+    'centers of a guide, 26 px with its icon' => ['components/campaigns/guide-sizes.tsx', '<ChosenChip', 'rounded-full bg-accent px-2.5'],
+    'areas, 26 px' => ['components/tenancy/work-center-areas.tsx', '<ChosenChip', 'rounded-full bg-secondary px-2.5'],
+    'sidebar warning, 26 px' => ['components/app-sidebar.tsx', '<Badge', 'rounded-full bg-warning px-2.5'],
+    'week status, 32 px' => ['components/attendance/week-heading.tsx', '<Badge', 'rounded-full px-3'],
+    'org chart filter, 24 px with its dot' => ['components/organization/org-chart-header.tsx', '<Badge', 'rounded-full bg-accent px-2.5'],
+    'seating task, 24 px' => ['components/seating/portal-task-card.tsx', '<Badge', 'rounded-full bg-primary px-2.5'],
+    'worker home, 24 px' => ['components/worker-access/home-sections.tsx', '<Badge', 'rounded-full bg-primary px-2.5'],
+    'onboarding tag, 24 px' => ['components/tenancy/onboarding-tag.tsx', '<Badge', 'rounded-full px-2.5'],
+    'telework settings, 22 px' => ['components/telework/settings-form.tsx', '<Badge', 'rounded-full bg-muted px-2.5'],
+    'committee, 22 px' => ['components/telework/register-committee-form.tsx', '<Badge', 'rounded-full bg-muted px-2.5'],
+    'privacy, 22 px' => ['pages/tenancy/privacy.tsx', '<Badge', 'rounded-full bg-muted px-2.5'],
+    'screened row, 22 px' => ['components/results/screened-row.tsx', '<Badge', 'rounded-full px-2.5'],
+    // The hint of a report part is a line of caption with its icon, no longer a pill.
+    'report hint, a caption with its icon' => ['components/compensation/report-part.tsx', 'text-caption text-muted-foreground print:hidden', 'rounded-full border bg-muted px-2.5'],
     'team of a person, 24 px with its chevron' => ['components/organization/org-person-node.tsx', 'pill-6 pill-trail-3', 'h-6 -translate-x-1/2 items-center gap-1 rounded-full border bg-card px-2.5'],
-    'chosen person, 32 px with initials and its button' => ['components/campaigns/chosen-person-chip.tsx', 'pill-8 pill-lead-6 pill-trail-5.5', 'pr-1.5 pl-1'],
+    'chosen person, 32 px with initials and its button' => ['components/campaigns/chosen-person-chip.tsx', '<ChosenChip', 'pr-1.5 pl-1'],
     'landing nav, 36 px' => ['components/landing/header-nav.tsx', 'pill-9 pill-pad-4', 'h-9 items-center rounded-full px-4'],
     'landing resources, its chevron at the end' => ['components/landing/resources-menu.tsx', 'pill-trail-3.5', "cn('gap-1.5', triggerClassName)}"],
     'landing tools, its chevron at the end' => ['components/landing/tools-menu.tsx', 'pill-trail-3.5', "cn('gap-1.5', triggerClassName)}"],
@@ -229,7 +237,8 @@ it('draws the hand-made pills with text with the pill utility', function (string
     'count of a sidebar subitem, 20 px' => ['components/nav-submenu.tsx', 'countPill(', 'rounded-full bg-sidebar-accent px-[7px]'],
     'count of a sidebar family, 20 px' => ['components/nav-group.tsx', 'countPill(', 'rounded-full bg-sidebar-accent px-[7px]'],
     'count of a company tab, 20 px' => ['components/tenancy/company-tabs.tsx', 'countPill(', 'rounded-full px-[7px]'],
-    'count of a leave tab, 20 px' => ['components/leave/record-tabs.tsx', 'countPill(', 'rounded-full px-[7px]'],
+    // The record of a person's leave switches its parts with CountTabs, whose count is countPill's (row above).
+    'count of a leave tab, 20 px' => ['components/leave/record-body.tsx', '<CountTabs', 'rounded-full px-[7px]'],
     'inspection line, 20 px' => ['components/landing/inspection-line.tsx', 'pill-5 pill-pad-2 leading-5', 'rounded-full px-2 py-1'],
     'file ready, 38 px with its icon' => ['components/landing/results-visual.tsx', 'pill-[38px] pill-pad-3.5 pill-lead-4', 'rounded-full bg-risk-bajo-bg px-3.5 py-2'],
     'next milestone, 22 px' => ['components/landing/legal-calendar.tsx', 'pill-[22px] pill-pad-2', 'rounded-full bg-family px-2 py-0.5'],
@@ -238,12 +247,13 @@ it('draws the hand-made pills with text with the pill utility', function (string
     'tool page step, 26 px' => ['components/landing/tool-page-step-stage.tsx', 'pill-[26px]', 'rounded-full bg-family px-2.5 py-1'],
     'guides by center, 26 px' => ['components/blog/diagrams/nom035-guias-por-centro.tsx', 'pill-[26px] pill-pad-3', 'rounded-full bg-family px-3 py-1'],
     'blog card tool, 22 px' => ['components/blog/blog-card.tsx', 'pill-[22px]', 'rounded-full bg-family-soft px-2.5 py-0.5'],
-    'measures of a column, 20 px' => ['components/seating/measure-column.tsx', 'pill-5 pill-pad-2', 'rounded-full bg-card px-2'],
-    'seating portal privacy, 28 px with its icon' => ['components/seating/portal-frame.tsx', 'pill-7 pill-pad-3 pill-lead-4', 'rounded-full bg-accent px-3 py-1'],
-    'direct reports, 16 px' => ['components/organization/org-person-lines.tsx', 'pill-4 pill-pad-1.5', 'rounded-full bg-secondary px-1.5'],
+    'measures of a column, 20 px' => ['components/seating/measure-column.tsx', '<Badge', 'rounded-full bg-card px-2'],
+    // Who sees a Ley Silla screen is said by WorkerFrame's `privacy`, a line in primary, no longer a pill of its own.
+    'seating portal privacy, a line of WorkerFrame' => ['components/worker-frame.tsx', 'data-test="portal-privacy"', 'rounded-full bg-accent px-3 py-1'],
+    'direct reports, 16 px' => ['components/organization/org-person-lines.tsx', '<Badge', 'rounded-full bg-secondary px-1.5'],
     'Humi to the end, 34 px with its icon' => ['components/assistant/humi-thread.tsx', 'pill-[34px] pill-pad-3 pill-lead-4', 'rounded-full border bg-card px-3 py-1.5'],
     'portal tab count, 20 px' => ['components/worker-access/portal-tab-content.tsx', 'pill-5 pill-pad-1.5', 'rounded-full px-1.5'],
-    'leave statements count, 24 px' => ['components/leave/portal-statements.tsx', 'pill-6 pill-pad-2', 'rounded-full bg-primary px-2'],
+    'leave statements count, 24 px' => ['components/leave/portal-statements.tsx', '<Badge', 'rounded-full bg-primary px-2'],
 ]);
 
 it('styles the dialog as Dialog.md requires', function (): void {
@@ -284,21 +294,21 @@ it('rounds what sits inside a padded surface with the outer radius less its bord
     // The close button sits 8 px inside a 14 px dialog with a 1 px border: 14 − 1 − 8 = 5 → 6 px.
     expect(uiComponent('dialog'))->toContain('absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-sm');
     // A sheet's close button sits 4 px inside it. FormSheet floats with a 14 px radius from the tablet up: 14 − 4 = 10 →
-    // rounded-lg there. The portal's sheet rounds its top 16 px: 16 − 4 = 12, the radius less the spacing.
+    // rounded-lg there. The portal's sheet rounds its top with radius-xl too: 14 − 4 = 10, rounded-lg.
     expect(uiComponent('sheet'))->toContain('data-sheet-close=""');
     expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/form-sheet.tsx'))
         ->toContain('sm:rounded-xl')
         ->toContain('sm:[&>[data-sheet-close]]:rounded-lg');
     expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/phone-sheet.tsx'))
-        ->toContain('rounded-t-2xl')
-        ->toContain('absolute top-1 right-1 inline-flex size-11 items-center justify-center rounded-[calc(var(--radius-2xl)-var(--spacing))]');
+        ->toContain('rounded-t-xl')
+        ->toContain('absolute top-1 right-1 inline-flex size-11 items-center justify-center rounded-lg');
 });
 
 it('puts the safe action of a confirmation dialog in an outline button', function (string $component): void {
     $source = (string) file_get_contents(__DIR__."/../../resources/js/components/{$component}.tsx");
 
     expect($source)->toMatch('/<DialogClose asChild>\s*<Button\s+variant="outline"/');
-})->with(['delete-user', 'passkeys/passkey-item']);
+})->with(['humetria/form-dialog', 'humetria/confirm-dialog']);
 
 it('sizes the checkbox box at 20 px', function (): void {
     expect(uiComponent('checkbox'))->toContain('size-5')->not->toContain('size-4 shrink-0');
@@ -321,7 +331,7 @@ it('animates what opens and closes with the strong ease-out, from its trigger', 
 it('marks a badge with a dot on a soft fill, never a solid block of color', function (): void {
     expect(uiComponent('badge'))
         ->toContain('before:rounded-full')
-        ->toContain('text-[13px]')
+        ->toContain('text-caption')
         ->not->toContain('bg-primary text-primary-foreground')
         ->not->toContain('bg-destructive text-on-destructive');
 });
@@ -362,7 +372,7 @@ it('writes every multi-line field with the Textarea primitive, styled as Input',
     expect($offenders)->toBe([])
         ->and(uiComponent('textarea'))
         ->toContain('min-h-24')
-        ->toContain('hover:border-foreground/60')
+        ->toContain('hover:border-muted-foreground')
         ->toContain('focus-visible:outline-ring')
         ->toContain('aria-invalid:shadow-[inset_0_0_0_1px_var(--destructive)]');
 });
@@ -377,3 +387,61 @@ it('waits 300 ms before the first tooltip and none for the next ones', function 
         ->toContain('<TooltipProvider>')
         ->not->toContain('delayDuration');
 });
+
+// A loading placeholder is the muted surface of the design system, without opacity on a token (design-system.md, «Color»).
+it('draws the loading skeleton in muted', function (): void {
+    expect(uiComponent('skeleton'))->toContain('bg-muted animate-pulse rounded-md')->not->toContain('bg-primary/10');
+});
+
+// A sheet floats (shadow-float, the second of the two levels), slides in under 300 ms with the drawer ease, and closes with
+// the same button as Dialog: a solid muted icon and the focus outline of the design system.
+it('styles the sheet as a floating surface that opens fast and closes like a dialog', function (): void {
+    expect(uiComponent('sheet'))
+        ->toContain('shadow-float')
+        ->toContain('ease-drawer')
+        ->toContain('data-[state=open]:duration-slow')
+        ->toContain('text-muted-foreground hover:bg-accent hover:text-foreground')
+        ->toContain('focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring')
+        ->not->toContain('shadow-lg')
+        ->not->toContain('duration-500')
+        ->not->toContain('ease-in-out')
+        ->not->toContain('opacity-70')
+        ->not->toContain('focus:ring-2');
+});
+
+// Caption is one step (13/18, 500, 0.02em: tokens.json), so a primitive writes text-caption and nothing else next to it; a
+// title of an alert keeps the tracking of its text; an item of a menu takes the radius of a control (radius-md) and the
+// arrow of a tooltip the radius of a mark, not the 6 px of the focus of an inline link.
+it('writes the shadcn primitives with the steps and radii of the design system', function (string $component, string $byHand): void {
+    expect(uiComponent($component))->not->toContain($byHand);
+})->with([
+    'alert title tracked tight' => ['alert', 'tracking-tight'],
+    'table head caption by hand' => ['table', 'text-[13px]'],
+    'badge caption by hand' => ['badge', 'text-[13px]'],
+    'tooltip caption by hand' => ['tooltip', 'text-[13px]'],
+    'calendar weekday caption by hand' => ['calendar', 'text-[13px]'],
+    'sidebar group label weight next to caption' => ['sidebar', 'text-caption font-medium'],
+    'sidebar group label tracking next to caption' => ['sidebar', 'tracking-[0.02em]'],
+    'menu items in the radius of an inline focus' => ['dropdown-menu', 'rounded-sm'],
+    'tooltip arrow with a radius of its own' => ['tooltip', 'rounded-[2px]'],
+]);
+
+it('writes caption in the primitives that label something small', function (string $component): void {
+    expect(uiComponent($component))->toContain('text-caption');
+})->with(['table', 'badge', 'tooltip', 'calendar', 'sidebar']);
+
+it('rounds the arrow of a tooltip as a mark', function (): void {
+    expect(uiComponent('tooltip'))->toContain('rounded-mark');
+});
+
+// Iconografía (design-system.md, componentes/Icon.md): an icon inside a button or an item of a menu draws at 16 px, unless
+// it sets its own size; 20 px is the navigation, 24 px an icon on its own.
+it('draws the icon of a button and of a menu item at 16 px', function (string $component): void {
+    expect(uiComponent($component))->toContain("[&_svg:not([class*='size-'])]:size-4");
+})->with(['button', 'dropdown-menu']);
+
+it('documents the icon of a button at 16 px', function (string $doc): void {
+    expect((string) file_get_contents(__DIR__."/../../{$doc}"))
+        ->toContain('16 px dentro de un botón o de un elemento de menú')
+        ->not->toContain('20 px en botones');
+})->with(['docs/design-system/design-system.md', 'docs/design-system/componentes/Icon.md']);

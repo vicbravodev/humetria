@@ -44,7 +44,7 @@ export default function CompanyModuleSwitch({
             role="switch"
             aria-checked={module.enabled}
             onClick={open}
-            className="flex w-full items-center gap-3 px-6 py-3.5 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            className="flex w-full items-center gap-3 px-6 py-3.5 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
             <Track on={module.enabled} />
             {label}

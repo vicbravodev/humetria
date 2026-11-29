@@ -1,8 +1,9 @@
-import { CalendarClock, Clock, Lock } from 'lucide-react';
+import { CalendarClock, Clock } from 'lucide-react';
 import type { ReactNode } from 'react';
 import BeforeStart from '@/components/campaigns/survey/before-start';
 import IntroChip from '@/components/campaigns/survey/intro-chip';
 import type { IntroCopy } from '@/lib/survey';
+import Notice from '@/components/humetria/notice';
 
 /**
  * What the norm asks to say before the questionnaire (II.2 a, III.2 a): the objective, that it is confidential and
@@ -31,27 +32,19 @@ export default function SurveyIntro({
         <section className="flex w-full max-w-2xl flex-col gap-5 text-base leading-6">
             <div>
                 {context !== null && (
-                    <p className="mb-1.5 text-caption font-medium caps text-primary">
-                        {context}
-                    </p>
+                    <p className="mb-1.5 font-medium text-primary">{context}</p>
                 )}
-                <h1 className="text-2xl leading-[2.125rem] font-semibold tracking-[-0.01em]">
-                    {copy.title}
-                </h1>
+                <h1 className="text-title-portal">{copy.title}</h1>
                 <p className="mt-2 text-muted-foreground">
                     {company} {copy.purpose}
                 </p>
             </div>
-            <div className="flex items-start gap-3 rounded-xl bg-accent px-4 py-3.5 text-accent-foreground">
-                <Lock
-                    aria-hidden="true"
-                    className="mt-0.5 size-5 shrink-0 text-primary"
-                />
+            <Notice tone="confidential" size="portal">
                 <p className="font-medium">
                     Sus respuestas son confidenciales y se usan solo para
                     mejorar el ambiente de trabajo.
                 </p>
-            </div>
+            </Notice>
             <BeforeStart period={copy.period} />
             <div className="flex flex-wrap gap-2">
                 {minutes.total > 0 && (

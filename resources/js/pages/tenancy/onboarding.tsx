@@ -29,12 +29,12 @@ export default function TenancyOnboarding({ company, centers }: Props) {
         >
             <Head title="Primeros pasos" />
             <FirstStepsTour />
-            <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-7">
+            <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8">
                 <header className="flex max-w-[760px] flex-col gap-2.5">
-                    <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em] text-balance">
+                    <h1 className="text-h1 text-balance">
                         Dos preguntas por centro y armamos todo
                     </h1>
-                    <p className="text-lg leading-7 text-muted-foreground">
+                    <p className="text-lead text-muted-foreground">
                         Con esto sabemos qué normas te tocan en cada centro y
                         creamos tus rutas. Puedes cambiarlo después.
                     </p>

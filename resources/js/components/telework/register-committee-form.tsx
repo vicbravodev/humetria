@@ -5,6 +5,7 @@ import FileDropZone from '@/components/humetria/file-drop-zone';
 import SettingRow from '@/components/humetria/setting-row';
 import InputError from '@/components/humetria/input-error';
 import MemberChoices from '@/components/telework/member-choices';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/telework/committee';
@@ -46,11 +47,7 @@ export default function RegisterCommitteeForm({
                     <SettingRow
                         icon={FileText}
                         title="Acta en PDF"
-                        status={
-                            <span className="inline-flex pill-[22px] items-center bg-muted text-caption text-muted-foreground">
-                                Opcional
-                            </span>
-                        }
+                        status={<Badge variant="secondary">Opcional</Badge>}
                         description="Súbela si la tienes a la mano; puedes registrar la Comisión sin ella."
                     >
                         <FileDropZone

@@ -20,10 +20,7 @@ export default function UpdatePasswordForm({
             className="flex flex-col gap-3.5"
         >
             <div className="flex flex-col">
-                <h2
-                    id="password-title"
-                    className="text-lg leading-[26px] font-semibold"
-                >
+                <h2 id="password-title" className="text-h3">
                     Contraseña
                 </h2>
                 <p className="text-sm text-muted-foreground">

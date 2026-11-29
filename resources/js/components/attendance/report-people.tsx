@@ -50,7 +50,7 @@ export default function ReportPeople({
     return (
         <section aria-labelledby="dias" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
-                <h2 id="dias" className="text-xl leading-7 font-semibold">
+                <h2 id="dias" className="text-h3">
                     Día por día
                 </h2>
                 <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto print:hidden">

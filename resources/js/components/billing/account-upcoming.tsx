@@ -1,4 +1,3 @@
-import { Info } from 'lucide-react';
 import Notice from '@/components/humetria/notice';
 import { figureHints } from '@/lib/billing';
 import { nextMonth } from '@/lib/billing-account';
@@ -26,7 +25,7 @@ export default function AccountUpcoming({
                 >
                     <h2
                         id="account-upcoming"
-                        className="border-b px-6 py-4 font-semibold"
+                        className="border-b px-6 py-4 text-card-title"
                     >
                         Próximos cargos
                     </h2>
@@ -70,11 +69,10 @@ export default function AccountUpcoming({
             {summary.discount !== null && (
                 <Notice>{summary.discount.reason}</Notice>
             )}
-            <p className="flex gap-3 rounded-xl bg-accent px-4 py-3.5 text-meta text-accent-foreground">
-                <Info aria-hidden className="mt-0.5 size-[18px] shrink-0" />
+            <Notice tone="info">
                 El consultor ve solo el costo de sus empresas, nunca sus
                 respuestas ni personas.
-            </p>
+            </Notice>
         </>
     );
 }

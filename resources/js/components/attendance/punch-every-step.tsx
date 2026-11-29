@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import type { MarkType } from '@/lib/attendance/next-step';
 import { cn } from '@/lib/utils';
 
-const BIG = 'h-14 text-lg font-semibold';
+const BIG = 'h-14 text-lead font-semibold';
 const SMALL = 'h-12 text-base';
 
 /**

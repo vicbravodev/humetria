@@ -3,7 +3,7 @@ import PolicyAccordion from '@/components/disclosure/policy-accordion';
 import PortalConfirm from '@/components/disclosure/portal-confirm';
 import PortalConfirmed from '@/components/disclosure/portal-confirmed';
 import PortalPolicyIntro from '@/components/disclosure/portal-policy-intro';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { home } from '@/routes/worker';
 import type { PortalPolicyProps } from '@/types';
 

@@ -20,7 +20,7 @@ export default function WhomStep({
     return (
         <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-1.5">
-                <h2 className="text-xl leading-7 font-semibold">
+                <h2 className="text-2xl font-semibold">
                     {draft.type === NOTICE
                         ? '¿Dónde ocurrió y quiénes estuvieron?'
                         : '¿Quién está involucrado?'}

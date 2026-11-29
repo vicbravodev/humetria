@@ -5,7 +5,10 @@
     "buildCmd": "node .design-sync/build-dist.mjs",
     "cssEntry": "dist/styles.css",
     "guidelinesGlob": [
-        "../../docs/design-system/*.md",
+        "../../docs/design-system/decisiones.md",
+        "../../docs/design-system/design-system.md",
+        "../../docs/design-system/propuestas-y-contradicciones.md",
+        "../../docs/design-system/tokens-shadcn.md",
         "../../docs/design-system/humi/03-ui-spec.md",
         "../../PRODUCT.md",
         "../../DESIGN.md"
@@ -31,7 +34,7 @@
         },
         "FormSheet": {
             "cardMode": "single",
-            "viewport": "900x620"
+            "viewport": "1200x640"
         },
         "FormDialog": {
             "cardMode": "single",
@@ -120,6 +123,16 @@
             "primaryStory": "OverTheApp"
         },
         "Humi": {
+            "cardMode": "column"
+        },
+        "BottomSheet": {
+            "cardMode": "single",
+            "viewport": "420x560"
+        },
+        "KpiCard": {
+            "cardMode": "column"
+        },
+        "OptionCardGroup": {
             "cardMode": "column"
         }
     },

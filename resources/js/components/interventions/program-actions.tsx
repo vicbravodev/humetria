@@ -1,8 +1,7 @@
-import { ListChecks } from 'lucide-react';
-import EmptyState from '@/components/humetria/empty-state';
 import Pagination from '@/components/humetria/pagination';
 import ActionFilters from '@/components/interventions/action-filters';
 import ActionLine from '@/components/interventions/action-line';
+import ProgramActionsEmpty from '@/components/interventions/program-actions-empty';
 import {
     Table,
     TableBody,
@@ -42,11 +41,11 @@ export default function ProgramActions({
         <section aria-label="Acciones" className="flex flex-col gap-4">
             <ActionFilters url={url} rows={rows} filters={filters} />
             {actions.total === 0 ? (
-                <EmptyState icon={ListChecks} title="Sin acciones todavía">
-                    {tools === null
-                        ? 'Cuando RH registre acciones aparecerán aquí.'
-                        : 'Agrega acciones desde el menú de cada fila del Programa.'}
-                </EmptyState>
+                <ProgramActionsEmpty
+                    url={url}
+                    filters={filters}
+                    tools={tools}
+                />
             ) : (
                 <>
                     <Table>

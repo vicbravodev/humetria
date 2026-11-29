@@ -46,11 +46,11 @@ export default function ScenarioCostAside({
         <aside
             aria-label="Costo del escenario"
             aria-busy={loading}
-            className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 card p-6 shadow-raised wide:sticky wide:top-6"
+            className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 card p-6 wide:sticky wide:top-6"
         >
             <div className="grid gap-1.5" aria-live="polite">
                 <p className="text-muted-foreground">Costo del primer año</p>
-                <p className="text-4xl leading-[48px] font-semibold tracking-[-0.02em] tabular-nums">
+                <p className="text-kpi tabular-nums">
                     {preview === null ? (
                         texts.first
                     ) : (

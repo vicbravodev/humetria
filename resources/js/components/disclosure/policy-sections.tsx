@@ -16,12 +16,7 @@ export default function PolicySections({
     tone?: 'panel' | 'person';
 }) {
     return (
-        <div
-            className={cn(
-                'grid gap-5',
-                tone === 'person' && 'text-lg leading-7',
-            )}
-        >
+        <div className={cn('grid gap-5', tone === 'person' && 'text-lg')}>
             {sections
                 .filter(
                     (section) =>
@@ -35,7 +30,7 @@ export default function PolicySections({
                     >
                         <h3
                             id={`policy-${section.key}`}
-                            className="text-base font-semibold"
+                            className="text-card-title"
                         >
                             {section.heading}
                         </h3>

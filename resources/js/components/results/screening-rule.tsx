@@ -9,7 +9,7 @@ export default function ScreeningRule() {
                 className="size-5 shrink-0 text-muted-foreground"
             />
             <div className="flex flex-[1_1_320px] flex-col gap-1">
-                <h2 className="text-sm font-semibold">
+                <h2 className="text-card-title">
                     Cómo se decide quién aparece aquí
                 </h2>
                 <p className="text-sm text-muted-foreground">

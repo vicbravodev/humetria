@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import PortalFrame from '@/components/seating/portal-frame';
+import { PORTAL_PRIVACY } from '@/lib/seating/portal-privacy';
+import WorkerFrame from '@/components/worker-frame';
 import PortalHeading from '@/components/seating/portal-heading';
 import { Button } from '@/components/ui/button';
 import { show } from '@/routes/portal/seating';
@@ -21,14 +22,14 @@ export default function PortalConsent({
     onAccept: () => void;
 }) {
     return (
-        <PortalFrame
+        <WorkerFrame
             company={company}
-            privacy="identified"
+            privacy={PORTAL_PRIVACY.identified}
             back={show.url(slug)}
             actions={
                 <>
                     <Button
-                        className="h-14 w-full text-lg font-semibold"
+                        className="h-14 w-full text-lead font-semibold"
                         data-test="portal-accept"
                         onClick={onAccept}
                     >
@@ -36,7 +37,7 @@ export default function PortalConsent({
                     </Button>
                     <Button
                         variant="outline"
-                        className="h-14 w-full text-lg font-medium"
+                        className="h-14 w-full text-lead font-medium"
                         asChild
                     >
                         <Link href={show.url(slug)}>Prefiero no contestar</Link>
@@ -51,12 +52,12 @@ export default function PortalConsent({
                 Nos ayuda a decidir qué asiento y qué descansos le corresponden.
                 Contestar es voluntario.
             </PortalHeading>
-            <section className="flex flex-col gap-2 card p-4">
-                <h2 className="text-caption font-medium caps text-muted-foreground">
+            <section className="flex flex-col gap-2 card p-6">
+                <h2 className="text-base font-medium text-muted-foreground">
                     Quién ve sus respuestas
                 </h2>
-                <p className="text-lg leading-[26px]">{notice}</p>
+                <p className="text-lg">{notice}</p>
             </section>
-        </PortalFrame>
+        </WorkerFrame>
     );
 }

@@ -13,7 +13,7 @@ export default function ActivityCard({
     return (
         <section className="card">
             <div className="flex items-center justify-between gap-3 border-b px-6 py-4">
-                <h2 className="text-lg font-semibold">Actividad reciente</h2>
+                <h2 className="text-card-title">Actividad reciente</h2>
                 <Link
                     href={audit()}
                     className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"

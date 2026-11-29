@@ -14,15 +14,13 @@ export default function PortalParticipation({
     return (
         <section
             aria-label="Participación"
-            className="grid gap-4 card p-5 sm:grid-cols-2"
+            className="grid gap-4 card p-6 sm:grid-cols-2"
         >
             <div className="grid gap-2">
                 <p className="text-base text-muted-foreground">
                     Personas que contestaron
                 </p>
-                <p className="text-2xl leading-[34px] font-semibold tabular-nums">
-                    {percent} %
-                </p>
+                <p className="text-kpi tabular-nums">{percent} %</p>
                 <ProgressBar
                     value={percent}
                     max={100}
@@ -34,9 +32,7 @@ export default function PortalParticipation({
                     <p className="text-base text-muted-foreground">
                         Compromiso con la empresa
                     </p>
-                    <p className="text-2xl leading-[34px] font-semibold tabular-nums">
-                        {index} %
-                    </p>
+                    <p className="text-kpi tabular-nums">{index} %</p>
                     <p className="text-base text-muted-foreground">
                         De respuestas favorables en las preguntas de compromiso.
                     </p>

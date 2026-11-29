@@ -19,13 +19,11 @@ export default function AssessmentScoreCard({
             aria-labelledby="score"
             className="flex flex-col gap-3 card p-6"
         >
-            <h2 id="score" className="text-sm font-semibold">
+            <h2 id="score" className="text-card-title">
                 Puntaje
             </h2>
             <p className="flex items-baseline gap-2">
-                <span className="text-4xl font-semibold tracking-[-0.02em] tabular-nums">
-                    {total}
-                </span>
+                <span className="text-kpi tabular-nums">{total}</span>
                 <span className="text-lg text-muted-foreground">de {max}</span>
             </p>
             <ProgressBar

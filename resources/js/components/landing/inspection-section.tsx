@@ -79,7 +79,7 @@ export default function InspectionSection() {
                 <div className="overflow-hidden rounded-3xl border bg-card shadow-raised">
                     <div className="grid gap-3.5 border-b p-5">
                         <p className="flex items-center justify-between gap-3">
-                            <b className="text-lg font-semibold">
+                            <b className="text-lead font-semibold">
                                 Expediente · Planta Querétaro
                             </b>
                             <span className="text-meta text-muted-foreground tabular-nums">

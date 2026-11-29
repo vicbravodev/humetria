@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import Pagination from '@/components/humetria/pagination';
 import { Button } from '@/components/ui/button';
 import { eventLabel } from '@/lib/audit';
-import { initials } from '@/lib/initials';
+import Initials from '@/components/humetria/initials';
 import { index as audit } from '@/routes/audit';
 import type { AuditEntryRow, Paginated } from '@/types';
 
@@ -26,10 +26,7 @@ export default function CompanyActivity({
     return (
         <section aria-labelledby="company-activity" className="card">
             <div className="flex items-center gap-3 border-b px-6 py-4">
-                <h2
-                    id="company-activity"
-                    className="flex-1 text-base font-semibold"
-                >
+                <h2 id="company-activity" className="flex-1 text-card-title">
                     Actividad
                 </h2>
                 <Button asChild variant="ghost" size="sm">
@@ -46,12 +43,7 @@ export default function CompanyActivity({
                 <ul className="divide-y">
                     {rows.map((entry) => (
                         <li key={entry.id} className="flex gap-3.5 px-6 py-3">
-                            <span
-                                aria-hidden
-                                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-caption font-semibold"
-                            >
-                                {initials(entry.actor?.name ?? 'Sistema')}
-                            </span>
+                            <Initials name={entry.actor?.name ?? 'Sistema'} />
                             <span className="grid min-w-0 flex-1">
                                 <span className="font-medium">
                                     {eventLabel(entry.event)}

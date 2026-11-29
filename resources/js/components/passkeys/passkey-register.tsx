@@ -76,7 +76,7 @@ export default function PasskeyRegistration({ onSuccess, onCancel }: Props) {
     return (
         <form
             onSubmit={handleSubmit}
-            className="space-y-4 rounded-xl border bg-muted p-4"
+            className="space-y-4 rounded-lg border bg-muted p-4"
         >
             <div className="grid gap-2">
                 <Label htmlFor="passkey-name">
@@ -88,7 +88,7 @@ export default function PasskeyRegistration({ onSuccess, onCancel }: Props) {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Ej.: MacBook Pro, iPhone"
-                    className="mt-1 block w-full border-foreground/20"
+                    className="mt-1 block w-full"
                     autoFocus
                 />
                 <p className="text-caption text-muted-foreground">
@@ -100,7 +100,7 @@ export default function PasskeyRegistration({ onSuccess, onCancel }: Props) {
 
             <div className="flex gap-2">
                 <Button type="submit" disabled={isLoading || !name.trim()}>
-                    {isLoading ? 'Registrando...' : 'Registrar llave de acceso'}
+                    {isLoading ? 'Registrando…' : 'Registrar llave de acceso'}
                 </Button>
                 <Button type="button" variant="ghost" onClick={handleCancel}>
                     Cancelar

@@ -1,4 +1,5 @@
 import type { Ref } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type Props = {
     recoveryCodesList: string[];
@@ -30,9 +31,9 @@ export default function RecoveryCodesList({ recoveryCodesList, ref }: Props) {
                         aria-label="Cargando códigos de recuperación"
                     >
                         {Array.from({ length: 8 }, (_, index) => (
-                            <div
+                            <Skeleton
                                 key={index}
-                                className="h-4 animate-pulse rounded bg-muted-foreground/20"
+                                className="h-4"
                                 aria-hidden="true"
                             />
                         ))}

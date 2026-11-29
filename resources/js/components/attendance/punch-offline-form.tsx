@@ -41,7 +41,7 @@ export default function PunchOfflineForm({
                     value={time}
                     onChange={setTime}
                 />
-                <p className="text-meta text-muted-foreground">
+                <p className="text-base text-muted-foreground">
                     El servidor la acota con lo que sí puede comprobar y
                     Recursos Humanos la verifica.
                 </p>
@@ -59,13 +59,13 @@ export default function PunchOfflineForm({
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
                 />
-                <p className="text-meta text-muted-foreground tabular-nums">
+                <p className="text-base text-muted-foreground tabular-nums">
                     {note.length} de {NOTE_MAX}
                 </p>
             </div>
             <Button
                 type="submit"
-                className="h-14 w-full text-lg font-semibold"
+                className="h-14 w-full text-lead font-semibold"
                 disabled={busy || time === ''}
             >
                 Guardar con su huella

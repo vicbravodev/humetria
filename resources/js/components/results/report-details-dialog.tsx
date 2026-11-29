@@ -1,16 +1,8 @@
-import { Form } from '@inertiajs/react';
 import { useState } from 'react';
+import FormSheet from '@/components/humetria/form-sheet';
 import ReportFields from '@/components/results/report-details-fields';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+import { SheetTrigger } from '@/components/ui/sheet';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { update } from '@/routes/tenant/campaigns/report';
 import type { ReportForm } from '@/types';
@@ -30,44 +22,28 @@ export default function ReportDetailsDialog({
     const [open, setOpen] = useState(false);
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-                <Button variant="outline">
-                    {complete ? 'Editar informe' : 'Completar informe'}
-                </Button>
-            </DialogTrigger>
-            <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
-                <DialogTitle>Completar el informe</DialogTitle>
-                <DialogDescription>
-                    Lo que pide el numeral 7.7 y la plataforma no puede saber.
-                    Los datos del centro, el método y los resultados se llenan
-                    solos.
-                </DialogDescription>
-                <Form
-                    {...update.form([tenantSlug, campaignId])}
-                    options={{ preserveScroll: true }}
-                    onSuccess={() => setOpen(false)}
-                    className="grid gap-6"
-                >
-                    {({ processing, errors, clearErrors }) => (
-                        <>
-                            <ReportFields
-                                form={form}
-                                errors={processing ? {} : errors}
-                                clearErrors={clearErrors}
-                            />
-                            <DialogFooter className="gap-2">
-                                <DialogClose asChild>
-                                    <Button variant="outline">Cancelar</Button>
-                                </DialogClose>
-                                <Button loading={processing} type="submit">
-                                    Guardar
-                                </Button>
-                            </DialogFooter>
-                        </>
-                    )}
-                </Form>
-            </DialogContent>
-        </Dialog>
+        <FormSheet
+            open={open}
+            onOpenChange={setOpen}
+            trigger={
+                <SheetTrigger asChild>
+                    <Button variant="outline">
+                        {complete ? 'Editar informe' : 'Completar informe'}
+                    </Button>
+                </SheetTrigger>
+            }
+            title="Completar el informe"
+            description="Lo que pide el numeral 7.7 y la plataforma no puede saber. Los datos del centro, el método y los resultados se llenan solos."
+            form={update.form([tenantSlug, campaignId])}
+            submit="Guardar"
+        >
+            {(errors, clearErrors) => (
+                <ReportFields
+                    form={form}
+                    errors={errors}
+                    clearErrors={clearErrors}
+                />
+            )}
+        </FormSheet>
     );
 }

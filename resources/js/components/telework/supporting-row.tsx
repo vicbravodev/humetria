@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Check } from 'lucide-react';
+import { CircleCheck, CircleDashed } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { supportingRow } from '@/lib/telework/writing';
@@ -27,29 +27,23 @@ export default function SupportingRow({
 
     return (
         <li className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-4 gap-y-3 border-t px-5 py-5 first:border-t-0 md:px-6 @[760px]:grid-cols-[40px_minmax(0,1fr)_auto]">
-            <span
-                className={cn(
-                    'inline-flex size-10 items-center justify-center rounded-full',
-                    row.view === null
-                        ? 'border-[1.5px] border-dashed border-risk-alto'
-                        : 'bg-primary text-primary-foreground',
-                )}
-            >
-                {row.view !== null && (
-                    <Check
-                        aria-hidden
-                        className="size-[18px]"
-                        strokeWidth={2.25}
-                    />
-                )}
-                <span className="sr-only">
-                    {row.view === null ? 'Falta' : 'Listo'}
-                </span>
-            </span>
+            {row.view === null ? (
+                <CircleDashed
+                    role="img"
+                    aria-label="Falta"
+                    className="size-10 text-risk-alto"
+                />
+            ) : (
+                <CircleCheck
+                    role="img"
+                    aria-label="Listo"
+                    className="size-10 text-primary"
+                />
+            )}
             <div className="flex min-w-0 flex-col gap-1">
                 <p
                     className={cn(
-                        'text-lg font-semibold',
+                        'text-card-title',
                         row.view !== null && 'text-muted-foreground',
                     )}
                 >

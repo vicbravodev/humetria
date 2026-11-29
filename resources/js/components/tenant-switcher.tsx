@@ -23,7 +23,7 @@ export function TenantSwitcher() {
         return (
             <div
                 data-test="tenant-switcher"
-                className="flex min-h-14 items-center gap-2.5 rounded-[10px] border border-sidebar-border bg-card px-2.5 group-data-[collapsible=icon]:sr-only group-data-[collapsible=icon]:min-h-0"
+                className="flex min-h-14 items-center gap-2.5 rounded-lg border border-sidebar-border bg-card px-2.5 group-data-[collapsible=icon]:sr-only group-data-[collapsible=icon]:min-h-0"
             >
                 <TenantName tenant={tenant} />
             </div>
@@ -35,7 +35,7 @@ export function TenantSwitcher() {
             <DropdownMenuTrigger asChild>
                 <SidebarMenuButton
                     size="lg"
-                    className="h-14 gap-2.5 rounded-[10px] border border-sidebar-border bg-card px-2.5 font-normal group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent hover:border-input hover:bg-card data-[state=open]:border-input"
+                    className="h-14 gap-2.5 rounded-lg border border-sidebar-border bg-card px-2.5 font-normal group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent hover:border-input hover:bg-card data-[state=open]:border-input"
                     data-test="tenant-switcher"
                     tooltip={tenant.trade_name}
                 >

@@ -15,7 +15,7 @@ export default function WeekPanel({
             aria-labelledby="semanas"
             className="flex min-w-0 flex-col gap-5 card p-6"
         >
-            <h2 id="semanas" className="text-lg leading-[26px] font-semibold">
+            <h2 id="semanas" className="text-card-title">
                 {all === 1
                     ? 'Cómo va la semana de 1 persona'
                     : `Cómo van las ${all} semanas`}
@@ -45,11 +45,11 @@ export default function WeekPanel({
             />
             <hr />
             <div className="flex flex-col gap-2.5">
-                <span className="text-caption font-medium text-muted-foreground">
+                <span className="text-caption text-muted-foreground">
                     Horas de la semana
                 </span>
                 <p className="flex items-baseline gap-2.5">
-                    <span className="text-[32px] leading-10 font-semibold tracking-[-0.01em] tabular-nums">
+                    <span className="text-kpi tabular-nums">
                         {duration(ordinaryMinutes + overtimeMinutes)}
                     </span>
                     <span className="text-sm text-muted-foreground">

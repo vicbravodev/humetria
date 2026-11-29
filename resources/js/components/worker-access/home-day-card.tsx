@@ -40,14 +40,12 @@ export default function HomeDayCard({
     return (
         <section
             aria-label="Su jornada"
-            className="flex flex-col gap-4 card p-5"
+            className="flex flex-col gap-4 card p-6"
         >
             <div className="flex items-center gap-3.5">
                 <ToneTile icon={icon} tone={tone} />
                 <div className="flex min-w-0 flex-col">
-                    <p className="text-xl leading-7 font-semibold">
-                        {status.title}
-                    </p>
+                    <p className="text-h3">{status.title}</p>
                     <p className="text-base text-muted-foreground">
                         {status.text}
                     </p>
@@ -55,7 +53,7 @@ export default function HomeDayCard({
             </div>
             {timer !== null && (
                 <p className="flex items-baseline gap-2">
-                    <span className="text-4xl leading-none font-semibold tracking-tight tabular-nums">
+                    <span className="text-4xl leading-none font-semibold tracking-[-0.01em] tabular-nums">
                         {timer.value}
                     </span>
                     <span className="text-base text-muted-foreground">
@@ -64,7 +62,7 @@ export default function HomeDayCard({
                 </p>
             )}
             {primary !== null && (
-                <Button asChild className="h-14 w-full text-lg font-semibold">
+                <Button asChild className="h-14 w-full text-lead font-semibold">
                     <Link href={punchUrl}>
                         <Fingerprint aria-hidden className="size-5" />
                         {primary.label}

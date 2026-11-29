@@ -18,7 +18,7 @@ export default function AccountLink({
     return (
         <Link
             href={href}
-            className="flex min-h-16 items-center gap-3.5 card p-4 transition-[background-color,scale] duration-fast ease-out hover:bg-accent/50 active:scale-[0.99] motion-reduce:active:scale-100"
+            className="flex min-h-16 items-center gap-3.5 card p-6 transition-[background-color,scale] duration-fast ease-out hover:bg-accent active:scale-[0.99] motion-reduce:active:scale-100"
         >
             <IconTile icon={icon} />
             <span className="flex min-w-0 flex-1 flex-col">

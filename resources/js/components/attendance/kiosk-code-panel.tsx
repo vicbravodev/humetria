@@ -1,5 +1,6 @@
 import KioskCountdown from '@/components/attendance/kiosk-countdown';
 import type { KioskCode } from '@/lib/attendance/kiosk';
+import StepNumber from '@/components/humetria/step-number';
 
 const STEPS = [
     'Apunte la cámara de su teléfono al código.',
@@ -23,8 +24,8 @@ export default function KioskCodePanel({
 }) {
     return (
         <div className="grid w-full flex-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_auto]">
-            <div className="flex max-w-xl flex-col gap-7">
-                <h1 className="text-4xl font-semibold text-balance">
+            <div className="flex max-w-xl flex-col gap-8">
+                <h1 className="text-report-title text-balance">
                     Escanee para marcar
                 </h1>
                 <ol className="flex flex-col gap-4">
@@ -33,12 +34,7 @@ export default function KioskCodePanel({
                             key={step}
                             className="flex items-center gap-4 text-xl sm:text-2xl"
                         >
-                            <span
-                                aria-hidden
-                                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-lg font-semibold text-primary"
-                            >
-                                {index + 1}
-                            </span>
+                            <StepNumber number={index + 1} size="lg" />
                             {step}
                         </li>
                     ))}
@@ -49,7 +45,7 @@ export default function KioskCodePanel({
             </div>
             <div
                 data-kiosk-qr
-                className="mx-auto aspect-square w-[min(100%,40rem,calc(100dvh-15rem))] overflow-hidden rounded-3xl shadow-raised"
+                className="mx-auto aspect-square w-[min(100%,40rem,calc(100dvh-15rem))] overflow-hidden rounded-xl"
             >
                 {code === null ? (
                     <p className="flex size-full items-center justify-center card text-lg text-muted-foreground">

@@ -13,7 +13,7 @@ export default function RejectingCompanies({
     return (
         <section className="card p-0">
             <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-6 py-4">
-                <h2 className="flex-1 text-base font-semibold">
+                <h2 className="flex-1 text-card-title">
                     Empresas con más rechazos
                 </h2>
                 <p className="text-meta text-muted-foreground">

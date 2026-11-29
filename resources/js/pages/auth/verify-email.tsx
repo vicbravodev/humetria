@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { MailCheck } from 'lucide-react';
 import AuthHeading from '@/components/auth-heading';
+import AuthStatus from '@/components/auth-status';
 import { Button } from '@/components/ui/button';
 import { logout } from '@/routes';
 import { send } from '@/routes/verification';
@@ -16,13 +17,10 @@ export default function VerifyEmail({ status }: { status?: string }) {
             </AuthHeading>
 
             {status === 'verification-link-sent' && (
-                <p
-                    role="status"
-                    className="rounded-xl border px-4 py-3.5 text-sm font-medium text-primary"
-                >
+                <AuthStatus>
                     Te enviamos un nuevo enlace de verificación al correo con el
                     que te registraste.
-                </p>
+                </AuthStatus>
             )}
 
             <Form {...send.form()} className="flex flex-wrap gap-2.5">

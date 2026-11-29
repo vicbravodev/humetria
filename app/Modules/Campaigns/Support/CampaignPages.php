@@ -24,7 +24,6 @@ use App\Modules\Organization\Contracts\Headcount;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
-use App\Modules\Tenancy\Contracts\GroupMinimums;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
 use Closure;
@@ -59,14 +58,13 @@ final readonly class CampaignPages
         private InviteMissing $inviteMissing,
         private DeliverySummary $deliveries,
         private ChannelAnswers $channelAnswers,
-        private GroupMinimums $groupMinimums,
     ) {}
 
     /**
      * Each work center in use with its evaluations, the open Guía I by event and the closed campaigns (history), each
-     * paged on its own; how many centers fall in each size the norm sets apart, and the minimum group of results.
+     * paged on its own; and how many centers fall in each size the norm sets apart.
      *
-     * @return array{events: LengthAwarePaginator<int, array<string, mixed>>, closed: LengthAwarePaginator<int, array<string, mixed>>, workCenters: LengthAwarePaginator<int, array<string, mixed>>, centersBySize: array{small: int, medium: int, large: int}, minGroup: int}
+     * @return array{events: LengthAwarePaginator<int, array<string, mixed>>, closed: LengthAwarePaginator<int, array<string, mixed>>, workCenters: LengthAwarePaginator<int, array<string, mixed>>, centersBySize: array{small: int, medium: int, large: int}}
      */
     public function index(): array
     {
@@ -91,8 +89,6 @@ final readonly class CampaignPages
                 $workCenter, $headcount[$workCenter->id] ?? 0, $evaluations->where('work_center_id', $workCenter->id), $card,
             )),
             'centersBySize' => $this->centersBySize($all, $headcount),
-            // The company's now: what an evaluation launched from here would freeze.
-            'minGroup' => $this->groupMinimums->current(),
         ];
     }
 

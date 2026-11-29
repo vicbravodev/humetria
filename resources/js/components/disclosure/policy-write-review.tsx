@@ -2,6 +2,7 @@ import { Check } from 'lucide-react';
 import { useState } from 'react';
 import PublishDialog from '@/components/disclosure/publish-dialog';
 import FlowProgress from '@/components/humetria/flow-progress';
+import ToneTile from '@/components/humetria/tone-tile';
 import { Button } from '@/components/ui/button';
 import WriteMissing from '@/components/write-missing';
 import type { Option } from '@/lib/option-search';
@@ -42,16 +43,9 @@ export default function PolicyWriteReview({
                 value={questions.length}
                 max={questions.length}
             />
-            <span
-                aria-hidden
-                className="inline-flex size-[52px] items-center justify-center rounded-full bg-primary text-primary-foreground"
-            >
-                <Check className="size-[26px]" strokeWidth={2.75} />
-            </span>
-            <h1 className="text-3xl leading-[38px] font-semibold tracking-[-0.01em]">
-                Tu política cubre lo que pide la norma
-            </h1>
-            <p className="text-lg leading-[26px] text-muted-foreground">
+            <ToneTile icon={Check} tone="strong" size="lg" />
+            <h1 className="text-h1">Tu política cubre lo que pide la norma</h1>
+            <p className="text-lead text-muted-foreground">
                 Léela a la derecha y edita lo que quieras. Al publicarla, le
                 llega a las personas de{' '}
                 {center === null ? 'tus centros' : center.label} para que

@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge';
 import { countOf } from '@/lib/plural';
 import { cn } from '@/lib/utils';
 import type { OrgNode } from '@/types';
@@ -13,13 +14,11 @@ export default function OrgPersonLines({
 }) {
     return (
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate text-sm leading-5 font-semibold">
-                {node.name}
-            </span>
+            <span className="truncate text-sm font-semibold">{node.name}</span>
             <span className="flex min-w-0 items-center gap-1.5">
                 <span
                     className={cn(
-                        'truncate text-caption leading-4',
+                        'truncate text-caption',
                         amber
                             ? 'text-warning-foreground'
                             : 'text-muted-foreground',
@@ -28,12 +27,9 @@ export default function OrgPersonLines({
                     {node.job_title}
                 </span>
                 {node.direct_reports > 0 && (
-                    <span
-                        aria-hidden
-                        className="pill-4 shrink-0 bg-secondary text-caption leading-4 text-secondary-foreground pill-pad-1.5"
-                    >
+                    <Badge variant="count-muted" aria-hidden>
                         {countOf(node.direct_reports, 'directo', 'directos')}
-                    </span>
+                    </Badge>
                 )}
             </span>
         </span>

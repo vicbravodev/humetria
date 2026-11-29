@@ -19,7 +19,7 @@ export default function Page({ link }: PageLinkProps) {
     return (
         <>
             <Head title="Página de las personas" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     caption="NOM-035 · Difusión"
                     title="Página de las personas"

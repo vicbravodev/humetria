@@ -12,9 +12,10 @@ import {
     SidebarMenuSubButton,
     SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
+import { countPill } from '@/lib/count-pill';
+import { counterClass } from '@/lib/counter';
 import { cn } from '@/lib/utils';
 import type { NavItem } from '@/types';
-import { countPill } from '@/lib/count-pill';
 
 /**
  * An entry with pages of its own (NOM-037), as the sidebar design draws every submenu: the parent opens and folds it,
@@ -31,6 +32,9 @@ export function NavSubmenu({
     /** The child of the page, if the page is one of them or hangs from one. */
     lit: NavItem | undefined;
 }) {
+    // The 20 px circle or pill of lib/count-pill, on the counter of lib/counter.
+    const count = cn(countPill(item.badge ?? 0), 'ml-auto');
+
     return (
         <Collapsible asChild defaultOpen={lit !== undefined}>
             <SidebarMenuItem>
@@ -41,10 +45,7 @@ export function NavSubmenu({
                         {item.badge !== undefined && item.badge > 0 && (
                             <span
                                 data-sidebar="menu-badge"
-                                className={cn(
-                                    'ml-auto bg-sidebar-accent text-caption leading-5 font-medium tabular-nums',
-                                    countPill(item.badge),
-                                )}
+                                className={counterClass('accent', count)}
                             >
                                 {item.badge}
                             </span>

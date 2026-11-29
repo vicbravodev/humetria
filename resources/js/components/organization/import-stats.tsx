@@ -16,7 +16,7 @@ export default function ImportStats({
                 <div
                     key={stat.label}
                     className={cn(
-                        'card px-5 py-4',
+                        'card p-6',
                         stat.alert === true && 'border-destructive',
                     )}
                 >
@@ -30,7 +30,7 @@ export default function ImportStats({
                     >
                         {stat.label}
                     </p>
-                    <p className="text-3xl leading-[38px] font-semibold tabular-nums">
+                    <p className="text-kpi tabular-nums">
                         {stat.value.toLocaleString('es-MX')}
                     </p>
                     {stat.hint !== undefined && (

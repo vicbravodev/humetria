@@ -9,9 +9,7 @@ export default function SchedulerCard({ scheduler }: { scheduler: Service }) {
     return (
         <section className="card p-0">
             <header className="border-b px-6 py-4">
-                <h2 className="text-base font-semibold">
-                    Programador de tareas
-                </h2>
+                <h2 className="text-card-title">Programador de tareas</h2>
             </header>
             <div className="flex items-center gap-3 px-6 py-3.5">
                 <div className="min-w-0 flex-1">

@@ -10,9 +10,9 @@ export default function NewVersionBanner({
     return (
         <div
             role="status"
-            className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border bg-card p-3 shadow-lg"
+            className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl border bg-card p-3 shadow-float"
         >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
                 <RefreshCw aria-hidden className="size-5" />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
@@ -23,10 +23,7 @@ export default function NewVersionBanner({
                     Se actualiza en un segundo
                 </span>
             </span>
-            <Button
-                className="h-11 px-4 text-base font-semibold"
-                onClick={onUpdate}
-            >
+            <Button className="h-11 px-4 text-base" onClick={onUpdate}>
                 Actualizar
             </Button>
         </div>

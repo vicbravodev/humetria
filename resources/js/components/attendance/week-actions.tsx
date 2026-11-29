@@ -36,7 +36,7 @@ export default function WeekActions({
         <>
             {actions.includes('read') && (
                 <Button
-                    className="h-14 w-full text-lg font-semibold"
+                    className="h-14 w-full text-lead font-semibold"
                     disabled={working !== null}
                     onClick={onRead}
                 >
@@ -60,7 +60,7 @@ export default function WeekActions({
             {actions.includes('dispute') && (
                 <Button
                     variant="outline"
-                    className="h-14 w-full text-lg"
+                    className="h-14 w-full text-lead"
                     disabled={working !== null}
                     onClick={onDispute}
                 >

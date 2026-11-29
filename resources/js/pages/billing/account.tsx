@@ -62,7 +62,7 @@ export default function Account({
     return (
         <>
             <Head title={account.legal_name} />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <AccountHeader
                     account={account}
                     receivable={receivable}

@@ -93,7 +93,7 @@ export function CommandPalette() {
         >
             <DialogContent
                 aria-describedby={undefined}
-                className="top-[12vh] translate-y-0 gap-0 overflow-hidden rounded-[14px] p-0 data-[state=closed]:animate-none data-[state=open]:animate-none sm:max-w-[640px] [&>button:last-child]:hidden"
+                className="top-[12vh] translate-y-0 gap-0 overflow-hidden rounded-xl p-0 data-[state=closed]:animate-none data-[state=open]:animate-none sm:max-w-[640px] [&>button:last-child]:hidden"
             >
                 <DialogTitle className="sr-only">Buscar o ir a</DialogTitle>
                 <CommandPaletteSearch

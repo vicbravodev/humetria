@@ -40,7 +40,7 @@ export default function ReportAnnex({
         >
             {results.visible && (
                 <>
-                    <div className="rounded-lg border bg-card">
+                    <div className="card">
                         <Table className="min-w-[760px]">
                             <TableCaption className="sr-only">
                                 Cuestionarios por nivel de riesgo
@@ -95,7 +95,7 @@ export default function ReportAnnex({
                         </Table>
                     </div>
                     <div className="mt-6 flex flex-col gap-1.5">
-                        <h2 className="text-3xl leading-9 font-semibold tracking-[-0.01em]">
+                        <h2 className="text-2xl font-semibold tracking-[-0.01em]">
                             Anexo B. Necesidad de acción por nivel
                         </h2>
                         <p className="max-w-[760px] text-muted-foreground">

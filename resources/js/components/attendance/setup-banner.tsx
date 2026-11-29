@@ -26,10 +26,7 @@ export default function SetupBanner({ setup }: { setup: AttendanceSetup }) {
             <IconTile icon={Rocket} />
             <div className="flex min-w-60 flex-1 flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <h2
-                        id="puesta-en-marcha"
-                        className="text-lg leading-6 font-semibold"
-                    >
+                    <h2 id="puesta-en-marcha" className="text-card-title">
                         Puesta en marcha
                     </h2>
                     <Badge variant="warning">

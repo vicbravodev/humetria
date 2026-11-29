@@ -14,11 +14,11 @@ export default function PortalPolicyIntro({
     return (
         <div className="flex flex-col gap-2">
             {version !== null && (
-                <p className="text-sm font-medium caps text-primary">
+                <p className="font-medium text-primary">
                     Política · versión {version} · {publishedOn}
                 </p>
             )}
-            <h1 className="text-2xl leading-[34px] font-semibold tracking-[-0.01em]">
+            <h1 className="text-title-portal">
                 Política de prevención de riesgos psicosociales
             </h1>
             <p className="text-muted-foreground">

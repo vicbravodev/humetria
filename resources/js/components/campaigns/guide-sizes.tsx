@@ -1,6 +1,7 @@
 import { Building2, Info } from 'lucide-react';
 import { centerSize, SIZES } from '@/lib/evaluation-centers';
 import type { CentersBySize, WorkCenterEvaluation } from '@/types';
+import ChosenChip from '@/components/humetria/chosen-chip';
 
 /**
  * Which guide applies by the size of the work center (num. 2), with the centers of this page in each size and how many
@@ -17,7 +18,7 @@ export default function GuideSizes({
 }) {
     return (
         <section aria-labelledby="guide-sizes" className="overflow-hidden card">
-            <div className="flex items-center gap-3 border-b px-5 py-4">
+            <div className="flex items-center gap-3 border-b px-5 py-5">
                 <Info
                     aria-hidden
                     className="size-5 shrink-0 text-muted-foreground"
@@ -39,12 +40,12 @@ export default function GuideSizes({
                     return (
                         <div
                             key={size.key}
-                            className="flex flex-col gap-2 px-5 py-4"
+                            className="flex flex-col gap-2 px-5 py-5"
                         >
                             <span className="text-sm text-muted-foreground">
                                 {size.people}
                             </span>
-                            <span className="text-lg leading-[26px] font-semibold">
+                            <span className="text-card-title">
                                 {size.guides}
                             </span>
                             {counts[size.key] === 0 && (
@@ -54,19 +55,14 @@ export default function GuideSizes({
                             )}
                             <ul className="flex flex-wrap gap-1.5 empty:hidden">
                                 {here.map((center) => (
-                                    <li
+                                    <ChosenChip
                                         key={center.id}
-                                        className="inline-flex pill-[26px] items-center gap-1.5 bg-accent pill-lead-3.5 text-caption font-medium text-primary"
-                                    >
-                                        <Building2
-                                            aria-hidden
-                                            className="size-3.5"
-                                        />
-                                        {center.name}
-                                    </li>
+                                        label={center.name}
+                                        leading={<Building2 aria-hidden />}
+                                    />
                                 ))}
                                 {more > 0 && (
-                                    <li className="inline-flex h-[26px] items-center text-caption text-muted-foreground">
+                                    <li className="inline-flex h-8 items-center text-caption text-muted-foreground">
                                         y {more} más
                                     </li>
                                 )}

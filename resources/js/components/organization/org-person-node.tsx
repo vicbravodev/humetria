@@ -34,7 +34,7 @@ export default function OrgPersonNode({ data }: NodeProps<PersonFlowNode>) {
             {tag !== null && (
                 <span
                     role="presentation"
-                    className="absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 rounded-md bg-primary px-2.5 py-1 text-caption font-semibold whitespace-nowrap text-primary-foreground"
+                    className="absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 rounded-md bg-primary px-2.5 py-1 text-caption whitespace-nowrap text-primary-foreground"
                 >
                     {tag}
                 </span>
@@ -50,7 +50,7 @@ export default function OrgPersonNode({ data }: NodeProps<PersonFlowNode>) {
                 <Initials name={node.name} className="size-9" />
                 <OrgPersonLines
                     node={node}
-                    amber={attention && tone !== 'selected'}
+                    amber={attention && tone === 'normal'}
                 />
             </button>
             {open !== undefined && (

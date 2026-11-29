@@ -28,8 +28,8 @@ export default function BeforeStart({ period }: { period: string | null }) {
     ];
 
     return (
-        <section className="rounded-lg border bg-card px-4 pt-4 pb-1">
-            <h2 className="mb-1 text-caption font-medium caps text-muted-foreground">
+        <section className="card px-6 pt-6 pb-3">
+            <h2 className="mb-1 font-medium text-muted-foreground">
                 Antes de empezar
             </h2>
             <ul>

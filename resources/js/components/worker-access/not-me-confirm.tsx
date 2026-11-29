@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import StateMessage from '@/components/worker-access/state-message';
 import { Button } from '@/components/ui/button';
 
@@ -34,7 +34,7 @@ export default function NotMeConfirm({
                 <Button
                     loading={working}
                     variant="destructive"
-                    className="h-14 w-full text-lg font-semibold [&>[data-slot=button-spinner]>svg]:size-6"
+                    className="h-14 w-full text-lead font-semibold [&>[data-slot=button-spinner]>svg]:size-6"
                     onClick={confirm}
                 >
                     Anular esa llave

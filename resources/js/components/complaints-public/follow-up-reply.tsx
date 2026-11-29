@@ -18,7 +18,7 @@ export default function FollowUpReply({
 
     return (
         <form
-            className="flex flex-col gap-3 card p-5"
+            className="flex flex-col gap-3 card p-6"
             onSubmit={(event) => {
                 event.preventDefault();
                 onReply(text, () => setText(''));
@@ -36,7 +36,7 @@ export default function FollowUpReply({
                 value={text}
                 onChange={(event) => setText(event.target.value)}
             />
-            <InputError message={error} />
+            <InputError message={error} className="text-base" />
             <Button
                 loading={processing}
                 className="self-end"

@@ -1,7 +1,8 @@
 import { Form } from '@inertiajs/react';
-import { Info, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import RiskLevel from '@/components/humetria/risk-level';
-import PortalFrame from '@/components/seating/portal-frame';
+import { PORTAL_PRIVACY } from '@/lib/seating/portal-privacy';
+import WorkerFrame from '@/components/worker-frame';
 import PortalHeading from '@/components/seating/portal-heading';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -9,6 +10,7 @@ import { shortDate } from '@/lib/calendar-date';
 import { show } from '@/routes/portal/seating';
 import { store } from '@/routes/portal/seating/acknowledgments';
 import type { PortalAcknowledgment as Pending } from '@/types';
+import Notice from '@/components/humetria/notice';
 
 /**
  * The result of the person's assessment (finding 34, board SillaAcuse): the level big, as the one thing that matters, the
@@ -27,13 +29,13 @@ export default function PortalAcknowledgment({
     return (
         <Form {...store.form(slug)}>
             {({ processing }) => (
-                <PortalFrame
+                <WorkerFrame
                     company={company}
-                    privacy="identified"
+                    privacy={PORTAL_PRIVACY.identified}
                     back={show.url(slug)}
                     actions={
                         <Button
-                            className="h-14 w-full text-lg font-semibold"
+                            className="h-14 w-full text-lead font-semibold"
                             disabled={processing}
                         >
                             {processing ? (
@@ -56,8 +58,8 @@ export default function PortalAcknowledgment({
                         .
                     </PortalHeading>
                     {pending.level !== null && pending.levelLabel !== null && (
-                        <section className="flex flex-col gap-2.5 card p-4">
-                            <h2 className="text-caption font-medium caps text-muted-foreground">
+                        <section className="flex flex-col gap-2.5 card p-6">
+                            <h2 className="text-base font-medium text-muted-foreground">
                                 Su nivel de riesgo
                             </h2>
                             <RiskLevel
@@ -68,10 +70,10 @@ export default function PortalAcknowledgment({
                         </section>
                     )}
                     <section className="flex flex-col gap-2">
-                        <h2 className="text-caption font-medium caps text-muted-foreground">
+                        <h2 className="text-base font-medium text-muted-foreground">
                             Medidas para cuidarle
                         </h2>
-                        <div className="card p-4">
+                        <div className="card p-6">
                             {pending.measures.length === 0 ? (
                                 <p className="text-muted-foreground">
                                     Su empresa le dirá qué medidas toma para
@@ -86,12 +88,11 @@ export default function PortalAcknowledgment({
                             )}
                         </div>
                     </section>
-                    <p className="flex gap-2.5 rounded-xl bg-accent px-3.5 py-3 text-base text-accent-foreground">
-                        <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
+                    <Notice tone="info" size="portal">
                         Al confirmar, queda registrado que le informaron de este
                         resultado.
-                    </p>
-                </PortalFrame>
+                    </Notice>
+                </WorkerFrame>
             )}
         </Form>
     );

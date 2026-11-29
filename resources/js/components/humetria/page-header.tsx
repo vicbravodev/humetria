@@ -12,6 +12,7 @@ export default function PageHeader({
     status,
     description,
     facts,
+    mono = false,
     children,
 }: {
     caption?: string;
@@ -19,6 +20,8 @@ export default function PageHeader({
     status?: ReactNode;
     description?: ReactNode;
     facts?: PageFact[];
+    /** A reference (a case, a folio) reads in the monospaced font, as the person wrote it down. */
+    mono?: boolean;
     children?: ReactNode;
 }) {
     return (
@@ -28,13 +31,17 @@ export default function PageHeader({
                     <p className="text-meta text-muted-foreground">{caption}</p>
                 )}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <h1 className="text-3xl leading-[38px] font-semibold tracking-[-0.01em] text-balance">
+                    <h1
+                        className={
+                            mono ? 'font-mono text-h1' : 'text-h1 text-balance'
+                        }
+                    >
                         {title}
                     </h1>
                     {status}
                 </div>
                 {description !== undefined && (
-                    <p className="max-w-[620px] text-lg leading-6 text-pretty text-muted-foreground">
+                    <p className="max-w-[620px] text-lead text-pretty text-muted-foreground">
                         {description}
                     </p>
                 )}
@@ -52,12 +59,15 @@ export default function PageHeader({
                     </ul>
                 )}
             </div>
-            {children !== undefined && (
-                // On a phone the actions take a row of their own, so the ones that grow share it or stack whole.
-                <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
-                    {children}
-                </div>
-            )}
+            {/* `{canManage && …}` hands in false: no actions, no row for them. */}
+            {children !== undefined &&
+                children !== null &&
+                children !== false && (
+                    // On a phone the actions take a row of their own, so the ones that grow share it or stack whole.
+                    <div className="flex flex-wrap items-center gap-2 max-sm:w-full print:hidden">
+                        {children}
+                    </div>
+                )}
         </header>
     );
 }

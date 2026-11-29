@@ -62,7 +62,7 @@ export default function MemberRow({
                                     member: member.id,
                                 })}
                                 data-test="member-extras"
-                                className="touch-hit text-caption font-medium text-primary underline-offset-4 hover:underline"
+                                className="touch-hit text-caption text-primary underline-offset-4 hover:underline"
                             >
                                 +
                                 {countOf(

@@ -35,16 +35,14 @@ export default function GuideSent({
                     max={total}
                     label={`${done} de ${total} guías enviadas`}
                 >
-                    <span className="text-[2rem] leading-none font-semibold tracking-[-0.03em] tabular-nums">
+                    <span className="text-kpi tabular-nums">
                         {percentLabel(done, total)}
                     </span>
-                    <span className="text-sm font-medium text-muted-foreground">
+                    <span className="font-medium text-muted-foreground">
                         {done} de {total}
                     </span>
                 </SurveyArc>
-                <h1 className="text-2xl leading-[2.125rem] font-semibold tracking-[-0.01em]">
-                    {sent.shortTitle} enviada
-                </h1>
+                <h1 className="text-title-portal">{sent.shortTitle} enviada</h1>
                 <p className="max-w-xs text-muted-foreground">
                     Gracias. Le falta la {next.shortTitle}, de unos{' '}
                     {next.minutes} minutos. Puede seguir ahora o volver después
@@ -54,7 +52,7 @@ export default function GuideSent({
             <SurveyActions>
                 <Button
                     size="lg"
-                    className="h-14 w-full rounded-[10px] text-lg"
+                    className="h-14 w-full text-lead"
                     onClick={onContinue}
                 >
                     Continuar con la {next.shortTitle}
@@ -62,7 +60,7 @@ export default function GuideSent({
                 <Button
                     variant="ghost"
                     size="lg"
-                    className="h-12 w-full text-lg text-primary"
+                    className="h-12 w-full text-lead text-primary"
                     onClick={onLater}
                 >
                     Seguir después

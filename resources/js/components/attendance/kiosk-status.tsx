@@ -1,25 +1,20 @@
-import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
-/** Whether the screen reaches the server: a code on the wall that no longer turns must say so. */
+/** Whether the screen reaches the server: a code on the wall that no longer turns must say so, as a Badge in the tone of what is blocked. */
 export default function KioskStatus({ online }: { online: boolean }) {
     return (
-        <p
-            role="status"
-            className={cn(
-                'flex items-center gap-2 text-base',
-                online
-                    ? 'text-muted-foreground'
-                    : 'pill-[26px] bg-risk-alto-bg pill-lead-2.5 text-caption font-medium text-risk-alto-fg pill-pad-3',
+        <p role="status" className="flex items-center gap-2 text-base">
+            {online ? (
+                <span className="flex items-center gap-2 text-muted-foreground">
+                    <span
+                        aria-hidden
+                        className="size-2.5 rounded-full bg-primary"
+                    />
+                    Conectada
+                </span>
+            ) : (
+                <Badge variant="destructive">Sin conexión</Badge>
             )}
-        >
-            <span
-                aria-hidden
-                className={cn(
-                    'size-2.5 rounded-full',
-                    online ? 'bg-primary' : 'animate-pulse bg-current',
-                )}
-            />
-            {online ? 'Conectada' : 'Sin conexión'}
         </p>
     );
 }

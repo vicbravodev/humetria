@@ -35,8 +35,8 @@ export default function ImportInstructions({
 }) {
     const tenantSlug = useTenantSlug();
     return (
-        <aside className="grid gap-4 card px-5 py-4">
-            <h2 className="text-sm leading-5 font-semibold">Cómo llenarlo</h2>
+        <aside className="grid gap-4 card p-6">
+            <h2 className="text-card-title">Cómo llenarlo</h2>
             <ul className="-mt-2 divide-y">
                 {COLUMNS.map(([label, column]) => (
                     <li key={column} className="flex items-center gap-2 py-2">
@@ -48,9 +48,7 @@ export default function ImportInstructions({
                     </li>
                 ))}
             </ul>
-            <h3 className="text-sm leading-5 font-semibold">
-                Columnas opcionales
-            </h3>
+            <h3 className="text-card-title">Columnas opcionales</h3>
             <ul className="-mt-2 divide-y">
                 {OPTIONAL_COLUMNS.map(([label, column]) => (
                     <li key={column} className="flex items-center gap-2 py-2">

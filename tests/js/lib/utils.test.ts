@@ -29,6 +29,21 @@ describe('cn', () => {
             'text-caption text-muted-foreground',
         );
         expect(cn('text-meta', 'text-caption')).toBe('text-caption');
+        for (const size of [
+            'lead',
+            'question',
+            'h1',
+            'h3',
+            'card-title',
+            'title-portal',
+            'report-title',
+            'kpi',
+        ]) {
+            expect(cn(`text-${size}`, 'text-muted-foreground')).toBe(
+                `text-${size} text-muted-foreground`,
+            );
+            expect(cn('text-sm', `text-${size}`)).toBe(`text-${size}`);
+        }
     });
 
     it('lets a later normal-case undo caps, and caps replace a hand-made pair', () => {

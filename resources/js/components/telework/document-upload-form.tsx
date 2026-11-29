@@ -1,15 +1,20 @@
-import { Form } from '@inertiajs/react';
+import { Upload } from 'lucide-react';
 import { useState } from 'react';
+import FormSheet from '@/components/humetria/form-sheet';
 import DocumentCenterField from '@/components/telework/document-center-field';
 import DocumentFileField from '@/components/telework/document-file-field';
 import DocumentItemsField from '@/components/telework/document-items-field';
 import DocumentKindField from '@/components/telework/document-kind-field';
 import { Button } from '@/components/ui/button';
+import { SheetTrigger } from '@/components/ui/sheet';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/telework/documents';
 import type { DocumentKindOption } from '@/types';
 
-/** Publishes a document in five steps: kind, PDF, work centers, items covered, confirm (pantallas: Empleados-CSV). */
+/**
+ * Publishes a document from the side panel, in steps: kind, PDF, work centers, items covered (pantallas: Empleados-CSV).
+ * When «Ya lo tengo» brought a kind, the panel opens by itself with that kind chosen.
+ */
 export default function DocumentUploadForm({
     kinds,
     chosenKind,
@@ -19,18 +24,29 @@ export default function DocumentUploadForm({
     chosenKind: string | null;
 }) {
     const tenantSlug = useTenantSlug();
+    const [open, setOpen] = useState(chosenKind !== null);
     const [kind, setKind] = useState(chosenKind ?? '');
     const chosen = kinds.find((option) => option.value === kind);
 
     return (
-        <Form
-            {...store.form(tenantSlug)}
-            noValidate
-            resetOnSuccess
+        <FormSheet
+            open={open}
+            onOpenChange={setOpen}
+            title="Publicar un documento"
+            description="Cada archivo nuevo es una versión nueva: nada se borra."
+            form={store.form(tenantSlug)}
+            submit="Publicar documento"
             onSuccess={() => setKind('')}
-            className="flex flex-col gap-7 card p-6 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0"
+            trigger={
+                <SheetTrigger asChild>
+                    <Button>
+                        <Upload aria-hidden />
+                        Subir documento
+                    </Button>
+                </SheetTrigger>
+            }
         >
-            {({ processing, errors }) => (
+            {(errors) => (
                 <>
                     <DocumentKindField
                         kinds={kinds}
@@ -45,11 +61,8 @@ export default function DocumentUploadForm({
                         kind={chosen}
                         error={errors['covered_items']}
                     />
-                    <div className="flex justify-end border-t pt-4">
-                        <Button loading={processing}>Publicar documento</Button>
-                    </div>
                 </>
             )}
-        </Form>
+        </FormSheet>
     );
 }

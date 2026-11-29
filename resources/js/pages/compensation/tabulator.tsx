@@ -38,7 +38,7 @@ export default function Tabulator({
     return (
         <>
             <Head title="Tabulador · Compensación" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <ContractDataFrame
                     status={status}
                     current="tabulator"
@@ -55,7 +55,11 @@ export default function Tabulator({
                         />
                     )}
                     {grades.data.length === 0 ? (
-                        <TabulatorEmpty filtered={filters.q !== ''} />
+                        <TabulatorEmpty
+                            filtered={filters.q !== ''}
+                            onClear={() => type('')}
+                            create={<NewSalaryButton />}
+                        />
                     ) : (
                         <TabulatorTable grades={grades.data} today={today} />
                     )}

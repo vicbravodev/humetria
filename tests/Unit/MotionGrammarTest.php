@@ -126,7 +126,7 @@ it('takes every keyframe that moves or scales off the screen with reduced motion
         'scanner-sweep' => 'none, the line rests mid-window', 'scanner-found' => 'none',
         'report-grow' => 'motion-safe: in the report', 'report-grow-up' => 'motion-safe: in the report',
         'report-rise' => 'motion-safe: in the report', 'report-pop' => 'motion-safe: in the report',
-        'humi-bob' => 'none', 'humi-blink' => 'none', 'humi-look' => 'none', 'humi-change' => 'none',
+        'humi-bob' => 'none', 'humi-blink' => 'none', 'humi-change' => 'none',
         'humi-enter' => 'swapped for humi-fade', 'humi-slide-in' => 'swapped for humi-fade',
         'humi-slide-out' => 'swapped for humi-fade', 'humi-pop' => 'swapped for humi-fade', 'humi-invite' => 'none',
         // Not a move: the bar that counts what closes the invitation, kept on purpose.
@@ -223,7 +223,7 @@ it('cross-fades the page in every frame: the panel, the portal, the access scree
     'layouts/app/app-sidebar-layout.tsx',
     'components/person-frame.tsx',
     'layouts/auth/auth-split-layout.tsx',
-    'components/campaigns/survey/survey-shell.tsx',
+    'components/public-frame.tsx',
 ]);
 
 it('keeps the portal bars as their own layers, so the page does not paint over them as it fades', function (): void {

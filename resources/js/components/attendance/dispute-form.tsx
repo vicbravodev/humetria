@@ -47,7 +47,7 @@ export default function DisputeForm({
             <div className="flex flex-col gap-2.5 pt-1">
                 <Button
                     type="submit"
-                    className="h-14 w-full text-lg font-semibold"
+                    className="h-14 w-full text-lead font-semibold"
                     disabled={working}
                 >
                     Enviar mi objeción
@@ -57,7 +57,7 @@ export default function DisputeForm({
                     <Button
                         type="button"
                         variant="outline"
-                        className="h-14 w-full text-lg"
+                        className="h-14 w-full text-lead"
                         disabled={working}
                     >
                         Cancelar

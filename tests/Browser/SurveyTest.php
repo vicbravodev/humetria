@@ -268,6 +268,20 @@ it('changes the screen without sliding with reduced motion', function (): void {
         ->assertScript("() => getComputedStyle(document.querySelector('[data-step-enter]')).animationName", 'none');
 });
 
+// The design system's 44 px rule holds in the survey on a computer too: «Empezar», «Siguiente» and «Enviar respuestas» never shrink to 40.
+it('keeps the buttons that move the survey on at 44 px or more on a computer', function (): void {
+    invitedPerson(['nom035.guide-iii']);
+    $height = fn (string $label): string => "() => Math.round([...document.querySelectorAll('button')].find((button) => button.textContent.trim() === '{$label}').getBoundingClientRect().height) >= 44";
+
+    $page = visit('/survey/the-token')
+        ->click('Comenzar')
+        ->assertSee('Empezar')
+        ->assertScript($height('Empezar'), true)
+        ->click('Empezar')
+        ->assertSee('Pregunta 1 de 5')
+        ->assertScript($height('Siguiente'), true);
+});
+
 it('keeps what was answered on the device after a reload, and picks up at the first unanswered question', function (): void {
     invitedPerson(['nom035.guide-iii']);
 

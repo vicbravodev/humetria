@@ -87,7 +87,7 @@ typography:
         fontSize: '13px'
         fontWeight: 500
         lineHeight: '18px'
-        letterSpacing: '0.06em'
+        letterSpacing: '0.02em'
     kpi:
         fontFamily: 'Figtree, ui-sans-serif, system-ui, sans-serif'
         fontSize: '32px'
@@ -236,12 +236,12 @@ Una paleta jade sobria: neutros con un tinte casi imperceptible y un solo acento
 - **Question** (500, 20/30): enunciado de cada pregunta de la encuesta; opciones e instrucción en 18/28.
 - **Label** (500, 14/20): etiquetas de campo.
 - **Small** (400, 14/20): metadatos del panel. Nunca en la encuesta.
-- **Caption** (500, 13/18, mayúsculas con +0.06em): encabezados de tabla (`TableHead` ya los pone) y etiquetas de KPI; el único estilo en mayúsculas. Las mayúsculas van siempre con la utilidad `caps` (`app.css`: `uppercase` y +0.06em), nunca un `uppercase` suelto con un `tracking-*` a mano.
+- **Caption** (500, 13/18, +0.02em; `text-caption` trae su peso y su tracking): encabezados de tabla (`TableHead` ya los pone) y etiquetas de KPI; el único estilo en mayúsculas. Las mayúsculas van siempre con la utilidad `caps` (`app.css`: `uppercase` y +0.06em, que sustituye el +0.02em: las mayúsculas pequeñas piden más aire), nunca un `uppercase` suelto ni un `tracking-*` o `font-*` junto al token.
 - **KPI** (600, 32/40, cifras tabulares): el valor de un indicador.
 
 ### Named Rules
 
-**The Closed Scale Rule.** Solo los pasos de la jerarquía: 13, 14, 15, 16, 18, 20, 24, 30, 32 (KPI) y 36 px, por nombre (`text-caption`, `text-sm`, `text-meta`, `text-base`, `text-lg`, `text-xl`, `text-2xl`, `text-3xl`, `text-4xl`, `text-[32px]`). Nada de 12 (`text-xs` pasa a `text-caption`), 17, 19, 22, 26 ni 28: se pliegan al paso vecino; el 22 según su papel, 20 si titula un bloque y 24 si titula la página del portal. Solo el sitio público (landing y blog) pasa de 36 en sus titulares (`landing/landing-layout.ts`: 32 → 44 → 56 px, el hero hasta 60). Lo exige `DesignTokensOnlyTest`.
+**The Closed Scale Rule.** Solo los pasos de la jerarquía, por nombre: los de Tailwind (`text-sm` 14, `text-base` 16, `text-lg` 18, `text-xl` 20, `text-2xl` 24, `text-3xl` 30, `text-4xl` 36) y los tokens de `app.css` que traen su papel, su peso y su tracking (`text-caption` 13, `text-meta` 15, `text-lead` 17, `text-card-title` 18, `text-question` y `text-h3` 20, `text-title-portal` 26, `text-h1` 30, `text-kpi` 32, `text-report-title` 44; `tokens.json`). Nada de 12 (`text-xs` pasa a `text-caption`), 19, 22 ni 28, ni un tamaño a mano (`text-[17px]`): se pliegan al paso vecino o al token de su papel. Solo el sitio público (landing y blog) pasa de 36 en sus titulares (`landing/landing-layout.ts`: 32 → 44 → 56 px, el hero hasta 60). Lo exige `DesignTokensOnlyTest`.
 
 **The Tabular Rule.** Cifras de KPI y de tablas llevan `font-variant-numeric: tabular-nums` y se alinean a la derecha.
 

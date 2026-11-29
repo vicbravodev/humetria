@@ -95,7 +95,7 @@ export default function ProfileForm({
                             )}
                         </p>
                     )}
-                    <div className="flex justify-end border-t pt-4">
+                    <div className="flex justify-end border-t pt-5">
                         <Button
                             loading={processing}
                             done={recentlySuccessful}

@@ -1,7 +1,5 @@
+import ChosenChip from '@/components/humetria/chosen-chip';
 import type { WorkCenterRow } from '@/types';
-
-const CHIP =
-    'inline-flex pill-[26px] items-center gap-1.5 bg-secondary text-caption font-medium whitespace-nowrap';
 
 /** The largest areas of a work center with their people, and how many more it has. Nothing while nobody works there. */
 export default function WorkCenterAreas({
@@ -18,19 +16,19 @@ export default function WorkCenterAreas({
             <h3 className="text-caption text-muted-foreground">Áreas</h3>
             <ul className="flex flex-wrap gap-1.5">
                 {workCenter.areas.map((area) => (
-                    <li key={area.name} className={CHIP}>
-                        {area.name}
-                        <span className="font-normal text-muted-foreground tabular-nums">
-                            {area.employees}
-                        </span>
-                    </li>
+                    <ChosenChip
+                        key={area.name}
+                        label={`${area.name} · ${area.employees}`}
+                    />
                 ))}
                 {workCenter.more_areas > 0 && (
-                    <li className={`${CHIP} font-normal text-muted-foreground`}>
-                        {workCenter.more_areas === 1
-                            ? '1 área más'
-                            : `${workCenter.more_areas} áreas más`}
-                    </li>
+                    <ChosenChip
+                        label={
+                            workCenter.more_areas === 1
+                                ? '1 área más'
+                                : `${workCenter.more_areas} áreas más`
+                        }
+                    />
                 )}
             </ul>
         </div>

@@ -7,7 +7,7 @@ export function TenantName({ tenant }: { tenant: CurrentTenant }) {
     return (
         <>
             <Initials name={tenant.trade_name} kind="company" />
-            <span className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:sr-only">
+            <span className="grid min-w-0 flex-1 group-data-[collapsible=icon]:sr-only">
                 <span className="truncate text-meta font-semibold">
                     {tenant.trade_name}
                 </span>

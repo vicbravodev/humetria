@@ -10,7 +10,7 @@ export default function IntroChip({
     children: ReactNode;
 }) {
     return (
-        <span className="inline-flex pill-9 items-center gap-1.5 bg-muted pill-lead-4 text-sm font-medium whitespace-nowrap pill-pad-3">
+        <span className="inline-flex pill-9 items-center gap-1.5 bg-muted pill-lead-4 text-base font-medium whitespace-nowrap pill-pad-3">
             <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
             {children}
         </span>

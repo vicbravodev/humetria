@@ -17,10 +17,7 @@ export default function MaintenanceCard({
     return (
         <section aria-labelledby="maintenance-title" className="card">
             <header className="flex items-center gap-3 border-b px-6 py-4">
-                <h2
-                    id="maintenance-title"
-                    className="flex-1 text-base font-semibold"
-                >
+                <h2 id="maintenance-title" className="flex-1 text-card-title">
                     Modo mantenimiento
                 </h2>
                 {maintenance.active ? (

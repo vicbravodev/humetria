@@ -21,8 +21,8 @@ export default function InvitationPreview({
             <span className="text-sm text-muted-foreground">
                 Así le llega a cada persona
             </span>
-            <div className="w-full max-w-80 rounded-[36px] bg-foreground p-3 shadow-raised">
-                <div className="flex min-h-[520px] flex-col overflow-hidden rounded-[26px] bg-muted">
+            <div className="w-full max-w-80 overflow-hidden rounded-device border-[6px] border-foreground bg-muted shadow-raised">
+                <div className="flex min-h-[520px] flex-col">
                     <div className="flex items-center gap-2.5 border-b bg-card px-4 pt-4 pb-3">
                         <Initials name={company} kind="company" />
                         <span className="flex min-w-0 flex-col">
@@ -35,7 +35,7 @@ export default function InvitationPreview({
                         </span>
                     </div>
                     <div className="p-4">
-                        <div className="flex max-w-[250px] flex-col gap-2 rounded-[4px_14px_14px_14px] border bg-card px-3.5 py-3 text-sm">
+                        <div className="flex max-w-[250px] flex-col gap-2 rounded-xl rounded-tl-sm border bg-card px-3.5 py-3 text-sm">
                             <p>
                                 Hola. {company} le invita a contestar la
                                 evaluación de factores de riesgo psicosocial en

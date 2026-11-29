@@ -27,7 +27,7 @@ export default function TrendCard({
     return (
         <article
             className={cn(
-                'flex min-w-0 flex-col gap-4 card p-5 sm:p-6',
+                'flex min-w-0 flex-col gap-4 card p-6',
                 prominent && 'border-primary',
             )}
         >
@@ -45,8 +45,10 @@ export default function TrendCard({
                     <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                         <span
                             className={cn(
-                                'font-semibold tracking-[-0.02em] tabular-nums',
-                                prominent ? 'text-[32px]' : 'text-2xl',
+                                'tabular-nums',
+                                prominent
+                                    ? 'text-kpi'
+                                    : 'text-2xl font-semibold',
                             )}
                         >
                             {columnsOf([latest], series.kind)[0]?.valueText}

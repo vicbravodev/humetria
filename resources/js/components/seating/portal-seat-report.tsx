@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import InputError from '@/components/humetria/input-error';
-import PortalFrame from '@/components/seating/portal-frame';
+import { PORTAL_PRIVACY } from '@/lib/seating/portal-privacy';
+import WorkerFrame from '@/components/worker-frame';
 import PortalHeading from '@/components/seating/portal-heading';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -22,14 +23,14 @@ export default function PortalSeatReport({
     return (
         <Form {...store.form(slug)}>
             {({ processing, errors }) => (
-                <PortalFrame
+                <WorkerFrame
                     company={company}
-                    privacy="anonymous"
+                    privacy={PORTAL_PRIVACY.anonymous}
                     back={show.url(slug)}
                     actions={
                         <Button
                             loading={processing}
-                            className="h-14 w-full text-lg font-semibold"
+                            className="h-14 w-full text-lead font-semibold"
                         >
                             Avisar del asiento dañado
                         </Button>
@@ -45,7 +46,7 @@ export default function PortalSeatReport({
                     <div className="grid gap-2">
                         <Label
                             htmlFor="report-description"
-                            className="text-caption font-medium caps text-muted-foreground"
+                            className="text-base font-medium text-muted-foreground"
                         >
                             Qué asiento y qué le pasa
                         </Label>
@@ -54,7 +55,7 @@ export default function PortalSeatReport({
                             name="description"
                             rows={6}
                             placeholder="Escriba aquí, con sus palabras"
-                            className="text-lg leading-[26px]"
+                            className="text-lg"
                             aria-invalid={
                                 errors['description'] === undefined
                                     ? undefined
@@ -63,7 +64,7 @@ export default function PortalSeatReport({
                         />
                         <InputError message={errors['description']} />
                     </div>
-                </PortalFrame>
+                </WorkerFrame>
             )}
         </Form>
     );

@@ -11,13 +11,13 @@ export default function TrainingCoverage({
 }) {
     return (
         <section
-            className="flex flex-col gap-3 card p-5"
+            className="flex flex-col gap-3 card p-6"
             aria-labelledby="coverage-title"
         >
             <div className="flex items-center gap-3">
                 <IconTile icon={ListChecks} />
                 <div>
-                    <h2 id="coverage-title" className="text-base font-semibold">
+                    <h2 id="coverage-title" className="text-card-title">
                         Temas del 8.1 sin cubrir
                     </h2>
                     <p className="text-meta text-muted-foreground">
@@ -35,8 +35,14 @@ export default function TrainingCoverage({
                     className="flex flex-wrap gap-2"
                 >
                     {uncovered.map((topic) => (
-                        <li key={topic.value}>
-                            <Badge variant="warning">{topic.label}</Badge>
+                        <li key={topic.value} className="max-w-full">
+                            {/* A long topic wraps inside the card on a phone: the pill grows in height (Badge.md). */}
+                            <Badge
+                                variant="warning"
+                                className="h-auto min-h-[26px] max-w-full py-1 whitespace-normal"
+                            >
+                                {topic.label}
+                            </Badge>
                         </li>
                     ))}
                 </ul>

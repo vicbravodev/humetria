@@ -36,7 +36,7 @@ export default function InvitationNotice(props: Props) {
             return (
                 <Form
                     {...accept.form(props.token)}
-                    className="flex flex-col gap-7"
+                    className="flex flex-col gap-6"
                 >
                     {({ processing }) => (
                         <>
@@ -58,7 +58,7 @@ export default function InvitationNotice(props: Props) {
             return (
                 <Form
                     {...switchAccount.form(props.token)}
-                    className="flex flex-col gap-7"
+                    className="flex flex-col gap-6"
                 >
                     {({ processing }) => (
                         <>

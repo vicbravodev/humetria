@@ -16,7 +16,7 @@ export default function AnswerDayBar({
                     <span className="h-[26px] w-full rounded-md border-[1.5px] border-dashed" />
                 ) : (
                     <span
-                        className="w-full rounded-[6px_6px_2px_2px] bg-primary"
+                        className="w-full rounded-t-mark bg-primary"
                         style={{ height: barHeight(day.answers, busiest) }}
                     />
                 )}

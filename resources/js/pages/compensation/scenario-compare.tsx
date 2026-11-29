@@ -1,10 +1,9 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
-import { Printer } from 'lucide-react';
 import CompareCard from '@/components/compensation/compare-card';
 import CompareDistance from '@/components/compensation/compare-distance';
-import CompensationHeader from '@/components/compensation/compensation-header';
 import ScenarioCompareTable from '@/components/compensation/scenario-compare-table';
-import { Button } from '@/components/ui/button';
+import PageHeader from '@/components/humetria/page-header';
+import PrintButton from '@/components/humetria/print-button';
 import { useScenarioCrumbs } from '@/hooks/use-scenario-routes';
 import type {
     CompareDistance as Distance,
@@ -30,22 +29,17 @@ export default function ScenarioCompare(props: {
     return (
         <>
             <Head title="Comparar escenarios · Compensación" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
-                <CompensationHeader
-                    eyebrow="Compensación"
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+                <PageHeader
+                    caption="Compensación"
                     title="Comparar escenarios"
-                    lead="Ordenados del más barato al más caro. Abajo, lo que separa a los dos más caros: la distancia a negociar."
+                    description="Ordenados del más barato al más caro. Abajo, lo que separa a los dos más caros: la distancia a negociar."
                 >
-                    <Button
-                        type="button"
+                    <PrintButton
                         variant="outline"
-                        onClick={() => window.print()}
-                        className="print:hidden"
-                    >
-                        <Printer aria-hidden />
-                        Imprimir comparación
-                    </Button>
-                </CompensationHeader>
+                        label="Imprimir la comparación"
+                    />
+                </PageHeader>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]">
                     {props.scenarios.map((scenario) => (
                         <CompareCard key={scenario.id} scenario={scenario} />

@@ -62,14 +62,26 @@ it('follows a running evaluation and the history from each work center', functio
         ->assertSee('Historial');
 })->with($looks);
 
-it('opens the new-evaluation assistant at its second step from a work center', function (bool $dark, bool $mobile): void {
+it('opens the new evaluation on its own page, at its second step from a work center', function (bool $dark, bool $mobile): void {
     $tenant = campaignsCompany();
-    staffOf($tenant, WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']), 60);
+    $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']);
+    staffOf($tenant, $plant, 60);
 
-    visitPage('campaigns/index', '/admin/acme/campaigns', $dark, $mobile, fn ($page) => $page
-        ->click('button:has-text("Evaluar")')
+    visitPage('campaigns/create', '/admin/acme/campaigns', $dark, $mobile, fn ($page) => $page
+        ->click('a:has-text("Evaluar")')
+        ->assertScript(pathBecomes('/admin/acme/campaigns/new'), true)
+        ->assertQueryStringHas('work_center', $plant->id)
         ->assertSee('Nueva evaluación')
         ->assertSee('A quién se aplica la Guía III'));
+})->with($looks);
+
+it('shows the new evaluation page at its first step', function (bool $dark, bool $mobile): void {
+    campaignsCompany();
+
+    visitPage('campaigns/create', '/admin/acme/campaigns/new', $dark, $mobile)
+        ->assertSee('Nueva evaluación')
+        ->assertSee('Centro de trabajo')
+        ->assertSee('Siguiente: guías y muestra');
 })->with($looks);
 
 it('sets both header actions on one row beside the sidebar, and stacks them whole on a phone', function (bool $dark): void {
@@ -136,7 +148,7 @@ it('prepares an evaluation from the panel, reached from the sidebar', function (
         ->click('Evaluaciones')
         ->assertScript(pathBecomes('/admin/acme/campaigns'), true)
         ->assertPathIs('/admin/acme/campaigns')
-        ->click('button:has-text("Evaluar")')
+        ->click('a:has-text("Evaluar")')
         ->assertSee('Planta Norte · 60 personas')
         ->assertSee('Con más de 50 personas aplican las Guías I y III.')
         ->assertSee('Muestra representativa · 53 personas')
@@ -192,7 +204,7 @@ it('keeps the notice of who has no contact readable on a phone', function (): vo
     $campaign = Campaign::query()->withoutGlobalScopes()->sole();
 
     visitPage('campaigns/show', "/admin/acme/campaigns/{$campaign->id}", mobile: true)
-        ->assertScript('() => document.querySelector(\'[data-slot="notice"] p\').getBoundingClientRect().width >= 200', true);
+        ->assertScript('() => document.querySelector(\'[data-slot="notice-text"]\').getBoundingClientRect().width >= 200', true);
 });
 
 // With WhatsApp on, the draft and the launch dialog say through which channel each person is reached, never «correo» for all.
@@ -948,6 +960,18 @@ it('prints the final figures of the report, not a frame of their count', functio
         ->assertScript("[...document.querySelectorAll('p.tabular-nums .sr-only')].map((figure) => figure.textContent).join()", "0\u{00a0}%,100\u{00a0}%,100\u{00a0}%");
 });
 
+it('writes the summary figures of the report in the kpi step of KpiCard, still counting up', function (): void {
+    $tenant = campaignsCompany();
+    $campaign = Campaign::factory()->closed()->create(['tenant_id' => $tenant->id, 'work_center_id' => WorkCenter::factory()->for($tenant)->create()->id]);
+    App\Modules\Responses\Models\AnonymousResponse::factory()->count(5)->create(['campaign_id' => $campaign->id, 'answers' => nom035Answers('nom035.guide-ii', 'always')]);
+
+    visit("/admin/acme/campaigns/{$campaign->id}/results")
+        ->click('Informe 7.7')
+        ->assertSee('Diagnóstico de factores de riesgo psicosocial')
+        ->assertScript(inKpiStep('p.tabular-nums'), true)
+        ->assertScript(eventually("() => [...document.querySelectorAll('p.tabular-nums')].map((figure) => figure.innerText).join() === '0\u{00a0}%,100\u{00a0}%,100\u{00a0}%'"), true);
+});
+
 // H-10: with the print media on (no `beforeprint`), the final figures are in the page from the start.
 it('has the final figures of the report in print without waiting for the count', function (): void {
     $tenant = campaignsCompany();
@@ -975,10 +999,15 @@ it('tells an empty view of the people of an evaluation apart from a search that 
     visit("/admin/acme/campaigns/{$campaign->id}?status=answered")
         ->assertSee('Nadie ha contestado todavía')
         ->assertDontSee('Nadie coincide')
+        ->assertDontSee('Quitar filtros')
         ->assertNoJavaScriptErrors();
 
+    // The search that found nobody offers to take it away, and keeps the view.
     visit("/admin/acme/campaigns/{$campaign->id}?q=Zeta")
         ->assertSee('Nadie coincide')
+        ->click('Quitar filtros')
+        ->assertSee('Planta Norte')
+        ->assertDontSee('Nadie coincide')
         ->assertNoJavaScriptErrors();
 });
 

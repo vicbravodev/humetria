@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { CircleCheck } from 'lucide-react';
 import Initials from '@/components/humetria/initials';
 import PosterQr from '@/components/humetria/poster-qr';
 
@@ -40,13 +40,13 @@ export default function PosterSheet({
                 )}
             </header>
             <div className="flex flex-col gap-4">
-                <p className="text-caption font-semibold caps text-primary">
+                <p className="text-caption caps text-primary">
                     Para las personas trabajadoras
                 </p>
-                <h1 className="text-4xl leading-[46px] font-semibold tracking-[-0.015em] text-balance">
+                <h1 className="text-report-title text-balance">
                     Lo que la empresa le informa sobre su bienestar
                 </h1>
-                <p className="text-xl leading-8 text-muted-foreground">
+                <p className="text-lg text-muted-foreground">
                     La política, las medidas y los resultados de la evaluación,
                     en su celular.
                 </p>
@@ -62,12 +62,10 @@ export default function PosterSheet({
                         key={promise}
                         className="flex items-center gap-3 text-lg"
                     >
-                        <span
+                        <CircleCheck
                             aria-hidden
-                            className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
-                        >
-                            <Check className="size-3.5" />
-                        </span>
+                            className="size-6 shrink-0 text-primary"
+                        />
                         {promise}
                     </li>
                 ))}

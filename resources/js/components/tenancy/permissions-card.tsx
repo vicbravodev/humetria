@@ -11,7 +11,7 @@ export default function PermissionsCard({
         <section aria-labelledby="permissions-card" className="card">
             <h2
                 id="permissions-card"
-                className="border-b px-6 py-4 font-semibold"
+                className="border-b px-6 py-4 text-card-title"
             >
                 Qué puede hacer cada rol
             </h2>

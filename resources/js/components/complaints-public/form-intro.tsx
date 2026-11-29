@@ -21,7 +21,7 @@ export default function FormIntro({
     return (
         <div className="flex flex-1 flex-col gap-5">
             <div className="flex flex-col gap-2.5">
-                <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">
+                <h1 className="text-title-portal">
                     ¿Algo no está bien en su trabajo?
                 </h1>
                 <p className="text-muted-foreground">
@@ -32,7 +32,7 @@ export default function FormIntro({
             </div>
             <section
                 aria-label="Qué protegemos y qué no"
-                className="flex flex-col gap-3 card p-4 text-base"
+                className="flex flex-col gap-3 card p-6 text-base"
             >
                 <p className="flex items-start gap-3">
                     <Clock aria-hidden className="mt-0.5 size-5 shrink-0" />
@@ -60,7 +60,7 @@ export default function FormIntro({
                 </p>
                 <IntroDetails procedure={procedure} />
             </section>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-muted-foreground">
                 También puede acudir a la {alternative.name}:{' '}
                 {alternative.email} · {alternative.phone}.
             </p>

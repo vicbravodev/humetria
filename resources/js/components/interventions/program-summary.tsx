@@ -15,7 +15,7 @@ export default function ProgramSummary({ program }: { program: ProgramData }) {
     return (
         <section
             aria-label="Resumen del Programa"
-            className="grid content-center gap-x-12 gap-y-7 card p-7 md:grid-cols-[minmax(0,1fr)_auto]"
+            className="grid content-center gap-x-12 gap-y-6 card p-6 md:grid-cols-[minmax(0,1fr)_auto]"
         >
             <div className="flex flex-col justify-center gap-4">
                 <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -27,7 +27,7 @@ export default function ProgramSummary({ program }: { program: ProgramData }) {
                         />
                     )}
                 </span>
-                <p className="max-w-[520px] text-xl leading-8 font-medium tracking-[-0.01em] text-pretty">
+                <p className="max-w-[520px] text-lg text-pretty">
                     <strong className="font-semibold">
                         {meterText(meter)}
                     </strong>{' '}
@@ -37,14 +37,14 @@ export default function ProgramSummary({ program }: { program: ProgramData }) {
                         : 'Registra cada avance para llevar el control que pide el numeral 8.4.'}
                 </p>
             </div>
-            <div className="flex items-center justify-center md:border-l md:pl-7">
+            <div className="flex items-center justify-center md:border-l md:pl-6">
                 <ArcMeter
                     value={percent}
                     max={100}
                     label={`${percent} % de avance del Programa`}
                     size="lg"
                 >
-                    <span className="text-4xl leading-none font-semibold tracking-[-0.03em] tabular-nums">
+                    <span className="text-kpi tabular-nums">
                         {percent}&nbsp;%
                     </span>
                     <span className="max-w-[100px] text-caption leading-4 text-muted-foreground">

@@ -12,12 +12,8 @@ export default function PortalHeading({
 }) {
     return (
         <div className="flex flex-col gap-1.5">
-            <p className="text-caption font-medium caps text-primary">
-                {eyebrow}
-            </p>
-            <h1 className="text-2xl leading-[34px] font-semibold tracking-[-0.01em]">
-                {title}
-            </h1>
+            <p className="text-base font-medium text-primary">{eyebrow}</p>
+            <h1 className="text-title-portal">{title}</h1>
             {children !== undefined && (
                 <p className="text-muted-foreground">{children}</p>
             )}

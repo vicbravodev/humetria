@@ -212,6 +212,17 @@ it('pages the thread of the person in the server, the newest first', function ()
         ->and($second['data'])->toHaveCount(1)->and($second['data'][0]['text'])->toBe('Mensaje 1');
 });
 
+it('says which messages of the thread the page holds, for the count of its pagination', function (): void {
+    foreach (range(1, 21) as $n) {
+        ComplaintEntry::factory()->fromReporter('2026-11-20')->create(['tenant_id' => $this->tenant->id, 'complaint_id' => $this->complaint->id, 'position' => $n, 'body' => "Mensaje {$n}"]);
+    }
+
+    $first = followUp($this, '')->json('entries');
+    $second = followUp($this, '', ['page' => 2])->json('entries');
+
+    expect([$first['from'], $first['to'], $second['from'], $second['to']])->toBe([1, 20, 21, 21]);
+});
+
 it('stops the thirty-first consultation of an hour from one address, and nobody else\'s', function (): void {
     foreach (range(1, 30) as $ignored) {
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.1'])->postJson('/c/'.$this->channel->access_code.'/follow-up', ['reference' => REFERENCE, 'key' => KEY])->assertOk();

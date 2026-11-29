@@ -60,17 +60,16 @@ export default function ScenarioEditor({
                 const shown = { ...live.errors, ...errors };
 
                 return (
-                    <div ref={live.anchorRef} className="grid gap-7">
+                    <div ref={live.anchorRef} className="grid gap-8">
                         <ScenarioNameField
                             caption={
-                                scenario === null
-                                    ? 'Nuevo escenario'
-                                    : 'Escenario'
+                                scenario === null ? 'Compensación' : 'Escenario'
                             }
+                            title={scenario?.name ?? 'Nuevo escenario'}
                             defaultValue={scenario?.name ?? defaults.name}
                             error={shown['name']}
                         />
-                        <div className="grid items-start gap-7 wide:grid-cols-[minmax(0,1fr)_400px]">
+                        <div className="grid items-start gap-8 wide:grid-cols-[minmax(0,1fr)_400px]">
                             <ScenarioFormCards
                                 source={source}
                                 scenario={scenario}

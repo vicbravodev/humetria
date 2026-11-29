@@ -1,58 +1,44 @@
-import { Form } from '@inertiajs/react';
 import TransferFields from '@/components/billing/transfer-fields';
 import TransferPreviewPanel from '@/components/billing/transfer-preview-panel';
-import { Button } from '@/components/ui/button';
-import { DialogClose, DialogFooter } from '@/components/ui/dialog';
 import { useLivePreview } from '@/hooks/use-live-preview';
 import { nextCut, parseTransferPreview } from '@/lib/billing-transfer';
-import { preview, store } from '@/routes/billing/transfers';
+import { preview } from '@/routes/billing/transfers';
 import type { AccountCompanyRow } from '@/types';
 
-/** The move of a company, with what it would do beside the fields, asked again as they change: nobody confirms what they have not seen. */
+/** The fields of the move of a company, with what it would do beside them, asked again as they change: nobody confirms what they have not seen. */
 export default function TransferCompanyForm({
     company,
     today,
-    onDone,
+    errors,
 }: {
     company: AccountCompanyRow;
     today: string;
-    onDone: () => void;
+    errors: Partial<Record<string, string>>;
 }) {
-    const live = useLivePreview(
+    const {
+        anchorRef,
+        result,
+        errors: refused,
+        schedule,
+    } = useLivePreview(
         preview.url(company.company_id),
         parseTransferPreview,
         false,
     );
 
     return (
-        <Form
-            {...store.form(company.company_id)}
-            noValidate
-            options={{ preserveScroll: true }}
-            onSuccess={onDone}
-            onChange={live.schedule}
-            onClick={live.schedule}
-            onKeyUp={live.schedule}
+        <div
+            ref={anchorRef}
+            onChange={schedule}
+            onClick={schedule}
+            onKeyUp={schedule}
+            className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]"
         >
-            {({ processing, errors }) => (
-                <div ref={live.anchorRef} className="grid gap-6">
-                    <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
-                        <TransferFields
-                            effectiveOn={nextCut(today)}
-                            errors={{ ...live.errors, ...errors }}
-                        />
-                        <TransferPreviewPanel preview={live.result} />
-                    </div>
-                    <DialogFooter className="gap-2">
-                        <DialogClose asChild>
-                            <Button variant="outline">Cancelar</Button>
-                        </DialogClose>
-                        <Button loading={processing} type="submit">
-                            Trasladar empresa
-                        </Button>
-                    </DialogFooter>
-                </div>
-            )}
-        </Form>
+            <TransferFields
+                effectiveOn={nextCut(today)}
+                errors={{ ...refused, ...errors }}
+            />
+            <TransferPreviewPanel preview={result} />
+        </div>
     );
 }

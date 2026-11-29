@@ -1,4 +1,5 @@
 import InputError from '@/components/humetria/input-error';
+import OptionCard from '@/components/humetria/option-card';
 import { cn } from '@/lib/utils';
 import type { ChoiceOption } from '@/types';
 
@@ -25,27 +26,22 @@ export default function EmployeeGenderField({
             <legend className="mb-2 text-sm leading-5 font-medium">
                 Género
             </legend>
-            {/* The chosen one speaks PillChoice's language (accent, primary border, medium weight), in three equal columns. */}
             <div className="grid grid-cols-3 gap-2">
                 {genders.map((gender) => (
-                    <label
+                    <OptionCard
                         key={gender.value}
+                        name="gender"
+                        value={gender.value}
+                        defaultChecked={defaultValue === gender.value}
+                        hideInput
+                        compact
                         className={cn(
-                            'flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-lg border border-input bg-card px-2 text-center transition-colors duration-instant ease-out hover:bg-muted',
-                            'has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:px-[7px] has-checked:font-medium',
-                            'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
+                            'min-w-0 justify-center text-center',
                             error !== undefined && 'border-destructive',
                         )}
                     >
-                        <input
-                            type="radio"
-                            name="gender"
-                            value={gender.value}
-                            defaultChecked={defaultValue === gender.value}
-                            className="sr-only"
-                        />
                         {gender.label}
-                    </label>
+                    </OptionCard>
                 ))}
             </div>
             <p

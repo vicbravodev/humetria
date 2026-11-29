@@ -29,7 +29,7 @@ export default function AttendanceIndex(props: AttendanceOverviewPageProps) {
     return (
         <>
             <Head title="Asistencia" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     caption={center?.name ?? 'Todos tus centros'}
                     title="Asistencia"
@@ -50,7 +50,7 @@ export default function AttendanceIndex(props: AttendanceOverviewPageProps) {
                 ) : (
                     <>
                         {/* The puesta en marcha and what needs RH share the column beside the week: no hole under either. */}
-                        <div className="grid items-start gap-6 wide:grid-cols-[minmax(0,1fr)_340px]">
+                        <div className="grid items-start gap-8 wide:grid-cols-[minmax(0,1fr)_340px]">
                             <div className="flex min-w-0 flex-col gap-6">
                                 <SetupBanner setup={props.setup} />
                                 <AttentionList {...props} />

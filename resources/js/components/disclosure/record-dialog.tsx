@@ -4,7 +4,7 @@ import EvidenceField from '@/components/disclosure/evidence-field';
 import Combobox from '@/components/humetria/combobox';
 import ChoiceField from '@/components/humetria/choice-field';
 import DatePicker from '@/components/humetria/date-picker';
-import FormDialog from '@/components/humetria/form-dialog';
+import FormSheet from '@/components/humetria/form-sheet';
 import InputError from '@/components/humetria/input-error';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -34,7 +34,7 @@ export default function RecordDialog({
     const [medium, setMedium] = useState(initialMedium);
 
     return (
-        <FormDialog
+        <FormSheet
             open={open}
             onOpenChange={onOpenChange}
             title="Registrar un medio"
@@ -103,6 +103,6 @@ export default function RecordDialog({
                     </div>
                 </>
             )}
-        </FormDialog>
+        </FormSheet>
     );
 }

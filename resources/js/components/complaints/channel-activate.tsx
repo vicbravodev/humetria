@@ -15,7 +15,7 @@ export default function ChannelActivate({
             className="flex flex-col gap-5 card p-6"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="activate" className="text-xl leading-7 font-semibold">
+                <h2 id="activate" className="text-h3">
                     Activa el canal
                 </h2>
                 <p className="max-w-[620px] text-muted-foreground">
@@ -24,11 +24,7 @@ export default function ChannelActivate({
                     puedes sumar a otras personas.
                 </p>
             </div>
-            <ChannelSettingsForm
-                settings={settings}
-                bounds={bounds}
-                activating
-            />
+            <ChannelSettingsForm settings={settings} bounds={bounds} />
         </section>
     );
 }

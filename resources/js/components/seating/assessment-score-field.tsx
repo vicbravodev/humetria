@@ -1,10 +1,9 @@
 import InputError from '@/components/humetria/input-error';
+import OptionCard from '@/components/humetria/option-card';
 import { conditionSource } from '@/lib/seating/assessment';
 import { cn } from '@/lib/utils';
 import type { AssessmentCondition } from '@/types';
-
-const OPTION =
-    'flex min-h-[88px] cursor-pointer flex-col justify-between gap-3 rounded-lg border border-input bg-card px-3 py-2.5 text-sm transition-colors duration-instant ease-out hover:bg-muted has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:px-[11px] has-checked:py-[9px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-default';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * One condition of Quinta D (board LS-Evaluacion): its letter, words and where it comes from, and the DOF's three options as
@@ -39,18 +38,10 @@ export default function AssessmentScoreField({
                 {condition.letter}) {condition.title}
             </legend>
             <div className="flex flex-col items-start gap-1.5">
-                <p className="flex items-start gap-2 font-medium">
-                    <span
-                        aria-hidden
-                        className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border bg-muted text-sm"
-                    >
-                        {condition.letter}
-                    </span>
-                    {condition.title}
+                <p className="font-medium">
+                    {condition.letter}) {condition.title}
                 </p>
-                <span className="rounded-md border bg-muted px-2 text-sm text-muted-foreground">
-                    {source.label}
-                </span>
+                <Badge variant="outline">{source.label}</Badge>
                 {source.unanswered && (
                     <p className="text-sm text-warning-foreground">
                         La persona no contestó. Vale 1 hasta que la Comisión la
@@ -60,21 +51,22 @@ export default function AssessmentScoreField({
             </div>
             <div className="grid gap-2 @[520px]:grid-cols-3">
                 {condition.options.map((option) => (
-                    <label key={option.points} className={OPTION}>
-                        <input
-                            type="radio"
-                            name={`scores[${condition.key}]`}
-                            value={option.points}
-                            defaultChecked={points === option.points}
-                            onChange={() => onChoose(option.points)}
-                            className="sr-only"
-                        />
+                    <OptionCard
+                        key={option.points}
+                        name={`scores[${condition.key}]`}
+                        value={option.points}
+                        defaultChecked={points === option.points}
+                        onChange={() => onChoose(option.points)}
+                        hideInput
+                        compact
+                        className="min-h-[88px] flex-col items-stretch justify-between text-sm has-disabled:cursor-default has-disabled:opacity-100"
+                    >
                         <span className="font-medium">{option.text}</span>
-                        <span className="text-muted-foreground">
+                        <span className="font-normal text-muted-foreground">
                             {option.points}{' '}
                             {option.points === 1 ? 'punto' : 'puntos'}
                         </span>
-                    </label>
+                    </OptionCard>
                 ))}
             </div>
             <InputError message={error} />

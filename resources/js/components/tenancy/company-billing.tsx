@@ -11,7 +11,7 @@ export default function CompanyBilling({ plan }: { plan: ConsolePlan | null }) {
     }
 
     return (
-        <dl className="grid gap-4 card p-5 sm:grid-cols-3">
+        <dl className="grid gap-4 card p-6 sm:grid-cols-3">
             {[
                 ['Plan', plan.name],
                 ['Desde', plan.since],

@@ -180,6 +180,12 @@ export type MemberInvitationRow = {
     expires_on: string;
 };
 
+/** The tabs of «Usuarios»: who has access, or the invitations still open. */
+export type MembersView = 'members' | 'invitations';
+
+/** What «Usuarios» is filtered by, as the server read it. */
+export type MembersFilters = { q: string; view: MembersView };
+
 export type RoleOption = { value: CompanyRoleKey; label: string };
 
 /** A role an invitation can give, with what it switches on: the floor of its «Permisos adicionales». */

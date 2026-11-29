@@ -13,7 +13,7 @@ export default function HumiSuggestions({
                     key={text}
                     type="button"
                     onClick={() => onPick(text)}
-                    className="inline-flex pill-11 shrink-0 items-center border border-input bg-card text-sm whitespace-nowrap pill-pad-3 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring xl:pill-9"
+                    className="touch-hit inline-flex pill-11 shrink-0 items-center border border-input bg-card text-sm whitespace-nowrap pill-pad-3 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring xl:pill-9"
                 >
                     {text}
                 </button>

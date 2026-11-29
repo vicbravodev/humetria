@@ -61,7 +61,7 @@ export default function CorrectionDecision({
                     aria-invalid={
                         form.errors.note === undefined ? undefined : true
                     }
-                    placeholder="Por ejemplo: Aprobada. La próxima vez avisa a tu supervisor el mismo día."
+                    placeholder="Por ejemplo: Aprobada. La próxima vez avise a su supervisor el mismo día."
                 />
                 <InputError message={form.errors.note} />
             </div>

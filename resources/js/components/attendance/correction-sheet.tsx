@@ -1,5 +1,5 @@
-import CorrectionForm from '@/components/attendance/correction-form';
 import BottomSheet from '@/components/humetria/bottom-sheet';
+import CorrectionForm from '@/components/attendance/correction-form';
 import { correctionDay } from '@/lib/attendance/correction';
 import type {
     CorrectionAsk,
@@ -23,14 +23,14 @@ export default function CorrectionSheet({
 }) {
     return (
         <BottomSheet
+            title={ask?.title ?? ''}
+            description={ask === null ? '' : correctionDay(ask.date)}
             open={ask !== null}
             onOpenChange={(open) => {
                 if (!open) {
                     onClose();
                 }
             }}
-            title={ask?.title}
-            description={ask === null ? '' : correctionDay(ask.date)}
         >
             {ask !== null && (
                 <CorrectionForm

@@ -26,12 +26,10 @@ export default function CenterCard({
     const page = show({ tenant: tenantSlug, workCenter: center.id });
 
     return (
-        <article className="flex min-w-0 flex-col gap-3.5 card p-5">
+        <article className="flex min-w-0 flex-col gap-3.5 card p-6">
             <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                    <h3 className="text-lg leading-[26px] font-semibold">
-                        {center.name}
-                    </h3>
+                    <h3 className="text-card-title">{center.name}</h3>
                     <p className="text-sm text-muted-foreground">
                         {centerFacts(center)}
                     </p>

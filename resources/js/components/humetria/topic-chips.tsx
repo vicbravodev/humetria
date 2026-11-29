@@ -31,7 +31,7 @@ export default function TopicChips({
                         key={topic.key}
                         title={topic.label}
                         className={cn(
-                            'inline-flex pill-[30px] items-center border text-caption font-semibold',
+                            'inline-flex pill-[30px] items-center border text-caption',
                             TONES[topic.state],
                         )}
                     >

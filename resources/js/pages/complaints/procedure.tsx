@@ -1,10 +1,11 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
-import ComplaintsHeader from '@/components/complaints/complaints-header';
 import ProcedureFacts from '@/components/complaints/procedure-facts';
+import PageHeader from '@/components/humetria/page-header';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { index } from '@/routes/tenant/complaints';
+import StepNumber from '@/components/humetria/step-number';
 
 const RULES = [
     'Solo ves los casos que te asignaron, y nunca una queja contra tu propio rol.',
@@ -37,11 +38,11 @@ export default function Procedure({
     return (
         <>
             <Head title="Cómo se atiende" />
-            <div className="flex w-full max-w-[880px] flex-col gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
-                <ComplaintsHeader
-                    eyebrow="NOM-035 · numeral 8.1 b"
+            <div className="flex w-full max-w-[880px] flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+                <PageHeader
+                    caption="NOM-035 · numeral 8.1 b"
                     title="Cómo se atiende"
-                    lead="Lo que la empresa promete a quien presenta una queja, y cómo la atiendes tú."
+                    description="Lo que la empresa promete a quien presenta una queja, y cómo la atiendes tú."
                 >
                     <Button variant="outline" asChild>
                         <Link href={index(tenantSlug)}>
@@ -49,16 +50,13 @@ export default function Procedure({
                             <ArrowRight aria-hidden />
                         </Link>
                     </Button>
-                </ComplaintsHeader>
+                </PageHeader>
                 <section
                     aria-labelledby="procedure"
                     className="flex flex-col gap-5 card p-6"
                 >
                     <div className="flex flex-col gap-1">
-                        <h2
-                            id="procedure"
-                            className="text-xl leading-7 font-semibold"
-                        >
+                        <h2 id="procedure" className="text-h3">
                             Lo que leen las personas
                         </h2>
                         <p className="text-muted-foreground">
@@ -80,19 +78,14 @@ export default function Procedure({
                     aria-labelledby="how"
                     className="flex flex-col gap-4 card p-6"
                 >
-                    <h2 id="how" className="text-xl leading-7 font-semibold">
+                    <h2 id="how" className="text-h3">
                         Cómo atiendes un caso
                     </h2>
                     <ol className="flex flex-col gap-3">
                         {RULES.map((rule, position) => (
                             <li key={rule} className="flex items-start gap-3">
-                                <span
-                                    aria-hidden
-                                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-primary text-sm font-semibold text-primary"
-                                >
-                                    {position + 1}
-                                </span>
-                                <span className="pt-0.5">{rule}</span>
+                                <StepNumber number={position + 1} />
+                                <span className="pt-1">{rule}</span>
                             </li>
                         ))}
                     </ol>

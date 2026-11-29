@@ -21,7 +21,7 @@ export default function PortalTabContent({
                 {badge > 0 && (
                     <span
                         className={cn(
-                            'absolute -top-2 -right-3.5 pill-5 min-w-5 text-center text-caption leading-5 font-semibold pill-pad-1.5',
+                            'absolute -top-2 -right-3.5 pill-5 min-w-5 text-center text-caption leading-5 pill-pad-1.5',
                             here
                                 ? 'bg-primary-foreground text-primary'
                                 : 'bg-primary text-primary-foreground',

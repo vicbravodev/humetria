@@ -13,16 +13,12 @@ export default function BilledCard({
     return (
         <section className="flex min-w-0 flex-col gap-5 card p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <h2 className="text-lg font-semibold">
-                    Ingreso mensual contratado
-                </h2>
+                <h2 className="text-card-title">Ingreso mensual contratado</h2>
                 <span className="text-sm text-muted-foreground">
                     Antes de IVA
                 </span>
             </div>
-            <p className="text-[32px] leading-10 font-semibold tracking-[-0.01em] tabular-nums">
-                {pesos(revenueCents)}
-            </p>
+            <p className="text-kpi tabular-nums">{pesos(revenueCents)}</p>
             {billedByMonth.every(({ cents }) => cents === 0) ? (
                 <p className="text-sm text-muted-foreground">
                     Todavía no hay estados de cuenta emitidos en el último año.

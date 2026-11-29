@@ -27,7 +27,7 @@ export default function StepNav({
             {said.length > 0 && (
                 <ul
                     role="alert"
-                    className="flex flex-col gap-1 text-sm text-destructive"
+                    className="flex flex-col gap-1 text-destructive"
                 >
                     {said.map((text) => (
                         <li key={text}>{text}</li>

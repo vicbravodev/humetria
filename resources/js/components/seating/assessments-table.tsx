@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/table';
 import type { AssessmentPerson, Paginated } from '@/types';
 import { describeDate } from '@/lib/calendar-date';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 
 /** The people of a center who work standing with their assessment: its state, its level and the next step. */
 export default function AssessmentsTable({
@@ -30,7 +31,11 @@ export default function AssessmentsTable({
 }) {
     if (people.total === 0 && search.trim() !== '') {
         return (
-            <EmptyState icon={Users} title="Nadie coincide">
+            <EmptyState
+                icon={Users}
+                title="Nadie coincide"
+                action={<ClearFiltersAction />}
+            >
                 Prueba con otro nombre.
             </EmptyState>
         );

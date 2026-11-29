@@ -42,12 +42,12 @@ export default function ReferralPanel({
     return (
         <section
             aria-labelledby="referral-person"
-            className="@container flex flex-col gap-7 card p-5 md:p-7"
+            className="@container flex flex-col gap-6 card p-6"
         >
             <header className="flex items-center gap-3.5">
                 <Initials name={person.name} className="size-11" />
                 <div className="min-w-0">
-                    <h2 id="referral-person" className="text-xl font-semibold">
+                    <h2 id="referral-person" className="text-h3">
                         {person.name}
                     </h2>
                     <p className="text-sm text-muted-foreground">
@@ -65,7 +65,7 @@ export default function ReferralPanel({
                 {...update.form([tenantSlug, campaignId, person.id])}
                 options={{ preserveScroll: true }}
                 noValidate
-                className="grid gap-7"
+                className="grid gap-6"
             >
                 {({ processing, errors }) => (
                     <>

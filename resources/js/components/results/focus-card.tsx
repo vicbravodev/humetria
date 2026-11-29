@@ -24,13 +24,13 @@ export default function FocusCard({
     return (
         <article
             className={cn(
-                'flex break-inside-avoid flex-col gap-4 rounded-lg border bg-card p-6 motion-safe:animate-report-rise',
+                'flex break-inside-avoid flex-col gap-4 card p-6 motion-safe:animate-report-rise',
                 rank === 1 && 'border-t-[3px] border-t-risk-muy-alto',
             )}
             style={{ animationDelay: `${(rank - 1) * 100}ms` }}
         >
             <div className="flex items-start justify-between gap-3">
-                <span className="text-caption font-semibold text-muted-foreground">
+                <span className="text-caption text-muted-foreground">
                     #{rank}
                 </span>
                 <RiskLevel
@@ -39,9 +39,7 @@ export default function FocusCard({
                 />
             </div>
             <div className="flex min-h-[92px] flex-col gap-1">
-                <h3 className="text-xl leading-7 font-semibold">
-                    {domain.label}
-                </h3>
+                <h3 className="text-h3">{domain.label}</h3>
                 <span className="text-caption text-muted-foreground">
                     {category}
                 </span>
@@ -50,7 +48,7 @@ export default function FocusCard({
                 </span>
             </div>
             <p className="flex items-baseline gap-2.5">
-                <span className="text-4xl leading-[44px] font-semibold tracking-[-0.02em] text-risk-muy-alto-fg tabular-nums">
+                <span className="text-kpi text-risk-muy-alto-fg tabular-nums">
                     {percentText(high, answered)}
                 </span>
                 <span className="text-sm text-muted-foreground">

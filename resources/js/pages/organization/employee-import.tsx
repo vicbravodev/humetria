@@ -36,7 +36,7 @@ export default function EmployeeImport({
     return (
         <>
             <Head title={union ? 'Cargar padrón' : 'Cargar empleados'} />
-            <div className="flex flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <div className="flex flex-col gap-4">
                     <PageHeader
                         title={union ? 'Cargar padrón' : 'Cargar empleados'}

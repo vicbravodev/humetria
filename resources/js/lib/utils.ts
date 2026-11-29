@@ -12,7 +12,22 @@ const twMerge = extendTailwindMerge<
 >({
     extend: {
         classGroups: {
-            'font-size': [{ text: ['caption', 'meta'] }],
+            'font-size': [
+                {
+                    text: [
+                        'caption',
+                        'meta',
+                        'lead',
+                        'question',
+                        'h1',
+                        'h3',
+                        'card-title',
+                        'title-portal',
+                        'report-title',
+                        'kpi',
+                    ],
+                },
+            ],
             'pill-h': [{ pill: length }],
             'pill-pad': [{ 'pill-pad': [validators.isNumber] }],
             'pill-lead': [{ 'pill-lead': [validators.isNumber] }],

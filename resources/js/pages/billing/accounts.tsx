@@ -43,7 +43,7 @@ export default function Accounts({
     return (
         <>
             <Head title="Cuentas y cobranza" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Cuentas y cobranza"
                     description="Quién paga qué y qué falta por cobrar. Las cuentas son directas o de un consultor que paga por varias empresas."
@@ -68,7 +68,17 @@ export default function Accounts({
                     />
                 )}
                 {accounts.data.length === 0 ? (
-                    <AccountsEmpty filtered={counts.all > 0} />
+                    <AccountsEmpty
+                        filtered={counts.all > 0}
+                        create={
+                            auth.isSuperadmin ? (
+                                <AccountDialog
+                                    taxRegimes={taxRegimes}
+                                    cfdiUses={cfdiUses}
+                                />
+                            ) : undefined
+                        }
+                    />
                 ) : (
                     <div className="overflow-hidden card p-0">
                         <AccountsTable

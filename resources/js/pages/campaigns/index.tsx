@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { Building2 } from 'lucide-react';
 import CampaignActions from '@/components/campaigns/campaign-actions';
 import CampaignHistory from '@/components/campaigns/campaign-history';
@@ -8,6 +8,9 @@ import WorkCenterCard from '@/components/campaigns/work-center-card';
 import Pagination from '@/components/humetria/pagination';
 import EmptyState from '@/components/humetria/empty-state';
 import PageHeader from '@/components/humetria/page-header';
+import { Button } from '@/components/ui/button';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { index as workCentersIndex } from '@/routes/tenant/work-centers';
 import type {
     CampaignSummary,
     CentersBySize,
@@ -20,22 +23,21 @@ export default function Campaigns({
     closed,
     workCenters,
     centersBySize,
-    minGroup,
 }: {
     events: Paginated<CampaignSummary>;
     closed: Paginated<CampaignSummary>;
     workCenters: Paginated<WorkCenterEvaluation>;
     centersBySize: CentersBySize;
-    minGroup: number;
 }) {
     // Always set here: this page only exists inside a company.
     const { tenant } = usePage().props;
+    const tenantSlug = useTenantSlug();
     const canManage = tenant?.can.manage_campaigns ?? false;
 
     return (
         <>
             <Head title="NOM-035" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="NOM-035"
                     description={
@@ -47,7 +49,7 @@ export default function Campaigns({
                         </span>
                     }
                 >
-                    {canManage && <CampaignActions minGroup={minGroup} />}
+                    {canManage && <CampaignActions />}
                 </PageHeader>
                 <section
                     aria-label="Centros de trabajo"
@@ -57,6 +59,15 @@ export default function Campaigns({
                         <EmptyState
                             icon={Building2}
                             title="Sin centros de trabajo"
+                            action={
+                                <Button asChild>
+                                    <Link
+                                        href={workCentersIndex.url(tenantSlug)}
+                                    >
+                                        Ir a centros de trabajo
+                                    </Link>
+                                </Button>
+                            }
                         >
                             La NOM-035 se evalúa por centro de trabajo. Da de
                             alta el primero para empezar.
@@ -68,7 +79,6 @@ export default function Campaigns({
                                     key={center.id}
                                     center={center}
                                     canManage={canManage}
-                                    minGroup={minGroup}
                                 />
                             ))}
                         </div>

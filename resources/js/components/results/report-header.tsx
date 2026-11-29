@@ -34,16 +34,16 @@ export default function ReportHeader({
                     !sealOnScreen && 'hidden print:flex',
                 )}
             >
-                <CompanyMark className="h-14" />
+                <CompanyMark className="h-12" />
                 <Logo kind="seal" className="h-4" />
             </div>
             <div className="flex flex-col gap-2.5">
-                <p className="text-caption font-medium caps text-primary">
+                <p className="text-caption caps text-primary">
                     NOM-035-STPS-2018 ·{' '}
                     {report.guide.replace('Guía', 'Guía de referencia')} ·
                     Numeral 7.7
                 </p>
-                <h1 className="max-w-[820px] text-4xl leading-[44px] font-semibold tracking-[-0.02em]">
+                <h1 className="max-w-[820px] text-report-title max-md:text-h1">
                     Diagnóstico de factores de riesgo psicosocial
                 </h1>
                 <p className="text-lg leading-7 text-muted-foreground">

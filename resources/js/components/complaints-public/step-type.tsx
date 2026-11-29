@@ -1,4 +1,4 @@
-import ChoiceCard from '@/components/complaints-public/choice-card';
+import OptionCard from '@/components/humetria/option-card';
 import type { ComplaintTypeOption } from '@/types';
 
 /** Step 1 of 4: what the person wants to report. */
@@ -13,22 +13,21 @@ export default function StepType({
 }) {
     return (
         <fieldset className="flex flex-col gap-3">
-            <legend className="mb-1 text-xl leading-7 font-semibold">
+            <legend className="mb-1 text-2xl font-semibold">
                 ¿Qué quiere reportar?
             </legend>
             {types.map((type) => (
-                <ChoiceCard
+                <OptionCard
                     key={type.value}
                     name="type"
                     value={type.value}
                     checked={value === type.value}
-                    onSelect={onChange}
+                    onChange={() => onChange(type.value)}
+                    hint={<span className="text-base">{type.hint}</span>}
+                    className="min-h-14"
                 >
-                    <span className="font-medium">{type.label}</span>
-                    <span className="text-base text-muted-foreground">
-                        {type.hint}
-                    </span>
-                </ChoiceCard>
+                    {type.label}
+                </OptionCard>
             ))}
         </fieldset>
     );

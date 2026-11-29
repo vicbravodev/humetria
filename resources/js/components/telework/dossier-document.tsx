@@ -17,7 +17,10 @@ export default function DossierDocumentBlock({
             <p>
                 {document.kind}, versión {document.version} del{' '}
                 {describeDate(document.publishedOn) ?? '—'} (
-                <a href={document.href} className="text-primary underline">
+                <a
+                    href={document.href}
+                    className="rounded-sm text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
                     PDF
                 </a>
                 ).

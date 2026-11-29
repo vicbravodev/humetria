@@ -10,7 +10,7 @@ import { useRefreshOnResume } from '@/hooks/use-refresh-on-resume';
 import { cn } from '@/lib/utils';
 
 /**
- * The frame of the pages a person of the company opens for themselves, on a phone first (design system: SurveyShell,
+ * The frame of the pages a person of the company opens for themselves, on a phone first (design system: PublicFrame,
  * boards P1 to P4): whose company speaks, what the page is (`area`: the time record, their portal), the actions of the
  * screen stuck to the bottom where the thumb is, and Humetría only as the seal at the foot.
  *
@@ -54,7 +54,7 @@ export default function PersonFrame({
                 {back !== undefined && (
                     <Link
                         href={back}
-                        className="-ml-2 flex min-h-11 shrink-0 items-center gap-1 rounded-md pr-3 pl-1 text-base font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                        className="-ml-2 flex min-h-11 shrink-0 items-center gap-1 rounded-md pr-3 pl-1 text-base font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         <ChevronLeft aria-hidden className="size-5" />
                         Atrás
@@ -83,7 +83,7 @@ export default function PersonFrame({
                     data-slot="portal-actions"
                     className="sticky bottom-0 z-10 border-t bg-background px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] [view-transition-name:portal-actions] md:px-6"
                 >
-                    <div className="mx-auto flex w-full max-w-md flex-col gap-2.5">
+                    <div className="mx-auto flex w-full max-w-md flex-col gap-2">
                         {actions}
                     </div>
                 </div>

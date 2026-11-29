@@ -1,11 +1,8 @@
-import { Link } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
 import PortalNoticesLink from '@/components/telework/portal/portal-notices-link';
 import PortalEquipmentSection from '@/components/telework/portal/portal-equipment-section';
 import PortalDocuments from '@/components/telework/portal/portal-documents';
 import PortalChecklistCard from '@/components/telework/portal/portal-checklist-card';
 import PortalAsked from '@/components/telework/portal/portal-asked';
-import { home } from '@/routes/worker';
 import type { PortalPending } from '@/types';
 
 /** The telework section of the person: what they have to do and what they already sent, in plain words ("usted"). */
@@ -19,18 +16,9 @@ export default function PortalHome({
     pending: PortalPending;
 }) {
     return (
-        <div className="flex w-full max-w-2xl flex-col gap-6">
-            <Link
-                href={home.url(slug)}
-                className="touch-hit flex w-fit items-center gap-1.5 text-base font-medium text-primary"
-            >
-                <ArrowLeft aria-hidden className="size-4" />
-                Volver a mi portal
-            </Link>
+        <div className="flex w-full flex-col gap-6">
             <div className="flex flex-col gap-2">
-                <h1 className="text-2xl leading-[34px] font-semibold tracking-[-0.01em]">
-                    Su teletrabajo
-                </h1>
+                <h1 className="text-title-portal">Su teletrabajo</h1>
                 <p className="text-muted-foreground">
                     Lo que su empresa y la Comisión de Seguridad e Higiene le
                     piden, y lo que ya envió.
@@ -45,7 +33,7 @@ export default function PortalHome({
                     aria-labelledby="portal-pending"
                     className="grid gap-3"
                 >
-                    <h2 id="portal-pending" className="text-xl font-semibold">
+                    <h2 id="portal-pending" className="text-h3">
                         Por contestar
                     </h2>
                     <ul className="grid gap-3">
@@ -62,7 +50,7 @@ export default function PortalHome({
             )}
             {pending.sent.length > 0 && (
                 <section aria-labelledby="portal-sent" className="grid gap-3">
-                    <h2 id="portal-sent" className="text-xl font-semibold">
+                    <h2 id="portal-sent" className="text-h3">
                         Ya enviado
                     </h2>
                     <ul className="grid gap-3">

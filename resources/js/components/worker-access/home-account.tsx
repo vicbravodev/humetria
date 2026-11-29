@@ -1,12 +1,12 @@
 import { CalendarDays, KeyRound } from 'lucide-react';
+import Initials from '@/components/humetria/initials';
 import AccountLink from '@/components/worker-access/account-link';
 import DeviceKeyCard from '@/components/worker-access/device-key-card';
 import LeaveButton from '@/components/worker-access/leave-button';
 import PersonHeading from '@/components/humetria/person-heading';
-import { initials } from '@/lib/worker-access/portal';
 import type { ProofStep } from '@/types';
 
-const CAPTION = 'text-caption font-medium text-muted-foreground caps';
+const CAPTION = 'text-base font-medium text-muted-foreground';
 
 /**
  * «Cuenta»: who entered, a key for this device when they may add one, the phone's own key to mark without a connection
@@ -39,13 +39,8 @@ export default function HomeAccount({
     return (
         <>
             <PersonHeading title="Su cuenta" />
-            <div className="flex items-center gap-3.5 card p-4">
-                <span
-                    aria-hidden
-                    className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent font-semibold text-primary"
-                >
-                    {initials(name)}
-                </span>
+            <div className="flex items-center gap-3.5 card p-6">
+                <Initials name={name} className="size-12 text-base" />
                 <span className="flex min-w-0 flex-col">
                     <span className="text-base font-semibold">{name}</span>
                     <span className="text-base text-muted-foreground">

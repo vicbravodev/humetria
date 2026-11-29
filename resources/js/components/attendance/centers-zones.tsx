@@ -19,10 +19,7 @@ export default function CentersZones({
             className="flex scroll-mt-4 flex-col gap-4"
         >
             <div>
-                <h2
-                    id="centros-title"
-                    className="text-xl leading-7 font-semibold"
-                >
+                <h2 id="centros-title" className="text-h3">
                     Centros y zonas
                 </h2>
                 <p className="text-sm text-muted-foreground">

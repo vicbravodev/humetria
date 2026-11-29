@@ -7,13 +7,14 @@ import {
 } from '@/components/ui/collapsible';
 import { SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar';
 import { countPill } from '@/lib/count-pill';
+import { counterClass } from '@/lib/counter';
 import { cn } from '@/lib/utils';
 
 /**
  * A family of tools in the sidebar (Cumple la norma…): folded until its name is pressed, so the sidebar shows the
  * families and not every tool at once. It starts open on one of its pages. Folded, it carries its tools' count (the
  * evaluations in course) so the signal is not lost. It is the parent of its tools and reads as one: a row as big as a
- * tool, in semibold, and its tools hang indented under it along a guide line.
+ * tool (36 px on a short screen, touched 44 px tall), in semibold, and its tools hang indented under it along a guide line.
  */
 export function NavGroup({
     label,
@@ -33,7 +34,7 @@ export function NavGroup({
             <SidebarGroup className="group/family py-0">
                 <SidebarGroupLabel
                     asChild
-                    className="h-11 w-full gap-2.5 rounded-lg text-left text-base font-semibold tracking-normal text-sidebar-foreground normal-case transition-colors hover:bg-secondary [&>svg]:size-5 [&>svg:first-child]:text-muted-foreground [&>svg:last-child]:size-4"
+                    className="h-11 w-full gap-2.5 rounded-lg text-left text-base font-semibold tracking-normal text-sidebar-foreground normal-case transition-colors hover:bg-secondary [&>svg]:size-5 [&>svg:first-child]:text-muted-foreground [&>svg:last-child]:size-4 [@media(min-width:768px)_and_(max-height:900px)]:touch-hit [@media(min-width:768px)_and_(max-height:900px)]:h-9"
                 >
                     <CollapsibleTrigger>
                         {Icon !== undefined && <Icon aria-hidden />}
@@ -41,9 +42,12 @@ export function NavGroup({
                         {badge > 0 && (
                             <span
                                 data-sidebar="group-badge"
-                                className={cn(
-                                    'bg-sidebar-accent text-caption leading-5 font-medium tracking-normal text-sidebar-foreground tabular-nums group-data-[state=open]/family:hidden',
-                                    countPill(badge),
+                                className={counterClass(
+                                    'sidebar',
+                                    cn(
+                                        countPill(badge),
+                                        'group-data-[state=open]/family:hidden',
+                                    ),
                                 )}
                             >
                                 {badge}

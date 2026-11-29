@@ -23,7 +23,7 @@ export default function CompanyRiskZone({
         >
             <h2
                 id="company-risk"
-                className="border-b px-5 py-4 text-base font-semibold text-destructive"
+                className="border-b px-5 py-4 text-card-title text-destructive"
             >
                 Zona de riesgo
             </h2>

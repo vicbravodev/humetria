@@ -13,7 +13,7 @@ export default function WorkCenterFacts({
         <dl className="grid grid-cols-3 gap-3 border-y py-3.5">
             <div className="flex flex-col">
                 <dt className="text-caption text-muted-foreground">Personal</dt>
-                <dd className="text-xl leading-[30px] font-semibold tabular-nums">
+                <dd className="text-2xl font-semibold tabular-nums">
                     {workCenter.employees}
                 </dd>
             </div>
@@ -21,7 +21,7 @@ export default function WorkCenterFacts({
                 <dt className="text-caption text-muted-foreground">
                     Guías NOM-035
                 </dt>
-                <dd className="text-xl leading-[30px] font-semibold">
+                <dd className="text-2xl font-semibold">
                     {guidesShort(workCenter.guides)}
                 </dd>
             </div>

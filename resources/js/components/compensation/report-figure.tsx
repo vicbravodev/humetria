@@ -17,19 +17,14 @@ export default function ReportFigure({
     return (
         <div
             className={cn(
-                'flex break-inside-avoid flex-col gap-1.5 bg-card p-5 motion-safe:animate-report-rise',
+                'flex break-inside-avoid flex-col gap-1.5 bg-card p-6 motion-safe:animate-report-rise',
                 growDelay(index),
             )}
         >
-            <dt className="text-caption font-semibold caps text-muted-foreground">
+            <dt className="text-caption caps text-muted-foreground">
                 {figure.caption}
             </dt>
-            <dd
-                className={cn(
-                    'text-3xl leading-9 font-semibold tracking-[-0.015em] tabular-nums',
-                    lead && 'text-primary',
-                )}
-            >
+            <dd className={cn('text-kpi tabular-nums', lead && 'text-primary')}>
                 <CountingFigure
                     value={figure.value}
                     text={figureText(figure.unit, figure.value)}

@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
 import FlowProgress from '@/components/humetria/flow-progress';
+import ToneTile from '@/components/humetria/tone-tile';
 import WritePublish from '@/components/telework/write-publish';
 import WriteMissing from '@/components/write-missing';
 import { Button } from '@/components/ui/button';
@@ -40,13 +41,8 @@ export default function WriteReview({
                 value={questions.length}
                 max={questions.length}
             />
-            <span
-                aria-hidden
-                className="inline-flex size-[52px] items-center justify-center rounded-full bg-primary text-primary-foreground"
-            >
-                <Check className="size-[26px]" strokeWidth={2.75} />
-            </span>
-            <h1 className="text-3xl leading-[38px] font-semibold tracking-[-0.01em]">
+            <ToneTile icon={Check} tone="strong" size="lg" />
+            <h1 className="text-h1">
                 {policy
                     ? 'Tu política cubre los 12 temas'
                     : 'Tu documento está listo'}

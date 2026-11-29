@@ -28,7 +28,7 @@ export default function Humi({
     size?: number;
     /** false: no feet nor ticks, for the small avatars. */
     full?: boolean;
-    /** Blinks softly and changes expression with a short fade; it stops by itself with reduced motion. */
+    /** Blinks softly and changes expression with a short fade (it never floats nor looks around by itself: see `floats`); still with reduced motion. */
     animated?: boolean;
     /** Floats up and down at rest: only where Humi is the protagonist (the landing, an empty state), still elsewhere. */
     floats?: boolean;

@@ -171,7 +171,7 @@ it('publishes the policy from the end of its questions and goes back to the rout
         // It came from the route of one center: only that one is chosen, not every center of the company.
         ->assertSeeIn('[aria-label="Centros elegidos"]', 'Planta Querétaro')
         ->assertNotChecked('#publish-all-centers')
-        ->check('input[name="reviewed"]')
+        ->click('#publish-reviewed')
         ->click('[role="dialog"] button[type="submit"]')
         ->assertSee('Política publicada: versión 1.')
         ->assertNoJavaScriptErrors();

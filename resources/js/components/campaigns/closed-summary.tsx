@@ -20,13 +20,13 @@ export default function ClosedSummary({
     return (
         <section
             aria-label="Resumen"
-            className="grid gap-x-12 gap-y-7 card p-7 md:grid-cols-[minmax(0,1fr)_auto]"
+            className="grid gap-x-12 gap-y-6 card p-6 md:grid-cols-[minmax(0,1fr)_auto]"
         >
             <div className="flex flex-col justify-center gap-4">
                 <span className="text-sm text-muted-foreground">
                     Participación final · {guide}
                 </span>
-                <p className="max-w-[520px] text-xl leading-8 font-medium tracking-[-0.01em] text-pretty">
+                <p className="max-w-[520px] text-lg text-pretty">
                     <strong className="font-semibold">
                         {counted}{' '}
                         {progress.againstSample
@@ -37,14 +37,14 @@ export default function ClosedSummary({
                     por dominio, están en los resultados.
                 </p>
             </div>
-            <div className="flex items-center justify-center md:border-l md:pl-7">
+            <div className="flex items-center justify-center md:border-l md:pl-6">
                 <ArcMeter
                     value={progress.completed}
                     max={progress.target}
                     label={`${counted} contestaron`}
                     size="lg"
                 >
-                    <span className="text-4xl leading-none font-semibold tracking-[-0.03em] tabular-nums">
+                    <span className="text-kpi tabular-nums">
                         {share}&nbsp;%
                     </span>
                     <span className="max-w-[100px] text-caption leading-4 text-muted-foreground">

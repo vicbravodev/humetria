@@ -33,7 +33,7 @@ export default function ProofCodeForm({
                 </p>
                 <Button
                     loading={proof.working}
-                    className="h-14 w-full text-lg font-semibold [&>[data-slot=button-spinner]>svg]:size-6"
+                    className="h-14 w-full text-lead font-semibold [&>[data-slot=button-spinner]>svg]:size-6"
                     onClick={() => void proof.askCode()}
                 >
                     Enviarme un código
@@ -56,12 +56,12 @@ export default function ProofCodeForm({
                 required
                 value={code}
                 onChange={(event) => setCode(event.target.value.trim())}
-                className="h-14 text-center text-2xl tracking-[0.3em]"
+                className="h-14 text-center font-mono text-2xl"
             />
             <Button
                 loading={proof.working}
                 type="submit"
-                className="h-14 w-full text-lg font-semibold [&>[data-slot=button-spinner]>svg]:size-6"
+                className="h-14 w-full text-lead font-semibold [&>[data-slot=button-spinner]>svg]:size-6"
             >
                 Confirmar código
             </Button>

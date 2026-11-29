@@ -9,7 +9,7 @@ import type { ChannelSummary as Summary } from '@/types';
 export default function ChannelSummary({ summary }: { summary: Summary }) {
     return (
         <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">
+            <h2 className="text-card-title">
                 Casos recibidos:{' '}
                 {summary.total === null
                     ? `menos de ${summary.minimum}`

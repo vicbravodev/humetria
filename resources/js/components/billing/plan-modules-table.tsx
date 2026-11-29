@@ -23,7 +23,7 @@ export default function PlanModulesTable({
             className="overflow-hidden card p-0 [&_[data-slot=table-container]]:rounded-none [&_[data-slot=table-container]]:border-0"
         >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-6 py-4">
-                <h2 id="plan-modules" className="flex-1 font-semibold">
+                <h2 id="plan-modules" className="flex-1 text-card-title">
                     Qué módulo trae cada plan
                 </h2>
                 <p className="text-sm text-muted-foreground">

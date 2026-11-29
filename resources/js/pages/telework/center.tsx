@@ -23,6 +23,7 @@ export default function TeleworkCenter({
     workCenter,
     progress,
     dossierHref,
+    registerHref,
     teleworkers,
     aspirants,
     rows,
@@ -34,6 +35,7 @@ export default function TeleworkCenter({
     progress: CenterProgress;
     /** The printable dossier for an inspection; null for the viewer. */
     dossierHref: string | null;
+    registerHref: string | null;
     teleworkers: number;
     aspirants: number;
     rows: ComplianceRow[];
@@ -81,7 +83,7 @@ export default function TeleworkCenter({
                         datos de las personas.
                     </p>
                 ) : (
-                    <CenterRoster people={people} />
+                    <CenterRoster people={people} registerHref={registerHref} />
                 )}
                 <ComplianceRows rows={rows} />
             </div>

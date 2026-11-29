@@ -22,9 +22,7 @@ export default function StoryStep({
 }) {
     return (
         <div className="flex flex-col gap-5">
-            <h2 className="text-xl leading-7 font-semibold">
-                Cuéntenos qué pasó
-            </h2>
+            <h2 className="text-2xl font-semibold">Cuéntenos qué pasó</h2>
             <div className="grid gap-2">
                 <Label htmlFor="complaint-description">
                     Cuéntelo con sus palabras
@@ -40,7 +38,7 @@ export default function StoryStep({
                 />
                 <p
                     id="complaint-description-count"
-                    className="text-caption text-muted-foreground"
+                    className="text-muted-foreground"
                 >
                     {draft.description.trim().length} de {limits.max}{' '}
                     caracteres. Escriba lo que ocurrió, no lo que cree que debe

@@ -17,7 +17,7 @@ export default function DossierTable({
 }) {
     return (
         <Table className="text-meta [&_td]:px-3 [&_td]:align-top [&_td]:whitespace-normal print:[&_td]:px-2 [&_th]:px-3 [&_th]:whitespace-normal print:[&_th]:px-2">
-            <TableHeader className="bg-muted/60">
+            <TableHeader className="bg-muted">
                 <TableRow>
                     {columns.map((column) => (
                         <TableHead key={column}>{column}</TableHead>

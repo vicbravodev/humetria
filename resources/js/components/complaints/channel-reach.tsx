@@ -24,7 +24,7 @@ export default function ChannelReach({
             aria-labelledby="reach"
             className="flex flex-col gap-4 card p-6"
         >
-            <h2 id="reach" className="text-lg font-semibold">
+            <h2 id="reach" className="text-card-title">
                 Cómo llegan las personas
             </h2>
             <div className="flex items-start gap-4">

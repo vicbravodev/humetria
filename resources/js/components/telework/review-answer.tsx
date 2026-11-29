@@ -13,7 +13,7 @@ export default function ReviewAnswer({
     return (
         <li className="flex flex-col gap-2 px-5 py-4">
             <p className="text-meta">
-                <span className="mr-2 font-mono text-caption text-muted-foreground">
+                <span className="mr-2 text-caption text-muted-foreground tabular-nums">
                     {answer.code}
                 </span>
                 {answer.text}

@@ -1,3 +1,4 @@
+import BarMeter from '@/components/humetria/bar-meter';
 import type { CompareBar } from '@/lib/compensation/scenario-draft';
 import { cn } from '@/lib/utils';
 
@@ -12,7 +13,7 @@ export default function ScenarioCompareBars({ bars }: { bars: CompareBar[] }) {
                 Frente a tus otros escenarios
             </h3>
             <ul className="grid gap-3">
-                {bars.map((bar) => (
+                {bars.map((bar, index) => (
                     <li key={bar.key} className="grid min-w-0 gap-1.5">
                         <span
                             className={cn(
@@ -27,20 +28,12 @@ export default function ScenarioCompareBars({ bars }: { bars: CompareBar[] }) {
                                 {bar.text}
                             </span>
                         </span>
-                        <span
-                            aria-hidden
-                            className="block h-1.5 overflow-hidden rounded-full bg-muted"
-                        >
-                            <span
-                                className={cn(
-                                    'block h-full rounded-full',
-                                    bar.current
-                                        ? 'bg-primary'
-                                        : 'bg-muted-foreground/60',
-                                )}
-                                style={{ width: `${bar.percent}%` }}
-                            />
-                        </span>
+                        <BarMeter
+                            percent={bar.percent}
+                            tooltip={`${bar.name}: ${bar.text}`}
+                            muted={!bar.current}
+                            index={index}
+                        />
                     </li>
                 ))}
             </ul>

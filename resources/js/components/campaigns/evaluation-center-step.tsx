@@ -1,10 +1,11 @@
+import { Link } from '@inertiajs/react';
 import Combobox from '@/components/humetria/combobox';
 import { Button } from '@/components/ui/button';
-import { DialogClose } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { useEvaluationCandidate } from '@/hooks/use-evaluation-candidate';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { serverSource } from '@/lib/server-options';
+import { index } from '@/routes/tenant/campaigns';
 import { options as workCenterOptions } from '@/routes/tenant/work-centers';
 import type { WorkCenterEvaluation } from '@/types';
 
@@ -24,7 +25,10 @@ export default function EvaluationCenterStep({
 
     return (
         <>
-            <div className="flex flex-col gap-2 px-6 py-6">
+            <div
+                className="flex flex-col gap-2 px-6 py-6"
+                data-tour="evaluation-work-center"
+            >
                 <Label htmlFor="evaluation-work-center">
                     Centro de trabajo
                 </Label>
@@ -45,9 +49,9 @@ export default function EvaluationCenterStep({
                 </p>
             </div>
             <div className="flex justify-between gap-2 rounded-b-xl border-t bg-muted px-6 py-4">
-                <DialogClose asChild>
-                    <Button variant="ghost">Cancelar</Button>
-                </DialogClose>
+                <Button variant="ghost" asChild>
+                    <Link href={index(tenantSlug)}>Cancelar</Link>
+                </Button>
                 <Button
                     loading={loading}
                     type="button"
