@@ -16,3 +16,6 @@ Botón de acción; mapea 1:1 al `Button` de shadcn/ui con las variantes `default
   su lugar, transparente, así el botón no cambia de ancho ni mueve a sus vecinos, y su texto sigue siendo su nombre para un
   lector de pantalla. Nunca escribas `{processing && <Spinner />}` dentro de un `Button`. Con `asChild` `loading` no aplica: un `Slot`
   pinta un solo hijo y no tiene dónde poner el spinner; un enlace no carga.
+- Guardado en su lugar, `done` (el `recentlySuccessful` del formulario, 1 s): una palomita encima, del mismo ancho, solo
+  visual; el aviso del servidor dice qué se guardó. Solo en formularios que se quedan en pantalla, no en `FormSheet` ni
+  `FormDialog`, que se cierran.

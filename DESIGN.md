@@ -180,7 +180,7 @@ El sistema rechaza lo infantil, lo frío y el gris corporativo, lo cargado, el c
 - Tarjetas con borde y sin sombra; solo el panel de la página, las barras flotantes y lo que flota llevan sombra.
 - Riesgo en tres señales: medidor de 5 segmentos, texto y color sobrio.
 - Figtree 400/500/600, cuerpo de 16 px, sin cursivas ni pesos 700+.
-- Movimiento que explica (de dónde viene, a dónde fue, qué cambió, que tu acción se registró), máximo 300 ms, con duraciones con nombre (`duration-instant` 100, `fast` 150, `base` 200, `slow` 300), tres curvas con token y un solo resorte, `glide` (350 ms, sin rebote), para lo que viaja entre dos lugares; con `prefers-reduced-motion` solo quedan desvanecidos.
+- Movimiento que explica (de dónde viene, a dónde fue, qué cambió, que tu acción se registró), máximo 300 ms, con duraciones con nombre (`duration-instant` 100, `fast` 150, `base` 200, `slow` 300), tres curvas con token y un solo resorte, `glide` (350 ms, sin rebote), para lo que viaja entre dos lugares. Los diálogos nacen de su botón; Guardar acusa con una palomita en su lugar; las cifras cuentan (`CountingFigure`, 600 ms); en el portal la hoja inferior se jala para cerrar (`BottomSheet`). Con `prefers-reduced-motion` solo quedan desvanecidos.
 - Claro y oscuro con la misma jerarquía.
 - Espacio: la página llena hasta 1440 px centrada; formularios y lectura a 880 px a la izquierda; 32 px entre bloques, 48 px entre grupos; margen lateral de 16 px en el celular y 40 px desde `md`.
 

@@ -151,15 +151,23 @@ hace cumplir lo que sigue leyendo el código.
   `ease-linear` (salvo la barra del capítulo de un video, que sigue su reloj) ni rebotes, tampoco en la landing.
 - **Resorte `glide`** (`lib/motion.ts`, `GLIDE`: 350 ms, sin rebote) para lo que viaja entre dos lugares con Motion: la
   ficha de `CountTabs` (también dentro de la misma página: la tabla cambia en seco, solo la ficha se desliza), la línea de
-  `SectionTabs`, la cápsula de las barras del celular (`GlideChips`) y la de la landing. `SETTLE` (sobreamortiguado) es
-  la cifra que llega a su valor. Ningún otro archivo escribe un resorte.
+  `SectionTabs`, la cápsula de las barras del celular (`GlideChips`), la de la landing, la hoja inferior que regresa a su
+  lugar y los vecinos que cierran el hueco en una `MovingList`. Ningún otro archivo escribe un resorte. Junto a él, tres
+  tweens con nombre: `COUNT` (600 ms, `ease-out`: una cifra que cuenta), `ARRIVE` (200 ms) y `LEAVE` (150 ms) para lo que
+  entra o sale de una lista.
 - **Qué se anima:** `transform` y `opacity` (y color). Las barras de avance se deslizan con `translateX`, no con su ancho.
   Excepciones con nombre: el sidebar (ancho), `unfold` (alto), el trazo del arco (`stroke-dashoffset`) y la barra del video.
   Nunca `transition-all`. **Qué no:** cargas de tabla y de tablero, paginación, filtros, lo que dispara el teclado, el
   cambio de tema, y nada en bucle salvo los indicadores de estado (spinner, escáner, «pensando»).
 - **Entrada y salida:** entra desde ≥ 0.96 de escala y ≤ 8 px de desplazamiento; sale más rápido de lo que entró; lo que
   flota nace de su disparador; nada sobrepasa su escala final.
-- **Presionar:** todo `Button` baja a `scale(0.97)` mientras se presiona.
+- **Presionar:** todo `Button` baja a `scale(0.97)` mientras se presiona; también las pestañas (`CountTabs`,
+  `SectionTabs`) y las opciones (`PillChoice`). Las tarjetas que son enlace y `OptionRows` bajan a `0.99`; las filas planas
+  de una lista solo se oscurecen (`active:bg-accent`): una fila a todo lo ancho que se encoge parece una falla. Siempre
+  con `motion-reduce:active:scale-100`.
+- **Sin espera que animar:** las vistas de una lista (`CountTabs prefetch`) se precargan al pasar el puntero. Nunca en una
+  vista cuyo GET escribe «visto» en la bitácora (resultados, un caso, comentarios, un programa): el paso del puntero no es
+  una consulta (la prueba nombra esas vistas).
 - **Entre páginas:** solo el contenido cambia (View Transitions API, `view-transition-name: page`): la página vieja se
   desvanece en 120 ms y la nueva sube 4 px en 220. En el panel, el portal (`PersonFrame`), el acceso
   (`AuthSplitLayout`) y la encuesta (`SurveyShell`). El marco no parpadea: sidebar, barras, Humi y las acciones fijas del
@@ -168,16 +176,37 @@ hace cumplir lo que sigue leyendo el código.
 - **Encuesta:** entre pantallas desliza de lado (24 px, 200 ms) **solo después del toque** en «Siguiente» u «Omitir
   pregunta» (entra por la derecha) o «Anterior» (por la izquierda); al llegar o al retomar no se mueve, y nunca avanza
   sola (`hooks/use-step-slide.ts`). Con movimiento reducido, sin desplazamiento.
-- **Diálogos:** entran desde `scale(0.96)` con un desvanecido en 200 ms y salen en 150 ms, centrados.
+- **Diálogos: nacen de su botón.** Centrados, entran desde `scale(0.96)` y 10 px hacia el lado de lo que los abrió
+  (`lib/dialog-origin.ts`; el botón del menú cuando lo abrió una opción), en 200 ms, y salen hacia allá en 150. Sin un
+  botón conocido, o con movimiento reducido, solo se desvanecen. **«Lanzar e invitar»** (`campaigns/launch-confirm.tsx`)
+  es el único botón que se transforma en su diálogo (View Transitions, `lib/view-morph.ts`, 300 ms en `ease-in-out`): el
+  resto de las capas se queda quieto mientras ocurre; sin la API o con movimiento reducido, entra como cualquier diálogo.
+- **Acuse en el lugar:** en un formulario que se queda en pantalla (perfil, contraseña, ajustes, mínimo por grupo), el
+  botón pasa por el spinner y luego muestra una palomita un segundo (`Button done`, del `recentlySuccessful` de Inertia),
+  del mismo ancho. La palomita es solo visual: el aviso del servidor ya dice qué se guardó y es el que oye el lector de
+  pantalla; dos anuncios dirían lo mismo. En `FormSheet` y `FormDialog` no hay palomita: el panel se cierra al guardar y
+  el aviso queda.
+- **Optimista:** lo que se cambia con un toque y casi nunca falla se ve al instante (`optimistic` de Inertia); si la
+  petición no llega o el servidor la rechaza, regresa solo y un aviso lo dice (`lib/optimistic.ts`). Hoy: ocultar los
+  primeros pasos. Nunca en lanzar, cobrar ni nada que vaya a la bitácora.
+- **Listas que se mueven:** en una lista corta de tarjetas cuyos elementos van y vienen por lo que hace la persona
+  (`MovingList`: lo que espera en el portal), lo que se va se desvanece en 150 ms y sus vecinos cierran el hueco con
+  `glide`; al abrir la página nada se mueve. Nunca en una tabla ni en una lista paginada.
+- **Cifras que cuentan** (`CountingFigure`): al abrir un tablero o un informe, desde el 70 % de su valor (un 0 se leería
+  como dato), y al cambiar por tu acción (el costo de un escenario), desde la que mostraba; 600 ms con `COUNT`, cifras
+  tabulares. El lector de pantalla y el papel reciben la final de inmediato; con movimiento reducido no cuenta. Escribe
+  directo en el elemento, sin un render por cuadro, y va enmascarada en la grabación.
+- **Hoja inferior** (`BottomSheet`, solo el portal): en el celular se jala hacia abajo desde su asa o su encabezado para
+  cerrarla (ver `componentes/BottomSheet.md`); en la tableta y la computadora es un diálogo.
 - **Menús, select y popovers:** crecen desde su disparador (`origin-(--radix-…-content-transform-origin)`), 200 ms al abrir y 100 ms al cerrar.
 - **Calendario:** al cambiar de mes las semanas entran de lado y las anteriores salen hacia el otro.
 - **Tooltips:** crecen desde su disparador (`origin-(--radix-tooltip-content-transform-origin)`); el primero espera 300 ms
   (`TooltipProvider`); mientras uno está abierto, o en los 300 ms tras cerrarse, el siguiente aparece al instante.
 - **Humi** flota (`floats`) solo en la landing y en su estado vacío; en el resto queda quieto y solo parpadea o mira
   («pensando»).
-- **Gráficas del informe (la única excepción a los 300 ms):** al abrir el informe, una sola vez, las barras crecen desde su eje (`animate-report-grow`, 850 ms, escalonadas 70 ms por fila), los cuadros del resumen aparecen uno tras otro (`animate-report-pop`), cada bloque sube a su lugar (`animate-report-rise`) y los KPI cuentan hacia arriba en 1.2 s (`useCountUp`). Nada de esto pasa con `prefers-reduced-motion` ni al imprimir.
+- **Gráficas del informe (la única excepción a los 300 ms):** al abrir el informe, una sola vez, las barras crecen desde su eje (`animate-report-grow`, 850 ms, escalonadas 70 ms por fila), los cuadros del resumen aparecen uno tras otro (`animate-report-pop`), cada bloque sube a su lugar (`animate-report-rise`) y los KPI cuentan (`CountingFigure`, 600 ms). Nada de esto pasa con `prefers-reduced-motion` ni al imprimir.
 - **Motion o CSS:** CSS y View Transitions primero. Motion solo para lo que CSS no puede (viaje entre dos lugares con
-  `layoutId`, salida de algo que React desmonta, una cifra en resorte) y siempre bajo el único proveedor,
+  `layoutId`, salida de algo que React desmonta, reacomodo con `layout`, el arrastre de la hoja inferior, una cifra que cuenta) y siempre bajo el único proveedor,
   `components/humetria/motion-provider.tsx` (montado en `app.tsx`): pasa el nonce de la CSP, respeta el movimiento
   reducido y descarga las funciones de Motion (`lib/motion-features.ts`, `domMax`) después del primer pintado, fuera del
   arranque. Hasta que llegan, un elemento `m` se pinta quieto en su lugar final.
@@ -224,7 +253,7 @@ Sin sidebar ni migas: una columna para el celular. Lo pinta `PersonFrame` (`comp
 - `WorkerFrame` (`components/worker-access/worker-frame.tsx`) envuelve `PersonFrame` con «Mi portal» y una columna `max-w-md`; en escritorio es la misma columna con más aire.
 - **Barra inferior:** `PortalTabBar` (`components/worker-access/portal-tab-bar.tsx`) con Inicio, Marcar, Pendientes y Cuenta. Marcar es un enlace a la página de marcar y desaparece si la empresa no tiene asistencia (quedan tres). La pestaña actual es la cápsula `primary` que se desliza (`GlideChips`); Pendientes lleva su conteo. La barra solo aparece en el inicio (`HomeScreen`): nunca en Marcar, en una tarea ni en una pantalla anónima. No confundir con `MobileTabBar`, que es la del panel de RH.
 - **Inicio** (`components/worker-access/home-start.tsx`): saludo según la hora, con fecha y centro; con asistencia, la tarjeta del día y las marcas de hoy; luego «Esperan su respuesta» y «Sus herramientas» en listas de tarjetas; al final, la oferta de avisos y `InstallGuide`.
-- **Tareas** (vacaciones, Ley Silla, políticas…): «Atrás» arriba y una acción fija abajo, sin barra; lo que pide datos sube como hoja desde abajo (`components/leave/request-sheet.tsx`, `components/attendance/correction-sheet.tsx`). Las pantallas de estado usan `StateMessage` centrado.
+- **Tareas** (vacaciones, Ley Silla, políticas…): «Atrás» arriba y una acción fija abajo, sin barra; lo que pide datos sube como hoja desde abajo que se jala para cerrar (`BottomSheet`: `components/leave/request-sheet.tsx`, `components/attendance/correction-sheet.tsx`); en escritorio, un diálogo. Las pantallas de estado usan `StateMessage` centrado.
 - **Pantallas anónimas** (encuestas, canal de denuncias) no llevan barra, nombre ni enlace al portal: `SurveyShell` (`components/campaigns/survey/survey-shell.tsx`) y `components/complaints-public/public-shell.tsx`.
 - El portal trata de «usted», como la encuesta.
 
