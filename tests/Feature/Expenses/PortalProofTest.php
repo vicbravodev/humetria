@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Expenses\Actions\AddProofLine;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\PaidWith;
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(PortalProofController::class);
+mutates(PortalProofController::class, AddProofLine::class);
 
 // What the person does with their request from their portal once it was answered (diseño §5.1 and §5.4): proving the
 // advance whose money was given, replacing or taking out a receipt accounting rejected, and cancelling.

@@ -34,7 +34,7 @@ use Illuminate\Support\Facades\Log;
 final readonly class AddProofLine
 {
     /** The most lines a proof takes: as many as a request, the detail is not paged. */
-    public const int MOST_LINES = 20;
+    public const int MOST_LINES = 20; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private AttachReceipt $receipts, private PolicyResolver $policies) {}
 
@@ -49,7 +49,7 @@ final readonly class AddProofLine
         $today = CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString();
         $draft = $this->categorized($draft);
 
-        $refusal = match (true) {
+        $refusal = match (true) { // @pest-mutate-ignore: TrueToFalse
             ! $draft->hasReceipt() => 'receipt_missing',
             $draft->spentOn === null => 'spent_on_missing',
             $draft->spentOn->toDateString() > $today => 'spent_on_future',

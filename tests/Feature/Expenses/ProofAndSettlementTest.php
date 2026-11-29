@@ -330,9 +330,10 @@ it('adds nothing to the advance of someone else', function (): void {
 
 it('takes at most twenty lines of proof', function (): void {
     $advance = released();
-    ExpenseLine::factory()->actual()->count(20)->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id]);
+    ExpenseLine::factory()->actual()->count(19)->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id]);
 
-    expect(lineRefusal(fn () => addProof($advance, $this->taxi, 100_00)))->toBe('too_many_lines');
+    expect(lineRefusal(fn () => addProof($advance, $this->taxi, 100_00)))->toBeNull()
+        ->and(lineRefusal(fn () => addProof($advance, $this->taxi, 100_00)))->toBe('too_many_lines');
 });
 
 it('marks a line of proof above the cap of its category and still keeps it', function (): void {
