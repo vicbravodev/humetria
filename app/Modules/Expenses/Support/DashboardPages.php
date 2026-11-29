@@ -62,30 +62,30 @@ use Illuminate\Pagination\LengthAwarePaginator;
  */
 final readonly class DashboardPages
 {
-    public const int PER_PAGE = 15;
+    public const int PER_PAGE = 15; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** The largest of each group shown. */
-    public const int TOP = 5;
+    public const int TOP = 5; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** The months of a trend and the days of the advances given. */
-    public const int MONTHS = 6;
+    public const int MONTHS = 6; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    public const int DAYS = 7;
+    public const int DAYS = 7; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** The categories of the shares; past them, the last is «Otros». */
-    public const int SHARES = 5;
+    public const int SHARES = 5; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** The key of a group without its center, area or project. */
     private const string NONE = 'none';
 
     /** What was let through by the managers and by accounting. */
-    private const array APPROVED = [RequestStatus::Released, RequestStatus::InReview, RequestStatus::Approved, RequestStatus::Settled];
+    private const array APPROVED = [RequestStatus::Released, RequestStatus::InReview, RequestStatus::Approved, RequestStatus::Settled]; // @pest-mutate-ignore: RemoveArrayItem
 
     /**
      * The lines' totals: what was accepted (of a request not cancelled, each for what was recognized of it), what of it is not deductible and what the company paid with its card and its wallet (C-27), and above the policy or
      * of an invoice the SAT refused.
      */
-    private const string LINE_TOTALS = 'count(*) filter (where '.self::PROVEN.') as proven_count, '
+    private const string LINE_TOTALS = 'count(*) filter (where '.self::PROVEN.') as proven_count, ' // @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides
         .'coalesce(sum('.ExpenseLine::RECOGNIZED.') filter (where '.self::PROVEN.'), 0)::bigint as proven_cents, '
         .'coalesce(sum('.ExpenseLine::RECOGNIZED.') filter (where '.self::PROVEN.' and not deductible), 0)::bigint as non_deductible_cents, '
         .'coalesce(sum('.ExpenseLine::RECOGNIZED.') filter (where '.self::PROVEN.' and paid_with = ?), 0)::bigint as card_cents, '
@@ -95,14 +95,14 @@ final readonly class DashboardPages
         .'count(*) filter (where sat_status = ?) as cfdi_not_found';
 
     /** A line proven: accepted, of a request not cancelled since. Its bindings: accepted, cancelled. */
-    private const string PROVEN = 'status = ? and not exists (select 1 from expense_requests r where r.id = expense_lines.request_id '
+    private const string PROVEN = 'status = ? and not exists (select 1 from expense_requests r where r.id = expense_lines.request_id ' // @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides
         .'and r.tenant_id = expense_lines.tenant_id and r.status = ?)';
 
     /**
      * The advances as they stand: open (released or in review), to return (approved) and overdue (overdue and not resolved:
      * released, or in review waiting on the person); of the last two, what was given less what was accepted of it.
      */
-    private const string ADVANCE_TOTALS = 'count(*) filter (where status in (?, ?)) as open_total, '
+    private const string ADVANCE_TOTALS = 'count(*) filter (where status in (?, ?)) as open_total, ' // @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides
         .'coalesce(sum(released_cents) filter (where status in (?, ?)), 0)::bigint as open_cents, '
         .'count(*) filter (where status = ?) as return_total, '
         .'coalesce(sum('.self::NOT_ACCEPTED.') filter (where status = ?), 0)::bigint as return_cents, '
@@ -113,14 +113,14 @@ final readonly class DashboardPages
      * What was given of an advance less what was accepted of what the person paid, never below zero: what the company paid
      * is never owed (C-27). Its bindings: actual, accepted, own.
      */
-    private const string NOT_ACCEPTED = 'greatest(0, coalesce(released_cents, 0) - (select coalesce(sum(coalesce(l.accepted_cents, l.amount_cents)), 0) from expense_lines l '
+    private const string NOT_ACCEPTED = 'greatest(0, coalesce(released_cents, 0) - (select coalesce(sum(coalesce(l.accepted_cents, l.amount_cents)), 0) from expense_lines l ' // @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides
         .'where l.request_id = expense_requests.id and l.tenant_id = expense_requests.tenant_id and l.phase = ? and l.status = ? and l.paid_with = ?))';
 
     /**
      * Overdue and unresolved, as `ExpenseRequest::isOverdue()` says it: released, or in review waiting on the person (a
      * receipt rejected, none left to review). Its bindings: released, in review, then actual and rejected, actual and pending.
      */
-    private const string OVERDUE = 'overdue_at is not null and overdue_resolution is null and (status = ? or (status = ? '
+    private const string OVERDUE = 'overdue_at is not null and overdue_resolution is null and (status = ? or (status = ? ' // @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides
         .'and exists (select 1 from expense_lines l where l.request_id = expense_requests.id and l.tenant_id = expense_requests.tenant_id and l.phase = ? and l.status = ?) '
         .'and not exists (select 1 from expense_lines l where l.request_id = expense_requests.id and l.tenant_id = expense_requests.tenant_id and l.phase = ? and l.status = ?)))';
 

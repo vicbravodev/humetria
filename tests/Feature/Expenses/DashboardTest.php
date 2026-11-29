@@ -435,6 +435,22 @@ it('says in the CSV how each expense was paid, the company wallet to reconcile w
         ->and($csv)->toContain(',600.00,Por revisar,,Monedero de la empresa: concíliese con el estado de cuenta,No,');
 });
 
+it('says in the CSV the state of each receipt and what the SAT answered of its invoice', function (LineStatus $status, SatStatus $sat, string $state, string $said): void {
+    $request = spendRequest($this->ana, RequestStatus::InReview, '2026-11-03 18:00:00', reimbursement: true);
+    spentLine($request, $this->food, 100_00, '2026-11-04', $status, ['sat_status' => $sat, 'rejection_reason' => $status === LineStatus::Rejected ? 'La factura es de otra fecha.' : null]);
+
+    $csv = $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.export', $this->tenant))->streamedContent();
+    $row = str_getcsv(explode("\n", $csv)[1], ',', '"', '');
+
+    expect([$row[7], $row[13]])->toBe([$state, $said]);
+})->with([
+    'to review, the SAT still asked' => [LineStatus::Pending, SatStatus::Pending, 'Por revisar', 'Consultando al SAT'],
+    'accepted, in force' => [LineStatus::Accepted, SatStatus::Valid, 'Aceptado', 'Vigente en el SAT'],
+    'rejected, cancelled' => [LineStatus::Rejected, SatStatus::Cancelled, 'Rechazado', 'Cancelada en el SAT'],
+    'to review, unknown to the SAT' => [LineStatus::Pending, SatStatus::NotFound, 'Por revisar', 'No está en el SAT'],
+    'to review, the SAT did not answer' => [LineStatus::Pending, SatStatus::Unavailable, 'Por revisar', 'El SAT no respondió'],
+]);
+
 it('never lets a name run as a formula in the spreadsheet', function (): void {
     $this->ana->forceFill(['name' => '=HYPERLINK("http://x","clic")'])->save();
     $request = spendRequest($this->ana, RequestStatus::Approved, '2026-11-03 18:00:00', reimbursement: true);

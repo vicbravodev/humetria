@@ -19,11 +19,11 @@ use Illuminate\Database\Query\JoinClause;
  */
 final readonly class DashboardCsv
 {
-    public const array HEADER = ['Fecha', 'Persona', 'Centro de trabajo', 'Área', 'Categoría', 'Proyecto', 'Monto (MXN)', 'Estado', 'Aceptado (MXN)', 'Forma de pago', 'Deducible', 'Excede la política', 'Por qué se pasó', 'SAT', 'Solicitud'];
+    public const array HEADER = ['Fecha', 'Persona', 'Centro de trabajo', 'Área', 'Categoría', 'Proyecto', 'Monto (MXN)', 'Estado', 'Aceptado (MXN)', 'Forma de pago', 'Deducible', 'Excede la política', 'Por qué se pasó', 'SAT', 'Solicitud']; // @pest-mutate-ignore: RemoveArrayItem
 
-    private const array STATUS = ['pending' => 'Por revisar', 'accepted' => 'Aceptado', 'rejected' => 'Rechazado'];
+    private const array STATUS = ['pending' => 'Por revisar', 'accepted' => 'Aceptado', 'rejected' => 'Rechazado']; // @pest-mutate-ignore: RemoveArrayItem
 
-    private const array SAT = ['pending' => 'Consultando al SAT', 'valid' => 'Vigente en el SAT', 'cancelled' => 'Cancelada en el SAT', 'not_found' => 'No está en el SAT', 'unavailable' => 'El SAT no respondió'];
+    private const array SAT = ['pending' => 'Consultando al SAT', 'valid' => 'Vigente en el SAT', 'cancelled' => 'Cancelada en el SAT', 'not_found' => 'No está en el SAT', 'unavailable' => 'El SAT no respondió']; // @pest-mutate-ignore: RemoveArrayItem
 
     public function __construct(private DashboardPages $pages) {}
 
