@@ -414,3 +414,19 @@ it('stops a flood from one address after its limit, keyed by a hash of the addre
         ->and(AddressKey::for(Illuminate\Http\Request::create('/', server: ['REMOTE_ADDR' => '198.51.100.1'])))->not->toContain('198.51.100.1')->toStartWith('careers:');
     $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.2'])->get(careersUrl())->assertOk();
 });
+
+it('tells what happens after applying, as the company has not written it yet, and the statement word for word', function (): void {
+    careersVacancy($this->tenant);
+
+    $this->get(careersUrl())->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('page.steps', [
+            ['title' => 'Se postula', 'text' => 'Desde su celular: su CV y unas preguntas del puesto.', 'time' => 'Unos 5 minutos'],
+            ['title' => 'Revisamos su postulación', 'text' => 'Una persona de RH la lee y le responde, sea sí o no.', 'time' => 'En 5 días hábiles o menos'],
+            ['title' => 'Entrevista', 'text' => 'Con RH y con el jefe del área, en el centro de trabajo o por videollamada.', 'time' => 'Unos 45 minutos'],
+            ['title' => 'Oferta e ingreso', 'text' => 'Le enviamos la oferta por escrito. Si acepta, sube sus documentos en línea.', 'time' => 'En la semana siguiente'],
+        ]));
+    $this->get(careersUrl(vacancy: 'tecnico-de-mantenimiento-electrico'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('statement', 'No discriminamos por origen étnico o nacional, género, edad, discapacidad, condición social, condiciones de salud, religión, '
+            .'opiniones, preferencias sexuales, estado civil ni por cualquier otro motivo que atente contra la dignidad de las personas. Nunca pedimos '
+            .'certificado de no embarazo ni prueba de VIH para contratar a alguien ni para que conserve su empleo.'));
+});
