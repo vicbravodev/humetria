@@ -32,7 +32,7 @@ export default function ReviewLineRow({
                 'grid w-full grid-cols-[56px_minmax(0,1fr)] items-center gap-x-4 gap-y-2 card px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @md:grid-cols-[56px_minmax(0,1fr)_auto]',
                 selected
                     ? 'border-primary bg-accent ring-1 ring-primary'
-                    : 'hover:bg-muted/50',
+                    : 'hover:bg-muted',
             )}
         >
             <ReviewThumb receipts={line.receipts} />

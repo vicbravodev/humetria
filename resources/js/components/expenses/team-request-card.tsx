@@ -31,7 +31,7 @@ export default function TeamRequestCard({
             <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="flex w-full flex-col gap-2 p-4 text-left transition-colors duration-fast ease-out hover:bg-accent/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                className="flex w-full flex-col gap-2 p-4 text-left transition-colors duration-fast ease-out hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             >
                 <span className="flex items-start justify-between gap-2">
                     <span className="flex min-w-0 flex-col gap-0.5">

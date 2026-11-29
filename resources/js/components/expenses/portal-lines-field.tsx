@@ -84,7 +84,7 @@ export default function PortalLinesField({
                     <li>
                         <button
                             type="button"
-                            className="flex min-h-14 w-full items-center gap-2 px-4 text-left font-medium text-primary transition-colors duration-fast ease-out hover:bg-accent/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                            className="flex min-h-14 w-full items-center gap-2 px-4 text-left font-medium text-primary transition-colors duration-fast ease-out hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                             onClick={() =>
                                 setKeys((current) => [
                                     ...current,

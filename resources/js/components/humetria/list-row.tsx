@@ -62,7 +62,7 @@ export default function ListRow({
     const row =
         'flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left text-base';
     const target =
-        'transition-colors duration-fast ease-out hover:bg-accent/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+        'transition-colors duration-fast ease-out hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
 
     if (href !== undefined) {
         return (
