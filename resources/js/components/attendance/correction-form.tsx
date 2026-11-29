@@ -3,6 +3,7 @@ import CorrectionReasonField from '@/components/attendance/correction-reason-fie
 import CorrectionTypeField from '@/components/attendance/correction-type-field';
 import TimePicker from '@/components/humetria/time-picker';
 import { Button } from '@/components/ui/button';
+import { SheetClose } from '@/components/ui/sheet';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import type {
@@ -19,12 +20,10 @@ export default function CorrectionForm({
     ask,
     working,
     onSend,
-    onCancel,
 }: {
     ask: CorrectionAsk;
     working: boolean;
     onSend: (draft: CorrectionDraft) => void;
-    onCancel: () => void;
 }) {
     const [type, setType] = useState<MarkType>(ask.type ?? 'start');
     const [clock, setClock] = useState(ask.time);
@@ -82,15 +81,17 @@ export default function CorrectionForm({
                 >
                     Enviar solicitud
                 </Button>
-                <Button
-                    type="button"
-                    variant="outline"
-                    className="h-14 w-full text-lg"
-                    disabled={working}
-                    onClick={onCancel}
-                >
-                    Cancelar
-                </Button>
+                {/* Closes through its sheet (BottomSheet): with something written it asks first. */}
+                <SheetClose asChild>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="h-14 w-full text-lg"
+                        disabled={working}
+                    >
+                        Cancelar
+                    </Button>
+                </SheetClose>
             </div>
         </form>
     );

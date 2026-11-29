@@ -24,8 +24,7 @@ Decisión del dueño (2026-11-28): propia, con Motion; Vaul está sin mantenimie
 - **Con cambios, pregunta antes de cerrar:** si lo que mandaría su formulario cambió desde que se abrió, jalarla, `Escape`,
   la X o el velo abren «¿Descartar los cambios?» (`DiscardChangesDialog`, de usted: «Lo que escribió se pierde si cierra
   ahora.»), con «Seguir editando» y «Descartar». La hoja jalada regresa con `glide` bajo la pregunta. Sin cambios, o sin
-  formulario (marcar sin internet), cierra directo. «Cancelar» pregunta en «Pedir días» (es un `SheetClose`); en la
-  corrección y en «No estoy de acuerdo» cierra directo.
+  formulario (marcar sin internet), cierra directo. «Cancelar» de cada formulario es un `SheetClose` y pregunta igual.
 - **Movimiento reducido:** no se arrastra; se cierra con la X, `Escape` o el velo, y solo se desvanece.
 - **Tableta y computadora:** el mismo contenido en un `Dialog` centrado, sin asa.
 - **Abierta no cambia de forma:** hoja o diálogo se decide al abrir y se queda así mientras esté abierta; girar el
