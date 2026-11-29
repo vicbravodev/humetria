@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { reopenKiosk } from '@/hooks/use-kiosk-reset';
 import { kioskIdleStage } from '@/lib/kiosk-idle';
 
 const TOUCHES = ['pointerdown', 'keydown', 'input'] as const;
@@ -8,10 +7,16 @@ const TOUCHES = ['pointerdown', 'keydown', 'input'] as const;
  * A survey left half answered on a tablet: after two minutes without a touch it asks whether the person is still answering;
  * thirty seconds later, with no answer, it discards what was answered and opens the survey again, blank. It never moves the
  * survey on nor sends it. Nothing counts until the person first touches the screen: a blank survey has nothing to discard.
+ * `discard` clears the screen.
  */
-export function useKioskIdle(url: string) {
+export function useKioskIdle(discard: () => void) {
     const lastTouch = useRef<number | null>(null);
     const [asking, setAsking] = useState(false);
+    const latest = useRef(discard);
+
+    useEffect(() => {
+        latest.current = discard;
+    });
 
     useEffect(() => {
         const touched = () => {
@@ -27,7 +32,7 @@ export function useKioskIdle(url: string) {
             setAsking(stage === 'asking');
             if (stage === 'discard') {
                 lastTouch.current = null;
-                reopenKiosk(url);
+                latest.current();
             }
         }, 1000);
 
@@ -37,7 +42,7 @@ export function useKioskIdle(url: string) {
             );
             window.clearInterval(tick);
         };
-    }, [url]);
+    }, []);
 
     return {
         asking,

@@ -12,8 +12,12 @@ import { useKioskIdle } from '@/hooks/use-kiosk-idle';
  * On a tablet, a survey left half answered asks «¿Sigue contestando?»; with no answer, it starts over for the next person.
  * Closing the question any way counts as going on.
  */
-export default function KioskIdleDialog({ url }: { url: string }) {
-    const { asking, keepGoing } = useKioskIdle(url);
+export default function KioskIdleDialog({
+    onDiscard,
+}: {
+    onDiscard: () => void;
+}) {
+    const { asking, keepGoing } = useKioskIdle(onDiscard);
 
     return (
         <Dialog open={asking} onOpenChange={(open) => !open && keepGoing()}>

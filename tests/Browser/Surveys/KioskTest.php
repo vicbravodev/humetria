@@ -219,3 +219,21 @@ it('asks «¿Sigue contestando?» after two idle minutes, keeps the answers on �
 
     expect(AnonymousResponse::query()->count())->toBe(0);
 });
+
+it('clears the answers on screen when it starts over, even with the network down', function (): void {
+    $application = tabletApplication();
+
+    $page = openTablet(visit(tabletApplicationPage($application))->resize(1024, 768))->click('Empezar');
+    $page->script(tapTabletAnswer('q_complete', 'no'));
+    // Every request fails as without a network: the tablet cannot ask the server for a blank survey.
+    $page->script('() => { const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function () { setTimeout(() => this.onerror?.(), 0); }; return true; }');
+    $page->script(tabletClockAhead(121));
+    $page->assertSee('¿Sigue contestando?');
+    $page->script(tabletClockAhead(152));
+    $page->assertSee('Empezar')
+        ->assertDontSee('¿Sigue contestando?')
+        ->assertDontSee('Sección 1 de 2')
+        ->click('Empezar')
+        ->assertScript("() => document.querySelector('input[name=\"q_complete\"][value=\"no\"]').checked", false)
+        ->assertNoJavaScriptErrors();
+});

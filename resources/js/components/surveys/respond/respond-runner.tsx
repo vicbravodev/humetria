@@ -9,18 +9,19 @@ import type { SurveyDefinition } from '@/lib/survey-definition';
 import type { RespondProps } from '@/types/survey-respond';
 
 /**
- * The survey screen by screen: the welcome, then one section per screen, sent once and whole at the end. `kiosk` on a tablet
- * in modo tableta.
+ * The survey screen by screen: the welcome, then one section per screen, sent once and whole at the end. On a tablet in modo
+ * tableta, `onDiscard` clears the screen of a survey left half answered.
  */
 export default function RespondRunner({
     survey,
     definition,
-    kiosk = false,
+    onDiscard,
 }: {
     survey: RespondProps;
     definition: SurveyDefinition;
-    kiosk?: boolean;
+    onDiscard?: () => void;
 }) {
+    const kiosk = onDiscard !== undefined;
     const response = useSurveyResponse(definition, survey);
     const { section } = response;
     const questions = definition.sections
@@ -54,7 +55,7 @@ export default function RespondRunner({
                 </>
             }
         >
-            {kiosk && <KioskIdleDialog url={survey.submitUrl} />}
+            {kiosk && <KioskIdleDialog onDiscard={onDiscard} />}
             {section === undefined ? (
                 <RespondWelcome
                     survey={survey}

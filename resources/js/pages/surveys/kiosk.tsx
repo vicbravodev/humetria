@@ -4,11 +4,13 @@ import RespondFrame from '@/components/surveys/respond/respond-frame';
 import RespondRunner from '@/components/surveys/respond/respond-runner';
 import RespondStatus from '@/components/surveys/respond/respond-status';
 import { useForgetPanelStorage } from '@/hooks/use-forget-panel-storage';
+import { useKioskRound } from '@/hooks/use-kiosk-reset';
 import { parseDefinition } from '@/lib/survey-definition';
 import type { KioskProps } from '@/types/survey-respond';
 
 export default function Kiosk(survey: KioskProps) {
     useForgetPanelStorage();
+    const round = useKioskRound(survey.submitUrl);
     const parsed =
         survey.state === 'answering'
             ? parseDefinition(survey.definition, survey.mode)
@@ -19,9 +21,10 @@ export default function Kiosk(survey: KioskProps) {
             <>
                 <Head title={survey.title} />
                 <RespondRunner
+                    key={round.key}
                     survey={survey}
                     definition={parsed.value}
-                    kiosk
+                    onDiscard={round.discard}
                 />
             </>
         );
