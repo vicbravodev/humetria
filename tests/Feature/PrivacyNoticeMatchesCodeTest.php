@@ -139,7 +139,7 @@ it('says what the workers\' app keeps on the phone and what a push says', functi
         ->toContain('Tiene un aviso en Humetría')->and($worker)->toContain('Tiene un aviso en Humetría')
         ->toContain('Recursos Humanos revisó una de sus marcas')->and($worker)->toContain('Recursos Humanos revisó una de sus marcas')
         ->toContain('Respondieron su solicitud de corrección')->and($worker)->toContain('Respondieron su solicitud de corrección')
-        ->and($text)->toContain('Tiene una encuesta pendiente.')->and($worker)->toContain('Tiene una encuesta pendiente.')
+        ->and($text)->toContain('Tiene una encuesta pendiente')->and($worker)->toContain('Tiene una encuesta pendiente')
         ->and($text)->not->toContain('de cuál de dos tipos')
         ->and($text)->toContain('almacenamiento del navegador del teléfono')->and($store)->toContain('indexedDB.open(')
         ->and($text)->toContain('nunca en segundo plano')
