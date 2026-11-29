@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Models\AuditEntry;
 use App\Models\User;
+use App\Modules\Surveys\Actions\ShareSurvey;
+use App\Modules\Surveys\Actions\UnshareSurvey;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyShare;
 use App\Modules\Surveys\Models\SurveyVersion;
@@ -10,9 +13,10 @@ use App\Modules\Surveys\Support\SurveyAccess;
 use App\Modules\Tenancy\Actions\CreateCompanyRole;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
+use Illuminate\Support\Facades\Log;
 use Spatie\Permission\PermissionRegistrar;
 
-mutates(SurveyAccess::class);
+mutates(SurveyAccess::class, ShareSurvey::class, UnshareSurvey::class);
 
 /*
  * SurveyAccess is the only rule of who sees and who manages a survey: the owner of the company and whoever has
@@ -59,6 +63,12 @@ function surveyWriteRoutes(): array
         }],
         'duplicate it' => ['post', 'tenant.surveys.duplicate', fn (): array => [], fn (): array => ['name' => 'Copia', 'mode' => 'anonymous']],
         'change its mode' => ['put', 'tenant.surveys.mode', fn (): array => [], fn (): array => ['mode' => 'identified']],
+        'share it' => ['post', 'tenant.surveys.shares.store', fn (): array => [], fn (Survey $survey): array => ['user_id' => memberOf(tenantOf($survey->tenant_id), TenantRole::Viewer)->id]],
+        'stop sharing it' => ['delete', 'tenant.surveys.shares.destroy', function (Survey $survey): array {
+            shareSurveyWith($survey, $viewer = memberOf(tenantOf($survey->tenant_id), TenantRole::Viewer));
+
+            return ['user' => $viewer->id];
+        }, fn (): array => []],
     ];
 }
 
@@ -150,15 +160,16 @@ describe('who manages a survey', function (): void {
             ->assertRedirect();
     })->with(surveyWriteRoutes());
 
-    it('answers 403 to whoever sees a survey but cannot manage it, before validating what they sent', function (Closure $who): void {
+    it('answers 403 to whoever sees a survey but cannot manage it, before validating what they sent', function (string $method, string $route, Closure $parameters, Closure $who): void {
         $survey = accessSurvey($this->tenant);
         $user = $who($this->tenant, $survey);
         workIn($this->tenant);
 
         $this->actingAs($user)
-            ->putJson(route('tenant.surveys.builder.save', [$this->tenant, $survey, $survey->versions()->sole()]), [])
-            ->assertForbidden();
-    })->with([
+            ->{"{$method}Json"}(route($route, [$this->tenant, $survey, ...$parameters($survey)]), [])
+            ->assertForbidden()
+            ->assertJsonMissingValidationErrors();
+    })->with(array_map(fn (array $route): array => array_slice($route, 0, 3), surveyWriteRoutes()))->with([
         'a viewer with it shared' => [function (Tenant $tenant, Survey $survey): User {
             shareSurveyWith($survey, $viewer = memberOf($tenant, TenantRole::Viewer));
 
@@ -195,4 +206,76 @@ describe('who manages a survey', function (): void {
             ->{"{$method}Json"}(route($route, [$this->tenant, $survey, ...$parameters]), $payload)
             ->assertNotFound();
     })->with(surveyWriteRoutes());
+});
+
+describe('sharing', function (): void {
+    beforeEach(function (): void {
+        $this->creator = memberOf($this->tenant, TenantRole::Hr);
+        $this->survey = accessSurvey($this->tenant, $this->creator);
+        $this->viewer = memberOf($this->tenant, TenantRole::Viewer);
+        workIn($this->tenant);
+    });
+
+    it('shares the survey with a member who can view surveys, once, and writes it to the audit trail', function (): void {
+        Log::spy();
+
+        $this->actingAs($this->creator)->postJson(route('tenant.surveys.shares.store', [$this->tenant, $this->survey]), ['user_id' => $this->viewer->id])->assertRedirect();
+        $this->actingAs($this->creator)->postJson(route('tenant.surveys.shares.store', [$this->tenant, $this->survey]), ['user_id' => $this->viewer->id])->assertRedirect();
+
+        $entry = AuditEntry::query()->where('event', 'surveys.shared')->sole();
+        expect($this->survey->shares()->pluck('user_id')->all())->toBe([$this->viewer->id])
+            ->and($entry->subject_id)->toBe($this->survey->id)
+            ->and($entry->actor_id)->toBe($this->creator->id)
+            ->and($entry->metadata)->toBe(['user_id' => $this->viewer->id])
+            ->and(resolve(SurveyAccess::class)->canSee($this->viewer, $this->survey))->toBeTrue();
+        Log::shouldHaveReceived('info')->with('surveys.shared', ['survey_id' => $this->survey->id, 'user_id' => $this->viewer->id])->once();
+    });
+
+    it('does not share it with someone who cannot view surveys or is not of the company', function (Closure $who): void {
+        $this->actingAs($this->creator)->postJson(route('tenant.surveys.shares.store', [$this->tenant, $this->survey]), ['user_id' => $who($this->tenant)])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['user_id' => 'Solo puedes compartirla con alguien de la empresa que pueda ver encuestas.']);
+
+        expect($this->survey->shares()->count())->toBe(0)
+            ->and(AuditEntry::query()->where('event', 'surveys.shared')->count())->toBe(0);
+    })->with([
+        'a member without view-surveys' => [function (Tenant $tenant): int {
+            $person = memberOf($tenant, TenantRole::Viewer);
+            $role = resolve(CreateCompanyRole::class)->handle($tenant, 'Atiende quejas', ['handle-complaints'], null, ownerOf($tenant));
+            resolve(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
+            $person->syncRoles([$role]);
+
+            return $person->id;
+        }],
+        'a member of another company' => [fn (): int => memberOf(surveysCompany(), TenantRole::Hr)->id],
+        'nobody' => [fn (): int => 424242],
+    ]);
+
+    it('refuses a share that names nobody', function (mixed $userId): void {
+        $this->actingAs($this->creator)->postJson(route('tenant.surveys.shares.store', [$this->tenant, $this->survey]), ['user_id' => $userId])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('user_id');
+    })->with(['missing' => [null], 'a text' => ['ana']]);
+
+    it('stops sharing it, and writes it to the audit trail', function (): void {
+        Log::spy();
+        shareSurveyWith($this->survey, $this->viewer);
+
+        $this->actingAs($this->creator)->deleteJson(route('tenant.surveys.shares.destroy', [$this->tenant, $this->survey, $this->viewer->id]))->assertRedirect();
+
+        $entry = AuditEntry::query()->where('event', 'surveys.unshared')->sole();
+        expect($this->survey->shares()->count())->toBe(0)
+            ->and($entry->subject_id)->toBe($this->survey->id)
+            ->and($entry->metadata)->toBe(['user_id' => $this->viewer->id])
+            ->and(resolve(SurveyAccess::class)->canSee($this->viewer, $this->survey))->toBeFalse();
+        Log::shouldHaveReceived('info')->with('surveys.unshared', ['survey_id' => $this->survey->id, 'user_id' => $this->viewer->id])->once();
+    });
+
+    it('answers 404 to stop sharing with someone it is not shared with', function (): void {
+        shareSurveyWith(accessSurvey($this->tenant, $this->creator), $this->viewer);
+
+        $this->actingAs($this->creator)->deleteJson(route('tenant.surveys.shares.destroy', [$this->tenant, $this->survey, $this->viewer->id]))->assertNotFound();
+
+        expect(AuditEntry::query()->where('event', 'surveys.unshared')->count())->toBe(0);
+    });
 });

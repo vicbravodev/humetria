@@ -163,6 +163,8 @@ const LABELS: Record<string, string> = {
     'engagement.feedback_published': 'Devolución de clima publicada',
     'engagement.survey_launched': 'Encuesta de clima lanzada',
     'engagement.pulse_schedule_saved': 'Calendario de pulso guardado',
+    'surveys.shared': 'Encuesta compartida',
+    'surveys.unshared': 'Encuesta dejada de compartir',
     'engagement.commitment_status_changed':
         'Estado de un compromiso de clima cambiado',
     'results.share_opened': 'Reporte compartido abierto',
