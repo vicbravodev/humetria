@@ -211,7 +211,7 @@ describe('NOTICE', () => {
 });
 
 describe('noticeOf', () => {
-    it('shows a text of its own for each of the two kinds, and nothing of the person, the mark or the decision', () => {
+    it('shows a text of its own for each kind, and nothing of the person, the mark, the decision or the survey', () => {
         expect(noticeOf({ kind: 'mark_reviewed' })).toEqual({
             title: 'Humetría',
             body: 'Recursos Humanos revisó una de sus marcas',
@@ -219,6 +219,10 @@ describe('noticeOf', () => {
         expect(noticeOf({ kind: 'correction_resolved' })).toEqual({
             title: 'Humetría',
             body: 'Respondieron su solicitud de corrección',
+        });
+        expect(noticeOf({ kind: 'survey_pending' })).toEqual({
+            title: 'Humetría',
+            body: 'Tiene una encuesta pendiente.',
         });
     });
 
