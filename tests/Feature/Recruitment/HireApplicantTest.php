@@ -637,3 +637,14 @@ it('after email_taken, marking the person as internal lets the hire go through a
     expect(Employee::query()->where('email', 'gerardo@example.com')->count())->toBe(1)
         ->and($this->application->refresh()->employee_id)->toBe($person->id);
 });
+
+it('asks for an email before hiring a person of the company who left without one', function (): void {
+    Event::fake([CandidateHired::class]);
+    $former = Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id, 'email' => null, 'mobile' => '+528199998888']);
+    $this->candidate->update(['employee_id' => $former->id, 'email' => null]);
+
+    applicantHire($this)->assertSessionHasErrors(['hire' => 'Esta persona no tiene correo: agrégalo antes de contratarla.']);
+
+    expect($former->refresh()->deactivated_at)->not->toBeNull();
+    expectNothingHired($this, 2);
+});

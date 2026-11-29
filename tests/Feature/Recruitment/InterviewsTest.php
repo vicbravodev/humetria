@@ -617,3 +617,17 @@ it('locks the kit of a stage once a scorecard against it was sent, and the edito
         ->and(SaveInterviewKit::LOCKED)->toContain('evaluaciones enviadas');
     $this->get(route('tenant.recruitment.vacancies.edit', [$this->a, $this->vacancy->id]))->assertInertia(fn (Assert $page) => $page->where('kits.0.locked', true));
 });
+
+it('the action itself names each question left without a score', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+
+    try {
+        resolve(SubmitScorecard::class)->handle($interview, "employee:{$this->boss->id}", new ScorecardData([$first->id => 4], Recommendation::Yes, null));
+        $errors = [];
+    } catch (Illuminate\Validation\ValidationException $refused) {
+        $errors = $refused->errors();
+    }
+
+    expect($errors)->toBe(["scores.{$second->id}" => ['Falta calificar esta pregunta.']])
+        ->and(Scorecard::query()->count())->toBe(0);
+});
