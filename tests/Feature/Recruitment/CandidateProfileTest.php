@@ -467,3 +467,12 @@ it('takes a hired candidate to their onboarding file, and one still in the proce
     $this->application->update(['disposition' => Disposition::Active, 'employee_id' => null, 'disposed_at' => null]);
     $page()->assertInertia(fn (Assert $page) => $page->where('onboardingUrl', null));
 });
+
+it('says the day of the week and the month of an interview in the company\'s clock', function (string $at, string $says): void {
+    expect(resolve(CandidateProfile::class)->when(CarbonImmutable::parse($at, 'UTC')))->toBe($says);
+})->with([
+    ['2027-01-03 18:00:00', 'dom 3 ene, 12:00'], ['2027-02-01 18:00:00', 'lun 1 feb, 12:00'], ['2027-03-02 18:00:00', 'mar 2 mar, 12:00'],
+    ['2027-04-07 18:00:00', 'mié 7 abr, 12:00'], ['2027-05-06 18:00:00', 'jue 6 may, 12:00'], ['2027-06-04 18:00:00', 'vie 4 jun, 12:00'],
+    ['2027-07-03 18:00:00', 'sáb 3 jul, 12:00'], ['2027-08-02 18:00:00', 'lun 2 ago, 12:00'], ['2027-09-01 18:00:00', 'mié 1 sep, 12:00'],
+    ['2027-10-01 18:00:00', 'vie 1 oct, 12:00'], ['2027-11-01 18:00:00', 'lun 1 nov, 12:00'], ['2027-12-01 18:00:00', 'mié 1 dic, 12:00'],
+]);

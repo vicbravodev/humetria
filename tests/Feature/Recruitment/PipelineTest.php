@@ -750,3 +750,11 @@ it('sums up a closed vacancy: when and why it closed and how its applications en
 it('leaves an open vacancy without a closing summary', function (): void {
     board($this)->assertInertia(fn (Assert $page) => $page->where('view', 'active')->where('vacancy.closed', null));
 });
+
+it('the card names the month of the next interview, whichever it is', function (int $month, string $says): void {
+    $application = applicant($this->vacancy, 'Daniel Rocha', StageType::Interview);
+    $starts = CarbonImmutable::create(2027, $month, 15, 18, 0, 0, 'UTC');
+    Interview::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $application->id, 'starts_at' => $starts, 'ends_at' => $starts->addHour()]);
+
+    board($this)->assertInertia(fn (Assert $page) => $page->where('lanes.2.cards.0.next', ['text' => "Entrevista el 15 {$says}, 12:00", 'icon' => 'calendar']));
+})->with([[1, 'ene'], [2, 'feb'], [3, 'mar'], [4, 'abr'], [5, 'may'], [6, 'jun'], [7, 'jul'], [8, 'ago'], [9, 'sep'], [10, 'oct'], [11, 'nov'], [12, 'dic']]);
