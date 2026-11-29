@@ -102,3 +102,33 @@ it('shows a live identified question from its first answer, with no minimum, and
     expect(QuestionTally::of($question, ['yes'], 0, Thresholds::live())->base)->toBe(1)
         ->and(QuestionTally::of($question, [], 0, Thresholds::live())->hidden)->toBeTrue();
 });
+
+it('counts a scale from 1 to 5 with the share that answered 4 or 5 as favorable', function (): void {
+    $question = tallyQuestion(QuestionType::Scale, ['scaleLabels' => ['Nada', 'Mucho']]);
+
+    $result = QuestionTally::of($question, [5, 4, 4, 3, 1, 2, 5, 5], 0, Thresholds::at(5));
+
+    expect($result->base)->toBe(8)
+        ->and($result->favorable)->toBe(63)
+        ->and($result->options)->toBe([
+            ['label' => '1', 'count' => 1, 'pct' => 13],
+            ['label' => '2', 'count' => 1, 'pct' => 13],
+            ['label' => '3', 'count' => 1, 'pct' => 13],
+            ['label' => '4', 'count' => 2, 'pct' => 25],
+            ['label' => '5', 'count' => 3, 'pct' => 38],
+        ]);
+});
+
+it('counts a matrix row by row, each with its distribution and favorable, and favorable over all of them', function (): void {
+    $question = tallyQuestion(QuestionType::Matrix, ['rows' => ['Claro', 'Útil'], 'scaleLabels' => ['Nada', 'Mucho']]);
+
+    $result = QuestionTally::of($question, [[5, 1], [4, 2], [3, 4], [5, 5], [1, 5]], 0, Thresholds::at(5));
+
+    expect($result->base)->toBe(5)
+        ->and($result->favorable)->toBe(60)
+        ->and($result->options)->toBeNull()
+        ->and($result->matrix)->toBe([
+            ['row' => 'Claro', 'distribution' => [20, 0, 20, 20, 40], 'favorable' => 60],
+            ['row' => 'Útil', 'distribution' => [20, 20, 0, 20, 40], 'favorable' => 60],
+        ]);
+});

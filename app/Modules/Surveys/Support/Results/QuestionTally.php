@@ -25,18 +25,64 @@ final class QuestionTally
             return new QuestionResult($question->key, $question->type, $question->title, $wordingChanged, true, null);
         }
 
-        return new QuestionResult(
-            $question->key,
-            $question->type,
-            $question->title,
-            $wordingChanged,
-            false,
-            $base,
-            options: self::options(self::labels($question), $values, $base),
-        );
+        $shown = new QuestionResult($question->key, $question->type, $question->title, $wordingChanged, false, $base);
+
+        return match ($question->type) {
+            QuestionType::Scale => self::scale($shown, $values),
+            QuestionType::Matrix => self::matrix($shown, $question, $values),
+            default => self::with($shown, options: self::options(self::labels($question), $values, $base)),
+        };
     }
 
-    /** @return array<string, string> the label of each stored value, in the order they are shown */
+    /** @param  list<mixed>  $values */
+    private static function scale(QuestionResult $shown, array $values): QuestionResult
+    {
+        $base = count($values);
+        $options = self::options(self::points(1, 5), $values, $base);
+
+        return self::with($shown, options: $options, favorable: self::percent($options[3]['count'] + $options[4]['count'], $base));
+    }
+
+    /** @param  list<mixed>  $values */
+    private static function matrix(QuestionResult $shown, Question $question, array $values): QuestionResult
+    {
+        $base = count($values);
+        $rows = [];
+        $favorable = 0;
+        foreach ($question->rows as $index => $row) {
+            $column = array_map(fn (mixed $value): mixed => is_array($value) ? ($value[$index] ?? null) : null, $values);
+            $counts = array_column(self::options(self::points(1, 5), $column, $base), 'count');
+            $favorable += $counts[3] + $counts[4];
+            $rows[] = [
+                'row' => $row,
+                'distribution' => array_map(fn (int $count): int => self::percent($count, $base), $counts),
+                'favorable' => self::percent($counts[3] + $counts[4], $base),
+            ];
+        }
+
+        return self::with($shown, favorable: self::percent($favorable, $base * count($question->rows)), matrix: $rows);
+    }
+
+    /**
+     * The result with these figures.
+     *
+     * @param  list<array{label: string, count: int, pct: int}>|null  $options
+     * @param  list<array{row: string, distribution: list<int>, favorable: int}>|null  $matrix
+     */
+    private static function with(QuestionResult $shown, ?array $options = null, ?int $favorable = null, ?array $matrix = null): QuestionResult
+    {
+        return new QuestionResult($shown->key, $shown->type, $shown->title, $shown->wordingChanged, false, $shown->base, $options, $favorable, $matrix);
+    }
+
+    /** @return array<int, string> the points of a scale, each its own label */
+    private static function points(int $from, int $to): array
+    {
+        $points = range($from, $to);
+
+        return array_combine($points, array_map(strval(...), $points));
+    }
+
+    /** @return array<array-key, string> the label of each stored value (PHP turns a numeric one into an int key), in the order they are shown */
     private static function labels(Question $question): array
     {
         if ($question->type === QuestionType::YesNo) {
@@ -48,7 +94,7 @@ final class QuestionTally
     }
 
     /**
-     * @param  array<string, string>  $labels
+     * @param  array<array-key, string>  $labels
      * @param  list<mixed>  $values
      * @return list<array{label: string, count: int, pct: int}>
      */
@@ -57,7 +103,7 @@ final class QuestionTally
         $counts = array_fill_keys(array_keys($labels), 0);
         foreach ($values as $value) {
             foreach (is_array($value) ? $value : [$value] as $marked) {
-                if (is_string($marked) && isset($counts[$marked])) {
+                if ((is_string($marked) || is_int($marked)) && isset($counts[$marked])) {
                     $counts[$marked]++;
                 }
             }
