@@ -1,0 +1,130 @@
+import type { QuestionType } from '@/lib/survey-definition';
+import type {
+    ApplicationStatus,
+    EntryChannel,
+} from '@/lib/surveys/detail-text';
+
+/** What one question of a survey says (Surveys\Support\Results\QuestionResult): hidden means every figure is null. */
+export type SurveyQuestionResult = {
+    key: string;
+    type: QuestionType;
+    title: string;
+    wordingChanged: boolean;
+    hidden: boolean;
+    base: number | null;
+    options: { label: string; count: number; pct: number }[] | null;
+    favorable: number | null;
+    matrix: { row: string; distribution: number[]; favorable: number }[] | null;
+    recommend: {
+        score: number;
+        promoters: number;
+        passives: number;
+        detractors: number;
+    } | null;
+    textCount: number | null;
+    /** Under a cut: the groups that may be shown, by name; never which ones were left out. */
+    groups: { id: string; name: string; result: SurveyQuestionResult }[] | null;
+    hasHiddenGroups: boolean;
+};
+
+export type SurveyCut = 'work_center' | 'area' | 'tenure_band';
+
+type FindingBase = {
+    impact: 'high' | 'medium' | 'low';
+    /** The question (or matrix row) it speaks of, as the survey names it. */
+    subject: string;
+    /** Whether the subject is the main question read as its index (a recommendation): its figures are points, not %. */
+    index: boolean;
+};
+
+/** One of «Lo que dicen los datos» (Surveys\Support\Results\Finding): its figures, written by findingText(). */
+export type SurveyFinding = FindingBase &
+    (
+        | {
+              type: 'strength' | 'opportunity';
+              numbers: { favorable: number; average: number };
+          }
+        | {
+              type: 'change';
+              numbers: { from: number; to: number; difference: number };
+          }
+        | {
+              type: 'gap';
+              numbers: {
+                  high: number;
+                  low: number;
+                  difference: number;
+                  highGroup: string;
+                  lowGroup: string;
+              };
+          }
+        | {
+              type: 'distinguishes';
+              numbers: {
+                  promoters: number;
+                  detractors: number;
+                  difference: number;
+              };
+          }
+    );
+
+export type SurveyQuadrant =
+    | 'improve_first'
+    | 'maintain'
+    | 'watch'
+    | 'secondary';
+
+/** «Qué atender primero»: each item by its favorable share and its weight on the main question. */
+export type SurveyPriorityMatrix = {
+    average: number;
+    medianWeight: number;
+    points: {
+        label: string;
+        favorable: number;
+        weight: number;
+        quadrant: SurveyQuadrant;
+    }[];
+};
+
+export type SurveyMainIndicator = {
+    title: string;
+    type: 'recommend' | 'scale' | 'matrix';
+    value: number;
+    goal: number | null;
+    status: 'below' | 'met' | null;
+    delta: number | null;
+};
+
+export type SurveyResultsSummary = {
+    participation: { answered: number; expected: number | null };
+    main: SurveyMainIndicator | null;
+    favorable: { value: number; delta: number | null } | null;
+    comments: { count: number; floor: number };
+};
+
+export type SurveyResultsApplication = {
+    id: string;
+    name: string;
+    status: ApplicationStatus;
+    entry: EntryChannel;
+    closesOn: string;
+    fields: { label: string; value: string }[];
+};
+
+export type SurveyTrendPoint = {
+    name: string;
+    closesOn: string;
+    /** The main indicator in that application alone; null where it is protected. */
+    value: number | null;
+};
+
+export type SurveyField = { key: string; label: string };
+
+/** A respondent of an identified application, with every answer written out. */
+export type SurveyRespondent = {
+    id: string;
+    name: string;
+    where: string | null;
+    submittedOn: string;
+    answers: { key: string; title: string; value: string | null }[];
+};

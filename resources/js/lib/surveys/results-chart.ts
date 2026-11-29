@@ -1,0 +1,57 @@
+/** The geometry of the charts of the results of a survey: where the axes of the priority matrix and of the trend go. */
+
+export type Domain = [number, number];
+
+/** A tenth, rounded first so 0.3 × 10 is 3 and not a hair above it. */
+function tenths(value: number): number {
+    return Number((value * 10).toFixed(6));
+}
+
+/**
+ * The axes of «Qué atender primero»: the favorable share from 50 % (lower when a point or the average is) to 100 %, and the
+ * weight from zero (lower when a weight is negative) to the widest weight, both by tenths.
+ */
+export function matrixDomain(
+    points: { favorable: number; weight: number }[],
+    average: number,
+): { x: Domain; y: Domain } {
+    const lowest = Math.min(average, ...points.map((p) => p.favorable));
+    const weights = points.map((p) => p.weight);
+
+    return {
+        x: [Math.min(50, Math.floor(lowest / 10) * 10), 100],
+        y: [
+            Math.min(0, Math.floor(tenths(Math.min(...weights))) / 10),
+            Math.max(0.1, Math.ceil(tenths(Math.max(...weights))) / 10),
+        ],
+    };
+}
+
+/** The vertical axis of the trend: a share from 0 to 100; an index from zero (or below) past its highest point and its goal. */
+export function trendDomain(
+    type: 'recommend' | 'scale' | 'matrix',
+    values: number[],
+    goal: number | null,
+): Domain {
+    if (type !== 'recommend') {
+        return [0, 100];
+    }
+    const all = goal === null ? values : [...values, goal];
+    const low = Math.min(0, ...all);
+    const high = Math.max(0, ...all);
+
+    return [
+        low < 0 ? Math.floor((low - 1) / 10) * 10 : 0,
+        Math.ceil((high + 1) / 10) * 10,
+    ];
+}
+
+/** Where `value` of `domain` lands on `range` (which may run backwards, as an SVG's y does). */
+export function project(value: number, domain: Domain, range: Domain): number {
+    const [from, to] = domain;
+    if (from === to) {
+        return range[0];
+    }
+
+    return range[0] + ((value - from) / (to - from)) * (range[1] - range[0]);
+}
