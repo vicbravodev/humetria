@@ -30,8 +30,11 @@ use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 
 mutates(CreateApplication::class, ApplicationFieldValues::class, LaunchApplication::class, OpenDueApplications::class, CloseApplication::class, CloseExpiredApplications::class, ExtendApplication::class, FieldSuggestions::class, SurveyClock::class);
@@ -388,6 +391,32 @@ describe('the clock', function (): void {
         Log::shouldHaveReceived('info')->with('surveys.application_opened', ['survey_id' => $this->survey->id, 'application_id' => $application->id])->once();
 
         $this->artisan('surveys:open-due')->expectsOutput('Aplicaciones abiertas: 0')->assertSuccessful();
+    });
+
+    it('opens at 00:00 in Mexico a scheduled application whose first and last day are both today', function (): void {
+        $application = launchedApplication($this->survey, ApplicationStatus::Scheduled, '2027-03-02', '2027-03-02');
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-02 06:00:00', 'UTC'));
+        $this->artisan('surveys:open-due')->expectsOutput('Aplicaciones abiertas: 1')->assertSuccessful();
+
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Open);
+    });
+
+    it('does not open an application closed by hand between finding it due and locking it', function (): void {
+        $application = launchedApplication($this->survey, ApplicationStatus::Scheduled, '2027-03-01', '2027-03-08');
+        // The first read is the query of the due ones; before the lock reads it again, someone closes it.
+        $closedMeanwhile = false;
+        Application::retrieved(function (Application $read) use (&$closedMeanwhile): void {
+            if (! $closedMeanwhile) {
+                $closedMeanwhile = true;
+                DB::table('survey_applications')->where('id', $read->id)->update(['status' => ApplicationStatus::Closed->value]);
+            }
+        });
+
+        $this->artisan('surveys:open-due')->expectsOutput('Aplicaciones abiertas: 0')->assertSuccessful();
+
+        expect($closedMeanwhile)->toBeTrue()
+            ->and($application->refresh()->status)->toBe(ApplicationStatus::Closed);
     });
 
     it('never opens a scheduled application whose last day is over too: the close of each hour takes it', function (): void {
