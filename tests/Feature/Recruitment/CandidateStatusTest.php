@@ -225,6 +225,19 @@ it('the boards and vacancy pages still set no cookie', function (): void {
         ->and($this->get('/empleos/acme/tecnico')->headers->getCookies())->toBe([]);
 });
 
+it('names each stage and what it means in the candidate\'s words', function (StageType $type, string $stage, string $message): void {
+    $this->application->update(['pipeline_stage_id' => statusStageOf($this->vacancy, $type)]);
+
+    statusPage(signedIn($this->candidate))->assertInertia(fn (Assert $page) => $page->where('applications.0.stage', $stage)->where('applications.0.message', $message));
+})->with([
+    'applied' => [StageType::Applied, 'Recibida', 'Recibimos su postulación. La empresa la revisará pronto.'],
+    'screening' => [StageType::Screening, 'En revisión', 'La empresa está revisando su perfil.'],
+    'interview' => [StageType::Interview, 'Entrevista', 'La empresa quiere conocerle en una entrevista. Le escribirá para acordar el día y la hora.'],
+    'assessment' => [StageType::Assessment, 'Evaluación', 'Está en la etapa de evaluación. La empresa le dirá qué sigue.'],
+    'offer' => [StageType::Offer, 'Oferta', 'Le hicimos una oferta. Revísela y díganos si la acepta.'],
+    'hired' => [StageType::Hired, 'Contratación', 'La empresa decidió contratarle. Le escribirá con los siguientes pasos.'],
+]);
+
 it('shows each application in the candidate\'s words, never the internal stage names nor why it ended', function (): void {
     $this->application->update(['pipeline_stage_id' => statusStageOf($this->vacancy, StageType::Interview)]);
     $ended = Application::factory()->rejected()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'vacancy_id' => statusVacancy($this->tenant, 'almacen', 'Almacenista')->id, 'applied_at' => now()->addMinute()]);

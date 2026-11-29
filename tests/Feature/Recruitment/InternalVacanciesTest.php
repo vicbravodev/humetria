@@ -136,6 +136,18 @@ section('the list in the portal', function (): void {
             ->has('privacyNotice'));
     });
 
+    it('tells the person how their application ended, whatever the way', function (Disposition $disposition, string $note): void {
+        $vacancy = internalVacancy($this->a, 'Supervisor de turno nocturno');
+        resolve(ApplyInternally::class)->handle($vacancy, $this->pedro->id)->update(['disposition' => $disposition, 'disposed_at' => now()]);
+
+        $this->get(route('portal.internal-jobs.mine', asPerson($this->pedro->id)))->assertInertia(fn (Assert $page) => $page
+            ->where('vacancies.data.0.applied', ['on' => '2026-11-27', 'note' => $note]));
+    })->with([
+        'withdrawn' => [Disposition::Withdrawn, 'Se retiró de este proceso.'],
+        'hired' => [Disposition::Hired, 'Lo eligieron para este puesto.'],
+        'closed' => [Disposition::Closed, 'La vacante se cerró y el proceso terminó.'],
+    ]);
+
     it('shows the person their own applications and how each stands, also once the vacancy stopped taking them, behind a recent proof', function (): void {
         $open = internalVacancy($this->a, 'Supervisor de turno nocturno');
         $closed = internalVacancy($this->a, 'Jefe de almacén', ['status' => 'closed', 'closed_at' => now()]);
