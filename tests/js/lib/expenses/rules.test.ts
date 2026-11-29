@@ -105,12 +105,23 @@ describe('the rules of Gastos, as they would be', () => {
 });
 
 describe('the form of the rules of Gastos', () => {
-    it('says what changed: nothing, the one setting, or how many', () => {
+    it('says what changed: nothing, the one setting by its label on the screen, or how many', () => {
         expect(rulesChangedText([])).toBe('Sin cambios por guardar.');
-        expect(rulesChangedText(['escalation_business_days'])).toBe(
-            'Cambiaste el plazo para contestar.',
+        expect(rulesChangedText(['approval_levels'])).toBe(
+            'Cambiaste «Niveles de aprobación».',
         );
-        expect(rulesChangedText(['threshold'])).toBe('Cambiaste el umbral.');
+        expect(rulesChangedText(['threshold'])).toBe(
+            'Cambiaste «Un nivel más arriba de».',
+        );
+        expect(rulesChangedText(['escalation_business_days'])).toBe(
+            'Cambiaste «Plazo para contestar».',
+        );
+        expect(rulesChangedText(['proof_business_days'])).toBe(
+            'Cambiaste «Plazo para comprobar».',
+        );
+        expect(rulesChangedText(['block_open_advances'])).toBe(
+            'Cambiaste «Un anticipo a la vez».',
+        );
         expect(rulesChangedText(['approval_levels', 'threshold'])).toBe(
             'Cambiaste 2 ajustes.',
         );
@@ -159,7 +170,7 @@ describe('the form of the rules of Gastos', () => {
             changedRules({ ...saved, isr_cap_warnings: false }, saved),
         ).toEqual(['isr_cap_warnings']);
         expect(rulesChangedText(['isr_cap_warnings'])).toBe(
-            'Cambiaste los topes de la ley del ISR.',
+            'Cambiaste «Topes de la ley del ISR».',
         );
     });
 });

@@ -56,7 +56,7 @@ it('turns off the notices of the caps of the LISR, which are on by default, and 
         ->assertSee('Topes de la ley del ISR')
         ->assertAttribute('[role=switch][aria-labelledby=isr_cap_warnings]', 'aria-checked', 'true')
         ->click('[role=switch][aria-labelledby=isr_cap_warnings]')
-        ->assertSee('Cambiaste los topes de la ley del ISR.')
+        ->assertSee('Cambiaste «Topes de la ley del ISR».')
         ->press('Guardar cambios')
         ->waitForText('Ajustes guardados.')
         ->assertNoJavaScriptErrors();
@@ -71,7 +71,7 @@ it('shows the way of a request as the rules move, says what changed and saves it
         ->assertSee('Solicitud: Cualquier monto')
         ->click('button[aria-label="Subir niveles de aprobación"]')
         ->assertValue('#approval_levels', '2')
-        ->assertSee('Cambiaste los niveles de aprobación.')
+        ->assertSee('Cambiaste «Niveles de aprobación».')
         ->type('#threshold', '10000')
         ->assertSee('Solicitud: Hasta $10,000.00')
         ->assertSee('Solicitud: Más de $10,000.00')
