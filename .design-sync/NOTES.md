@@ -99,6 +99,16 @@
 - The live design system held a hand-made `KpiCard` (README + preview) from the move out of claude.ai/design; the owner
   agreed to replace it with the code's (`--take-over`).
 
+## Re-sync 2026-11-29 (main tras #188, acabado fino y movimiento)
+
+- New pieces from #188 with authored previews: `CountingFigure`, `DiscardChangesDialog` (`single`, 720x420), `MovingList`,
+  `SteadyText`. On the floor card on purpose: `MotionProvider` (a provider, draws nothing), `OptionalMark` (shown inside
+  `Label` with `optional`) and `PhoneSheet` (the phone side of `BottomSheet`, whose preview shows it).
+- `CountingFigure` counts on mount: captured mid-count it differs every run and clears its grade. Its preview passes
+  `ready={false}`, which holds the final text at rest.
+- Publishing needs every sent file read first; `bundle.js` (~4 MB) does not fit one context: split it with
+  `split -b 460000` in the scratchpad and read the parts in parallel subagents (plus one for CSS, types, guidelines, notes).
+
 ## Known render warns
 
 - Floor-card components flagged `[RENDER_BLANK]`/`[RENDER_THIN]` with no authored preview (e.g. `InputOTPSeparator`,

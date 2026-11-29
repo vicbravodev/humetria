@@ -134,6 +134,10 @@
         },
         "OptionCardGroup": {
             "cardMode": "column"
+        },
+        "DiscardChangesDialog": {
+            "cardMode": "single",
+            "viewport": "720x420"
         }
     },
     "readmeHeader": ".design-sync/conventions.md",
