@@ -95,6 +95,8 @@ it('takes the threshold written as pesos, shows it so once left and saves it in 
         ->type('#threshold', '10,000.5')
         ->click('#approval_levels')
         ->assertValue('#threshold', '10,000.50')
+        // The amount sits at the right of its field, as amounts do.
+        ->assertScript("getComputedStyle(document.querySelector('#threshold')).textAlign", 'right')
         ->assertSee('Solicitud: Hasta $10,000.50')
         ->click('#threshold')
         ->assertValue('#threshold', '10,000.5')

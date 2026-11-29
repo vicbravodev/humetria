@@ -63,7 +63,7 @@ export default function RulesApproval({
                         aria-invalid={
                             errors['threshold'] !== undefined || undefined
                         }
-                        className="h-12 text-right"
+                        className="h-12 [&_input]:text-right"
                     />
                     <InputError message={errors['threshold']} />
                 </div>
