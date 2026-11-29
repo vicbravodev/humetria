@@ -7,7 +7,6 @@ import SettingsStageRow from '@/components/recruitment/settings-stage-row';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import {
     addStage,
@@ -97,8 +96,7 @@ export default function SettingsProcess({
                             <Plus />
                             Agregar etapa
                         </Button>
-                        <Button type="submit" disabled={processing}>
-                            {processing && <Spinner />}
+                        <Button type="submit" loading={processing}>
                             Guardar proceso
                         </Button>
                     </div>

@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import VacancyLanguageNotice from '@/components/recruitment/vacancy-language-notice';
 import type { VacancyStatus } from '@/types';
 
@@ -45,10 +44,9 @@ export default function VacancySaveButtons({
                         type="submit"
                         name="publish"
                         value="1"
-                        disabled={processing}
+                        loading={processing}
                         className="max-sm:h-11 max-sm:flex-1"
                     >
-                        {processing && <Spinner />}
                         Publicar vacante
                     </Button>
                 )}

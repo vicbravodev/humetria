@@ -3,7 +3,6 @@ import { Sparkles } from 'lucide-react';
 import SettingRow from '@/components/humetria/setting-row';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { update } from '@/routes/tenant/recruitment/settings';
 
@@ -55,9 +54,8 @@ export default function SettingsAiRow({
                                 <Button
                                     type="submit"
                                     variant="outline"
-                                    disabled={processing}
+                                    loading={processing}
                                 >
-                                    {processing && <Spinner />}
                                     {enabled ? 'Apagar IA' : 'Encender IA'}
                                 </Button>
                             </>

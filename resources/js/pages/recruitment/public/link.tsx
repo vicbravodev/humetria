@@ -4,7 +4,6 @@ import { useState } from 'react';
 import StatusMessage from '@/components/humetria/status-message';
 import CareersShell from '@/components/recruitment/careers-shell';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 /** A personal link that still works: «Ver mi postulación» spends it (opening it does not, so a mail filter cannot use it up). */
 export default function CandidateLink({ company }: { company: string }) {
@@ -30,10 +29,9 @@ export default function CandidateLink({ company }: { company: string }) {
                     actions={
                         <Button
                             className="h-12 text-base font-semibold"
-                            disabled={working}
+                            loading={working}
                             onClick={open}
                         >
-                            {working && <Spinner />}
                             Ver mi postulación
                         </Button>
                     }

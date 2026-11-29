@@ -4,7 +4,6 @@ import Notice from '@/components/humetria/notice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { useCandidateLinkRequest } from '@/hooks/use-candidate-link-request';
 
 const PROBLEMS = {
@@ -54,10 +53,9 @@ export default function CandidateLinkRequest({ url }: { url: string }) {
             )}
             <Button
                 type="submit"
-                disabled={request.processing}
+                loading={request.processing}
                 className="h-12 text-base font-semibold"
             >
-                {request.processing && <Spinner />}
                 Pedir un enlace nuevo
             </Button>
         </form>
