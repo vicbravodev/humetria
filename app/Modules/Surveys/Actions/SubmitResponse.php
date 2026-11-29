@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Surveys\Actions;
 
-use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Enums\UnavailableReason;
 use App\Modules\Surveys\Exceptions\ApplicationUnavailable;
@@ -15,12 +14,11 @@ use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
+use App\Modules\Surveys\Support\AnswerGate;
 use App\Modules\Surveys\Support\AnswerSheet;
-use App\Modules\Surveys\Support\ApplicationAvailability;
 use App\Modules\Surveys\Support\CheckedAnswers;
 use App\Modules\Surveys\Support\Definition\SurveyDefinition;
 use App\Modules\Surveys\Support\Respondent;
-use App\Modules\Surveys\Support\SendingStop;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -36,7 +34,7 @@ final readonly class SubmitResponse
 {
     public const int DEADLOCK_ATTEMPTS = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    public function __construct(private SendingStop $sendingStop) {}
+    public function __construct(private AnswerGate $gate) {}
 
     /**
      * @param  array<array-key, mixed>  $answers  by question key
@@ -48,8 +46,8 @@ final readonly class SubmitResponse
     {
         DB::transaction(function () use ($application, $respondent, $answers): void {
             $locked = Application::query()->lockForUpdate()->findOrFail($application->id);
-            $this->ensureAvailable($locked, $respondent);
             $invitation = $respondent->invitation === null ? null : $this->lockInvitation($respondent->invitation, $locked);
+            $this->ensureAvailable($locked, $invitation);
 
             $survey = Survey::query()->findOrFail($locked->survey_id);
             if ($survey->mode === SurveyMode::Identified && $invitation === null && $respondent->name === null) {
@@ -68,14 +66,9 @@ final readonly class SubmitResponse
     }
 
     /** @throws ApplicationUnavailable */
-    private function ensureAvailable(Application $application, Respondent $respondent): void
+    private function ensureAvailable(Application $application, ?Invitation $invitation): void
     {
-        $byRoster = $respondent->invitation !== null;
-        $reason = match (true) {
-            $this->sendingStop->reason() !== null => UnavailableReason::Suspended,
-            $byRoster !== ($application->entry === EntryChannel::Roster) => UnavailableReason::Invalid,
-            default => ApplicationAvailability::reason($application),
-        };
+        $reason = $this->gate->reason($application, $invitation);
         if ($reason !== null) {
             throw new ApplicationUnavailable($reason);
         }
@@ -87,14 +80,6 @@ final readonly class SubmitResponse
         $locked = Invitation::query()->lockForUpdate()->find($invitation->id);
         if ($locked === null || $locked->application_id !== $application->id) {
             throw new ApplicationUnavailable(UnavailableReason::Invalid);
-        }
-        $reason = match (true) {
-            $locked->cancelled => UnavailableReason::Cancelled,
-            $locked->answered => UnavailableReason::Answered,
-            default => null,
-        };
-        if ($reason !== null) {
-            throw new ApplicationUnavailable($reason);
         }
 
         return $locked;
