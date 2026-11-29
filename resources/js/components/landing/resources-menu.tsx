@@ -46,7 +46,7 @@ export default function ResourcesMenu({
                 <ChevronDown
                     aria-hidden
                     className={cn(
-                        'size-3.5 transition-transform duration-200 ease-out motion-reduce:transition-none',
+                        'size-3.5 transition-transform duration-base ease-out motion-reduce:transition-none',
                         open && 'rotate-180',
                     )}
                 />

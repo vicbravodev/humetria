@@ -20,7 +20,7 @@ export default function QrViewfinder({ state }: { state: ViewfinderState }) {
             aria-hidden
             data-state={state}
             className={cn(
-                'scanner-window pointer-events-none relative aspect-square w-[min(72vw,20rem)] rounded-3xl transition-colors duration-200',
+                'scanner-window pointer-events-none relative aspect-square w-[min(72vw,20rem)] rounded-3xl transition-colors duration-base',
                 state === 'found' && 'bg-primary/10',
             )}
         >

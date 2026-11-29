@@ -57,10 +57,10 @@ export default function PunchDone({
                 <p role="status" className="sr-only">
                     {text}
                 </p>
-                <div className="flex animate-in flex-col items-center gap-1.5 duration-200 ease-out fade-in slide-in-from-bottom-1">
+                <div className="flex animate-in flex-col items-center gap-1.5 duration-base ease-out fade-in slide-in-from-bottom-1">
                     <span
                         aria-hidden
-                        className="flex size-14 animate-in items-center justify-center rounded-[14px] bg-accent text-primary duration-200 ease-out zoom-in-96"
+                        className="flex size-14 animate-in items-center justify-center rounded-[14px] bg-accent text-primary duration-base ease-out zoom-in-96"
                     >
                         <CircleCheck className="size-7" />
                     </span>

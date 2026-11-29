@@ -46,7 +46,7 @@ export default function CutParticipation({
                         aria-selected={candidate.key === cut?.key}
                         onClick={() => setKey(candidate.key)}
                         className={cn(
-                            'inline-flex h-11 shrink-0 items-center rounded-lg px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:h-[38px]',
+                            'inline-flex h-11 shrink-0 items-center rounded-lg px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:h-[38px]',
                             candidate.key === cut?.key &&
                                 'bg-card text-foreground shadow-raised',
                         )}

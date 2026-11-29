@@ -51,7 +51,7 @@ export function NavSubmenu({
                         )}
                         <ChevronRight
                             className={cn(
-                                'size-4! transition-transform duration-200 ease-out',
+                                'size-4! transition-transform duration-base ease-out',
                                 !(item.badge !== undefined && item.badge > 0) &&
                                     'ml-auto',
                             )}

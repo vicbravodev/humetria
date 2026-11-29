@@ -26,7 +26,7 @@ export default function CorrectionTypeField({
                         onChange={() => onChange(type)}
                         className="peer absolute inset-0 m-0 cursor-pointer opacity-0"
                     />
-                    <span className="flex min-h-12 items-center justify-center rounded-lg border border-input bg-background px-2 text-center text-base transition-colors duration-150 ease-out peer-checked:border-2 peer-checked:border-primary peer-checked:bg-accent peer-checked:font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
+                    <span className="flex min-h-12 items-center justify-center rounded-lg border border-input bg-background px-2 text-center text-base transition-colors duration-fast ease-out peer-checked:border-2 peer-checked:border-primary peer-checked:bg-accent peer-checked:font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
                         {markName(type)}
                     </span>
                 </label>

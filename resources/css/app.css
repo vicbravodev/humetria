@@ -170,6 +170,16 @@
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+    /*
+     * Named durations (duration-instant … duration-slow; MotionGrammarTest forbids loose numbers): color on hover or
+     * press and the exit of menus; a press, a check, a tooltip, a dialog leaving; a menu, popover or dialog arriving; what
+     * is big and unfolds (a sheet, the sidebar), the ceiling of the interface.
+     */
+    --transition-duration-instant: 100ms;
+    --transition-duration-fast: 150ms;
+    --transition-duration-base: 200ms;
+    --transition-duration-slow: 300ms;
 }
 
 @theme inline {

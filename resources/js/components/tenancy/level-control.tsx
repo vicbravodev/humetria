@@ -37,7 +37,7 @@ export default function LevelControl({
                             key={level.key}
                             data-test={`level-${name}-${level.key}`}
                             className={cn(
-                                'relative flex min-h-11 cursor-pointer items-center justify-center px-3.5 text-center text-sm font-medium whitespace-nowrap transition-colors duration-100 ease-out hover:bg-muted sm:min-h-9',
+                                'relative flex min-h-11 cursor-pointer items-center justify-center px-3.5 text-center text-sm font-medium whitespace-nowrap transition-colors duration-instant ease-out hover:bg-muted sm:min-h-9',
                                 index > 0 && 'border-l border-input',
                                 'has-focus-visible:z-10 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring',
                                 'has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground',

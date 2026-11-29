@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import type { AssessmentCondition } from '@/types';
 
 const OPTION =
-    'flex min-h-[88px] cursor-pointer flex-col justify-between gap-3 rounded-lg border border-input bg-card px-3 py-2.5 text-sm transition-colors duration-100 ease-out hover:bg-muted has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:px-[11px] has-checked:py-[9px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-default';
+    'flex min-h-[88px] cursor-pointer flex-col justify-between gap-3 rounded-lg border border-input bg-card px-3 py-2.5 text-sm transition-colors duration-instant ease-out hover:bg-muted has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:px-[11px] has-checked:py-[9px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-default';
 
 /**
  * One condition of Quinta D (board LS-Evaluacion): its letter, words and where it comes from, and the DOF's three options as

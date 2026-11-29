@@ -42,7 +42,7 @@ export default function RecommendQuestion({
                         <label
                             key={number}
                             className={cn(
-                                'flex min-h-[52px] cursor-pointer items-center justify-center rounded-[10px] border border-input bg-card text-lg font-medium text-foreground tabular-nums transition-colors duration-150 ease-out hover:bg-muted active:scale-[0.97]',
+                                'flex min-h-[52px] cursor-pointer items-center justify-center rounded-[10px] border border-input bg-card text-lg font-medium text-foreground tabular-nums transition-colors duration-fast ease-out hover:bg-muted active:scale-[0.97]',
                                 'has-checked:border-2 has-checked:border-primary has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground',
                                 'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
                             )}

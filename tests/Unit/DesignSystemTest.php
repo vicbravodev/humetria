@@ -142,7 +142,7 @@ it('pulls the chevron at the end of a control back to the text edge', function (
     expect((string) file_get_contents(__DIR__."/../../resources/js/components/{$file}.tsx"))->toContain($chevron);
 })->with([
     'select' => ['ui/select', '<ChevronDownIcon className="-me-1 size-4" />'],
-    'combobox' => ['humetria/combobox', 'className="-me-1 size-4 shrink-0 text-muted-foreground transition-transform duration-200"'],
+    'combobox' => ['humetria/combobox', 'className="-me-1 size-4 shrink-0 text-muted-foreground transition-transform duration-base"'],
     'count tabs, «Otros filtros»' => ['humetria/count-tabs', '<ChevronDown aria-hidden className="-me-1 size-4" />'],
 ]);
 

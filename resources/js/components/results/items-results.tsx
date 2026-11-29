@@ -41,7 +41,7 @@ export default function ItemsResults({
                             {section.items.length} preguntas
                             <ChevronDown
                                 aria-hidden="true"
-                                className="ml-2 inline-block size-4 transition-transform duration-150 ease-out group-open:rotate-180 motion-reduce:transition-none"
+                                className="ml-2 inline-block size-4 transition-transform duration-fast ease-out group-open:rotate-180 motion-reduce:transition-none"
                             />
                         </span>
                     </summary>

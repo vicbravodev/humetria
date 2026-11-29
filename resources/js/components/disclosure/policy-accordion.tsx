@@ -28,7 +28,7 @@ export default function PolicyAccordion({
                             {section.heading}
                             <ChevronRight
                                 aria-hidden
-                                className="ml-auto size-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-open:rotate-90 motion-reduce:transition-none"
+                                className="ml-auto size-5 shrink-0 text-muted-foreground transition-transform duration-base ease-out group-open:rotate-90 motion-reduce:transition-none"
                             />
                         </summary>
                         <div className="grid gap-2 pb-4">

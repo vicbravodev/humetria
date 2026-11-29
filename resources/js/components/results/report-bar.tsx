@@ -33,7 +33,7 @@ export default function ReportBar({
                         <a
                             key={section.id}
                             href={`#${section.id}`}
-                            className="rounded-md px-3 py-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors duration-150 ease-out hover:bg-accent hover:text-foreground"
+                            className="rounded-md px-3 py-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors duration-fast ease-out hover:bg-accent hover:text-foreground"
                         >
                             {section.label}
                         </a>

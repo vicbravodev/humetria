@@ -49,7 +49,7 @@ export function NavGroup({
                                 {badge}
                             </span>
                         )}
-                        <ChevronRight className="ml-auto transition-transform duration-200 ease-out group-data-[state=open]/family:rotate-90" />
+                        <ChevronRight className="ml-auto transition-transform duration-base ease-out group-data-[state=open]/family:rotate-90" />
                     </CollapsibleTrigger>
                 </SidebarGroupLabel>
                 {/* Under the family's icon, a guide line its tools hang from. */}

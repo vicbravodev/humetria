@@ -38,7 +38,7 @@ function Calendar({
         week: "flex",
         day: "size-11 text-center",
         day_button: cn(
-          "size-11 rounded-md text-base tabular-nums transition-[color,background-color,transform] duration-150 ease-out hover:bg-accent active:scale-95 motion-reduce:active:scale-100",
+          "size-11 rounded-md text-base tabular-nums transition-[color,background-color,transform] duration-fast ease-out hover:bg-accent active:scale-95 motion-reduce:active:scale-100",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none"
         ),
         today: "font-semibold text-primary [&_button]:underline [&_button]:underline-offset-4",

@@ -242,8 +242,8 @@ it('slides a sheet in within 300 ms on the drawer curve, floating, with the syst
     expect(uiComponent('sheet'))
         ->toContain('shadow-float')
         ->toContain('ease-drawer')
-        ->toContain('data-[state=open]:duration-300')
-        ->toContain('data-[state=closed]:duration-200')
+        ->toContain('data-[state=open]:duration-slow')
+        ->toContain('data-[state=closed]:duration-base')
         ->toContain('focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring')
         ->not->toContain('shadow-lg')
         ->not->toContain('ease-in-out')
@@ -303,8 +303,8 @@ it('marks a badge with a dot on a soft fill, never a solid block of color', func
 it('opens a dialog with a short scale-in and closes it faster', function (): void {
     expect(uiComponent('dialog'))
         ->toContain('data-[state=open]:zoom-in-96')
-        ->toContain('data-[state=open]:duration-200')
-        ->toContain('data-[state=closed]:duration-150')
+        ->toContain('data-[state=open]:duration-base')
+        ->toContain('data-[state=closed]:duration-fast')
         ->toContain('ease-out');
 });
 

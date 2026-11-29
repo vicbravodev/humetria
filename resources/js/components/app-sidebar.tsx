@@ -73,7 +73,7 @@ export function AppSidebar() {
                             : tenantDashboard(tenant.slug)
                     }
                     prefetch
-                    className="flex min-h-11 w-fit items-center rounded-md px-1.5 transition-[padding] duration-300 ease-drawer group-data-[collapsible=icon]:px-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="flex min-h-11 w-fit items-center rounded-md px-1.5 transition-[padding] duration-slow ease-drawer group-data-[collapsible=icon]:px-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     <span className="flex items-center gap-2.5 group-data-[collapsible=icon]:hidden">
                         <CompanyMark className="h-16" humetriaClassName="h-7" />

@@ -44,7 +44,7 @@ export default function PunchOfflineSaved({
                 <p role="status" className="sr-only">
                     {SAVED_TITLE}. {savedText(declared)}
                 </p>
-                <div className="flex animate-in flex-col items-center gap-1.5 duration-200 ease-out fade-in slide-in-from-bottom-1">
+                <div className="flex animate-in flex-col items-center gap-1.5 duration-base ease-out fade-in slide-in-from-bottom-1">
                     <span
                         aria-hidden
                         className="flex size-14 items-center justify-center rounded-[14px] bg-accent text-primary"

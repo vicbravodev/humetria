@@ -31,7 +31,7 @@ export default function EmployeeGenderField({
                     <label
                         key={gender.value}
                         className={cn(
-                            'flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-lg border border-input bg-card px-2 text-center transition-colors duration-100 ease-out hover:bg-muted',
+                            'flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-lg border border-input bg-card px-2 text-center transition-colors duration-instant ease-out hover:bg-muted',
                             'has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:px-[7px] has-checked:font-medium',
                             'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
                             error !== undefined && 'border-destructive',

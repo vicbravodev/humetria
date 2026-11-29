@@ -10,7 +10,7 @@ type Props = {
 };
 
 const control =
-    'flex size-11 shrink-0 items-center justify-center rounded-full border bg-card text-foreground transition-transform duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.94]';
+    'flex size-11 shrink-0 items-center justify-center rounded-full border bg-card text-foreground transition-transform duration-fast ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.94]';
 
 /** The film's three buttons under it: back to the start, the voice and play or pause. */
 export default function LoopVideoControls({

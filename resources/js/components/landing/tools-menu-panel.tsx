@@ -67,9 +67,9 @@ export default function ToolsMenuPanel({ floating, onPick }: Props) {
                         <a
                             key={tool.key}
                             href={toolPageUrl(tool.key)}
-                            className="group grid min-h-11 grid-cols-[40px_minmax(0,1fr)] items-center gap-3 rounded-xl px-2.5 py-2 transition-colors duration-150 ease-out hover:bg-muted"
+                            className="group grid min-h-11 grid-cols-[40px_minmax(0,1fr)] items-center gap-3 rounded-xl px-2.5 py-2 transition-colors duration-fast ease-out hover:bg-muted"
                         >
-                            <span className="grid size-10 place-items-center rounded-xl bg-family-soft text-family transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transition-none">
+                            <span className="grid size-10 place-items-center rounded-xl bg-family-soft text-family transition-transform duration-base ease-out group-hover:scale-105 motion-reduce:transition-none">
                                 <ToolIcon tool={tool.key} className="size-5" />
                             </span>
                             <span className="grid gap-0.5">

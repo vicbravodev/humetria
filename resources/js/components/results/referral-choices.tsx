@@ -32,7 +32,7 @@ export default function ReferralChoices<V extends string>({
                     <label
                         key={option.value}
                         className={cn(
-                            'flex min-h-[64px] items-start gap-3 rounded-[10px] border border-input bg-card px-4 py-3 transition-colors duration-100 ease-out',
+                            'flex min-h-[64px] items-start gap-3 rounded-[10px] border border-input bg-card px-4 py-3 transition-colors duration-instant ease-out',
                             'has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:px-[15px] has-checked:py-[11px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
                             option.disabled === true
                                 ? 'cursor-not-allowed opacity-60'

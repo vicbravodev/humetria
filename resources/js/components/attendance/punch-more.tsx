@@ -22,7 +22,7 @@ export default function PunchMore({
                 {title}
                 <ChevronRight
                     aria-hidden
-                    className="ml-auto size-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-open:rotate-90 motion-reduce:transition-none"
+                    className="ml-auto size-5 shrink-0 text-muted-foreground transition-transform duration-base ease-out group-open:rotate-90 motion-reduce:transition-none"
                 />
             </summary>
             <div className="px-4 pb-4 text-base text-muted-foreground">

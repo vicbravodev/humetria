@@ -38,7 +38,7 @@ export default function CompanyTabs({
                             preserveState
                             aria-current={on ? 'page' : undefined}
                             className={cn(
-                                '-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3.5 font-medium whitespace-nowrap transition-colors duration-150',
+                                '-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3.5 font-medium whitespace-nowrap transition-colors duration-fast',
                                 on
                                     ? 'border-primary text-foreground'
                                     : 'border-transparent text-muted-foreground hover:text-foreground',

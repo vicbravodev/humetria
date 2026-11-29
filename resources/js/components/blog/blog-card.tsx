@@ -19,7 +19,7 @@ export default function BlogCard({
         <article
             className={cn(
                 FAMILY_CLASS[article.family],
-                'group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-shadow duration-200 hover:shadow-raised',
+                'group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-shadow duration-base hover:shadow-raised',
                 featured && 'lg:grid lg:grid-cols-[1.15fr_1fr]',
             )}
         >

@@ -28,7 +28,7 @@ export default function DemoViewTabs({ filters }: { filters: DemoFilters }) {
                         filters.view === view.value ? 'page' : undefined
                     }
                     className={cn(
-                        'inline-flex h-11 items-center border-b-2 border-transparent px-3.5 font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                        'inline-flex h-11 items-center border-b-2 border-transparent px-3.5 font-medium whitespace-nowrap text-muted-foreground transition-colors duration-fast ease-out hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                         filters.view === view.value &&
                             'border-primary text-foreground',
                     )}

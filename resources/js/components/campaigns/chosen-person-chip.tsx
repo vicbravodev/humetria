@@ -17,7 +17,7 @@ export default function ChosenPersonChip({
                 type="button"
                 aria-label={`Quitar a ${name}`}
                 onClick={onRemove}
-                className="relative inline-flex size-[22px] items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 ease-out before:absolute before:-inset-1 before:content-[''] hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="relative inline-flex size-[22px] items-center justify-center rounded-full text-muted-foreground transition-colors duration-fast ease-out before:absolute before:-inset-1 before:content-[''] hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
                 <X aria-hidden className="size-3.5" />
             </button>

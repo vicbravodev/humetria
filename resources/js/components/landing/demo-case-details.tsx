@@ -43,7 +43,7 @@ export default function DemoCaseDetails({
         >
             <summary
                 data-test="demo-case-toggle"
-                className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg border border-input px-4 py-2.5 text-meta font-medium transition-colors duration-150 ease-out marker:hidden hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+                className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg border border-input px-4 py-2.5 text-meta font-medium transition-colors duration-fast ease-out marker:hidden hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
             >
                 <span>
                     Cuéntanos tu caso
@@ -51,7 +51,7 @@ export default function DemoCaseDetails({
                 </span>
                 <ChevronDown
                     aria-hidden
-                    className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-open:rotate-180"
+                    className="size-5 shrink-0 text-muted-foreground transition-transform duration-base ease-out group-open:rotate-180"
                 />
             </summary>
             <div className="grid gap-4 pt-1.5">

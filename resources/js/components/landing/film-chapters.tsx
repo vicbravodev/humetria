@@ -52,7 +52,7 @@ export default function FilmChapters({
                                 <rect
                                     width={`${chapterProgress(timing, index, time) * 100}%`}
                                     height="100%"
-                                    className="fill-primary-foreground/70 transition-[width] duration-300 ease-linear motion-reduce:transition-none"
+                                    className="fill-primary-foreground/70 transition-[width] duration-slow ease-linear motion-reduce:transition-none"
                                 />
                             </svg>
                         )}

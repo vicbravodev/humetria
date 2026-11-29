@@ -23,7 +23,7 @@ export default function AccidentActionChips({
                     <label
                         key={choice.value}
                         className={cn(
-                            'inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-card px-3.5 transition-colors duration-100 ease-out hover:bg-muted',
+                            'inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-card px-3.5 transition-colors duration-instant ease-out hover:bg-muted',
                             'has-checked:border-primary has-checked:bg-accent has-checked:font-medium',
                             'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
                         )}

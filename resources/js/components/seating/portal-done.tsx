@@ -21,7 +21,7 @@ export default function PortalDone({
         >
             <span
                 aria-hidden
-                className="flex size-20 shrink-0 animate-in items-center justify-center rounded-2xl bg-accent text-primary duration-200 ease-out fade-in zoom-in-96"
+                className="flex size-20 shrink-0 animate-in items-center justify-center rounded-2xl bg-accent text-primary duration-base ease-out fade-in zoom-in-96"
             >
                 <Icon className="size-10" />
             </span>

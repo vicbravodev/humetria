@@ -38,7 +38,7 @@ export default function StateMessage({
             <span
                 aria-hidden
                 className={cn(
-                    'flex size-20 shrink-0 animate-in items-center justify-center rounded-2xl duration-200 ease-out fade-in zoom-in-96',
+                    'flex size-20 shrink-0 animate-in items-center justify-center rounded-2xl duration-base ease-out fade-in zoom-in-96',
                     TONES[tone],
                 )}
             >
