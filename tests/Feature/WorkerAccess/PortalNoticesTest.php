@@ -38,7 +38,7 @@ mutates(PortalNoticeSender::class, PortalNoticeLinks::class, AnnounceUndelivered
 beforeEach(function (): void {
     CarbonImmutable::setTestNow('2026-11-16 15:00:00');
     config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'messaging.recipient_keys' => [1 => base64_encode('a-key')],
-        'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100]);
+        'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100, 'whatsapp.templates.portal_notices' => true]);
     noticeCompany($this);
     Queue::fake();
 });
@@ -94,6 +94,14 @@ it('leaves the mail to the module when mail is the person\'s channel', function 
     'WhatsApp off in the deployment' => [fn () => config(['whatsapp.enabled' => false])],
     'no WhatsApp left this month' => [fn () => config(['billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 0])],
 ]);
+
+it('keeps every notice on mail until Victor turns them on: the owner\'s consent speaks only of survey invitations', function (): void {
+    config(['whatsapp.templates.portal_notices' => false]);
+
+    expect(resolve(PortalNotices::class)->send(leaveNotice($this->ana->id)))->toBe('ana@acme.mx')
+        ->and(Delivery::query()->count())->toBe(0)
+        ->and(SentNotice::query()->count())->toBe(0);
+});
 
 it('writes to nobody who left, was never there, or has no channel', function (Closure $prepare): void {
     $id = $prepare($this);

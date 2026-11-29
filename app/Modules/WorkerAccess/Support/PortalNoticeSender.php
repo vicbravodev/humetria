@@ -38,7 +38,7 @@ final readonly class PortalNoticeSender implements PortalNotices
         $routes = $this->picker->route($person->email, $person->mobile);
 
         // The notices went by mail whatever the company's channels said, and still do when WhatsApp does not take them.
-        if (! isset($routes['whatsapp']) || ! $this->quota->tryReserve(1)) {
+        if (! isset($routes['whatsapp']) || ! config()->boolean('whatsapp.templates.portal_notices') || ! $this->quota->tryReserve(1)) {
             return $person->email;
         }
 
