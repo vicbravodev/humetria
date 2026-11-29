@@ -362,3 +362,16 @@ describe('a tablet left on overnight', function (): void {
         expect(App\Modules\Surveys\Models\AnonymousResponse::query()->withoutGlobalScopes()->count())->toBe(0);
     });
 });
+
+describe('too many tries on the tablet', function (): void {
+    it('sends a submission over the limit back with a word in «usted»', function (): void {
+        $application = kioskApplication($this->tenant, $this->owner);
+        foreach (range(1, 120) as $view) {
+            onTablet($application)->get(tabletUrl($application));
+        }
+
+        onTablet($application)->from(tabletUrl($application))->post(tabletUrl($application), ['answers' => []], ['X-Inertia' => 'true'])
+            ->assertRedirect(tabletUrl($application))
+            ->assertSessionHas(Inertia\Support\SessionKey::FLASH_DATA, ['toast' => ['type' => 'error', 'message' => 'Demasiados intentos. Espere un minuto y vuelva a intentarlo.']]);
+    });
+});
