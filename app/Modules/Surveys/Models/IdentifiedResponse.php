@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Surveys\Models;
 
 use App\Concerns\BelongsToCurrentTenant;
+use App\Concerns\SearchesText;
 use Carbon\CarbonImmutable;
 use Database\Factories\Surveys\IdentifiedResponseFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -36,7 +37,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 final class IdentifiedResponse extends Model
 {
     /** @use HasFactory<IdentifiedResponseFactory> */
-    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids, SearchesText;
 
     /**
      * @return BelongsTo<Application, $this>

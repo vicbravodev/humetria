@@ -129,6 +129,7 @@ const ARRAY_PROPS = [
     'surveys/builder:allowedTypes' => 'catálogo fijo: los tipos de pregunta que admite el modo de la encuesta (QuestionType, once a lo más)',
     'surveys/index:templates' => 'catálogo fijo: las seis plantillas de Humetria (HumetriaTemplates)',
     'surveys/show:versions' => 'resumen corto: las versiones de una encuesta, una por cada vez que se cambió después de lanzarla',
+    'surveys/respondents:keyQuestions' => 'catálogo fijo: las dos preguntas de la versión que cada persona muestra en la lista',
     'surveys/show:people' => 'resumen corto: quien creó la encuesta y con quién se compartió, pocas personas',
     'engagement/show:sections' => 'catálogo fijo: las secciones de las 44 preguntas del banco (12 a lo más), las que contestarán las personas',
     'seating/dossier:rows' => 'expediente imprimible: documento completo para la inspección',

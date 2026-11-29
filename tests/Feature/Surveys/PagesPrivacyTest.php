@@ -69,8 +69,15 @@ it('keeps every response and text of an anonymous survey out of the props of eve
         $response = $this->get(route($name, [
             'tenant' => $this->tenant, 'survey' => $survey, 'application' => $application->id,
             'version' => $application->version_id, 'field' => 'f_teacher1', 'value' => 'Laura Pérez', 'question' => 'q_notes001',
-        ]))->assertOk();
+        ]));
         $visited[] = $name;
+        if ($name === 'tenant.surveys.applications.respondents') {
+            // The view by person is only of an identified survey: an anonymous one has none.
+            $response->assertNotFound();
+
+            continue;
+        }
+        $response->assertOk();
 
         if ($name === 'tenant.surveys.applications.texts') {
             // The one route that gives texts by design (from ten, in alphabetical order): the text alone, no id, no answer.
@@ -83,5 +90,5 @@ it('keeps every response and text of an anonymous survey out of the props of eve
         }
     }
 
-    expect($visited)->toContain('tenant.surveys.index', 'tenant.surveys.show', 'tenant.surveys.builder', 'tenant.surveys.applications.results', 'tenant.surveys.applications.texts', 'tenant.surveys.results', 'tenant.surveys.fields.values');
+    expect($visited)->toContain('tenant.surveys.index', 'tenant.surveys.show', 'tenant.surveys.builder', 'tenant.surveys.applications.results', 'tenant.surveys.applications.texts', 'tenant.surveys.results', 'tenant.surveys.fields.values', 'tenant.surveys.applications.respondents');
 });

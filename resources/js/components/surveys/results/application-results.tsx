@@ -8,7 +8,11 @@ import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { NO_GROUP_MINIMUM } from '@/lib/group-minimum';
 import { results as pool } from '@/routes/tenant/surveys';
-import { results, texts } from '@/routes/tenant/surveys/applications';
+import {
+    respondents,
+    results,
+    texts,
+} from '@/routes/tenant/surveys/applications';
 import type { SurveyResultsApplication, SurveyResultsPage } from '@/types';
 
 /** The results of one application: the summary, the findings, what to attend first, each question and how it is made. */
@@ -35,6 +39,13 @@ export default function ApplicationResults({
                 application={application}
                 minGroup={page.minGroup}
             >
+                {page.can.respondents && (
+                    <Button variant="outline" asChild>
+                        <Link href={respondents.url(route)}>
+                            Ver por persona
+                        </Link>
+                    </Button>
+                )}
                 {compared !== undefined && (
                     <Button variant="outline" asChild>
                         <Link
