@@ -167,3 +167,12 @@ it('shows the privacy notice of the form as a link', function (): void {
     visitPage('recruitment/public/vacancy', '/empleos/acme/tecnico')
         ->assertScript('() => { const link = [...document.querySelectorAll(\'a[href="#aviso"]\')].find((a) => a.textContent.includes("aviso de privacidad")); return getComputedStyle(link).textDecorationLine.includes("underline"); }', true);
 });
+
+it('says under the title how many vacancies are open and where, when the company wrote no facts', function (): void {
+    careersCompany(content: false);
+
+    visitPage('recruitment/public/careers', '/empleos/acme')
+        ->assertSeeIn('section[aria-labelledby="hero-title"]', 'abierta')
+        ->assertSeeIn('section[aria-labelledby="hero-title"]', 'de trabajo')
+        ->assertNoJavaScriptErrors();
+});

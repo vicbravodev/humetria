@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
     careersItems,
+    heroFacts,
     fieldName,
     hiddenFields,
     itemSummary,
@@ -136,5 +137,33 @@ describe('sectionsText', () => {
     it('counts the sections with content', () => {
         expect(sectionsText(3, 7)).toBe('3 de 7 secciones con contenido');
         expect(sectionsText(0, 1)).toBe('0 de 1 sección con contenido');
+    });
+});
+
+describe('heroFacts', () => {
+    const centers = [
+        { value: '1', label: 'Planta Querétaro' },
+        { value: '2', label: 'CEDIS Escobedo' },
+    ];
+
+    it('keeps the facts the company wrote', () => {
+        const facts = [{ value: '35 años', label: 'en Querétaro' }];
+
+        expect(heroFacts(facts, 4, centers)).toEqual(facts);
+    });
+
+    it('says what a person looks for when the company wrote none: how many vacancies are open and in how many centers', () => {
+        expect(heroFacts([], 4, centers)).toEqual([
+            { value: '4', label: 'vacantes abiertas' },
+            { value: '2', label: 'centros de trabajo' },
+        ]);
+        expect(heroFacts([], 1, centers.slice(0, 1))).toEqual([
+            { value: '1', label: 'vacante abierta' },
+            { value: 'Planta Querétaro', label: 'centro de trabajo' },
+        ]);
+    });
+
+    it('says nothing without an open vacancy', () => {
+        expect(heroFacts([], 0, [])).toEqual([]);
     });
 });

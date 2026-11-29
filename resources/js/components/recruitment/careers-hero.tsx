@@ -1,21 +1,27 @@
 import { ArrowDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { heroFacts } from '@/lib/recruitment/careers';
 import { cn } from '@/lib/utils';
-import type { CareersPublicContent } from '@/types';
+import type { CareersOption, CareersPublicContent } from '@/types';
 
 /**
- * The top of the job board: the company's proposal, the way to its vacancies and to its process, its three facts and its
- * cover photo. Without a cover the text takes the whole width; without a proposal, the company's name says it.
+ * The top of the job board: the company's proposal, the way to its vacancies and to its process, its three facts (or how many
+ * vacancies are open and where, when it wrote none) and its cover photo. Without a cover the text takes the whole width; without a proposal, the company's name says it.
  */
 export default function CareersHero({
     company,
     page,
     openCount,
+    centers,
 }: {
     company: string;
     page: CareersPublicContent;
     openCount: number;
+    /** The centers with an open vacancy: the facts say how many when the company wrote none. */
+    centers: CareersOption[];
 }) {
+    const facts = heroFacts(page.facts, openCount, centers);
+
     return (
         <section
             aria-labelledby="hero-title"
@@ -56,9 +62,9 @@ export default function CareersHero({
                         <a href="#proceso">Cómo es el proceso</a>
                     </Button>
                 </div>
-                {page.facts.length > 0 && (
+                {facts.length > 0 && (
                     <ul className="flex flex-wrap gap-x-10 gap-y-4">
-                        {page.facts.map((fact) => (
+                        {facts.map((fact) => (
                             <li key={fact.label}>
                                 <b className="block text-2xl font-semibold tabular-nums">
                                     {fact.value}

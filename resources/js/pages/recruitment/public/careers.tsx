@@ -32,6 +32,7 @@ export default function CareersBoard(props: CareersBoardProps) {
                     company={company}
                     page={page}
                     openCount={props.openCount}
+                    centers={props.options.centers}
                 />
                 <CareersSection
                     id="vacantes"

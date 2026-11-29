@@ -192,3 +192,36 @@ export function itemSummary(list: CareersListName, item: CareersItem): string {
 export function sectionsText(sections: number, total: number): string {
     return `${sections} de ${total} ${total === 1 ? 'sección' : 'secciones'} con contenido`;
 }
+
+/**
+ * The facts under the job board's title: the ones the company wrote, or else what a person looks for there, how many
+ * vacancies are open and in how many centers (its name when it is one).
+ */
+export function heroFacts(
+    facts: { value: string; label: string }[],
+    openCount: number,
+    centers: { value: string; label: string }[],
+): { value: string; label: string }[] {
+    if (facts.length > 0 || openCount === 0) {
+        return facts;
+    }
+
+    const [only] = centers;
+
+    return [
+        {
+            value: String(openCount),
+            label: openCount === 1 ? 'vacante abierta' : 'vacantes abiertas',
+        },
+        ...(centers.length === 0
+            ? []
+            : [
+                  centers.length === 1 && only !== undefined
+                      ? { value: only.label, label: 'centro de trabajo' }
+                      : {
+                            value: String(centers.length),
+                            label: 'centros de trabajo',
+                        },
+              ]),
+    ];
+}
