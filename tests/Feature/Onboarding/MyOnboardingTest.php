@@ -313,3 +313,10 @@ it('says a first day still to come has not started, and a new person does not ch
     $this->get(route('portal.onboarding.show', 'acme'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('startsOn', '2026-12-01')->where('started', false)->where('move', false)->etc());
 });
+
+it('counts the required documents only, as RH does', function (): void {
+    OnboardingDocumentFactory::new()->createOne(['tenant_id' => $this->a->id, 'onboarding_file_id' => $this->file->id, 'name' => 'Aviso de retención Infonavit', 'required' => false, 'position' => 3]);
+
+    $this->get(route('portal.onboarding.show', 'acme'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('progress', ['ready' => 1, 'total' => 3])->has('documents', 4)->etc());
+});

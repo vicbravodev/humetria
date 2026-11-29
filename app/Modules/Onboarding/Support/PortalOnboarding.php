@@ -46,7 +46,8 @@ final readonly class PortalOnboarding
             'company' => $person->companyName,
             ...$this->firstDay->of($person->employeeId, $entry),
             'center' => $entry?->workCenterId === null ? null : $this->centers->findActive($entry->workCenterId)?->name,
-            'progress' => ['ready' => $documents->where('status', DocumentStatus::Accepted)->count(), 'total' => $documents->count()],
+            // The required ones, as RH counts them: an optional document never holds the file back.
+            'progress' => ['ready' => $documents->where('required', true)->where('status', DocumentStatus::Accepted)->count(), 'total' => $documents->where('required', true)->count()],
             'documents' => $documents->map(fn (OnboardingDocument $document): array => [
                 'id' => $document->id,
                 'name' => $document->name,
