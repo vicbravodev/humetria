@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import InputError from '@/components/humetria/input-error';
 import PesosInput from '@/components/humetria/pesos-input';
 import RulesStepper from '@/components/expenses/rules-stepper';
 import SettingLine from '@/components/expenses/setting-line';
 import SettingsSection from '@/components/expenses/settings-section';
+import { thresholdShown } from '@/lib/expenses/rules';
 import type {
     ExpenseRulesDraft,
     ExpenseRulesSetter,
@@ -10,7 +12,10 @@ import type {
 
 type Errors = Partial<Record<string, string>>;
 
-/** «Aprobación»: how many managers approve, the amount above which one more does and the days before the next one steps in. */
+/**
+ * «Aprobación»: how many managers approve, the amount above which one more does (written as pesos, «10,000.00», once the
+ * field is left) and the days before the next one steps in.
+ */
 export default function RulesApproval({
     rules,
     errors,
@@ -20,6 +25,8 @@ export default function RulesApproval({
     errors: Errors;
     set: ExpenseRulesSetter;
 }) {
+    const [focused, setFocused] = useState(false);
+
     return (
         <SettingsSection
             title="Aprobación"
@@ -45,10 +52,12 @@ export default function RulesApproval({
                         id="threshold"
                         name="threshold"
                         placeholder="Sin umbral"
-                        value={rules.threshold}
+                        value={thresholdShown(rules.threshold, focused)}
                         onChange={(event) =>
                             set('threshold', event.target.value)
                         }
+                        onFocus={() => setFocused(true)}
+                        onBlur={() => setFocused(false)}
                         aria-labelledby="threshold-label"
                         aria-describedby="threshold-label-hint"
                         aria-invalid={

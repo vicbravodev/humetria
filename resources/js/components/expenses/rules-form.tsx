@@ -9,6 +9,7 @@ import {
     changedRules,
     rulesChangedText,
     rulesDraftOf,
+    rulesToSend,
 } from '@/lib/expenses/rules';
 import type { ExpenseRulesSetter } from '@/lib/expenses/rules';
 import { update } from '@/routes/tenant/expenses/settings';
@@ -36,6 +37,7 @@ export default function RulesForm({
             noValidate
             onSubmit={(event) => {
                 event.preventDefault();
+                form.transform(rulesToSend);
                 form.submit(update(tenantSlug), {
                     preserveScroll: true,
                     onSuccess: () => setSaved(form.data),

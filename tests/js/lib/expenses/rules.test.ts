@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     approvalRoutes,
     changedRules,
+    rulesToSend,
+    thresholdShown,
     rulesDraftOf,
     rulesChangedText,
     stepWithin,
@@ -47,13 +49,21 @@ describe('the rules of Gastos, as they would be', () => {
             approvalRoutes({
                 ...rules,
                 approval_levels: '2',
-                threshold: '1,000',
+                threshold: '1.005',
             }).routes,
         ).toEqual(one);
         expect(
             approvalRoutes({ ...rules, approval_levels: '2', threshold: '0' })
                 .routes,
         ).toEqual(one);
+    });
+
+    it('reads a threshold written as pesos are, with its commas and its sign', () => {
+        expect(
+            approvalRoutes({ ...rules, threshold: '$10,000.50' }).routes.map(
+                (route) => route.label,
+            ),
+        ).toEqual(['Hasta $10,000.50', 'Más de $10,000.50']);
     });
 
     it('reads a number being typed as one', () => {
@@ -142,5 +152,31 @@ describe('the form of the rules of Gastos', () => {
                 saved,
             ),
         ).toEqual(['threshold', 'block_open_advances']);
+    });
+});
+
+describe('the threshold of the rules, written as pesos', () => {
+    it('shows it with commas and two decimals once left, and as typed while it has the focus', () => {
+        expect(thresholdShown('10000', false)).toBe('10,000.00');
+        expect(thresholdShown('1,000', false)).toBe('1,000.00');
+        expect(thresholdShown('1500.5', false)).toBe('1,500.50');
+        expect(thresholdShown('10000', true)).toBe('10000');
+        expect(thresholdShown('', false)).toBe('');
+        expect(thresholdShown('1.005', false)).toBe('1.005');
+        expect(thresholdShown('abc', false)).toBe('abc');
+    });
+
+    it('sends the server the plain number: no commas, no sign, empty for none', () => {
+        expect(rulesToSend({ ...rules, threshold: '$10,000.00' })).toEqual({
+            ...rules,
+            threshold: '10000.00',
+        });
+        expect(rulesToSend({ ...rules, threshold: ' 1,000 ' }).threshold).toBe(
+            '1000',
+        );
+        expect(rulesToSend({ ...rules, threshold: '' }).threshold).toBe('');
+        expect(rulesToSend({ ...rules, threshold: '1.005' }).threshold).toBe(
+            '1.005',
+        );
     });
 });

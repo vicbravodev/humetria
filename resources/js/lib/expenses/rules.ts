@@ -1,4 +1,5 @@
 import { centsOf, mxnText } from '@/lib/mxn';
+import { formatPesos, rawPesos } from '@/lib/pesos-input';
 import { countOf, plural } from '@/lib/plural';
 import type { ExpenseSettingData } from '@/types';
 
@@ -57,7 +58,7 @@ export function approvalRoutes(rules: ExpenseRulesDraft): {
     routes: { label: string; chips: string[] }[];
     terms: string;
 } {
-    const threshold = centsOf(rules.threshold);
+    const threshold = centsOf(rawPesos(rules.threshold));
     const levels = whole(rules.approval_levels);
     const routes =
         threshold === null || threshold <= 0
@@ -139,4 +140,14 @@ export function changedRules(
     ];
 
     return keys.filter((key) => draft[key] !== saved[key]);
+}
+
+/** The threshold as its field shows it: as typed while it has the focus, written as pesos («10,000.00») once left. */
+export function thresholdShown(typed: string, focused: boolean): string {
+    return focused ? typed : (formatPesos(rawPesos(typed)) ?? typed);
+}
+
+/** The rules as the server reads them: the threshold a plain number («10000.00»), never with commas nor its sign. */
+export function rulesToSend(rules: ExpenseRulesDraft): ExpenseRulesDraft {
+    return { ...rules, threshold: rawPesos(rules.threshold) };
 }

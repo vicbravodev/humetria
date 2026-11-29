@@ -30,7 +30,7 @@ final class SettingsRequest extends FormRequest
                 $cents = is_string($value) ? Pesos::toCents($value) : null;
 
                 if ($cents === null || $cents <= 0) {
-                    $fail('El :attribute debe ser un monto en pesos mayor que cero, como 5000 o 5000.50, sin comas.');
+                    $fail('El :attribute debe ser un monto en pesos mayor que cero, como 5,000 o 5,000.50.');
                 }
             }],
             'escalation_business_days' => ['required', 'integer', 'between:1,30'],

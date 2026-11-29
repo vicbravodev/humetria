@@ -82,10 +82,29 @@ it('shows the way of a request as the rules move, says what changed and saves it
     $page->click('button[aria-label="Bajar niveles de aprobación"]')
         ->click('button[aria-label="Bajar niveles de aprobación"]')
         ->assertValue('#approval_levels', '1')
-        ->type('#threshold', '1,000')
+        ->type('#threshold', '1.005')
         ->press('Guardar cambios')
-        ->waitForText('sin comas')
+        ->waitForText('como 5,000 o 5,000.50')
         ->assertNoJavaScriptErrors();
+});
+
+it('takes the threshold written as pesos, shows it so once left and saves it in cents', function (): void {
+    [$tenant, $url] = expensesBrowserCompany();
+
+    visitPage('expenses/settings', "{$url}/settings")
+        ->type('#threshold', '10,000.5')
+        ->click('#approval_levels')
+        ->assertValue('#threshold', '10,000.50')
+        ->assertSee('Solicitud: Hasta $10,000.50')
+        ->click('#threshold')
+        ->assertValue('#threshold', '10,000.5')
+        ->click('#approval_levels')
+        ->press('Guardar cambios')
+        ->waitForText('Ajustes guardados.')
+        ->assertValue('#threshold', '10,000.50')
+        ->assertNoJavaScriptErrors();
+
+    expect(ExpenseSetting::query()->where('tenant_id', $tenant->id)->firstOrFail()->threshold_cents)->toBe(1_000_050);
 });
 
 it('lists the centers with Gastos on or off and who approves for a person', function (): void {

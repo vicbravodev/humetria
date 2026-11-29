@@ -126,6 +126,11 @@ it('takes a threshold in pesos above zero, or none', function (string $threshold
     'thousands comma' => ['1,000', null],
 ]);
 
+it('says how to write a threshold that is not an amount, as the field writes pesos', function (): void {
+    $this->actingAs($this->hr)->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm(['threshold' => '1.005']))
+        ->assertSessionHasErrors(['threshold' => 'El umbral debe ser un monto en pesos mayor que cero, como 5,000 o 5,000.50.']);
+});
+
 it('creates the starter categories the first time the settings are saved, and never again', function (): void {
     $this->actingAs($this->hr)->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm());
 
