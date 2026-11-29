@@ -63,6 +63,13 @@ arch('Assistant uses of Engagement only its standing')
     ->not->toUse('App\Modules\Engagement')
     ->ignoring(['App\Modules\Engagement\Contracts\EngagementStanding', 'App\Modules\Engagement\Data\SurveyStanding']);
 
+// Humi never reads a custom survey, a question nor an answer: of Surveys, Assistant uses only its standing (counts and states
+// over what the person asking may see).
+arch('Assistant uses of Surveys only its standing')
+    ->expect('App\Modules\Assistant')
+    ->not->toUse('App\Modules\Surveys')
+    ->ignoring(['App\Modules\Surveys\Contracts\SurveysStanding', 'App\Modules\Surveys\Data\SurveysSummary']);
+
 arch()->preset()->php();
 
 arch()->preset()->security();

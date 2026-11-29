@@ -13,6 +13,7 @@ use App\Modules\Surveys\Listeners\CancelOnDeactivation;
 use App\Modules\Surveys\Listeners\FallBackToMail;
 use App\Modules\Surveys\Support\SurveyInvitationLinks;
 use App\Modules\Surveys\Support\SurveysStandingReader;
+use App\Modules\Surveys\Support\SurveysWorkerSection;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -29,6 +30,7 @@ final class SurveysServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(SurveysStanding::class, SurveysStandingReader::class);
+        $this->app->tag([SurveysWorkerSection::class], 'worker.sections');
 
         // One per mode: each is its own invitation type in Messaging, with its own template.
         foreach (SurveyMode::cases() as $mode) {
