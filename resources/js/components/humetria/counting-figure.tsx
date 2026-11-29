@@ -3,7 +3,9 @@ import { useCountTo } from '@/hooks/use-count-to';
 /**
  * A figure that counts to its value (Movimiento, «Cifras que cuentan»): as a board opens and when it changes by your action,
  * ≤ 600 ms, in tabular figures, never with reduced motion. A screen reader and the printed page get the final figure only, at
- * once; the count is drawn for the eyes. Counted in the browser, it is masked in a session recording.
+ * once; the count is drawn for the eyes. Counted in the browser, it is masked in a session recording. It holds the width of
+ * its final text while it counts (an invisible copy shares its grid column), so a format that pluralizes never pushes its
+ * neighbors.
  */
 export default function CountingFigure({
     value,
@@ -29,7 +31,8 @@ export default function CountingFigure({
             <span
                 ref={ref}
                 aria-hidden
-                className="ph-mask tabular-nums print:hidden"
+                data-final={text}
+                className="ph-mask inline-grid tabular-nums after:invisible after:h-0 after:content-[attr(data-final)] print:hidden"
             >
                 {text}
             </span>

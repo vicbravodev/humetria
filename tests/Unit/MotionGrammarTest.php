@@ -297,7 +297,11 @@ it('keeps the count within 600 ms, and nothing counts by hand', function (): voi
     expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/counting-figure.tsx'))
         ->toContain('aria-hidden')
         ->toContain('sr-only print:not-sr-only')
-        ->toContain('ph-mask');
+        ->toContain('ph-mask')
+        // A format that changes width («1 día», «17 días») holds the final width while it counts, as SteadyText does: an
+        // invisible copy of the final text shares its grid column, so the text beside it never moves.
+        ->toContain('data-final={text}')
+        ->toContain('ph-mask inline-grid tabular-nums after:invisible after:h-0 after:content-[attr(data-final)] print:hidden');
 });
 
 it('moves the items of a short list of cards as they come and go, never the rows of a table or a page of a list', function (): void {

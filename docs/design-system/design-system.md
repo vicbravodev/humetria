@@ -195,7 +195,9 @@ hace cumplir lo que sigue leyendo el código.
   el foco pasa al que toma su lugar (o al de arriba, o a la lista), nunca al `body`.
 - **Cifras que cuentan** (`CountingFigure`): al abrir un tablero o un informe, desde el 70 % de su valor (un 0 se leería
   como dato), y al cambiar por tu acción (el costo de un escenario), desde la que mostraba; 600 ms con `COUNT`, cifras
-  tabulares. El lector de pantalla y el papel reciben la final de inmediato; con movimiento reducido no cuenta. Escribe
+  tabulares. Guarda el ancho de la final mientras cuenta (una copia invisible en su misma columna, como `SteadyText`):
+  un formato que pluraliza no empuja el texto vecino. El lector de pantalla y el papel reciben la final de inmediato; con
+  movimiento reducido no cuenta. Escribe
   directo en el elemento, sin un render por cuadro, y va enmascarada en la grabación.
 - **Hoja inferior** (`BottomSheet`, solo el portal): en el celular se jala hacia abajo desde su asa o su encabezado para
   cerrarla (ver `componentes/BottomSheet.md`); en la tableta y la computadora es un diálogo.
