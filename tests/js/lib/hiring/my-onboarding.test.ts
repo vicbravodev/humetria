@@ -3,6 +3,7 @@ import {
     beneficiariesTotal,
     curpGender,
     firstOpenStep,
+    owedDocuments,
     myOnboardingSteps,
     owedText,
 } from '@/lib/hiring/my-onboarding';
@@ -158,5 +159,30 @@ describe('firstOpenStep', () => {
         expect(
             firstOpenStep(steps.map((step) => ({ ...step, done: true }))),
         ).toBe(3);
+    });
+});
+
+describe('owedDocuments', () => {
+    it('counts the required documents still to hand in or sent back, never an optional one', () => {
+        const doc = (
+            status: 'pending' | 'rejected' | 'uploaded' | 'accepted',
+            required = true,
+        ) => ({
+            id: status,
+            name: status,
+            required,
+            status,
+            rejection: null,
+        });
+
+        expect(
+            owedDocuments([
+                doc('pending'),
+                doc('rejected'),
+                doc('uploaded'),
+                doc('accepted'),
+                doc('pending', false),
+            ]),
+        ).toBe(2);
     });
 });

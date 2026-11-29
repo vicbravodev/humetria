@@ -13,7 +13,7 @@ use App\Modules\WorkerAccess\Data\WorkerSectionLink;
 
 /**
  * «Mi ingreso» first in the start of someone just hired, while their file is not complete, in a company with Ingreso: how
- * many documents they still owe (to hand in, or sent back by RH).
+ * many required documents they still owe (to hand in, or sent back by RH).
  */
 final readonly class OnboardingWorkerSection implements WorkerSection
 {
@@ -34,7 +34,7 @@ final readonly class OnboardingWorkerSection implements WorkerSection
             return null;
         }
 
-        $owed = OnboardingDocument::query()->where('onboarding_file_id', $file->id)->whereIn('status', [DocumentStatus::Pending, DocumentStatus::Rejected])->count();
+        $owed = OnboardingDocument::query()->where('onboarding_file_id', $file->id)->where('required', true)->whereIn('status', [DocumentStatus::Pending, DocumentStatus::Rejected])->count();
 
         return new WorkerSectionLink('onboarding', 'Mi ingreso', 'Sus documentos y sus datos para el contrato', route('portal.onboarding.show', $company->slug), $owed);
     }

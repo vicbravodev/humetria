@@ -1,3 +1,5 @@
+import type { MyOnboardingDocument } from '@/types';
+
 /** The gender a whole CURP says (its 11th character), as «Mi ingreso» shows it; null until it is whole. */
 export function curpGender(curp: string): string | null {
     if (curp.trim().length !== 18) {
@@ -119,4 +121,13 @@ export function firstOpenStep(steps: MyOnboardingStep[]): number {
     const open = steps.findIndex((step) => !step.done);
 
     return open === -1 ? steps.length - 1 : open;
+}
+
+/** The required documents the person still owes (to hand in, or sent back): an optional one never holds «Mi ingreso» back. */
+export function owedDocuments(documents: MyOnboardingDocument[]): number {
+    return documents.filter(
+        (document) =>
+            document.required &&
+            (document.status === 'pending' || document.status === 'rejected'),
+    ).length;
 }

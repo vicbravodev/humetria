@@ -320,3 +320,10 @@ it('counts the required documents only, as RH does', function (): void {
     $this->get(route('portal.onboarding.show', 'acme'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('progress', ['ready' => 1, 'total' => 3])->has('documents', 4)->etc());
 });
+
+it('counts in the start only the required documents still owed', function (): void {
+    OnboardingDocumentFactory::new()->createOne(['tenant_id' => $this->a->id, 'onboarding_file_id' => $this->file->id, 'name' => 'Aviso de retención Infonavit', 'required' => false, 'position' => 3]);
+
+    $this->get(route('worker.home', 'acme'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('sections.0.key', 'onboarding')->where('sections.0.pending', 2)->etc());
+});

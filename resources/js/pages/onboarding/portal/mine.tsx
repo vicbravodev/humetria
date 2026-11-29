@@ -3,7 +3,7 @@ import PersonHeading from '@/components/humetria/person-heading';
 import PortalOnboardingSteps from '@/components/onboarding/portal-onboarding-steps';
 import WorkerFrame from '@/components/worker-access/worker-frame';
 import { firstDayText } from '@/lib/hiring/onboarding-files';
-import { owedText } from '@/lib/hiring/my-onboarding';
+import { owedDocuments, owedText } from '@/lib/hiring/my-onboarding';
 import { home } from '@/routes/worker';
 import type { MyOnboardingProps } from '@/types';
 
@@ -14,10 +14,7 @@ import type { MyOnboardingProps } from '@/types';
  */
 export default function MyOnboarding(props: MyOnboardingProps) {
     const { slug, company, center, documents, contract, contractSheet } = props;
-    const owed = documents.filter(
-        (document) =>
-            document.status === 'pending' || document.status === 'rejected',
-    ).length;
+    const owed = owedDocuments(documents);
     const day = firstDayText(props, 'person');
     const entry =
         day === null
