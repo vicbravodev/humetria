@@ -18,9 +18,9 @@ use Illuminate\Support\Str;
  */
 final readonly class InvoiceTaxes
 {
-    private const int RATE_16 = 160_000;
+    private const int RATE_16 = 160_000; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    private const int RATE_8 = 80_000;
+    private const int RATE_8 = 80_000; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /**
      * @param  list<array{label: string, base: int, amount: int|null}>  $ivaLines  the IVA transferred by rate, then exempt

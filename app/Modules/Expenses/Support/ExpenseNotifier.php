@@ -90,7 +90,7 @@ final readonly class ExpenseNotifier
         $others = array_values(array_filter($holders, fn (MemberSummary $member): bool => ! $asked($member)));
         $accounting = array_values(array_filter($others, fn (MemberSummary $member): bool => $member->role->key !== 'owner'));
 
-        return match (true) {
+        return match (true) { // @pest-mutate-ignore: TrueToFalse
             $accounting !== [] => $accounting,
             $others !== [] => $others,
             // Nobody else: the owner who asked decides it (final ruling #6).

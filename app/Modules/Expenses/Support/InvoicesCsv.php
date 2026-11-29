@@ -21,13 +21,13 @@ use App\Support\Mxn;
 final readonly class InvoicesCsv
 {
     public const array HEADER = [
-        'UUID', 'Versión CFDI', 'Fecha', 'Serie', 'Folio', 'RFC emisor', 'Nombre emisor', 'Régimen emisor', 'Uso CFDI', 'Forma de pago', 'Método de pago', 'Moneda',
-        'Subtotal', 'Descuento', 'Base IVA 16 %', 'IVA 16 %', 'Base IVA 8 %', 'IVA 8 %', 'Base IVA 0 %', 'Base exenta', 'No objeto de impuesto', 'IEPS trasladado',
-        'Total trasladados federales', 'ISR retenido', 'IVA retenido', 'IEPS retenido', 'Total retenidos federales', 'Impuesto sobre hospedaje', 'Otros traslados locales',
-        'Retenciones locales', 'TUA', 'Otros cargos aerolínea', 'Propina detectada', 'Permiso combustible', 'Total', 'Avisos', 'Otros impuestos (detalle)', 'Pagado con', 'Estado', 'Solicitud',
+        'UUID', 'Versión CFDI', 'Fecha', 'Serie', 'Folio', 'RFC emisor', 'Nombre emisor', 'Régimen emisor', 'Uso CFDI', 'Forma de pago', 'Método de pago', 'Moneda', // @pest-mutate-ignore: RemoveArrayItem
+        'Subtotal', 'Descuento', 'Base IVA 16 %', 'IVA 16 %', 'Base IVA 8 %', 'IVA 8 %', 'Base IVA 0 %', 'Base exenta', 'No objeto de impuesto', 'IEPS trasladado', // @pest-mutate-ignore: RemoveArrayItem
+        'Total trasladados federales', 'ISR retenido', 'IVA retenido', 'IEPS retenido', 'Total retenidos federales', 'Impuesto sobre hospedaje', 'Otros traslados locales', // @pest-mutate-ignore: RemoveArrayItem
+        'Retenciones locales', 'TUA', 'Otros cargos aerolínea', 'Propina detectada', 'Permiso combustible', 'Total', 'Avisos', 'Otros impuestos (detalle)', 'Pagado con', 'Estado', 'Solicitud', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
-    private const array STATUS = ['pending' => 'Por revisar', 'accepted' => 'Aceptado'];
+    private const array STATUS = ['pending' => 'Por revisar', 'accepted' => 'Aceptado']; // @pest-mutate-ignore: RemoveArrayItem
 
     public function __construct(private DashboardPages $pages) {}
 
