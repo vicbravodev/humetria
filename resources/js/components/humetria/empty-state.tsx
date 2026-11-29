@@ -4,8 +4,6 @@ import { stepNumberClass } from '@/lib/step-number';
 
 export type EmptyStep = { title: string; body: string };
 
-export type EmptyStep = { title: string; body: string };
-
 /**
  * What a list shows before it has anything: an icon of what will be here, a title, what makes it appear, the numbered
  * steps to the first one when a tool starts empty and, when there is one, the button to the next step.

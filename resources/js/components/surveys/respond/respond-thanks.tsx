@@ -6,7 +6,7 @@ import type { SurveyMode } from '@/lib/survey-definition';
 export default function RespondThanks({ mode }: { mode: SurveyMode }) {
     return (
         <section role="status" className="flex flex-col items-center gap-4">
-            <ToneTile icon={CircleCheck} tone="ok" large />
+            <ToneTile icon={CircleCheck} tone="ok" size="portal" appear />
             <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] text-balance">
                 Gracias por contestar
             </h1>
