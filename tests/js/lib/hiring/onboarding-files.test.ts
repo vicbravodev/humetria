@@ -74,7 +74,9 @@ describe('firstDayText', () => {
     const day = { startsOn: '2026-11-21', started: false, move: false };
 
     it('says when a new person starts, in the tense of the day, for RH and in usted for the person', () => {
-        expect(firstDayText(day, 'rh')).toBe('Ingresa el 21 de noviembre de 2026');
+        expect(firstDayText(day, 'rh')).toBe(
+            'Ingresa el 21 de noviembre de 2026',
+        );
         expect(firstDayText({ ...day, started: true }, 'rh')).toBe(
             'Ingresó el 21 de noviembre de 2026',
         );

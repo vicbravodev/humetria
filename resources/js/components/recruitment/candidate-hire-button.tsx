@@ -29,7 +29,10 @@ export default function CandidateHireButton({
         return (
             <ConfirmDialog
                 trigger={
-                    <Button variant={variant} className="max-sm:h-11 max-sm:flex-1">
+                    <Button
+                        variant={variant}
+                        className="max-sm:h-11 max-sm:flex-1"
+                    >
                         Contratar
                     </Button>
                 }

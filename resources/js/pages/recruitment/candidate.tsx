@@ -29,6 +29,24 @@ import type {
     ProfileScorecard,
 } from '@/types';
 
+type CandidatePageProps = ProfileOfferSection & {
+    candidate: ProfileCandidate;
+    focus: ProfileFocus | null;
+    applications: ProfileApplication[];
+    history: ProfileMoment[];
+    answers: ProfileAnswer[];
+    cvs: ProfileCv[];
+    ai: ProfileAi | null;
+    scorecards: ProfileScorecard[];
+    interviews: ProfileInterview[];
+    scheduling: ProfileScheduling | null;
+    evaluation: ProfileEvaluation | null;
+    privacy: ProfilePrivacy;
+    reasons: Option[];
+    aiAssess: ProfileAiAssess | null;
+    onboardingUrl: string | null;
+};
+
 /**
  * The page of one candidate (only for whoever reviews candidates, never recorded): what the AI read, the scorecards and
  * the history of the application in focus; at the side the CV, the answers, every application and the consents. Never a
@@ -51,23 +69,7 @@ export default function RecruitmentCandidate({
     aiAssess,
     onboardingUrl,
     ...offerSection
-}: ProfileOfferSection & {
-    candidate: ProfileCandidate;
-    focus: ProfileFocus | null;
-    applications: ProfileApplication[];
-    history: ProfileMoment[];
-    answers: ProfileAnswer[];
-    cvs: ProfileCv[];
-    ai: ProfileAi | null;
-    scorecards: ProfileScorecard[];
-    interviews: ProfileInterview[];
-    scheduling: ProfileScheduling | null;
-    evaluation: ProfileEvaluation | null;
-    privacy: ProfilePrivacy;
-    reasons: Option[];
-    aiAssess: ProfileAiAssess | null;
-    onboardingUrl: string | null;
-}) {
+}: CandidatePageProps) {
     const tenantSlug = useTenantSlug();
 
     setLayoutProps({

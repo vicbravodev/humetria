@@ -28,8 +28,8 @@ export default function HiringCandidateEmpty({
         </EmptyState>
     ) : (
         <EmptyState icon={CalendarClock} title="Aún no tiene CV ni respuestas">
-            Su entrevista es el {candidate.interview.when}. Recursos Humanos
-            le avisará cuando le toque evaluarlo.
+            Su entrevista es el {candidate.interview.when}. Recursos Humanos le
+            avisará cuando le toque evaluarlo.
         </EmptyState>
     );
 }

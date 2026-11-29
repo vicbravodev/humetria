@@ -175,12 +175,12 @@ describe('profileLead', () => {
     };
 
     it('leads with the step the stage asks for: hire an accepted offer, look at one in play, open the file of a hire', () => {
-        expect(
-            profileLead({ offer, hire: true, onboardingUrl: null }),
-        ).toBe('hire');
-        expect(
-            profileLead({ offer, hire: false, onboardingUrl: null }),
-        ).toBe('offer');
+        expect(profileLead({ offer, hire: true, onboardingUrl: null })).toBe(
+            'hire',
+        );
+        expect(profileLead({ offer, hire: false, onboardingUrl: null })).toBe(
+            'offer',
+        );
         expect(
             profileLead({
                 offer: { ...offer, status: 'pending_approval' },

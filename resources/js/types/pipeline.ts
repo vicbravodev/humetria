@@ -53,7 +53,11 @@ export type PipelineVacancy = {
     closed: PipelineClosed | null;
 };
 
-export type PipelineClosed = { on: string; reason: string | null; hired: number };
+export type PipelineClosed = {
+    on: string;
+    reason: string | null;
+    hired: number;
+};
 
 /** Those in process who failed a knockout question, whether only they are shown, and the questions that knock out. */
 export type PipelineKnockout = {

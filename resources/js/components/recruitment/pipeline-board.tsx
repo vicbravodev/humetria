@@ -118,7 +118,7 @@ export default function PipelineBoard({
                 role="region"
                 tabIndex={0}
                 aria-label="Proceso por etapa"
-                className="grid snap-x snap-proximity grid-cols-1 items-start gap-4 pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:-mx-10 md:scroll-fade-x md:auto-cols-[minmax(272px,1fr)] md:grid-flow-col md:grid-cols-none md:scroll-px-10 md:overflow-x-auto md:px-10 xl:auto-cols-[minmax(256px,1fr)]"
+                className="grid snap-x snap-proximity grid-cols-1 items-start gap-4 pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:-mx-10 md:scroll-px-10 md:auto-cols-[minmax(272px,1fr)] md:grid-flow-col md:grid-cols-none md:overflow-x-auto md:scroll-fade-x md:px-10 xl:auto-cols-[minmax(256px,1fr)]"
             >
                 {lanes.map((lane) => (
                     <PipelineColumn

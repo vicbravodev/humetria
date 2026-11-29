@@ -53,48 +53,48 @@ export default function VacancyForm({
             {({ errors, processing }) => (
                 <>
                     <div className="flex min-w-0 flex-col gap-8">
-                    {page.analysis !== null && (
-                        <AiAnalysisFindings
-                            key={saves}
-                            analysis={page.analysis}
-                            draft={profile.draft}
-                            onAct={profile.act}
+                        {page.analysis !== null && (
+                            <AiAnalysisFindings
+                                key={saves}
+                                analysis={page.analysis}
+                                draft={profile.draft}
+                                onAct={profile.act}
+                            />
+                        )}
+                        <VacancyJobSection
+                            vacancy={fields}
+                            errors={errors}
+                            onGrade={setSuggestion}
                         />
-                    )}
-                    <VacancyJobSection
-                        vacancy={fields}
-                        errors={errors}
-                        onGrade={setSuggestion}
-                    />
-                    <VacancySalarySection
-                        vacancy={fields}
-                        suggestion={suggestion}
-                        errors={errors}
-                    />
-                    <VacancyProfileSection
-                        vacancy={fields}
-                        profile={profile}
-                        errors={errors}
-                        aiVacancyId={aiVacancyId}
-                    />
-                    <VacancyQuestionsSection
-                        initial={page.questions}
-                        errors={errors}
-                    />
-                    <VacancyTeamSection
-                        vacancy={fields}
-                        people={{
-                            hiringManagers: page.hiringManagers,
-                            interviewers: page.interviewers,
-                            aiAvailable: page.aiAvailable,
-                        }}
-                        errors={errors}
-                    />
-                    <VacancyPublicationSection
-                        vacancy={vacancy}
-                        page={page}
-                        form={{ errors, processing }}
-                    />
+                        <VacancySalarySection
+                            vacancy={fields}
+                            suggestion={suggestion}
+                            errors={errors}
+                        />
+                        <VacancyProfileSection
+                            vacancy={fields}
+                            profile={profile}
+                            errors={errors}
+                            aiVacancyId={aiVacancyId}
+                        />
+                        <VacancyQuestionsSection
+                            initial={page.questions}
+                            errors={errors}
+                        />
+                        <VacancyTeamSection
+                            vacancy={fields}
+                            people={{
+                                hiringManagers: page.hiringManagers,
+                                interviewers: page.interviewers,
+                                aiAvailable: page.aiAvailable,
+                            }}
+                            errors={errors}
+                        />
+                        <VacancyPublicationSection
+                            vacancy={vacancy}
+                            page={page}
+                            form={{ errors, processing }}
+                        />
                     </div>
                     <VacancySaveBar
                         page={page}

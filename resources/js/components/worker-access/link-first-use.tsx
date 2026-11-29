@@ -1,4 +1,9 @@
-import { FileText, Fingerprint, MousePointerClick, Smartphone } from 'lucide-react';
+import {
+    FileText,
+    Fingerprint,
+    MousePointerClick,
+    Smartphone,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import IconTile from '@/components/humetria/icon-tile';
 
