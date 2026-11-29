@@ -108,6 +108,15 @@ it('sends the template its delivery was made for, which the invitation type alon
     Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'whatsapp.message_accepted' && $context['template'] === 'survey_reminder_v1')->once();
 });
 
+it('says which template a failed message was, so a module can tell a reminder from an invitation', function (): void {
+    $delivery = pendingDelivery($this->tenant, ['template' => 'survey_reminder_v1']);
+    $this->gateway->script(SendOutcome::failed(FailureCause::NoWhatsappAccount));
+
+    runSend($delivery);
+
+    Event::assertDispatched(WhatsAppMessageFailed::class, fn (WhatsAppMessageFailed $e): bool => $e->invitation->template === 'survey_reminder_v1');
+});
+
 it('fails each definitive cause and says whether the mail takes over', function (FailureCause $cause, bool $fallsBack): void {
     $delivery = pendingDelivery($this->tenant);
     $this->gateway->script(SendOutcome::failed($cause));

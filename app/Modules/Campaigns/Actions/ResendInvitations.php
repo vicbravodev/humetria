@@ -47,8 +47,8 @@ final readonly class ResendInvitations
             foreach ($participants as $participant) {
                 $person = $people[$participant->employee_id] ?? null;
 
-                // A reminder goes by mail only: a person with just WhatsApp already has their link and is left out.
-                $channel = $person === null ? null : SurveyInvitation::channel($person, $reminder);
+                // A reminder goes by WhatsApp only to whoever got the invitation there; the rest by mail.
+                $channel = $person === null ? null : SurveyInvitation::channel($person, $reminder, $participant->invited_via);
 
                 if ($channel !== null) {
                     $reached[$participant->id] = $channel;
