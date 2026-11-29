@@ -72,7 +72,7 @@ export default function PersonFrame({
             </header>
             <main
                 className={cn(
-                    'flex w-full flex-1 justify-center px-4 pt-6 pb-6 md:px-6 md:py-10',
+                    'flex w-full flex-1 justify-center px-4 pt-6 pb-6 [view-transition-name:page] md:px-6 md:py-10',
                     centered && 'items-center pb-[12dvh] md:pb-[12dvh]',
                 )}
             >
@@ -81,7 +81,7 @@ export default function PersonFrame({
             {actions !== undefined && (
                 <div
                     data-slot="portal-actions"
-                    className="sticky bottom-0 z-10 border-t bg-background px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6"
+                    className="sticky bottom-0 z-10 border-t bg-background px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] [view-transition-name:portal-actions] md:px-6"
                 >
                     <div className="mx-auto flex w-full max-w-md flex-col gap-2.5">
                         {actions}

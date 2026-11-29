@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import QrDenied from '@/components/attendance/qr-denied';
 import QrStatusLine from '@/components/attendance/qr-status-line';
 import QrViewfinder from '@/components/attendance/qr-viewfinder';
@@ -46,7 +47,9 @@ export default function QrScanner({
 
     useEffect(() => () => clearTimeout(pending.current), []);
 
-    return (
+    // On the body, like every dialog: inside the page, its layer of the page change (view-transition-name) would keep it under
+    // the fixed actions of Marcar.
+    return createPortal(
         <div
             role="dialog"
             aria-modal="true"
@@ -96,6 +99,7 @@ export default function QrScanner({
                     </div>
                 </>
             )}
-        </div>
+        </div>,
+        document.body,
     );
 }

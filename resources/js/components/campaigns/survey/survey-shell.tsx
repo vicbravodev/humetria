@@ -28,7 +28,7 @@ export default function SurveyShell({
                     Confidencial
                 </p>
             </header>
-            <main className="flex w-full flex-1 justify-center px-4 pt-6 pb-4 md:px-6 md:py-10">
+            <main className="flex w-full flex-1 justify-center px-4 pt-6 pb-4 [view-transition-name:page] md:px-6 md:py-10">
                 {children}
             </main>
             <footer className="flex justify-center px-4 py-3.5">

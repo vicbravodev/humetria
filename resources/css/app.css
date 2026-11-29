@@ -407,8 +407,8 @@ li[data-sonner-toast][data-styled='true'] button[data-button]:focus-visible {
 }
 
 /*
- * Page changes (lib/page-transition.ts): the sidebar stays put and only the panel's content cross-fades,
- * the new page rising 4 px. Fast exit, slightly longer entry.
+ * Page changes (lib/page-transition.ts): the frame stays put and only its content (`page`) cross-fades, the new page rising
+ * 4 px. In the panel, the portal, the access screens and the survey. Fast exit, slightly longer entry.
  */
 ::view-transition-old(page) {
     animation: 120ms var(--ease-out) both page-out;
@@ -425,7 +425,8 @@ li[data-sonner-toast][data-styled='true'] button[data-button]:focus-visible {
 
 /*
  * The frame around the content is made of layers of its own: the sidebar (on a phone, its sheet and veil) and the top bar
- * (app-sidebar.tsx, app-sidebar-layout.tsx), the phone's menu bar, Humi and the first steps button (mobile-tab-bar.tsx, humi-launcher.tsx, first-steps-launcher.tsx). The content's layer is
+ * (app-sidebar.tsx, app-sidebar-layout.tsx), the phone's menu bar, Humi and the first steps button (mobile-tab-bar.tsx, humi-launcher.tsx, first-steps-launcher.tsx); in the portal, its tab bar and a task's fixed actions
+ * (portal-tab-bar.tsx, person-frame.tsx). The content's layer is
  * painted above the page and is not clipped by its frame, so without them a tall or wide page would cover them while it
  * cross-fades. They show their new, live state at once, so the bar's chip glides in place instead of blending two places.
  */
@@ -434,7 +435,8 @@ li[data-sonner-toast][data-styled='true'] button[data-button]:focus-visible {
 ::view-transition-old(top-bar),
 ::view-transition-old(tab-bar),
 ::view-transition-old(humi),
-::view-transition-old(first-steps) {
+::view-transition-old(first-steps),
+::view-transition-old(portal-actions) {
     display: none;
 }
 
@@ -443,7 +445,8 @@ li[data-sonner-toast][data-styled='true'] button[data-button]:focus-visible {
 ::view-transition-new(top-bar),
 ::view-transition-new(tab-bar),
 ::view-transition-new(humi),
-::view-transition-new(first-steps) {
+::view-transition-new(first-steps),
+::view-transition-new(portal-actions) {
     animation: none;
 }
 

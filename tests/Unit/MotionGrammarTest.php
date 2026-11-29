@@ -192,3 +192,38 @@ it('lets Humi float only on the landing and in an empty state, still everywhere 
     expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/humi.tsx'))
         ->toContain("floats ? 'humi-bob' : undefined");
 });
+
+it('names the layers of a page change from a closed list, each frame layer stilled in the CSS', function (): void {
+    // A name drawn twice at once cancels the whole transition: names are few, and each is one element per screen.
+    $frameLayers = ['sidebar', 'sheet-overlay', 'top-bar', 'tab-bar', 'humi', 'first-steps', 'portal-actions'];
+    $names = [];
+
+    foreach (motionSources() as $source) {
+        preg_match_all('/view-transition-name:\s*([\w-]+)/', $source, $matches);
+        $names = [...$names, ...$matches[1]];
+    }
+
+    expect(array_values(array_diff(array_unique($names), ['page', ...$frameLayers])))->toBe([]);
+
+    foreach ($frameLayers as $layer) {
+        expect(appCss())
+            ->toContain("::view-transition-old({$layer})")
+            ->toContain("::view-transition-new({$layer})");
+    }
+});
+
+it('cross-fades the page in every frame: the panel, the portal, the access screens and the survey', function (string $frame): void {
+    expect((string) file_get_contents(__DIR__."/../../resources/js/{$frame}"))->toContain('[view-transition-name:page]');
+})->with([
+    'layouts/app/app-sidebar-layout.tsx',
+    'components/person-frame.tsx',
+    'layouts/auth/auth-split-layout.tsx',
+    'components/campaigns/survey/survey-shell.tsx',
+]);
+
+it('keeps the portal bars as their own layers, so the page does not paint over them as it fades', function (): void {
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/worker-access/portal-tab-bar.tsx'))
+        ->toContain('[view-transition-name:tab-bar]');
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/person-frame.tsx'))
+        ->toContain('[view-transition-name:portal-actions]');
+});

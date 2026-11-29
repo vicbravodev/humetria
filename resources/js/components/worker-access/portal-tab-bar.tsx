@@ -44,7 +44,7 @@ export default function PortalTabBar({
         <nav
             data-slot="worker-tab-bar"
             aria-label="Secciones del portal"
-            className="fixed inset-x-3 bottom-(--tab-bar-inset) z-30 mx-auto flex max-w-md gap-1 rounded-full border bg-card/85 p-1 shadow-raised backdrop-blur-xl backdrop-saturate-150 print:hidden"
+            className="fixed inset-x-3 bottom-(--tab-bar-inset) z-30 mx-auto flex max-w-md gap-1 rounded-full border bg-card/85 p-1 shadow-raised backdrop-blur-xl backdrop-saturate-150 [view-transition-name:tab-bar] print:hidden"
         >
             {TABS.map((tab) => {
                 const here = tab.key === current;
