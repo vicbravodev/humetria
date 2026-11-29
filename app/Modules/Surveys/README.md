@@ -80,8 +80,11 @@ La excepción, como la Guía I (`CLAUDE.md`, «Privacidad»):
   escrito por enlace abierto o tableta no se verifica.
 - **Quién la ve.** Solo quien ve la encuesta (`SurveyAccess`): con `view-surveys`, las propias y las compartidas; el dueño
   y `view-all-surveys`, todas. Cualquier otra da 404, como otra empresa. Sus resultados son en vivo y sin mínimo.
-- **A la bitácora.** Abrir la vista por persona (`surveys.respondents_viewed`) y cada descarga (`surveys.exported`) van a
-  `RecordAudit`, sin ninguna respuesta (`RespondentsPageTest`, `ExportTest`).
+- **A la bitácora.** Abrir la vista por persona (`surveys.respondents_viewed`), cada descarga (`surveys.exported`), ver
+  resultados con algo que leer, de una aplicación o de una suma (`surveys.results_viewed`, con el corte o el campo, nunca el
+  valor escrito) y cada página de textos (`surveys.texts_viewed`, solo la pregunta) van a `RecordAudit` y al log, sin
+  ninguna respuesta (`RespondentsPageTest`, `ExportTest`, `ResultsPagesTest`, `PoolResultsTest`, `ResultsTextsTest`).
+  Aplica a ambos modos.
 
 ## Enlaces y tableta
 

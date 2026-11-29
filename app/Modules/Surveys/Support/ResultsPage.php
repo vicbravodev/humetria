@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Surveys\Support;
 
+use App\Actions\RecordAudit;
 use App\Modules\Organization\Contracts\Areas;
 use App\Modules\Surveys\Enums\CutAttribute;
 use App\Modules\Surveys\Enums\EntryChannel;
@@ -33,6 +34,7 @@ use App\Modules\Tenancy\Contracts\WorkCenters;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Log;
 
 /**
  * What the results page of an application sends to the browser: only what the reading layer may show (ResultsBuilder,
@@ -41,7 +43,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 final readonly class ResultsPage
 {
-    public function __construct(private Areas $areas, private WorkCenters $centers) {}
+    public function __construct(private Areas $areas, private WorkCenters $centers, private RecordAudit $audit) {}
 
     /** @return array<string, mixed> */
     public function application(Survey $survey, Application $application, ?CutAttribute $cut, bool $manages): array
@@ -51,6 +53,11 @@ final readonly class ResultsPage
         $cut = $cuts ? $cut : null;
         $available = ApplicationAnswers::hasResults($application, $survey->mode);
         $minGroup = $survey->mode === SurveyMode::Anonymous ? $application->min_group ?? 1 : 1;
+        if ($available) {
+            // Who looked, and at which cut: never an answer.
+            Log::info('surveys.results_viewed', ['survey_id' => $survey->id, 'application_id' => $application->id, 'scope' => 'application', 'cut' => $cut?->value]);
+            $this->audit->handle('surveys.results_viewed', $application, ['survey_id' => $survey->id, 'scope' => 'application', 'cut' => $cut?->value]);
+        }
 
         return [
             'survey' => ['id' => $survey->id, 'name' => $survey->name, 'mode' => $survey->mode->value],
@@ -85,6 +92,11 @@ final readonly class ResultsPage
         $summed = self::summed($survey, $pool);
         $minGroup = $survey->mode === SurveyMode::Anonymous ? min([...array_map(fn (Application $application): int => $application->min_group ?? 1, $summed), PHP_INT_MAX]) : 1;
         $minGroup = $minGroup === PHP_INT_MAX ? 1 : $minGroup;
+        if ($pool !== null && $summed !== []) {
+            // The field summed by, never the value typed.
+            Log::info('surveys.results_viewed', ['survey_id' => $survey->id, 'scope' => 'pool', 'field' => $fieldKey]);
+            $this->audit->handle('surveys.results_viewed', $survey, ['survey_id' => $survey->id, 'scope' => 'pool', 'field' => $fieldKey]);
+        }
 
         return [
             'survey' => ['id' => $survey->id, 'name' => $survey->name, 'mode' => $survey->mode->value],
@@ -131,7 +143,7 @@ final readonly class ResultsPage
     /**
      * The texts of an open question of the application, ten at a time, in alphabetical order and never in the one they
      * arrived: only the text. None (a 404) for a question that is not an open one of its version, an application without
-     * results yet or texts under their floor; nothing is read of those.
+     * results yet or texts under their floor; nothing is read of those. Each page read is audited, with the question only.
      *
      * @return LengthAwarePaginator<int, array{body: string}>
      */
@@ -150,6 +162,8 @@ final readonly class ResultsPage
             abort_unless(Thresholds::at($application->min_group ?? 1)->texts((clone $texts)->count()), 404);
             $texts->orderByRaw('lower(body)');
         }
+        Log::info('surveys.texts_viewed', ['survey_id' => $survey->id, 'application_id' => $application->id, 'question' => $key]);
+        $this->audit->handle('surveys.texts_viewed', $application, ['survey_id' => $survey->id, 'question' => $key]);
 
         return $texts->orderBy('id')->paginate(self::TEXTS_PER_PAGE)->withQueryString()
             ->through(fn (Model $text): array => ['body' => is_string($text->getAttribute('body')) ? $text->getAttribute('body') : '']);

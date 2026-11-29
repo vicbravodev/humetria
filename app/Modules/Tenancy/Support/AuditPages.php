@@ -257,6 +257,7 @@ final class AuditPages
         'manager_id' => 'Jefe directo', // @pest-mutate-ignore: RemoveArrayItem
         'automatic' => 'Automático', // @pest-mutate-ignore: RemoveArrayItem
         'survey_id' => 'Encuesta', // @pest-mutate-ignore: RemoveArrayItem
+        'question' => 'Pregunta', // @pest-mutate-ignore: RemoveArrayItem
         'entry' => 'Entrada', // @pest-mutate-ignore: RemoveArrayItem
         'min_group' => 'Mínimo por grupo', // @pest-mutate-ignore: RemoveArrayItem
         'group' => 'Grupo', // @pest-mutate-ignore: RemoveArrayItem

@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Models\AuditEntry;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Models\AnonymousComment;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Tenancy\Enums\TenantRole;
+use Illuminate\Support\Facades\Log;
 
 require_once __DIR__.'/insights-helpers.php';
 
@@ -51,6 +53,22 @@ describe('the texts of an anonymous application', function (): void {
         $this->actingAs($owner)->getJson(textsUrl($survey, $application, ['question' => 'q_notes001', 'page' => 2]))
             ->assertOk()
             ->assertJsonPath('data', [['body' => 'Más práctica'], ['body' => 'zapatos de seguridad']]);
+    });
+
+    it('audits and logs each page of texts read, with the question and no text', function (): void {
+        $survey = insightsSurvey(tenant: $this->tenant);
+        $application = insightsApplication($survey);
+        storeTexts($application, array_map(fn (int $i): string => "Texto {$i}", range(1, 12)));
+        Log::spy();
+
+        $this->actingAs($owner = ownerOf($this->tenant))->getJson(textsUrl($survey, $application))->assertOk();
+        $this->actingAs($owner)->getJson(textsUrl($survey, $application, ['question' => 'q_clarity1']))->assertNotFound();
+
+        $entry = AuditEntry::query()->where('event', 'surveys.texts_viewed')->sole();
+        expect($entry->subject_id)->toBe($application->id)
+            ->and($entry->actor_id)->toBe($owner->id)
+            ->and($entry->metadata)->toEqual(['survey_id' => $survey->id, 'question' => 'q_notes001']);
+        Log::shouldHaveReceived('info')->with('surveys.texts_viewed', ['survey_id' => $survey->id, 'application_id' => $application->id, 'question' => 'q_notes001'])->once();
     });
 
     it('gives nothing under the floor of texts, nor of an application still open, without reading a text', function (string $state, int $texts): void {

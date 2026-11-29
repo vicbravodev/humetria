@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\AuditEntry;
 use App\Modules\Organization\Models\Area;
 use App\Modules\Surveys\Actions\CloseApplication;
 use App\Modules\Surveys\Enums\SurveyMode;
@@ -10,6 +11,7 @@ use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Support\ResultsPage;
 use App\Modules\Tenancy\Enums\TenantRole;
+use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/insights-helpers.php';
@@ -183,7 +185,7 @@ describe('the results of an application', function (): void {
     })->with([4, 20]);
 });
 
-const RESULTS_QUERIES = 65;
+const RESULTS_QUERIES = 66; // with the audit entry of the view
 
 /**
  * A closed anonymous application cut by area: Producción (12) rates clarity 5, Almacén (10) 2, and Mantenimiento (8) and
@@ -309,6 +311,31 @@ describe('one cut at a time', function (): void {
         $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'tenure_band']))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('questions.1.groups', fn ($groups): bool => collect($groups)->pluck('name')->sort()->values()->all() === ['6 años o más', 'De 1 a 3 años']));
+    });
+});
+
+describe('what viewing the results leaves behind', function (): void {
+    it('audits and logs each view of an application with results, with its cut and no answer', function (): void {
+        [$survey, $application] = resultsByArea();
+        Log::spy();
+
+        $this->actingAs($owner = ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'area']))->assertOk();
+
+        $entry = AuditEntry::query()->where('event', 'surveys.results_viewed')->sole();
+        expect($entry->subject_id)->toBe($application->id)
+            ->and($entry->actor_id)->toBe($owner->id)
+            ->and($entry->metadata)->toEqual(['survey_id' => $survey->id, 'scope' => 'application', 'cut' => 'area']);
+        Log::shouldHaveReceived('info')->with('surveys.results_viewed', ['survey_id' => $survey->id, 'application_id' => $application->id, 'scope' => 'application', 'cut' => 'area'])->once();
+    });
+
+    it('leaves nothing while there is nothing to read', function (): void {
+        $survey = resultsPageSurvey();
+        $application = insightsApplication($survey, state: 'open');
+        insightsResponses($application);
+
+        $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id))->assertOk();
+
+        expect(AuditEntry::query()->where('event', 'surveys.results_viewed')->count())->toBe(0);
     });
 });
 

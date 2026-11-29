@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Models\AuditEntry;
 use App\Modules\Surveys\Actions\CloseApplication;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyShare;
 use App\Modules\Tenancy\Enums\TenantRole;
+use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/insights-helpers.php';
@@ -66,6 +68,20 @@ describe('the results summed by a field', function (): void {
                 ->where('trend.points', fn ($points): bool => collect($points)->pluck('value')->all() === [0, 40])
                 ->where('findings', fn ($findings): bool => collect($findings)->contains(fn (array $finding): bool => $finding['type'] === 'gap' && $finding['index'] === true
                     && $finding['numbers']['highGroup'] === 'Laura Pérez' && $finding['numbers']['lowGroup'] === 'Ricardo Treviño')));
+    });
+
+    it('audits and logs each view of a sum with results, with its field and never the value typed', function (): void {
+        $survey = poolSurvey();
+        Log::spy();
+
+        $this->actingAs($owner = ownerOf($this->tenant))->get(poolUrl($survey, ['field' => 'f_teacher1', 'value' => 'Laura Pérez']))->assertOk();
+        $this->actingAs($owner)->get(poolUrl($survey, ['field' => 'f_teacher1']))->assertOk();
+
+        $entry = AuditEntry::query()->where('event', 'surveys.results_viewed')->sole();
+        expect($entry->subject_id)->toBe($survey->id)
+            ->and($entry->actor_id)->toBe($owner->id)
+            ->and($entry->metadata)->toEqual(['survey_id' => $survey->id, 'scope' => 'pool', 'field' => 'f_teacher1']);
+        Log::shouldHaveReceived('info')->with('surveys.results_viewed', ['survey_id' => $survey->id, 'scope' => 'pool', 'field' => 'f_teacher1'])->once();
     });
 
     it('still expects who each application cancelled when it closed', function (): void {
@@ -155,7 +171,7 @@ describe('the results summed by a field', function (): void {
     });
 });
 
-const POOL_QUERIES = 86;
+const POOL_QUERIES = 87; // with the audit entry of the view
 
 describe('the values of a field', function (): void {
     it('offers the values a field took, to whoever sees the survey', function (): void {
