@@ -30,10 +30,10 @@ use Illuminate\Support\Facades\Gate;
  * What RH's overview of the registro sends to the browser: one week (the last that ended unless another is asked for,
  * never one to come) of the people active in the company's centers in use, or in one of them. How many are al día,
  * objetadas, sin confirmar and near the year's limits, the correction requests waiting and the centers with no zone;
- * then the people of one state, 25 at a time, searched by name, with their hours and the limits they broke; the
- * centers, 25 at a time, on their own page. Which days a person was away with vacations or a leave, never which of the two. What a person
- * disputed and RH's note once resolved; a person who left stays in view while their week is disputed. Never a position,
- * a coordinate or a device.
+ * then the people of one state, 25 at a time, searched by name, with their hours and the limits they broke (the
+ * centers have their own page). Which days a person was away with vacations or a leave, never which of the two. What a
+ * person disputed and RH's note once resolved; a person who left stays in view while their week is disputed. Never a
+ * position, a coordinate or a device.
  */
 final readonly class AttendancePages
 {
