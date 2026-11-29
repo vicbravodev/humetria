@@ -541,3 +541,21 @@ it('writes recruitment.careers_page_updated', function (): void {
 it('counts the sections of the careers page out of seven', function (): void {
     expect($this->get(route('tenant.recruitment.settings.show', [$this->a, 'tab' => 'careers']))->assertOk()->inertiaProps('careers.totalSections'))->toBe(7);
 });
+
+it('takes an image of exactly 5 MB, and refuses one byte more', function (int $bytes, bool $kept): void {
+    $source = careersJpeg();
+    $jpeg = (string) file_get_contents($source->getPathname());
+    $put = fn () => resolve(CareersImages::class)->put(UploadedFile::fake()->createWithContent('portada.jpg', str_pad($jpeg, $bytes, "\0")), $this->a->id, 'cover');
+
+    $kept ? expect($put())->toStartWith("cover/{$this->a->id}/") : expect($put)->toThrow(Illuminate\Validation\ValidationException::class, 'La imagen debe pesar como máximo 5 MB.');
+})->with(['5 MB' => [5 * 1024 * 1024, true], 'one byte more' => [5 * 1024 * 1024 + 1, false]]);
+
+it('decodes an image of 25 million pixels, and refuses one of a single pixel more', function (int $width, int $height, bool $kept): void {
+    $image = imagecreate($width, $height);
+    imagecolorallocate($image, 0, 0, 0);
+    ob_start();
+    imagepng($image, null, 9);
+    $put = fn () => resolve(CareersImages::class)->put(UploadedFile::fake()->createWithContent('portada.png', (string) ob_get_clean()), $this->a->id, 'cover');
+
+    $kept ? expect($put())->toStartWith("cover/{$this->a->id}/") : expect($put)->toThrow(Illuminate\Validation\ValidationException::class, 'La imagen debe ser JPG, PNG o WebP.');
+})->with(['25 000 000' => [5000, 5000, true], '25 000 001' => [4901, 5101, false]]);
