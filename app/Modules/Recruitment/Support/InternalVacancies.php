@@ -29,6 +29,7 @@ final readonly class InternalVacancies
         'rejected' => 'Esta vez el proceso no siguió con usted.',
         'withdrawn' => 'Se retiró de este proceso.',
         'hired' => 'Lo eligieron para este puesto.',
+        'closed' => 'La vacante se cerró y el proceso terminó.',
     ];
 
     public function __construct(private PublicVacancies $vacancies, private Companies $companies, private Roster $roster) {}

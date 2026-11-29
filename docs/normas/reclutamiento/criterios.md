@@ -120,7 +120,8 @@ puede ser tácito con el aviso y es revocable [LFPDPPP, art. 7].
 ### C-07. Retención: bloqueo y luego supresión · Ley + Nuestro
 
 **Qué hacemos.** Al terminar el proceso de alguien no contratado corre el plazo de la empresa (6 meses por omisión,
-modificable). Al vencer, el candidato queda **bloqueado**: no aparece en listas ni búsquedas. Tras el bloqueo (30 días
+modificable). El proceso también termina cuando la vacante se cierra con la persona aún en él: el plazo corre desde el
+cierre. Al vencer, el candidato queda **bloqueado**: no aparece en listas ni búsquedas. Tras el bloqueo (30 días
 por omisión) se borra con sus postulaciones, evaluaciones, consentimientos, solicitudes y archivos. Quien fue contratado
 pasa a su expediente y no se borra.
 
@@ -130,8 +131,8 @@ no fija el plazo: lo fija cada empresa en su aviso.
 **Lo que es nuestro.** Los 6 meses y los 30 días por omisión.
 
 **Prueba obligatoria.** `tests/Feature/Recruitment/RetentionTest.php`: «blocks exactly at the end of the period, not a
-day before» y «deletes after the block, with its applications, evaluations, consents, requests, links and files, and
-frees the quota».
+day before», «deletes after the block, with its applications, evaluations, consents, requests, links and files, and
+frees the quota» y «a candidate left in a vacancy that closed is blocked the period after it closed (I1)».
 
 ### C-08. Bolsa de talento con su propio consentimiento · Ley + Nuestro
 

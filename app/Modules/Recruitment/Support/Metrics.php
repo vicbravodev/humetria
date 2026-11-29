@@ -25,6 +25,8 @@ use stdClass;
  *   stage type or went past it, at any time. Each application counts once however it moved back and forth.
  * - Offer acceptance: of the offers answered in the period, the accepted ones.
  * - Hires by source, and hires of someone of the company (an employee when the step was written, whatever their source).
+ *
+ * The step a closing vacancy writes (`closed`) keeps the stage and is none of the counted events: no number changes by it.
  */
 final readonly class Metrics
 {

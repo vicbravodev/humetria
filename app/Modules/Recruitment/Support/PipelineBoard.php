@@ -46,7 +46,8 @@ final readonly class PipelineBoard
     /** The views and the dispositions each shows; the first is the default. */
     private const array VIEWS = [
         'active' => [Disposition::Active, Disposition::Hired],
-        'rejected' => [Disposition::Rejected],
+        // Those the close of the vacancy ended (I1) wait with the rejected: out of the process, never brought back.
+        'rejected' => [Disposition::Rejected, Disposition::Closed],
         'withdrawn' => [Disposition::Withdrawn],
     ];
 
@@ -110,7 +111,7 @@ final readonly class PipelineBoard
     private function totals(Builder $query): array
     {
         $row = $query->toBase()->selectRaw(
-            "count(*) filter (where disposition in ('active', 'hired')) as active, count(*) filter (where disposition = 'rejected') as rejected, "
+            "count(*) filter (where disposition in ('active', 'hired')) as active, count(*) filter (where disposition in ('rejected', 'closed')) as rejected, "
             ."count(*) filter (where disposition = 'withdrawn') as withdrawn, count(*) filter (where disposition = 'active' and knockout_failed_at is not null) as knockout",
         )->first();
 
@@ -255,6 +256,7 @@ final readonly class PipelineBoard
         return match (true) {
             $disposition === Disposition::Rejected => ['text' => $reason === '' ? 'Rechazada' : "Rechazada: {$reason}", 'icon' => 'rejected'],
             $disposition === Disposition::Withdrawn => ['text' => 'Se retiró del proceso', 'icon' => 'withdrawn'],
+            $disposition === Disposition::Closed => ['text' => 'Vacante cerrada', 'icon' => 'rejected'],
             $disposition === Disposition::Hired || $type === StageType::Hired => ['text' => 'Contratado', 'icon' => 'hired'],
             $meeting !== null && $meeting['next'] !== null => ['text' => 'Entrevista el '.self::moment($meeting['next']), 'icon' => 'calendar'],
             $meeting !== null && $meeting['last'] !== null => ['text' => 'Entrevistado el '.self::moment($meeting['last']), 'icon' => 'check'],

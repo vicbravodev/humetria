@@ -15,7 +15,6 @@ use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\TransitionEvent;
 use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Events\CandidateHired;
-use App\Modules\Recruitment\Jobs\NotifyClosedApplications;
 use App\Modules\Recruitment\Jobs\NotifyJobIndex;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
@@ -264,20 +263,20 @@ it('the last opening closes the vacancy (410 + URL_DELETED), and the person just
         ->and($vacancy->close_reason)->toBe('Plazas cubiertas')
         ->and(VacancyOpening::query()->where('vacancy_id', $vacancy->id)->where('status', 'filled')->count())->toBe(2);
     Queue::assertPushed(NotifyJobIndex::class, fn (NotifyJobIndex $job): bool => $job->url === url('/empleos/acme/tecnico') && $job->type === 'URL_DELETED');
-    Queue::assertNotPushed(NotifyClosedApplications::class);
     $this->get('/empleos/acme/tecnico')->assertStatus(410);
 });
 
-it('closing on the last opening tells the candidates still in the process', function (): void {
+it('closing on the last opening ends the applications still in the process, with no email (I1)', function (): void {
     Queue::fake();
-    $this->vacancy->update(['published_at' => now()]);
     VacancyOpening::query()->where('vacancy_id', $this->vacancy->id)->limit(1)->get()->each->update(['status' => 'filled']);
     $other = Candidate::factory()->create(['tenant_id' => $this->a->id, 'email' => 'otra@example.com']);
-    applicantHireApplication($this->vacancy, $other, ['none' => true], ['pipeline_stage_id' => applicantHireStage($this->vacancy, StageType::Interview)]);
+    $waiting = applicantHireApplication($this->vacancy, $other, ['none' => true], ['pipeline_stage_id' => applicantHireStage($this->vacancy, StageType::Interview)]);
 
     applicantHire($this)->assertSessionHasNoErrors();
 
-    Queue::assertPushed(NotifyClosedApplications::class, fn (NotifyClosedApplications $job): bool => $job->vacancyId === $this->vacancy->id);
+    expect($waiting->refresh()->disposition)->toBe(Disposition::Closed)
+        ->and(StageTransition::query()->where('application_id', $waiting->id)->where('event', TransitionEvent::Closed)->sole()->to_type)->toBe(StageType::Interview)
+        ->and($this->application->refresh()->disposition)->toBe(Disposition::Hired);
 });
 
 it('an internal applicant is moved, not duplicated', function (): void {

@@ -11,7 +11,13 @@ export type ProfileCandidate = {
     internal: boolean;
 };
 
-export type ProfileDisposition = 'active' | 'rejected' | 'withdrawn' | 'hired';
+/** Closed: the vacancy closed while it was still in process. */
+export type ProfileDisposition =
+    | 'active'
+    | 'rejected'
+    | 'withdrawn'
+    | 'hired'
+    | 'closed';
 
 /** The application the page is about: its vacancy, where it is and the next stage it can be moved to by hand. */
 export type ProfileFocus = {

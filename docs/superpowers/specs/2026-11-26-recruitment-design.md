@@ -222,7 +222,9 @@ Jefe pide requisición → aprobaciones → vacante (bloquea nivel, plazas, rang
 - **Cierre de la vacante.** Al cubrir todas sus plazas o al cerrarla a mano:
   - la página responde 410;
   - se avisa a la Google Indexing API (§6.6);
-  - las postulaciones activas reciben el correo de cierre.
+  - las postulaciones aún en proceso terminan (`closed`, en su etapa) con un paso propio en su historia (evento
+    `closed`), sin correo: RH que quiera avisarles las rechaza en lote, con el correo de rechazo, antes de cerrar. Desde
+    ese momento corre su retención (revisión final, I1). Las métricas no cambian: el paso no mueve de etapa.
 
 ### 6.3 Aprobaciones
 

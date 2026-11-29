@@ -12,13 +12,13 @@ Ingreso (`app/Modules/Onboarding`).
 
 ## API pública (solo `Contracts`, `Events` y `Data`)
 
-| Pieza                         | Para qué                                                                                                   |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `Contracts\RecruitmentStanding` | `current(): RecruitmentStandingData`, los conteos de la empresa para Humi: vacantes abiertas, postulaciones por tipo de etapa, requisiciones y ofertas pendientes, ARCO por vencer, entrevistas y scorecards, contrataciones del mes, mediana de time to fill, borrados del mes. Nunca un candidato, un CV ni una respuesta |
-| `Contracts\HiredOffers`       | `forEmployee(employeeId): ?HiredOfferData`, la oferta aceptada de su última contratación, para el contrato del art. 25 (Ingreso) |
-| `Contracts\HiredFiles`        | `cvFor(employeeId): ?HiredCvData`, el CV con que fue contratada, para su expediente de ingreso              |
-| `Events\CandidateHired`       | `tenantId`, `employeeId`, `applicationId`; se despacha al confirmarse la contratación (`ShouldDispatchAfterCommit`) |
-| `Data\OfferTerms`, `OfferAnswerData`, `VacancyData`, `RequisitionData`, `ManualApplicantData` | DTOs que arman los controladores para las acciones |
+| Pieza                                                                                         | Para qué                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Contracts\RecruitmentStanding`                                                               | `current(): RecruitmentStandingData`, los conteos de la empresa para Humi: vacantes abiertas, postulaciones por tipo de etapa, requisiciones y ofertas pendientes, ARCO por vencer, entrevistas y scorecards, contrataciones del mes, mediana de time to fill, borrados del mes. Nunca un candidato, un CV ni una respuesta |
+| `Contracts\HiredOffers`                                                                       | `forEmployee(employeeId): ?HiredOfferData`, la oferta aceptada de su última contratación, para el contrato del art. 25 (Ingreso)                                                                                                                                                                                            |
+| `Contracts\HiredFiles`                                                                        | `cvFor(employeeId): ?HiredCvData`, el CV con que fue contratada, para su expediente de ingreso                                                                                                                                                                                                                              |
+| `Events\CandidateHired`                                                                       | `tenantId`, `employeeId`, `applicationId`; se despacha al confirmarse la contratación (`ShouldDispatchAfterCommit`)                                                                                                                                                                                                         |
+| `Data\OfferTerms`, `OfferAnswerData`, `VacancyData`, `RequisitionData`, `ManualApplicantData` | DTOs que arman los controladores para las acciones                                                                                                                                                                                                                                                                          |
 
 Contratar usa `Organization\Contracts\Hires` (persona nueva o reingreso) o `Moves` (candidato interno: cambia de puesto
 sin duplicar a la persona). El rango salarial sale de `Compensation\Contracts\GradeSalaries` si la empresa tiene
@@ -83,6 +83,10 @@ invitación a entrevista con `.ics`, rechazo (con envío retrasado), oferta, ren
 respuesta ARCO, y a RH requisiciones pedidas, decididas y por atender (`recruitment:remind-requisitions` 08:20). Los jobs
 de un correo llevan `tries=3` y `backoff=[60,300]`. Al publicar y cerrar se avisa a Google Indexing API si hay llave
 (`RECRUITMENT_GOOGLE_INDEXING_CREDENTIALS`); sin ella no se hace nada (`NullJobIndex`).
+
+Cerrar una vacante (a mano o al cubrirse su última plaza) no manda correo: las postulaciones aún en proceso terminan
+`closed`, en su etapa, con el paso `closed` en su historia, y desde ahí corre su retención. El tablero las muestra con
+las rechazadas («Vacante cerrada») y no se pueden regresar al proceso.
 
 ## Humi
 

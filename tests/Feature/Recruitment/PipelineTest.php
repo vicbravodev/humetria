@@ -15,11 +15,9 @@ use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\SystemSource;
 use App\Modules\Recruitment\Enums\TransitionEvent;
 use App\Modules\Recruitment\Jobs\ExtractFileText;
-use App\Modules\Recruitment\Jobs\NotifyClosedApplications;
 use App\Modules\Recruitment\Jobs\SendPrivacyNotice;
 use App\Modules\Recruitment\Jobs\SendRejection;
 use App\Modules\Recruitment\Jobs\SendStageChanged;
-use App\Modules\Recruitment\Jobs\SendVacancyClosed;
 use App\Modules\Recruitment\Models\AiAssessment;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
@@ -37,7 +35,6 @@ use App\Modules\Recruitment\Models\VacancyQuestion;
 use App\Modules\Recruitment\Notifications\AddedToProcess;
 use App\Modules\Recruitment\Notifications\ApplicationRejected;
 use App\Modules\Recruitment\Notifications\StageChanged;
-use App\Modules\Recruitment\Notifications\VacancyClosed;
 use App\Modules\Recruitment\Support\PipelineBoard;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -265,36 +262,41 @@ it('withdrawn candidates get nothing', function (): void {
     Notification::assertNothingSent();
 });
 
-it('closing a vacancy writes to each active application, never to the rejected or withdrawn', function (): void {
-    applicant($this->vacancy, 'Rogelio Cantú');
-    applicant($this->vacancy, 'Itzel Garza', StageType::Interview);
-    applicant($this->vacancy, 'Fernando Leal', overrides: ['disposition' => Disposition::Rejected, 'disposed_at' => now()]);
-
-    $this->post(route('tenant.recruitment.vacancies.close', [$this->a, $this->vacancy->id]), ['reason' => 'Se cubrió con personal interno'])->assertSessionHasNoErrors();
-
-    Notification::assertSentOnDemandTimes(VacancyClosed::class, 2);
-    Notification::assertSentOnDemand(VacancyClosed::class, function (VacancyClosed $mail, array $channels, AnonymousNotifiable $to): bool {
-        $message = $mail->toMail($to);
-
-        return $to->routes['mail'] === 'itzel-garza@example.com' && $message->subject === 'La vacante Técnico de mantenimiento eléctrico se cerró'
-            && $message->greeting === 'Hola, Itzel Garza';
-    });
-});
-
-it('the closing fans out one email job per application, each entering the company and retried on its own', function (): void {
-    Queue::fake();
-    $first = applicant($this->vacancy, 'Rogelio Cantú');
-    $second = applicant($this->vacancy, 'Itzel Garza', StageType::Interview);
-    applicant($this->vacancy, 'Fernando Leal', overrides: ['disposition' => Disposition::Withdrawn, 'disposed_at' => now()]);
+// I1 (final review): closing a vacancy ends what was still in its process with a step of its own, «vacancy closed», and no
+// email (RH rejects in bulk, with the email, before closing when it wants them told). The retention clock of those
+// candidates starts then (RetentionTest).
+it('closing a vacancy ends each active application with a «vacancy closed» step and writes to nobody', function (): void {
+    $applied = applicant($this->vacancy, 'Rogelio Cantú');
+    $interview = applicant($this->vacancy, 'Itzel Garza', StageType::Interview);
+    $rejected = applicant($this->vacancy, 'Fernando Leal', overrides: ['disposition' => Disposition::Rejected, 'disposed_at' => now()->subDay()]);
 
     $this->post(route('tenant.recruitment.vacancies.close', [$this->a, $this->vacancy->id]), ['reason' => 'Se canceló el puesto'])->assertSessionHasNoErrors();
-    $fanOut = Queue::pushed(NotifyClosedApplications::class)->sole();
-    app()->call([$fanOut, 'handle']);
 
-    expect($fanOut->tries)->toBe(1);
-    Queue::assertPushed(SendVacancyClosed::class, 2);
-    Queue::assertPushed(SendVacancyClosed::class, fn (SendVacancyClosed $job): bool => in_array($job->applicationId, [$first->id, $second->id], true)
-        && $job->tenantId === $this->a->id && $job->tries === 3 && $job->backoff === [60, 300]);
+    foreach ([[$applied, StageType::Applied], [$interview, StageType::Interview]] as [$application, $type]) {
+        $application->refresh();
+        $step = StageTransition::query()->where('application_id', $application->id)->where('event', TransitionEvent::Closed)->sole();
+        expect($application->disposition)->toBe(Disposition::Closed)
+            ->and($application->disposed_at?->toIso8601String())->toBe(now()->toIso8601String())
+            ->and($application->disposed_by_user_id)->toBe($this->owner->id)
+            ->and($application->pipeline_stage_id)->toBe(laneOf($this->vacancy, $type)->id)
+            ->and($step->only(['from_type', 'to_type', 'from_stage_id', 'to_stage_id', 'actor_key']))
+            ->toBe(['from_type' => $type, 'to_type' => $type, 'from_stage_id' => $application->pipeline_stage_id, 'to_stage_id' => $application->pipeline_stage_id, 'actor_key' => "user:{$this->owner->id}"]);
+    }
+
+    expect($rejected->refresh()->disposition)->toBe(Disposition::Rejected)
+        ->and(StageTransition::query()->where('application_id', $rejected->id)->exists())->toBeFalse();
+    Notification::assertNothingSent();
+});
+
+it('an application ended by the close shows in the rejected view as «Vacante cerrada», and cannot be brought back', function (): void {
+    $application = applicant($this->vacancy, 'Rogelio Cantú');
+    $this->post(route('tenant.recruitment.vacancies.close', [$this->a, $this->vacancy->id]), ['reason' => 'Se canceló el puesto']);
+
+    board($this, ['view' => 'rejected'])->assertInertia(fn (Assert $page) => $page
+        ->where('counts.rejected', 1)->where('counts.active', 0)
+        ->where('lanes.0.cards.0.next', ['text' => 'Vacante cerrada', 'icon' => 'rejected']));
+    moveOnBoard($this, [$application], laneOf($this->vacancy, StageType::Screening))->assertSessionHasErrors();
+    expect($application->refresh()->disposition)->toBe(Disposition::Closed);
 });
 
 it('shows each stage as a lane with its count and five cards, and «Ver N más» brings five more of that lane', function (): void {

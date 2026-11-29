@@ -17,7 +17,6 @@ use App\Modules\Recruitment\Jobs\SendInterviewInvitation;
 use App\Modules\Recruitment\Jobs\SendPrivacyNotice;
 use App\Modules\Recruitment\Jobs\SendRejection;
 use App\Modules\Recruitment\Jobs\SendStageChanged;
-use App\Modules\Recruitment\Jobs\SendVacancyClosed;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\CandidateConsent;
@@ -99,7 +98,6 @@ section('a person of the company without an email', function (): void {
 
         ApplicationReceived::dispatchSync($this->a->id, $application->id);
         SendStageChanged::dispatchSync($this->a->id, $application->id);
-        SendVacancyClosed::dispatchSync($this->a->id, $application->id);
         SendPrivacyNotice::dispatchSync($this->a->id, $application->id);
         SendCandidateLink::dispatchSync($this->a->id, $candidate->id);
         SendInterviewInvitation::dispatchSync($this->a->id, $interview->id, SendInterviewInvitation::CANDIDATE, $this->owner->id);

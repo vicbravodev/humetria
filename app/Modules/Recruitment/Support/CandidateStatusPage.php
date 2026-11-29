@@ -109,7 +109,7 @@ final class CandidateStatusPage
         return match ($disposition) {
             Disposition::Active => 'active',
             Disposition::Withdrawn => 'withdrawn',
-            Disposition::Rejected => 'ended',
+            Disposition::Rejected, Disposition::Closed => 'ended',
             Disposition::Hired => 'hired',
         };
     }
@@ -120,6 +120,7 @@ final class CandidateStatusPage
             Disposition::Active => self::STAGES[$type->value][1],
             Disposition::Hired => self::STAGES['hired'][1],
             Disposition::Rejected => 'El proceso terminó. Gracias por su interés.',
+            Disposition::Closed => 'La vacante se cerró y el proceso terminó. Gracias por su interés.',
             Disposition::Withdrawn => 'Retiró su postulación el '.self::day($application->disposed_at ?? CarbonImmutable::now()).'.',
         };
     }

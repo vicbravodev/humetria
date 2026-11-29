@@ -24,6 +24,7 @@ const DISPOSITIONS: Record<ProfileDisposition, Tag> = {
     rejected: { label: 'Rechazada', variant: 'secondary' },
     withdrawn: { label: 'Retirada', variant: 'secondary' },
     hired: { label: 'Contratada', variant: 'success' },
+    closed: { label: 'Vacante cerrada', variant: 'secondary' },
 };
 
 const VERDICTS: Record<ProfileVerdict, Tag> = {

@@ -76,7 +76,7 @@ export default function VacancyRowMenu({ vacancy }: { vacancy: VacancyRow }) {
                 open={closing}
                 onOpenChange={setClosing}
                 title="Cerrar vacante"
-                description="Deja de recibir postulaciones y sus plazas abiertas se cancelan. Las cubiertas se quedan."
+                description="Deja de recibir postulaciones y sus plazas abiertas se cancelan; las cubiertas se quedan. Las postulaciones aún en proceso terminan sin correo: si quieres avisarles, recházalas antes desde el proceso."
                 form={close.form(route)}
                 submit="Cerrar vacante"
                 tone="destructive"

@@ -37,7 +37,7 @@ final readonly class CandidateArchive
         'opposition' => 'Oposición al uso de sus datos',
     ];
 
-    private const array DISPOSITIONS = ['active' => 'En proceso', 'rejected' => 'Terminó sin contratación', 'withdrawn' => 'Retirada', 'hired' => 'Contratada'];
+    private const array DISPOSITIONS = ['active' => 'En proceso', 'rejected' => 'Terminó sin contratación', 'withdrawn' => 'Retirada', 'hired' => 'Contratada', 'closed' => 'Terminó al cerrarse la vacante'];
 
     private const array RECOMMENDATIONS = ['strong_no' => 'Definitivamente no', 'no' => 'No', 'yes' => 'Sí', 'strong_yes' => 'Definitivamente sí'];
 

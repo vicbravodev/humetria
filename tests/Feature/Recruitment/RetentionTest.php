@@ -131,6 +131,23 @@ it('hired candidates are never blocked, nor anyone still in a process', function
         ->and(Candidate::subjectToRetention()->whereKey([$hired->id, $waiting->id])->exists())->toBeFalse();
 });
 
+it('a candidate left in a vacancy that closed is blocked the period after it closed (I1)', function (): void {
+    $left = Candidate::factory()->create(['tenant_id' => $this->a->id]);
+    $stage = App\Modules\Recruitment\Models\PipelineStage::factory()->create(['tenant_id' => $this->a->id, 'vacancy_id' => $this->vacancy->id, 'pipeline_template_id' => null, 'type' => StageType::Interview, 'position' => 0]);
+    Application::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $left->id, 'vacancy_id' => $this->vacancy->id, 'pipeline_stage_id' => $stage->id]);
+    $closedOn = CarbonImmutable::now()->addMonth();
+    $this->travelTo($closedOn);
+    resolve(App\Modules\Recruitment\Actions\CloseVacancy::class)->handle($this->vacancy, 'Se canceló el puesto', App\Models\User::factory()->create()->id);
+
+    $this->travelTo($closedOn->addMonths(6)->subDay());
+    retentionRun(BlockExpiredCandidates::class);
+    expect($left->refresh()->blocked_at)->toBeNull();
+
+    $this->travelTo($closedOn->addMonths(6));
+    retentionRun(BlockExpiredCandidates::class);
+    expect($left->refresh()->blocked_at)->not->toBeNull();
+});
+
 it('blocks only in its own company, by the period that company set', function (): void {
     $b = Tenant::factory()->create();
     workIn($b);

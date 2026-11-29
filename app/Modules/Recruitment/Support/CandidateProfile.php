@@ -166,6 +166,7 @@ final readonly class CandidateProfile
                 TransitionEvent::Accepted => ['what' => 'Aceptó la oferta', 'who' => $who],
                 TransitionEvent::Declined => ['what' => 'Declinó la oferta', 'who' => $who],
                 TransitionEvent::Hired => ['what' => 'Lo contrataron', 'who' => $who],
+                TransitionEvent::Closed => ['what' => "Terminó en {$stage} al cerrarse la vacante", 'who' => $who],
             }];
         }
 
