@@ -315,6 +315,24 @@ it('leaves out of «Comprobado» what was accepted of a request later cancelled,
         ->and(array_sum(array_column($snapshot->monthByCategory, 'cents')))->toBe(1_751_25);
 });
 
+// What the company paid with its card or its wallet is spending of the company (C-27), but never owed by the person.
+it('counts what the company paid as proven, never against what is to return or overdue of an advance', function (): void {
+    $toReturn = spendRequest($this->ana, RequestStatus::Approved, '2026-11-03 18:00:00', ['amount_cents' => 1_500_00, 'released_cents' => 1_500_00]);
+    spentLine($toReturn, $this->food, 1_000_00, '2026-11-04', LineStatus::Accepted);
+    spentLine($toReturn, $this->hotel, 2_000_00, '2026-11-04', LineStatus::Accepted, ['paid_with' => 'company_card']);
+    $overdue = spendRequest($this->beto, RequestStatus::Released, '2026-11-03 18:00:00', ['amount_cents' => 900_00, 'released_cents' => 900_00, 'proof_due_on' => '2026-11-05', 'overdue_at' => '2026-11-06 12:00:00']);
+    spentLine($overdue, $this->food, 900_00, '2026-11-04', LineStatus::Accepted, ['paid_with' => 'company_wallet']);
+
+    $this->actingAs(ownerOf($this->tenant))->get(route('tenant.expenses.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.proven', ['count' => 3, 'amount' => '3900.00'])
+            ->where('summary.toReturn', ['count' => 1, 'amount' => '500.00'])
+            ->where('summary.overdue', ['count' => 1, 'amount' => '900.00']));
+
+    $snapshot = resolve(CompanyExpenseOverview::class)->snapshot();
+    expect($snapshot->toReturnCents)->toBe(500_00)->and($snapshot->overdueCents)->toBe(900_00);
+});
+
 it('counts a receipt accepted up to its cap for what was recognized: proven, not deductible, groups, shares, trends, what is owed, the CSV and Humi', function (): void {
     // Ana's advance of $1,500, its proof accepted: a meal of $1,245 for its cap of $1,000, and a taxi of $300.
     $advance = spendRequest($this->ana, RequestStatus::Approved, '2026-11-03 18:00:00', ['amount_cents' => 1_500_00, 'released_cents' => 1_500_00]);

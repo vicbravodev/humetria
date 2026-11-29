@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Support;
 
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\SatStatus;
@@ -106,9 +107,12 @@ final readonly class DashboardPages
         .'count(*) filter (where '.self::OVERDUE.') as overdue_total, '
         .'coalesce(sum('.self::NOT_ACCEPTED.') filter (where '.self::OVERDUE.'), 0)::bigint as overdue_cents';
 
-    /** What was given of an advance less what was accepted of it, never below zero. Its bindings: actual, accepted. */
+    /**
+     * What was given of an advance less what was accepted of what the person paid, never below zero: what the company paid
+     * is never owed (C-27). Its bindings: actual, accepted, own.
+     */
     private const string NOT_ACCEPTED = 'greatest(0, coalesce(released_cents, 0) - (select coalesce(sum(coalesce(l.accepted_cents, l.amount_cents)), 0) from expense_lines l '
-        .'where l.request_id = expense_requests.id and l.tenant_id = expense_requests.tenant_id and l.phase = ? and l.status = ?))';
+        .'where l.request_id = expense_requests.id and l.tenant_id = expense_requests.tenant_id and l.phase = ? and l.status = ? and l.paid_with = ?))';
 
     /**
      * Overdue and unresolved, as `ExpenseRequest::isOverdue()` says it: released, or in review waiting on the person (a
@@ -318,7 +322,7 @@ final readonly class DashboardPages
         $open = [$released, RequestStatus::InReview->value];
         $actual = LinePhase::Actual->value;
         $overdue = [...$open, $actual, LineStatus::Rejected->value, $actual, LineStatus::Pending->value];
-        $accepted = [$actual, LineStatus::Accepted->value];
+        $accepted = [$actual, LineStatus::Accepted->value, PaidWith::Own->value];
         $row = $this->requests($filters, $people)->where('kind', RequestKind::Advance)->toBase()
             ->selectRaw(self::ADVANCE_TOTALS, [...$open, ...$open, $approved, ...$accepted, $approved, ...$overdue, ...$accepted, ...$overdue])
             ->first();
