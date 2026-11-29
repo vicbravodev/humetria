@@ -356,3 +356,19 @@ it('whoever sees recruitment sees the metrics, which carry no candidate', functi
     expect(json_encode($props))->not->toContain('Abril')->not->toContain('abril@example.com')->not->toContain($candidates[0]->id);
     $this->actingAs(memberOf($this->a, TenantRole::Committee))->get(route('tenant.recruitment.metrics', $this->a))->assertForbidden();
 });
+
+it('names every month of the time-to-fill chart', function (): void {
+    foreach (range(0, 11) as $n) {
+        $month = CarbonImmutable::parse('2025-12-01')->addMonths($n)->format('Y-m');
+        $vacancy = Vacancy::factory()->open()->create(['tenant_id' => $this->a->id, 'published_at' => metricsDay("{$month}-01")]);
+        metricsJourney($vacancy, $this->careers, [[TransitionEvent::Applied, null, StageType::Applied, "{$month}-02"], [TransitionEvent::Offer, StageType::Applied, StageType::Offer, "{$month}-05"], [TransitionEvent::Accepted, StageType::Offer, StageType::Offer, "{$month}-11"]], Disposition::Active);
+    }
+
+    $months = $this->get(route('tenant.recruitment.metrics', [$this->a, 'period' => '12m']))->assertOk()->inertiaProps('months');
+
+    expect(array_column($months, 'label'))->toBe(['dic', 'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov'])
+        ->and(array_map(fn (string $tooltip): string => strstr($tooltip, ':', true) ?: '', array_column($months, 'tooltip')))->toBe([
+            'Diciembre de 2025', 'Enero de 2026', 'Febrero de 2026', 'Marzo de 2026', 'Abril de 2026', 'Mayo de 2026', 'Junio de 2026',
+            'Julio de 2026', 'Agosto de 2026', 'Septiembre de 2026', 'Octubre de 2026', 'Noviembre de 2026',
+        ]);
+});
