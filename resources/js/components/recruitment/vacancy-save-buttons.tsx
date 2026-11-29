@@ -4,7 +4,7 @@ import VacancyLanguageNotice from '@/components/recruitment/vacancy-language-not
 import type { VacancyStatus } from '@/types';
 
 /**
- * The end of the editor: save it as it is and, while it is not out, save and publish it. When the last analysis flagged
+ * The buttons of the editor: save it as it is and, while it is not out, save and publish it. When the last analysis flagged
  * phrases still in the vacancy it says so before publishing (R5): a warning, never a block.
  */
 export default function VacancySaveButtons({
@@ -31,12 +31,12 @@ export default function VacancySaveButtons({
                     {error}
                 </p>
             )}
-            <div className="flex flex-wrap justify-end gap-3 border-t pt-2">
+            <div className="flex flex-wrap justify-end gap-3 xl:flex-col xl:items-stretch">
                 <Button
                     type="submit"
                     variant={publishable ? 'outline' : 'default'}
                     disabled={processing}
-                    className="max-sm:h-11 max-sm:w-full"
+                    className="max-sm:h-11 max-sm:flex-1"
                 >
                     {draft ? 'Guardar borrador' : 'Guardar cambios'}
                 </Button>
@@ -46,7 +46,7 @@ export default function VacancySaveButtons({
                         name="publish"
                         value="1"
                         disabled={processing}
-                        className="max-sm:h-11 max-sm:w-full"
+                        className="max-sm:h-11 max-sm:flex-1"
                     >
                         {processing && <Spinner />}
                         Publicar vacante

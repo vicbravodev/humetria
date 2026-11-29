@@ -11,7 +11,10 @@ import { recruitmentTrail } from '@/lib/recruitment/trail';
 import { index } from '@/routes/tenant/recruitment/vacancies';
 import type { VacancyEditorProps } from '@/types';
 
-/** A vacancy, new or being changed: what it is, what it pays, what it asks for, who decides and who sees it. */
+/**
+ * A vacancy, new or being changed: what it is, what it pays, what it asks for, who decides and who sees it; from 1280 px
+ * the column beside it holds the index of its sections and the save buttons.
+ */
 export default function RecruitmentVacancyEdit(props: VacancyEditorProps) {
     const tenantSlug = useTenantSlug();
     const vacancy = props.vacancy;
@@ -30,7 +33,7 @@ export default function RecruitmentVacancyEdit(props: VacancyEditorProps) {
         <>
             <Head title={title} />
             <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
-                <div className="flex w-full max-w-[880px] flex-col gap-8">
+                <div className="flex w-full max-w-[880px] flex-col gap-8 xl:max-w-[1152px]">
                     <PageHeader
                         caption={
                             vacancy?.locked === true
@@ -51,13 +54,15 @@ export default function RecruitmentVacancyEdit(props: VacancyEditorProps) {
                     </PageHeader>
                     <VacancyForm page={props} aiVacancyId={aiId} />
                     {vacancy !== null && (
-                        <InterviewKitSection
-                            vacancyId={vacancy.id}
-                            kits={props.kits}
-                            criteria={props.criteria}
-                            defaultAnchors={props.defaultAnchors}
-                            aiVacancyId={aiId}
-                        />
+                        <div className="xl:max-w-[880px]">
+                            <InterviewKitSection
+                                vacancyId={vacancy.id}
+                                kits={props.kits}
+                                criteria={props.criteria}
+                                defaultAnchors={props.defaultAnchors}
+                                aiVacancyId={aiId}
+                            />
+                        </div>
                     )}
                 </div>
             </div>

@@ -3,7 +3,6 @@ import ChoiceField from '@/components/humetria/choice-field';
 import Combobox from '@/components/humetria/combobox';
 import VacancyExtraSteps from '@/components/recruitment/vacancy-extra-steps';
 import VacancyField from '@/components/recruitment/vacancy-field';
-import VacancySaveButtons from '@/components/recruitment/vacancy-save-buttons';
 import VacancySection from '@/components/recruitment/vacancy-section';
 import { Input } from '@/components/ui/input';
 import { AUDIENCES } from '@/lib/recruitment/vacancies';
@@ -11,7 +10,7 @@ import type { VacancyEditing, VacancyEditorProps } from '@/types';
 
 type Errors = Partial<Record<string, string>>;
 
-/** «Publicación»: who sees the vacancy, its pipeline or its address, its own steps, the fixed statement and the buttons. */
+/** «Publicación»: who sees the vacancy, its pipeline or its address, its own steps, and the fixed statement. */
 export default function VacancyPublicationSection({
     vacancy,
     page,
@@ -75,17 +74,6 @@ export default function VacancyPublicationSection({
                 </p>
                 <p className="max-w-[620px]">{page.statement}</p>
             </div>
-            <VacancySaveButtons
-                status={vacancy === null ? null : vacancy.status}
-                flagged={
-                    page.analysis?.findings.filter(
-                        (finding) =>
-                            finding.phrase !== null && !finding.addressed,
-                    ).length ?? 0
-                }
-                processing={form.processing}
-                error={errors['vacancy']}
-            />
         </VacancySection>
     );
 }

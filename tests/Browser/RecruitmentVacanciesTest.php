@@ -260,3 +260,18 @@ it('acts on each finding in the form only: removes the phrase, rewrites a criter
         ->and(App\Modules\Recruitment\Models\JobCriterion::query()->where('vacancy_id', $vacancy->id)->orderBy('position')->pluck('text')->all())
         ->toBe(['Constancia DC-3 vigente', 'Sigue el protocolo de seguridad y el uniforme de planta']);
 });
+
+it('keeps saving in sight while the editor scrolls, with an index of its sections on a wide screen', function (int $width): void {
+    $vacancy = openVacancyForBrowser();
+    $page = resizeTo(visitPage('recruitment/vacancy-edit', "/admin/acme/recruitment/vacancies/{$vacancy->id}/edit"), $width);
+    // Where «Guardar cambios» sits on screen after scrolling to the first section.
+    $inSight = '() => new Promise((resolve) => { document.querySelector("#vacancy-salary").scrollIntoView(); requestAnimationFrame(() => requestAnimationFrame(() => { const box = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Guardar cambios").getBoundingClientRect(); resolve(box.top >= 0 && box.bottom <= innerHeight); })); })';
+
+    $page->assertScript($inSight, true)
+        ->assertNoJavaScriptErrors();
+
+    if ($width >= 1280) {
+        $page->assertSeeIn('nav[aria-label="Secciones de la vacante"]', 'Salario')
+            ->assertSeeIn('nav[aria-label="Secciones de la vacante"]', 'Publicación');
+    }
+})->with([375, 1024, 1350]);

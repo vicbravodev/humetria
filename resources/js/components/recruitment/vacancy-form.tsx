@@ -5,6 +5,7 @@ import VacancyJobSection from '@/components/recruitment/vacancy-job-section';
 import VacancyProfileSection from '@/components/recruitment/vacancy-profile-section';
 import VacancyPublicationSection from '@/components/recruitment/vacancy-publication-section';
 import VacancyQuestionsSection from '@/components/recruitment/vacancy-questions-section';
+import VacancySaveBar from '@/components/recruitment/vacancy-save-bar';
 import VacancySalarySection from '@/components/recruitment/vacancy-salary-section';
 import VacancyTeamSection from '@/components/recruitment/vacancy-team-section';
 import { useProfileDraft } from '@/hooks/use-profile-draft';
@@ -15,7 +16,7 @@ import type { VacancyEditorProps } from '@/types';
 
 /**
  * The editor of a vacancy as one form, by sections (Puesto, Salario, Perfil y criterios, Preguntas, Equipo, Publicación):
- * everything is saved together, and «Publicar vacante» saves and then publishes.
+ * everything is saved together from the bar that stays in sight, and «Publicar vacante» saves and then publishes.
  */
 export default function VacancyForm({
     page,
@@ -47,10 +48,11 @@ export default function VacancyForm({
             options={{ preserveScroll: true }}
             onSuccess={() => setSaves((count) => count + 1)}
             noValidate
-            className="flex flex-col gap-8"
+            className="flex flex-col gap-8 xl:grid xl:grid-cols-[minmax(0,880px)_240px] xl:items-start"
         >
             {({ errors, processing }) => (
                 <>
+                    <div className="flex min-w-0 flex-col gap-8">
                     {page.analysis !== null && (
                         <AiAnalysisFindings
                             key={saves}
@@ -92,6 +94,12 @@ export default function VacancyForm({
                         vacancy={vacancy}
                         page={page}
                         form={{ errors, processing }}
+                    />
+                    </div>
+                    <VacancySaveBar
+                        page={page}
+                        processing={processing}
+                        error={errors['vacancy']}
                     />
                 </>
             )}
