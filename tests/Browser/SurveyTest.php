@@ -49,6 +49,16 @@ it('opens the survey with what the norm asks to say before it', function (bool $
         ->assertSee('No hay respuestas correctas ni incorrectas.');
 })->with($looks);
 
+// With reduced motion the survey opens still (auditoria-motion.md, prueba 7).
+it('opens the survey still with reduced motion', function (): void {
+    invitedPerson();
+
+    visit('/survey/the-token', ['reducedMotion' => 'reduce'])->on()->mobile()
+        ->assertSee('Confidencial')
+        ->assertScript(movingWithReducedMotion(), '[]')
+        ->assertNoJavaScriptErrors();
+});
+
 // C-17 says what the welcome must say; it is ordered, not cut: what it is, the confidentiality, «Antes de empezar», how long and until when, the guides.
 it('orders the welcome with how long it takes and «Comenzar» stuck to the bottom of the phone', function (bool $dark): void {
     invitedPerson();

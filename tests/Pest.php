@@ -503,6 +503,23 @@ function signInToPanel(?User $user = null): string
 }
 
 /**
+ * A browser script that lists, as JSON, what still moves a second after the page opens with reduced motion: a running
+ * animation that moves or scales (transform, translate, scale), or one that runs at all and is not an endless state
+ * indicator (spinner, scanner, «pensando»). Use it as `->assertScript(movingWithReducedMotion(), '[]')` on a page visited
+ * with `['reducedMotion' => 'reduce']` (auditoria-motion.md, prueba 7).
+ */
+function movingWithReducedMotion(): string
+{
+    return <<<'JS'
+        () => new Promise((resolve) => setTimeout(() => resolve(JSON.stringify(document.getAnimations()
+            .filter((animation) => animation.playState === 'running')
+            .filter((animation) => animation.effect?.getTiming().iterations !== Infinity
+                || animation.effect?.getKeyframes().some((frame) => ['transform', 'translate', 'scale'].some((property) => frame[property] !== undefined && frame[property] !== 'none')))
+            .map((animation) => animation.animationName ?? animation.effect?.target?.className ?? 'animation'))), 1000))
+        JS;
+}
+
+/**
  * A browser script that lists every Content-Security-Policy violation of the page so far, as JSON.
  * Use it as `->assertScript(cspViolations(), '[]')`. The Reporting API buffers the reports raised
  * before the observer existed, so violations during page load are caught too.

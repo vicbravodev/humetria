@@ -75,6 +75,17 @@ it('shows a person their days by period and what they asked for', function (bool
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
 
+// With reduced motion the portal opens still, and its sheet only fades (auditoria-motion.md, prueba 7).
+it('opens the portal and its sheet still with reduced motion', function (): void {
+    $portal = leaveVacationsPortal();
+    $page = ($portal['enter'])(visit($portal['url'], ['reducedMotion' => 'reduce'])->on()->mobile());
+
+    $page->assertScript(movingWithReducedMotion(), '[]')
+        ->press('Pedir días')
+        ->assertScript(movingWithReducedMotion(), '[]')
+        ->assertNoJavaScriptErrors();
+});
+
 it('tells a person with no days yet when they will have them', function (): void {
     visitPage('leave/portal', ($portal = leaveVacationsPortal(periods: false))['url'], reach: $portal['enter'])
         ->assertSee('Aún no tiene días disponibles')
