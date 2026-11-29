@@ -23,7 +23,7 @@ export default function HowItWorksStep({
                 data-reveal="idle"
                 data-reveal-amount="0.6"
                 className={cn(
-                    'absolute top-0 -left-[52px] flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground tabular-nums ring-4 ring-background reveal-pop lg:static lg:size-10 lg:text-base',
+                    'absolute top-0 -left-[52px] flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground tabular-nums ring-4 ring-background reveal-scale lg:static lg:size-10 lg:text-base',
                     enterDelay(index * 0.12),
                 )}
             >

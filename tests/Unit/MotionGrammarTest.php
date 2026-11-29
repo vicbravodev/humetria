@@ -79,3 +79,64 @@ it('never transitions a property of layout outside its named exceptions', functi
         'components/landing/film-chapters.tsx' => 'video clock',
     ]))->toBe([]);
 });
+
+function appCss(): string
+{
+    return (string) file_get_contents(__DIR__.'/../../resources/css/app.css');
+}
+
+/** @return array<string, string> Each @keyframes of app.css, by name, with its body. */
+function cssKeyframes(): array
+{
+    preg_match_all('/@keyframes\s+([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/', appCss(), $matches, PREG_SET_ORDER);
+
+    return array_column($matches, 2, 1);
+}
+
+it('eases raw CSS with the tokens, never the browser keywords', function (): void {
+    // In raw CSS `ease-out` is the browser's weak curve, not the theme's: animations and transitions go through var(--ease-*).
+    preg_match_all('/^\s*(?:animation|transition|--animate-[\w-]+)\s*:[^;]*;/m', appCss(), $declarations);
+    $offenders = array_values(array_filter(
+        array_map(trim(...), $declarations[0]),
+        // Humi's invitation counts its 8 seconds: a timer, which only linear tells truly.
+        fn (string $declaration): bool => preg_match('/(?<![\w(-])(ease|ease-in|ease-out|ease-in-out|linear)(?![\w-])/', $declaration) === 1
+            && ! str_contains($declaration, 'humi-countdown 8s linear'),
+    ));
+
+    expect($offenders)->toBe([]);
+});
+
+it('writes a curve only once, as a token of the theme', function (): void {
+    // ease-out, ease-in-out and ease-drawer: a fourth curve gets a name and a reason, never a literal in a rule.
+    expect(substr_count(appCss(), 'cubic-bezier('))->toBe(3);
+});
+
+it('never animates a property of layout in a keyframe, nor overshoots its scale', function (string $name, string $body): void {
+    expect($body)
+        ->not->toMatch('/(?<![\w-])(top|left|right|bottom|width|height|margin[\w-]*|padding[\w-]*)\s*:/')
+        ->not->toMatch('/scale[XY]?\(\s*1\.\d*[1-9]/');
+})->with(fn (): array => array_map(fn (string $body, string $name): array => [$name, $body], cssKeyframes(), array_keys(cssKeyframes())));
+
+it('takes every keyframe that moves or scales off the screen with reduced motion', function (): void {
+    // name => how prefers-reduced-motion stills it. A new keyframe that moves joins this list with its answer.
+    $stilled = [
+        'page-in' => 'swapped for a fade',
+        'calendar-from-right' => 'swapped for a fade', 'calendar-from-left' => 'swapped for a fade',
+        'calendar-to-left' => 'swapped for a fade', 'calendar-to-right' => 'swapped for a fade',
+        'scanner-sweep' => 'none, the line rests mid-window', 'scanner-found' => 'none',
+        'report-grow' => 'motion-safe: in the report', 'report-grow-up' => 'motion-safe: in the report',
+        'report-rise' => 'motion-safe: in the report', 'report-pop' => 'motion-safe: in the report',
+        'humi-bob' => 'none', 'humi-blink' => 'none', 'humi-look' => 'none', 'humi-change' => 'none',
+        'humi-enter' => 'swapped for humi-fade', 'humi-slide-in' => 'swapped for humi-fade',
+        'humi-slide-out' => 'swapped for humi-fade', 'humi-pop' => 'swapped for humi-fade', 'humi-invite' => 'none',
+        // Not a move: the bar that counts what closes the invitation, kept on purpose.
+        'humi-countdown' => 'kept: it is the timer',
+        'enter' => 'its utilities drop --from-transform', 'reason-in' => 'motion-reduce:animate-none where used',
+    ];
+    $moving = array_keys(array_filter(cssKeyframes(), fn (string $body): bool => preg_match('/transform|translate|scale|rotate/', $body) === 1));
+    sort($moving);
+    $named = array_keys($stilled);
+    sort($named);
+
+    expect($moving)->toBe($named);
+});

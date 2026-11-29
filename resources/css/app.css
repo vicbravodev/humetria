@@ -580,16 +580,26 @@ html:has([data-smooth-scroll]) {
     }
 }
 
+/*
+ * The sweep is a band from 8 % to 92 % of the window with the line at its top; the band slides down its own height, so the
+ * line travels with transform (never `top`, which reflows on every frame of a loop on a low-end phone).
+ */
 @keyframes scanner-sweep {
-    from {
-        top: 8%;
-    }
     to {
-        top: 92%;
+        transform: translateY(100%);
     }
 }
 
 .scanner-sweep {
+    animation: scanner-sweep 1.8s var(--ease-in-out) infinite alternate;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        transform: translateY(50%);
+    }
+}
+
+.scanner-line {
     background: linear-gradient(
         90deg,
         transparent,
@@ -598,25 +608,12 @@ html:has([data-smooth-scroll]) {
         transparent
     );
     box-shadow: 0 0 14px 2px var(--scanner-ok);
-    animation: scanner-sweep 1.8s ease-in-out infinite alternate;
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-        top: 50%;
-    }
 }
 
 @keyframes scanner-found {
-    0% {
+    from {
         opacity: 0;
         transform: scale(0.6);
-    }
-    60% {
-        transform: scale(1.08);
-    }
-    100% {
-        opacity: 1;
-        transform: scale(1);
     }
 }
 
@@ -640,7 +637,7 @@ html:has([data-smooth-scroll]) {
 
 .arc-chase {
     stroke-dasharray: 30 70;
-    animation: arc-chase 1.4s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+    animation: arc-chase 1.4s var(--ease-in-out) infinite;
 
     @media (prefers-reduced-motion: reduce) {
         animation: none;
@@ -705,10 +702,9 @@ html:has([data-smooth-scroll]) {
  * (they go through motion-safe:) and never on paper.
  */
 @theme {
-    --animate-report-grow: report-grow 850ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    --animate-report-grow-up: report-grow-up 850ms
-        cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    --animate-report-rise: report-rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    --animate-report-grow: report-grow 850ms var(--ease-out) both;
+    --animate-report-grow-up: report-grow-up 850ms var(--ease-out) both;
+    --animate-report-rise: report-rise 600ms var(--ease-out) both;
     --animate-report-pop: report-pop 380ms var(--ease-out) both;
 
     @keyframes report-grow {
@@ -787,15 +783,15 @@ html:has([data-smooth-scroll]) {
 }
 
 .humi-bob {
-    animation: humi-bob 3.4s ease-in-out infinite;
+    animation: humi-bob 3.4s var(--ease-in-out) infinite;
 }
 
 .humi-look {
-    animation: humi-look 1.6s ease-in-out infinite;
+    animation: humi-look 1.6s var(--ease-in-out) infinite;
 }
 
 .humi-change {
-    animation: humi-change 0.25s ease-out;
+    animation: humi-change 250ms var(--ease-out);
     transform-box: fill-box;
     transform-origin: center;
 }
@@ -896,11 +892,11 @@ html:has([data-smooth-scroll]) {
     .humi-enter,
     .humi-slide-in,
     .humi-pop {
-        animation: humi-fade 160ms linear both;
+        animation: humi-fade 160ms var(--ease-out) both;
     }
 
     .humi-slide-out {
-        animation: humi-fade 160ms linear reverse both;
+        animation: humi-fade 160ms var(--ease-out) reverse both;
     }
 
     .humi-bob,
@@ -1259,17 +1255,6 @@ html:has([data-smooth-scroll]) {
     }
 }
 
-/* A spring of 0.5 s with a 0.3 bounce, as the closest cubic-bezier (it overshoots a little). */
-@utility reveal-pop {
-    --from-transform: scale(0.6);
-    --reveal-duration: 500ms;
-    --reveal-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
-
-    @media (prefers-reduced-motion: reduce) {
-        --from-transform: none;
-    }
-}
-
 @utility reveal-scale {
     --from-transform: scale(0.96);
     --reveal-duration: 900ms;
@@ -1444,5 +1429,5 @@ html:has([data-smooth-scroll]) {
 }
 
 .reason-in {
-    animation: reason-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: reason-in 200ms var(--ease-out);
 }

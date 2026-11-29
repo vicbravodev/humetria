@@ -31,7 +31,9 @@ export default function QrViewfinder({ state }: { state: ViewfinderState }) {
                 />
             ))}
             {state === 'looking' && (
-                <span className="scanner-sweep absolute inset-x-3 h-0.5 rounded-full" />
+                <span className="scanner-sweep absolute inset-x-3 top-[8%] h-[84%]">
+                    <span className="scanner-line block h-0.5 rounded-full" />
+                </span>
             )}
             {state === 'found' && (
                 <span className="scanner-found absolute inset-0 flex items-center justify-center">
