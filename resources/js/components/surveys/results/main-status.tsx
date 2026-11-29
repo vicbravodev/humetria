@@ -17,7 +17,10 @@ export default function MainStatus({
     return (
         <div className="flex flex-wrap items-center gap-2 text-sm">
             {main.status !== null && (
-                <Badge variant={main.status === 'met' ? 'success' : 'warning'}>
+                <Badge
+                    variant={main.status === 'met' ? 'success' : 'warning'}
+                    className="h-auto max-w-full text-left whitespace-normal"
+                >
                     {main.status === 'met'
                         ? 'Meta alcanzada'
                         : 'Por debajo de la meta'}

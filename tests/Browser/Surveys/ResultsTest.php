@@ -229,3 +229,17 @@ it('keeps each line of a legend inside its row', function (int $width): void {
             .join(' | ')
         JS, '');
 })->with(RESULTS_WIDTHS);
+
+it('keeps the badge of the main question inside its card', function (int $width): void {
+    resultsAtWidth($width)->assertScript(<<<'JS'
+        () => [...document.querySelectorAll('main .card [data-slot="badge"]')]
+            .filter((badge) => {
+                const card = badge.closest('.card').getBoundingClientRect();
+                const box = badge.getBoundingClientRect();
+
+                return box.right > card.right + 1 || box.left < card.left - 1;
+            })
+            .map((badge) => badge.textContent.trim())
+            .join(' | ')
+        JS, '');
+})->with(RESULTS_WIDTHS);
