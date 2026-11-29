@@ -2,13 +2,17 @@
 
 declare(strict_types=1);
 
+use App\Modules\Billing\Exceptions\WhatsAppQuotaExceeded;
+use App\Modules\Billing\Models\UsageCounter;
 use App\Modules\Messaging\Contracts\InvitationLinks;
 use App\Modules\Messaging\Data\InvitationReference;
 use App\Modules\Messaging\Support\TemplateRegistry;
 use App\Modules\Organization\Models\Area;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Surveys\Actions\LaunchApplication;
+use App\Modules\Surveys\Actions\RemindPending;
 use App\Modules\Surveys\Enums\ApplicationStatus;
+use App\Modules\Surveys\Enums\InvitationStatus;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Jobs\SendInvitations;
 use App\Modules\Surveys\Models\Application;
@@ -22,14 +26,16 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
 use Database\Factories\Messaging\DeliveryFactory;
+use Database\Factories\Tenancy\TenantChannelFactory;
 use Illuminate\Bus\PendingBatch;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 
-mutates(InvitationComposer::class, SurveyInvitation::class, SurveyInvitationLinks::class);
+mutates(InvitationComposer::class, SurveyInvitation::class, SurveyInvitationLinks::class, App\Modules\Surveys\Actions\QueueInvitations::class, SendInvitations::class);
 
 /*
  * An invitation of an application by roster goes by WhatsApp when the company puts WhatsApp first and the person has a phone:
@@ -205,3 +211,184 @@ describe('what Messaging is told when it sends', function (): void {
         'without the module' => [fn (Tenant $tenant) => resolve(App\Modules\Tenancy\Actions\RevokeModule::class)->handle($tenant, 'custom_surveys', 'Fin del piloto', superadmin())],
     ]);
 });
+
+/**
+ * A company with a plan (100 WhatsApp messages a month), the module, WhatsApp first and mail second, as Engagement's tests
+ * set it up: the real ChannelPicker, consent and quota decide. A plan takes its quotas when it starts: `$quotas` come first.
+ *
+ * @param  array<string, int>  $quotas
+ */
+function waSurveysWhatsAppCompany(array $quotas = []): Tenant
+{
+    config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'messaging.recipient_keys' => [1 => base64_encode('a-key')],
+        'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100, ...$quotas]);
+    [, $account] = paidCompany();
+    $tenant = planFor($account, tenant: Tenant::factory()->create(['trade_name' => 'Autopartes del Bajío']));
+    resolve(App\Modules\Tenancy\Actions\GrantModule::class)->handle($tenant, 'custom_surveys', 'Piloto de encuestas', null, superadmin());
+    TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create(['preference' => 1]);
+    TenantChannelFactory::new()->for($tenant)->create(['channel' => 'mail', 'preference' => 2]);
+    workIn($tenant->refresh());
+
+    return $tenant;
+}
+
+/** @return list<string> the channels of each message sent */
+function waSurveysChannelsSent(): array
+{
+    $sent = [];
+    Notification::assertSentOnDemand(SurveyInvitation::class, function (SurveyInvitation $mail, array $channels) use (&$sent): bool {
+        $sent[] = implode(',', $channels);
+
+        return true;
+    });
+
+    return $sent;
+}
+
+function waSurveysReserved(string $meter): int
+{
+    return (int) UsageCounter::query()->where('meter', $meter)->sum('reserved');
+}
+
+describe('sending by WhatsApp', function (): void {
+    beforeEach(function (): void {
+        $this->tenant = waSurveysWhatsAppCompany();
+    });
+
+    it('writes to each person through one channel only, holds each channel, and keeps it in invited_via', function (): void {
+        $staff = waSurveysPeople($this->tenant, 7);
+        $staff[4]->update(['mobile' => null]);
+        $staff[5]->update(['mobile' => null, 'email' => null]);
+        Log::spy();
+
+        $application = waSurveysLaunch(waSurveysApplication($this->tenant));
+
+        $invitations = Invitation::query()->get()->keyBy('employee_id');
+        expect($invitations[$staff[0]->id]->invited_via)->toBe('whatsapp')
+            ->and($invitations[$staff[0]->id]->invitation_status)->toBe(InvitationStatus::Sent)
+            ->and($invitations[$staff[0]->id]->token_hash)->toBe(Invitation::hashToken($invitations[$staff[0]->id]->surveyToken()))
+            ->and($invitations[$staff[4]->id]->invited_via)->toBe('mail')
+            ->and($invitations[$staff[5]->id]->invited_via)->toBeNull()
+            ->and($invitations[$staff[5]->id]->invitation_status)->toBe(InvitationStatus::Unreachable)
+            ->and(waSurveysReserved('whatsapp'))->toBe(5)
+            ->and(waSurveysReserved('email_campaign'))->toBe(1);
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 6);
+        expect(array_count_values(waSurveysChannelsSent()))->toEqual(['whatsapp' => 5, 'mail' => 1]);
+        Log::shouldHaveReceived('info')->with('surveys.invitations_queued', ['application_id' => $application->id, 'queued' => 6, 'unreachable' => 1, 'by_whatsapp' => 5])->once();
+        Log::shouldHaveReceived('info')->with('surveys.invitations_sent', ['application_id' => $application->id, 'sent' => 6, 'skipped_reminders' => 0])->once();
+    });
+
+    it('holds all the WhatsApp messages of a launch or none: what does not fit launches nothing', function (): void {
+        $this->tenant = waSurveysWhatsAppCompany(['billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 4]);
+        waSurveysPeople($this->tenant, 5);
+        $application = waSurveysApplication($this->tenant);
+
+        expect(fn () => resolve(LaunchApplication::class)->handle($application))->toThrow(WhatsAppQuotaExceeded::class);
+
+        expect(Invitation::query()->count())->toBe(0)
+            ->and($application->refresh()->status)->toBe(ApplicationStatus::Draft)
+            ->and(waSurveysReserved('whatsapp'))->toBe(0)
+            ->and(waSurveysReserved('email_campaign'))->toBe(0);
+    });
+
+    it('opens on its day though one channel does not fit: who that channel reaches is failed, the other channel still goes out', function (string $short): void {
+        $prefix = 'billing.versions.v2.plans.cumplimiento.quotas.';
+        $this->tenant = waSurveysWhatsAppCompany($short === 'whatsapp' ? ["{$prefix}whatsapp" => 3] : ["{$prefix}email_minimum" => 1, "{$prefix}email_per_seat" => 0]);
+        $staff = waSurveysPeople($this->tenant, 6);
+        $staff[4]->update(['mobile' => null]);
+        $staff[5]->update(['mobile' => null]);
+        Bus::fake();
+        $application = waSurveysApplication($this->tenant);
+        $application->update(['opens_on' => '2027-03-02']);
+        resolve(LaunchApplication::class)->handle($application);
+        Log::spy();
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-02 06:00:00', 'UTC'));
+        $this->artisan('surveys:open-due')->assertSuccessful();
+
+        $failed = $short === 'whatsapp' ? [0, 1, 2, 3] : [4, 5];
+        $statuses = Invitation::query()->get()->keyBy('employee_id')->map(fn (Invitation $invitation): ?InvitationStatus => $invitation->invitation_status);
+        foreach ($staff as $i => $person) {
+            expect($statuses[$person->id])->toBe(in_array($i, $failed, true) ? InvitationStatus::Failed : InvitationStatus::Queued);
+        }
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Open);
+        Log::shouldHaveReceived('warning')->with('surveys.invitations_failed', ['application_id' => $application->id, 'failed' => count($failed), 'reason' => "{$short}_quota"])->once();
+    })->with(['whatsapp', 'mail']);
+
+    it('keeps everything on mail while the function is off, whatever the company rows say', function (): void {
+        config(['whatsapp.enabled' => false]);
+        waSurveysPeople($this->tenant, 5);
+
+        waSurveysLaunch(waSurveysApplication($this->tenant));
+
+        expect(Invitation::query()->pluck('invited_via')->unique()->all())->toBe(['mail'])
+            ->and(waSurveysReserved('whatsapp'))->toBe(0)
+            ->and(array_values(array_unique(waSurveysChannelsSent())))->toBe(['mail']);
+    });
+
+    it('never reminds through WhatsApp: whoever has only WhatsApp keeps the link they got, and invited_via stays as it went out', function (): void {
+        $staff = waSurveysPeople($this->tenant, 6);
+        $staff[5]->update(['email' => null]);
+        $application = waSurveysLaunch(waSurveysApplication($this->tenant));
+        $hash = Invitation::query()->where('employee_id', $staff[5]->id)->value('token_hash');
+        Notification::fake();
+        Bus::fake();
+
+        resolve(RemindPending::class)->handle($application);
+        foreach (waSurveysBatch() as $job) {
+            $job->handle();
+        }
+
+        $invitations = Invitation::query()->get()->keyBy('employee_id');
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 5);
+        expect(array_values(array_unique(waSurveysChannelsSent())))->toBe(['mail'])
+            ->and($invitations[$staff[0]->id]->invited_via)->toBe('whatsapp')
+            ->and($invitations[$staff[5]->id]->token_hash)->toBe($hash)
+            ->and($invitations[$staff[5]->id]->invitation_status)->toBe(InvitationStatus::Sent);
+    });
+
+    it('sends by WhatsApp, on a reminder, to whoever was never invited and is reached first by WhatsApp: never unreachable', function (): void {
+        $staff = waSurveysPeople($this->tenant, 6);
+        $late = $staff[5];
+        $late->update(['email' => null, 'mobile' => null]);
+        $application = waSurveysLaunch(waSurveysApplication($this->tenant));
+        expect(Invitation::query()->where('employee_id', $late->id)->value('invitation_status'))->toBe(InvitationStatus::Unreachable);
+        // RH adds the phone afterwards: the reminder is the first message this person gets.
+        $late->update(['mobile' => '+528186879999']);
+        Notification::fake();
+        Bus::fake();
+        Log::spy();
+
+        resolve(RemindPending::class)->handle($application);
+        $jobs = waSurveysBatch();
+        $waiting = Invitation::query()->where('employee_id', $late->id)->sole();
+        expect($waiting->invitation_status)->toBe(InvitationStatus::Queued);
+        foreach ($jobs as $job) {
+            $job->handle();
+        }
+
+        $invited = $waiting->refresh();
+        expect($invited->invitation_status)->toBe(InvitationStatus::Sent)
+            ->and($invited->invited_via)->toBe('whatsapp')
+            ->and($invited->invited_at)->not->toBeNull();
+        Notification::assertSentOnDemand(SurveyInvitation::class, fn (SurveyInvitation $message, array $channels, Illuminate\Notifications\AnonymousNotifiable $notifiable): bool => $channels === ['whatsapp'] && $notifiable->routes === ['whatsapp' => '+528186879999']);
+        Log::shouldHaveReceived('info')->with('surveys.invitations_queued', ['application_id' => $application->id, 'queued' => 6, 'unreachable' => 0, 'by_whatsapp' => 1])->once();
+    });
+});
+
+/**
+ * The jobs of the one batch that was queued.
+ *
+ * @return list<SendInvitations>
+ */
+function waSurveysBatch(): array
+{
+    $jobs = [];
+    Bus::assertBatched(function (PendingBatch $batch) use (&$jobs): bool {
+        $jobs = $batch->jobs->all();
+
+        return true;
+    });
+
+    return $jobs;
+}
