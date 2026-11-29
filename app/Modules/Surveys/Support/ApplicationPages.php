@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Surveys\Support;
 
 use App\Models\User;
+use App\Modules\Messaging\Contracts\DeliverySummary;
+use App\Modules\Messaging\Data\ChannelDeliveryTally;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Models\AnonymousResponse;
@@ -13,6 +15,7 @@ use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Tenancy\Contracts\GroupMinimums;
+use App\Support\SmallCells;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Crypt;
 
@@ -22,7 +25,10 @@ use Illuminate\Support\Facades\Crypt;
  */
 final readonly class ApplicationPages
 {
-    public function __construct(private GroupMinimums $minimums, private SurveyAccess $access) {}
+    /** The source Messaging follows the invitations of an application by (InvitationReference::SURVEY_APPLICATION once it is there). */
+    private const string DELIVERY_SOURCE = 'survey_application';
+
+    public function __construct(private GroupMinimums $minimums, private SurveyAccess $access, private DeliverySummary $deliveries) {}
 
     /**
      * The form of a new application of a survey the person manages: the fields of its latest version (the one it applies),
@@ -96,19 +102,46 @@ final readonly class ApplicationPages
 
     /**
      * How many answered: by roster, the invitations marked answered against those not cancelled; by open link, the answers
-     * kept (anonymous or named). Counts only.
+     * kept (anonymous or named). By roster once launched, also how its messages went and who answered by channel. Counts
+     * only, under the minimum the application froze.
      *
-     * @return array{answered: int, invited: int|null}
+     * @return array{answered: int, invited: int|null, reach: array<string, mixed>|null}
      */
     private function participation(Application $application): array
     {
         if ($application->entry === EntryChannel::Roster) {
             $counts = Invitation::query()->toBase()->where('application_id', $application->id)->selectRaw('count(*) filter (where answered) as answered, count(*) filter (where not cancelled) as invited')->first();
 
-            return ['answered' => self::int($counts->answered ?? 0), 'invited' => self::int($counts->invited ?? 0)];
+            return [
+                'answered' => self::int($counts->answered ?? 0),
+                'invited' => self::int($counts->invited ?? 0),
+                'reach' => $application->min_group === null ? null : $this->reach($application, $application->min_group),
+            ];
         }
 
-        return ['answered' => AnonymousResponse::query()->where('application_id', $application->id)->count() + IdentifiedResponse::query()->where('application_id', $application->id)->count(), 'invited' => null];
+        return ['answered' => AnonymousResponse::query()->where('application_id', $application->id)->count() + IdentifiedResponse::query()->where('application_id', $application->id)->count(), 'invited' => null, 'reach' => null];
+    }
+
+    /**
+     * How the messages of a roster went, by channel (Messaging), and who answered by the channel of their invitation: the
+     * whole cross hidden when any cell is under the minimum.
+     *
+     * @return array{channels: list<array<string, mixed>>, answeredByChannel: list<array{channel: string, answered: int, unanswered: int}>|null, minGroup: int}
+     */
+    private function reach(Application $application, int $minimum): array
+    {
+        $cells = [];
+        foreach (Invitation::query()->toBase()->where('application_id', $application->id)->whereNotNull('invited_via')->groupBy('invited_via')->selectRaw('invited_via, count(*) filter (where answered) as answered, count(*) filter (where not answered) as unanswered')->get() as $row) {
+            if (is_string($row->invited_via)) {
+                $cells[$row->invited_via] = ['answered' => self::int($row->answered), 'unanswered' => self::int($row->unanswered)];
+            }
+        }
+
+        return [
+            'channels' => array_map(fn (ChannelDeliveryTally $tally): array => $tally->toArray(), $this->deliveries->forSource(self::DELIVERY_SOURCE, $application->id, $minimum)),
+            'answeredByChannel' => SmallCells::answeredByChannel($cells, $minimum),
+            'minGroup' => $minimum,
+        ];
     }
 
     /**

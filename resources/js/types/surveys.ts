@@ -2,6 +2,7 @@ import type {
     ApplicationStatus,
     EntryChannel,
 } from '@/lib/surveys/detail-text';
+import type { ChannelReach } from '@/types/messaging';
 import type {
     Question,
     SurveyDefinition,
@@ -148,6 +149,8 @@ export type ApplicationDetail = {
 export type ApplicationParticipation = {
     answered: number;
     invited: number | null;
+    /** By roster once launched: how its messages went and who answered, by channel, under its minimum. */
+    reach: ChannelReach | null;
 };
 
 /** The day an open application is on, of how many, and how many are left counting today. */

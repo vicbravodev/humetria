@@ -124,7 +124,7 @@ describe('the page of an application', function (): void {
                     'minGroup' => 5,
                     'expected' => 30,
                 ])
-                ->where('participation', ['answered' => 3, 'invited' => null])
+                ->where('participation', ['answered' => 3, 'invited' => null, 'reach' => null])
                 ->where('time', ['day' => 2, 'days' => 3, 'left' => 2])
                 ->where('openUrl', route('surveys.open.show', $token))
                 ->where('qrUrl', route('tenant.surveys.applications.qr', [$this->tenant, $survey->id, $application->id]))
@@ -142,7 +142,7 @@ describe('the page of an application', function (): void {
 
         $page->assertInertia(fn (Assert $page) => $page
             ->where('survey.mode', 'identified')
-            ->where('participation', ['answered' => 2, 'invited' => null]));
+            ->where('participation', ['answered' => 2, 'invited' => null, 'reach' => null]));
         expect(json_encode($page->viewData('page'), JSON_THROW_ON_ERROR))->not->toContain('Ana Ruiz');
     });
 
@@ -222,9 +222,62 @@ describe('the page of an application', function (): void {
         $this->actingAs($this->hr);
         $this->get(route('tenant.surveys.applications.show', [$this->tenant, $survey->id, $application->id]));
 
-        $this->expectsDatabaseQueryCount(23);
+        $this->expectsDatabaseQueryCount(26);
         $this->get(route('tenant.surveys.applications.show', [$this->tenant, $survey->id, $application->id]))->assertOk();
     })->with([1, 8]);
+});
+
+describe('how the invitations of a roster went, by channel', function (): void {
+    beforeEach(function (): void {
+        $this->travelTo(CarbonImmutable::parse('2026-12-04 12:00', 'America/Mexico_City'));
+    });
+
+    it('asks Messaging for the messages of the application with its frozen minimum, and crosses who answered by channel', function (): void {
+        $asked = [];
+        $this->app->instance(App\Modules\Messaging\Contracts\DeliverySummary::class, new class($asked) implements App\Modules\Messaging\Contracts\DeliverySummary
+        {
+            public function __construct(private array &$asked) {}
+
+            public function forSource(string $sourceType, string $sourceId, int $minimum): array
+            {
+                $this->asked[] = [$sourceType, $sourceId, $minimum];
+
+                return [new App\Modules\Messaging\Data\ChannelDeliveryTally('mail', 12, 11, null, true)];
+            }
+        });
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey, ['min_group' => 6]);
+        $make = fn (int $count, string $via, bool $answered) => Invitation::factory()->count($count)->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'invited_via' => $via, 'answered' => $answered]);
+        $make(6, 'mail', true);
+        $make(6, 'mail', false);
+        $make(7, 'whatsapp', true);
+        $make(6, 'whatsapp', false);
+
+        applicationPage($this->hr, $application)->assertInertia(fn (Assert $page) => $page->where('participation.reach', [
+            'channels' => [['channel' => 'mail', 'total' => 12, 'delivered' => 11, 'undelivered' => null, 'undeliveredBelowMinimum' => true]],
+            'answeredByChannel' => [['channel' => 'mail', 'answered' => 6, 'unanswered' => 6], ['channel' => 'whatsapp', 'answered' => 7, 'unanswered' => 6]],
+            'minGroup' => 6,
+        ]));
+        expect($asked)->toBe([['survey_application', $application->id, 6]]);
+    });
+
+    it('hides the cross when any cell is under the minimum, so nobody is worked out by subtraction', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey);
+        Invitation::factory()->count(5)->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'invited_via' => 'mail', 'answered' => true]);
+        Invitation::factory()->count(4)->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'invited_via' => 'mail']);
+
+        applicationPage($this->hr, $application)->assertInertia(fn (Assert $page) => $page
+            ->where('participation.reach.answeredByChannel', null)
+            ->where('participation.reach.channels', []));
+    });
+
+    it('has no reach by open link', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey, ['entry' => 'open_link']);
+
+        applicationPage($this->hr, $application)->assertInertia(fn (Assert $page) => $page->where('participation', ['answered' => 0, 'invited' => null, 'reach' => null]));
+    });
 });
 
 describe('where a new application leads', function (): void {

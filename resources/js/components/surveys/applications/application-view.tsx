@@ -1,3 +1,4 @@
+import ChannelReachCard from '@/components/humetria/channel-reach-card';
 import AnswersCard from '@/components/surveys/applications/answers-card';
 import ApplicationHeader from '@/components/surveys/applications/application-header';
 import OpenLinkNotices from '@/components/surveys/applications/open-link-notices';
@@ -63,6 +64,7 @@ export default function ApplicationView(props: ApplicationPageProps) {
                                 mode={survey.mode}
                             />
                         )}
+                    <ChannelReachCard reach={participation.reach} />
                     <ResultsCard
                         mode={survey.mode}
                         status={application.status}
