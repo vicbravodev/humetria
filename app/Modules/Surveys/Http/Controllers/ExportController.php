@@ -6,6 +6,8 @@ namespace App\Modules\Surveys\Http\Controllers;
 
 use App\Actions\RecordAudit;
 use App\Http\Controllers\Controller;
+use App\Modules\Surveys\Enums\EntryChannel;
+use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Http\Requests\ReadSurveyRequest;
 use App\Modules\Surveys\Support\Results\ApplicationAnswers;
 use App\Modules\Surveys\Support\Results\ResultsCsv;
@@ -26,8 +28,9 @@ final class ExportController extends Controller
         $exported = $seen->applications()->findOrFail($application);
         abort_unless(ApplicationAnswers::hasResults($exported, $seen->mode), 404);
 
-        $cut = $request->cut();
-        $rows = $this->csv->application($exported, $cut);
+        // Only an anonymous roster application is cut, as on its page: the audit says the cut that was downloaded.
+        $cut = $seen->mode === SurveyMode::Anonymous && $exported->entry === EntryChannel::Roster ? $request->cut() : null;
+        $rows = $seen->mode === SurveyMode::Identified ? $this->csv->responses($exported) : $this->csv->application($exported, $cut);
         Log::info('surveys.exported', ['survey_id' => $seen->id, 'application_id' => $exported->id, 'scope' => 'application', 'cut' => $cut?->value]);
         $this->audit->handle('surveys.exported', $exported, ['survey_id' => $seen->id, 'scope' => 'application', 'cut' => $cut?->value]);
 

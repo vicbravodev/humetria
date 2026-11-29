@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use App\Models\AuditEntry;
 use App\Modules\Organization\Models\Area;
+use App\Modules\Organization\Models\Employee;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Models\AnonymousComment;
 use App\Modules\Surveys\Models\AnonymousResponse;
 use App\Modules\Surveys\Models\Application;
+use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Support\Results\ResultsCsv;
@@ -137,6 +139,98 @@ describe('an anonymous application', function (): void {
             ->and($entry->metadata)->toEqual(['survey_id' => $survey->id, 'scope' => 'application', 'cut' => 'area'])
             ->and(json_encode($entry->toArray()))->not->toContain('Comentario');
         Log::shouldHaveReceived('info')->with('surveys.exported', ['survey_id' => $survey->id, 'application_id' => $application->id, 'scope' => 'application', 'cut' => 'area'])->once();
+    });
+});
+
+/** @return array<string, mixed> */
+function exportIdentifiedDefinition(): array
+{
+    return [
+        'sections' => [['key' => 's_general1', 'title' => '', 'visibleWhen' => null, 'questions' => [
+            ['key' => 'q_intro001', 'type' => 'info', 'title' => 'Bienvenida', 'required' => false],
+            ['key' => 'q_clear001', 'type' => 'yes_no', 'title' => 'Puesto claro', 'required' => true],
+            ['key' => 'q_induct01', 'type' => 'scale', 'title' => 'Inducción', 'required' => true, 'scaleLabels' => ['Nada', 'Mucho']],
+            ['key' => 'q_notes001', 'type' => 'long_text', 'title' => 'Qué mejorarías', 'required' => false],
+        ]]],
+        'fields' => [],
+        'mainQuestionKey' => 'q_induct01',
+        'goal' => null,
+    ];
+}
+
+describe('an identified application', function (): void {
+    it('downloads one row per response, by name, with every answer written out', function (): void {
+        $survey = insightsSurvey(SurveyMode::Identified, exportIdentifiedDefinition(), $this->tenant);
+        $application = insightsApplication($survey, state: 'open');
+        foreach (['Carmen Ibarra' => 4, 'Bruno Garza' => 5] as $name => $induction) {
+            $employee = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => $name]);
+            IdentifiedResponse::factory()->create([
+                'tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'employee_id' => $employee->id,
+                'submitted_at' => '2026-11-22 03:00:00',
+                'answers' => ['q_clear001' => 'yes', 'q_induct01' => $induction, 'q_notes001' => "Texto de {$name}"],
+            ]);
+        }
+
+        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))->assertOk());
+
+        // 03:00 UTC is still the 21st in Mexico City.
+        expect($rows)->toBe([
+            ['nombre', 'fecha', 'Puesto claro', 'Inducción', 'Qué mejorarías'],
+            ['Bruno Garza', '2026-11-21', 'Sí', '5 de 5', 'Texto de Bruno Garza'],
+            ['Carmen Ibarra', '2026-11-21', 'Sí', '4 de 5', 'Texto de Carmen Ibarra'],
+        ]);
+    });
+
+    it('names by what was written who answered by open link, and leaves an unanswered question empty', function (): void {
+        $survey = insightsSurvey(SurveyMode::Identified, exportIdentifiedDefinition(), $this->tenant);
+        $application = insightsApplication($survey);
+        $application->update(['entry' => 'open_link']);
+        IdentifiedResponse::factory()->named('Zoe Ruiz')->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'submitted_at' => '2026-11-20 18:00:00', 'answers' => ['q_induct01' => 3]]);
+
+        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))->assertOk());
+
+        expect($rows[1])->toBe(['Zoe Ruiz', '2026-11-20', '', '3 de 5', '']);
+    });
+
+    it('writes as text whatever was typed that starts like a formula', function (): void {
+        $survey = insightsSurvey(SurveyMode::Identified, exportIdentifiedDefinition(), $this->tenant);
+        $application = insightsApplication($survey);
+        $application->update(['entry' => 'open_link']);
+        IdentifiedResponse::factory()->named('=CMD()')->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'submitted_at' => '2026-11-20 18:00:00', 'answers' => ['q_notes001' => '@SUM(A1)']]);
+
+        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))->assertOk());
+
+        expect($rows[1][0])->toBe("'=CMD()")->and($rows[1][4])->toBe("'@SUM(A1)");
+    });
+
+    it('downloads nothing of a draft', function (): void {
+        $survey = insightsSurvey(SurveyMode::Identified, exportIdentifiedDefinition(), $this->tenant);
+        $application = insightsApplication($survey);
+        $application->update(['status' => 'draft']);
+
+        $this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))->assertNotFound();
+    });
+
+    it('writes each download to the audit log with no cut and no answer: an identified application is never cut', function (): void {
+        $survey = insightsSurvey(SurveyMode::Identified, exportIdentifiedDefinition(), $this->tenant);
+        $application = insightsApplication($survey);
+        insightsAnswer($application, 1, ['q_notes001' => 'Texto privado']);
+
+        $this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application, ['cut' => 'area']))->assertOk()->streamedContent();
+
+        $entry = AuditEntry::query()->where('event', 'surveys.exported')->sole();
+        expect($entry->metadata)->toEqual(['survey_id' => $survey->id, 'scope' => 'application', 'cut' => null])
+            ->and(json_encode($entry->toArray()))->not->toContain('Texto privado');
+    });
+
+    it('never reads the anonymous responses', function (): void {
+        $survey = insightsSurvey(SurveyMode::Identified, exportIdentifiedDefinition(), $this->tenant);
+        $application = insightsApplication($survey);
+        insightsAnswer($application, 2, ['q_induct01' => 3]);
+
+        $tables = insightsTablesRead(fn () => $this->actingAs(ownerOf($this->tenant))->get(exportUrl($survey, $application))->assertOk()->streamedContent());
+
+        expect($tables)->toContain('survey_identified_responses')->not->toContain('survey_responses', 'survey_comments');
     });
 });
 
