@@ -148,6 +148,58 @@ it('a candidate left in a vacancy that closed is blocked the period after it clo
     expect($left->refresh()->blocked_at)->not->toBeNull();
 });
 
+// I4 (design §6.9): whom the company hired keeps their recruitment data while they work there; once they leave, the
+// company's retention runs from the day their employment ended (Organization's EmployeeDeactivated says which).
+function retentionHired(object $test): array
+{
+    $employee = App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $test->a->id]);
+    $person = Candidate::factory()->create(['tenant_id' => $test->a->id, 'employee_id' => $employee->id]);
+    Application::factory()->create(['tenant_id' => $test->a->id, 'candidate_id' => $person->id, 'vacancy_id' => $test->vacancy->id, 'employee_id' => $employee->id, 'disposition' => Disposition::Hired, 'disposed_at' => now()]);
+
+    return [$person, $employee];
+}
+
+it('a hired person who still works here is never blocked', function (): void {
+    [$person] = retentionHired($this);
+
+    $this->travelTo(now()->addYears(3));
+    retentionRun(BlockExpiredCandidates::class);
+
+    expect($person->refresh()->blocked_at)->toBeNull();
+});
+
+it('a hired person who left is blocked the period after the day they left, and erased after the block', function (): void {
+    [$person, $employee] = retentionHired($this);
+    $left = CarbonImmutable::parse('2027-01-15', config()->string('app.display_timezone'));
+    $this->travelTo($left->addHours(12));
+    resolve(App\Modules\Organization\Actions\DeactivateEmployee::class)->handle($employee, effectiveOn: $left);
+
+    $this->travelTo($left->addMonths(6)->subDay()->addHours(12));
+    retentionRun(BlockExpiredCandidates::class);
+    expect($person->refresh()->blocked_at)->toBeNull();
+
+    $this->travelTo($left->addMonths(6)->addHours(12));
+    retentionRun(BlockExpiredCandidates::class);
+    expect($person->refresh()->blocked_at)->not->toBeNull();
+
+    $this->travelTo(now()->addDays(30));
+    retentionRun(DeleteBlockedCandidates::class);
+    expect(Candidate::query()->whereKey($person->id)->exists())->toBeFalse();
+});
+
+it('a hired person who left and came back is exempt again', function (): void {
+    [$person, $employee] = retentionHired($this);
+    resolve(App\Modules\Organization\Actions\DeactivateEmployee::class)->handle($employee);
+    expect($person->refresh()->employment_ended_at)->not->toBeNull();
+    resolve(App\Modules\Organization\Actions\ReactivateEmployee::class)->handle($employee->refresh());
+
+    $this->travelTo(now()->addYears(3));
+    retentionRun(BlockExpiredCandidates::class);
+
+    expect($person->refresh()->blocked_at)->toBeNull()
+        ->and($person->employment_ended_at)->toBeNull();
+});
+
 it('blocks only in its own company, by the period that company set', function (): void {
     $b = Tenant::factory()->create();
     workIn($b);

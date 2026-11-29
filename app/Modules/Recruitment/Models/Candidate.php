@@ -32,10 +32,11 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * @property string|null $employee_id
  * @property CarbonImmutable|null $blocked_at
  * @property CarbonImmutable|null $retention_starts_at
+ * @property CarbonImmutable|null $employment_ended_at the start of the day the person the company hired left it; null while they work there
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'name', 'email', 'mobile', 'linkedin_url', 'employee_id', 'blocked_at', 'retention_starts_at'])]
+#[Fillable(['tenant_id', 'name', 'email', 'mobile', 'linkedin_url', 'employee_id', 'blocked_at', 'retention_starts_at', 'employment_ended_at'])]
 #[UseFactory(CandidateFactory::class)]
 final class Candidate extends Model
 {
@@ -43,16 +44,19 @@ final class Candidate extends Model
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids, SearchesText;
 
     /**
-     * The candidates the company's retention runs on (design §6.9): everyone but whom it hired, whose application stays tied
-     * to their employee for as long as they work here, and whoever is still in a process. Neither is blocked nor erased by it
-     * (Support\Retention).
+     * The candidates the company's retention runs on (design §6.9): everyone but whoever is still in a process, and whom it
+     * hired while they still work here (their application stays tied to their employee). Once a hired person leaves, the
+     * retention runs from that day (employment_ended_at, I4). Neither is blocked nor erased by it (Support\Retention).
      *
      * @return Builder<self>
      */
     public static function subjectToRetention(): Builder
     {
-        return self::query()->whereNotExists(fn (QueryBuilder $kept) => $kept->from('applications')
-            ->whereColumn('applications.candidate_id', 'candidates.id')->whereIn('applications.disposition', [Disposition::Hired->value, Disposition::Active->value]));
+        return self::query()
+            ->whereNotExists(fn (QueryBuilder $kept) => $kept->from('applications')
+                ->whereColumn('applications.candidate_id', 'candidates.id')->where('applications.disposition', Disposition::Active->value))
+            ->where(fn (Builder $query) => $query->whereNotNull('employment_ended_at')->orWhereNotExists(fn (QueryBuilder $hired) => $hired->from('applications')
+                ->whereColumn('applications.candidate_id', 'candidates.id')->where('applications.disposition', Disposition::Hired->value)));
     }
 
     /**
@@ -88,6 +92,7 @@ final class Candidate extends Model
         return [
             'blocked_at' => 'immutable_datetime',
             'retention_starts_at' => 'immutable_datetime',
+            'employment_ended_at' => 'immutable_datetime',
         ];
     }
 

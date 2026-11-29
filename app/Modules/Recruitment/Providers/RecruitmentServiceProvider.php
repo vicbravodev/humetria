@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Providers;
 
+use App\Modules\Organization\Events\EmployeeDeactivated;
+use App\Modules\Organization\Events\EmployeeReactivated;
 use App\Modules\Recruitment\Contracts\HiredFiles;
 use App\Modules\Recruitment\Contracts\HiredOffers;
 use App\Modules\Recruitment\Contracts\RecruitmentStanding;
+use App\Modules\Recruitment\Listeners\TrackEmployment;
 use App\Modules\Recruitment\Support\AddressKey;
 use App\Modules\Recruitment\Support\EloquentHiredFiles;
 use App\Modules\Recruitment\Support\EloquentHiredOffers;
@@ -18,6 +21,7 @@ use App\Modules\Recruitment\Support\JobIndex;
 use App\Modules\Recruitment\Support\NullJobIndex;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -40,6 +44,8 @@ final class RecruitmentServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Event::listen([EmployeeDeactivated::class, EmployeeReactivated::class], TrackEmployment::class);
+
         RateLimiter::for('careers-view', fn (Request $request): Limit => Limit::perHour(config()->integer('recruitment.rate_limits.views_per_hour'))->by(AddressKey::for($request)));
         // An hour and a day per address: the day's key has its own prefix, or the two limits would share one counter.
         RateLimiter::for('careers-apply', fn (Request $request): array => [

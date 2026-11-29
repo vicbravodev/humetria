@@ -61,7 +61,9 @@ RH y quienes entrevistan en esa vacante, no el jefe actual de la persona.
   de alguien no contratado corre el plazo de la empresa (6 meses por omisión); al vencer queda **bloqueado** (fuera de
   listas y búsquedas) y tras el bloqueo (30 días) se borra con sus postulaciones, evaluaciones, consentimientos,
   solicitudes, enlaces y archivos. La bolsa de talento corre su propio plazo (2 años) y se pide renovar 30 días antes
-  (`recruitment:remind-talent-pool`). Quien fue contratado no se borra: su postulación queda ligada al empleado (C-07).
+  (`recruitment:remind-talent-pool`). Quien fue contratado conserva su postulación, ligada al empleado, mientras trabaja
+  ahí; `Listeners\TrackEmployment` guarda el día en que se va (`EmployeeDeactivated`) y el plazo corre desde ese día, o
+  lo borra si regresa (`EmployeeReactivated`) (C-07).
 - **ARCO** en 20 días naturales (`config/recruitment.php`, `data_request_days`), con la primera por vencer arriba en
   «Privacidad» (C-09).
 - **Cifrado en reposo:** las respuestas de la postulación, las notas de las scorecards y el texto extraído del CV. Los

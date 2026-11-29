@@ -123,7 +123,8 @@ puede ser tácito con el aviso y es revocable [LFPDPPP, art. 7].
 modificable). El proceso también termina cuando la vacante se cierra con la persona aún en él: el plazo corre desde el
 cierre. Al vencer, el candidato queda **bloqueado**: no aparece en listas ni búsquedas. Tras el bloqueo (30 días
 por omisión) se borra con sus postulaciones, evaluaciones, consentimientos, solicitudes y archivos. Quien fue contratado
-pasa a su expediente y no se borra.
+conserva sus datos de reclutamiento mientras trabaja en la empresa; cuando se va, el plazo corre desde el día en que
+terminó la relación laboral, y si regresa se detiene.
 
 **Qué dice la ley.** Cumplida la finalidad, los datos se bloquean y después se suprimen [LFPDPPP, arts. 10 y 24]. La ley
 no fija el plazo: lo fija cada empresa en su aviso.
