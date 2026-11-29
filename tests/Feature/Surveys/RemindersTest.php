@@ -184,3 +184,14 @@ it('lets only who manages surveys remind, and answers 404 to an application of a
 
     Bus::assertNothingBatched();
 });
+
+it('does not spend the day of a reminder that queued nobody', function (): void {
+    Invitation::query()->update(['answered' => true]);
+
+    expect(resolve(RemindPending::class)->handle($this->application))->toBe(0)
+        ->and($this->application->refresh()->reminded_on)->toBeNull();
+
+    Invitation::query()->orderBy('id')->limit(1)->update(['answered' => false]);
+    expect(resolve(RemindPending::class)->handle($this->application))->toBe(1)
+        ->and($this->application->refresh()->reminded_on?->toDateString())->toBe('2027-03-01');
+});

@@ -48,9 +48,12 @@ final readonly class RemindPending
                 throw ValidationException::withMessages(['application' => $problem]);
             }
 
-            $locked->update(['reminded_on' => $today]);
             $pending = Invitation::query()->where('application_id', $locked->id)->where('answered', false)->where('cancelled', false)->count();
             $queued = $this->queueInvitations->handle($locked);
+            // A reminder that reached nobody does not spend the day.
+            if ($queued > 0) {
+                $locked->update(['reminded_on' => $today]);
+            }
 
             Log::info('surveys.reminded', ['application_id' => $locked->id, 'pending' => $pending, 'queued' => $queued]);
 
