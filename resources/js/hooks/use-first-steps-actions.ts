@@ -1,4 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
+import { toast } from 'sonner';
+import { revertWithNotice } from '@/lib/optimistic';
 import { hide, welcome } from '@/routes/tenant/first-steps';
 
 /**
@@ -41,6 +43,23 @@ export function useFirstStepsActions(): {
                 );
             }
         },
-        hide: mine ? () => router.post(hide.url(slug)) : undefined,
+        // Hidden at once; a refusal puts the steps back and says so (lib/optimistic.ts).
+        hide: mine
+            ? () =>
+                  router.post(
+                      hide.url(slug),
+                      {},
+                      {
+                          preserveScroll: true,
+                          optimistic: (props) => ({
+                              firstSteps:
+                                  props.firstSteps === null
+                                      ? null
+                                      : { ...props.firstSteps, hidden: true },
+                          }),
+                          ...revertWithNotice(toast.error),
+                      },
+                  )
+            : undefined,
     };
 }

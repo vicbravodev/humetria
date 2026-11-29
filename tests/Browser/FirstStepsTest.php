@@ -109,6 +109,22 @@ it('hides the steps and takes them back from the user menu', function (): void {
     expect(firstStepsRow()?->hidden_at)->toBeNull();
 });
 
+// Hiding is optimistic: the button goes at once; if the request fails, it comes back and a notice says so.
+it('hides the steps at once, and brings them back with a notice when the request fails', function (): void {
+    signInToPanel();
+
+    $page = visitPage('dashboard', '/admin/acme')->click('Empezar');
+    // The request never arrives (the network simulated in the page, as SurveyTest does): the step is not hidden on the server.
+    $page->script('() => { const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function (...args) { setTimeout(() => this.onerror?.(), 0); }; }');
+
+    $page->click('Ocultar primeros pasos')
+        ->assertSee('No se pudo guardar el cambio: quedó como estaba.')
+        ->assertPresent(FIRST_STEPS_BUTTON)
+        ->assertNoJavaScriptErrors();
+
+    expect(firstStepsRow()?->hidden_at)->toBeNull();
+});
+
 it('does not open the welcome to a superadmin working as the owner', function (): void {
     $this->actingAs(superadmin());
     $tenant = Tenant::factory()->create(['slug' => 'acme']);
