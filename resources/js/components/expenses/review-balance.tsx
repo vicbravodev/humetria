@@ -8,7 +8,7 @@ import type { ExpenseBalance } from '@/types';
 /**
  * How what was spent stands against what was given (lienzo Revisión, «Cuadre del anticipo»): one bar of what was accepted,
  * what is to review and what would be left over, and its four figures in a grid a hairline apart that goes to one column
- * where two would not fit, never splitting an amount.
+ * where two would not fit, never splitting an amount; and what the company paid, apart, when it paid something.
  */
 export default function ReviewBalance({
     balance,
@@ -28,6 +28,11 @@ export default function ReviewBalance({
         ['Por revisar', balance.pending, 'bg-chart-2'],
         [rest, balance.rest, balance.short ? null : 'bg-chart-4'],
     ];
+
+    // Never set against what was given (C-27): apart, without a part of the bar.
+    if (balance.company !== null) {
+        cells.push(['Pagó la empresa', balance.company, null]);
+    }
 
     return (
         <section

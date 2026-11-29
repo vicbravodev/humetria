@@ -33,7 +33,7 @@ use Illuminate\Support\Str;
  * @phpstan-import-type Taxes from ReviewTaxes
  *
  * @phpstan-type PanelLine array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, paidWith: string, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null, cap: string|null, upToCap: string|null, noInvoiceRequest: array{cap: string, total: string}|null, satCheckedAt: string|null, taxes: Taxes|null}
- * @phpstan-type Balance array{base: string, accepted: string, pending: string, rest: string, short: bool, reviewed: int, count: int}
+ * @phpstan-type Balance array{base: string, accepted: string, pending: string, rest: string, short: bool, company: string|null, reviewed: int, count: int}
  * @phpstan-type Row array{id: string, name: string, kindLabel: string, amount: string, status: string, statusLabel: string, startsOn: string, endsOn: string, askedOn: string, proofDueOn: string|null}
  */
 final readonly class RequestPages
@@ -227,7 +227,8 @@ final readonly class RequestPages
 
     /**
      * How what was spent stands against what was given of an advance (or asked of a reimbursement): accepted (each for what
-     * was recognized of it), still to review, and what would be left over (or missing, `short`); how many were reviewed.
+     * was recognized of it), still to review, and what would be left over (or missing, `short`), of what the person paid;
+     * apart, what the company paid (C-27, null without any); how many were reviewed.
      * Null without anything spent.
      *
      * @param  Collection<int, ExpenseLine>  $actual
@@ -240,9 +241,12 @@ final readonly class RequestPages
         }
 
         $base = $request->released_cents ?? $request->amount_cents;
-        $accepted = $actual->where('status', LineStatus::Accepted)->sum(fn (ExpenseLine $line): int => $line->recognizedCents());
-        $pending = $actual->where('status', LineStatus::Pending)->sum(fn (ExpenseLine $line): int => $line->amount_cents);
+        $own = $actual->where('paid_with', PaidWith::Own);
+        $accepted = $own->where('status', LineStatus::Accepted)->sum(fn (ExpenseLine $line): int => $line->recognizedCents());
+        $pending = $own->where('status', LineStatus::Pending)->sum(fn (ExpenseLine $line): int => $line->amount_cents);
         $rest = $base - $accepted - $pending;
+        // What the company paid with its card or its wallet, rejected aside: never set against what was given (C-27).
+        $company = $actual->where('paid_with', '!=', PaidWith::Own)->where('status', '!=', LineStatus::Rejected)->sum(fn (ExpenseLine $line): int => $line->amount_cents);
 
         return [
             'base' => Mxn::plain($base),
@@ -250,6 +254,7 @@ final readonly class RequestPages
             'pending' => Mxn::plain($pending),
             'rest' => Mxn::plain(abs($rest)),
             'short' => $rest < 0,
+            'company' => $company === 0 ? null : Mxn::plain($company),
             'reviewed' => $actual->where('status', '<>', LineStatus::Pending)->count(),
             'count' => $actual->count(),
         ];

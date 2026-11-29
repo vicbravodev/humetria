@@ -399,7 +399,7 @@ it('gives the review where the person works, when the advance was given, today, 
             ->where('request.area', $this->ana->area->name)
             ->where('request.releasedOn', '2026-11-03')
             ->where('today', '2026-11-05')
-            ->where('balance', ['base' => '12000.00', 'accepted' => '8768.28', 'pending' => '3964.92', 'rest' => '733.20', 'short' => true, 'reviewed' => 2, 'count' => 4])
+            ->where('balance', ['base' => '12000.00', 'accepted' => '8768.28', 'pending' => '3964.92', 'rest' => '733.20', 'short' => true, 'company' => null, 'reviewed' => 2, 'count' => 4])
             ->where('lines.0.invoice', ['issuer' => null, 'rfc' => 'AAA010101AAA', 'uuid' => '6F1C2D8A-5B0E-4C1F-9A7E-3D2B1C0FA92E', 'total' => '10403.20'])
             ->where('lines.0.satCheckedAt', '2026-11-04T10:14:00-06:00')
             ->where('lines.0.cap', null)
@@ -515,7 +515,23 @@ it('gives no balance to a request without what was spent, and of a reimbursement
     $line->forceFill(['status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.'])->save();
 
     $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
-        ->assertInertia(fn (Assert $page) => $page->where('balance', ['base' => '3000.00', 'accepted' => '0.00', 'pending' => '0.00', 'rest' => '3000.00', 'short' => false, 'reviewed' => 1, 'count' => 1]));
+        ->assertInertia(fn (Assert $page) => $page->where('balance', ['base' => '3000.00', 'accepted' => '0.00', 'pending' => '0.00', 'rest' => '3000.00', 'short' => false, 'company' => null, 'reviewed' => 1, 'count' => 1]));
+});
+
+// What the company paid with its card or its wallet is never set against the advance (C-27): the balance tells it apart.
+it('sets against what was given of an advance only what the person paid, and tells apart what the company paid', function (): void {
+    $advance = panelRequest($this->ana, RequestStatus::InReview, ['released_cents' => 5_000_00]);
+    $spent = fn (int $cents, LineStatus $status, string $paidWith) => ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => $cents, 'status' => $status, 'paid_with' => $paidWith, 'photo_path' => 'receipts/p.jpg', ...($status === LineStatus::Rejected ? ['rejection_reason' => 'No se lee.'] : [])]);
+    $spent(2_000_00, LineStatus::Accepted, 'own');
+    $spent(1_000_00, LineStatus::Pending, 'own');
+    $spent(3_000_00, LineStatus::Accepted, 'company_card');
+    $spent(400_00, LineStatus::Pending, 'company_wallet');
+    $spent(100_00, LineStatus::Rejected, 'company_wallet');
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('balance', ['base' => '5000.00', 'accepted' => '2000.00', 'pending' => '1000.00', 'rest' => '2000.00', 'short' => false, 'company' => '3400.00', 'reviewed' => 3, 'count' => 5])
+            ->where('request.proven', '2000.00'));
 });
 
 it('lets only accounting or the owner review the receipts and mark paid', function (): void {

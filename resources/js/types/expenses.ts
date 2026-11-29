@@ -147,6 +147,8 @@ export type ExpenseBalance = {
     /** What would be left over, or missing when `short`. */
     rest: string;
     short: boolean;
+    /** What the company paid with its card or its wallet (C-27), never set against what was given; null without any. */
+    company: string | null;
     reviewed: number;
     count: number;
 };
