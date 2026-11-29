@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Seating\Jobs\SendRisksToConfirm;
+use App\Modules\Seating\Jobs\SendStandingQuestions;
 use App\Modules\Seating\Listeners\MailUndeliveredNotice;
+use App\Modules\Seating\Models\PersonInput;
 use App\Modules\Seating\Models\RiskAcknowledgment;
 use App\Modules\Seating\Models\RiskAssessment;
 use App\Modules\Seating\Models\StandingPosition;
 use App\Modules\Seating\Notifications\RisksToConfirm;
+use App\Modules\Seating\Notifications\StandingQuestions;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use App\Modules\WorkerAccess\Models\SentNotice;
@@ -16,7 +19,7 @@ use App\Modules\WorkerAccess\Notifications\PortalNoticeMessage;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
-mutates(SendRisksToConfirm::class, MailUndeliveredNotice::class);
+mutates(SendRisksToConfirm::class, SendStandingQuestions::class, MailUndeliveredNotice::class);
 
 /*
  * The notices of Ley Silla reach the person through the channel the company put first for them: by WhatsApp, a notice with no
@@ -77,6 +80,44 @@ it('mails the assessment when its WhatsApp could not be delivered, past the lock
 
     expect(whatsAppNotices())->toBe([]);
     Notification::assertSentOnDemandTimes(RisksToConfirm::class, 1);
+});
+
+it('asks the person the questions of their assessment by WhatsApp, with no detail', function (): void {
+    $draft = seatingAssessment(false);
+
+    app()->call([new SendStandingQuestions($this->tenant->id, $this->ana->id), 'handle']);
+
+    expect(whatsAppNotices())->toBe([['seating_questions_v1', $this->ana->id, ['Autopartes Demo']]])
+        ->and(SentNotice::query()->sole()->route_name)->toBe('portal.seating.show')
+        ->and(SentNotice::query()->sole()->subject_id)->toBe($draft->id);
+    Notification::assertSentOnDemandTimes(StandingQuestions::class, 0);
+});
+
+it('mails the questions to who has no mobile, as always, and asks nobody who already answered', function (): void {
+    seatingAssessment(false);
+    $this->ana->update(['mobile' => null]);
+
+    app()->call([new SendStandingQuestions($this->tenant->id, $this->ana->id), 'handle']);
+    PersonInput::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'submitted_at' => now()]);
+    $this->ana->update(['mobile' => '+528186875767']);
+    app()->call([new SendStandingQuestions($this->tenant->id, $this->ana->id), 'handle']);
+
+    expect(whatsAppNotices())->toBe([]);
+    Notification::assertSentOnDemandTimes(StandingQuestions::class, 1);
+    Notification::assertSentOnDemand(StandingQuestions::class, fn (StandingQuestions $mail, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === 'ana@autopartes.test');
+});
+
+it('mails the questions when their WhatsApp could not be delivered, past the lock of the notice that sent them', function (): void {
+    $draft = seatingAssessment(false);
+
+    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'seating_questions_v1', $draft->id, $this->ana->id));
+
+    Queue::assertPushed(SendStandingQuestions::class, fn (SendStandingQuestions $job): bool => $job->tenantId === $this->tenant->id && $job->employeeId === $this->ana->id && $job->mailOnly
+        && $job->uniqueId() !== (new SendStandingQuestions($this->tenant->id, $this->ana->id))->uniqueId());
+    app()->call([new SendStandingQuestions($this->tenant->id, $this->ana->id, mailOnly: true), 'handle']);
+
+    expect(whatsAppNotices())->toBe([]);
+    Notification::assertSentOnDemandTimes(StandingQuestions::class, 1);
 });
 
 it('leaves the notices of other modules to them', function (): void {
