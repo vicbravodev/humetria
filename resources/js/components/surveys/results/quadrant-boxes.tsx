@@ -66,7 +66,7 @@ export default function QuadrantBoxes({
                                         <span className="min-w-0">
                                             {item.label}
                                         </span>
-                                        <span className="font-medium tabular-nums">
+                                        <span className="font-medium whitespace-nowrap tabular-nums">
                                             {item.favorable} %
                                         </span>
                                     </li>

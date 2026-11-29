@@ -243,3 +243,18 @@ it('keeps the badge of the main question inside its card', function (int $width)
             .join(' | ')
         JS, '');
 })->with(RESULTS_WIDTHS);
+
+it('never breaks a percentage across two lines', function (int $width): void {
+    resultsAtWidth($width)->assertScript(<<<'JS'
+        () => [...document.querySelectorAll('main span, main strong')]
+            .filter((element) => /^-?\d+ %$/.test(element.textContent.trim()))
+            .filter((element) => {
+                const range = document.createRange();
+                range.selectNodeContents(element);
+
+                return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+            })
+            .map((element) => element.textContent.trim())
+            .join(' | ')
+        JS, '');
+})->with(RESULTS_WIDTHS);
