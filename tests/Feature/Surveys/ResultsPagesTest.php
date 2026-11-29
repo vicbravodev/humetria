@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Organization\Models\Area;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Models\AnonymousComment;
 use App\Modules\Surveys\Models\Invitation;
@@ -182,6 +183,60 @@ describe('the results of an application', function (): void {
 });
 
 const RESULTS_QUERIES = 65;
+
+/**
+ * A closed anonymous application cut by area: Producción (12) rates clarity 5, Almacén (10) 2, and Mantenimiento (8) and
+ * Calidad (3) follow, the second under the minimum and the first hidden with it so it cannot be worked out.
+ *
+ * @return array{Survey, App\Modules\Surveys\Models\Application}
+ */
+function resultsByArea(string $entry = 'roster'): array
+{
+    $survey = resultsPageSurvey();
+    $application = insightsApplication($survey);
+    $application->update(['entry' => $entry]);
+    foreach ([['Producción', 12, 5], ['Almacén', 10, 2], ['Mantenimiento', 8, 4], ['Calidad', 3, 4]] as [$name, $times, $clarity]) {
+        $area = Area::factory()->create(['tenant_id' => test()->tenant->id, 'name' => $name]);
+        insightsAnswer($application, $times, ['q_nps00001' => 8, 'q_clarity1' => $clarity, 'q_useful01' => 4], ['area_id' => $area->id]);
+    }
+
+    return [$survey, $application];
+}
+
+describe('one cut at a time', function (): void {
+    it('shows the groups of a question that may be shown, by name, and never the protected ones', function (): void {
+        [$survey, $application] = resultsByArea();
+
+        $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'area']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('cut', 'area')
+                ->where('questions.1.groups', fn ($groups): bool => collect($groups)->pluck('name')->all() === ['Producción', 'Almacén'])
+                ->where('questions.1.groups.0.result.favorable', 100)
+                ->where('questions.1.groups.1.result.favorable', 0)
+                ->where('questions.1.hasHiddenGroups', true)
+                ->where('findings', fn ($findings): bool => collect($findings)->contains(fn (array $finding): bool => $finding['type'] === 'gap'
+                    && $finding['numbers']['highGroup'] === 'Producción' && $finding['numbers']['lowGroup'] === 'Almacén'))
+                ->where('questions', fn ($questions): bool => ! str_contains((string) json_encode($questions), 'Mantenimiento') && ! str_contains((string) json_encode($questions), 'Calidad')));
+    });
+
+    it('never cuts the texts, nor an application by open link', function (): void {
+        [$survey, $application] = resultsByArea('open_link');
+
+        $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'area']))
+            ->assertInertia(fn (Assert $page) => $page->where('cuts', false)->where('cut', null)->where('questions.1.groups', null));
+    });
+
+    it('names the bands of seniority', function (): void {
+        $survey = resultsPageSurvey();
+        $application = insightsApplication($survey);
+        insightsAnswer($application, 6, ['q_clarity1' => 5], ['tenure_band' => '1to3']);
+        insightsAnswer($application, 6, ['q_clarity1' => 4], ['tenure_band' => '6plus']);
+
+        $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'tenure_band']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('questions.1.groups', fn ($groups): bool => collect($groups)->pluck('name')->sort()->values()->all() === ['6 años o más', 'De 1 a 3 años']));
+    });
+});
 
 describe('who sees the results of an application', function (): void {
     it('answers 404 to whoever does not see the survey, to another company and to an application of another survey', function (): void {

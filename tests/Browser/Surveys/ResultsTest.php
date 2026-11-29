@@ -65,3 +65,22 @@ it('says the results of an open anonymous application open when it closes', func
     'light desktop' => [false, false],
     'dark mobile' => [true, true],
 ]);
+
+it('cuts the detail by area, one cut at a time, and protects the small groups', function (bool $mobile): void {
+    $tenant = surveysPanel();
+    $survey = insightsSurvey(SurveyMode::Anonymous, insightsDefinition([null, 50]), $tenant);
+    $application = insightsApplication($survey);
+    foreach ([['Producción', 12, 5], ['Almacén', 10, 2], ['Mantenimiento', 3, 4]] as [$name, $times, $clarity]) {
+        $area = App\Modules\Organization\Models\Area::factory()->create(['tenant_id' => $tenant->id, 'name' => $name]);
+        insightsAnswer($application, $times, ['q_nps00001' => 8, 'q_clarity1' => $clarity, 'q_useful01' => 4], ['area_id' => $area->id]);
+    }
+
+    visitPage('surveys/results', browserResultsUrl($survey, $application), mobile: $mobile)
+        ->click('Área')
+        ->assertSee('Favorable por área')
+        ->assertSee('Producción')
+        ->assertSee('Otros grupos')
+        ->assertSee('Protegido')
+        ->assertDontSee('Mantenimiento')
+        ->assertNoJavaScriptErrors();
+})->with(['desktop' => [false], 'mobile' => [true]]);
