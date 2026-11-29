@@ -99,7 +99,7 @@ export default function RecruitmentCandidate({
                     interviews={{ list: interviews, scheduling }}
                     offers={{ section: offerSection, onboardingUrl }}
                 />
-                <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+                <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
                     <div className="flex min-w-0 flex-col gap-6">
                         <CandidateProfileAi
                             ai={ai}
@@ -118,6 +118,12 @@ export default function RecruitmentCandidate({
                             section={offerSection}
                         />
                         <CandidateProfileHistory history={history} />
+                        {ai === null && aiAssess === 'off' && (
+                            <p className="text-sm text-muted-foreground">
+                                La IA está apagada para esta vacante o para la
+                                empresa.
+                            </p>
+                        )}
                     </div>
                     <aside className="flex min-w-0 flex-col gap-6">
                         <CandidateProfileCv

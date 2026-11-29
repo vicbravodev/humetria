@@ -17,7 +17,7 @@ export default function CandidateProfileHistory({
                 {history.map((moment) => (
                     <li
                         key={`${moment.when}-${moment.what}`}
-                        className="grid gap-1 border-t py-3 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-4"
+                        className="grid gap-1 border-t py-3 md:grid-cols-[120px_minmax(0,1fr)] md:gap-4"
                     >
                         <span className="text-sm text-muted-foreground tabular-nums">
                             {moment.when}

@@ -41,6 +41,11 @@ export default function CandidateProfileAi({
         );
     }
 
+    // With the AI off there is nothing to decide with: the page says so in one line at its foot.
+    if (ai === null && assess === 'off') {
+        return null;
+    }
+
     if (ai === null) {
         return (
             assess !== null && (

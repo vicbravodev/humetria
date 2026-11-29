@@ -293,3 +293,23 @@ it('takes a hired candidate to their onboarding file from the header', function 
         ->assertPathIs("/admin/acme/onboarding/files/{$file->id}")
         ->assertNoJavaScriptErrors();
 });
+
+it('says in one line at the foot that the AI is off, instead of a card on top', function (): void {
+    $candidate = candidateForBrowser();
+    AiAssessment::query()->delete();
+    Vacancy::query()->where('title', 'Técnico de mantenimiento eléctrico')->update(['ai_enabled' => false]);
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->assertSee('La IA está apagada para esta vacante o para la empresa.')
+        ->assertMissing('#ai')
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps one column up to 1280 px, so the history reads in whole lines', function (): void {
+    $candidate = candidateForBrowser();
+    $page = visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}");
+    // The width of the text of the first moment of the history.
+    $what = '() => Math.round(document.querySelector(\'[aria-labelledby="history"] li > span:last-child\').getBoundingClientRect().width)';
+
+    resizeTo($page, 1024)->assertScript("() => ({$what})() > 400", true);
+});
