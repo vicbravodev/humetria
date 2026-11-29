@@ -28,5 +28,7 @@ Decisión del dueño (2026-11-28): propia, con Motion; Vaul está sin mantenimie
   corrección y en «No estoy de acuerdo» cierra directo.
 - **Movimiento reducido:** no se arrastra; se cierra con la X, `Escape` o el velo, y solo se desvanece.
 - **Tableta y computadora:** el mismo contenido en un `Dialog` centrado, sin asa.
+- **Abierta no cambia de forma:** hoja o diálogo se decide al abrir y se queda así mientras esté abierta; girar el
+  teléfono o ensanchar la ventana no la vuelve a montar ni borra lo escrito.
 - Lo usan `leave/request-sheet.tsx`, `attendance/correction-sheet.tsx`, `attendance/week-dispute-sheet.tsx` y
   `attendance/punch-offline-sheet.tsx`. `MotionGrammarTest` impide otra hoja desde abajo en el portal.

@@ -222,6 +222,19 @@ it('asks before a pull or Esc throws away what a person wrote in the sheet', fun
         ->assertNoJavaScriptErrors();
 });
 
+// Turning the phone or widening the window while the sheet is open keeps it a sheet: a dialog in its place would start the form over.
+it('keeps the sheet and what was written when the window changes width while it is open', function (): void {
+    $portal = leaveVacationsPortal();
+
+    visitPage('leave/portal', $portal['url'], false, true, $portal['enter'])
+        ->press('Pedir días')
+        ->type('#leave-note', 'Viaje familiar')
+        ->resize(1350, 900)
+        // The window is wide now, and a moment after it the sheet is still the one that was open.
+        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(window.matchMedia("(max-width: 767px)").matches === false && document.querySelector("[data-bottom-sheet]") !== null), 400))', true)
+        ->assertValue('#leave-note', 'Viaje familiar');
+});
+
 it('says a person has no days for the dates and still lets them send the request', function (): void {
     $portal = leaveVacationsPortal(periods: false);
 
