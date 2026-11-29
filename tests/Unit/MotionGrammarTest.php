@@ -165,6 +165,7 @@ it('uses Motion where CSS cannot, each place with its reason', function (): void
         'components/humetria/section-tabs.tsx' => 'the underline that travels between two sections (layoutId)',
         'lib/motion-features.ts' => 'the features, imported only on demand',
         'lib/motion.ts' => 'the named springs',
+        'components/humetria/moving-list.tsx' => 'items that leave a list (AnimatePresence) and neighbors that close the gap (layout)',
         'hooks/use-count-to.ts' => 'a figure that counts, written to its element: no re-render per frame',
         'hooks/use-scroll-fill.ts' => 'the landing line that fills with the scroll',
     ] + array_fill_keys(array_keys(array_filter(motionSources(), fn (string $source, string $path): bool => str_starts_with($path, 'components/landing/'), ARRAY_FILTER_USE_BOTH)), 'landing')))->toBe([]);
@@ -298,3 +299,17 @@ it('keeps the count within 600 ms, and nothing counts by hand', function (): voi
         ->toContain('ph-mask');
 });
 
+it('moves the items of a short list of cards as they come and go, never the rows of a table or a page of a list', function (): void {
+    // What waits for the person leaves as they answer it; a paginated list or a table is ordered by the server instead.
+    $lists = array_keys(array_filter(motionSources(), fn (string $source): bool => str_contains($source, '<MovingList')));
+
+    expect($lists)->toContain('components/worker-access/home-sections.tsx');
+
+    foreach ($lists as $path) {
+        expect(motionSources()[$path])->not->toMatch('/<Table\b|Paginated<|\.data\.map\(/');
+    }
+
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/moving-list.tsx'))
+        ->toContain('<AnimatePresence initial={false}>')
+        ->toContain('layout="position"');
+});

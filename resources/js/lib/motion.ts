@@ -16,3 +16,8 @@ export function countFrom(shown: number | null, target: number): number {
     return shown ?? Math.round(target * 0.7);
 }
 
+/** Something that arrives in a list fades in on the ease-out of the theme (200 ms); its neighbors make room on GLIDE. */
+export const ARRIVE = { duration: 0.2, ease: COUNT.ease } as const;
+
+/** Something that leaves a list fades out faster than it came (150 ms), then its neighbors close the gap. */
+export const LEAVE = { duration: 0.15, ease: COUNT.ease } as const;
