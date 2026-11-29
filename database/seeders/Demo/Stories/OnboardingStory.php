@@ -21,13 +21,14 @@ use LogicException;
 use SplFileInfo;
 
 /**
- * Ingreso: the file of the company's latest hire, half done. RH accepted their ID, CURP, tax certificate and social security
- * number, turned down their proof of address (too old, with its note), has their birth certificate still to review, and the
- * payroll account and the Infonavit notice are not in yet. RH wrote the contract, which the person has not acknowledged.
+ * Ingreso: the file of the operator Reclutamiento just hired from temporary to permanent (RecruitmentStory), half done.
+ * RH accepted their ID, CURP, tax certificate and social security number, turned down their proof of address (too old,
+ * with its note), has their birth certificate still to review, and the payroll account and the Infonavit notice are not in
+ * yet. RH wrote the contract, which the person has not acknowledged.
  */
 final readonly class OnboardingStory implements DemoStory
 {
-    /** The roster's latest hire: an operator of the plant's first shift, outside the door. */
+    /** An operator of the plant's first shift, the roster's latest hire, outside the door: hired again as permanent. */
     public const string NEWCOMER = 'plant-001';
 
     /** What happens to each document they hand in, by name: accepted, rejected (with its reason) or waiting for review. */

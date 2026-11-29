@@ -25,7 +25,7 @@ Se maneja desde la **sala de demostración**, `/admin/demo` («Sala de demostrac
   - las solicitudes de vacaciones pendientes se escalan: las pedidas «ayer» a los ~3 días hábiles, las de «hoy» a
     los ~4;
   - el pulso abierto cierra a los ~9 días y la evaluación NOM-035 abierta a los ~18;
-  - la oferta enviada de la vacante de operadores vence a los ~9 días: después ya no se puede registrar su respuesta;
+  - la oferta enviada de la vacante de operadores vence a los ~7 días: después ya no se puede registrar su respuesta;
   - la asistencia de «la semana pasada» deja de serlo a la semana.
 - [ ] Reiniciar también **rellena la puerta** y la **cierra**: hay que abrirla otra vez. Cada trabajador de la puerta se
   entrega una sola vez hasta el siguiente reinicio, y recibe ids nuevos en cada preparación: el enlace, la sesión y la
@@ -85,16 +85,17 @@ Se maneja desde la **sala de demostración**, `/admin/demo` («Sala de demostrac
   persona evaluada: una persona de la puerta confirma en vivo con su llave), R10 (reglamento interior firmado, depositado y repartido) y
   R12 (diagnóstico y programa de seguridad y salud). R7 (medida para cada evaluación Media o Alta) queda en aviso.
 - **Humi está vivo:** cada pregunta es una llamada real al modelo, cuesta y llega a PostHog como `$ai_generation`.
-- **Reclutamiento:** la vacante abierta de «Operador de producción» (Planta) tiene a alguien en cada etapa antes de
-  Contratado, y a quien está en Oferta se le envió hace dos días; «Chofer de reparto foráneo» quedó cerrada al cancelarse
-  su ruta, y la requisición de «Inspector de calidad» que pidió la jefa de calidad espera la decisión de RH. La columna
-  Contratado está vacía a propósito: contratar suma una persona 181 a la demo, lo que se puede hacer en vivo (registrar
-  que aceptó la oferta y «Contratar»), sabiendo que no tendrá evaluaciones, marcas ni acuses.
-- **Ingreso:** el expediente de la persona contratada más reciente (María José Hernández Sánchez, operadora de la Planta)
-  está a medias: cuatro documentos aceptados, el comprobante de domicilio rechazado por vencido (con su nota), el acta de
-  nacimiento por revisar (se puede aceptar o rechazar en vivo) y dos sin entregar; su contrato está completo y sin acuse.
-  Es el único: Ingreso abre expediente solo a quien entra en los últimos 30 días, y RH abrió el suyo a mano.
-  Contratar en vivo sí abre uno, porque esa persona entra en la fecha de la oferta.
+- **Reclutamiento:** la vacante abierta de «Operador de producción» (Planta) tiene a alguien en cada etapa, Contratado
+  incluido: María José Hernández Sánchez, operadora eventual del turno 1, aceptó en carta firmada una de las dos plazas de
+  planta y se contrató en su mismo puesto (un movimiento interno: la demo sigue con 180 personas). A quien está en Oferta se
+  le envió hace dos días; «Chofer de reparto foráneo» quedó cerrada al cancelarse su ruta, y la requisición de «Inspector
+  de calidad» que pidió la jefa de calidad espera la decisión de RH. Contratar en vivo a alguien de fuera suma una persona
+  181, sin evaluaciones, marcas ni acuses.
+- **Ingreso:** el expediente de María José, por su contratación de planta, está a medias: cuatro documentos aceptados, el
+  comprobante de domicilio rechazado por vencido (con su nota), el acta de nacimiento por revisar (se puede aceptar o
+  rechazar en vivo) y dos sin entregar; su contrato está completo y sin acuse. Es el único: Ingreso abre expediente solo a
+  quien entra en los últimos 30 días (o a quien se reactiva), y a ella RH se lo abrió a mano, porque un movimiento interno
+  no abre ninguno. Contratar en vivo a alguien de fuera sí abre uno, porque entra en la fecha de la oferta.
 - **Acuses de la política: 77 %.** No es un error: las 40 personas de la puerta quedan pendientes.
 - **Asistencia, «Teléfonos vinculados 0 de 180».** No es un error: una llave no se puede sembrar (la crea cada teléfono),
   así que la puesta en marcha queda en 3 de 4 pasos y sube con cada persona del público que crea la suya.

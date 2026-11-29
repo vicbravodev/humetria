@@ -227,7 +227,7 @@ return [
             ->first(fn (string $id): bool => ManagerFeedback::for($survey, $id) !== null);
         // Chosen by what tells the records apart on every run (their ids are random): the person's employee number.
         $byPerson = fn (string $table) => Employee::query()->select('employee_number')->whereColumn('employees.id', "{$table}.employee_id");
-        $cvOf = CandidateFile::query()->sole();
+        $cvOf = CandidateFile::query()->where('kind', 'cv')->sole();
         $teleworkPolicy = TeleworkDocument::query()->where('kind', TeleworkDocumentKind::Policy)->sole()->id;
         // One record of each kind, the richest where it matters: the offices (NOM-035, Ley Silla and NOM-037 in one center),
         // the plant's closed evaluation, the climate survey and its first manager shown, the director (everyone reports to
@@ -250,10 +250,11 @@ return [
             'member' => [(string) $tenant->memberships()->where('user_id', collect(resolve(Members::class)->all())->firstWhere('email', DemoRoster::person(DemoRoster::HR)->email)->userId)->sole()->id],
             'norm' => ['nom035', 'nom037', 'seating'],
             'field' => ['category', 'level'],
-            // Reclutamiento's open vacancy, its candidate with a CV and offer, and the file of Ingreso half done.
+            // Reclutamiento's open vacancy, its candidate with a CV, the offer accepted on a signed letter, and the file of
+            // Ingreso half done.
             'vacancy' => [Vacancy::query()->where('status', VacancyStatus::Open)->sole()->id],
             'candidate' => [$cvOf->candidate_id],
-            'offer' => [Offer::query()->sole()->id],
+            'offer' => [Offer::query()->whereNotNull('signed_letter_file_id')->sole()->id],
             'file' => [OnboardingFile::query()->sole()->id],
         ];
         // Where a parameter of the same name is another module's record.
@@ -277,7 +278,6 @@ return [
             // The demo costs its contract on its roster: it has no scenario of an average payroll, and the roster ones are sent to their own pages.
             'tenant.compensation.quick.edit' => 'the demo has no scenario of an average payroll to open',
             'tenant.compensation.quick.report' => 'the demo has no scenario of an average payroll to open',
-            'tenant.recruitment.offers.letter' => 'the letter an accepted offer was signed on: the demo\'s offer still waits for its answer',
             'tenant.seating.certificate' => 'only for a center with nobody standing; the offices have three positions',
             'tenant.telework.certificate' => 'only for a center with nobody teleworking; the offices have twelve',
             'tenant.assistant.conversations.show' => 'the demo has no conversation with Humi',

@@ -7,6 +7,7 @@ use App\Modules\Onboarding\Enums\FileStatus;
 use App\Modules\Onboarding\Models\EmploymentContract;
 use App\Modules\Onboarding\Models\OnboardingDocument;
 use App\Modules\Onboarding\Models\OnboardingFile;
+use App\Modules\Organization\Models\Employee;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\OfferStatus;
 use App\Modules\Recruitment\Enums\RequisitionStatus;
@@ -37,13 +38,21 @@ return [
             ->and($requisition->status)->toBe(RequisitionStatus::Pending)
             ->and(Vacancy::query()->where('requisition_id', $requisition->id)->exists())->toBeFalse();
 
-        // the open one has someone in every stage before the hire, and the one in the offer stage has an offer sent
+        // the open one has someone in every stage, Contratado included; the one in the offer stage has an offer sent, and the
+        // operator who went from temporary to permanent accepted hers on a signed letter and was hired without a new person
         $types = PipelineStage::query()->where('vacancy_id', $open->id)->pluck('type', 'id');
         $active = Application::query()->where('vacancy_id', $open->id)->where('disposition', Disposition::Active)->get();
-        $offer = Offer::query()->sole();
+        $hired = Application::query()->where('vacancy_id', $open->id)->where('disposition', Disposition::Hired)->sole();
+        $offer = Offer::query()->where('status', OfferStatus::Sent)->sole();
+        $accepted = Offer::query()->where('status', OfferStatus::Accepted)->sole();
 
-        expect($active->map(fn (Application $application): string => $types[$application->pipeline_stage_id]->value)->unique()->sort()->values()->all())
-            ->toEqualCanonicalizing(array_map(fn (StageType $type): string => $type->value, array_filter(StageType::cases(), fn (StageType $type): bool => $type !== StageType::Hired)))
+        expect($active->push($hired)->map(fn (Application $application): string => $types[$application->pipeline_stage_id]->value)->unique()->sort()->values()->all())
+            ->toEqualCanonicalizing(array_map(fn (StageType $type): string => $type->value, StageType::cases()))
+            ->and($hired->employee_id)->toBe(DemoRoster::employeeId(OnboardingStory::NEWCOMER))
+            ->and($accepted->application_id)->toBe($hired->id)
+            ->and($accepted->signed_letter_file_id)->not->toBeNull()
+            ->and(Employee::query()->count())->toBe(180)
+            ->and($open->status)->toBe(VacancyStatus::Open)
             ->and($offer->status)->toBe(OfferStatus::Sent)
             ->and($offer->expires_at?->isFuture())->toBeTrue()
             ->and($types[$active->firstWhere('id', $offer->application_id)?->pipeline_stage_id])->toBe(StageType::Offer)

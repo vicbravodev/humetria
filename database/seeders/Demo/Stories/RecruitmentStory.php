@@ -11,14 +11,17 @@ use App\Modules\Recruitment\Actions\CreateVacancy;
 use App\Modules\Recruitment\Actions\DraftOffer;
 use App\Modules\Recruitment\Actions\EnableHiringManager;
 use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
+use App\Modules\Recruitment\Actions\HireApplicant;
 use App\Modules\Recruitment\Actions\MoveApplication;
 use App\Modules\Recruitment\Actions\OpenVacancy;
+use App\Modules\Recruitment\Actions\RecordOfferAnswer;
 use App\Modules\Recruitment\Actions\RejectApplications;
 use App\Modules\Recruitment\Actions\RequestRequisition;
 use App\Modules\Recruitment\Actions\SaveCriteria;
 use App\Modules\Recruitment\Actions\SendOffer;
 use App\Modules\Recruitment\Actions\SubmitOfferForApproval;
 use App\Modules\Recruitment\Data\ManualApplicantData;
+use App\Modules\Recruitment\Data\OfferAnswerData;
 use App\Modules\Recruitment\Data\OfferTerms;
 use App\Modules\Recruitment\Data\RequisitionData;
 use App\Modules\Recruitment\Data\VacancyData;
@@ -29,6 +32,7 @@ use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\VacancyAudience;
 use App\Modules\Recruitment\Enums\WorkMode;
 use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\RejectionReason;
 use App\Modules\Recruitment\Models\Source;
@@ -86,6 +90,8 @@ final readonly class RecruitmentStory implements DemoStory
         private SubmitOfferForApproval $submitOffer,
         private ApproveOffer $approveOffer,
         private SendOffer $sendOffer,
+        private RecordOfferAnswer $recordAnswer,
+        private HireApplicant $hire,
         private CloseVacancy $closeVacancy,
         private RequestRequisition $requestRequisition,
     ) {}
@@ -150,28 +156,62 @@ final readonly class RecruitmentStory implements DemoStory
         }
 
         DemoClock::at('-6 days', fn (): int => $this->reject->handle($vacancy, $turnedDown, $this->reason('Experiencia insuficiente'), $by));
+        $this->permanent($vacancy, $stage(StageType::Assessment), $by);
 
         // The last one passed the assessment: an offer within the range, sent two days ago, open until next week.
-        DemoClock::at('-2 days', function () use ($vacancy, $by): void {
-            $application = Application::query()->where('vacancy_id', $vacancy->id)->latest('applied_at')->firstOrFail();
-            $today = CarbonImmutable::now(DemoClock::TIMEZONE)->startOfDay();
-            $offer = $this->draftOffer->handle($application, new OfferTerms(
-                salaryCents: 40_000,
-                salaryUnit: 'DAY',
-                startOn: $today->addDays(16),
-                contractType: 'initial_training',
-                probationDays: 0,
-                managementOrSpecialist: false,
-                conditions: 'Vales de despensa del 10 % del salario y comedor en planta.',
-                expiresAt: OfferTerms::endOf($today->addDays(9)->toDateString()),
-            ), $by);
+        DemoClock::at('-2 days', fn (): Offer => $this->offer(
+            Application::query()->where('vacancy_id', $vacancy->id)->whereNull('employee_id')->latest('applied_at')->firstOrFail(), 'initial_training', 16, 9, $by,
+        ));
+    }
 
-            if ($this->submitOffer->handle($offer, $by) === OfferStatus::PendingApproval) {
-                $this->approveOffer->handle($offer, $by);
-            }
+    /**
+     * An operator of the first shift, until now temporary, applies for one of the two permanent openings: she accepts on a
+     * signed letter and is hired into the very position she holds (Organization moves her: no new person), which fills the
+     * Contratado column. Ingreso then opens her file for the new contract (OnboardingStory).
+     */
+    private function permanent(Vacancy $vacancy, PipelineStage $assessment, int $by): void
+    {
+        $person = DemoRoster::person(OnboardingStory::NEWCOMER);
+        $application = DemoClock::at('-20 days', fn (): Application => $this->addCandidate->handle($vacancy, new ManualApplicantData(
+            name: $person->name,
+            email: $person->email,
+            mobile: null,
+            sourceId: null,
+            employeeId: DemoRoster::employeeId($person->key),
+            cv: null,
+        ), $by));
+        DemoClock::at('-16 days', fn () => $this->move->handle($application, $assessment, $by));
+        $offer = DemoClock::at('-14 days', fn (): Offer => $this->offer($application, 'indefinite', 7, 5, $by));
 
-            $this->sendOffer->handle($offer, $by);
+        DemoClock::at('-12 days', function () use ($offer, $by): void {
+            $letter = UploadedFile::fake()->createWithContent('oferta-firmada.pdf', "%PDF-1.4\n% Carta oferta firmada de la demo\n%%EOF\n");
+            $this->recordAnswer->handle($offer, new OfferAnswerData(true, CarbonImmutable::now(DemoClock::TIMEZONE)->startOfDay(), $letter), $by);
         });
+        DemoClock::at('-10 days', fn () => $this->hire->handle($application->refresh(), $by));
+    }
+
+    /** An offer within the vacancy's range, through approval when the company asks for it, sent to the candidate. */
+    private function offer(Application $application, string $contractType, int $startsIn, int $expiresIn, int $by): Offer
+    {
+        $today = CarbonImmutable::now(DemoClock::TIMEZONE)->startOfDay();
+        $offer = $this->draftOffer->handle($application, new OfferTerms(
+            salaryCents: 40_000,
+            salaryUnit: 'DAY',
+            startOn: $today->addDays($startsIn),
+            contractType: $contractType,
+            probationDays: 0,
+            managementOrSpecialist: false,
+            conditions: 'Vales de despensa del 10 % del salario y comedor en planta.',
+            expiresAt: OfferTerms::endOf($today->addDays($expiresIn)->toDateString()),
+        ), $by);
+
+        if ($this->submitOffer->handle($offer, $by) === OfferStatus::PendingApproval) {
+            $this->approveOffer->handle($offer, $by);
+        }
+
+        $this->sendOffer->handle($offer, $by);
+
+        return $offer;
     }
 
     /** Open for a month and closed three weeks ago, when the foreign route it was for was cancelled. */
