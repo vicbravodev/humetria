@@ -543,7 +543,10 @@ it('shares the report from its page, shows the link once and revokes it', functi
 
     expect(ReportShare::query()->withoutGlobalScopes()->sole()->scenario_id)->toBe($scenario->id);
 
+    // The open links live in «Compartir», where they are made: not at the end of the report.
     visit("{$url}/compensation/scenarios/{$scenario->id}/report")
+        ->assertDontSee('Enlaces abiertos')
+        ->click('Compartir')
         ->assertSee('Enlaces abiertos')
         ->click('[aria-label^="Revocar el enlace"]')
         ->press('Revocar enlace')

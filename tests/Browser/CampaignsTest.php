@@ -831,15 +831,18 @@ it('shares the report through a temporary link that opens with no account until 
         ->assertSee('Acme compartió este informe contigo')
         ->assertSee('Diagnóstico de factores de riesgo psicosocial');
 
+    // The open links live in «Compartir», where they are made: not at the end of the report.
     $page = visit("/admin/acme/campaigns/{$campaign->id}/report")
+        ->assertDontSee('Enlaces abiertos')
+        ->click('Compartir')
         ->assertSee('Enlaces abiertos')
-        ->click('Revocar')
+        ->click('[aria-label^="Revocar el enlace"]')
         // Nothing is revoked before confirming.
         ->assertSee('¿Revocar este enlace?')
-        ->click('Cancelar')
+        ->press('Cancelar')
         ->assertDontSee('Enlace revocado.')
-        ->click('Revocar')
-        ->click('[role=dialog] button[type=submit]')
+        ->click('[aria-label^="Revocar el enlace"]')
+        ->press('Revocar enlace')
         ->assertSee('Enlace revocado.')
         ->assertDontSee('Enlaces abiertos');
     openPath($page, parse_url($link, PHP_URL_PATH) ?: '')

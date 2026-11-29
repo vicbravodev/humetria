@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { Share2 } from 'lucide-react';
 import { useState } from 'react';
+import ReportShares from '@/components/compensation/report-shares';
 import ShareLink from '@/components/compensation/share-link';
 import FormDialog from '@/components/humetria/form-dialog';
 import InputError from '@/components/humetria/input-error';
@@ -15,15 +16,22 @@ import {
 } from '@/components/ui/select';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/compensation/scenarios/shares';
+import type { Paginated, ReportShareRow } from '@/types';
 
 /** The days a link may last: a week at most, which the database holds too. */
 const DAYS = [1, 2, 3, 5, 7];
 
 /**
  * Opens a temporary link to the report for someone with no account: from 1 to 7 days. The dialog stays open with the link,
- * which is shown only once.
+ * which is shown only once, over the links still open.
  */
-export default function ShareDialog({ scenarioId }: { scenarioId: string }) {
+export default function ShareDialog({
+    scenarioId,
+    shares,
+}: {
+    scenarioId: string;
+    shares: Paginated<ReportShareRow>;
+}) {
     const tenantSlug = useTenantSlug();
     const [open, setOpen] = useState(false);
     const link = usePage().flash.reportLink;
@@ -70,6 +78,7 @@ export default function ShareDialog({ scenarioId }: { scenarioId: string }) {
                         />
                     </div>
                     {link !== undefined && <ShareLink link={link} />}
+                    <ReportShares scenarioId={scenarioId} shares={shares} />
                 </>
             )}
         </FormDialog>
