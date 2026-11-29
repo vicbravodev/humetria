@@ -45,6 +45,8 @@ it('lists the surveys, a table on a desk and a list on a phone', function (bool 
         ->assertSee('Satisfacción de capacitación')
         ->assertSee('Versión 2 · Borrador')
         ->assertSee('1 abierta')
+        ->assertSee('Abiertas ahora')
+        ->assertSee('Ver aplicación')
         ->assertSee($mobile ? 'creada por ti' : 'Compartida con 1')
         ->assertNoJavaScriptErrors();
 })->with([

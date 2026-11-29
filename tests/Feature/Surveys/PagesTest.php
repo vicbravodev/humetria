@@ -129,6 +129,32 @@ describe('the list of surveys', function (): void {
             ->assertInertia(fn (Assert $page) => $page->where('surveys.data.0.manageable', true));
     });
 
+    it('shows the applications open now of the surveys the person sees, the next to close first and four at most', function (): void {
+        $this->travelTo(Carbon\CarbonImmutable::parse('2026-12-04 12:00', 'America/Mexico_City'));
+        $hr = memberOf($this->tenant, TenantRole::Hr);
+        $survey = pageSurvey($this->tenant, $hr, ['name' => 'Capacitación']);
+        $version = $survey->versions()->sole();
+        $make = fn (array $attributes, string $state = 'open') => Application::factory()->{$state}()->create(['tenant_id' => $this->tenant->id, 'survey_id' => $survey->id, 'version_id' => $version->id, ...$attributes]);
+        $link = $make(['name' => 'Montacargas', 'entry' => 'open_link', 'closes_on' => '2026-12-05']);
+        AnonymousResponse::factory()->count(2)->create(['tenant_id' => $this->tenant->id, 'application_id' => $link->id]);
+        $roster = $make(['name' => 'Inducción', 'closes_on' => '2026-12-06']);
+        App\Modules\Surveys\Models\Invitation::factory()->answered()->create(['tenant_id' => $this->tenant->id, 'application_id' => $roster->id]);
+        App\Modules\Surveys\Models\Invitation::factory()->count(2)->create(['tenant_id' => $this->tenant->id, 'application_id' => $roster->id]);
+        foreach (range(1, 3) as $i) {
+            $make(['name' => "Más tarde {$i}", 'closes_on' => '2026-12-2'.$i]);
+        }
+        $make(['name' => 'Cerrada'], 'closed');
+        $hidden = pageSurvey($this->tenant, null, ['name' => 'Ajena']);
+        Application::factory()->open()->create(['tenant_id' => $this->tenant->id, 'survey_id' => $hidden->id, 'version_id' => $hidden->versions()->sole()->id, 'name' => 'De otra encuesta', 'closes_on' => '2026-12-04']);
+
+        $this->actingAs($hr)->get(route('tenant.surveys.index', $this->tenant))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('openNow', fn ($cards): bool => collect($cards)->pluck('name')->all() === ['Montacargas', 'Inducción', 'Más tarde 1', 'Más tarde 2'])
+                ->where('openNow.0', ['id' => $link->id, 'surveyId' => $survey->id, 'name' => 'Montacargas', 'survey' => 'Capacitación', 'mode' => 'anonymous', 'entry' => 'open_link', 'answered' => 2, 'invited' => null, 'closesText' => 'sábado 5 de diciembre'])
+                ->where('openNow.1.answered', 1)
+                ->where('openNow.1.invited', 3));
+    });
+
     it('reads the list in the same queries for one survey or for many', function (int $surveys): void {
         $hr = memberOf($this->tenant, TenantRole::Hr);
         foreach (range(1, $surveys) as $i) {
@@ -138,7 +164,8 @@ describe('the list of surveys', function (): void {
         $this->actingAs($hr);
         $this->get(route('tenant.surveys.index', $this->tenant));
 
-        $this->expectsDatabaseQueryCount(27);
+        // Two more for «Abiertas ahora»: its applications and their surveys.
+        $this->expectsDatabaseQueryCount(29);
         $this->get(route('tenant.surveys.index', $this->tenant))->assertOk();
     })->with([1, 8]);
 

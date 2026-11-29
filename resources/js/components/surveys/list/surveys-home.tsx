@@ -3,11 +3,18 @@ import { useState } from 'react';
 import EmptyState from '@/components/humetria/empty-state';
 import PageHeader from '@/components/humetria/page-header';
 import NewSurveyDialog from '@/components/surveys/list/new-survey-dialog';
+import OpenNow from '@/components/surveys/list/open-now';
 import SurveyList from '@/components/surveys/list/survey-list';
 import SurveyTemplates from '@/components/surveys/list/survey-templates';
 import { Button } from '@/components/ui/button';
 import { anonymousMinimumFact } from '@/lib/surveys/list-text';
-import type { Paginated, SurveyRow, SurveyTab, SurveyTemplate } from '@/types';
+import type {
+    OpenNowCard,
+    Paginated,
+    SurveyRow,
+    SurveyTab,
+    SurveyTemplate,
+} from '@/types';
 
 const STEPS = [
     {
@@ -31,6 +38,7 @@ export default function SurveysHome(props: {
     tabs: Record<SurveyTab, number>;
     templates: SurveyTemplate[];
     minGroup: number;
+    openNow: OpenNowCard[];
     canManage: boolean;
 }) {
     const [creating, setCreating] = useState(false);
@@ -86,6 +94,7 @@ export default function SurveysHome(props: {
                     canManage={props.canManage}
                 />
             )}
+            <OpenNow cards={props.openNow} />
             {!empty && (
                 <SurveyList
                     surveys={props.surveys}

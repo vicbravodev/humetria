@@ -3,7 +3,13 @@ import SurveysHome from '@/components/surveys/list/surveys-home';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { surveysTrail } from '@/lib/surveys/trail';
 import { index } from '@/routes/tenant/surveys';
-import type { Paginated, SurveyRow, SurveyTab, SurveyTemplate } from '@/types';
+import type {
+    OpenNowCard,
+    Paginated,
+    SurveyRow,
+    SurveyTab,
+    SurveyTemplate,
+} from '@/types';
 
 /** Encuestas: the custom surveys the person sees, with counts and states, never an answer. */
 export default function SurveysIndex(props: {
@@ -12,6 +18,7 @@ export default function SurveysIndex(props: {
     tabs: Record<SurveyTab, number>;
     templates: SurveyTemplate[];
     minGroup: number;
+    openNow: OpenNowCard[];
     can: { manage: boolean };
 }) {
     const tenantSlug = useTenantSlug();

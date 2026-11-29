@@ -175,3 +175,16 @@ export type ApplicationPageProps = {
     kioskUrl: string | null;
     can: ApplicationCan;
 };
+
+/** An application taking answers now, for «Abiertas ahora» on the list (SurveyPages::index). Counts only. */
+export type OpenNowCard = {
+    id: string;
+    surveyId: string;
+    name: string;
+    survey: string;
+    mode: SurveyMode;
+    entry: EntryChannel;
+    answered: number;
+    invited: number | null;
+    closesText: string;
+};

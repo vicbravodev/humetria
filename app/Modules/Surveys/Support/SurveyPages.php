@@ -35,6 +35,14 @@ final readonly class SurveyPages
 
     private const array APPLICATION_TABS = ['open', 'scheduled', 'closed', 'all'];
 
+    private const int OPEN_NOW = 4; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
+
+    /** How many answered an application: by roster, its invitations marked answered; by open link, the answers kept. */
+    private const string ANSWERED = "case when survey_applications.entry = 'roster' then (select count(*) from survey_invitations where survey_invitations.application_id = survey_applications.id and survey_invitations.answered) else (select count(*) from survey_responses where survey_responses.application_id = survey_applications.id) + (select count(*) from survey_identified_responses where survey_identified_responses.application_id = survey_applications.id) end as answered_count";
+
+    /** By roster, who was invited and not cancelled; nothing by open link. */
+    private const string INVITED = "case when survey_applications.entry = 'roster' then (select count(*) from survey_invitations where survey_invitations.application_id = survey_applications.id and not survey_invitations.cancelled) end as invited_count";
+
     public function __construct(
         private SurveyAccess $access,
         private Members $members,
@@ -97,7 +105,41 @@ final readonly class SurveyPages
             ],
             'templates' => self::templates(),
             'minGroup' => $this->minimums->current(),
+            'openNow' => self::openNow(clone $base),
         ];
+    }
+
+    /**
+     * «Abiertas ahora»: the applications taking answers of the surveys the person sees, the next to close first, four at
+     * most, with how many answered (and, by roster, how many were invited). `$visible` is the query of those surveys.
+     *
+     * @param  Builder<Survey>  $visible
+     * @return list<array<string, mixed>>
+     */
+    private static function openNow(Builder $visible): array
+    {
+        return array_values(Application::query()
+            ->where('status', ApplicationStatus::Open)
+            ->whereIn('survey_id', $visible->select('surveys.id'))
+            ->with('survey:id,name,mode')
+            ->selectRaw('survey_applications.*, '.self::ANSWERED)
+            ->selectRaw(self::INVITED)
+            ->orderBy('closes_on')
+            ->orderBy('id')
+            ->limit(self::OPEN_NOW)
+            ->get()
+            ->map(fn (Application $application): array => [
+                'id' => $application->id,
+                'surveyId' => $application->survey_id,
+                'name' => $application->name,
+                'survey' => $application->survey->name ?? '',
+                'mode' => $application->survey?->mode->value,
+                'entry' => $application->entry->value,
+                'answered' => $application->answered_count ?? 0,
+                'invited' => $application->invited_count,
+                'closesText' => $application->closes_on->isoFormat('dddd D [de] MMMM'),
+            ])
+            ->all());
     }
 
     /**
@@ -118,8 +160,8 @@ final readonly class SurveyPages
         }
         $page = (in_array($status, self::APPLICATION_TABS, true) && $status !== 'all' ? $applications->where('status', $status) : $applications)
             ->with('version:id,definition')
-            ->selectRaw("survey_applications.*, case when survey_applications.entry = 'roster' then (select count(*) from survey_invitations where survey_invitations.application_id = survey_applications.id and survey_invitations.answered) else (select count(*) from survey_responses where survey_responses.application_id = survey_applications.id) + (select count(*) from survey_identified_responses where survey_identified_responses.application_id = survey_applications.id) end as answered_count")
-            ->selectRaw("case when survey_applications.entry = 'roster' then (select count(*) from survey_invitations where survey_invitations.application_id = survey_applications.id and not survey_invitations.cancelled) end as invited_count")
+            ->selectRaw('survey_applications.*, '.self::ANSWERED)
+            ->selectRaw(self::INVITED)
             ->orderByDesc('opens_on')
             ->orderBy('id')
             ->paginate(self::PER_PAGE)

@@ -3,6 +3,7 @@ import {
     answersNote,
     daysLeft,
     nextDay,
+    openNowNote,
     openLinkNotices,
     privacyNote,
     resultsNote,
@@ -87,5 +88,31 @@ describe('the text of the page of an application', () => {
         expect(nextDay('2026-12-05')).toBe('2026-12-06');
         expect(nextDay('2026-11-30')).toBe('2026-12-01');
         expect(nextDay('2026-12-31')).toBe('2027-01-01');
+    });
+
+    it('says when an open application closes, and what is left of it', () => {
+        const card = {
+            mode: 'anonymous' as const,
+            entry: 'open_link' as const,
+            answered: 3,
+            invited: null,
+            closesText: 'sábado 5 de diciembre',
+        };
+
+        expect(openNowNote(card)).toBe(
+            'Cierra el sábado 5 de diciembre. Los resultados se abren al cerrarla.',
+        );
+        expect(openNowNote({ ...card, mode: 'identified' })).toBe(
+            'Cierra el sábado 5 de diciembre.',
+        );
+        expect(openNowNote({ ...card, entry: 'roster', invited: 5 })).toBe(
+            'Cierra el sábado 5 de diciembre. Faltan 2 personas.',
+        );
+        expect(openNowNote({ ...card, entry: 'roster', invited: 4 })).toBe(
+            'Cierra el sábado 5 de diciembre. Falta 1 persona.',
+        );
+        expect(openNowNote({ ...card, entry: 'roster', invited: 3 })).toBe(
+            'Cierra el sábado 5 de diciembre. Ya contestaron todas.',
+        );
     });
 });

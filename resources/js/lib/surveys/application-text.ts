@@ -100,3 +100,30 @@ export function nextDay(day: string): string {
 
     return date.toISOString().slice(0, 10);
 }
+
+/** Under a card of «Abiertas ahora»: when it closes and, by roster, who is still missing; anonymous results wait for it. */
+export function openNowNote(card: {
+    mode: SurveyMode;
+    entry: EntryChannel;
+    answered: number;
+    invited: number | null;
+    closesText: string;
+}): string {
+    const closes = `Cierra el ${card.closesText}.`;
+
+    if (card.entry === 'roster' && card.invited !== null) {
+        const missing = card.invited - card.answered;
+        const left =
+            missing <= 0
+                ? 'Ya contestaron todas.'
+                : missing === 1
+                  ? 'Falta 1 persona.'
+                  : `Faltan ${missing} personas.`;
+
+        return `${closes} ${left}`;
+    }
+
+    return card.mode === 'anonymous'
+        ? `${closes} Los resultados se abren al cerrarla.`
+        : closes;
+}
