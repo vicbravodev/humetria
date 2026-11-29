@@ -4,7 +4,10 @@ import type { SurveyDefinition } from '@/lib/survey-definition';
 import { addQuestion, removeQuestion } from '@/lib/surveys/builder';
 import { edited } from '@/lib/surveys/builder-edit';
 import {
+    goalError,
+    goalHint,
     goalRange,
+    mainErrors,
     mainCandidates,
     setGoal,
     setMainQuestion,
@@ -114,5 +117,43 @@ describe('the main question in the builder', () => {
                 (current) => setMainQuestion(current, null),
             ).definition.goal,
         ).toBe(0);
+    });
+});
+
+describe('the goal in the builder', () => {
+    it('keeps a goal typed out of range, with its error, while the main question stays the same', () => {
+        const d = withMeasures();
+        const typed = edited({ definition: d, dropped: {} }, (current) =>
+            setGoal(current, 150),
+        ).definition;
+        const scale = setMainQuestion(d, keyOf(d, 'scale'));
+
+        expect(typed.goal).toBe(150);
+        expect(goalError(typed)).toBe('La meta del índice va de -100 a 100.');
+        expect(goalError(setGoal(scale, -1))).toBe(
+            'La meta va de 0 a 100 % favorable.',
+        );
+        expect(goalError(setGoal(scale, 100))).toBeNull();
+        expect(goalError(setGoal(d, -100))).toBeNull();
+        expect(goalError(d)).toBeNull();
+    });
+
+    it('says the range of the goal, or why there is none, and its errors once each', () => {
+        const d = withMeasures();
+        const typed = setGoal(d, 150);
+
+        expect(goalHint(d)).toBe(
+            'La meta del índice de recomendación va de -100 a 100.',
+        );
+        expect(goalHint(setMainQuestion(d, keyOf(d, 'matrix')))).toBe(
+            'La meta es el % favorable (4 y 5), de 0 a 100.',
+        );
+        expect(goalHint(definition())).toBe(
+            'Agrega una pregunta de recomendación, escala o matriz para tener indicador principal.',
+        );
+        expect(
+            mainErrors(typed, ['La meta del índice va de -100 a 100.']),
+        ).toEqual(['La meta del índice va de -100 a 100.']);
+        expect(mainErrors(d, undefined)).toEqual([]);
     });
 });

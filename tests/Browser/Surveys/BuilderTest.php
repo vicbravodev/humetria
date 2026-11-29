@@ -97,7 +97,13 @@ it('saves a required field, the main question with its goal, and the bounds of a
         ->click('#main-question')
         ->click('[role="option"]:has-text("Pregunta 1 · Escala 1 a 5")')
         ->clear('#main-goal')
+        ->type('#main-goal', '150')
+        ->assertValue('#main-goal', '150')
+        ->assertSee('La meta va de 0 a 100 % favorable.')
+        ->assertAttribute('#main-goal', 'aria-invalid', 'true')
+        ->clear('#main-goal')
         ->type('#main-goal', '80')
+        ->assertDontSee('La meta va de 0 a 100 % favorable.')
         ->click('button:has-text("Guardar")')
         ->waitForText('Encuesta guardada.')
         ->assertNoJavaScriptErrors();

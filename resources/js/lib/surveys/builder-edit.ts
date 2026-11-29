@@ -16,7 +16,10 @@ export function edited(
     state: BuilderState,
     change: (definition: SurveyDefinition) => SurveyDefinition,
 ): BuilderState {
-    const definition = withValidMain(change(state.definition));
+    const definition = withValidMain(
+        state.definition,
+        change(state.definition),
+    );
 
     return { definition, dropped: droppedRules(state.definition, definition) };
 }

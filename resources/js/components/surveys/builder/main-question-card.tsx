@@ -10,7 +10,10 @@ import {
 } from '@/components/ui/select';
 import type { SurveyDefinition } from '@/lib/survey-definition';
 import {
+    goalError,
+    goalHint,
     goalRange,
+    mainErrors,
     mainCandidates,
     setGoal,
     setMainQuestion,
@@ -36,6 +39,7 @@ export default function MainQuestionCard({
     const { apply, errors, readOnly } = scope;
     const candidates = mainCandidates(definition);
     const range = goalRange(definition);
+    const messages = mainErrors(definition, errors['main']);
 
     return (
         <section
@@ -90,6 +94,10 @@ export default function MainQuestionCard({
                         min={range?.min}
                         max={range?.max}
                         value={definition.goal ?? ''}
+                        aria-invalid={goalError(definition) !== null}
+                        aria-describedby={
+                            messages.length > 0 ? 'main-errors' : undefined
+                        }
                         disabled={readOnly || range === null}
                         onChange={(event) =>
                             apply((d) =>
@@ -100,13 +108,9 @@ export default function MainQuestionCard({
                 </div>
             </div>
             <p className="text-sm text-muted-foreground">
-                {range === null
-                    ? 'Agrega una pregunta de recomendación, escala o matriz para tener indicador principal.'
-                    : range.index
-                      ? 'La meta del índice de recomendación va de -100 a 100.'
-                      : 'La meta es el % favorable (4 y 5), de 0 a 100.'}
+                {goalHint(definition)}
             </p>
-            <FieldErrors id="main-errors" messages={errors['main']} />
+            <FieldErrors id="main-errors" messages={messages} />
         </section>
     );
 }

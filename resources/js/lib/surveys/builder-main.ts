@@ -61,19 +61,73 @@ export function goalRange(
         : { min: 0, max: 100, index: false };
 }
 
+/** The error of a goal out of the range of its main question, as the server words it; null when it holds. */
+export function goalError(definition: SurveyDefinition): string | null {
+    const range = goalRange(definition);
+    const goal = definition.goal;
+    if (
+        range === null ||
+        goal === null ||
+        (goal >= range.min && goal <= range.max)
+    ) {
+        return null;
+    }
+
+    return range.index
+        ? 'La meta del índice va de -100 a 100.'
+        : 'La meta va de 0 a 100 % favorable.';
+}
+
 /**
- * The definition without a main question that no longer is one, nor a goal its main question cannot take: none left, or
- * out of the range of its type (a goal of -40 on the index, once a scale is the main question).
+ * The definition after a change, without a main question that no longer is one. Only when the main question itself
+ * changes (another one, another type, or none left) does a goal it cannot take go away; a goal typed out of range stays,
+ * with its error, for the person to fix.
  */
-export function withValidMain(definition: SurveyDefinition): SurveyDefinition {
+export function withValidMain(
+    before: SurveyDefinition,
+    definition: SurveyDefinition,
+): SurveyDefinition {
     const kept =
         definition.mainQuestionKey !== null && mainQuestion(definition) === null
             ? { ...definition, mainQuestionKey: null, goal: null }
             : definition;
-    const range = goalRange(kept);
-    const fits =
-        kept.goal === null ||
-        (range !== null && kept.goal >= range.min && kept.goal <= range.max);
+    const drop =
+        kept.goal !== null &&
+        mainChanged(before, kept) &&
+        (mainQuestion(kept) === null || goalError(kept) !== null);
 
-    return fits ? kept : { ...kept, goal: null };
+    return drop ? { ...kept, goal: null } : kept;
+}
+
+/** Whether the main question is another one, or of another type, after a change. */
+function mainChanged(
+    before: SurveyDefinition,
+    after: SurveyDefinition,
+): boolean {
+    const was = mainQuestion(before);
+    const now = mainQuestion(after);
+
+    return was?.key !== now?.key || was?.type !== now?.type;
+}
+
+/** What «Indicador principal» says under the goal: its range, or why there is no main question. */
+export function goalHint(definition: SurveyDefinition): string {
+    const range = goalRange(definition);
+    if (range === null) {
+        return 'Agrega una pregunta de recomendación, escala o matriz para tener indicador principal.';
+    }
+
+    return range.index
+        ? 'La meta del índice de recomendación va de -100 a 100.'
+        : 'La meta es el % favorable (4 y 5), de 0 a 100.';
+}
+
+/** The errors of «Indicador principal»: the goal's own range, checked as it is typed, and those of the last save. */
+export function mainErrors(
+    definition: SurveyDefinition,
+    saved: readonly string[] | undefined,
+): string[] {
+    const typed = goalError(definition);
+
+    return [...new Set([...(typed === null ? [] : [typed]), ...(saved ?? [])])];
 }
