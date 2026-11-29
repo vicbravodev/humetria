@@ -63,7 +63,7 @@ export default function ReviewBalance({
                             {tone !== null && (
                                 <span
                                     aria-hidden
-                                    className={cn('size-2 rounded-xs', tone)}
+                                    className={cn('size-2 rounded-mark', tone)}
                                 />
                             )}
                             {label}

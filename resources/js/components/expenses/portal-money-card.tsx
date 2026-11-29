@@ -46,7 +46,7 @@ export default function PortalMoneyCard({
                 {dot !== null && (
                     <span
                         aria-hidden
-                        className={cn('size-2 rounded-xs', dot)}
+                        className={cn('size-2 rounded-mark', dot)}
                     />
                 )}
                 {line.label}

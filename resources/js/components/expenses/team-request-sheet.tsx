@@ -64,7 +64,7 @@ export default function TeamRequestSheet({
                     </dl>
                     <ul
                         aria-label="Conceptos"
-                        className="divide-y rounded-[14px] border"
+                        className="divide-y rounded-xl border"
                     >
                         {request.lines.map((line) => (
                             <PortalRequestLine

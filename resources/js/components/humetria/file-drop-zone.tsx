@@ -19,7 +19,7 @@ function looks(
 
     if (look === 'tile') {
         return cn(
-            'flex flex-col items-center justify-center gap-1.5 rounded-[14px] border border-dashed bg-card px-3 text-center font-medium transition-colors duration-fast ease-out hover:bg-accent',
+            'flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed bg-card px-3 text-center font-medium transition-colors duration-fast ease-out hover:bg-accent',
             tall ? 'min-h-30' : 'min-h-22',
         );
     }

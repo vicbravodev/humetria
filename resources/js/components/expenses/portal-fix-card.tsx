@@ -39,7 +39,7 @@ export default function PortalFixCard({
                     <Badge variant="destructive">Rechazado</Badge>
                 </div>
                 {line.rejectionReason !== null && (
-                    <p className="flex flex-col gap-1 rounded-[10px] bg-muted p-3 text-base">
+                    <p className="flex flex-col gap-1 rounded-lg bg-muted p-3 text-base">
                         <span className="text-meta text-muted-foreground">
                             Contabilidad dice:
                         </span>

@@ -63,7 +63,7 @@ export default function DashboardShares({
                                 <span
                                     aria-hidden
                                     className={cn(
-                                        'size-3 rounded-[3px]',
+                                        'size-3 rounded-mark',
                                         segmentTone(index),
                                     )}
                                 />
