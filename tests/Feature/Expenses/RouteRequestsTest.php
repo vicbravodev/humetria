@@ -172,6 +172,41 @@ it('leaves a step that is in time, and with whoever is present and active', func
         ->and(ExpenseApproval::query()->count())->toBe(0);
 });
 
+it('moves no step its manager answered while the routine was deciding, and skips nobody', function (): void {
+    $this->travelTo('2026-11-06 06:50:00');
+    $request = waitingExpense();
+    // The state coordinator approves it right after the routine read what waits, before it moves it.
+    $this->app->instance(Absences::class, new class(resolve(Absences::class), $request->id, $this->state->id) implements Absences
+    {
+        private bool $answered = false;
+
+        public function __construct(private readonly Absences $real, private readonly string $requestId, private readonly string $managerId) {}
+
+        public function absentOn(CarbonImmutable $day, array $employeeIds): array
+        {
+            if (! $this->answered) {
+                $this->answered = true;
+                resolve(DecideAsManager::class)->handle($this->requestId, true, Decider::manager($this->managerId));
+            }
+
+            return $this->real->absentOn($day, $employeeIds);
+        }
+
+        public function between(CarbonImmutable $from, CarbonImmutable $to, array $employeeIds): array
+        {
+            return $this->real->between($from, $to, $employeeIds);
+        }
+
+        public function holidaysBetween(CarbonImmutable $from, CarbonImmutable $to): array
+        {
+            return $this->real->holidaysBetween($from, $to);
+        }
+    });
+
+    expect(resolve(RouteRequests::class)->reroute())->toBe(0)
+        ->and(ExpenseApproval::query()->sole()->only(['approver_employee_id', 'decision']))->toBe(['approver_employee_id' => $this->state->id, 'decision' => ApprovalDecision::Approved]);
+});
+
 it('does not touch a company without Gastos', function (): void {
     $request = waitingExpense();
     resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], CarbonImmutable::now(config('app.display_timezone')));

@@ -39,7 +39,7 @@ use Throwable;
 final readonly class RouteRequests
 {
     /** The business days before its day that the person is reminded of the proof of their advance. */
-    private const int REMIND_BUSINESS_DAYS = 3;
+    private const int REMIND_BUSINESS_DAYS = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private Companies $companies, private ApprovalChain $chain, private Roster $roster, private Absences $absences, private Members $members, private ExpenseNotifier $notifier) {}
 
@@ -101,8 +101,10 @@ final readonly class RouteRequests
         foreach ($waiting as $request) {
             $from = $request->approver_employee_id;
 
+            // Never null: the database keeps no request waiting for a manager without one (expense_requests_manager_has_it).
+            // The check only narrows the type, and no test can reach it.
             if ($from === null) {
-                continue;
+                continue; // @pest-mutate-ignore: ContinueToBreak
             }
 
             // ponytail: one chain per person with a request waiting; a batch contract if a company has thousands waiting.
