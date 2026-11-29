@@ -969,7 +969,7 @@ it('writes the summary figures of the report in the kpi step of KpiCard, still c
         ->click('Informe 7.7')
         ->assertSee('Diagnóstico de factores de riesgo psicosocial')
         ->assertScript(inKpiStep('p.tabular-nums'), true)
-        ->assertScript(eventually("() => [...document.querySelectorAll('p.tabular-nums')].map((figure) => figure.innerText).join() === '0\u{00a0}%,100\u{00a0}%,100\u{00a0}%'"), true);
+        ->assertScript(eventually("() => [...document.querySelectorAll('p.tabular-nums [aria-hidden]')].map((figure) => figure.innerText).join() === '0\u{00a0}%,100\u{00a0}%,100\u{00a0}%'"), true);
 });
 
 // H-10: with the print media on (no `beforeprint`), the final figures are in the page from the start.
