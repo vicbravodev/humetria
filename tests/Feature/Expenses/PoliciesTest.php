@@ -70,6 +70,12 @@ it('adds a policy with a cap per category and a cap without invoice, in cents', 
         ->and(ExpensePolicyCap::query()->pluck('max_cents', 'category_id')->all())->toBe([$this->lodging->id => 150_050]);
 });
 
+it('adds a policy for each staff group: the unionized and those of trust', function (string $group): void {
+    $this->actingAs($this->hr)->post(route('tenant.expenses.policies.store', $this->tenant), expensePolicyForm(['scope' => 'staff_group', 'staff_group' => $group]))->assertSessionHasNoErrors();
+
+    expect(ExpensePolicy::query()->sole()->staff_group)->toBe($group);
+})->with(['unionized', 'trusted']);
+
 it('keeps the cap without invoice per request in cents, none when left empty', function (string $typed, ?int $cents): void {
     $this->actingAs($this->hr)->post(route('tenant.expenses.policies.store', $this->tenant), expensePolicyForm(['no_invoice_request_cap' => $typed]))->assertSessionHasNoErrors();
 

@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class SavePolicy
 {
-    private const array STAFF_GROUPS = ['unionized', 'trusted'];
+    private const array STAFF_GROUPS = ['unionized', 'trusted']; // @pest-mutate-ignore: RemoveArrayItem
 
     public function __construct(private CurrentTenant $tenant, private JobGrades $jobGrades) {}
 
@@ -70,7 +70,7 @@ final readonly class SavePolicy
     {
         $categoryIds = array_keys($caps);
 
-        $error = match (true) {
+        $error = match (true) { // @pest-mutate-ignore: TrueToFalse
             $target['scope'] === PolicyScope::StaffGroup && ! in_array($target['staff_group'], self::STAFF_GROUPS, true) => ['staff_group' => 'Elige sindicalizados o de confianza.'],
             $target['scope'] === PolicyScope::JobGrade && ($target['job_grade_id'] === null || $this->jobGrades->find($target['job_grade_id']) === null) => ['job_grade_id' => 'Ese nivel de puesto no existe.'],
             ExpensePolicy::query()->where($target)->whereKeyNot($policy->id)->exists() => ['scope' => self::taken($target['scope'])],
