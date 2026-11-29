@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" xmlns:implocal="http://www.sat.gob.mx/implocal" Version="4.0" Serie="HC" Folio="5521" Fecha="2026-11-10T11:58:00" FormaPago="04" NoCertificado="30001000000500003416" SubTotal="3820.00" Moneda="MXN" Total="4557.20" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="06000" Sello="ZmFrZQ==" Certificado="ZmFrZQ==">
+  <cfdi:Emisor Rfc="HFI150301AB2" Nombre="HOTEL FICTICIO CENTRO" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="EDE200101AB1" Nombre="EMPRESA DEMO" DomicilioFiscalReceptor="06600" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="90111800" Cantidad="2" ClaveUnidad="E48" Descripcion="Hospedaje, 2 noches" ValorUnitario="1800.00" Importe="3600.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="3600.000000" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="576.000000"/>
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+    <cfdi:Concepto ClaveProdServ="90101501" Cantidad="1" ClaveUnidad="E48" Descripcion="Desayuno" ValorUnitario="220.00" Importe="220.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="220.000000" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="35.200000"/>
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="611.20">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="3820.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="611.20"/>
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <implocal:ImpuestosLocales version="1.0" TotaldeRetenciones="0.00" TotaldeTraslados="126.00">
+      <implocal:TrasladosLocales ImpLocTrasladado="ISH" TasadeTraslado="3.50" Importe="126.00"/>
+    </implocal:ImpuestosLocales>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="1b3c5d7e-2f4a-4b6c-8d9e-0a1b2c3d4e01" FechaTimbrado="2026-11-10T12:00:05" RfcProvCertif="SPR190613I52" SelloCFD="ZmFrZQ==" NoCertificadoSAT="30001000000500003456" SelloSAT="ZmFrZQ=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

@@ -22,5 +22,7 @@ final readonly class CfdiFacts
         public array $concepts,
         /** The name the invoice gives its issuer; a CFDI 3.3 may leave it out. */
         public ?string $issuerName = null,
+        /** The rest of what it says (its taxes, how it was paid, its concepts); the reader always gives it. */
+        public ?CfdiBreakdown $breakdown = null,
     ) {}
 }

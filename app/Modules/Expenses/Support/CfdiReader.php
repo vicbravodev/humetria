@@ -70,7 +70,7 @@ final class CfdiReader
 
         $name = $value('/c:Comprobante/c:Emisor/@Nombre');
 
-        return new CfdiFacts($uuid, $issuer, $receiver, $total, CarbonImmutable::parse($date), self::concepts($path), $name === '' ? null : $name);
+        return new CfdiFacts($uuid, $issuer, $receiver, $total, CarbonImmutable::parse($date), self::concepts($path), $name === '' ? null : $name, CfdiDetailReader::read($path, $date));
     }
 
     /**
@@ -88,10 +88,7 @@ final class CfdiReader
                 continue;
             }
 
-            $amount = preg_match('/^(\d{1,12})(?:\.(\d{1,6}))?$/', trim($node->getAttribute('Importe')), $parts) === 1
-                ? (int) $parts[1] * 1_000_000 + (int) str_pad($parts[2] ?? '', 6, '0')
-                : 0;
-            $concepts[] = ['key' => trim($node->getAttribute('ClaveProdServ')), 'amount' => $amount];
+            $concepts[] = ['key' => trim($node->getAttribute('ClaveProdServ')), 'amount' => Pesos::toMillionths($node->getAttribute('Importe')) ?? 0];
         }
 
         return $concepts;
@@ -113,7 +110,7 @@ final class CfdiReader
         return $values;
     }
 
-    /** The XPath over a CFDI root, with `c` bound to its version's namespace and `t` to the stamp's. */
+    /** The XPath over a CFDI root, with `c` bound to its version's namespace, `t` to the stamp's, `l` to the local taxes' and `a` to the airlines'. */
     private static function parse(string $xml): DOMXPath
     {
         $document = new DOMDocument;
@@ -137,6 +134,8 @@ final class CfdiReader
         $path = new DOMXPath($document);
         $path->registerNamespace('c', (string) $root->namespaceURI);
         $path->registerNamespace('t', self::STAMP_NAMESPACE);
+        $path->registerNamespace('l', CfdiDetailReader::LOCAL_NAMESPACE);
+        $path->registerNamespace('a', CfdiDetailReader::AIRLINE_NAMESPACE);
 
         return $path;
     }
