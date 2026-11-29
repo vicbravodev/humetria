@@ -140,3 +140,42 @@ it('takes every keyframe that moves or scales off the screen with reduced motion
 
     expect($moving)->toBe($named);
 });
+
+it('loads Motion through one provider, its features deferred', function (): void {
+    // features, reducedMotion="user" and the CSP nonce in one place: the seventh copy would forget the nonce.
+    expect(motionOffenders('/\b(LazyMotion|MotionConfig|domMax|domAnimation)\b/', [
+        'components/humetria/motion-provider.tsx' => 'the provider',
+        'lib/motion-features.ts' => 'the features, imported only on demand',
+    ]))->toBe([]);
+
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/motion-provider.tsx'))
+        ->toContain("import('@/lib/motion-features')")
+        ->toContain('reducedMotion="user"')
+        ->toContain('cspNonce')
+        ->not->toMatch('/import\s*\{[^}]*\bdom(Max|Animation)\b[^}]*\}\s*from/');
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/app.tsx'))->toContain('<MotionProvider>');
+});
+
+it('uses Motion where CSS cannot, each place with its reason', function (): void {
+    expect(motionOffenders("/from 'motion\\/react'/", [
+        'components/humetria/motion-provider.tsx' => 'the provider',
+        'components/humetria/glide-chips.tsx' => 'the chip that travels between two places (layoutId)',
+        'components/humetria/section-tabs.tsx' => 'the underline that travels between two sections (layoutId)',
+        'lib/motion-features.ts' => 'the features, imported only on demand',
+        'lib/motion.ts' => 'the named springs',
+        'hooks/use-animated-pesos.ts' => 'a figure on a spring, in a motion value: no re-render per frame',
+        'hooks/use-scroll-fill.ts' => 'the landing line that fills with the scroll',
+    ] + array_fill_keys(array_keys(array_filter(motionSources(), fn (string $source, string $path): bool => str_starts_with($path, 'components/landing/'), ARRAY_FILTER_USE_BOTH)), 'landing')))->toBe([]);
+});
+
+it('springs only on the named springs, none of them bouncing', function (): void {
+    expect(motionOffenders("/type:\\s*'spring'|\\bbounce:|\\bstiffness:/", ['lib/motion.ts' => 'the named springs']))->toBe([]);
+
+    $springs = (string) file_get_contents(__DIR__.'/../../resources/js/lib/motion.ts');
+    preg_match_all('/\bbounce:\s*([\d.]+)/', $springs, $bounces);
+    preg_match_all('/\bduration:\s*([\d.]+)/', $springs, $durations);
+
+    expect($springs)->toContain('export const GLIDE');
+    expect(array_unique($bounces[1]))->toBe(['0']);
+    expect(array_filter($durations[1], fn (string $seconds): bool => (float) $seconds > 0.35))->toBe([]);
+});

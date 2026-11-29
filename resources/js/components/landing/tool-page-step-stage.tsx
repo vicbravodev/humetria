@@ -6,7 +6,7 @@ import type { ToolPageStep } from '@/types';
 
 /**
  * The screen of the step being shown, in a stage of fixed size so nothing below it jumps: the panel in the page's theme, or
- * the phone of the person. Each one rises in as the step changes; reduced motion only fades (MotionConfig on the page).
+ * the phone of the person. Each one rises in as the step changes; reduced motion only fades (MotionProvider).
  */
 export default function ToolPageStepStage({
     step,

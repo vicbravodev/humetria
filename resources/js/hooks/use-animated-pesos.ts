@@ -6,10 +6,8 @@ import {
     type MotionValue,
 } from 'motion/react';
 import { useEffect, useRef } from 'react';
+import { SETTLE } from '@/lib/motion';
 import { formatPesos } from '@/lib/pricing';
-
-/** Overdamped on purpose: it settles without bouncing past the amount, so the figure never shows a number below zero or above the total. */
-const SPRING = { type: 'spring', stiffness: 120, damping: 30 } as const;
 
 /**
  * An amount of pesos that moves to its new value with a spring instead of jumping (feedback for the person changing the
@@ -36,7 +34,7 @@ export function useAnimatedPesos(
             value.jump(0);
         }
 
-        const controls = animate(value, target, SPRING);
+        const controls = animate(value, target, SETTLE);
 
         return () => controls.stop();
     }, [target, visible, reduce, value]);

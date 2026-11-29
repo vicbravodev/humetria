@@ -1,5 +1,6 @@
 import { createInertiaApp, resetLayoutProps, router } from '@inertiajs/react';
 import AppErrorBoundary from '@/components/app-error-boundary';
+import MotionProvider from '@/components/humetria/motion-provider';
 import { documentTitle } from '@/lib/document-title';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -100,11 +101,13 @@ void createInertiaApp({
     ...(cspNonce === undefined ? {} : { nonce: cspNonce }),
     withApp(app) {
         return (
-            <TooltipProvider>
-                <AppErrorBoundary>{app}</AppErrorBoundary>
-                <Toaster />
-                <RecentProofDialog />
-            </TooltipProvider>
+            <MotionProvider>
+                <TooltipProvider>
+                    <AppErrorBoundary>{app}</AppErrorBoundary>
+                    <Toaster />
+                    <RecentProofDialog />
+                </TooltipProvider>
+            </MotionProvider>
         );
     },
     progress: {
