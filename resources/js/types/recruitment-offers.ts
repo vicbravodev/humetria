@@ -79,5 +79,7 @@ export type OfferVersion = {
 export type SelectedOffer = OfferRow & {
     /** Why it waits for «Aprobar ofertas»; null when it does not. */
     approvalReason: string | null;
+    /** The onboarding file of the person hired with this offer, for whoever sees onboarding; null otherwise. */
+    onboardingUrl: string | null;
     versions: OfferVersion[];
 };

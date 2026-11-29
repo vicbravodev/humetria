@@ -768,3 +768,15 @@ it('«Hacer oferta» starts from the floor of the vacancy\'s range and says the 
     $this->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('offerDraft.salary', 0)->where('offerDraft.range', null));
 });
+
+it('the accepted offer of a hire leads to their onboarding file', function (): void {
+    $employee = App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $this->a->id]);
+    $offer = offerSent($this->application, ['status' => OfferStatus::Accepted, 'answered_at' => now(), 'answered_by' => 'candidate']);
+    $file = Database\Factories\Onboarding\OnboardingFileFactory::new()->createOne(['tenant_id' => $this->a->id, 'employee_id' => $employee->id]);
+    $show = fn () => $this->get(route('tenant.recruitment.offers.index', [$this->a, 'tab' => 'all', 'offer' => $offer->id]))->assertOk();
+
+    $show()->assertInertia(fn (Assert $page) => $page->where('selected.onboardingUrl', null));
+
+    $this->application->update(['disposition' => App\Modules\Recruitment\Enums\Disposition::Hired, 'employee_id' => $employee->id, 'disposed_at' => now()]);
+    $show()->assertInertia(fn (Assert $page) => $page->where('selected.onboardingUrl', route('tenant.onboarding.files.show', [$this->a, $file->id])));
+});

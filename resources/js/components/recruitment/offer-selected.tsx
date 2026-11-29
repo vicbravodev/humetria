@@ -43,6 +43,14 @@ export default function OfferSelected({
                     </Link>{' '}
                     · {offer.vacancy}
                 </h2>
+                {offer.onboardingUrl !== null && (
+                    <Link
+                        href={offer.onboardingUrl}
+                        className="self-start font-medium text-primary hover:underline"
+                    >
+                        Ver expediente de ingreso
+                    </Link>
+                )}
             </div>
             {offer.approvalReason !== null && (
                 <Notice

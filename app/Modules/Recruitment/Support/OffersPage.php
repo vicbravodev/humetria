@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Support;
 
+use App\Modules\Onboarding\Contracts\OnboardingFileOf;
+use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\OfferStatus;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Models\Vacancy;
+use App\Modules\Tenancy\Contracts\Companies;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 /**
@@ -34,7 +38,7 @@ final readonly class OffersPage
         'all' => [OfferStatus::Draft, OfferStatus::PendingApproval, OfferStatus::Approved, OfferStatus::Sent, OfferStatus::Accepted, OfferStatus::Declined, OfferStatus::Withdrawn],
     ];
 
-    public function __construct(private OfferApproval $approval) {}
+    public function __construct(private OfferApproval $approval, private OnboardingFileOf $files, private Companies $companies) {}
 
     /**
      * @return array<string, mixed>
@@ -157,9 +161,13 @@ final readonly class OffersPage
         $person = $this->people([$offer->application_id])[$offer->application_id] ?? null;
         $vacancy = Vacancy::query()->whereKey(Application::query()->whereKey($offer->application_id)->value('vacancy_id'))->first();
         $versions = Offer::query()->where('application_id', $offer->application_id)->orderByDesc('version')->get();
+        $hired = $offer->status === OfferStatus::Accepted ? Application::query()->whereKey($offer->application_id)->where('disposition', Disposition::Hired)->value('employee_id') : null;
+        $file = is_string($hired) && Gate::allows('view-onboarding') ? $this->files->employee($hired) : null;
 
         return [
             ...$this->row($offer, $person),
+            // The accepted offer of a hire leads to what follows: their onboarding file, for whoever sees onboarding.
+            'onboardingUrl' => $file === null ? null : route('tenant.onboarding.files.show', [$this->companies->current()->slug, $file]),
             'approvalReason' => $offer->status === OfferStatus::PendingApproval && $vacancy !== null ? $this->approval->reason($offer, $vacancy) : null,
             'versions' => array_values($versions->map(fn (Offer $version): array => [
                 'id' => $version->id, 'version' => $version->version, 'status' => $version->status->value,
