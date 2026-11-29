@@ -287,6 +287,17 @@ describe('a sum by a field', function (): void {
         'identified' => [SurveyMode::Identified, '36', '55'],
     ]);
 
+    it('writes a question without options, a number of an identified sum, as one row with only how many answered it', function (): void {
+        $definition = insightsDefinition([null, 50]);
+        $definition['sections'][0]['questions'][] = ['key' => 'q_days0001', 'type' => 'number', 'title' => 'Días de práctica', 'required' => false, 'min' => 0, 'max' => 30];
+        $survey = insightsSurvey(SurveyMode::Identified, $definition, $this->tenant);
+        insightsResponses(insightsApplication($survey, daysAgo: 5, fields: ['f_teacher1' => 'Laura Pérez']), 2, 2, 2, ['q_days0001' => 3]);
+
+        $rows = csvRows($this->actingAs(ownerOf($this->tenant))->get(poolExportUrl($survey, ['field' => 'f_teacher1', 'value' => 'Laura Pérez']))->assertOk());
+
+        expect(array_values(array_filter($rows, fn (array $row): bool => $row[1] === 'Días de práctica')))->toBe([['Toda la suma', 'Días de práctica', '', '6', '']]);
+    });
+
     it('downloads nothing until a field of the survey and a value with results are chosen, without reading a response', function (array $query): void {
         $survey = exportPool(SurveyMode::Anonymous);
 
