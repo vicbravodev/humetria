@@ -27,54 +27,43 @@ export default function ReviewViewerSide({
     canReview: boolean;
 }) {
     const [rejecting, setRejecting] = useState(false);
-    const facts: [string, string][] = [
-        ...(line.invoice === null || line.invoice === undefined
-            ? []
-            : ([
-                  ['Emisor', line.invoice.issuer ?? 'Sin nombre en la factura'],
-                  ['RFC', line.invoice.rfc],
-                  ['Folio fiscal', line.invoice.uuid],
-                  ['Total factura', pesosWithCode(line.invoice.total)],
-              ] satisfies [string, string][])),
-        ['Se reclama', pesosWithCode(line.amount)],
-        ...(line.accepted === null
-            ? []
-            : ([['Reconocido', pesosWithCode(line.accepted)]] satisfies [
-                  string,
-                  string,
-              ][])),
-    ];
+    const facts = factsOf(line);
 
     return (
         <aside
             aria-label="Datos del comprobante"
             className="flex flex-col gap-5 overflow-auto border-t p-6 md:border-t-0 md:border-l"
         >
-            <div className="flex flex-col gap-1.5">
-                <span className="text-caption text-muted-foreground uppercase">
-                    Validación del SAT
-                </span>
-                {line.sat === null ? (
-                    <span className="text-meta text-muted-foreground">
-                        Sin factura: no se consulta al SAT.
+            {/* C-10: an invoice the SAT was not asked about (the check is off) carries no mark at all. */}
+            {(line.sat !== null || !line.deductible) && (
+                <div className="flex flex-col gap-1.5">
+                    <span className="text-caption text-muted-foreground uppercase">
+                        Validación del SAT
                     </span>
-                ) : (
-                    <>
-                        <Badge
-                            variant={satTone(line.sat)}
-                            className="self-start"
-                        >
-                            {satLabel(line.sat)}
-                        </Badge>
-                        {line.satCheckedAt !== null && (
-                            <span className="text-meta text-muted-foreground">
-                                Consultado el{' '}
-                                {checkedAt.format(new Date(line.satCheckedAt))}
-                            </span>
-                        )}
-                    </>
-                )}
-            </div>
+                    {line.sat === null ? (
+                        <span className="text-meta text-muted-foreground">
+                            Sin factura: no se consulta al SAT.
+                        </span>
+                    ) : (
+                        <>
+                            <Badge
+                                variant={satTone(line.sat)}
+                                className="self-start"
+                            >
+                                {satLabel(line.sat)}
+                            </Badge>
+                            {line.satCheckedAt !== null && (
+                                <span className="text-meta text-muted-foreground">
+                                    Consultado el{' '}
+                                    {checkedAt.format(
+                                        new Date(line.satCheckedAt),
+                                    )}
+                                </span>
+                            )}
+                        </>
+                    )}
+                </div>
+            )}
             <dl className="grid grid-cols-[minmax(0,7rem)_1fr] gap-x-3 gap-y-2 text-sm">
                 {facts.map(([label, value]) => (
                     <div key={label} className="contents">
@@ -104,4 +93,25 @@ export default function ReviewViewerSide({
             )}
         </aside>
     );
+}
+
+/** Who issued the invoice, its RFC, folio fiscal and total (when it has one), against what is claimed and what was recognized. */
+function factsOf(line: ReviewExpenseLine): [string, string][] {
+    return [
+        ...(line.invoice === null || line.invoice === undefined
+            ? []
+            : ([
+                  ['Emisor', line.invoice.issuer ?? 'Sin nombre en la factura'],
+                  ['RFC', line.invoice.rfc],
+                  ['Folio fiscal', line.invoice.uuid],
+                  ['Total factura', pesosWithCode(line.invoice.total)],
+              ] satisfies [string, string][])),
+        ['Se reclama', pesosWithCode(line.amount)],
+        ...(line.accepted === null
+            ? []
+            : ([['Reconocido', pesosWithCode(line.accepted)]] satisfies [
+                  string,
+                  string,
+              ][])),
+    ];
 }

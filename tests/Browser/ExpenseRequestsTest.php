@@ -260,6 +260,23 @@ it('opens a receipt at its full size: its PDF, the text of its XML, what the SAT
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
 
+// C-10: while the SAT check is off, an invoice carries no mark; it is never called a receipt without invoice.
+it('never says an invoice the SAT was not asked about has no invoice', function (): void {
+    $panel = expenseReviewPanel();
+    $line = $panel['line'];
+    $line->forceFill([
+        'cfdi_uuid' => '6f1c2d8a-5b0e-4c1f-9a7e-3d2b1c0fa92e', 'issuer_rfc' => 'FIM980312AB4', 'issuer_name' => 'Fiesta Inn Monterrey Valle', 'receiver_rfc' => 'XAXX010101000',
+        'cfdi_total_cents' => 3_968_28, 'xml_path' => 'receipts/factura.xml', 'pdf_path' => 'receipts/factura.pdf', 'photo_path' => null, 'deductible' => true, 'sat_status' => null,
+    ])->save();
+
+    visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}")
+        ->click('Ver en grande')
+        ->assertSeeIn('[role=dialog]', 'Factura de Fiesta Inn Monterrey Valle')
+        ->assertDontSeeIn('[role=dialog]', 'Sin factura')
+        ->assertDontSeeIn('[role=dialog]', 'Validación del SAT')
+        ->assertNoJavaScriptErrors();
+});
+
 it('lays the review in two columns where they fit and in one on a narrow page, never spilling out of the page', function (int $width, bool $columns): void {
     $panel = expenseReviewPanel();
 
