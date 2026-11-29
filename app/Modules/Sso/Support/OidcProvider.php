@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Sso\Support;
 
-use App\Http\SharedDevice;
 use App\Modules\Sso\Exceptions\SsoSignInFailed;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -89,17 +88,12 @@ final class OidcProvider extends AbstractProvider
     }
 
     /**
-     * On a shared device (Modo tableta) the provider asks for the password again: the next person never signs in on the session
-     * it kept for whoever opened it.
-     *
      * @param  string|null  $state
      * @return array<string, mixed>
      */
     protected function getCodeFields($state = null): array
     {
-        $again = SharedDevice::is($this->request) ? ['prompt' => 'login', 'max_age' => 0] : [];
-
-        return [...$this->named(parent::getCodeFields($state)), 'nonce' => $this->nonce, ...$again];
+        return [...$this->named(parent::getCodeFields($state)), 'nonce' => $this->nonce];
     }
 
     protected function getUserByToken($token): never

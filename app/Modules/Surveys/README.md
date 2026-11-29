@@ -95,8 +95,7 @@ La excepción, como la Guía I (`CLAUDE.md`, «Privacidad»):
   plantilla (`SubmitResponseTest`).
 - **Tableta** (`/s/k/{slug}/{application}`): la abre quien gestiona la encuesta, nunca al suplantar; cierra la sesión del
   panel en el aparato y deja una cookie cifrada y httpOnly buena para esa sola aplicación de esa empresa. «Atrás» no regresa
-  al panel y no guarda nada de la tableta en la respuesta (`KioskTest`). Además marca el aparato como compartido
-  (`App\Http\SharedDevice`): con SSO, el proveedor pide la contraseña otra vez.
+  al panel y no guarda nada de la tableta en la respuesta (`KioskTest`).
 - **Nada en el navegador.** Las páginas van con `no-store` y sin referrer, y una respuesta rechazada no queda en la sesión.
   Solo el enlace personal (una persona, su teléfono) deja en el teléfono lo que marcó, nunca lo que escribió, como Clima y
   pulso, y lo borra al enviar o en cuanto el enlace ya no recibe respuestas; el enlace abierto y la tableta no dejan nada

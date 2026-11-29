@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\SharedDevice;
 use App\Models\AuditEntry;
 use App\Models\User;
 use App\Modules\Sso\Actions\CompleteSsoSignIn;
@@ -43,24 +42,6 @@ it('sends the person to the identity provider of that company, with state, nonce
         ->and($query['code_challenge_method'])->toBe('S256')
         ->and($query['code_challenge'])->not->toBeEmpty()
         ->and(session('sso.nonce'))->toBe($query['nonce']);
-});
-
-it('asks the provider for the password again on a shared device (Modo tableta), and only there', function (): void {
-    ssoReady();
-    idpAnswers();
-    $query = function (Illuminate\Testing\TestResponse $response): array {
-        parse_str(parse_url((string) $response->headers->get('Location'))['query'] ?? '', $query);
-
-        return $query;
-    };
-
-    $own = $query($this->get(route('sso.start', 'acme')));
-    $shared = $query($this->withCookie(SharedDevice::COOKIE, '1')->get(route('sso.start', 'acme')));
-
-    expect($own)->not->toHaveKey('prompt')->not->toHaveKey('max_age')
-        ->and($shared['prompt'])->toBe('login')
-        ->and($shared['max_age'])->toBe('0')
-        ->and($shared['nonce'])->not->toBeEmpty();
 });
 
 it('answers the same 404 whatever is missing for single sign-on', function (string $case): void {

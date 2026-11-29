@@ -22,9 +22,7 @@ se puede activar SSO; si se quita el último, se apaga. Cambiar de proveedor no 
 
 1. `GET admin/sso/{slug}` (o `POST admin/sso/discover` desde el login, por el dominio del correo): discovery del `issuer`
    configurado; manda al proveedor con `state`, `nonce` y PKCE (Socialite guarda `state` y el verificador en la sesión). Empresa
-   inexistente, sin el módulo, apagada, suspendida o sin dominio verificado: el mismo 404. En un aparato compartido (la
-   cookie `shared_device` de `App\Http\SharedDevice`, que deja el Modo tableta) también manda `prompt=login` y `max_age=0`:
-   el proveedor pide la contraseña otra vez y nadie entra con la sesión de quien abrió la tableta (`SsoSignInTest`).
+   inexistente, sin el módulo, apagada, suspendida o sin dominio verificado: el mismo 404.
 2. `GET admin/sso/callback`: cambia el código por tokens (cliente HTTP de Laravel; secreto en el cuerpo) y valida el ID token
    (`Support/IdToken`): `iss`, `aud`, `exp`, `nonce`. La firma no se revisa: el token llega directo del endpoint de tokens por TLS
    a cambio de nuestro código y secreto (OIDC Core §3.1.3.7). Si algún día se usa otro flujo, agregar JWKS.
