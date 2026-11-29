@@ -7,7 +7,7 @@ import AuditTabs from '@/components/tenancy/audit-tabs';
 import AuditToolbar from '@/components/tenancy/audit-toolbar';
 import AuditWorkArea from '@/components/tenancy/audit-work-area';
 import { Button } from '@/components/ui/button';
-import { auditFiltered, auditQuery } from '@/lib/audit';
+import { auditFiltered, auditQuery } from '@/lib/audit-view';
 import { exportMethod, index } from '@/routes/audit';
 import type {
     AuditCounts,
