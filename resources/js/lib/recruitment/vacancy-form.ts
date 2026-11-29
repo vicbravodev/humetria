@@ -75,11 +75,17 @@ export function aiVacancyId(
         : null;
 }
 
-const AUDIENCE_LABELS: Record<string, string> = {
+type Audience = 'external' | 'internal' | 'both';
+
+const AUDIENCE_LABELS: Record<Audience, string> = {
     external: 'Pública',
     internal: 'Solo interna',
     both: 'Pública e interna',
 };
+
+function isAudience(value: string): value is Audience {
+    return value === 'external' || value === 'internal' || value === 'both';
+}
 
 /** «3 criterios», «1 pregunta», or what it says with none. */
 function counted(
@@ -107,7 +113,9 @@ export function savedSections(
     },
 ): Record<string, string> {
     const kits = counts.kits ?? { stages: 0, ready: 0 };
-    const audience = AUDIENCE_LABELS[vacancy.audience];
+    const audience = isAudience(vacancy.audience)
+        ? AUDIENCE_LABELS[vacancy.audience]
+        : undefined;
 
     return {
         ...(audience === undefined ? {} : { 'vacancy-publication': audience }),

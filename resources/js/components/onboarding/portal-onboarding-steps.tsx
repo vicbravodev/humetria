@@ -12,8 +12,9 @@ import type { MyOnboardingProps } from '@/types';
 
 /**
  * «Mi ingreso» one step at a time (documents, data, beneficiaries, contract), opening on the first one still pending: the
- * list says how each stands and opens any of them; «Anterior» and «Siguiente» move between them and never on their own.
- * The data and the beneficiaries share one form, so either step saves both.
+ * list (from a wider screen) says how each stands and opens any of them; «Anterior» goes back, «Siguiente» moves on from
+ * the documents, and the data and the beneficiaries, which share one form, move on with «Guardar y seguir» once saved.
+ * Nothing moves on by itself.
  */
 export default function PortalOnboardingSteps({
     page,
