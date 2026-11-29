@@ -185,3 +185,21 @@ it('draws no chart text under 12 px on a tablet or a desk either', function (int
         ->assertSee('Mejorar primero')
         ->assertScript(tinyChartTexts(), '');
 })->with([768, 1024, 1350, 2000]);
+
+it('warns, with no minimum per group, and promises no protection anywhere', function (bool $pool): void {
+    $tenant = surveysPanel();
+    $survey = insightsSurvey(SurveyMode::Anonymous, insightsDefinition([null, 50]), $tenant);
+    foreach ([40, 5] as $daysAgo) {
+        $application = insightsApplication($survey, daysAgo: $daysAgo, minGroup: 1, fields: ['f_teacher1' => 'Laura Pérez']);
+        $area = App\Modules\Organization\Models\Area::factory()->create(['tenant_id' => $tenant->id, 'name' => "Área {$daysAgo}"]);
+        insightsAnswer($application, 3, ['q_nps00001' => 9, 'q_clarity1' => 4], ['area_id' => $area->id]);
+    }
+    $url = $pool
+        ? "/admin/acme/surveys/{$survey->id}/results?field=f_teacher1&value=Laura+P%C3%A9rez"
+        : browserResultsUrl($survey, $application).'?cut=area';
+
+    $page = visitPage('surveys/results', $url)->assertSee('Tu empresa no fijó un mínimo de personas por grupo: el resultado de un grupo muy pequeño podría permitir identificar respuestas.')->assertNoJavaScriptErrors();
+    foreach (['llegaron a su mínimo', 'nunca descubre', 'sale protegido', 'o más personas', 'Grupos de 1'] as $promise) {
+        $page->assertDontSee($promise);
+    }
+})->with(['an application cut by area' => [false], 'a sum' => [true]]);
