@@ -44,8 +44,8 @@ export default function NameDatesCard({
                     </p>
                 </div>
                 <div className="flex flex-col gap-2">
-                    <Label htmlFor="app-expected">
-                        Personas esperadas (opcional)
+                    <Label htmlFor="app-expected" optional>
+                        Personas esperadas
                     </Label>
                     <Input
                         id="app-expected"

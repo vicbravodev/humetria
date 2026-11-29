@@ -86,7 +86,9 @@ export default function MainQuestionCard({
                     </Select>
                 </div>
                 <div className="flex flex-col gap-2">
-                    <Label htmlFor="main-goal">Meta (opcional)</Label>
+                    <Label htmlFor="main-goal" optional>
+                        Meta
+                    </Label>
                     <Input
                         id="main-goal"
                         type="number"

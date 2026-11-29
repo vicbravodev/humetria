@@ -45,10 +45,8 @@ export default function ApplicationFieldsCard({
 
                     return (
                         <div key={field.key} className="flex flex-col gap-2">
-                            <Label htmlFor={id}>
-                                {field.required
-                                    ? field.label
-                                    : `${field.label} (opcional)`}
+                            <Label htmlFor={id} optional={!field.required}>
+                                {field.label}
                             </Label>
                             <Combobox
                                 id={id}
