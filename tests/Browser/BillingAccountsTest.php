@@ -69,6 +69,44 @@ it('creates an account from the list and lands on its page', function (): void {
     expect(BillingAccount::query()->sole()->kind->value)->toBe('consultant');
 });
 
+it('creates an account with every field filled, its fiscal row side by side without overlapping or leaving the panel', function (int $width): void {
+    signInAsSuperadmin();
+    // Each field of the fiscal row stays inside the panel and none covers another.
+    $fits = <<<'JS'
+        () => {
+            const panel = document.querySelector('[data-slot="sheet-content"]').getBoundingClientRect();
+            const boxes = ['billing-tax_regime', 'billing-postal_code', 'billing-cfdi_use'].map((id) => document.getElementById(id).getBoundingClientRect());
+            const inside = boxes.every((box) => box.left >= panel.left && box.right <= panel.right);
+            const apart = boxes.every((a, i) => boxes.every((b, j) => i === j || a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
+            return inside && apart;
+        }
+        JS;
+
+    visit('/admin/billing/accounts')->resize($width, 900)
+        ->click('Nueva cuenta')
+        ->click('Consultor')
+        ->fill('legal_name', 'Consultores Nuevos S.C.')
+        ->fill('rfc', 'CNU010101AB1')
+        ->fill('contact_name', 'Marta Ruiz')
+        ->fill('#billing-contact_phone', '55 1234 5678')
+        ->fill('contact_email', 'marta@nuevos.mx')
+        ->click('#billing-tax_regime')
+        ->click('[role="option"]:has-text("601 ·")')
+        ->fill('postal_code', '06600')
+        ->click('#billing-cfdi_use')
+        ->click('[role="option"]:has-text("G03 ·")')
+        ->assertScript($fits, true)
+        ->press('Guardar cuenta')
+        ->assertSee('Cuenta creada.')
+        ->assertNoJavaScriptErrors();
+
+    expect(BillingAccount::query()->sole())
+        ->contact_email->toBe('marta@nuevos.mx')
+        ->tax_regime->toBe('601')
+        ->postal_code->toBe('06600')
+        ->cfdi_use->toBe('G03');
+})->with([375, 768, 1350]);
+
 it('shows an account with the companies it pays, none of them with a plan yet', function (bool $dark, bool $mobile): void {
     signInAsSuperadmin();
     $account = BillingAccount::factory()->consultant()->create(['legal_name' => 'Consultores Asociados S.C.', 'rfc' => 'CAS010101AB1', 'contact_name' => 'Laura Pérez', 'contact_email' => 'laura@consultores.mx']);
