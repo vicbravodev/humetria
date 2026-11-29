@@ -777,6 +777,6 @@ it('the accepted offer of a hire leads to their onboarding file', function (): v
 
     $show()->assertInertia(fn (Assert $page) => $page->where('selected.onboardingUrl', null));
 
-    $this->application->update(['disposition' => App\Modules\Recruitment\Enums\Disposition::Hired, 'employee_id' => $employee->id, 'disposed_at' => now()]);
+    $this->application->update(['disposition' => Disposition::Hired, 'employee_id' => $employee->id, 'disposed_at' => now()]);
     $show()->assertInertia(fn (Assert $page) => $page->where('selected.onboardingUrl', route('tenant.onboarding.files.show', [$this->a, $file->id])));
 });
