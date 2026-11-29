@@ -69,13 +69,19 @@ final readonly class AccessLinkController
         return $link->kind === LinkKind::Issued ? redirect()->route('worker.key.show', $tenant) : redirect()->to($destination->pull($tenant));
     }
 
-    /** Whether the first thing the person's start offers them is «Mi ingreso»: a file of theirs waits for them. */
+    /** Whether the person's start offers them «Mi ingreso», wherever it goes in it: a file of theirs waits for them. */
     private function joining(string $employeeId): bool
     {
         $person = $this->people->find($employeeId);
         $company = $this->companies->current();
 
-        return $person !== null && ($this->sections->for(new WorkerIdentity($company->id, $person->id, $company->tradeName, $person->name))[0] ?? null)?->key === 'onboarding';
+        if ($person === null) {
+            return false;
+        }
+
+        $sections = $this->sections->for(new WorkerIdentity($company->id, $person->id, $company->tradeName, $person->name));
+
+        return array_any($sections, fn ($section): bool => $section->key === 'onboarding');
     }
 
     /** The link when it would still open, without spending it: the same rule as OpenAccessLink. */
