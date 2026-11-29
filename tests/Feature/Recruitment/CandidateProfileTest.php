@@ -280,6 +280,7 @@ it('the history says the candidate accepted or declined the offer, and who recor
     'accepted from their link' => [TransitionEvent::Accepted, 'Aceptó la oferta', 'candidate', 'La persona candidata'],
     'accepted, recorded by RH' => [TransitionEvent::Accepted, 'Aceptó la oferta', 'owner', 'owner'],
     'declined from their link' => [TransitionEvent::Declined, 'Declinó la oferta', 'candidate', 'La persona candidata'],
+    'hired by RH' => [TransitionEvent::Hired, 'Lo contrataron', 'owner', 'owner'],
 ]);
 
 it('a person RH added by hand shows who added them', function (): void {
@@ -328,6 +329,23 @@ it('shows the scorecards sent and the latest offer, once they exist', function (
         // Ruling R21: RH not on the interview reads the notes for RH.
         ->where('scorecards', [['who' => 'Jesús Treviño', 'stage' => 'Entrevista', 'recommendation' => 'yes', 'average' => 3.25, 'notes' => 'Notas privadas']])
         ->where('offer', ['version' => 2, 'status' => 'sent', 'salaryCents' => 1_850_000, 'salaryUnit' => 'MONTH', 'startOn' => '2026-12-07']));
+});
+
+it('names each interviewer with where their scorecard stands for whoever looks', function (): void {
+    $interview = Interview::factory()->create(['tenant_id' => $this->a->id, 'application_id' => $this->application->id, 'pipeline_stage_id' => profileStage($this->vacancy, StageType::Interview)->id]);
+    $boss = Employee::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Jesús Treviño']);
+    $mine = "user:{$this->owner->id}";
+    foreach ([$mine, "employee:{$boss->id}", 'employee:0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b'] as $key) {
+        App\Modules\Recruitment\Models\InterviewInterviewer::factory()->create(['tenant_id' => $this->a->id, 'interview_id' => $interview->id, 'interviewer_key' => $key]);
+    }
+    Scorecard::factory()->create(['tenant_id' => $this->a->id, 'interview_id' => $interview->id, 'interviewer_key' => "employee:{$boss->id}"]);
+    $team = fn (): array => collect(profilePage($this)->assertOk()->inertiaProps('interviews.0.interviewers'))->pluck('status', 'name')->all();
+
+    expect($team())->toEqual(['' => 'pending', 'Jesús Treviño' => 'hidden', $this->owner->name => 'pending']);
+
+    Scorecard::factory()->create(['tenant_id' => $this->a->id, 'interview_id' => $interview->id, 'interviewer_key' => $mine]);
+
+    expect($team())->toEqual(['' => 'pending', 'Jesús Treviño' => 'shown', $this->owner->name => 'shown']);
 });
 
 it('says what the person consented to, whether the AI may read their CV, and their open ARCO requests', function (): void {
