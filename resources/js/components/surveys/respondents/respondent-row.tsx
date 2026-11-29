@@ -14,13 +14,19 @@ export default function RespondentRow({
         respondent.answers.filter((answer) => answer.key === key),
     );
 
+    const when =
+        respondent.submittedOn === null
+            ? 'no ha contestado'
+            : `contestó el ${respondent.submittedOn}`;
+
     return (
         <li className="flex flex-col gap-3 px-5 py-4 sm:px-6 md:flex-row md:items-center md:gap-8">
             <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <p className="font-semibold">{respondent.name}</p>
                 <p className="text-sm text-muted-foreground">
-                    {respondent.where === null ? '' : `${respondent.where} · `}
-                    contestó el {respondent.submittedOn}
+                    {[respondent.where, when]
+                        .filter((part) => part !== null && part !== '')
+                        .join(' · ')}
                 </p>
             </div>
             <dl className="flex shrink-0 flex-wrap gap-x-8 gap-y-2">
@@ -38,14 +44,16 @@ export default function RespondentRow({
                     </div>
                 ))}
             </dl>
-            <button
-                type="button"
-                onClick={onOpen}
-                aria-label={`Ver respuestas de ${respondent.name}`}
-                className="inline-flex min-h-11 shrink-0 items-center self-start text-sm font-medium text-primary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:self-center"
-            >
-                Ver respuestas
-            </button>
+            {respondent.submittedOn !== null && (
+                <button
+                    type="button"
+                    onClick={onOpen}
+                    aria-label={`Ver respuestas de ${respondent.name}`}
+                    className="inline-flex min-h-11 shrink-0 items-center self-start text-sm font-medium text-primary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:self-center"
+                >
+                    Ver respuestas
+                </button>
+            )}
         </li>
     );
 }

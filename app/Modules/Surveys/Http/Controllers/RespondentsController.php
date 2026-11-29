@@ -17,6 +17,6 @@ final class RespondentsController extends Controller
     {
         $seen = $request->survey();
 
-        return Inertia::render('surveys/respondents', $page->for($seen, $seen->applications()->findOrFail($application), $request->search()));
+        return Inertia::render('surveys/respondents', $page->for($seen, $seen->applications()->findOrFail($application), $request->search(), $request->query('show') === 'pending'));
     }
 }

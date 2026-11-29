@@ -40,6 +40,7 @@ final class ReadSurveyRequest extends FormRequest
             'value' => ['nullable', 'string', 'max:200'],
             'question' => ['nullable', 'string', 'regex:/^q_[a-z0-9]{8}$/'],
             'q' => ['nullable', 'string', 'max:120'],
+            'show' => ['nullable', 'in:answered,pending'],
         ];
     }
 

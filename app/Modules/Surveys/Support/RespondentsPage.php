@@ -13,16 +13,18 @@ use App\Modules\Surveys\Enums\QuestionType;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\IdentifiedResponse;
+use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Support\Definition\Question;
 use App\Modules\Surveys\Support\Definition\SurveyDefinition;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 
 /**
  * The view by person of an identified application: who answered, by name, 25 at a time and searched on the server, each
- * with every answer written out. The names come from the roster by contract (no join) or from the name written by open
+ * with every answer written out; by roster, also who was invited and has not answered. The names come from the roster by contract (no join) or from the name written by open
  * link. Each time it is opened goes to the audit log, with no answer. An anonymous survey has no such view: a 404.
  */
 final readonly class RespondentsPage
@@ -32,12 +34,19 @@ final readonly class RespondentsPage
     public function __construct(private Roster $roster, private WorkCenters $centers, private RecordAudit $audit) {}
 
     /** @return array<string, mixed> */
-    public function for(Survey $survey, Application $application, string $search): array
+    public function for(Survey $survey, Application $application, string $search, bool $pending = false): array
     {
-        abort_unless($survey->mode === SurveyMode::Identified, 404);
+        $roster = $application->entry === EntryChannel::Roster;
+        // Who has not answered is known only by roster: an open link invites nobody.
+        abort_unless($survey->mode === SurveyMode::Identified && ($roster || ! $pending), 404);
         $definition = SurveyDefinition::fromArray($application->version()->firstOrFail()->definition, $survey->mode);
         $questions = array_values(array_filter($definition->questions(), fn (Question $question): bool => $question->type !== QuestionType::Info));
-        $page = $application->entry === EntryChannel::Roster ? $this->byRoster($application, $search, $questions) : self::byName($application, $search, $questions);
+        $page = match (true) {
+            $pending => $this->pending($application, $search),
+            $roster => $this->byRoster($application, $search, $questions),
+            default => self::byName($application, $search, $questions),
+        };
+        $answered = IdentifiedResponse::query()->where('application_id', $application->id)->count();
 
         $this->audit->handle('surveys.respondents_viewed', $application, ['survey_id' => $survey->id]);
         Log::info('surveys.respondents_viewed', ['survey_id' => $survey->id, 'application_id' => $application->id]);
@@ -45,10 +54,11 @@ final readonly class RespondentsPage
         return [
             'survey' => ['id' => $survey->id, 'name' => $survey->name],
             'application' => ['id' => $application->id, 'name' => $application->name, 'status' => $application->status->value, 'entry' => $application->entry->value],
-            'answered' => IdentifiedResponse::query()->where('application_id', $application->id)->count(),
+            'answered' => $answered,
+            'tabs' => ['answered' => $answered, 'pending' => $roster ? self::pendingIds($application)->count() : null],
             'keyQuestions' => self::keyQuestions($definition, $questions),
             'respondents' => $page,
-            'filters' => ['q' => $search],
+            'filters' => ['q' => $search, 'show' => $pending ? 'pending' : 'answered'],
         ];
     }
 
@@ -62,16 +72,46 @@ final readonly class RespondentsPage
         $people = $this->roster->page(new RosterQuery(employeeIds: $answered, search: $search), self::PER_PAGE);
         $ids = array_map(fn (RosterEntry $person): string => $person->id, $people->items());
         $responses = IdentifiedResponse::query()->where('application_id', $application->id)->whereIn('employee_id', $ids)->get()->keyBy('employee_id');
+        $centers = $this->centerNames();
+
+        return $people->through(fn (RosterEntry $person): array => self::row($responses->get($person->id), $person->name, self::where($person, $centers), $questions));
+    }
+
+    /**
+     * Who was invited, the invitation standing, and has not answered: by name, a page at a time; no answer to show.
+     *
+     * @return LengthAwarePaginator<int, array{id: string, name: string, where: string, submittedOn: null, answers: array{}}>
+     */
+    private function pending(Application $application, string $search): LengthAwarePaginator
+    {
+        $ids = array_values(array_filter(self::pendingIds($application)->pluck('employee_id')->all(), is_string(...)));
+        $centers = $this->centerNames();
+
+        return $this->roster->page(new RosterQuery(employeeIds: $ids, search: $search), self::PER_PAGE)
+            ->through(fn (RosterEntry $person): array => ['id' => $person->id, 'name' => $person->name, 'where' => self::where($person, $centers), 'submittedOn' => null, 'answers' => []]);
+    }
+
+    /** @return Builder<Invitation> */
+    private static function pendingIds(Application $application): Builder
+    {
+        return Invitation::query()->where('application_id', $application->id)->where('cancelled', false)->where('answered', false);
+    }
+
+    /** @return array<string, string> */
+    private function centerNames(): array
+    {
         $centers = [];
         foreach ($this->centers->all() as $center) {
             $centers[$center->id] = $center->name;
         }
 
-        return $people->through(function (RosterEntry $person) use ($responses, $centers, $questions): array {
-            $response = $responses->get($person->id);
+        return $centers;
+    }
 
-            return self::row($response, $person->name, implode(' · ', array_filter([$person->areaName, $centers[$person->workCenterId] ?? null])), $questions);
-        });
+    /** @param  array<string, string>  $centers */
+    private static function where(RosterEntry $person, array $centers): string
+    {
+        return implode(' · ', array_filter([$person->areaName, $centers[$person->workCenterId] ?? null]));
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\IdentifiedResponse;
+use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Support\RespondentsPage;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -81,7 +82,8 @@ it('lists who answered by name, with two key answers and every answer written ou
             ->where('application.entry', 'roster')
             ->where('answered', 3)
             ->where('keyQuestions', ['q_induct01', 'q_clear001'])
-            ->where('filters', ['q' => ''])
+            ->where('filters', ['q' => '', 'show' => 'answered'])
+            ->where('tabs', ['answered' => 3, 'pending' => 0])
             ->where('respondents.total', 3)
             ->where('respondents.data', fn ($rows): bool => collect($rows)->pluck('name')->all() === ['Alejandra Cantú', 'Bruno Garza', 'Carmen Ibarra'])
             ->where('respondents.data.0.where', 'Producción · Planta Apodaca')
@@ -156,4 +158,52 @@ it('reads the same number of queries with one person as with three', function (i
     $this->actingAs($owner)->get(respondentsUrl($survey, $application))->assertOk();
 })->with([1, 3]);
 
-const RESPONDENTS_QUERIES = 29;
+const RESPONDENTS_QUERIES = 30;
+
+/** Diego and Elena were invited and have not answered; Fernando's invitation was cancelled. */
+function respondentsPending(Application $application): void
+{
+    foreach (['Diego Salinas' => false, 'Elena Treviño' => false, 'Fernando Lozano' => true] as $name => $cancelled) {
+        $employee = Employee::factory()->create(['tenant_id' => test()->tenant->id, 'name' => $name]);
+        Invitation::factory()->create(['tenant_id' => test()->tenant->id, 'application_id' => $application->id, 'employee_id' => $employee->id, 'cancelled' => $cancelled]);
+    }
+}
+
+describe('who has not answered', function (): void {
+    it('lists by name who was invited and has not answered, never a cancelled invitation, with the count of each tab', function (): void {
+        [$survey, $application] = respondentsApplication();
+        respondentsPending($application);
+        $owner = ownerOf($this->tenant);
+
+        $this->actingAs($owner)->get(respondentsUrl($survey, $application, ['show' => 'pending']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('surveys/respondents')
+                ->where('filters', ['q' => '', 'show' => 'pending'])
+                ->where('tabs', ['answered' => 3, 'pending' => 2])
+                ->where('respondents.data', fn ($rows): bool => collect($rows)->pluck('name')->all() === ['Diego Salinas', 'Elena Treviño'])
+                ->where('respondents.data.0.submittedOn', null)
+                ->where('respondents.data.0.answers', []));
+        $this->actingAs($owner)->get(respondentsUrl($survey, $application, ['show' => 'pending', 'q' => 'elena']))
+            ->assertInertia(fn (Assert $page) => $page->where('respondents.data', fn ($rows): bool => collect($rows)->pluck('name')->all() === ['Elena Treviño']));
+
+        expect(AuditEntry::query()->where('event', 'surveys.respondents_viewed')->count())->toBe(2);
+    });
+
+    it('has no such tab by open link: a 404 there', function (): void {
+        $survey = insightsSurvey(SurveyMode::Identified, respondentsDefinition(), $this->tenant);
+        $application = insightsApplication($survey);
+        $application->update(['entry' => 'open_link']);
+        $owner = ownerOf($this->tenant);
+
+        $this->actingAs($owner)->get(respondentsUrl($survey, $application))->assertInertia(fn (Assert $page) => $page->where('tabs', ['answered' => 0, 'pending' => null]));
+        $this->actingAs($owner)->get(respondentsUrl($survey, $application, ['show' => 'pending']))->assertNotFound();
+    });
+
+    it('answers 404 on an anonymous survey', function (): void {
+        $survey = insightsSurvey(tenant: $this->tenant);
+        $application = insightsApplication($survey);
+        respondentsPending($application);
+
+        $this->actingAs(ownerOf($this->tenant))->get(respondentsUrl($survey, $application, ['show' => 'pending']))->assertNotFound();
+    });
+});

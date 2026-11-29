@@ -26,7 +26,8 @@ export default function SurveyRespondents(props: {
     answered: number;
     keyQuestions: string[];
     respondents: Paginated<SurveyRespondent>;
-    filters: { q: string };
+    tabs: { answered: number; pending: number | null };
+    filters: { q: string; show: 'answered' | 'pending' };
 }) {
     const tenantSlug = useTenantSlug();
     const { survey, application } = props;
@@ -59,6 +60,7 @@ export default function SurveyRespondents(props: {
                     respondents={props.respondents}
                     keys={props.keyQuestions}
                     filters={props.filters}
+                    tabs={props.tabs}
                 />
             </div>
         </>

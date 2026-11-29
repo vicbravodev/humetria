@@ -63,3 +63,24 @@ it('goes from the results of an identified application to the view by person', f
         ->assertSee('Alejandra Cantú')
         ->assertNoJavaScriptErrors();
 });
+
+it('shows, by roster, who was invited and has not answered', function (bool $mobile): void {
+    $tenant = surveysPanel();
+    $survey = insightsSurvey(SurveyMode::Identified, insightsDefinition(), $tenant);
+    $application = insightsApplication($survey, state: 'open');
+    foreach (['Alejandra Cantú' => true, 'Diego Salinas' => false] as $name => $answered) {
+        $employee = App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $tenant->id, 'name' => $name]);
+        App\Modules\Surveys\Models\Invitation::factory()->create(['tenant_id' => $tenant->id, 'application_id' => $application->id, 'employee_id' => $employee->id, 'answered' => $answered]);
+        if ($answered) {
+            IdentifiedResponse::factory()->create(['tenant_id' => $tenant->id, 'application_id' => $application->id, 'employee_id' => $employee->id, 'answers' => ['q_nps00001' => 9]]);
+        }
+    }
+
+    visitPage('surveys/respondents', "/admin/acme/surveys/{$survey->id}/applications/{$application->id}/respondents", mobile: $mobile)
+        ->assertSee('Alejandra Cantú')
+        ->click('a[href$="show=pending"]')
+        ->assertSee('Diego Salinas')
+        ->assertSee('no ha contestado')
+        ->assertDontSee('Alejandra Cantú')
+        ->assertNoJavaScriptErrors();
+})->with(['desktop' => [false], 'mobile' => [true]]);

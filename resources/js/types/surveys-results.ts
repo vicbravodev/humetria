@@ -129,7 +129,8 @@ export type SurveyRespondent = {
     id: string;
     name: string;
     where: string | null;
-    submittedOn: string;
+    /** Null for whoever has not answered yet. */
+    submittedOn: string | null;
     answers: { key: string; title: string; value: string | null }[];
 };
 
