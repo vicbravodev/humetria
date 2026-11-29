@@ -37,11 +37,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $expected_count how many people it expects, only for the bar of answers against them
  * @property string|null $public_token_hash
  * @property string|null $public_token_encrypted
+ * @property CarbonImmutable|null $reminded_on the day in Mexico RH last reminded it
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('survey_applications')]
-#[Fillable(['tenant_id', 'survey_id', 'version_id', 'name', 'entry', 'status', 'opens_on', 'closes_on', 'field_values', 'audience', 'min_group', 'expected_count', 'public_token_hash', 'public_token_encrypted'])] // @pest-mutate-ignore: RemoveArrayItem
+#[Fillable(['tenant_id', 'survey_id', 'version_id', 'name', 'entry', 'status', 'opens_on', 'closes_on', 'field_values', 'audience', 'min_group', 'expected_count', 'public_token_hash', 'public_token_encrypted', 'reminded_on'])] // @pest-mutate-ignore: RemoveArrayItem
 #[UseFactory(ApplicationFactory::class)]
 final class Application extends Model
 {
@@ -74,6 +75,7 @@ final class Application extends Model
             'status' => ApplicationStatus::class,
             'opens_on' => 'immutable_date',
             'closes_on' => 'immutable_date',
+            'reminded_on' => 'immutable_date',
             'field_values' => 'array',
             'audience' => 'array',
             'min_group' => 'integer',

@@ -9,6 +9,7 @@ use App\Modules\Surveys\Actions\CloseApplication;
 use App\Modules\Surveys\Actions\CreateApplication;
 use App\Modules\Surveys\Actions\ExtendApplication;
 use App\Modules\Surveys\Actions\LaunchApplication;
+use App\Modules\Surveys\Actions\RemindPending;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Http\Requests\ExtendApplicationRequest;
 use App\Modules\Surveys\Http\Requests\ManageSurveyRequest;
@@ -59,6 +60,14 @@ final class ApplicationController extends Controller
     {
         $extend->handle($request->survey()->applications()->findOrFail($application), $request->closesOn());
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Fecha de cierre extendida.']);
+
+        return back();
+    }
+
+    public function remind(ManageSurveyRequest $request, mixed $tenant, string $survey, string $application, RemindPending $remind): RedirectResponse
+    {
+        $queued = $remind->handle($request->survey()->applications()->findOrFail($application));
+        Inertia::flash('toast', ['type' => 'success', 'message' => $queued === 1 ? 'Recordatorio en camino a 1 persona.' : "Recordatorio en camino a {$queued} personas."]);
 
         return back();
     }
