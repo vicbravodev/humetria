@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Impersonation;
+use App\Http\SharedDevice;
 use App\Models\AuditEntry;
 use App\Models\User;
 use App\Modules\Surveys\Actions\StartKiosk;
@@ -119,6 +120,17 @@ describe('starting it', function (): void {
             ->and($cookie->isHttpOnly())->toBeTrue()
             ->and($cookie->getSameSite())->toBe('strict');
     })->with(['https, as in production' => true, 'http, as in local' => false]);
+
+    it('marks the device as shared for the whole site, for as long as its pass, so single sign-on asks the password again', function (): void {
+        $application = kioskApplication($this->tenant, $this->owner);
+        $this->actingAs($this->owner);
+
+        $cookie = collect(startKiosk($application)->headers->getCookies())->firstOrFail(fn ($cookie): bool => $cookie->getName() === SharedDevice::COOKIE);
+
+        expect($cookie->getPath())->toBe('/')
+            ->and($cookie->isHttpOnly())->toBeTrue()
+            ->and($cookie->getExpiresTime())->toBe(now()->addDays(365)->getTimestamp());
+    });
 
     it('forgets «recordarme»: the old cookie no longer signs in', function (): void {
         $application = kioskApplication($this->tenant, $this->owner);

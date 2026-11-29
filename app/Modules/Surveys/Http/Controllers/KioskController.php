@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Surveys\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Http\SharedDevice;
 use App\Modules\Surveys\Actions\StartKiosk;
 use App\Modules\Surveys\Actions\SubmitResponse;
 use App\Modules\Surveys\Enums\EntryChannel;
@@ -50,9 +51,11 @@ final class KioskController extends Controller
         // And out of the browser's history: the key of the panel's encrypted pages is forgotten, so «Atrás» finds the login.
         Inertia::clearHistory();
 
-        // Strict: only this site's own pages send it. httpOnly: no script on the tablet reads it.
+        // Strict: only this site's own pages send it. httpOnly: no script on the tablet reads it. The device stays marked as
+        // shared, so a sign-in on it with single sign-on asks the provider for the password again.
         return to_route('surveys.kiosk.show', [$this->companies->current()->slug, $pass->applicationId])
-            ->withCookie(cookie(KioskPass::COOKIE, $pass->value(), self::COOKIE_MINUTES, '/s/k', httpOnly: true, sameSite: 'strict'));
+            ->withCookie(cookie(KioskPass::COOKIE, $pass->value(), self::COOKIE_MINUTES, '/s/k', httpOnly: true, sameSite: 'strict'))
+            ->withCookie(cookie(SharedDevice::COOKIE, '1', self::COOKIE_MINUTES, '/', httpOnly: true));
     }
 
     public function show(Request $request, string $tenant, string $application): Response

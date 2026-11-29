@@ -95,7 +95,8 @@ La excepción, como la Guía I (`CLAUDE.md`, «Privacidad»):
   plantilla (`SubmitResponseTest`).
 - **Tableta** (`/s/k/{slug}/{application}`): la abre quien gestiona la encuesta, nunca al suplantar; cierra la sesión del
   panel en el aparato y deja una cookie cifrada y httpOnly buena para esa sola aplicación de esa empresa. «Atrás» no regresa
-  al panel y no guarda nada de la tableta en la respuesta (`KioskTest`).
+  al panel y no guarda nada de la tableta en la respuesta (`KioskTest`). Además marca el aparato como compartido
+  (`App\Http\SharedDevice`): con SSO, el proveedor pide la contraseña otra vez.
 - **Nada en el navegador.** Las páginas van con `no-store` y sin referrer, y una respuesta rechazada no queda en la sesión.
 - **Throttle** por enlace y por dirección (`SurveysServiceProvider`); la tableta, por dirección. Los límites exactos los
   fijan `PersonalLinkTest`, `OpenLinkTest` y `KioskTest`.
