@@ -20,7 +20,8 @@ export type RespondProps = {
     title: string;
     /** The version answered, only while it takes answers; read with parseDefinition. */
     definition: unknown;
-    fields: { label: string; value: string }[];
+    /** The application's fields with their values, only while answering or thanking. */
+    fields: { label: string; value: string }[] | null;
     askName: boolean;
     notice: string;
     minGroupWarning: boolean;

@@ -118,6 +118,7 @@ describe('opening it', function (): void {
         $this->get(route('surveys.open.show', OPEN_LINK))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('state', $state)
             ->where('definition', null)
+            ->where('fields', null)
             ->where('companyName', 'Aceros del Norte'));
     })->with([
         'scheduled to open tomorrow' => [['status' => ApplicationStatus::Scheduled, 'opens_on' => '2027-03-02'], '2027-03-02 03:00:00', 'not_open'],

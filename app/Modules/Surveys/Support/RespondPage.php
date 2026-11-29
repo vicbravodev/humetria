@@ -38,7 +38,8 @@ final readonly class RespondPage
             'companyName' => $this->companies->current()->tradeName,
             'title' => $survey->name,
             'definition' => $state === 'answering' ? $definition : null,
-            'fields' => $this->fields($definition, $application->field_values),
+            // What the application is about travels only to whoever answers or just answered; a link that takes none shows less.
+            'fields' => in_array($state, ['answering', 'thanks'], true) ? $this->fields($definition, $application->field_values) : null,
             'askName' => $askName,
             'notice' => $anonymous ? self::ANONYMOUS_NOTICE : self::IDENTIFIED_NOTICE,
             'minGroupWarning' => $anonymous && $application->min_group === 1,

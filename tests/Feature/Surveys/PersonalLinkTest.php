@@ -133,6 +133,7 @@ describe('opening it', function (): void {
         $this->get(route('surveys.respond.show', $token))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('state', $state)
             ->where('definition', null)
+            ->where('fields', null)
             ->where('companyName', 'Aceros del Norte'));
     })->with([
         'already answered' => [[], ['answered' => true], 'answered'],
@@ -199,7 +200,8 @@ describe('answering it', function (): void {
         $before = $invitation->refresh()->getAttributes();
 
         postPersonalLink($token, personalAnswers())->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('surveys/respond')->where('state', 'thanks')->where('definition', null));
+            ->component('surveys/respond')->where('state', 'thanks')->where('definition', null)
+            ->where('fields', [['label' => 'Curso', 'value' => 'Seguridad en almacén'], ['label' => 'Instructor', 'value' => 'Laura Pérez']]));
 
         $row = AnonymousResponse::query()->withoutGlobalScopes()->sole()->getAttributes();
         expect(array_keys($row))->toEqualCanonicalizing(['id', 'tenant_id', 'application_id', 'work_center_id', 'area_id', 'tenure_band', 'answers'])
@@ -227,7 +229,7 @@ describe('answering it', function (): void {
         [, $token] = personalInvitation(personalLinkApplication($this->tenant, $mode));
 
         postPersonalLink($token, $answers)->assertOk()->assertInertia(fn (Assert $page) => $page->where('state', 'thanks'));
-        postPersonalLink($token, $answers)->assertOk()->assertInertia(fn (Assert $page) => $page->where('state', 'answered')->where('definition', null));
+        postPersonalLink($token, $answers)->assertOk()->assertInertia(fn (Assert $page) => $page->where('state', 'answered')->where('definition', null)->where('fields', null));
 
         expect(AnonymousResponse::query()->withoutGlobalScopes()->count() + IdentifiedResponse::query()->withoutGlobalScopes()->count())->toBe(1);
         $this->get(route('surveys.respond.show', $token))->assertInertia(fn (Assert $page) => $page->where('state', 'answered'));
