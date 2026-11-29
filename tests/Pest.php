@@ -1421,3 +1421,15 @@ function memberWith(Tenant $tenant, TenantRole $role, array $permissions): User
 
     return $user;
 }
+
+/** A member of `$tenant` whose only role is a company role with exactly `$permissions`. */
+function memberHolding(Tenant $tenant, array $permissions): User
+{
+    $user = memberOf($tenant, TenantRole::Viewer);
+    $role = resolve(App\Modules\Tenancy\Actions\CreateCompanyRole::class)->handle($tenant, 'Rol '.Str::random(6), $permissions, null, ownerOf($tenant));
+    resolve(Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
+    $user->syncRoles([$role]);
+    $user->unsetRelation('roles')->unsetRelation('permissions');
+
+    return $user;
+}

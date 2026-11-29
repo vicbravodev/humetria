@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * The only rule of who sees and who manages a survey of the current company. The owner of the company and whoever has
  * view-all-surveys see every one; anyone else with view-surveys, the ones they made and the ones shared with them. Managing
- * asks for manage-surveys and, besides, being the owner of the company, its creator or having it shared: view-all-surveys
+ * asks for seeing it, manage-surveys and, besides, being the owner of the company, its creator or having it shared: view-all-surveys
  * only lets see. A survey whose creator left has no creator, and stays for those who see every one.
  */
 final readonly class SurveyAccess
@@ -41,7 +41,8 @@ final readonly class SurveyAccess
 
     public function canManage(User $user, Survey $survey): bool
     {
-        return in_array('manage-surveys', $this->permissionsOf($user), true)
+        return $this->canSee($user, $survey)
+            && in_array('manage-surveys', $this->permissionsOf($user), true)
             && ($this->isOwner($user) || $this->ownOrShared(Survey::query()->whereKey($survey->getKey()), $user)->exists());
     }
 

@@ -122,6 +122,13 @@ describe('creating', function (): void {
         $this->actingAs($this->hr)->postJson(route('tenant.surveys.store', $this->tenant), ['name' => str_repeat('a', 120), 'mode' => 'anonymous'])->assertRedirect();
     });
 
+    it('does not let create one whoever manages surveys but cannot view them', function (): void {
+        $this->actingAs(memberHolding($this->tenant, ['manage-surveys']))->postJson(route('tenant.surveys.store', $this->tenant), ['name' => 'Comedor', 'mode' => 'anonymous'])->assertForbidden();
+
+        workIn($this->tenant);
+        expect(Survey::query()->count())->toBe(0);
+    });
+
     it('does not let a viewer create one', function (): void {
         $this->actingAs(memberOf($this->tenant, TenantRole::Viewer))->postJson(route('tenant.surveys.store', $this->tenant), [])->assertForbidden();
     });

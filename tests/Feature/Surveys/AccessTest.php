@@ -146,6 +146,12 @@ describe('who manages a survey', function (): void {
             return $viewer;
         }, false],
         'hr with view-all-surveys, not shared' => [fn (Tenant $tenant): User => memberWith($tenant, TenantRole::Hr, ['view-all-surveys']), false],
+        'its creator with manage-surveys but not view-surveys' => [function (Tenant $tenant, Survey $survey): User {
+            $creator = memberHolding($tenant, ['manage-surveys']);
+            $survey->update(['owner_user_id' => $creator->id]);
+
+            return $creator;
+        }, false],
     ]);
 
     it('answers 404 to hr on a survey of the company neither made nor shared with them', function (string $method, string $route, Closure $parameters, Closure $payload): void {

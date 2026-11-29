@@ -14,7 +14,8 @@ final class StoreSurveyRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('manage-surveys') === true;
+        // Whoever cannot view surveys would make one they could never open.
+        return $this->user()?->can('view-surveys') === true && $this->user()->can('manage-surveys');
     }
 
     /** @return array<string, mixed> */
