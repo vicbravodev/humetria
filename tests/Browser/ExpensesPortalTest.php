@@ -300,6 +300,27 @@ function sheetHeadStaysInView(): string
         JS;
 }
 
+// A concept that is added comes into view above «Enviar solicitud», stuck to the foot of the phone, with the focus on its
+// category: behind that foot its list of categories had no room to open (CI, PR #192).
+it('brings each concept it adds into view above the foot of the sheet, its category in focus', function (bool $dark): void {
+    $portal = expensesPortal();
+
+    $page = visitPage('expenses/portal', $portal['url'], $dark, true, $portal['enter'])
+        ->press('Nueva solicitud');
+
+    foreach ([1, 2, 3] as $line) {
+        $page->press('Agregar concepto')
+            ->assertScript(eventually(<<<JS
+                () => {
+                    const category = document.getElementById('expense-line-{$line}-category');
+                    const foot = [...document.querySelectorAll('[role="dialog"] button')].find((button) => button.textContent.includes('Enviar solicitud'))?.closest('.sticky');
+                    return category !== null && foot != null && document.activeElement === category
+                        && category.getBoundingClientRect().top >= 0 && category.getBoundingClientRect().bottom <= foot.getBoundingClientRect().top;
+                }
+                JS), true);
+    }
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('keeps the title and «Cerrar» of «Nueva solicitud» on top while its form scrolls, as an app sheet', function (bool $dark): void {
     $portal = expensesPortal();
 
