@@ -1,6 +1,6 @@
 import { overviewQuery } from '@/lib/attendance/overview';
 import type { OverviewFilters } from '@/lib/attendance/overview';
-import { index, center } from '@/routes/tenant/attendance';
+import { centers, index, center } from '@/routes/tenant/attendance';
 import { index as corrections } from '@/routes/tenant/attendance/corrections';
 import type { AttendanceOverviewProps, OverviewView } from '@/types';
 
@@ -141,7 +141,7 @@ function zoneItems(tenantSlug: string, input: AttentionInput): AttentionItem[] {
                       title: `${input.centersWithoutZones} ${input.centersWithoutZones === 1 ? 'centro' : 'centros'} sin zonas`,
                       text: 'Ahí nadie puede marcar con su ubicación.',
                       action: 'Agregar zonas',
-                      href: '#centros',
+                      href: centers(tenantSlug).url,
                   } satisfies AttentionItem,
               ]
             : []),

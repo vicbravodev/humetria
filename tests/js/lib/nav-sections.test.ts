@@ -42,10 +42,15 @@ describe('navSections', () => {
                 }),
             ),
         ).toEqual([
-            ['Acme', ['Panel', 'Centros de trabajo', 'Empleados', 'Accesos']],
             [
-                'Administración',
-                ['Usuarios', 'Roles', 'Plan y uso', 'Privacidad'],
+                'Acme',
+                [
+                    'Panel',
+                    'Centros de trabajo',
+                    'Empleados',
+                    'Accesos',
+                    'Configuración',
+                ],
             ],
             [
                 'Cumple la norma',
@@ -64,7 +69,7 @@ describe('navSections', () => {
             navSections({ tenant: acme(), isStaff: false }).map(
                 (section) => section.key,
             ),
-        ).toEqual(['main', 'admin', 'compliance', 'listening', 'operations']);
+        ).toEqual(['main', 'compliance', 'listening', 'operations']);
     });
 
     it('leaves out a family the role has nothing to open in', () => {
@@ -104,8 +109,7 @@ describe('navSections', () => {
                 }),
             ),
         ).toEqual([
-            ['Humetría', ['Panel', 'Agremiados']],
-            ['Administración', ['Usuarios', 'Roles', 'Plan y uso']],
+            ['Humetría', ['Panel', 'Agremiados', 'Configuración']],
             ['Ordena tu operación', ['Compensación']],
         ]);
     });

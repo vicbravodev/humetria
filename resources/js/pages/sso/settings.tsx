@@ -1,5 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Globe, KeyRound, ShieldCheck } from 'lucide-react';
+import CompanySettingsFrame from '@/components/company-settings-frame';
 import PageHeader from '@/components/humetria/page-header';
 import SettingRow from '@/components/humetria/setting-row';
 import ConnectionForm from '@/components/sso/connection-form';
@@ -18,10 +19,11 @@ export default function Settings({
     redirect_uri: string;
 }) {
     return (
-        <>
+        <CompanySettingsFrame>
             <Head title="Inicio de sesión único" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8">
                 <PageHeader
+                    caption="Configuración"
                     title="Inicio de sesión único"
                     description="Tu gente de RH entra con la cuenta de tu empresa (Microsoft Entra, Google u Okta) en lugar de una contraseña de Humetría."
                 />
@@ -63,6 +65,6 @@ export default function Settings({
                     </SettingRow>
                 )}
             </div>
-        </>
+        </CompanySettingsFrame>
     );
 }

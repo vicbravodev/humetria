@@ -283,6 +283,23 @@ it('shows the owner the plan, what the company uses and its tools', function (bo
         ->assertSee('No incluida');
 })->with($looks);
 
+it("gathers the company's settings in one menu, from any of them", function (bool $dark, bool $mobile): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme Industrial', 'slug' => 'acme']);
+    $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Owner));
+    resolve(App\Modules\Tenancy\Contracts\CompanyModules::class)->syncPlan($tenant->id, ['nom035', 'attendance'], Carbon\CarbonImmutable::parse('2026-11-01'));
+
+    visitPage('tenancy/settings-tools', '/admin/acme/settings/tools', $dark, $mobile)
+        ->assertSee('Por herramienta')
+        ->assertSee('Usuarios')
+        ->assertSee('Roles y permisos')
+        ->assertSee('Inicio de sesión único')
+        ->assertSee('Canales de comunicación')
+        ->assertSee('Privacidad de resultados')
+        ->assertSee('Asistencia')
+        ->assertSee('Puesta en marcha')
+        ->assertDontSee('Vacaciones');
+})->with($looks);
+
 it('says the company has no plan yet', function (bool $dark): void {
     $tenant = Tenant::factory()->create(['trade_name' => 'Acme Industrial', 'slug' => 'acme']);
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Owner));
@@ -307,22 +324,22 @@ it('shows the owner the minimum per group, and warns honestly when it goes under
         ->assertSee('Sin mínimo, el resultado de un grupo de una persona mostrará su respuesta');
 })->with($looks);
 
-it('links «Privacidad de los resultados» from the owner\'s menu only', function (): void {
+it('links «Privacidad de los resultados» from the owner\'s Configuración only', function (): void {
     $tenant = Tenant::factory()->create(['slug' => 'acme']);
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Owner));
 
-    visit('/admin/acme')->click('Administración')->click('Privacidad')->assertPathIs('/admin/acme/privacy');
+    visit('/admin/acme')->click('Configuración')->click('Privacidad de resultados')->assertPathIs('/admin/acme/privacy');
 
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Hr));
 
     visit('/admin/acme')->assertDontSee('Privacidad');
 });
 
-it('links «Plan y uso» from the owner\'s menu only', function (): void {
+it('links «Plan y uso» from the owner\'s Configuración only', function (): void {
     $tenant = Tenant::factory()->create(['slug' => 'acme']);
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Owner));
 
-    visit('/admin/acme')->click('Administración')->click('Plan y uso')->assertPathIs('/admin/acme/plan');
+    visit('/admin/acme')->click('Configuración')->click('Plan y uso')->assertPathIs('/admin/acme/plan');
 
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Hr));
 

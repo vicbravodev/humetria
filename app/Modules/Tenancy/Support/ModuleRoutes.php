@@ -51,6 +51,7 @@ final class ModuleRoutes
             'tenant.plan',
             'tenant.privacy.*',
             'tenant.roles.*',
+            'tenant.settings.*',
             'tenant.work-centers.*',
             'tenant.worker-access.*',
         ];

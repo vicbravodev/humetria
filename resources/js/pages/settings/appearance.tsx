@@ -11,5 +11,5 @@ export default function Appearance() {
 }
 
 Appearance.layout = {
-    breadcrumbs: [{ title: 'Cuenta' }, { title: 'Configuración' }],
+    breadcrumbs: [{ title: 'Cuenta' }, { title: 'Mi cuenta' }],
 };

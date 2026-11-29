@@ -27,6 +27,9 @@ export type TrainingPerson = {
     statusLabel: string;
 };
 
+/** The tabs of the trainings page: the trainings registered, the default, and the people of the roster. */
+export type TrainingTab = 'trainings' | 'people';
+
 export type TrainingFilters = {
     center: { value: string; label: string } | null;
 };

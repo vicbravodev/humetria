@@ -25,6 +25,8 @@ export type NavItem = {
     children?: NavItem[];
     /** Pages that belong to this one though their address does not hang from it (the poster of the channel lights Canal). */
     also?: NonNullable<InertiaLinkProps['href']>[];
+    /** The sections behind one entry, with their own menu on the page (Configuración · Usuarios): they name the trail. */
+    sections?: NavItem[];
 };
 
 /** The company's campaigns in course: how many, and of the soonest to close, its days left and percent gone by. */

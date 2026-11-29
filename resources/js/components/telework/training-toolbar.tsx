@@ -4,15 +4,18 @@ import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { serverSource } from '@/lib/server-options';
 import { index } from '@/routes/tenant/telework/trainings';
 import { options } from '@/routes/tenant/telework/work-centers';
-import type { TrainingFilters } from '@/types';
+import type { TrainingFilters, TrainingTab } from '@/types';
 
 const ALL_CENTERS = { value: '', label: 'Todos los centros' };
 
 /** Narrows the trainings and the roster to one work center. */
 export default function TrainingToolbar({
     filters,
+    tab,
 }: {
     filters: TrainingFilters;
+    /** The tab in view, kept when the center changes. */
+    tab: TrainingTab;
 }) {
     const tenantSlug = useTenantSlug();
     return (
@@ -26,7 +29,12 @@ export default function TrainingToolbar({
                 onChange={(option) =>
                     router.get(
                         index.url(tenantSlug),
-                        option.value === '' ? {} : { center: option.value },
+                        {
+                            ...(option.value === ''
+                                ? {}
+                                : { center: option.value }),
+                            ...(tab === 'trainings' ? {} : { tab }),
+                        },
                         { preserveScroll: true, replace: true },
                     )
                 }

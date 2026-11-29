@@ -6,7 +6,12 @@ import ReportDetailsDialog from '@/components/results/report-details-dialog';
 import ShareDialog from '@/components/results/share-dialog';
 import { reportSections } from '@/lib/report';
 import { results } from '@/routes/tenant/campaigns';
-import type { ReportForm, ShareDurationOption } from '@/types';
+import type {
+    Paginated,
+    ReportForm,
+    ReportShareRow,
+    ShareDurationOption,
+} from '@/types';
 
 /** The report's bar in the panel: back to the results, its parts, and editing (once complete), sharing and printing. */
 export default function ReportToolbar({
@@ -14,13 +19,17 @@ export default function ReportToolbar({
     visible,
     complete,
     form,
-    durations,
+    sharing,
 }: {
     route: { tenantSlug: string; campaignId: string };
     visible: boolean;
     complete: boolean;
     form: ReportForm | null;
-    durations: ShareDurationOption[] | null;
+    /** Who may share: how long a link may last and the links still open. */
+    sharing: {
+        durations: ShareDurationOption[];
+        shares: Paginated<ReportShareRow>;
+    } | null;
 }) {
     return (
         <ReportBar
@@ -43,10 +52,11 @@ export default function ReportToolbar({
                     complete
                 />
             )}
-            {durations !== null && (
+            {sharing !== null && (
                 <ShareDialog
                     campaignId={route.campaignId}
-                    durations={durations}
+                    durations={sharing.durations}
+                    shares={sharing.shares}
                 />
             )}
             <PrintButton />

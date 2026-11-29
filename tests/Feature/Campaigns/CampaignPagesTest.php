@@ -58,6 +58,18 @@ function campaignWithAnswers(Tenant $tenant, WorkCenter $workCenter, string $ins
     return $campaign;
 }
 
+it('opens on the work centers and shows the Guía I by event and the history in their own tabs', function (?string $asked, string $tab): void {
+    $this->actingAs($this->hr)
+        ->get(route('tenant.campaigns.index', [$this->tenant, ...($asked === null ? [] : ['tab' => $asked])]))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->component('campaigns/index')->where('tab', $tab));
+})->with([
+    'nothing asked: the work centers' => [null, 'centers'],
+    'the work centers' => ['centers', 'centers'],
+    'the Guía I by event' => ['events', 'events'],
+    'the history' => ['history', 'history'],
+    'unknown: the work centers' => ['everything', 'centers'],
+]);
+
 it('lists each work center with its open evaluation and progress, its last evaluation and next due date', function (): void {
     Carbon::setTestNow('2026-10-29 12:00:00');
     // Each participant brings their own person of the plant: 60 people.

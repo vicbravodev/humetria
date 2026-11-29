@@ -968,26 +968,32 @@ it('shows the trainings with who is due and the topics not covered', function (b
     $training = TrainingFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id, 'held_on' => now()->subMonths(2)->toDateString(), 'topics' => ['hazards', 'ict']]);
     TrainingAttendee::query()->create(['tenant_id' => $tenant->id, 'training_id' => $training->id, 'employee_id' => EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id])->id]);
 
+    // It opens on the trainings, what the page is named for; the roster is the other tab, never under the list.
     visitPage('telework/trainings', "{$url}/telework/trainings?center={$center->id}", $dark, $mobile)
         ->assertSee('Capacitación de NOM-037')
-        ->assertSee('Quién toca capacitar')
-        ->assertSee('Ana Ruiz')
-        ->assertSee('Vencida')
         ->assertSee('Temas del 8.1 sin cubrir')
         ->assertSee('Riesgo ergonómico por posturas forzosas')
         ->assertSee('Capacitaciones registradas')
         ->assertSee('1 persona')
+        ->assertDontSee('Quién toca capacitar')
         // A long topic wraps inside its card instead of pushing the card past the edge of a phone.
         ->assertScript(spilledOut(), '');
+    visitPage('telework/trainings', "{$url}/telework/trainings?center={$center->id}&tab=people", $dark, $mobile)
+        ->assertSee('Quién toca capacitar')
+        ->assertSee('Ana Ruiz')
+        ->assertSee('Vencida')
+        ->assertSee('Temas del 8.1 sin cubrir')
+        ->assertDontSee('Capacitaciones registradas');
 })->with($looks);
 
 it('shows the trainings page before there is anything to show', function (): void {
     $url = signInToPanel();
 
     visitPage('telework/trainings', "{$url}/telework/trainings")
-        ->assertSee('Aún no hay personas en el padrón')
         ->assertSee('Aún no hay capacitaciones')
         ->assertSee('Elige un centro de trabajo para ver');
+    visitPage('telework/trainings', "{$url}/telework/trainings?tab=people")
+        ->assertSee('Aún no hay personas en el padrón');
 });
 
 it('registers a training from the page', function (): void {
@@ -1167,14 +1173,19 @@ it('shows the dashboard of a center with the rows of table 10.3 and its roster',
     $person = TeleworkerFactory::new()->active()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id]);
     WorkplaceReviewFactory::new()->create(['tenant_id' => $tenant->id, 'workplace_id' => WorkplaceFactory::new()->create(['tenant_id' => $tenant->id, 'teleworker_id' => $person->id])->id]);
 
+    // It opens on the roster; table 10.3 is its own tab, never under the roster.
     visitPage('telework/center', "{$url}/telework/centers/{$center->id}", $dark, $mobile)
         ->assertSee('Planta Querétaro')
+        ->assertSee('Ana Ruiz')
+        ->assertSee('Validado')
+        ->assertSee('Padrón')
+        ->assertSee('Por cumplir (10.3)')
+        ->assertDontSee('Tabla de inspección (10.3)');
+    visitPage('telework/center', "{$url}/telework/centers/{$center->id}?tab=inspection", $dark, $mobile)
         ->assertSee('Tabla de inspección (10.3)')
         ->assertSee('Listado de personas teletrabajadoras')
         ->assertSee('Política de Teletrabajo')
-        ->assertSee('Ana Ruiz')
-        ->assertSee('Validado')
-        ->assertSee('Padrón');
+        ->assertDontSee('Ana Ruiz');
 })->with($looks);
 
 it('shows the next step on a center that has no Comisión yet', function (): void {

@@ -13,9 +13,8 @@ dataset('secondary controls', [
     // The tabs of the participation per group (and of every view, links or buttons): 38 px to the eye, 44 with the area
     // CountTabs gives, now that the participation draws them with it.
     'humetria/count-tabs.tsx' => ['humetria/count-tabs.tsx', 'before:-inset-y-[3px]'],
-    // The checkbox rows of the channels: as tall as their text.
-    'tenancy/company-channels-form.tsx' => ['tenancy/company-channels-form.tsx', 'flex min-h-11 items-center gap-3'],
-    'tenancy/whatsapp-channel-row.tsx' => ['tenancy/whatsapp-channel-row.tsx', 'flex min-h-11 items-center gap-3'],
+    // The checkbox of each channel in «Canales activos» (one row per channel, the whole row its label).
+    'tenancy/channel-toggle-row.tsx' => ['tenancy/channel-toggle-row.tsx', 'flex min-h-11 items-center gap-3'],
 ]);
 
 it('gives a secondary control of the panel a touch area of 44 px', function (string $file, string $area): void {

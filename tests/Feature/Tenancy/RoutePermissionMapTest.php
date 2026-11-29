@@ -114,6 +114,7 @@ it('asks each route for the permission its line of the map decides', function (s
     ['tenant.complaints.procedure', 'handle-complaints'],
     ['tenant.complaints.channel.activate', 'manage-complaint-channel'],
     ['tenant.attendance.index', 'view-attendance'],
+    ['tenant.attendance.centers', 'view-attendance'],
     ['tenant.attendance.center', 'view-attendance'],
     ['tenant.attendance.setup', 'view-attendance'],
     ['tenant.attendance.corrections.index', 'view-attendance'],

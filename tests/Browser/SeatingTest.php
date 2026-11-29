@@ -556,11 +556,15 @@ it('shows the action plan with its measures and its pause agreements', function 
     PreventiveMeasure::factory()->create(['tenant_id' => $center->tenant_id, 'work_center_id' => $center->id, 'position_id' => $position->id, 'kind' => 'task_rotation']);
     PauseAgreement::factory()->create(['tenant_id' => $center->tenant_id, 'work_center_id' => $center->id, 'position_id' => $position->id]);
 
+    // It opens on the measures; the pause agreements are the other tab, never under the board.
     visitPage('seating/plan', "{$url}/seating/centers/{$center->id}/plan", $dark, $mobile)
         ->assertSee('Plan de medidas y pausas')
         ->assertSee('Planeada')
         ->assertSee('Alternar tareas para cambiar de postura')
+        ->assertDontSee('3 por turno de 10 min');
+    visitPage('seating/plan', "{$url}/seating/centers/{$center->id}/plan?tab=agreements", $dark, $mobile)
         ->assertSee('3 por turno de 10 min')
+        ->assertDontSee('Alternar tareas para cambiar de postura')
         ->press('Registrar acuerdo')
         ->assertSee('Registrar un acuerdo de pausas')
         ->assertSee('Arrastra la evidencia aquí o elígela');

@@ -42,7 +42,12 @@ export default function Overrides({
                     current="overrides"
                     title="Sueldos individuales"
                     lead={`${overridesHeadline(people.total)} Son las excepciones: quien aparece aquí se calcula con su sueldo y no con el de su categoría.`}
-                    action={<NewOverrideButton />}
+                    action={
+                        <>
+                            <OverridesImport maxRows={max_rows} />
+                            <NewOverrideButton />
+                        </>
+                    }
                 >
                     <SearchField
                         label="Buscar por ID de la empresa o nota"
@@ -63,7 +68,6 @@ export default function Overrides({
                         page={people}
                         label="Páginas de sueldos individuales"
                     />
-                    <OverridesImport maxRows={max_rows} />
                 </ContractDataFrame>
             </div>
         </>

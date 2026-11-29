@@ -34,6 +34,14 @@ final readonly class AttendanceController
         ));
     }
 
+    /** The centers in use, 25 at a time: their people, zones and screens, and how they mark. */
+    public function centers(AttendancePages $pages): Response
+    {
+        Gate::authorize('view-attendance');
+
+        return Inertia::render('attendance/centers', $pages->centersPage());
+    }
+
     /** The road to the first mark: what each center, schedule, phone and the policy still need, and the deadline. */
     public function setup(AttendancePages $pages): Response
     {
