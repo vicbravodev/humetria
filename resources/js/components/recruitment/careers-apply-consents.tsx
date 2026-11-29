@@ -40,7 +40,14 @@ export default function CareersApplyConsents({
             <legend className="text-lg font-semibold">Sus datos</legend>
             <p className="text-base">
                 {company} es responsable de sus datos.{' '}
-                {hasNotice && <a href="#aviso">Lea el aviso de privacidad</a>}
+                {hasNotice && (
+                    <a
+                        href="#aviso"
+                        className="text-primary underline underline-offset-4"
+                    >
+                        Lea el aviso de privacidad
+                    </a>
+                )}
             </p>
             {consent(
                 'consent_process',

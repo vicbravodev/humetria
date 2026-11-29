@@ -160,3 +160,10 @@ it('keeps the summary of a vacancy in sight beside the page on a desk, without t
         ->assertSeeIn('[aria-label="Resumen de la vacante"]', 'Postularme')
         ->assertScript('() => { window.scrollTo(0, 1500); return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => { const top = document.querySelector(\'[aria-label="Resumen de la vacante"]\').getBoundingClientRect().top; resolve(top >= 0 && top < 200); }))); }', true);
 });
+
+it('shows the privacy notice of the form as a link', function (): void {
+    careersCompany();
+
+    visitPage('recruitment/public/vacancy', '/empleos/acme/tecnico')
+        ->assertScript('() => { const link = [...document.querySelectorAll(\'a[href="#aviso"]\')].find((a) => a.textContent.includes("aviso de privacidad")); return getComputedStyle(link).textDecorationLine.includes("underline"); }', true);
+});
