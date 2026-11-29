@@ -100,24 +100,28 @@ describe('myOnboardingSteps', () => {
                 title: '1. Sus documentos',
                 status: '2 por subir',
                 done: false,
+                tone: 'todo',
             },
             {
                 key: 'data',
                 title: '2. Sus datos para el contrato',
                 status: 'Falta',
                 done: false,
+                tone: 'todo',
             },
             {
                 key: 'beneficiaries',
                 title: '3. Sus beneficiarios',
                 status: 'Falta',
                 done: false,
+                tone: 'todo',
             },
             {
                 key: 'contract',
                 title: '4. Su contrato',
                 status: 'Aún no está listo',
                 done: false,
+                tone: 'waiting',
             },
         ]);
     });
@@ -184,5 +188,18 @@ describe('owedDocuments', () => {
                 doc('pending', false),
             ]),
         ).toBe(2);
+    });
+});
+
+describe('myOnboardingSteps tone', () => {
+    it('marks what waits on the person as to do, what waits on RH as waiting, and what is done', () => {
+        expect(
+            myOnboardingSteps({
+                owed: 0,
+                data: false,
+                beneficiaries: true,
+                contract: { printable: false, acknowledged: false },
+            }).map((step) => step.tone),
+        ).toEqual(['done', 'todo', 'done', 'waiting']);
     });
 });

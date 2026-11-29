@@ -71,6 +71,8 @@ export type MyOnboardingStep = {
     title: string;
     status: string;
     done: boolean;
+    /** `todo` waits on the person, `waiting` on RH (the contract they still complete), `done` is done. */
+    tone: 'todo' | 'waiting' | 'done';
 };
 
 /** The four steps of «Mi ingreso», which the person completes one at a time: documents, data, beneficiaries, contract. */
@@ -88,7 +90,7 @@ export function myOnboardingSteps(state: {
           ? 'Falta su acuse'
           : 'Aún no está listo';
 
-    return [
+    const steps: Omit<MyOnboardingStep, 'tone'>[] = [
         {
             key: 'documents',
             title: '1. Sus documentos',
@@ -114,6 +116,15 @@ export function myOnboardingSteps(state: {
             done: contract.acknowledged,
         },
     ];
+
+    return steps.map((step) => ({
+        ...step,
+        tone: step.done
+            ? 'done'
+            : step.key === 'contract' && !contract.printable
+              ? 'waiting'
+              : 'todo',
+    }));
 }
 
 /** The step «Mi ingreso» opens on: the first one still pending; the contract, the last, once everything is done. */

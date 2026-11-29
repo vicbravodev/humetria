@@ -2,6 +2,12 @@ import { Badge } from '@/components/ui/badge';
 import type { MyOnboardingStep } from '@/lib/hiring/my-onboarding';
 import { cn } from '@/lib/utils';
 
+const TONE = {
+    done: 'success',
+    todo: 'warning',
+    waiting: 'secondary',
+} as const;
+
 /** The four steps of «Mi ingreso» with how each stands; touching one opens it. */
 export default function PortalStepList({
     steps,
@@ -29,7 +35,7 @@ export default function PortalStepList({
                             )}
                         >
                             <span>{step.title}</span>
-                            <Badge variant={step.done ? 'success' : 'warning'}>
+                            <Badge variant={TONE[step.tone]}>
                                 {step.status}
                             </Badge>
                         </button>
