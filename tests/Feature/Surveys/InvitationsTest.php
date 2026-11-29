@@ -6,20 +6,30 @@ use App\Models\User;
 use App\Modules\Organization\Models\Area;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Surveys\Actions\LaunchApplication;
+use App\Modules\Surveys\Actions\QueueInvitations;
 use App\Modules\Surveys\Enums\ApplicationStatus;
+use App\Modules\Surveys\Enums\InvitationStatus;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Exceptions\ApplicationCannotLaunch;
+use App\Modules\Surveys\Jobs\SendInvitations;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
+use App\Modules\Surveys\Notifications\SurveyInvitation;
 use App\Modules\Surveys\Support\ApplicationAudience;
+use App\Modules\Surveys\Support\InvitationComposer;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
+use Illuminate\Bus\PendingBatch;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 
-mutates(LaunchApplication::class, ApplicationAudience::class, ApplicationCannotLaunch::class);
+mutates(LaunchApplication::class, ApplicationAudience::class, ApplicationCannotLaunch::class, QueueInvitations::class, SendInvitations::class, SurveyInvitation::class, InvitationComposer::class);
 
 /*
  * An application by roster invites the active people of its audience: the whole company, or its work centers and areas
@@ -66,7 +76,43 @@ function invitedPeople(Tenant $tenant, WorkCenter $center, Area $area, int $coun
     return Employee::factory()->count($count)->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id, 'area_id' => $area->id, ...$attributes]);
 }
 
+/**
+ * The jobs of the one batch that was queued.
+ *
+ * @return list<SendInvitations>
+ */
+function surveyBatchJobs(): array
+{
+    $jobs = [];
+    Bus::assertBatched(function (PendingBatch $batch) use (&$jobs): bool {
+        $jobs = $batch->jobs->all();
+
+        return true;
+    });
+
+    return $jobs;
+}
+
+/**
+ * The link of each email sent, by address.
+ *
+ * @return array<string, string>
+ */
+function surveyLinksSent(): array
+{
+    $links = [];
+    Notification::assertSentOnDemand(SurveyInvitation::class, function (SurveyInvitation $mail, array $channels, AnonymousNotifiable $notifiable) use (&$links): bool {
+        $links[(string) $notifiable->routes['mail']] = (string) $mail->toMail($notifiable)->actionUrl;
+
+        return true;
+    });
+
+    return $links;
+}
+
 beforeEach(function (): void {
+    Notification::fake();
+    RateLimiter::clear('survey-invitations');
     // 03:00 UTC of the 2nd is still the 1st in Mexico: «today» is 2027-03-01 everywhere below unless a test travels.
     $this->travelTo(CarbonImmutable::parse('2027-03-02 03:00:00', 'UTC'));
     $this->tenant = surveysCompany();
@@ -207,5 +253,315 @@ describe('launching by roster', function (): void {
         expect($application->refresh()->status)->toBe(ApplicationStatus::Open)
             ->and(Invitation::query()->count())->toBe(0);
         Bus::assertNothingBatched();
+    });
+});
+
+describe('sending the links', function (): void {
+    /** An open application by roster launched to `$people` people of the plant, its links not sent yet; returns its batch. */
+    beforeEach(function (): void {
+        $this->launch = function (int $people): array {
+            invitedPeople($this->tenant, $this->plant, $this->area, $people);
+            Bus::fake();
+            $application = resolve(LaunchApplication::class)->handle(rosterApplication($this->survey));
+
+            return [$application, surveyBatchJobs()];
+        };
+    });
+
+    it('sends nothing while the request that launches runs: the emails wait in jobs of 50', function (): void {
+        Log::spy();
+        [$application, $jobs] = ($this->launch)(51);
+
+        Notification::assertNothingSent();
+        expect($jobs)->toHaveCount(2)
+            ->and(count($jobs[0]->invitationIds))->toBe(50)
+            ->and(count($jobs[1]->invitationIds))->toBe(1)
+            ->and($jobs[0]->applicationId)->toBe($application->id)
+            ->and($jobs[0]->invitationBatch)->toBe($jobs[1]->invitationBatch)
+            ->and(Invitation::query()->where('invitation_status', InvitationStatus::Queued)->where('invitation_batch', $jobs[0]->invitationBatch)->count())->toBe(51);
+        Log::shouldHaveReceived('info')->with('surveys.invitations_queued', ['application_id' => $application->id, 'queued' => 51, 'unreachable' => 0, 'waiting_for_whatsapp' => 0])->once();
+    });
+
+    it('queues nothing until the launch commits', function (): void {
+        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        Bus::fake();
+
+        Illuminate\Support\Facades\DB::transaction(function (): void {
+            resolve(LaunchApplication::class)->handle(rosterApplication($this->survey));
+            Bus::assertNothingBatched();
+        });
+
+        Bus::assertBatchCount(1);
+    });
+
+    it('holds the mail before it queues anything: what does not fit launches nothing and says how many are missing', function (): void {
+        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        // One without a channel holds nothing.
+        invitedPeople($this->tenant, $this->plant, $this->area, 1, ['email' => null, 'mobile' => null]);
+        withMailQuota($this->tenant, 4);
+        Bus::fake();
+        $application = rosterApplication($this->survey);
+
+        expect(fn () => resolve(LaunchApplication::class)->handle($application))->toThrow(App\Modules\Billing\Exceptions\MailQuotaExceeded::class, 'faltan 1');
+
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Draft)
+            ->and(Invitation::query()->count())->toBe(0);
+        Bus::assertNothingBatched();
+
+        // Exactly as many as it holds.
+        config(['billing.versions.v2.plans.cumplimiento.quotas.email_minimum' => 5]);
+        resolve(LaunchApplication::class)->handle($application);
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Open);
+    });
+
+    it('emails each person their own link, keeps only its hash and logs how many went out', function (): void {
+        [$application, $jobs] = ($this->launch)(6);
+        Log::spy();
+
+        $jobs[0]->handle();
+
+        $links = surveyLinksSent();
+        expect($links)->toHaveCount(6);
+        foreach (Invitation::query()->get() as $invitation) {
+            $email = (string) Employee::query()->findOrFail($invitation->employee_id)->email;
+            $token = $invitation->surveyToken();
+            expect($links[$email])->toBe(route('surveys.respond.show', $token))
+                ->and($invitation->token_hash)->toBe(Invitation::hashToken($token))
+                ->and($invitation->token_version)->toBe(0)
+                ->and($invitation->invitation_status)->toBe(InvitationStatus::Sent)
+                ->and($invitation->invited_via)->toBe('mail')
+                ->and($invitation->invited_at?->toIso8601String())->toBe('2027-03-02T03:00:00+00:00');
+        }
+        Log::shouldHaveReceived('info')->with('surveys.invitations_sent', ['application_id' => $application->id, 'sent' => 6, 'skipped_reminders' => 0])->once();
+    });
+
+    it('sends once even when the job runs again', function (): void {
+        [, $jobs] = ($this->launch)(6);
+
+        $jobs[0]->handle();
+        $jobs[0]->handle();
+
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 6);
+    });
+
+    it('keeps the same link when a send fails and the job tries again, and the retry is still the invitation', function (): void {
+        [, $jobs] = ($this->launch)(5);
+        Notification::swap(new class extends Illuminate\Support\Testing\Fakes\NotificationFake
+        {
+            public function send($notifiables, $notification): void
+            {
+                throw new RuntimeException('smtp down');
+            }
+        });
+
+        expect(fn () => $jobs[0]->handle())->toThrow(RuntimeException::class);
+        // The send that failed is the first one: only its hash was written.
+        $first = Invitation::query()->whereNotNull('token_hash')->sole();
+        $hash = $first->token_hash;
+        expect($hash)->toBe(Invitation::hashToken($first->surveyToken()))
+            ->and($first->invited_at)->toBeNull()
+            ->and($first->invitation_status)->toBe(InvitationStatus::Queued);
+
+        Notification::swap(new Illuminate\Support\Testing\Fakes\NotificationFake);
+        $jobs[0]->handle();
+
+        expect($first->refresh()->token_hash)->toBe($hash)
+            ->and($first->token_version)->toBe(0)
+            ->and($first->invitation_status)->toBe(InvitationStatus::Sent);
+        // Not a reminder: the first send never reached the person.
+        Notification::assertSentOnDemand(SurveyInvitation::class, fn (SurveyInvitation $mail, array $channels, AnonymousNotifiable $notifiable): bool => $mail->toMail($notifiable)->subject === "{$this->tenant->trade_name} le invita a contestar una encuesta");
+    });
+
+    it('reaches each person by one channel only: the mail when the company puts it first', function (): void {
+        [, $jobs] = ($this->launch)(5);
+
+        $jobs[0]->handle();
+
+        Notification::assertSentOnDemand(SurveyInvitation::class, function (SurveyInvitation $mail, array $channels, AnonymousNotifiable $notifiable): bool {
+            expect(array_keys($notifiable->routes))->toBe(['mail'])->and($channels)->toBe(['mail']);
+
+            return true;
+        });
+    });
+
+    it('marks whoever has no channel as unreachable at once, and still sends to the rest', function (): void {
+        invitedPeople($this->tenant, $this->plant, $this->area, 1, ['email' => null, 'mobile' => null]);
+        [, $jobs] = ($this->launch)(5);
+
+        expect(Invitation::query()->get()->countBy(fn (Invitation $invitation): string => $invitation->invitation_status->value ?? 'none')->all())->toEqual(['queued' => 5, 'unreachable' => 1]);
+        $jobs[0]->handle();
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 5);
+    });
+
+    it('leaves to the WhatsApp of Task 11 whoever the company reaches first by WhatsApp: no link, no mail, nothing held', function (): void {
+        // The company puts WhatsApp first: whoever has a phone is reached there.
+        $this->app->instance(App\Modules\Messaging\Contracts\ChannelPicker::class, new class implements App\Modules\Messaging\Contracts\ChannelPicker
+        {
+            public function route(?string $email, ?string $mobile, bool $whatsAppAllowed = true): array
+            {
+                return match (true) {
+                    $whatsAppAllowed && $mobile !== null => ['whatsapp' => $mobile],
+                    $email !== null => ['mail' => $email],
+                    default => [],
+                };
+            }
+        });
+        $byWhatsApp = invitedPeople($this->tenant, $this->plant, $this->area, 1)->sole();
+        invitedPeople($this->tenant, $this->plant, $this->area, 4, ['mobile' => null]);
+        Log::spy();
+        [$application, $jobs] = ($this->launch)(0);
+
+        $waiting = Invitation::query()->where('employee_id', $byWhatsApp->id)->sole();
+        expect($waiting->invitation_status)->toBeNull()
+            ->and($waiting->token_hash)->toBeNull()
+            ->and($waiting->invited_at)->toBeNull()
+            ->and($jobs[0]->invitationIds)->not->toContain($waiting->id);
+        Log::shouldHaveReceived('info')->with('surveys.invitations_queued', ['application_id' => $application->id, 'queued' => 4, 'unreachable' => 0, 'waiting_for_whatsapp' => 1])->once();
+        $jobs[0]->handle();
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 4);
+    });
+
+    it('leaves to a newer batch whoever it queued again', function (): void {
+        [, $jobs] = ($this->launch)(6);
+        Invitation::query()->limit(2)->update(['invitation_batch' => (string) Illuminate\Support\Str::uuid()]);
+
+        $jobs[0]->handle();
+
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 4);
+    });
+
+    it('waits for the next minute when the emails per minute are used up', function (): void {
+        config(['campaigns.invitations_per_minute' => 3]);
+        [, $jobs] = ($this->launch)(6);
+        $jobs[0]->withFakeQueueInteractions();
+
+        $jobs[0]->handle();
+
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 3);
+        $jobs[0]->assertReleased();
+        expect(Invitation::query()->where('invitation_status', InvitationStatus::Sent)->count())->toBe(3);
+    });
+
+    it('marks as failed whoever was still waiting when it gives up, logging only the class of the error', function (): void {
+        [$application, $jobs] = ($this->launch)(6);
+        Invitation::query()->limit(2)->update(['invitation_status' => InvitationStatus::Sent]);
+        Log::spy();
+
+        $jobs[0]->failed(new RuntimeException('550 ana@acme.mx rejected'));
+
+        expect(Invitation::query()->get()->countBy(fn (Invitation $invitation): string => $invitation->invitation_status->value ?? 'none')->all())->toEqual(['sent' => 2, 'failed' => 4]);
+        Log::shouldHaveReceived('warning')->with('surveys.invitations_failed', ['application_id' => $application->id, 'failed' => 4, 'exception' => RuntimeException::class])->once();
+    });
+
+    it('retries as the NOM-035 invitations do, in the same bucket of emails per minute', function (): void {
+        $job = new SendInvitations((string) Illuminate\Support\Str::uuid(), (string) Illuminate\Support\Str::uuid(), []);
+
+        expect($job->maxExceptions)->toBe(3)
+            ->and($job->backoff())->toBe([10, 60, 300])
+            ->and($job->retryUntil()->toIso8601String())->toBe('2027-03-03T03:00:00+00:00');
+    });
+
+    it('does nothing for an application that no longer exists', function (): void {
+        (new SendInvitations((string) Illuminate\Support\Str::uuid(), (string) Illuminate\Support\Str::uuid(), [(string) Illuminate\Support\Str::uuid()]))->handle();
+
+        Notification::assertNothingSent();
+    });
+});
+
+describe('the email', function (): void {
+    /** The email to Ana of a survey of «Autopartes del Bajío» whose last day is the 4th, as it renders. */
+    beforeEach(function (): void {
+        $this->mail = fn (bool $reminder, SurveyMode $mode = SurveyMode::Anonymous, int $minGroup = 5, string $closesOn = '2027-03-04'): Illuminate\Notifications\Messages\MailMessage => (new SurveyInvitation($reminder, 'tok', 'Ana', new App\Modules\Tenancy\Data\CompanySummary('t', 'Autopartes del Bajío', 'autopartes', false), 'rh@acme.mx', CarbonImmutable::parse($closesOn), $mode, $minGroup))
+            ->toMail(new AnonymousNotifiable);
+    });
+
+    it('never names the survey, the application nor any of its questions', function (): void {
+        [, $jobs] = (function (): array {
+            invitedPeople($this->tenant, $this->plant, $this->area, 5);
+            Bus::fake();
+            $this->survey->update(['name' => 'Evaluación del instructor Laura']);
+            resolve(LaunchApplication::class)->handle(rosterApplication($this->survey, ['name' => 'Seguridad en almacén · Monterrey']));
+
+            return [null, surveyBatchJobs()];
+        })();
+
+        $jobs[0]->handle();
+
+        $titles = collect(validSurveyDefinition()['sections'])->flatMap(fn (array $section): array => [$section['title'], ...array_column($section['questions'], 'title')])->filter()->all();
+        Notification::assertSentOnDemand(SurveyInvitation::class, function (SurveyInvitation $mail, array $channels, AnonymousNotifiable $notifiable) use ($titles): bool {
+            $message = $mail->toMail($notifiable);
+            $text = $message->subject.(string) $message->render();
+            expect($text)->not->toContain('Evaluación del instructor')->not->toContain('Seguridad en almacén')->not->toContain('Monterrey');
+            foreach ($titles as $title) {
+                expect($text)->not->toContain(e($title))->not->toContain($title);
+            }
+
+            return true;
+        });
+    });
+
+    it('writes the invitation in «usted», with the minimum of the group and no promise of secrecy', function (): void {
+        $message = ($this->mail)(false);
+        $html = (string) $message->render();
+
+        expect($message->subject)->toBe('Autopartes del Bajío le invita a contestar una encuesta')
+            ->and($message->actionText)->toBe('Contestar la encuesta')
+            ->and($message->actionUrl)->toBe(route('surveys.respond.show', 'tok'))
+            ->and($html)->toContain('Hola, Ana:')
+            ->toContain('El sistema no guarda quién contestó qué y solo muestra resultados de grupos de 5 personas o más.')
+            ->toContain('4 de marzo')
+            ->toContain('rh@acme.mx')
+            ->not->toMatch('/anónim|nadie sabr/iu');
+    });
+
+    it('promises nothing with no minimum: the warning of every tool instead', function (): void {
+        $html = (string) ($this->mail)(false, SurveyMode::Anonymous, 1)->render();
+
+        expect($html)->toContain(e(trans_choice('group-minimum.notice', 1)))
+            ->not->toContain('solo muestra resultados de grupos');
+    });
+
+    it('says plainly that an identified survey keeps the name', function (bool $reminder): void {
+        $html = (string) ($this->mail)($reminder, SurveyMode::Identified)->render();
+
+        expect($html)->toContain('Esta encuesta no es anónima: Autopartes del Bajío verá sus respuestas con su nombre.')
+            ->not->toContain('no guarda quién contestó qué');
+    })->with([false, true]);
+
+    it('reminds with the last day up front, and today on the last day', function (): void {
+        $reminder = ($this->mail)(true);
+
+        expect($reminder->subject)->toBe('Tiene hasta el jueves 4 de marzo para contestar la encuesta')
+            ->and((string) $reminder->render())->toContain('Tiene hasta el jueves 4 de marzo para contestar la encuesta')
+            ->toContain('El sistema no guarda quién contestó qué y solo muestra resultados de grupos de 5 personas o más.')
+            ->and(($this->mail)(true, SurveyMode::Anonymous, 5, '2027-03-01')->subject)->toBe('Hoy es su último día para contestar la encuesta')
+            // The 2nd in UTC is still the 1st in Mexico: tomorrow is not the last day yet.
+            ->and(($this->mail)(true, SurveyMode::Anonymous, 5, '2027-03-02')->subject)->toBe('Tiene hasta el martes 2 de marzo para contestar la encuesta');
+    });
+
+    it('reaches only by the routes it was given, and counts against the campaign mail', function (): void {
+        $notification = new SurveyInvitation(false, 'tok', 'Ana', new App\Modules\Tenancy\Data\CompanySummary('t', 'A', 'a', false), null, CarbonImmutable::parse('2027-03-04'), SurveyMode::Anonymous, 5);
+
+        expect($notification->via(Notification::route('mail', 'a@b.mx')))->toBe(['mail'])
+            ->and($notification->via(new User))->toBe([])
+            ->and($notification->mailBag())->toBe(App\Modules\Billing\Contracts\MailBag::CAMPAIGN);
+    });
+
+    it('ends with the person\'s entrance, which carries no credential', function (): void {
+        [, $jobs] = (function (): array {
+            invitedPeople($this->tenant, $this->plant, $this->area, 5);
+            Bus::fake();
+            resolve(LaunchApplication::class)->handle(rosterApplication($this->survey));
+
+            return [null, surveyBatchJobs()];
+        })();
+
+        $jobs[0]->handle();
+
+        Notification::assertSentOnDemand(SurveyInvitation::class, function (SurveyInvitation $mail, array $channels, AnonymousNotifiable $notifiable): bool {
+            expect((string) $mail->toMail($notifiable)->render())->toContain('href="'.rtrim(config()->string('app.url'), '/').'/me/'.$this->tenant->slug.'"');
+
+            return true;
+        });
     });
 });

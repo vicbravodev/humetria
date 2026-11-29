@@ -99,6 +99,7 @@ function publicRouteNames(): array
         'sso.discover', // guest: finds the company whose proven domain is the one after the @ of a work email and sends there; the same generic refusal when none has it or SSO is not available; throttled per address
         'report.shared', // guest: a report from a temporary link (48 h at most, revocable); the token is the credential; throttled
         'compensation.report.shared', // guest: the report of a contract scenario from a temporary link (7 days at most, revocable); groups under the minimum folded into Otros, no annex, nobody named; the token is the credential; throttled
+        'surveys.respond.show', // guest: la persona abre una encuesta de su empresa desde su correo; el token del enlace es la credencial y sirve una vez (Task 10 pone la página; hoy responde 404)
     ];
 }
 
@@ -235,6 +236,7 @@ function credentialAddresses(): array
         'films.show' => 'no es credencial: el nombre de un video de la landing',
         'blog.show' => 'no es credencial: el slug público de un artículo, el mismo para todo el mundo',
         'demo.door' => 'la puerta de la empresa demo: el código es de una sesión en vivo, no de una persona; vence en horas, la sala la cierra y cada escaneo recibe un enlace de entrada de un solo uso',
+        'surveys.respond.show' => 'el token del enlace es la credencial y sirve una vez',
     ];
 }
 

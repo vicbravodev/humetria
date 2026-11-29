@@ -39,7 +39,7 @@ final readonly class LaunchApplication
 {
     public const int TOKEN_LENGTH = 40;
 
-    public function __construct(private GroupMinimums $groupMinimums, private RecordAudit $recordAudit, private ApplicationAudience $audience) {}
+    public function __construct(private GroupMinimums $groupMinimums, private RecordAudit $recordAudit, private ApplicationAudience $audience, private QueueInvitations $queueInvitations) {}
 
     /**
      * @throws ApplicationCannotLaunch when it already launched, its days are over, its version has no question or its audience is too small
@@ -72,6 +72,9 @@ final readonly class LaunchApplication
                 'public_token_encrypted' => Crypt::encryptString($token),
             ]);
             $this->audience->invite($locked, $people);
+            if ($people !== [] && $status === ApplicationStatus::Open) {
+                $this->queueInvitations->handle($locked);
+            }
 
             Log::info('surveys.application_launched', ['survey_id' => $survey->id, 'application_id' => $locked->id, 'status' => $status->value, 'min_group' => $minGroup]);
             $this->recordAudit->handle('surveys.application_launched', $locked, ['survey_id' => $survey->id, 'entry' => $locked->entry->value, 'status' => $status->value, 'min_group' => $minGroup]);
