@@ -42,9 +42,12 @@ function textOf(answer: Answer | undefined): string {
 export default function AnswerInput({
     question,
     response,
+    describedBy,
 }: {
     question: Question;
     response: SurveyResponse;
+    /** The id of its error, while it has one. */
+    describedBy: string | undefined;
 }) {
     const { key } = question;
     const answer = response.answers[key];
@@ -60,6 +63,7 @@ export default function AnswerInput({
                     other={textOf(response.others[key])}
                     onAnswer={onAnswer}
                     onOther={(text) => response.writeOther(key, text)}
+                    describedBy={describedBy}
                 />
             );
         case 'scale':
@@ -70,6 +74,7 @@ export default function AnswerInput({
                     options={scaleOptions(question.scaleLabels)}
                     answer={answer}
                     onAnswer={onAnswer}
+                    describedBy={describedBy}
                 />
             );
         case 'matrix':
@@ -78,12 +83,15 @@ export default function AnswerInput({
                     question={question}
                     values={matrixValues(answer)}
                     onChange={onAnswer}
+                    describedBy={describedBy}
                 />
             );
         case 'recommend':
             return (
                 <RecommendAnswer
                     name={key}
+                    title={question.title}
+                    describedBy={describedBy}
                     value={numberOf(answer)}
                     onChange={onAnswer}
                 />
@@ -96,6 +104,7 @@ export default function AnswerInput({
                     options={YES_NO}
                     answer={answer}
                     onAnswer={onAnswer}
+                    describedBy={describedBy}
                 />
             );
         default:
@@ -103,7 +112,7 @@ export default function AnswerInput({
                 <TextAnswer
                     question={question}
                     value={textOf(answer)}
-                    invalid={response.errorOf(key) !== undefined}
+                    describedBy={describedBy}
                     onChange={onAnswer}
                 />
             );

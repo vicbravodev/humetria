@@ -11,10 +11,12 @@ export default function MatrixAnswer({
     question,
     values,
     onChange,
+    describedBy,
 }: {
     question: MatrixQuestion;
     values: (number | null)[];
     onChange: (values: (number | null)[]) => void;
+    describedBy: string | undefined;
 }) {
     const [low, high] = question.scaleLabels;
 
@@ -24,7 +26,11 @@ export default function MatrixAnswer({
                 1 es «{low}» y 5 es «{high}».
             </p>
             {question.rows.map((row, index) => (
-                <fieldset key={row} className="flex flex-col gap-2">
+                <fieldset
+                    key={row}
+                    aria-describedby={describedBy}
+                    className="flex flex-col gap-2"
+                >
                     <legend className="mb-2 font-medium">{row}</legend>
                     <div className="grid grid-cols-5 gap-2">
                         {POINTS.map((point) => (

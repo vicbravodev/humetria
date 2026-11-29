@@ -14,6 +14,9 @@ export default function RespondQuestion({
     number: number;
     response: SurveyResponse;
 }) {
+    const error = response.errorOf(question.key);
+    const errorId = `answer-${question.key}-error`;
+
     if (question.type === 'info') {
         return (
             <div className="flex items-start gap-3 rounded-xl bg-muted px-4 py-3.5 text-base leading-6">
@@ -37,8 +40,12 @@ export default function RespondQuestion({
                     {question.title}
                 </h2>
             </div>
-            <AnswerInput question={question} response={response} />
-            <InputError message={response.errorOf(question.key)} />
+            <AnswerInput
+                question={question}
+                response={response}
+                describedBy={error === undefined ? undefined : errorId}
+            />
+            <InputError id={errorId} message={error} />
         </div>
     );
 }

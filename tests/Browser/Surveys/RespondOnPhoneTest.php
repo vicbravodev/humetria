@@ -226,3 +226,31 @@ it('shows beside its question what the server refused, on the same section, with
 
     expect(IdentifiedResponse::query()->count())->toBe(0);
 });
+
+/** The text of the elements an element is described by, joined. */
+function describedText(string $selector): string
+{
+    return "() => (document.querySelector('{$selector}').getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' | ')";
+}
+
+it('reads each error with its field and the recommendation with its question', function (): void {
+    respondSurvey(SurveyMode::Identified);
+
+    $page = visit('/s/'.RESPOND_LINK)->resize(375, 812)->click('Empezar');
+    $page->assertScript(describedText('#respondent-name'), 'Escríbalo como quiere que RH lo lea. | Escriba su nombre.');
+    $page->type('#respondent-name', 'Ana López')->click('Empezar')->click('Enviar respuestas')
+        ->assertScript(describedText('#answer-q_number01'), 'Esta pregunta es obligatoria.')
+        ->assertScript(describedText('fieldset:has(input[name="q_other001"])'), 'Esta pregunta es obligatoria.');
+});
+
+it('names the question in the legend of the recommendation', function (): void {
+    respondSurvey();
+
+    $page = visit('/s/'.RESPOND_LINK)->resize(375, 812)->click('Empezar');
+    $page->script(chooseAnswer('q_complete', 'yes'));
+    $page->script(chooseAnswer('q_format01', 'Presencial'));
+    $page->click('Siguiente')->click('Siguiente')
+        ->assertScript("() => document.querySelector('fieldset:has(input[name=\"q_nps00001\"]) legend').textContent", '¿Recomendaría este curso? Elija un número del 0 al 10.')
+        ->assertScript(describedText('fieldset:has(input[name="q_nps00001"])'), 'Esta pregunta es obligatoria.')
+        ->assertScript(describedText('fieldset:has(input[name="q_matrix01-0"])'), 'Esta pregunta es obligatoria.');
+});

@@ -8,17 +8,26 @@ const SCALE = Array.from({ length: 11 }, (_, number) => number);
  */
 export default function RecommendAnswer({
     name,
+    title,
     value,
     onChange,
+    describedBy,
 }: {
     name: string;
+    title: string;
+    describedBy: string | undefined;
     value: number | undefined;
     onChange: (value: number) => void;
 }) {
     return (
         <div className="flex flex-col gap-3">
-            <fieldset className="flex flex-col gap-3 text-meta text-muted-foreground">
-                <legend className="sr-only">Elija un número del 0 al 10</legend>
+            <fieldset
+                aria-describedby={describedBy}
+                className="flex flex-col gap-3 text-meta text-muted-foreground"
+            >
+                <legend className="sr-only">
+                    {title} Elija un número del 0 al 10.
+                </legend>
                 <p>
                     <strong className="font-semibold text-foreground">0</strong>{' '}
                     Nada probable

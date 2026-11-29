@@ -24,12 +24,14 @@ export default function ChoiceAnswer({
     other,
     onAnswer,
     onOther,
+    describedBy,
 }: {
     question: ChoiceQuestion;
     answer: Answer | undefined;
     other: string;
     onAnswer: (value: Answer) => void;
     onOther: (text: string) => void;
+    describedBy: string | undefined;
 }) {
     const value = chosen(answer);
     const options = question.options.map((option) => ({
@@ -54,6 +56,7 @@ export default function ChoiceAnswer({
                 }
                 value={value}
                 onChange={onAnswer}
+                describedBy={describedBy}
             />
             {otherChosen && (
                 <Input

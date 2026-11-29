@@ -8,18 +8,20 @@ const LIMITS = { short_text: 200, long_text: 2000 };
 export default function TextAnswer({
     question,
     value,
-    invalid,
+    describedBy,
     onChange,
 }: {
     question: PlainQuestion;
     value: string;
-    invalid: boolean;
+    /** The id of its error, while it has one. */
+    describedBy: string | undefined;
     onChange: (value: string) => void;
 }) {
     const common = {
         id: `answer-${question.key}`,
         'aria-label': question.title,
-        'aria-invalid': invalid,
+        'aria-invalid': describedBy !== undefined,
+        'aria-describedby': describedBy,
         value,
     };
 

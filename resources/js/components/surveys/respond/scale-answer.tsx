@@ -11,12 +11,14 @@ export default function ScaleAnswer({
     options,
     answer,
     onAnswer,
+    describedBy,
 }: {
     name: string;
     legend: string;
     options: { value: string; label: string }[];
     answer: Answer | undefined;
     onAnswer: (value: Answer) => void;
+    describedBy: string | undefined;
 }) {
     const numeric = options.every((option) => /^\d$/.test(option.value));
 
@@ -28,6 +30,7 @@ export default function ScaleAnswer({
             multiple={false}
             columns={numeric ? 1 : 2}
             options={options}
+            describedBy={describedBy}
             value={answer === undefined ? null : String(answer)}
             onChange={(value) => {
                 if (typeof value === 'string') {

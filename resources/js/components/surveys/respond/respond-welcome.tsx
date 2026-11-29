@@ -63,7 +63,11 @@ export default function RespondWelcome({
                         maxLength={120}
                         value={name}
                         aria-invalid={nameError !== undefined}
-                        aria-describedby="respondent-name-hint"
+                        aria-describedby={
+                            nameError === undefined
+                                ? 'respondent-name-hint'
+                                : 'respondent-name-hint respondent-name-error'
+                        }
                         onChange={(event) => onName(event.target.value)}
                         className="h-12 text-base"
                     />
@@ -73,7 +77,10 @@ export default function RespondWelcome({
                     >
                         Escríbalo como quiere que RH lo lea.
                     </p>
-                    <InputError message={nameError} />
+                    <InputError
+                        id="respondent-name-error"
+                        message={nameError}
+                    />
                 </div>
             )}
             {survey.fields.length > 0 && (
