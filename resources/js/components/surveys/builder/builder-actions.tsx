@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { useState } from 'react';
 import BuilderLeaveGuard from '@/components/surveys/builder/builder-leave-guard';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -25,12 +26,22 @@ export default function BuilderActions({
     editing: BuilderEditing;
 }) {
     const tenantSlug = useTenantSlug();
+    // Busy while it goes: a second click would be refused (the version is already new) and leave the person on this one.
+    const [busy, setBusy] = useState(false);
 
     if (editing.canStartVersion) {
         return (
             <Button
+                loading={busy}
                 onClick={() =>
-                    router.post(startVersion.url([tenantSlug, surveyId]))
+                    router.post(
+                        startVersion.url([tenantSlug, surveyId]),
+                        {},
+                        {
+                            onStart: () => setBusy(true),
+                            onFinish: () => setBusy(false),
+                        },
+                    )
                 }
             >
                 Crear versión nueva

@@ -255,3 +255,30 @@ it('masks in recordings what the preview and «Agregar a» draw of questions not
         ->assertScript("() => document.querySelector('section[aria-labelledby=\"vista-previa\"] h3')?.closest('.ph-mask') !== null", true)
         ->assertScript("() => document.getElementById('agregar')?.closest('.ph-mask') !== null", true);
 });
+
+/** Two clicks 40 ms apart on the button that reads `$text` (or whose aria-label does), as a quick double click. */
+function doubleClick(string $text): string
+{
+    return "() => new Promise((done) => { const button = [...document.querySelectorAll('button')].find((each) => each.textContent.trim() === '{$text}' || each.getAttribute('aria-label') === '{$text}'); button.click(); setTimeout(() => { button.click(); done(true); }, 40); })";
+}
+
+it('makes one survey from a template on a double click, and opens it', function (): void {
+    surveysPanel();
+
+    $page = visit('/admin/acme/surveys');
+    $page->script(doubleClick('Usar la plantilla Satisfacción de capacitación'));
+    $page->waitForText('Versión 1 · Borrador')->assertNoJavaScriptErrors();
+
+    expect(Survey::query()->count())->toBe(1);
+});
+
+it('creates one new version on a double click of «Crear versión nueva», and opens it', function (): void {
+    $url = builderOfTemplate(surveysPanel(), 'training');
+    SurveyVersion::query()->update(['frozen_at' => now()]);
+
+    $page = visit($url);
+    $page->script(doubleClick('Crear versión nueva'));
+    $page->waitForText('Versión 2 · Borrador')->assertNoJavaScriptErrors();
+
+    expect(Survey::query()->sole()->versions()->count())->toBe(2);
+});

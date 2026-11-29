@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -38,6 +39,8 @@ export default function VersionsCard({
 }) {
     const tenantSlug = useTenantSlug();
     const latest = versions[0];
+    // Busy while it goes: a second click would be refused (the version is already new).
+    const [busy, setBusy] = useState(false);
 
     return (
         <section
@@ -52,9 +55,15 @@ export default function VersionsCard({
                     <Button
                         variant="outline"
                         size="sm"
+                        loading={busy}
                         onClick={() =>
                             router.post(
                                 startVersion.url([tenantSlug, surveyId]),
+                                {},
+                                {
+                                    onStart: () => setBusy(true),
+                                    onFinish: () => setBusy(false),
+                                },
                             )
                         }
                     >

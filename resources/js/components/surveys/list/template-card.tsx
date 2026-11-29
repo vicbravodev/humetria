@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { useState } from 'react';
 import IconTile from '@/components/humetria/icon-tile';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,8 @@ export default function TemplateCard({
 }) {
     const tenantSlug = useTenantSlug();
     const { icon, description } = templateBlurb(template.key);
+    // Busy while it goes: a double click would make two surveys.
+    const [busy, setBusy] = useState(false);
 
     return (
         <article className="flex flex-col gap-3 card p-5">
@@ -40,12 +43,20 @@ export default function TemplateCard({
                         variant="outline"
                         size="sm"
                         aria-label={`Usar la plantilla ${template.name}`}
+                        loading={busy}
                         onClick={() =>
-                            router.post(store.url(tenantSlug), {
-                                name: template.name,
-                                mode: template.mode,
-                                template: template.key,
-                            })
+                            router.post(
+                                store.url(tenantSlug),
+                                {
+                                    name: template.name,
+                                    mode: template.mode,
+                                    template: template.key,
+                                },
+                                {
+                                    onStart: () => setBusy(true),
+                                    onFinish: () => setBusy(false),
+                                },
+                            )
                         }
                     >
                         Usar plantilla
