@@ -280,3 +280,18 @@ it('says there is no signal when sending by the open link, and sends only when t
 
     expect(AnonymousResponse::query()->count())->toBe(1);
 });
+
+it('drops what the server refused beside a question once the person corrects it', function (): void {
+    respondSurvey(SurveyMode::Identified);
+
+    $page = visit('/s/'.RESPOND_LINK)->resize(375, 812)
+        ->type('#respondent-name', 'Ana López')
+        ->click('Empezar')
+        ->type('#answer-q_number01', 'doce');
+    $page->script(chooseAnswer('q_other001', 'Ventas'));
+    $page->click('Enviar respuestas')
+        ->assertSee('Escriba un número.')
+        ->type('#answer-q_number01', '12')
+        ->assertDontSee('Escriba un número.')
+        ->assertScript("() => document.querySelector('#answer-q_number01').getAttribute('aria-invalid')", 'false');
+});

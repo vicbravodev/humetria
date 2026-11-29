@@ -44,6 +44,30 @@ function goToRefused(
     };
 }
 
+/**
+ * What is wrong beside each question: what «Siguiente» found on the section on screen, else what the server refused at the
+ * last send, until the person changes that answer (a refusal already corrected no longer shows, nor takes the focus).
+ */
+function useIssues() {
+    const errors = usePage().props.errors;
+    const [found, setFound] = useState<Record<string, string>>({});
+    const [changed, setChanged] = useState<ReadonlySet<string>>(new Set());
+
+    return {
+        found: setFound,
+        sent: () => setChanged(new Set()),
+        forget: (key: string) => {
+            setFound(({ [key]: _gone, ...rest }) => rest);
+            setChanged((before) => new Set(before).add(key));
+        },
+        errorOf: (key: string): string | undefined =>
+            found[key] ??
+            (changed.has(key)
+                ? undefined
+                : errors[key === 'respondent_name' ? key : `answers.${key}`]),
+    };
+}
+
 /** Sends the whole survey once, keeping the screen as it is while it goes; `offline` when it found no network. */
 function postAnswers(
     url: string,
@@ -80,7 +104,6 @@ export function useSurveyResponse(
     definition: SurveyDefinition,
     survey: Pick<RespondProps, 'submitUrl' | 'askName' | 'personal'>,
 ) {
-    const errors = usePage().props.errors;
     const { answers, setAnswers } = useKeptAnswers(
         survey.personal ? keptAnswersKey(survey.submitUrl) : null,
         definition,
@@ -88,7 +111,7 @@ export function useSurveyResponse(
     const [others, setOthers] = useState<OtherTexts>({});
     const [name, setName] = useState('');
     const [current, setCurrent] = useState<string | null>(null);
-    const [issues, setIssues] = useState<Record<string, string>>({});
+    const issues = useIssues();
     const [sending, setSending] = useState(false);
     const offline = useResendWhenOnline(() => survey.personal && send());
 
@@ -100,12 +123,13 @@ export function useSurveyResponse(
     const section: Section | undefined = sections[index];
 
     function moveTo(key: string | null): void {
-        setIssues({});
+        issues.found({});
         setCurrent(key);
         window.scrollTo({ top: 0 });
     }
 
     function send(): void {
+        issues.sent();
         postAnswers(
             survey.submitUrl,
             {
@@ -124,7 +148,7 @@ export function useSurveyResponse(
     function next(): void {
         if (section === undefined) {
             if (survey.askName && name.trim() === '') {
-                setIssues({ respondent_name: NAME_MISSING });
+                issues.found({ respondent_name: NAME_MISSING });
 
                 return;
             }
@@ -134,7 +158,7 @@ export function useSurveyResponse(
         }
         const found = sectionIssues(section, answers, others);
         if (Object.keys(found).length > 0) {
-            setIssues(found);
+            issues.found(found);
             // On a phone «Siguiente» stays at the bottom while what is missing may be far up or down.
             afterRender(() => revealFirstError(document));
 
@@ -152,11 +176,6 @@ export function useSurveyResponse(
         moveTo(index <= 0 ? null : (sections[index - 1]?.key ?? null));
     }
 
-    function forget(key: string): void {
-        const { [key]: _gone, ...rest } = issues;
-        setIssues(rest);
-    }
-
     return {
         answers,
         others,
@@ -168,20 +187,18 @@ export function useSurveyResponse(
         last: index === sections.length - 1,
         sending,
         offline: offline.waiting,
-        errorOf: (key: string): string | undefined =>
-            issues[key] ??
-            errors[key === 'respondent_name' ? key : `answers.${key}`],
+        errorOf: issues.errorOf,
         answer: (key: string, value: Answer) => {
             setAnswers((before) => ({ ...before, [key]: value }));
-            forget(key);
+            issues.forget(key);
         },
         writeOther: (key: string, text: string) => {
             setOthers((before) => ({ ...before, [key]: text }));
-            forget(key);
+            issues.forget(key);
         },
         writeName: (text: string) => {
             setName(text);
-            forget('respondent_name');
+            issues.forget('respondent_name');
         },
         next,
         back,
