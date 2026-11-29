@@ -6,6 +6,8 @@ use App\Models\AuditEntry;
 use App\Modules\Organization\Models\Area;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Surveys\Enums\SurveyMode;
+use App\Modules\Surveys\Http\Controllers\ExportController;
+use App\Modules\Surveys\Http\Requests\ReadSurveyRequest;
 use App\Modules\Surveys\Models\AnonymousComment;
 use App\Modules\Surveys\Models\AnonymousResponse;
 use App\Modules\Surveys\Models\Application;
@@ -19,7 +21,7 @@ use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/insights-helpers.php';
 
-mutates(ResultsCsv::class);
+mutates(ResultsCsv::class, ExportController::class, ReadSurveyRequest::class);
 
 /*
  * The CSV of the results of a survey: of an anonymous application (or a sum by a field), one row per question and option

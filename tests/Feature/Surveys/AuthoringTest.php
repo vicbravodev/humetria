@@ -9,6 +9,10 @@ use App\Modules\Surveys\Actions\DuplicateSurvey;
 use App\Modules\Surveys\Actions\SaveDraft;
 use App\Modules\Surveys\Actions\StartNewVersion;
 use App\Modules\Surveys\Enums\SurveyMode;
+use App\Modules\Surveys\Http\Requests\ChangeModeRequest;
+use App\Modules\Surveys\Http\Requests\DuplicateSurveyRequest;
+use App\Modules\Surveys\Http\Requests\SaveDraftRequest;
+use App\Modules\Surveys\Http\Requests\StoreSurveyRequest;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
 use App\Modules\Surveys\Support\Definition\SurveyDefinition;
@@ -19,7 +23,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
-mutates(CreateSurvey::class, ValidatedDefinition::class, SaveDraft::class, StartNewVersion::class, DuplicateSurvey::class, ChangeMode::class);
+mutates(CreateSurvey::class, ValidatedDefinition::class, SaveDraft::class, StartNewVersion::class, DuplicateSurvey::class, ChangeMode::class, StoreSurveyRequest::class, SaveDraftRequest::class, DuplicateSurveyRequest::class, ChangeModeRequest::class);
 
 /** A survey of `$tenant` made by `$creator` in `$mode`, with an empty draft as its version 1. */
 function authoredSurvey(Tenant $tenant, User $creator, SurveyMode $mode = SurveyMode::Anonymous): Survey

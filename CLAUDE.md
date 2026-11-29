@@ -89,7 +89,10 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   (`worker-access.php`, que además sirve, sin sesión, el manifest, el service worker y el cascarón de la app instalable:
   entra con su llave o con un enlace de un solo uso); ninguna dirección suya lleva una credencial que
   sirva más de una vez (`RouteSecurityTest`). El token del enlace es la credencial (con throttle por enlace y por
-  dirección) en `survey.php` y `engagement-survey.php`, las encuestas; `complaints-public.php`, el canal de denuncias;
+  dirección) en `survey.php` y `engagement-survey.php`, las encuestas; `surveys-respond.php`, las encuestas personalizadas:
+  el enlace personal (`/s/r/{token}`) toma una sola respuesta y el abierto con su QR (`/s/{token}`) sirve a todos mientras la
+  aplicación esté abierta; su tableta (`/s/k/{slug}/…`) entra con la cookie cifrada que dejó el panel, buena para una sola
+  aplicación, con throttle por dirección; `complaints-public.php`, el canal de denuncias;
   `shared-report.php` y `compensation-shared.php`, reportes por enlace temporal; `sso.php`, el inicio de sesión con el proveedor de la empresa (callback con `state`, `nonce` y PKCE); `workers.php`, la página de trabajadores;
   `attendance-device.php`, los checadores: la pantalla del QR de un centro (`/a/{slug}`, con su cookie) y Marcar y Mi semana de la
   persona (`/me/{slug}/…`), firmados por acción; los boletos y la entrega de marcas sin conexión van sin sesión, cookies ni
@@ -195,6 +198,12 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
   es solo el default de la plataforma. Debajo del mínimo el grupo no se muestra; se aplica después de cada filtro. Con 1
   (sin mínimo) ningún texto promete ocultar: advierte con honestidad que un grupo muy pequeño podría identificar respuestas.
 - La Guía I sí es identificada (obligación de canalizar, numeral 5.5) y solo la ven roles autorizados.
+- Una encuesta personalizada (`Surveys`) es identificada solo si se creó así; el modo se congela al lanzar su primera
+  aplicación y quien contesta lo lee antes de empezar. Como la Guía I, es excepción a la regla de las props de abajo: sus
+  respuestas viven en `survey_identified_responses` y solo las ve quien ve la encuesta (`view-surveys` en las propias y
+  compartidas; el dueño y `view-all-surveys`, todas). Ver por persona (`surveys.respondents_viewed`) y exportar
+  (`surveys.exported`) van a la bitácora con `RecordAudit`, sin contenido. Las anónimas viven en `survey_responses` y
+  `survey_comments`, sin llaves, como las demás; un modo nunca lee las tablas del otro.
 - Toda página que ve RH tiene un test que afirma que sus props de Inertia no contienen respuestas individuales.
 - El modelo de amenaza es RH y la aplicación, no el operador con acceso a la base de datos.
 

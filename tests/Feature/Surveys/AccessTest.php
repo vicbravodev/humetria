@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Modules\Surveys\Actions\ShareSurvey;
 use App\Modules\Surveys\Actions\UnshareSurvey;
 use App\Modules\Surveys\Enums\EntryChannel;
+use App\Modules\Surveys\Http\Requests\ManagesSurvey;
+use App\Modules\Surveys\Http\Requests\ShareSurveyRequest;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyShare;
@@ -22,7 +24,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Spatie\Permission\PermissionRegistrar;
 
-mutates(SurveyAccess::class, ShareSurvey::class, UnshareSurvey::class);
+mutates(SurveyAccess::class, ShareSurvey::class, UnshareSurvey::class, ManagesSurvey::class, ShareSurveyRequest::class);
 
 /*
  * SurveyAccess is the only rule of who sees and who manages a survey: the owner of the company and whoever has

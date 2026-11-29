@@ -16,6 +16,8 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
+mutates(Invitation::class, Survey::class);
+
 /** A fresh company, as the current one. */
 function surveysSchemaCompany(): Tenant
 {

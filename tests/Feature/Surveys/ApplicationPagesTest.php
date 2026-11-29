@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Surveys\Http\Requests\AudienceCountRequest;
 use App\Modules\Surveys\Models\AnonymousResponse;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\IdentifiedResponse;
@@ -15,7 +16,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Crypt;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(App\Modules\Surveys\Actions\UpdateDraftApplication::class, App\Modules\Surveys\Actions\DeleteDraftApplication::class);
+mutates(App\Modules\Surveys\Actions\UpdateDraftApplication::class, App\Modules\Surveys\Actions\DeleteDraftApplication::class, AudienceCountRequest::class);
 
 /*
  * The pages of one application of a survey: the form of a new one and the page of one already made. Counts and states,

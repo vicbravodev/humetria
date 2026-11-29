@@ -7,6 +7,7 @@ namespace App\Modules\Surveys\Jobs;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\InvitationStatus;
+use App\Modules\Surveys\Events\SurveyInvitationsSent;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
@@ -73,41 +74,52 @@ final class SendInvitations implements ShouldQueue
         $composer = resolve(InvitationComposer::class);
         $skippedReminders = 0;
 
-        foreach ($waiting as $invitation) {
-            $person = $people[$invitation->employee_id] ?? null;
-            $reminder = $invitation->invited_at !== null;
-            $routes = $person === null ? [] : SurveyInvitation::routes($person, $reminder);
+        $sentTo = [];
 
-            if ($person === null || $routes === []) {
-                // A reminder has nobody to go to when the person is reached only by WhatsApp: they already hold their link.
-                if ($person !== null && $reminder && SurveyInvitation::channel($person, false) !== null) {
-                    $invitation->update(['invitation_status' => InvitationStatus::Sent]);
-                    $skippedReminders++;
+        // Whoever got a link is told to Notifications on every way out: the end, a wait for the next minute, or a send that fails
+        // midway (a retry skips who is already sent, so they would never be told otherwise).
+        try {
+            foreach ($waiting as $invitation) {
+                $person = $people[$invitation->employee_id] ?? null;
+                $reminder = $invitation->invited_at !== null;
+                $routes = $person === null ? [] : SurveyInvitation::routes($person, $reminder);
+
+                if ($person === null || $routes === []) {
+                    // A reminder has nobody to go to when the person is reached only by WhatsApp: they already hold their link.
+                    if ($person !== null && $reminder && SurveyInvitation::channel($person, false) !== null) {
+                        $invitation->update(['invitation_status' => InvitationStatus::Sent]);
+                        $skippedReminders++;
+
+                        continue;
+                    }
+
+                    $invitation->update(['invitation_status' => InvitationStatus::Unreachable]);
 
                     continue;
                 }
 
-                $invitation->update(['invitation_status' => InvitationStatus::Unreachable]);
+                // Counted first and then compared, in one atomic step, so workers sending at once never pass the limit together.
+                // Only mail is capped here (the provider's per-minute limit); WhatsApp has its own limiter in its queue.
+                if (isset($routes['mail']) && RateLimiter::hit(self::LIMITER) > config()->integer('campaigns.invitations_per_minute')) {
+                    $this->release(RateLimiter::availableIn(self::LIMITER));
 
-                continue;
+                    return;
+                }
+
+                // The hash and the channel first, the rest once the message left: a retry after a failed send is still the invitation,
+                // with the same link. The channel is written before, so a WhatsApp failure that falls back to mail while this one runs
+                // (its listener sets mail and rotates the link) is never written over. A first send writes the channel it goes out by
+                // now (an attempt that died may have written another); a reminder does not change how the invitation went out.
+                $token = $invitation->surveyToken();
+                $invitation->update(['token_hash' => Invitation::hashToken($token), 'invited_via' => $reminder ? ($invitation->invited_via ?? array_key_first($routes)) : array_key_first($routes)]);
+                Notification::routes($routes)->notify($composer->compose($invitation, $application, $survey, $person, $token, $reminder));
+                $invitation->update(['invited_at' => $invitation->invited_at ?? now(), 'invitation_status' => InvitationStatus::Sent]);
+                $sentTo[] = $invitation->employee_id;
             }
-
-            // Counted first and then compared, in one atomic step, so workers sending at once never pass the limit together.
-            // Only mail is capped here (the provider's per-minute limit); WhatsApp has its own limiter in its queue.
-            if (isset($routes['mail']) && RateLimiter::hit(self::LIMITER) > config()->integer('campaigns.invitations_per_minute')) {
-                $this->release(RateLimiter::availableIn(self::LIMITER));
-
-                return;
+        } finally {
+            if ($sentTo !== []) {
+                event(new SurveyInvitationsSent($application->tenant_id, $application->id, $sentTo));
             }
-
-            // The hash and the channel first, the rest once the message left: a retry after a failed send is still the invitation,
-            // with the same link. The channel is written before, so a WhatsApp failure that falls back to mail while this one runs
-            // (its listener sets mail and rotates the link) is never written over. A first send writes the channel it goes out by
-            // now (an attempt that died may have written another); a reminder does not change how the invitation went out.
-            $token = $invitation->surveyToken();
-            $invitation->update(['token_hash' => Invitation::hashToken($token), 'invited_via' => $reminder ? ($invitation->invited_via ?? array_key_first($routes)) : array_key_first($routes)]);
-            Notification::routes($routes)->notify($composer->compose($invitation, $application, $survey, $person, $token, $reminder));
-            $invitation->update(['invited_at' => $invitation->invited_at ?? now(), 'invitation_status' => InvitationStatus::Sent]);
         }
 
         Log::info('surveys.invitations_sent', ['application_id' => $application->id, 'sent' => $waiting->count() - $skippedReminders, 'skipped_reminders' => $skippedReminders]);

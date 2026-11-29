@@ -115,7 +115,8 @@ final class Insights
     /** A sum: from the first of its applications that shows a subject to the last. */
     private static function poolChange(Scope $scope): ?Finding
     {
-        // ponytail: one Scope per application of the sum re-reads its rows; read them once if sums grow to many applications.
+        // Each application of the sum builds its own Scope, which reads its rows again: fine for the few applications a sum
+        // joins today. If sums grow to many applications, read the rows once and build every Scope from them.
         return self::change($scope, array_values(array_filter(array_map(
             fn (ApplicationAnswers $answers): ?Scope => Scope::application($answers->application),
             $scope->loaded,

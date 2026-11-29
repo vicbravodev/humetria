@@ -781,3 +781,107 @@ describe('opening in a company that may not send', function (): void {
         expect(resolve(App\Modules\Billing\Contracts\MailQuota::class)->tryReserve(5))->toBeTrue();
     });
 });
+
+describe('telling Notifications who was invited', function (): void {
+    beforeEach(function (): void {
+        Illuminate\Support\Facades\Event::fake([App\Modules\Surveys\Events\SurveyInvitationsSent::class]);
+        surveyInvitedPeople($this->tenant, $this->plant, $this->area, 5);
+        Bus::fake();
+        $this->application = resolve(LaunchApplication::class)->handle(rosterApplication($this->survey));
+        $this->job = surveyBatchJobs()[0];
+        /** The ids of the people of the invitations in `$status`, sorted. */
+        $this->peopleIn = fn (InvitationStatus $status): array => Invitation::query()->where('invitation_status', $status)->orderBy('employee_id')->pluck('employee_id')->all();
+        /** @return list<list<string>> the people of each event raised, sorted */
+        $this->raised = function (): array {
+            $sends = [];
+            Illuminate\Support\Facades\Event::assertDispatched(App\Modules\Surveys\Events\SurveyInvitationsSent::class, function (App\Modules\Surveys\Events\SurveyInvitationsSent $event) use (&$sends): bool {
+                expect($event->tenantId)->toBe($this->tenant->id)->and($event->applicationId)->toBe($this->application->id);
+                $ids = $event->employeeIds;
+                sort($ids);
+                $sends[] = $ids;
+
+                return true;
+            });
+
+            return $sends;
+        };
+    });
+
+    it('says once, with ids only, who the links went out to', function (): void {
+        $this->job->handle();
+
+        expect(($this->raised)())->toBe([($this->peopleIn)(InvitationStatus::Sent)])
+            ->and(($this->raised)()[0])->toHaveCount(5);
+    });
+
+    it('leaves out whoever it could not reach', function (): void {
+        $lost = Invitation::query()->orderBy('id')->firstOrFail();
+        Employee::query()->whereKey($lost->employee_id)->update(['email' => null, 'mobile' => null]);
+
+        $this->job->handle();
+
+        expect(($this->raised)()[0])->toHaveCount(4)->not->toContain($lost->employee_id);
+    });
+
+    it('says who already got their link when it stops for the emails per minute', function (): void {
+        config(['campaigns.invitations_per_minute' => 3]);
+        $this->job->withFakeQueueInteractions();
+
+        $this->job->handle();
+
+        $this->job->assertReleased();
+        expect(($this->raised)())->toBe([($this->peopleIn)(InvitationStatus::Sent)])
+            ->and(($this->raised)()[0])->toHaveCount(3);
+    });
+
+    it('says who already got their link when a send fails midway', function (): void {
+        Notification::swap(new class extends Illuminate\Support\Testing\Fakes\NotificationFake
+        {
+            private int $sends = 0;
+
+            public function send($notifiables, $notification): void
+            {
+                if (++$this->sends === 3) {
+                    throw new RuntimeException('smtp down');
+                }
+            }
+        });
+
+        expect(fn () => $this->job->handle())->toThrow(RuntimeException::class);
+
+        expect(($this->raised)())->toBe([($this->peopleIn)(InvitationStatus::Sent)])
+            ->and(($this->raised)()[0])->toHaveCount(2);
+    });
+
+    it('says nothing when nobody got a link', function (): void {
+        Employee::query()->update(['email' => null, 'mobile' => null]);
+
+        $this->job->handle();
+
+        Illuminate\Support\Facades\Event::assertNotDispatched(App\Modules\Surveys\Events\SurveyInvitationsSent::class);
+    });
+
+    it('says it again for a reminder that went out, and not for one that found the person only by WhatsApp', function (): void {
+        $this->job->handle();
+        Bus::fake();
+        resolve(App\Modules\Surveys\Actions\RemindPending::class)->handle($this->application);
+        $reminder = surveyBatchJobs()[0];
+        $whatsAppOnly = Invitation::query()->orderBy('id')->firstOrFail();
+        $mobile = (string) Employee::query()->findOrFail($whatsAppOnly->employee_id)->mobile;
+        $this->app->instance(App\Modules\Messaging\Contracts\ChannelPicker::class, new class($mobile) implements App\Modules\Messaging\Contracts\ChannelPicker
+        {
+            public function __construct(private string $onlyByWhatsApp) {}
+
+            public function route(?string $email, ?string $mobile, bool $whatsAppAllowed = true): array
+            {
+                return $mobile === $this->onlyByWhatsApp ? ($whatsAppAllowed ? ['whatsapp' => $mobile] : []) : ['mail' => (string) $email];
+            }
+        });
+
+        $reminder->handle();
+
+        $sends = ($this->raised)();
+        expect($sends)->toHaveCount(2)
+            ->and($sends[1])->toHaveCount(4)->not->toContain($whatsAppOnly->employee_id);
+    });
+});
