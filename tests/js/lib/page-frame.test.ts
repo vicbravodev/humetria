@@ -10,6 +10,7 @@ describe('isStandalone', () => {
         'guide',
         'campaigns/survey',
         'engagement/survey',
+        'surveys/respond',
         'engagement/portal-feedback',
         'seating/portal',
         'seating/portal-answers',

@@ -15,6 +15,7 @@ export default function OptionRows({
     columns,
     value,
     onChange,
+    describedBy,
 }: {
     name: string;
     legend: string;
@@ -25,11 +26,13 @@ export default function OptionRows({
     columns: number;
     value: FlowAnswer;
     onChange: (value: string | string[]) => void;
+    /** The id of what describes the whole question, such as its error. */
+    describedBy?: string | undefined;
 }) {
     const chosen = Array.isArray(value) ? value : [];
 
     return (
-        <fieldset className="grid gap-2.5">
+        <fieldset className="grid gap-2.5" aria-describedby={describedBy}>
             <legend className={shown ? 'mb-2.5 font-medium' : 'sr-only'}>
                 {legend}
             </legend>
