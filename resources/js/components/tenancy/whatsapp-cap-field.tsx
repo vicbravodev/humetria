@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import FormField from '@/components/form-field';
 import PillChoice from '@/components/humetria/pill-choice';
-import { capCost, capOptions, capPick } from '@/lib/channels';
+import { MAX_CAP, capCost, capOptions, capPick } from '@/lib/channels';
 import type { CompanyChannelsPage } from '@/types';
 
 /**
- * How many WhatsApp messages a month at most: picked from the plan's quota and its shares, or «Otro» to write one, each
- * with the most the month would cost. A number is never typed by default, so no one leaves an absurd one by mistake.
+ * How many WhatsApp messages a month at most: the plan's ceiling, twice or five times it, or «Otro» to write one, each
+ * with the most the month would cost (every accepted message is charged). A number is never typed by default, so no one leaves an absurd one by mistake.
  */
 export default function WhatsAppCapField({
     page,
@@ -26,7 +26,7 @@ export default function WhatsAppCapField({
     const pick = capPick(cap, quota, other);
     const typed = Number(cap.trim());
     const limit =
-        pick === 'all' ? quota : Number.isInteger(typed) ? typed : null;
+        pick === 'plan' ? quota : Number.isInteger(typed) ? typed : null;
 
     return (
         <div className="flex flex-col gap-3">
@@ -37,7 +37,9 @@ export default function WhatsAppCapField({
                 value={pick}
                 onChange={(value) => {
                     setOther(value === 'other');
-                    onChange(value === 'all' || value === 'other' ? '' : value);
+                    onChange(
+                        value === 'plan' || value === 'other' ? '' : value,
+                    );
                 }}
             />
             {pick === 'other' && (
@@ -48,7 +50,7 @@ export default function WhatsAppCapField({
                     type="number"
                     inputMode="numeric"
                     min={1}
-                    max={20000}
+                    max={MAX_CAP}
                     className="max-w-60"
                     value={cap}
                     onChange={(event) => onChange(event.target.value)}
@@ -62,8 +64,8 @@ export default function WhatsAppCapField({
                 </p>
             )}
             <p className="text-sm text-muted-foreground tabular-nums">
-                Este mes llevas {used.toLocaleString('es-MX')} de{' '}
-                {quota.toLocaleString('es-MX')} mensajes que incluye tu plan.
+                Tu plan permite hasta {quota.toLocaleString('es-MX')} mensajes
+                al mes. Este mes llevas {used.toLocaleString('es-MX')}.
             </p>
         </div>
     );

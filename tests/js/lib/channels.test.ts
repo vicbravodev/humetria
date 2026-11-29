@@ -219,27 +219,23 @@ describe('channelsPayload', () => {
 });
 
 describe('capOptions', () => {
-    it('offers the whole quota of the plan, half and a quarter, and one of its own', () => {
+    it("offers the plan's ceiling, twice and five times it, and one of its own", () => {
         expect(capOptions(1000)).toEqual([
-            { value: 'all', label: 'Todo tu cupo · 1,000' },
-            { value: '500', label: '500' },
-            { value: '250', label: '250' },
+            { value: 'plan', label: 'El de tu plan · 1,000' },
+            { value: '2000', label: '2,000' },
+            { value: '5000', label: '5,000' },
             { value: 'other', label: 'Otro' },
         ]);
     });
 
-    it('leaves out a share that rounds to nothing or repeats another', () => {
-        expect(capOptions(1).map(({ value }) => value)).toEqual([
-            'all',
+    it('leaves out a multiple over the most a month can have, 20,000', () => {
+        expect(capOptions(5000).map(({ value }) => value)).toEqual([
+            'plan',
+            '10000',
             'other',
         ]);
-        expect(capOptions(3).map(({ value }) => value)).toEqual([
-            'all',
-            '1',
-            'other',
-        ]);
-        expect(capOptions(0).map(({ value }) => value)).toEqual([
-            'all',
+        expect(capOptions(20_000).map(({ value }) => value)).toEqual([
+            'plan',
             'other',
         ]);
     });
@@ -247,10 +243,10 @@ describe('capOptions', () => {
 
 describe('capPick', () => {
     it('reads the chosen cap as one of the options', () => {
-        expect(capPick('', 1000, false)).toBe('all');
-        expect(capPick('500', 1000, false)).toBe('500');
+        expect(capPick('', 1000, false)).toBe('plan');
+        expect(capPick('2000', 1000, false)).toBe('2000');
         expect(capPick('730', 1000, false)).toBe('other');
-        expect(capPick('500', 1000, true)).toBe('other');
+        expect(capPick('2000', 1000, true)).toBe('other');
     });
 });
 
