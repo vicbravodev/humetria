@@ -61,6 +61,39 @@ export function project(value: number, domain: Domain, range: Domain): number {
 /** Where the plot of the priority matrix sits in its 640 × 410 drawing. */
 export const PLOT = { left: 60, right: 620, top: 20, bottom: 360 };
 
+/**
+ * How far inside that frame the points of the matrix go: a point at 100 % or at the widest weight stays off the frame, and
+ * its name clear of the names of the quadrants, drawn in the top and bottom bands.
+ */
+export const PLOT_INSET = { x: 16, y: 44 };
+
+/** The domain of the matrix and where a favorable share (across) and a weight (up) land in its drawing, inside the frame. */
+export function matrixScales(
+    points: { favorable: number; weight: number }[],
+    average: number,
+): {
+    domain: { x: Domain; y: Domain };
+    x: (favorable: number) => number;
+    y: (weight: number) => number;
+} {
+    const domain = matrixDomain(points, average);
+    const { left, right, top, bottom } = PLOT;
+
+    return {
+        domain,
+        x: (favorable) =>
+            project(favorable, domain.x, [
+                left + PLOT_INSET.x,
+                right - PLOT_INSET.x,
+            ]),
+        y: (weight) =>
+            project(weight, domain.y, [
+                bottom - PLOT_INSET.y,
+                top + PLOT_INSET.y,
+            ]),
+    };
+}
+
 export type ScaleRow = {
     label: string;
     distribution: number[];

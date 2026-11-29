@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
     matrixDomain,
+    matrixScales,
+    PLOT,
+    PLOT_INSET,
     project,
     scaleRows,
     trendDomain,
@@ -108,5 +111,25 @@ describe('the rows of a scale or a matrix', () => {
                 favorable: 70,
             },
         ]);
+    });
+});
+
+describe('where the points of the priority matrix land', () => {
+    it('keeps a point at 100 % or at the widest weight inside the frame, clear of the names of the quadrants', () => {
+        const { domain, x, y } = matrixScales(
+            [
+                { favorable: 40, weight: 0 },
+                { favorable: 100, weight: 1 },
+            ],
+            75,
+        );
+
+        expect(domain).toEqual({ x: [40, 100], y: [0, 1] });
+        expect(PLOT_INSET).toEqual({ x: 16, y: 44 });
+        expect(x(40)).toBe(PLOT.left + 16);
+        expect(x(100)).toBe(PLOT.right - 16);
+        expect(y(0)).toBe(PLOT.bottom - 44);
+        expect(y(1)).toBe(PLOT.top + 44);
+        expect(x(70)).toBe((PLOT.left + PLOT.right) / 2);
     });
 });

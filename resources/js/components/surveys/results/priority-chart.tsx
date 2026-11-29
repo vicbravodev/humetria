@@ -1,5 +1,5 @@
 import PriorityAxes from '@/components/surveys/results/priority-axes';
-import { matrixDomain, PLOT, project } from '@/lib/surveys/results-chart';
+import { matrixScales, PLOT } from '@/lib/surveys/results-chart';
 import type { SurveyPriorityMatrix } from '@/types';
 
 /**
@@ -15,10 +15,7 @@ export default function PriorityChart({
     weighsOn: string;
 }) {
     const { left, right, top, bottom } = PLOT;
-    const domain = matrixDomain(matrix.points, matrix.average);
-    const x = (favorable: number) =>
-        project(favorable, domain.x, [left, right]);
-    const y = (weight: number) => project(weight, domain.y, [bottom, top]);
+    const { domain, x, y } = matrixScales(matrix.points, matrix.average);
     const middleX = x(matrix.average);
     const middleY = y(matrix.medianWeight);
 

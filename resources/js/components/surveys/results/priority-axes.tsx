@@ -1,4 +1,4 @@
-import { PLOT } from '@/lib/surveys/results-chart';
+import { PLOT, PLOT_INSET } from '@/lib/surveys/results-chart';
 
 /** The frame of the priority matrix: its quadrants' names, the average and the ends of the favorable axis, and the titles. */
 export default function PriorityAxes({
@@ -51,13 +51,13 @@ export default function PriorityAxes({
                 </text>
             </g>
             <g className="fill-muted-foreground text-base max-lg:hidden">
-                <text x={left} y={bottom + 22}>
+                <text x={left + PLOT_INSET.x} y={bottom + 22}>
                     {from} %
                 </text>
                 <text x={middleX} y={bottom + 22} textAnchor="middle">
                     Promedio de la encuesta: {average} %
                 </text>
-                <text x={right} y={bottom + 22} textAnchor="end">
+                <text x={right - PLOT_INSET.x} y={bottom + 22} textAnchor="end">
                     100 %
                 </text>
                 <text

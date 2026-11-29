@@ -303,3 +303,28 @@ it('draws every tone of a distribution at 3:1 against its card, in light and in 
             }
             JS, '');
 })->with(['light' => [false], 'dark' => [true]]);
+
+it('keeps every point of «Qué atender primero» inside the frame and clear of the names of the quadrants', function (int $width): void {
+    [$survey, $application] = browserResults();
+
+    visitPage('surveys/results', browserResultsUrl($survey, $application))
+        ->resize($width, 900)
+        ->assertSee('Mejorar primero')
+        ->assertScript(<<<'JS'
+            () => {
+                const svg = document.querySelector('svg[aria-labelledby="matriz-titulo matriz-desc"]');
+                const frame = svg.querySelector('rect.fill-none').getBoundingClientRect();
+                const names = [...svg.querySelectorAll('g.font-semibold text')].map((text) => text.getBoundingClientRect());
+                const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+                const found = [];
+                for (const circle of svg.querySelectorAll('circle')) {
+                    const dot = circle.getBoundingClientRect();
+                    const label = circle.nextElementSibling;
+                    if (dot.left <= frame.left || dot.right >= frame.right || dot.top <= frame.top || dot.bottom >= frame.bottom) found.push('on the frame: ' + label.textContent);
+                    if (names.some((name) => overlaps(name, label.getBoundingClientRect()) || overlaps(name, dot))) found.push('over a quadrant: ' + label.textContent);
+                }
+
+                return found.join(' | ');
+            }
+            JS, '');
+})->with([1024, 1350, 2000]);
