@@ -52,3 +52,23 @@ it('takes the first by name between two prefixes of the same length for a concep
     expect(suggestionFor([['90111800', 1_000_000]]))->toBe($this->hotel->id)
         ->and($other->name)->toBe('Viajes');
 });
+
+// A Google Ads invoice (84111506) knows no category: it goes to the one in use that takes what no other does (Otros).
+it('suggests the one category in use without prefixes when no category knows any key of the invoice', function (): void {
+    $others = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Otros', 'sat_prefixes' => []]);
+
+    expect(suggestionFor([['84111506', 1_724_140_000]]))->toBe($others->id)
+        // A key some category knows still wins over the catch-all.
+        ->and(suggestionFor([['84111506', 9_000_000_000], ['90101501', 1_000_000]]))->toBe($this->meals->id);
+});
+
+it('suggests nothing when no key is known and the catch-all is not one category in use', function (): void {
+    ExpenseCategory::factory()->archived()->create(['tenant_id' => $this->tenant->id, 'name' => 'Otros', 'sat_prefixes' => []]);
+
+    expect(suggestionFor([['84111506', 1_000_000]]))->toBeNull();
+
+    ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Otros', 'sat_prefixes' => []]);
+    ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Varios', 'sat_prefixes' => []]);
+
+    expect(suggestionFor([['84111506', 1_000_000]]))->toBeNull();
+});

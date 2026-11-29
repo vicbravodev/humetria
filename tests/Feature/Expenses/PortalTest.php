@@ -531,6 +531,8 @@ it('sends a reimbursement with an invoice, deductible, in the category its SAT k
 
 it('says in usted what is wrong with an invoice or a line, on its own line, and keeps nothing', function (Closure $with, string $field, string $message): void {
     $this->hotel->forceFill(['sat_prefixes' => ['9011']])->save();
+    // Every category knows its keys: no catch-all takes an invoice nobody knows (C-18).
+    $this->meals->forceFill(['sat_prefixes' => ['9010']])->save();
     $form = expenseInvoicedForm($with());
     $before = ExpenseRequest::query()->count();
 

@@ -10,7 +10,8 @@ use App\Modules\Expenses\Models\ExpenseCategory;
 /**
  * The category of the company an invoice is of (C-18): that of its concept of the largest Importe among those whose key a
  * category in use knows (between two of the same Importe, the first in the invoice). For that concept the longest SAT
- * prefix wins (a hotel `901118` over travel `9011`); between two of the same length, the first by name.
+ * prefix wins (a hotel `901118` over travel `9011`); between two of the same length, the first by name. When no category
+ * knows any of its keys, the one category in use without prefixes (Otros), if there is exactly one.
  */
 final class CategorySuggestion
 {
@@ -28,7 +29,10 @@ final class CategorySuggestion
             }
         }
 
-        return $best;
+        // No key known: the one category in use that knows no prefix takes it (Otros), never a guess between two.
+        $catchAll = $categories->filter(fn (ExpenseCategory $category): bool => $category->sat_prefixes === []);
+
+        return $best ?? ($catchAll->count() === 1 ? $catchAll->sole()->id : null);
     }
 
     /** @param  iterable<ExpenseCategory>  $categories */

@@ -249,7 +249,9 @@ Transporte, Casetas y gasolina, y Otros. Al leer un CFDI se sugiere la categorí
 clave de producto o servicio [c_ClaveProdServ] empieza con el prefijo de alguna categoría en uso (para ese concepto gana el
 prefijo más largo; entre dos conceptos del mismo importe, el primero de la factura). Así, una factura de hotel con
 Hospedaje por $7,968.28 y Alimentos por $1,000 se sugiere como Hospedaje. Se compara concepto por concepto, no la suma
-de los conceptos de cada categoría. La persona confirma o corrige. Los prefijos
+de los conceptos de cada categoría. Si ninguna categoría conoce ninguna clave de la factura (una de anuncios de Google,
+84111506), se sugiere la **única categoría en uso sin prefijos** (Otros); si hay dos o más sin prefijos, o ninguna, no se
+sugiere nada y la persona la elige. La persona confirma o corrige. Los prefijos
 iniciales son:
 
 | Categoría | Prefijos |
@@ -326,3 +328,4 @@ puede ver gastos: nunca nombres, motivos, RFC ni folios.
   cuentan lo reconocido.
 - Versión 3 (2026-11-28): C-22, un centro con solicitudes abiertas no se apaga (decisión de Victor); C-19 ya no dice que
   apagar un centro deja terminar lo abierto.
+- Versión 4 (2026-11-28): C-18, una factura sin clave conocida se sugiere en la única categoría sin prefijos (Otros).
