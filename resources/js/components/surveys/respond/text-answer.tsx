@@ -1,6 +1,6 @@
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import type { PlainQuestion } from '@/lib/survey-definition';
+import type { NumberQuestion, PlainQuestion } from '@/lib/survey-definition';
 
 const LIMITS = { short_text: 200, long_text: 2000 };
 
@@ -11,7 +11,7 @@ export default function TextAnswer({
     describedBy,
     onChange,
 }: {
-    question: PlainQuestion;
+    question: PlainQuestion | NumberQuestion;
     value: string;
     /** The id of its error, while it has one. */
     describedBy: string | undefined;
