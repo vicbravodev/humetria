@@ -98,6 +98,16 @@ it('opens a file for whoever starts within the last 30 days or later, and for no
     'next week' => [-7, true],
 ]);
 
+it('counts the 30 days on the company\'s clock, not on UTC', function (): void {
+    // 21:00 of the 27th in Mexico City is already the 28th in UTC: the 30 days go back to the 28th of October, not the 29th.
+    $this->travelTo(CarbonImmutable::parse('2026-11-28 03:00:00', 'UTC'));
+
+    onboardingNewHire($this, ['hired_on' => '2026-10-28']);
+    onboardingNewHire($this, ['hired_on' => '2026-10-27']);
+
+    expect(OnboardingFile::query()->count())->toBe(1);
+});
+
 it('opens nothing on its own for someone with no hire date: RH opens theirs by hand', function (): void {
     $employee = onboardingNewHire($this, ['hired_on' => null]);
 
