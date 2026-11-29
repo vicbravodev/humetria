@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import LineRejectForm from '@/components/expenses/line-reject-form';
 import ReviewAccept from '@/components/expenses/review-accept';
+import ReviewTaxes from '@/components/expenses/review-taxes';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { pesosWithCode } from '@/lib/expenses/pesos';
@@ -15,7 +16,7 @@ const checkedAt = new Intl.DateTimeFormat('es-MX', {
 
 /**
  * Beside the receipt in the viewer (lienzo RevisiónVisor): what the SAT answered and when, who issued the invoice, its RFC
- * and folio fiscal, its total against what is claimed, and, while it waits for accounting, its answer.
+ * and folio fiscal, its total against what is claimed, the taxes of the invoice, and, while it waits for accounting, its answer.
  */
 export default function ReviewViewerSide({
     target,
@@ -72,6 +73,7 @@ export default function ReviewViewerSide({
                     </div>
                 ))}
             </dl>
+            {line.taxes !== null && <ReviewTaxes taxes={line.taxes} />}
             {canReview && line.status === 'pending' && (
                 <div className="mt-auto flex flex-wrap justify-end gap-2">
                     <Button

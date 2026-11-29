@@ -27,9 +27,11 @@ use Illuminate\Support\Str;
 /**
  * The panel's requests of Gastos: what waits for accounting first (to release, to review, to pay), the advances overdue and
  * every request, each tab with how many it holds, found by the name of who asked; and one request opened, with what each
- * step decided, its lines and what the SAT said of each invoice.
+ * step decided, its lines, what the SAT said of each invoice and, for accounting, its taxes and notices.
  *
- * @phpstan-type PanelLine array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null, cap: string|null, upToCap: string|null, noInvoiceRequest: array{cap: string, total: string}|null, satCheckedAt: string|null}
+ * @phpstan-import-type Taxes from ReviewTaxes
+ *
+ * @phpstan-type PanelLine array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null, cap: string|null, upToCap: string|null, noInvoiceRequest: array{cap: string, total: string}|null, satCheckedAt: string|null, taxes: Taxes|null}
  * @phpstan-type Balance array{base: string, accepted: string, pending: string, rest: string, short: bool, reviewed: int, count: int}
  * @phpstan-type Row array{id: string, name: string, kindLabel: string, amount: string, status: string, statusLabel: string, startsOn: string, endsOn: string, askedOn: string, proofDueOn: string|null}
  */
@@ -196,7 +198,11 @@ final readonly class RequestPages
         $withoutInvoice = $actual->filter(fn (ExpenseLine $line): bool => $line->cfdi_uuid === null && $line->voided_at === null && $line->status !== LineStatus::Rejected)
             ->sum(fn (ExpenseLine $line): int => $line->amount_cents);
 
-        return array_map(function (array $row) use ($byId, $terms, $requestCap, $withoutInvoice): array {
+        // The company's rule of the caps of the LISR is read only when an invoice of the request has something to say (C-25).
+        $isrCaps = $actual->contains(fn (ExpenseLine $line): bool => $line->cfdi !== null) && ExpenseSetting::forCurrent()->isr_cap_warnings;
+        $daily = InvoiceWarnings::daily($actual, $isrCaps);
+
+        return array_map(function (array $row) use ($byId, $terms, $requestCap, $withoutInvoice, $isrCaps, $daily): array {
             $line = $byId->get($row['id']);
             $cap = $line === null ? null : $terms->capOf($line->category_id, $line->cfdi_uuid !== null);
             $upTo = $line === null || $line->status !== LineStatus::Pending ? null : $terms->upToCap($line->category_id, $line->cfdi_uuid !== null, $line->amount_cents);
@@ -207,6 +213,7 @@ final readonly class RequestPages
                 'upToCap' => $upTo === null ? null : Mxn::plain($upTo),
                 'noInvoiceRequest' => $requestCap === null || $line === null || $line->cfdi_uuid !== null ? null : ['cap' => Mxn::plain($requestCap), 'total' => Mxn::plain($withoutInvoice)],
                 'satCheckedAt' => $line?->sat_checked_at?->setTimezone(config()->string('app.display_timezone'))->toIso8601String(),
+                'taxes' => $line === null ? null : ReviewTaxes::of($line, $daily[$line->id] ?? [], $isrCaps),
             ];
         }, $lines);
     }

@@ -14,6 +14,7 @@ use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\CenterRequests;
+use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\RequestPages;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -424,6 +425,76 @@ it('gives the review where the person works, when the advance was given, today, 
             ->where('lines.0.noInvoiceRequest', null)
             ->where('lines.1.noInvoiceRequest', ['cap' => '4000.00', 'total' => '5209.92'])
             ->where('lines.3.noInvoiceRequest', ['cap' => '4000.00', 'total' => '5209.92']));
+});
+
+/** A line of the request with what the reader read of a fixture of tests/Fixtures/expenses, spent on a day. */
+function taxedLine(ExpenseRequest $request, ExpenseCategory $category, string $fixture, string $uuid, string $day, int $cents, array $replace = []): ExpenseLine
+{
+    $facts = CfdiReader::read(strtr((string) file_get_contents(__DIR__."/../../Fixtures/expenses/{$fixture}.xml"), $replace));
+
+    return ExpenseLine::factory()->invoiced($uuid)->create(['tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'category_id' => $category->id, 'amount_cents' => $cents,
+        'cfdi_total_cents' => $facts->totalCents, 'spent_on' => $day, 'cfdi' => $facts->breakdown?->toArray(), 'created_at' => "{$day} 18:00:00"]);
+}
+
+it('gives accounting the taxes of each invoice, how it was paid, its use and its notices, and nothing of the kind without one', function (): void {
+    $request = panelRequest($this->ana, RequestStatus::InReview, ['amount_cents' => 12_000_00, 'released_cents' => 12_000_00, 'released_at' => '2026-11-03 18:00:00']);
+    taxedLine($request, $this->hotel, 'cfdi40-hotel', '1b3c5d7e-2f4a-4b6c-8d9e-0a1b2c3d4e01', '2026-11-10', 4_557_20);
+    taxedLine($request, $this->hotel, 'cfdi40-fees', '5f7a9b1c-6d8e-4f0a-8b3c-4d5e6f7a8b05', '2026-11-11', 2_860_00);
+    taxedLine($request, $this->hotel, 'cfdi40-flight', '2c4d6e8f-3a5b-4c7d-9e0f-1a2b3c4d5e02', '2026-11-12', 3_213_20);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->hotel->id, 'amount_cents' => 100_00, 'photo_path' => 'receipts/taxi.jpg', 'created_at' => '2026-11-13 18:00:00']);
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('lines.0.taxes', [
+                'rows' => [
+                    ['label' => 'Subtotal', 'amount' => '3820.00', 'base' => null],
+                    ['label' => 'IVA 16 %', 'amount' => '611.20', 'base' => '3820.00'],
+                    ['label' => 'ISH', 'amount' => '126.00', 'base' => null],
+                ],
+                'payment' => [
+                    ['label' => 'Forma de pago', 'value' => '04 · Tarjeta de crédito'],
+                    ['label' => 'Método de pago', 'value' => 'PUE · Pago en una sola exhibición'],
+                    ['label' => 'Uso del CFDI', 'value' => 'G03 · Gastos en general'],
+                ],
+                'notices' => ['Consumo en restaurante: fuera de viáticos solo se deduce el 8.5 %, y pagado con tarjeta.'],
+            ])
+            ->where('lines.1.taxes.rows', [
+                ['label' => 'Subtotal', 'amount' => '3000.00', 'base' => null],
+                ['label' => 'IVA 16 %', 'amount' => '480.00', 'base' => '3000.00'],
+                ['label' => 'ISR retenido', 'amount' => '-300.00', 'base' => null],
+                ['label' => 'IVA retenido', 'amount' => '-320.00', 'base' => null],
+            ])
+            ->where('lines.1.taxes.notices', ['Trae retenciones: la empresa debe enterarlas, y se paga el total, no el subtotal más el IVA.'])
+            ->where('lines.2.taxes.rows', [
+                ['label' => 'Subtotal', 'amount' => '2770.00', 'base' => null],
+                ['label' => 'IVA 16 %', 'amount' => '443.20', 'base' => '2770.00'],
+                ['label' => 'TUA (ya en los conceptos)', 'amount' => '520.00', 'base' => null],
+                ['label' => 'Otros cargos YQ (ya en los conceptos)', 'amount' => '150.00', 'base' => null],
+            ])
+            ->where('lines.3.taxes', null));
+
+    ExpenseSetting::query()->create(['tenant_id' => $this->tenant->id, 'isr_cap_warnings' => false]);
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page->where('lines.0.taxes.notices', []));
+});
+
+it('tells accounting of the food of a day above the cap of the LISR on every invoice of that day, and of the discount, the border and the local withheld', function (): void {
+    $request = panelRequest($this->ana, RequestStatus::InReview, ['amount_cents' => 12_000_00, 'released_cents' => 12_000_00, 'released_at' => '2026-11-03 18:00:00']);
+    taxedLine($request, $this->hotel, 'cfdi40-restaurant-tip', '3d5e7f9a-4b6c-4d8e-8f1a-2b3c4d5e6f03', '2026-11-11', 1_600_00);
+    taxedLine($request, $this->hotel, 'cfdi40-border', '6a8b0c2d-7e9f-4a1b-9c4d-5e6f7a8b9c06', '2026-11-11', 1_022_00, ['<cfdi:Complemento>' => '<cfdi:Complemento><implocal:ImpuestosLocales xmlns:implocal="http://www.sat.gob.mx/implocal" version="1.0" TotaldeRetenciones="0.00" TotaldeTraslados="0.00"><implocal:RetencionesLocales ImpLocRetenido="Cedular" TasadeRetencion="1.00" Importe="0.00"/></implocal:ImpuestosLocales>']);
+
+    $food = 'Alimentos de ese día por $2,150.00: la ley del ISR deduce hasta $750.00 diarios por persona.';
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('lines.0.taxes.notices', ['Consumo en restaurante: fuera de viáticos solo se deduce el 8.5 %, y pagado con tarjeta.', 'Propina incluida en la factura: no causa IVA.', $food])
+            ->where('lines.1.taxes.rows', [
+                ['label' => 'Subtotal', 'amount' => '1050.00', 'base' => null],
+                ['label' => 'Descuento', 'amount' => '-100.00', 'base' => null],
+                ['label' => 'IVA 8 %', 'amount' => '72.00', 'base' => '900.00'],
+                ['label' => 'IVA 0 %', 'amount' => '0.00', 'base' => '50.00'],
+                ['label' => 'Cedular (retenido)', 'amount' => '0.00', 'base' => null],
+            ])
+            ->where('lines.1.taxes.notices.2', $food));
 });
 
 it('gives no balance to a request without what was spent, and of a reimbursement sets what was accepted against what was asked', function (): void {

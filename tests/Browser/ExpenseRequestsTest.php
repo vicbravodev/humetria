@@ -10,6 +10,7 @@ use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Queue;
@@ -261,6 +262,49 @@ it('opens a receipt at its full size: its PDF, the text of its XML, what the SAT
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
+
+/** The receipt of the hotel of the review with the invoice of the hotel of CDMX (IVA 16 % and ISH) read as the reader reads it. */
+function expenseTaxedReview(): array
+{
+    $panel = expenseReviewPanel();
+    $facts = CfdiReader::read((string) file_get_contents(__DIR__.'/../Fixtures/expenses/cfdi40-hotel.xml'));
+    $panel['line']->forceFill([
+        'cfdi_uuid' => strtolower($facts->uuid), 'issuer_rfc' => $facts->issuerRfc, 'issuer_name' => $facts->issuerName, 'receiver_rfc' => $facts->receiverRfc,
+        'cfdi_total_cents' => $facts->totalCents, 'cfdi' => $facts->breakdown?->toArray(), 'xml_path' => 'receipts/factura.xml', 'deductible' => true, 'spent_on' => '2026-11-04',
+    ])->save();
+
+    return $panel;
+}
+
+it('shows the taxes of the invoice beside its receipt and in the viewer: the IVA with its base, the ISH by its name, how it was paid and the notices', function (bool $dark, int $width): void {
+    $panel = expenseTaxedReview();
+    $open = 'aside[aria-label="Comprobante abierto"]';
+    $taxes = 'section:has(> h3:has-text("Impuestos de la factura"))';
+    $rows = fn (string $scope): string => "() => [...document.querySelectorAll('{$scope} dl[aria-label=\"Importes de la factura\"] > div')].map((row) => row.innerText.replace(/\\s+/g, ' ').trim())";
+    // Every amount stays on one line, at the right of its box, inside it.
+    $fits = fn (string $scope): string => "() => [...document.querySelectorAll('{$scope} dl[aria-label=\"Importes de la factura\"] dd')].every((amount) => { const box = amount.closest('dl').getBoundingClientRect(); const own = amount.getBoundingClientRect(); return own.height < 30 && own.right <= box.right + 0.5 && Math.abs(own.right - box.right) < 1; })";
+
+    resizeTo(visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}", $dark), $width)
+        ->assertSeeIn($open, 'Impuestos de la factura')
+        ->assertScript($rows($open), ['Subtotal $3,820.00', 'IVA 16 % Base $3,820.00 $611.20', 'ISH $126.00'])
+        ->assertSeeIn("{$open} {$taxes}", '04 · Tarjeta de crédito')
+        ->assertSeeIn("{$open} {$taxes}", 'G03 · Gastos en general')
+        ->assertSeeIn("{$open} ul[aria-label=\"Avisos para contabilidad\"]", 'Consumo en restaurante')
+        ->assertScript($fits($open), true)
+        ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->click('Ver en grande')
+        ->assertScript($rows('[role=dialog]'), ['Subtotal $3,820.00', 'IVA 16 % Base $3,820.00 $611.20', 'ISH $126.00'])
+        ->assertSeeIn("[role=dialog] {$taxes}", 'PUE · Pago en una sola exhibición')
+        ->assertScript($fits('[role=dialog]'), true)
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with([
+    'light, phone' => [false, 375],
+    'dark, phone' => [true, 375],
+    'light, tablet' => [false, 768],
+    'dark, desktop' => [true, 1350],
+    'light, desktop' => [false, 1350],
+]);
 
 // C-10: while the SAT check is off, an invoice carries no mark; it is never called a receipt without invoice.
 it('never says an invoice the SAT was not asked about has no invoice', function (): void {

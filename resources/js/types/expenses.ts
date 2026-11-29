@@ -120,6 +120,18 @@ export type ReviewExpenseLine = PortalExpenseLine & {
     noInvoiceRequest: { cap: string; total: string } | null;
     /** When the SAT answered for its invoice, ISO 8601 in Mexico City; null before. */
     satCheckedAt: string | null;
+    /** What its invoice says of taxes and payment, and the notices for accounting (C-23 to C-25); null without one. */
+    taxes: ExpenseInvoiceTaxes | null;
+};
+
+/**
+ * The taxes of an invoice as accounting reads them: each amount (a minus for what was withheld or discounted) with the base
+ * of an IVA, how it was paid and its use, and the notices that apply, each a sentence.
+ */
+export type ExpenseInvoiceTaxes = {
+    rows: { label: string; amount: string; base: string | null }[];
+    payment: { label: string; value: string }[];
+    notices: string[];
 };
 
 /** How what was spent stands against what was given of an advance, or asked of a reimbursement. */

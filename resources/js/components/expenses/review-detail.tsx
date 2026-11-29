@@ -3,12 +3,14 @@ import ReviewChecks from '@/components/expenses/review-checks';
 import ReviewFacts from '@/components/expenses/review-facts';
 import ReviewNav from '@/components/expenses/review-nav';
 import ReviewPreview from '@/components/expenses/review-preview';
+import ReviewTaxes from '@/components/expenses/review-taxes';
 import { previewOf, reviewChecks } from '@/lib/expenses/review';
 import type { ExpenseRequestDetail, ReviewExpenseLine } from '@/types';
 
 /**
  * The receipt open in the review (lienzo Revisión): which of how many it is, with the one before and after; its file; what
- * the automatic review says of it; what it is and its files to download; and, while it waits for accounting, its answer.
+ * the automatic review says of it; what it is and its files to download; the taxes of its invoice; and, while it waits for
+ * accounting, its answer.
  */
 export default function ReviewDetail({
     request,
@@ -54,6 +56,7 @@ export default function ReviewDetail({
             <div className="flex flex-col gap-4 p-6">
                 <ReviewChecks checks={reviewChecks(line, request)} />
                 <ReviewFacts line={line} href={href} />
+                {line.taxes !== null && <ReviewTaxes taxes={line.taxes} />}
                 {canReview && line.status === 'pending' && (
                     <ReviewActions target={target} line={line} />
                 )}
