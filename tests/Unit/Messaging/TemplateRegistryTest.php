@@ -49,6 +49,19 @@ it('gives the invitations their three buttons: the link, the privacy notice and 
 })->with([
     ['survey_invite_v1', 'survey.show'],
     ['engagement_invite_v1', 'engagement.survey.show'],
+    ['custom_survey_invite_anonymous_v1', 'surveys.respond.show'],
+    ['custom_survey_invite_identified_v1', 'surveys.respond.show'],
+]);
+
+it('picks the template of a survey invitation by its mode, with the company and the last day as its variables', function (string $type, string $key): void {
+    $template = (new TemplateRegistry)->forInvitation($type);
+
+    expect($template->key)->toBe($key)
+        ->and($template->bodyVariables())->toBe(['empresa', 'fecha_limite'])
+        ->and($template->header)->toBeNull();
+})->with([
+    ['survey_invitation_anonymous', 'custom_survey_invite_anonymous_v1'],
+    ['survey_invitation_identified', 'custom_survey_invite_identified_v1'],
 ]);
 
 it('throws for a template it does not know', function (): void {
@@ -59,8 +72,8 @@ it('has a template for each invitation type the modules register', function (): 
     $types = collect(app()->tagged(App\Modules\Messaging\Contracts\InvitationLinks::TAG))->map(fn (App\Modules\Messaging\Contracts\InvitationLinks $links): string => $links->type())->sort()->values()->all();
     $registry = new TemplateRegistry;
 
-    expect($types)->toBe(['campaign_participant', 'engagement_invitation', 'worker_access_link'])
-        ->and(array_map(fn (string $type): string => $registry->forInvitation($type)->key, $types))->toBe(['survey_invite_v1', 'engagement_invite_v1', 'worker_invite_v1']);
+    expect($types)->toBe(['campaign_participant', 'engagement_invitation', 'survey_invitation_anonymous', 'survey_invitation_identified', 'worker_access_link'])
+        ->and(array_map(fn (string $type): string => $registry->forInvitation($type)->key, $types))->toBe(['survey_invite_v1', 'engagement_invite_v1', 'custom_survey_invite_anonymous_v1', 'custom_survey_invite_identified_v1', 'worker_invite_v1']);
 });
 
 it('builds worker_invite_v1 with the access button and the accented footer', function (): void {
@@ -108,12 +121,20 @@ function catalog(): array
         'worker_invite_v1' => [null, 'Hola, buen día. {{empresa}} le invita a crear su acceso personal al portal. El enlace es personal y solo sirve una vez.', ['Crear mi acceso']],
         'access_link_v1' => [null, 'Hola, buen día. Este es el enlace que pidió para entrar a su portal de {{empresa}}. Solo sirve una vez y vence en {{minutos}} minutos.', ['Entrar al portal']],
         'key_registered_v1' => [null, 'Hola, buen día. Se registró una llave de acceso nueva en su portal de {{empresa}}. Si no fue usted, avísenos.', ['No fui yo']],
+        'custom_survey_invite_anonymous_v1' => [null, "{$hello} Tiene una encuesta anónima pendiente: nadie verá sus respuestas individuales. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", ['Contestar ahora', 'Aviso de privacidad', $stop]],
+        'custom_survey_invite_identified_v1' => [null, "{$hello} Tiene una encuesta pendiente. Sus respuestas llevan su nombre. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", ['Contestar ahora', 'Aviso de privacidad', $stop]],
     ];
+}
+
+/** The templates submitted from 2026-11-26 on, with the accented footer. */
+function accentedFooter(): array
+{
+    return ['worker_invite_v1', 'custom_survey_invite_anonymous_v1', 'custom_survey_invite_identified_v1'];
 }
 
 it('registers every template of the catalog, and nothing else', function (): void {
     expect(array_keys((new TemplateRegistry)->all()))->toEqualCanonicalizing([...array_keys(catalog()), 'proof_code_v1'])
-        ->and(count((new TemplateRegistry)->all()))->toBe(20);
+        ->and(count((new TemplateRegistry)->all()))->toBe(22);
 });
 
 it('writes each text of the catalog word for word, with its footer and its buttons', function (string $key): void {
@@ -123,7 +144,7 @@ it('writes each text of the catalog word for word, with its footer and its butto
     expect($template)->toBeInstanceOf(TemplateDefinition::class)
         ->and($template->header)->toBe($header)
         ->and($template->body)->toBe($body)
-        ->and($template->footer)->toBe($key === 'worker_invite_v1' ? 'Humetría' : 'Humetria')
+        ->and($template->footer)->toBe(in_array($key, accentedFooter(), true) ? 'Humetría' : 'Humetria')
         ->and($template->language)->toBe('es_MX')
         ->and($template->category)->toBe(TemplateCategory::Utility)
         ->and(array_map(fn (TemplateButton $button): string => $button->text, $template->buttons))->toBe($buttons);
@@ -148,7 +169,7 @@ it('has the opt-out in every template that is not a code or a security notice', 
 
 it('leaves the buttons whose route does not end in the variable as pending, and the invitations as real links', function (): void {
     $registry = new TemplateRegistry;
-    $real = ['survey_invite_v1', 'seating_invite_v1', 'engagement_invite_v1', 'survey_reminder_v1', 'engagement_reminder_v1', 'worker_invite_v1'];
+    $real = ['survey_invite_v1', 'seating_invite_v1', 'engagement_invite_v1', 'survey_reminder_v1', 'engagement_reminder_v1', 'worker_invite_v1', 'custom_survey_invite_anonymous_v1', 'custom_survey_invite_identified_v1'];
 
     foreach (catalog() as $key => $_) {
         expect($registry->get($key)->isPending())->toBe(! in_array($key, $real, true), $key);
@@ -173,8 +194,8 @@ it('models the proof code as the authentication template of Meta: fixed text, a 
 it('feeds the invitation templates the variables the modules fill, in the order they fill them', function (): void {
     $registry = new TemplateRegistry;
 
-    // Campaigns and Engagement pass [company trade name, last day], WorkerAccess [company trade name]; the definition names them by order.
-    $filled = ['campaign_participant' => ['empresa', 'fecha_limite'], 'engagement_invitation' => ['empresa', 'fecha_limite'], 'worker_access_link' => ['empresa']];
+    // Campaigns, Engagement and Surveys pass [company trade name, last day], WorkerAccess [company trade name]; the definition names them by order.
+    $filled = ['campaign_participant' => ['empresa', 'fecha_limite'], 'engagement_invitation' => ['empresa', 'fecha_limite'], 'survey_invitation_anonymous' => ['empresa', 'fecha_limite'], 'survey_invitation_identified' => ['empresa', 'fecha_limite'], 'worker_access_link' => ['empresa']];
 
     foreach (collect(app()->tagged(App\Modules\Messaging\Contracts\InvitationLinks::TAG)) as $links) {
         expect($registry->forInvitation($links->type())->bodyVariables())->toBe($filled[$links->type()]);
