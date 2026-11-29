@@ -439,3 +439,17 @@ it('marks the sum when the wording of a question changed in one of its applicati
         ->and($topic->title)->toBe('¿Qué tema le gustó más?')
         ->and($topic->wordingChanged)->toBeTrue();
 });
+
+it('refuses to show a closed anonymous application that lost its frozen minimum, rather than show it with none', function (): void {
+    $application = resultsApplication();
+    $application->forceFill(['min_group' => null])->save();
+
+    expect(fn () => ResultsBuilder::forApplication($application))->toThrow(LogicException::class);
+});
+
+it('has no trend for an info block', function (): void {
+    $version = resultsSurvey();
+    resultsAnswer(resultsGiven($version, 'Laura Pérez'), 6, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+
+    expect(ResultsBuilder::trend($version->survey()->firstOrFail(), 'q_welcome1'))->toBe([]);
+});
