@@ -185,11 +185,12 @@ function humiRegulationsStream(): string
     return implode('', array_map(fn (array $part): string => 'data: '.json_encode($part)."\n\n", $parts))."data: [DONE]\n\n";
 }
 
-it('draws the markdown of an answer and its norm card, once, and Humi reacts: it floats, and listens when the person writes', function (bool $dark): void {
+it('draws the markdown of an answer and its norm card, once, and Humi reacts: it floats only in the empty state, and listens when the person writes', function (bool $dark): void {
     visitPage('dashboard', humiPanelCompany(), $dark)
         ->assertScript(humiServes(humiRegulationsStream()), 'ready')
         ->click('[aria-label="Abrir a Humi"]')
-        ->assertScript('() => document.querySelectorAll(\'header .humi-bob\').length', 1)
+        ->assertScript('() => document.querySelectorAll(\'header .humi-bob\').length', 0)
+        ->assertScript('() => document.querySelectorAll(\'aside[aria-label="Humi"] .humi-bob\').length', 1)
         ->assertScript('() => document.querySelectorAll(\'header path[d="M148 238 H172"]\').length', 0)
         ->click('[aria-label="Pregúntale algo a Humi"]')
         ->assertScript('() => document.querySelectorAll(\'header path[d="M148 238 H172"]\').length', 1)

@@ -179,3 +179,16 @@ it('springs only on the named springs, none of them bouncing', function (): void
     expect(array_unique($bounces[1]))->toBe(['0']);
     expect(array_filter($durations[1], fn (string $seconds): bool => (float) $seconds > 0.35))->toBe([]);
 });
+
+it('lets Humi float only on the landing and in an empty state, still everywhere else', function (): void {
+    // Floating is decoration: it belongs where Humi is the protagonist. Blinking and looking (thinking) are its states.
+    expect(motionOffenders('/\bhumi-bob\b/', [
+        'components/humetria/humi.tsx' => 'the class, behind `floats`',
+        'components/landing/landing-humi.tsx' => 'the landing',
+    ]))->toBe([]);
+    expect(motionOffenders('/<Humi\b[^>]*\bfloats\b/s', [
+        'components/assistant/humi-empty-state.tsx' => 'an empty state',
+    ]))->toBe([]);
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/humi.tsx'))
+        ->toContain("floats ? 'humi-bob' : undefined");
+});
