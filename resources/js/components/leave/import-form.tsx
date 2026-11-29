@@ -4,7 +4,6 @@ import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import ImportPlan from '@/components/leave/import-plan';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { chosenFile, importSummaryText } from '@/lib/leave/import';
 import { plan, store } from '@/routes/tenant/vacations/import';
@@ -66,15 +65,14 @@ export default function ImportForm() {
                                 : importSummaryText(summary)}
                         </p>
                         <Button
+                            loading={processing}
                             type="submit"
                             variant={
                                 summary !== undefined && summary.ready > 0
                                     ? 'outline'
                                     : 'default'
                             }
-                            disabled={processing}
                         >
-                            {processing && <Spinner />}
                             Revisar archivo
                         </Button>
                         {summary !== undefined && summary.ready > 0 && (

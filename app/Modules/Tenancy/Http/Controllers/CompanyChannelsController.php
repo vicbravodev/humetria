@@ -27,6 +27,7 @@ final class CompanyChannelsController extends Controller
         Gate::authorize('manage-members');
 
         $snapshot = $usage->snapshot($tenant->id, UsageMeter::WHATSAPP);
+        $price = $quota->price();
 
         return Inertia::render('tenancy/channels', [
             'channels' => array_map(fn (ChannelSetting $setting): array => [
@@ -42,7 +43,8 @@ final class CompanyChannelsController extends Controller
                 'version' => config()->string('whatsapp.consent.version'),
                 'text' => str_replace('{empresa}', $tenant->trade_name, config()->string('whatsapp.consent.text')),
             ],
-            'costNotice' => str_replace('{precio}', $quota->price()->label(), config()->string('whatsapp.cost_notice')),
+            'costNotice' => str_replace('{precio}', $price->label(), config()->string('whatsapp.cost_notice')),
+            'whatsAppPrice' => ['micros' => $price->micros, 'currency' => $price->currency],
             'whatsAppQuota' => ['used' => $snapshot->used, 'quota' => $snapshot->quota],
             // The demo never writes by WhatsApp (Messaging's rule): the page says so instead of letting it look on.
             'isDemo' => $demo->isDemo($tenant->id),

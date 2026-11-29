@@ -12,6 +12,8 @@ import {
     SidebarMenuSubButton,
     SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
+import { countPill } from '@/lib/count-pill';
+import { counterClass } from '@/lib/counter';
 import { cn } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
@@ -30,6 +32,9 @@ export function NavSubmenu({
     /** The child of the page, if the page is one of them or hangs from one. */
     lit: NavItem | undefined;
 }) {
+    // The 20 px circle or pill of lib/count-pill, on the counter of lib/counter.
+    const count = cn(countPill(item.badge ?? 0), 'ml-auto');
+
     return (
         <Collapsible asChild defaultOpen={lit !== undefined}>
             <SidebarMenuItem>
@@ -40,14 +45,14 @@ export function NavSubmenu({
                         {item.badge !== undefined && item.badge > 0 && (
                             <span
                                 data-sidebar="menu-badge"
-                                className="ml-auto rounded-full bg-sidebar-accent px-[7px] text-xs leading-5 font-medium tabular-nums"
+                                className={counterClass('accent', count)}
                             >
                                 {item.badge}
                             </span>
                         )}
                         <ChevronRight
                             className={cn(
-                                'size-4! transition-transform duration-200 ease-out',
+                                'size-4! transition-transform duration-base ease-out',
                                 !(item.badge !== undefined && item.badge > 0) &&
                                     'ml-auto',
                             )}

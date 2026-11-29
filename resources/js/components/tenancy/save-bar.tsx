@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 /**
  * On a phone, the save button stays at the bottom of the screen while the areas scroll (board Roles 7c, móvil), with how many
@@ -19,8 +18,7 @@ export default function SaveBar({
     return (
         <div className="sticky bottom-[calc(var(--tab-bar-clearance)+3.75rem)] z-20 flex items-center justify-between gap-3 card py-2 pr-2 pl-4 shadow-float md:bottom-20 lg:hidden">
             <p className="text-sm text-muted-foreground">{status}</p>
-            <Button type="submit" disabled={processing} data-test="save-bar">
-                {processing && <Spinner />}
+            <Button loading={processing} type="submit" data-test="save-bar">
                 {label}
             </Button>
         </div>

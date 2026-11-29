@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import {
-    initials,
-    pendingTotal,
-    splitSections,
-} from '@/lib/worker-access/portal';
+import { pendingTotal, splitSections } from '@/lib/worker-access/portal';
 import type { WorkerSection } from '@/types';
 
 const section = (key: string, pending: number | null): WorkerSection => ({
@@ -44,14 +40,5 @@ describe('pendingTotal', () => {
             ]),
         ).toBe(3);
         expect(pendingTotal([])).toBe(0);
-    });
-});
-
-describe('initials', () => {
-    it('takes the first letter of the given name and of the first surname', () => {
-        expect(initials('Adriana Moreno Álvarez')).toBe('AM');
-        expect(initials('Ana')).toBe('A');
-        expect(initials('  lucía   herrera ')).toBe('LH');
-        expect(initials('')).toBe('');
     });
 });

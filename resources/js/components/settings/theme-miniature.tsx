@@ -13,14 +13,14 @@ export default function ThemeMiniature({ dark }: { dark: boolean }) {
             )}
         >
             <span className="flex w-[28%] flex-col gap-[5px] pt-1">
-                <span className="h-1.5 w-[70%] rounded-[3px] bg-primary" />
-                <span className="h-[5px] rounded-[3px] bg-border" />
-                <span className="h-[5px] rounded-[3px] bg-border" />
+                <span className="h-1.5 w-[70%] rounded-mark bg-primary" />
+                <span className="h-[5px] rounded-mark bg-border" />
+                <span className="h-[5px] rounded-mark bg-border" />
             </span>
             <span className="flex grow flex-col gap-1.5 rounded-md bg-background p-2">
-                <span className="h-[7px] w-1/2 rounded-[3px] bg-border" />
-                <span className="h-[22px] rounded border-[1.5px] border-border" />
-                <span className="h-[7px] w-[36%] rounded-[3px] bg-primary" />
+                <span className="h-[7px] w-1/2 rounded-mark bg-border" />
+                <span className="h-[22px] rounded-mark border-[1.5px] border-border" />
+                <span className="h-[7px] w-[36%] rounded-mark bg-primary" />
             </span>
         </span>
     );

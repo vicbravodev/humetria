@@ -10,12 +10,8 @@ export default function FigureCard({
 }) {
     return (
         <section className="grid content-start gap-1 card p-6">
-            <h2 className="text-caption font-medium tracking-[0.02em] text-muted-foreground uppercase">
-                {title}
-            </h2>
-            <p className="text-[32px] leading-10 font-semibold tracking-[-0.01em] tabular-nums">
-                {figure}
-            </p>
+            <h2 className="text-caption caps text-muted-foreground">{title}</h2>
+            <p className="text-kpi tabular-nums">{figure}</p>
             <p className="text-sm text-muted-foreground">{caption}</p>
         </section>
     );

@@ -37,7 +37,7 @@ export default function SurveyHistory({
     return (
         <section aria-labelledby="history" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                <h2 id="history" className="text-xl font-semibold">
+                <h2 id="history" className="text-h3">
                     Historial
                 </h2>
                 <p className="text-sm text-muted-foreground">

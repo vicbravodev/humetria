@@ -7,6 +7,7 @@ import ArchivedPolicies from '@/components/leave/archived-policies';
 import AssignmentTable from '@/components/leave/assignment-table';
 import PolicyComparison from '@/components/leave/policy-comparison';
 import PolicyFirst from '@/components/leave/policy-first';
+import PoliciesTabs from '@/components/leave/policies-tabs';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { leaveTrail } from '@/lib/leave/trail';
@@ -15,6 +16,7 @@ import type {
     LeaveAssignments,
     LeaveGradeAssignment,
     LeaveLaw,
+    LeavePoliciesTab,
     LeavePolicyCard,
     LeavePolicyOption,
     Paginated,
@@ -22,9 +24,11 @@ import type {
 
 /**
  * The policies of the company against the law: the law first (it cannot be edited), then each active policy on the same
- * rows and scale, who follows each, and the archived ones folded in a line. Days and percentages, never an amount.
+ * rows and scale and the archived ones folded in a line; who follows each is the other tab. Days and percentages, never
+ * an amount.
  */
 export default function LeavePolicies({
+    tab: asked,
     law,
     lawByYear,
     lawPeople,
@@ -34,6 +38,7 @@ export default function LeavePolicies({
     grades,
     canManage,
 }: {
+    tab: LeavePoliciesTab;
     law: LeaveLaw;
     lawByYear: number[];
     lawPeople: number;
@@ -47,13 +52,15 @@ export default function LeavePolicies({
     const tenantSlug = useTenantSlug();
     const active = policies.data.filter((policy) => !policy.archived);
     const archived = policies.data.filter((policy) => policy.archived);
+    // Without an active policy everybody follows the law: there is nothing to assign, so no tabs.
+    const tab = active.length === 0 ? 'policies' : asked;
 
     setLayoutProps({ breadcrumbs: leaveTrail('Políticas') });
 
     return (
         <>
             <Head title="Políticas de vacaciones" />
-            <div className="flex w-full flex-col gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Políticas"
                     facts={[
@@ -73,22 +80,31 @@ export default function LeavePolicies({
                     )}
                 </PageHeader>
                 {!canManage && <ReadOnlyNotice />}
-                <PolicyComparison
-                    law={law}
-                    lawByYear={lawByYear}
-                    lawPeople={lawPeople}
-                    policies={active}
-                    assignments={assignments}
-                    canManage={canManage}
-                />
-                {active.length === 0 && <PolicyFirst canManage={canManage} />}
-                <Pagination
-                    page={policies}
-                    label="Páginas de políticas"
-                    pinned={false}
-                />
-                <ArchivedPolicies policies={archived} />
                 {active.length > 0 && (
+                    <PoliciesTabs tab={tab} policies={policyOptions.length} />
+                )}
+                {tab === 'policies' && (
+                    <>
+                        <PolicyComparison
+                            law={law}
+                            lawByYear={lawByYear}
+                            lawPeople={lawPeople}
+                            policies={active}
+                            assignments={assignments}
+                            canManage={canManage}
+                        />
+                        {active.length === 0 && (
+                            <PolicyFirst canManage={canManage} />
+                        )}
+                        <Pagination
+                            page={policies}
+                            label="Páginas de políticas"
+                            pinned={false}
+                        />
+                        <ArchivedPolicies policies={archived} />
+                    </>
+                )}
+                {tab === 'assignments' && (
                     <AssignmentTable
                         assignments={assignments}
                         options={policyOptions}

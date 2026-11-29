@@ -20,7 +20,7 @@ export default function WriteMissing({
                 value={questions.length - missing.length}
                 max={questions.length}
             />
-            <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em] text-balance md:text-[26px] md:leading-[34px]">
+            <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em] text-balance md:text-title-portal">
                 {missing.length === 1
                     ? 'Te falta contestar una pregunta'
                     : `Te faltan ${missing.length} preguntas`}

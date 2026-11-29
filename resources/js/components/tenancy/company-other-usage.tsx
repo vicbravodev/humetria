@@ -10,10 +10,7 @@ export default function CompanyOtherUsage({ rows }: { rows: OtherUsage[] }) {
     return (
         <section aria-labelledby="company-other-usage" className="grid gap-4">
             <div className="grid gap-1">
-                <h2
-                    id="company-other-usage"
-                    className="text-xl font-semibold tracking-[-0.01em]"
-                >
+                <h2 id="company-other-usage" className="text-h3">
                     Correo y archivos
                 </h2>
                 <p className="max-w-[620px] text-sm text-muted-foreground">
@@ -22,7 +19,7 @@ export default function CompanyOtherUsage({ rows }: { rows: OtherUsage[] }) {
                     vean.
                 </p>
             </div>
-            <div className="grid gap-4 card p-5 md:grid-cols-2">
+            <div className="grid gap-4 card p-6 md:grid-cols-2">
                 {rows.map((row) => (
                     <div
                         key={row.meter}
@@ -30,7 +27,7 @@ export default function CompanyOtherUsage({ rows }: { rows: OtherUsage[] }) {
                         className="grid gap-2"
                     >
                         <p className="text-sm font-medium">{row.label}</p>
-                        <p className="text-2xl font-semibold tracking-[-0.01em]">
+                        <p className="text-kpi tabular-nums">
                             {formatAmount(row.used, row.unit)}{' '}
                             <span className="text-sm font-normal text-muted-foreground">
                                 de {formatAmount(row.quota, row.unit)}

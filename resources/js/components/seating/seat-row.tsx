@@ -24,7 +24,7 @@ export default function SeatRow({
         <TableRow>
             <TableCell className="font-medium">
                 {seat.quantity} × {seat.kindLabel}
-                <span className="block text-caption font-normal text-muted-foreground">
+                <span className="block text-sm font-normal text-muted-foreground">
                     {seat.useLabel}
                 </span>
             </TableCell>

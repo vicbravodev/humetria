@@ -22,9 +22,7 @@ export default function StoryStep({
 }) {
     return (
         <div className="flex flex-col gap-5">
-            <h2 className="text-[22px] leading-7 font-semibold">
-                Cuéntenos qué pasó
-            </h2>
+            <h2 className="text-2xl font-semibold">Cuéntenos qué pasó</h2>
             <div className="grid gap-2">
                 <Label htmlFor="complaint-description">
                     Cuéntelo con sus palabras
@@ -40,7 +38,7 @@ export default function StoryStep({
                 />
                 <p
                     id="complaint-description-count"
-                    className="text-caption text-muted-foreground"
+                    className="text-muted-foreground"
                 >
                     {draft.description.trim().length} de {limits.max}{' '}
                     caracteres. Escriba lo que ocurrió, no lo que cree que debe
@@ -48,10 +46,13 @@ export default function StoryStep({
                 </p>
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="complaint-date">
+                <Label
+                    htmlFor="complaint-date"
+                    optional={draft.type !== NOTICE}
+                >
                     {draft.type === NOTICE
                         ? '¿Cuándo ocurrió?'
-                        : '¿Cuándo pasó, más o menos? (opcional)'}
+                        : '¿Cuándo pasó, más o menos?'}
                 </Label>
                 <DatePicker
                     id="complaint-date"

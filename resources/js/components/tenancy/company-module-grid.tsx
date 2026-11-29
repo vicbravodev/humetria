@@ -20,7 +20,7 @@ export default function CompanyModuleGrid({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-6 py-4">
                 <h2
                     id="company-module-grid"
-                    className="flex-1 text-base font-semibold sm:flex-none"
+                    className="flex-1 text-card-title sm:flex-none"
                 >
                     Módulos
                 </h2>

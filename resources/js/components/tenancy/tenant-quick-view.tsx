@@ -56,7 +56,9 @@ export default function TenantQuickView({
                 <SheetHeader className="flex-row items-center gap-3 border-b px-6 pt-5 pb-4">
                     <Initials name={tenant.trade_name} kind="company" />
                     <div className="grid gap-0.5">
-                        <SheetTitle>{tenant.trade_name}</SheetTitle>
+                        <SheetTitle className="text-2xl">
+                            {tenant.trade_name}
+                        </SheetTitle>
                         <SheetDescription>{tenant.legal_name}</SheetDescription>
                     </div>
                 </SheetHeader>

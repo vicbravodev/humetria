@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { OptionalMark } from '@/components/ui/label';
 
 /** The union template's columns, as the file names them: only the first is required. */
 const COLUMNS: { label: string; column: string; required: boolean }[] = [
@@ -20,8 +21,8 @@ export default function UnionImportInstructions({
     maxRows: number;
 }) {
     return (
-        <aside className="grid gap-4 card px-5 py-[18px]">
-            <h2 className="text-sm leading-5 font-semibold">Cómo llenarlo</h2>
+        <aside className="grid gap-4 card p-6">
+            <h2 className="text-card-title">Cómo llenarlo</h2>
             <ul className="-mt-2 divide-y">
                 {COLUMNS.map(({ label, column, required }) => (
                     <li key={column} className="flex items-center gap-2 py-2">
@@ -33,7 +34,7 @@ export default function UnionImportInstructions({
                         )}
                         <span className="flex-1 text-sm">
                             {label}
-                            {required ? '' : ' (opcional)'}
+                            {!required && <OptionalMark />}
                         </span>
                         <span className="text-caption text-muted-foreground">
                             {column}

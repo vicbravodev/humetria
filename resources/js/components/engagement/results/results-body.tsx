@@ -23,9 +23,7 @@ export default function ResultsBody({
     return (
         <>
             {reading !== null && (
-                <h2 className="max-w-[760px] text-xl leading-7 font-semibold text-pretty">
-                    {reading}
-                </h2>
+                <h2 className="max-w-[760px] text-h3 text-pretty">{reading}</h2>
             )}
             <div
                 className={cn(

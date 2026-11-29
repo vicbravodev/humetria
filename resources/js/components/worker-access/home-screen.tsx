@@ -4,7 +4,7 @@ import HomePending from '@/components/worker-access/home-pending';
 import HomeStart from '@/components/worker-access/home-start';
 import PortalTabBar from '@/components/worker-access/portal-tab-bar';
 import type { PortalTab } from '@/components/worker-access/portal-tab-bar';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { usePassRenewal } from '@/hooks/use-pass-renewal';
 import { pendingTotal, splitSections } from '@/lib/worker-access/portal';
 import type { ProofStep, WorkerDay, WorkerSection } from '@/types';
@@ -64,7 +64,7 @@ export default function HomeScreen({
         >
             <div
                 key={tab}
-                className="flex w-full animate-in flex-col gap-6 duration-200 ease-out fade-in"
+                className="flex w-full animate-in flex-col gap-6 duration-base ease-out fade-in"
             >
                 {tab === 'start' && (
                     <HomeStart

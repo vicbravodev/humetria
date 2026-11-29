@@ -41,7 +41,7 @@ export default function AgingStrip({
                         <span
                             aria-hidden
                             className={cn(
-                                'size-2.5 rounded-[3px]',
+                                'size-2.5 rounded-mark',
                                 TONES[part.key],
                             )}
                         />

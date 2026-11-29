@@ -436,9 +436,9 @@ it('opens the tools on a phone from the menu button of the header', function ():
         ->assertMissing('#tools-menu');
 });
 
-it('keeps the bar to four things and puts the blog and the roadmap in Recursos, as plain links', function (): void {
+it('keeps the bar to three things (no prices since they left the landing) and puts the blog and the roadmap in Recursos, as plain links', function (): void {
     visitPage('landing', '/')
-        ->assertScript("() => document.querySelectorAll('header nav[aria-label=\"Secciones\"] > ul > li').length", 4)
+        ->assertScript("() => document.querySelectorAll('header nav[aria-label=\"Secciones\"] > ul > li').length", 3)
         ->click('@header-resources')
         ->assertAttribute('[data-test="header-blog"]', 'href', '/blog')
         ->assertAttribute('[data-test="header-roadmap"]', 'href', '/roadmap')

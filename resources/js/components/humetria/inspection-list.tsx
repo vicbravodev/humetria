@@ -22,7 +22,7 @@ export default function InspectionList({
             className="@container overflow-hidden card"
         >
             <div className="flex items-center justify-between gap-4 bg-muted px-5 py-3.5">
-                <h2 id={id} className="font-semibold">
+                <h2 id={id} className="text-card-title">
                     {title}
                 </h2>
                 <span className="text-sm text-muted-foreground">

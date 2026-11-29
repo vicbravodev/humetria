@@ -1,12 +1,18 @@
 import {
+    Archive,
+    Ban,
     Bot,
-    Ellipsis,
+    CalendarCheck,
+    Eye,
     ImageIcon,
     LogIn,
     Pencil,
+    RotateCcw,
     UserPlus,
 } from 'lucide-react';
 import { useState } from 'react';
+import RowMenu from '@/components/humetria/row-menu';
+import type { RowMenuItem } from '@/components/humetria/row-menu';
 import ActivateTenantDialog from '@/components/tenancy/activate-tenant-dialog';
 import EditTenantDialog from '@/components/tenancy/edit-tenant-dialog';
 import HumiSettingsDialog from '@/components/tenancy/humi-settings-dialog';
@@ -15,17 +21,12 @@ import ReactivateTenantDialog from '@/components/tenancy/reactivate-tenant-dialo
 import RestrictTenantDialog from '@/components/tenancy/restrict-tenant-dialog';
 import SupportEntryDialog from '@/components/tenancy/support-entry-dialog';
 import TenantLogoDialog from '@/components/tenancy/tenant-logo-dialog';
-import TenantRestrictionItems from '@/components/tenancy/tenant-restriction-items';
-import TenantTermItem from '@/components/tenancy/tenant-term-item';
-import { Button } from '@/components/ui/button';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { type Restriction } from '@/lib/tenant-restriction';
-import { ownerAction } from '@/lib/tenant-status';
+    isRestriction,
+    restrictionCopy,
+    type Restriction,
+} from '@/lib/tenant-restriction';
+import { activationCopy, ownerAction } from '@/lib/tenant-status';
 import type { TenantRow } from '@/types';
 
 type Action =
@@ -38,11 +39,16 @@ type Action =
     | 'support'
     | Restriction;
 
-const RESTRICTIONS: Restriction[] = ['read_only', 'suspended', 'archived'];
+const RESTRICTIONS = [
+    { restriction: 'read_only', icon: Eye },
+    { restriction: 'suspended', icon: Ban },
+    { restriction: 'archived', icon: Archive },
+] satisfies { restriction: Restriction; icon: typeof Eye }[];
 
 /**
- * Everything the superadmin can do with a company, behind one "…" button so the row stays narrow.
- * Each item opens its dialog; the restrictions (read only, suspend, archive) sit apart.
+ * Everything the superadmin can do with a company, behind one "…" button so the row stays narrow (RowMenu). Each item
+ * opens its dialog; the restrictions it is not already in (read only, suspend, archive) sit apart, the two that cut its
+ * people off in the destructive color.
  */
 export default function TenantRowActions({
     tenant,
@@ -57,52 +63,57 @@ export default function TenantRowActions({
         open: open === action,
         onOpenChange: (isOpen: boolean) => setOpen(isOpen ? action : null),
     });
+    const items: RowMenuItem[] = [
+        isRestriction(tenant.status)
+            ? {
+                  label: 'Reactivar',
+                  icon: RotateCcw,
+                  onSelect: () => setOpen('reactivate'),
+              }
+            : {
+                  label: activationCopy(tenant.status).action,
+                  icon: CalendarCheck,
+                  onSelect: () => setOpen('activate'),
+              },
+        {
+            label: ownerAction(tenant.owner),
+            icon: UserPlus,
+            onSelect: () => setOpen('invite'),
+        },
+        ...(tenant.owner === null
+            ? []
+            : [
+                  {
+                      label: 'Entrar como soporte',
+                      icon: LogIn,
+                      onSelect: () => setOpen('support'),
+                  },
+              ]),
+        { label: 'Editar', icon: Pencil, onSelect: () => setOpen('edit') },
+        {
+            label: 'Logo y color',
+            icon: ImageIcon,
+            onSelect: () => setOpen('logo'),
+        },
+        { label: 'Asistente Humi', icon: Bot, onSelect: () => setOpen('humi') },
+        ...RESTRICTIONS.filter(
+            ({ restriction }) => restriction !== tenant.status,
+        ).map(({ restriction, icon }) => ({
+            label: restrictionCopy(restriction, tenant.trade_name).action,
+            icon,
+            apart: true,
+            destructive: restriction !== 'read_only',
+            onSelect: () => setOpen(restriction),
+        })),
+    ];
 
     return (
         <>
-            {/* Not modal: the dialog an item opens takes over focus as the menu closes. */}
-            <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Acciones de ${tenant.trade_name}`}
-                        data-test="tenant-actions"
-                        className="text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
-                    >
-                        <Ellipsis className="size-5" />
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-52">
-                    <TenantTermItem tenant={tenant} onChoose={setOpen} />
-                    <DropdownMenuItem onSelect={() => setOpen('invite')}>
-                        <UserPlus />
-                        {ownerAction(tenant.owner)}
-                    </DropdownMenuItem>
-                    {tenant.owner !== null && (
-                        <DropdownMenuItem onSelect={() => setOpen('support')}>
-                            <LogIn />
-                            Entrar como soporte
-                        </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem onSelect={() => setOpen('edit')}>
-                        <Pencil />
-                        Editar
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setOpen('logo')}>
-                        <ImageIcon />
-                        Logo y color
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setOpen('humi')}>
-                        <Bot />
-                        Asistente Humi
-                    </DropdownMenuItem>
-                    <TenantRestrictionItems
-                        tenant={tenant}
-                        onChoose={setOpen}
-                    />
-                </DropdownMenuContent>
-            </DropdownMenu>
+            <RowMenu
+                label={`Acciones de ${tenant.trade_name}`}
+                items={items}
+                test="tenant-actions"
+            />
             <ActivateTenantDialog
                 {...dialog('activate')}
                 minDate={activationMinDate}
@@ -123,7 +134,7 @@ export default function TenantRowActions({
                 onOpenChange={(isOpen) => setOpen(isOpen ? 'support' : null)}
             />
             <ReactivateTenantDialog {...dialog('reactivate')} />
-            {RESTRICTIONS.map((restriction) => (
+            {RESTRICTIONS.map(({ restriction }) => (
                 <RestrictTenantDialog
                     key={restriction}
                     restriction={restriction}

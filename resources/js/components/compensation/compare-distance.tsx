@@ -39,16 +39,13 @@ export default function CompareDistance({
     return (
         <section
             aria-labelledby="compare-distance"
-            className="grid gap-6 card border-l-4 border-l-primary p-6 shadow-raised lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center"
+            className="grid gap-6 card p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center"
         >
             <div className="grid gap-2">
-                <p className="text-caption font-semibold tracking-[0.06em] text-primary uppercase">
+                <p className="text-caption caps text-primary">
                     La distancia a negociar
                 </p>
-                <h2
-                    id="compare-distance"
-                    className="text-xl leading-7 font-semibold text-balance"
-                >
+                <h2 id="compare-distance" className="text-h3 text-balance">
                     Entre «{distance.from}» y «{distance.to}» hay{' '}
                     {distance.first_year_text} el primer año
                 </h2>
@@ -60,7 +57,7 @@ export default function CompareDistance({
                 </p>
             </div>
             <div className="grid gap-3 rounded-xl bg-muted px-5 py-4">
-                <h3 className="font-semibold">Cómo se mueve</h3>
+                <h3 className="text-card-title">Cómo se mueve</h3>
                 <dl className="grid gap-2 text-sm">
                     {lines.map(([label, value]) => (
                         <div key={label} className="flex justify-between gap-4">

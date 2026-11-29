@@ -14,12 +14,13 @@ import {
 } from 'lucide-react';
 import type { Appearance } from '@/hooks/use-appearance';
 import { type NavTenant, settingsEntryHref } from '@/lib/app-navigation';
+import { companySettingsItems } from '@/lib/company-settings';
 import { hasModule } from '@/lib/modules';
 import { navSections } from '@/lib/nav-sections';
 import type { Command } from '@/lib/commands';
 import { toUrl } from '@/lib/utils';
 import { show as showCompany } from '@/routes/companies';
-import { index as campaigns } from '@/routes/tenant/campaigns';
+import { create as newCampaign } from '@/routes/tenant/campaigns';
 import { index as employees } from '@/routes/tenant/employees';
 import { create as importCsv } from '@/routes/tenant/employees/import';
 import type { TenantCan } from '@/types';
@@ -63,12 +64,12 @@ function companyActions(
     }
 
     const newEvaluation: PaletteCommand = {
-        id: 'new-evaluation',
+        id: toUrl(newCampaign(tenant.slug)),
         label: 'Nueva evaluación',
         keywords: ['nom-035', 'campaña', 'lanzar'],
         group: 'Acciones',
         icon: Plus,
-        run: () => visit(campaigns(tenant.slug)),
+        run: () => visit(newCampaign(tenant.slug)),
     };
     const importEmployees: PaletteCommand = {
         id: toUrl(importCsv(tenant.slug)),
@@ -112,12 +113,20 @@ export function paletteCommands({
             icon: icon ?? ArrowRight,
             run: () => actions.visit(href),
         })),
+        ...companySettingsItems(tenant).map(({ title, href, icon }) => ({
+            id: `settings-${toUrl(href)}`,
+            label: title,
+            keywords: ['configuración', 'empresa'],
+            group: 'Configuración',
+            icon: icon ?? Settings,
+            run: () => actions.visit(href),
+        })),
         {
             id: 'settings',
-            label: 'Configuración',
-            keywords: ['perfil', 'cuenta', 'contraseña'],
+            label: 'Mi cuenta',
+            keywords: ['perfil', 'cuenta', 'contraseña', 'seguridad'],
             group: 'Ir a',
-            icon: Settings,
+            icon: UserRound,
             run: () => actions.visit(settingsEntryHref(impersonating)),
         },
         ...THEMES.map(({ id, label, icon }) => ({

@@ -21,7 +21,7 @@ export default function RoomTools({
     return (
         <section aria-labelledby="room-tools" className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
-                <h2 id="room-tools" className="text-lg font-semibold">
+                <h2 id="room-tools" className="text-card-title">
                     Herramientas de la sala
                 </h2>
                 <p className="text-sm text-pretty text-muted-foreground">

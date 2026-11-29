@@ -19,3 +19,13 @@ it('shows a solid outline on the control focused by keyboard', function (string 
         ->assertScript($focused, 'checkbox:solid')
         ->assertScript(cspViolations(), '[]');
 })->with(['inLightMode', 'inDarkMode']);
+
+// A link with no focus style of its own takes the outline of the design system from app.css (2 px solid in ring, 2 px
+// apart), not the browser's `auto` ring.
+it('focuses a link with no focus style of its own with the outline of the design system', function (string $mode): void {
+    visit('/admin/login')->{$mode}()
+        ->keys('#email', 'a')
+        ->keys('#email', 'Tab')
+        ->assertScript('() => document.activeElement.tagName', 'A')
+        ->assertScript('() => { const style = getComputedStyle(document.activeElement); return [style.outlineStyle, style.outlineWidth, style.outlineOffset].join(" "); }', 'solid 2px 2px');
+})->with(['inLightMode', 'inDarkMode']);

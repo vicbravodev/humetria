@@ -6,7 +6,6 @@ import ReferralChoices from '@/components/results/referral-choices';
 import ReferralRecordFields from '@/components/results/referral-record-fields';
 import ReferralToldField from '@/components/results/referral-told-field';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { update } from '@/routes/tenant/campaigns/screenings';
 import type {
@@ -43,12 +42,12 @@ export default function ReferralPanel({
     return (
         <section
             aria-labelledby="referral-person"
-            className="@container flex flex-col gap-7 card p-5 md:p-7"
+            className="@container flex flex-col gap-6 card p-6"
         >
             <header className="flex items-center gap-3.5">
                 <Initials name={person.name} className="size-11" />
                 <div className="min-w-0">
-                    <h2 id="referral-person" className="text-xl font-semibold">
+                    <h2 id="referral-person" className="text-h3">
                         {person.name}
                     </h2>
                     <p className="text-sm text-muted-foreground">
@@ -66,7 +65,7 @@ export default function ReferralPanel({
                 {...update.form([tenantSlug, campaignId, person.id])}
                 options={{ preserveScroll: true }}
                 noValidate
-                className="grid gap-7"
+                className="grid gap-6"
             >
                 {({ processing, errors }) => (
                     <>
@@ -96,10 +95,10 @@ export default function ReferralPanel({
                                 así: también cuenta como canalizada.
                             </p>
                             <Button
+                                loading={processing}
                                 type="submit"
-                                disabled={processing || destination === null}
+                                disabled={destination === null}
                             >
-                                {processing && <Spinner />}
                                 {person.referral === null
                                     ? 'Registrar canalización'
                                     : 'Guardar cambios'}

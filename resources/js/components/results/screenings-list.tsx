@@ -36,8 +36,8 @@ export default function ScreeningsList({
             aria-labelledby="screenings-list"
             className="flex flex-col self-start overflow-hidden card"
         >
-            <div className="flex flex-col gap-3 px-[18px] py-4">
-                <h2 id="screenings-list" className="font-semibold">
+            <div className="flex flex-col gap-3 px-5 py-4">
+                <h2 id="screenings-list" className="text-card-title">
                     {view === 'pending' ? 'Por canalizar' : 'Canalizadas'}
                 </h2>
                 <CountTabs
@@ -59,7 +59,7 @@ export default function ScreeningsList({
                 />
             </div>
             {people.data.length === 0 ? (
-                <p className="border-t px-[18px] py-6 text-sm text-muted-foreground">
+                <p className="border-t px-5 py-6 text-sm text-muted-foreground">
                     {view === 'pending'
                         ? 'Nadie espera canalización. Las personas que ya canalizaste están en Canalizadas.'
                         : 'Todavía no canalizas a nadie.'}
@@ -76,7 +76,7 @@ export default function ScreeningsList({
                     ))}
                 </ul>
             )}
-            <div className="border-t px-[18px] py-2 empty:hidden">
+            <div className="border-t px-5 py-2 empty:hidden">
                 <Pagination
                     page={people}
                     label="Páginas de personas"

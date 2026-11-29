@@ -73,7 +73,7 @@ export default function FileDropZone({
             onDragLeave={() => setOver(false)}
             onDrop={drop}
             className={cn(
-                'flex min-h-[88px] cursor-pointer items-center gap-3.5 rounded-xl border-[1.5px] border-dashed border-input bg-card px-4 py-3.5 transition-colors duration-100 ease-out hover:bg-muted',
+                'flex min-h-[88px] cursor-pointer items-center gap-3.5 rounded-xl border-[1.5px] border-dashed border-input bg-card px-4 py-3.5 transition-colors duration-instant ease-out hover:bg-muted',
                 'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
                 over && 'border-primary bg-accent',
                 invalid && 'border-destructive',

@@ -6,6 +6,7 @@ import SurveyStep from '@/components/engagement/survey/survey-step';
 import FlowProgress from '@/components/humetria/flow-progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useResendWhenOnline } from '@/hooks/use-resend-when-online';
+import { useStepSlide } from '@/hooks/use-step-slide';
 import { useEngagementSurvey } from '@/hooks/use-engagement-survey';
 import { submit } from '@/routes/engagement/survey';
 import type { EngagementSurveyProps } from '@/types';
@@ -20,6 +21,7 @@ export default function SurveyRunner({
 }) {
     const flow = useEngagementSurvey(token, survey.sections);
     const [sending, setSending] = useState(false);
+    const slide = useStepSlide();
     const error = usePage().props.errors['answers'];
     const { step, progress } = flow;
     const isQuestion = step.kind === 'question';
@@ -55,7 +57,9 @@ export default function SurveyRunner({
                     <AlertDescription>{error}</AlertDescription>
                 </Alert>
             )}
-            <SurveyStep survey={survey} flow={flow} />
+            <div key={slide.key} data-step-enter={slide.enter}>
+                <SurveyStep survey={survey} flow={flow} />
+            </div>
             <SurveyNavigation
                 first={flow.isFirst}
                 next={flow.nextLabel}
@@ -64,9 +68,15 @@ export default function SurveyRunner({
                     !isClosed || flow.answers[step.item.key] !== undefined
                 }
                 sending={sending}
-                onBack={flow.back}
-                onNext={step.kind === 'submit' ? send : flow.next}
-                onSkip={isQuestion ? () => flow.skip(step.item.key) : null}
+                onBack={slide.back(flow.back)}
+                onNext={
+                    step.kind === 'submit' ? send : slide.forward(flow.next)
+                }
+                onSkip={
+                    isQuestion
+                        ? slide.forward(() => flow.skip(step.item.key))
+                        : null
+                }
             />
         </section>
     );

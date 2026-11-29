@@ -2,7 +2,6 @@ import { Form } from '@inertiajs/react';
 import FormField from '@/components/form-field';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import InputError from '@/components/humetria/input-error';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -88,8 +87,7 @@ export default function ConnectionForm({
                         />
                     </div>
                     <div>
-                        <Button type="submit" disabled={processing}>
-                            {processing && <Spinner />}
+                        <Button loading={processing} type="submit">
                             Guardar configuración
                         </Button>
                     </div>

@@ -47,7 +47,7 @@ export default function AnnexRow({
                     >
                         {count}
                     </span>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="block text-caption text-muted-foreground">
                         {percentText(count, answered)}
                     </span>
                 </TableCell>

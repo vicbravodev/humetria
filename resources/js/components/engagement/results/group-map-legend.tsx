@@ -15,7 +15,7 @@ export default function GroupMapLegend({ hasHidden }: { hasHidden: boolean }) {
                     <li key={tier.label} className="flex items-center gap-1.5">
                         <span
                             aria-hidden
-                            className={`size-3.5 rounded-[3px] border ${tier.fill}`}
+                            className={`size-3.5 rounded-mark border ${tier.fill}`}
                         />
                         {tier.label}
                     </li>

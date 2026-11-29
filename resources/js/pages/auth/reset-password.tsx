@@ -5,7 +5,6 @@ import NewPasswordField from '@/components/new-password-field';
 import PasswordInput from '@/components/humetria/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { update } from '@/routes/password';
 
 type Props = {
@@ -57,12 +56,11 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         </div>
 
                         <Button
+                            loading={processing}
                             type="submit"
                             className="w-full"
-                            disabled={processing}
                             data-test="reset-password-button"
                         >
-                            {processing && <Spinner />}
                             Guardar contraseña
                         </Button>
                     </>

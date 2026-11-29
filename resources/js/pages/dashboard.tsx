@@ -36,15 +36,15 @@ export default function Dashboard(props: Props) {
     return (
         <>
             <Head title="Panel" />
-            <div className="flex w-full flex-col gap-9 px-4 py-6 md:px-10 md:py-10">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     caption={props.today}
                     title={greeting(auth.user.name)}
                     description={panelSummary(props.summary)}
                 />
                 {props.hasWorkCenters ? (
-                    <div className="grid items-start gap-8 min-[1240px]:grid-cols-[minmax(0,1fr)_340px]">
-                        <div className="flex min-w-0 flex-col gap-9">
+                    <div className="grid items-start gap-8 wide:grid-cols-[minmax(0,1fr)_340px]">
+                        <div className="flex min-w-0 flex-col gap-8">
                             <DashboardUrgencies items={props.urgencies} />
                             <DashboardRoutes
                                 centers={props.centers}

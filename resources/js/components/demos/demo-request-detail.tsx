@@ -25,12 +25,12 @@ export default function DemoRequestDetail({
             tabIndex={-1}
             aria-labelledby={`demo-request-${request.id}`}
             data-test="demo-request-detail"
-            className="min-w-0 card focus:outline-none xl:sticky xl:top-6 xl:w-[360px] xl:shrink-0"
+            className="min-w-0 card outline-none xl:sticky xl:top-6 xl:w-[360px] xl:shrink-0"
         >
             <div className="flex items-center gap-3 border-b px-5 py-4 md:px-6">
                 <h2
                     id={`demo-request-${request.id}`}
-                    className="min-w-0 flex-1 text-base font-semibold"
+                    className="min-w-0 flex-1 text-card-title"
                 >
                     {request.company}
                 </h2>

@@ -1,7 +1,6 @@
-import ChoiceCard from '@/components/complaints-public/choice-card';
+import OptionCard from '@/components/humetria/option-card';
 import NotifyEmailField from '@/components/complaints-public/notify-email-field';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import ReporterFields from '@/components/complaints-public/reporter-fields';
 import type { Draft } from '@/lib/complaints/form';
 import { NOTICE } from '@/lib/complaints/form';
 
@@ -20,7 +19,7 @@ export default function IdentityStep({
 
     return (
         <fieldset className="flex flex-col gap-3">
-            <legend className="mb-1 text-[22px] leading-7 font-semibold">
+            <legend className="mb-1 text-2xl font-semibold">
                 ¿Cómo quiere darle seguimiento?
             </legend>
             <p className="text-base text-muted-foreground">
@@ -34,63 +33,42 @@ export default function IdentityStep({
                     lo ven las personas que atienden el caso.
                 </p>
             ) : (
-                <ChoiceCard
+                <OptionCard
                     name="identity_mode"
                     value="anonymous"
                     checked={draft.identityMode === 'anonymous'}
-                    onSelect={() => onChange({ identityMode: 'anonymous' })}
+                    onChange={() => onChange({ identityMode: 'anonymous' })}
+                    hint={
+                        <span className="text-base">
+                            No da su nombre. Le responderemos con su referencia
+                            y su clave.
+                        </span>
+                    }
+                    className="min-h-14"
                 >
-                    <span className="font-medium">Anónima</span>
-                    <span className="text-base text-muted-foreground">
-                        No da su nombre. Le responderemos con su referencia y su
-                        clave.
-                    </span>
-                </ChoiceCard>
+                    Anónima
+                </OptionCard>
             )}
-            <ChoiceCard
+            <OptionCard
                 name="identity_mode"
                 value="confidential"
                 checked={draft.identityMode === 'confidential'}
-                onSelect={() => onChange({ identityMode: 'confidential' })}
+                onChange={() => onChange({ identityMode: 'confidential' })}
+                hint={
+                    <span className="text-base">
+                        Da su nombre. Solo lo ven quienes atienden su queja,
+                        nunca la persona de la que se trata.
+                    </span>
+                }
+                className="min-h-14"
+                body={
+                    draft.identityMode === 'confidential' ? (
+                        <ReporterFields draft={draft} onChange={onChange} />
+                    ) : undefined
+                }
             >
-                <span className="font-medium">Confidencial</span>
-                <span className="text-base text-muted-foreground">
-                    Da su nombre. Solo lo ven quienes atienden su queja, nunca
-                    la persona de la que se trata.
-                </span>
-            </ChoiceCard>
-            {draft.identityMode === 'confidential' && (
-                <div className="grid gap-4 rounded-lg border bg-card p-4">
-                    <div className="grid gap-2">
-                        <Label htmlFor="reporter-name">Su nombre</Label>
-                        <Input
-                            id="reporter-name"
-                            value={draft.reporterName}
-                            maxLength={150}
-                            autoComplete="off"
-                            onChange={(event) =>
-                                onChange({ reporterName: event.target.value })
-                            }
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="reporter-contact">
-                            Cómo contactarle (opcional)
-                        </Label>
-                        <Input
-                            id="reporter-contact"
-                            value={draft.reporterContact}
-                            maxLength={200}
-                            autoComplete="off"
-                            onChange={(event) =>
-                                onChange({
-                                    reporterContact: event.target.value,
-                                })
-                            }
-                        />
-                    </div>
-                </div>
-            )}
+                Confidencial
+            </OptionCard>
             <div className="mt-2">
                 <NotifyEmailField
                     value={draft.notifyEmail}

@@ -87,10 +87,11 @@ final class SendSurveyInvitations implements ShouldQueue
             // Whoever already got a link is reminded; a Guía I campaign and a Ley Silla survey ask the same way each time.
             $kind = InvitationComposer::emailFor($campaign, $participant->invited_at !== null);
             $reminder = $kind === SurveyEmail::Reminder;
-            $routes = $person === null ? [] : SurveyInvitation::routes($person, $reminder);
+            $routes = $person === null ? [] : SurveyInvitation::routes($person, $reminder, $participant->invited_via);
 
             if ($person === null || $routes === []) {
-                // A reminder has nobody to go to when the person only has WhatsApp: they already hold their link, so they stay as they were.
+                // A reminder has nobody to go to when the person was invited by mail and now has only WhatsApp: they already hold their
+                // link, so they stay as they were.
                 if ($person !== null && $reminder && SurveyInvitation::routes($person) !== []) {
                     $participant->update(['invitation_status' => InvitationStatus::Sent]);
                     $skippedReminders++;

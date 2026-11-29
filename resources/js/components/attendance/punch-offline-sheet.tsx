@@ -1,11 +1,5 @@
+import BottomSheet from '@/components/humetria/bottom-sheet';
 import PunchOfflineForm from '@/components/attendance/punch-offline-form';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
 import { markName } from '@/lib/attendance/next-step';
 import type { MarkType } from '@/lib/attendance/next-step';
 
@@ -26,7 +20,13 @@ export default function PunchOfflineSheet({
     onClose: () => void;
 }) {
     return (
-        <Sheet
+        <BottomSheet
+            title={
+                type === null
+                    ? 'Marcar sin internet'
+                    : `${markName(type)} sin internet`
+            }
+            description="No hay internet: su marca se guarda en este teléfono y se envía sola."
             open={type !== null}
             onOpenChange={(open) => {
                 if (!open) {
@@ -34,25 +34,7 @@ export default function PunchOfflineSheet({
                 }
             }}
         >
-            <SheetContent
-                side="bottom"
-                className="max-h-[92dvh] gap-4 overflow-y-auto rounded-t-2xl bg-popover px-4 pt-5 pb-7"
-            >
-                <SheetHeader className="gap-1 p-0 pr-12">
-                    <SheetTitle className="text-[22px] leading-[30px]">
-                        {type === null
-                            ? 'Marcar sin internet'
-                            : `${markName(type)} sin internet`}
-                    </SheetTitle>
-                    <SheetDescription className="text-base">
-                        No hay internet: su marca se guarda en este teléfono y
-                        se envía sola.
-                    </SheetDescription>
-                </SheetHeader>
-                {type !== null && (
-                    <PunchOfflineForm busy={busy} onSave={onSave} />
-                )}
-            </SheetContent>
-        </Sheet>
+            {type !== null && <PunchOfflineForm busy={busy} onSave={onSave} />}
+        </BottomSheet>
     );
 }

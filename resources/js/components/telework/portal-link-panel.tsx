@@ -19,13 +19,11 @@ export default function PortalLinkPanel({
     const tenantSlug = useTenantSlug();
 
     return (
-        <section className="flex flex-wrap items-center justify-between gap-3 card p-5">
+        <section className="flex flex-wrap items-center justify-between gap-3 card p-6">
             <div className="flex items-center gap-3">
                 <IconTile icon={hasEmail ? Mail : Link2} />
                 <div>
-                    <h2 className="text-base font-semibold">
-                        Acceso a su portal
-                    </h2>
+                    <h2 className="text-card-title">Acceso a su portal</h2>
                     <p className="text-meta text-muted-foreground">
                         {hasEmail
                             ? 'Se le avisó por correo al registrar a esta persona.'

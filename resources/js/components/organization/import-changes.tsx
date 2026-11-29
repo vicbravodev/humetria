@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/table';
 import { countOf } from '@/lib/plural';
 import type { EmployeeImportChange } from '@/types';
+import { Badge } from '@/components/ui/badge';
 
 /** Folds open on their own up to this many people: a short review shows what changes without a click. */
 const OPEN_UP_TO = 5;
@@ -22,10 +23,7 @@ export default function ImportChanges({
     return (
         <section aria-labelledby="import-changes" className="grid gap-3">
             <div>
-                <h2
-                    id="import-changes"
-                    className="text-lg leading-[26px] font-semibold"
-                >
+                <h2 id="import-changes" className="text-card-title">
                     Qué cambia en{' '}
                     {countOf(changes.length, 'persona', 'personas')}
                 </h2>
@@ -56,7 +54,7 @@ export default function ImportChanges({
                                 </span>
                             </summary>
                             <Table className="mt-2 text-sm [&_td]:whitespace-normal">
-                                <TableHeader className="bg-muted/60">
+                                <TableHeader className="bg-muted">
                                     <TableRow>
                                         <TableHead>Campo</TableHead>
                                         <TableHead>Antes</TableHead>
@@ -74,12 +72,12 @@ export default function ImportChanges({
                                             </TableCell>
                                             <TableCell>
                                                 {change.after === '—' ? (
-                                                    <span
+                                                    <Badge
+                                                        variant="warning"
                                                         data-erased
-                                                        className="inline-flex rounded-md bg-warning px-2 py-0.5 font-medium text-warning-foreground"
                                                     >
                                                         Se borra
-                                                    </span>
+                                                    </Badge>
                                                 ) : (
                                                     change.after
                                                 )}

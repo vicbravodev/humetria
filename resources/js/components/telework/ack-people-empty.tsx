@@ -1,6 +1,7 @@
 import { Users } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
 import type { AckFilters } from '@/types';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 
 const EMPTY: Record<AckFilters['status'], { title: string; text: string }> = {
     all: {
@@ -21,7 +22,11 @@ const EMPTY: Record<AckFilters['status'], { title: string; text: string }> = {
 export default function AckPeopleEmpty({ filters }: { filters: AckFilters }) {
     if (filters.q.trim() !== '') {
         return (
-            <EmptyState icon={Users} title="Nadie coincide">
+            <EmptyState
+                icon={Users}
+                title="Nadie coincide"
+                action={<ClearFiltersAction />}
+            >
                 Prueba con otro nombre o cambia de vista.
             </EmptyState>
         );

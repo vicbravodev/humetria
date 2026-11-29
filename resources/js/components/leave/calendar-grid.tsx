@@ -56,7 +56,7 @@ export default function CalendarGrid({
                     <span key={label} className="flex items-center gap-1.5">
                         <i
                             aria-hidden
-                            className={`size-2.5 rounded-[3px] ${tone}`}
+                            className={`size-2.5 rounded-mark ${tone}`}
                         />
                         {label}
                     </span>
@@ -65,7 +65,7 @@ export default function CalendarGrid({
                     <span className="flex items-center gap-1.5">
                         <i
                             aria-hidden
-                            className="size-2.5 rounded-[3px] border border-dashed border-input"
+                            className="size-2.5 rounded-mark border border-dashed border-input"
                         />
                         Por responder
                     </span>

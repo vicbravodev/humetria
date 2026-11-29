@@ -1,4 +1,3 @@
-import { Lock } from 'lucide-react';
 import FormField from '@/components/form-field';
 import EmployeeFormSection from '@/components/organization/employee-form-section';
 import EmployeeGenderField from '@/components/organization/employee-gender-field';
@@ -8,6 +7,7 @@ import UnionEmployeeFormFields from '@/components/organization/union-employee-fo
 import PhoneField from '@/components/phone-field';
 import { useIsUnion } from '@/hooks/use-is-union';
 import type { EmployeeChoices, EmployeeRow } from '@/types';
+import Notice from '@/components/humetria/notice';
 
 /**
  * The fields of an employee, in groups: the person, where they work, the pay scale and how the surveys reach them. A
@@ -43,7 +43,7 @@ export default function EmployeeFormFields({
     }
 
     return (
-        <div className="grid gap-7">
+        <div className="grid gap-8">
             <EmployeeFormSection title="Persona">
                 <FormField
                     {...text('name')}
@@ -61,7 +61,7 @@ export default function EmployeeFormFields({
                     <FormField
                         {...text('employee_number')}
                         label="Número de empleado"
-                        placeholder="Opcional"
+                        optional
                         maxLength={50}
                     />
                 </div>
@@ -100,14 +100,10 @@ export default function EmployeeFormFields({
                     encuesta se envía por correo.
                 </p>
             </EmployeeFormSection>
-            <p className="flex gap-2.5 rounded-[10px] bg-accent px-4 py-3 text-sm leading-5">
-                <Lock
-                    aria-hidden
-                    className="mt-0.5 size-4 shrink-0 text-primary"
-                />
+            <Notice tone="confidential">
                 Sus respuestas serán confidenciales: RH solo verá resultados de
                 grupos.
-            </p>
+            </Notice>
         </div>
     );
 }

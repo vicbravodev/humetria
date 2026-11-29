@@ -42,15 +42,12 @@ export default function CenterMode({
         <section
             aria-labelledby="como-marcan"
             data-tour="attendance-center-mode"
-            className="flex flex-col gap-4 card p-5 md:p-6"
+            className="flex flex-col gap-4 card p-6"
         >
             <div className="flex items-start gap-4">
                 <IconTile icon={Route} />
                 <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2
-                        id="como-marcan"
-                        className="text-lg leading-[26px] font-semibold"
-                    >
+                    <h2 id="como-marcan" className="text-card-title">
                         Cómo marcan aquí
                     </h2>
                     <p className="text-sm text-pretty text-muted-foreground">

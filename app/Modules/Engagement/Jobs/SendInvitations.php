@@ -81,10 +81,11 @@ final class SendInvitations implements ShouldQueue
         foreach ($waiting as $invitation) {
             $person = $people[$invitation->employee_id] ?? null;
             $reminder = $invitation->invited_at !== null;
-            $routes = $person === null ? [] : SurveyInvitation::routes($person, $reminder);
+            $routes = $person === null ? [] : SurveyInvitation::routes($person, $reminder, $invitation->invited_via);
 
             if ($person === null || $routes === []) {
-                // A reminder has nobody to go to when the person only has WhatsApp: they already hold their link, so they stay as they were.
+                // A reminder has nobody to go to when the person was invited by mail and now has only WhatsApp: they already hold their
+                // link, so they stay as they were.
                 if ($person !== null && $reminder && SurveyInvitation::routes($person) !== []) {
                     $invitation->update(['invitation_status' => InvitationStatus::Sent]);
                     $skippedReminders++;

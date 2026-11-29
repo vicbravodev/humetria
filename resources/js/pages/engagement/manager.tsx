@@ -58,7 +58,7 @@ export default function Manager({
     return (
         <>
             <Head title={`${manager.name} · Retroalimentación`} />
-            <div className="flex w-full flex-col gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     caption="Retroalimentación del jefe"
                     title={manager.name}
@@ -76,7 +76,7 @@ export default function Manager({
                     <ManagerNav surveyId={survey.id} {...neighbors} />
                 </PageHeader>
                 {reading !== null && (
-                    <h2 className="max-w-[760px] text-xl leading-7 font-semibold text-pretty">
+                    <h2 className="max-w-[760px] text-h3 text-pretty">
                         {reading}
                     </h2>
                 )}

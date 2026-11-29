@@ -22,7 +22,7 @@ export default function GuideStepCard({
         <section
             id="demo-guide"
             aria-label="Guía de la demo"
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col gap-4 overflow-y-auto rounded-t-2xl bg-popover px-4 pt-3 pb-5 text-popover-foreground shadow-float max-md:pr-10 md:inset-x-auto md:right-4 md:bottom-20 md:z-40 md:w-[380px] md:rounded-xl md:border md:p-5 group-has-[aside[aria-label=Humi]]/sidebar-wrapper:md:right-[436px] print:hidden"
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col gap-4 overflow-y-auto rounded-t-xl bg-popover px-4 pt-3 pb-5 text-popover-foreground shadow-float max-md:pr-10 md:inset-x-auto md:right-4 md:bottom-20 md:z-40 md:w-[380px] md:rounded-xl md:border md:p-5 group-has-[aside[aria-label=Humi]]/sidebar-wrapper:md:right-[436px] print:hidden"
         >
             <span
                 aria-hidden

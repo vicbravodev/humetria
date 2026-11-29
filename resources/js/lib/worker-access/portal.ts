@@ -21,13 +21,3 @@ export function pendingTotal(sections: WorkerSection[]): number {
         0,
     );
 }
-
-/** The letters of the person's avatar: their given name and their first surname. */
-export function initials(name: string): string {
-    return name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => word.charAt(0).toLocaleUpperCase('es-MX'))
-        .join('');
-}

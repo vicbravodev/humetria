@@ -13,7 +13,7 @@ export default function MeasureCard({
     canManage: boolean;
 }) {
     return (
-        <li className="flex flex-col gap-2 card p-4">
+        <li className="flex flex-col gap-2 card p-6">
             <p className="font-medium">{measure.kindLabel}</p>
             {measure.note !== null && (
                 <p className="text-sm text-muted-foreground">{measure.note}</p>

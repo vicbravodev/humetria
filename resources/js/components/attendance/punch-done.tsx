@@ -1,12 +1,19 @@
 import { Link } from '@inertiajs/react';
 import { CircleCheck, TriangleAlert } from 'lucide-react';
 import DayMarks from '@/components/attendance/day-marks';
-import PersonFrame from '@/components/attendance/person-frame';
+import WorkerFrame from '@/components/worker-frame';
 import { Button } from '@/components/ui/button';
 import { flagNotice } from '@/lib/attendance/punch';
 import type { DayMark } from '@/lib/attendance/punch';
-import { doneTitle, markClock, markHow } from '@/lib/attendance/punch-view';
+import {
+    doneTitle,
+    markClock,
+    markHow,
+    TIME_RECORD,
+} from '@/lib/attendance/punch-view';
 import { dayTitle } from '@/lib/attendance/week-text';
+import Notice from '@/components/humetria/notice';
+import ToneTile from '@/components/humetria/tone-tile';
 
 /**
  * The mark was taken (board «Asistencia: marca registrada»): its name, its time large and its own date in one group; one
@@ -34,19 +41,20 @@ export default function PunchDone({
     const notice = flagNotice(flag);
 
     return (
-        <PersonFrame
+        <WorkerFrame
             company={company}
+            area={TIME_RECORD}
             actions={
                 <>
                     <Button
-                        className="h-14 w-full text-[17px] font-semibold"
+                        className="h-14 w-full text-lead font-semibold"
                         onClick={onDone}
                     >
                         Listo
                     </Button>
                     <Link
                         href={weekUrl}
-                        className="flex min-h-12 items-center justify-center rounded-md text-[17px] font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                        className="flex min-h-12 items-center justify-center rounded-md text-lead font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         Ver mi semana
                     </Link>
@@ -57,17 +65,12 @@ export default function PunchDone({
                 <p role="status" className="sr-only">
                     {text}
                 </p>
-                <div className="flex animate-in flex-col items-center gap-1.5 duration-200 ease-out fade-in slide-in-from-bottom-1">
-                    <span
-                        aria-hidden
-                        className="flex size-14 animate-in items-center justify-center rounded-[14px] bg-accent text-primary duration-200 ease-out zoom-in-96"
-                    >
-                        <CircleCheck className="size-7" />
-                    </span>
-                    <h1 className="mt-2 text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
+                <div className="flex animate-in flex-col items-center gap-1.5 duration-base ease-out fade-in slide-in-from-bottom-1">
+                    <ToneTile icon={CircleCheck} size="portal" appear />
+                    <h1 className="mt-2 text-title-portal">
                         {doneTitle(last?.type ?? '')}
                     </h1>
-                    <p className="text-5xl leading-[52px] font-semibold tracking-[-0.03em] tabular-nums">
+                    <p className="text-4xl leading-[44px] font-semibold tracking-[-0.01em] tabular-nums">
                         {last === undefined ? '' : markClock(last)}
                     </p>
                     {last?.date !== undefined && (
@@ -77,18 +80,18 @@ export default function PunchDone({
                     )}
                 </div>
                 {notice !== null && (
-                    <p className="flex w-full items-start gap-2.5 rounded-xl bg-warning px-3.5 py-3 text-left text-base text-warning-foreground">
-                        <TriangleAlert
-                            aria-hidden
-                            className="mt-0.5 size-5 shrink-0"
-                        />
+                    <Notice
+                        size="portal"
+                        icon={TriangleAlert}
+                        className="w-full text-left"
+                    >
                         {notice}
-                    </p>
+                    </Notice>
                 )}
                 <div className="w-full text-left">
                     <DayMarks marks={marks} how={markHow(evidence, flag)} />
                 </div>
-                <p className="text-meta text-muted-foreground">
+                <p className="text-base text-muted-foreground">
                     Su registro no se puede borrar. Si hay un error,{' '}
                     <Link
                         href={weekUrl}
@@ -99,6 +102,6 @@ export default function PunchDone({
                     .
                 </p>
             </div>
-        </PersonFrame>
+        </WorkerFrame>
     );
 }

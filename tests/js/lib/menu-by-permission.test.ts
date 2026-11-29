@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import {
-    adminNavItems,
-    complianceNavItems,
-    mainNavItems,
-} from '@/lib/app-navigation';
+import { complianceNavItems, mainNavItems } from '@/lib/app-navigation';
 import { mobileTabs } from '@/lib/mobile-tabs';
 import { listeningNavItems, operationsNavItems } from '@/lib/tool-navigation';
 import { templateCan } from '../support/tenant-can';
@@ -24,7 +20,7 @@ const titles = (items: { title: string }[]) => items.map((item) => item.title);
 
 /** Every place the menu is drawn: the sidebar's four sections and the phone's tabs. */
 const menu = (tenant: ReturnType<typeof acme>) => ({
-    main: titles([...mainNavItems(tenant, false), ...adminNavItems(tenant)]),
+    main: titles(mainNavItems(tenant, false)),
     compliance: titles(complianceNavItems(tenant)),
     listening: titles(listeningNavItems(tenant)),
     operations: titles(operationsNavItems(tenant)),
@@ -39,10 +35,7 @@ describe('the menu of each template', () => {
                 'Centros de trabajo',
                 'Empleados',
                 'Accesos',
-                'Usuarios',
-                'Roles',
-                'Plan y uso',
-                'Privacidad',
+                'Configuración',
             ],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
             listening: ['Quejas', 'Clima', 'Pulso', 'Encuestas'],

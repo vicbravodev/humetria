@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { SheetClose } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -7,11 +8,9 @@ import { Textarea } from '@/components/ui/textarea';
 export default function DisputeForm({
     working,
     onSend,
-    onCancel,
 }: {
     working: boolean;
     onSend: (reason: string) => void;
-    onCancel: () => void;
 }) {
     const [reason, setReason] = useState('');
 
@@ -48,20 +47,22 @@ export default function DisputeForm({
             <div className="flex flex-col gap-2.5 pt-1">
                 <Button
                     type="submit"
-                    className="h-14 w-full text-[17px] font-semibold"
+                    className="h-14 w-full text-lead font-semibold"
                     disabled={working}
                 >
                     Enviar mi objeción
                 </Button>
-                <Button
-                    type="button"
-                    variant="outline"
-                    className="h-14 w-full text-[17px]"
-                    disabled={working}
-                    onClick={onCancel}
-                >
-                    Cancelar
-                </Button>
+                {/* Closes through its sheet (BottomSheet): with something written it asks first. */}
+                <SheetClose asChild>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="h-14 w-full text-lead"
+                        disabled={working}
+                    >
+                        Cancelar
+                    </Button>
+                </SheetClose>
             </div>
         </form>
     );

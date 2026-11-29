@@ -110,7 +110,8 @@ it('sends each list of records as a paginator', function (string $component, Clo
     'time clock correction requests' => ['attendance/corrections', fn () => route('tenant.attendance.corrections.index', listsCompany()[0]), ['requests']],
     'time clock offline marks' => ['attendance/corrections', fn () => route('tenant.attendance.corrections.index', [listsCompany()[0], 'status' => 'offline']), ['offlineMarks']],
     'time clock offline marks not accepted' => ['attendance/corrections', fn () => route('tenant.attendance.corrections.index', [listsCompany()[0], 'status' => 'not_accepted']), ['offlineMarks']],
-    'time clock overview: the people of a week and the centers' => ['attendance/index', fn () => route('tenant.attendance.index', listsCompany()[0]), ['people', 'centers']],
+    'time clock overview: the people of a week' => ['attendance/index', fn () => route('tenant.attendance.index', listsCompany()[0]), ['people']],
+    'time clock centers: their zones and screens' => ['attendance/centers', fn () => route('tenant.attendance.centers', listsCompany()[0]), ['centers']],
     'time clock center: its zones and its QR screens' => ['attendance/center', function () {
         [$tenant, $plant] = listsCompany();
 

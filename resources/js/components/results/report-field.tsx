@@ -11,6 +11,7 @@ export default function ReportField({
     error,
     multiline = false,
     hint,
+    optional = false,
 }: {
     name: string;
     label: string;
@@ -18,13 +19,17 @@ export default function ReportField({
     error: string | undefined;
     multiline?: boolean;
     hint?: string;
+    /** Marks the label «opcional», in muted text. */
+    optional?: boolean;
 }) {
     const id = `report-${name}`;
     const describedBy = `${id}-error`;
 
     return (
         <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
+            <Label htmlFor={id} optional={optional}>
+                {label}
+            </Label>
             {hint !== undefined && (
                 <p className="text-sm text-muted-foreground">{hint}</p>
             )}

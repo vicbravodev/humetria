@@ -35,6 +35,7 @@ export default function RequestsToolbar({
     return (
         <div className="flex flex-col gap-4">
             <CountTabs
+                prefetch
                 label="Estado de las solicitudes"
                 byAction
                 tabs={TABS.map(({ tab, label }) => ({

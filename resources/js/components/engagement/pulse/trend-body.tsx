@@ -23,9 +23,7 @@ export default function TrendBody({
     return (
         <>
             {reading !== null && (
-                <h2 className="max-w-[720px] text-xl leading-7 font-semibold text-pretty">
-                    {reading}
-                </h2>
+                <h2 className="max-w-[720px] text-h3 text-pretty">{reading}</h2>
             )}
             <div className="grid gap-4 lg:grid-cols-[2fr_1fr_1fr]">
                 {index !== undefined && <TrendCard series={index} prominent />}

@@ -31,7 +31,7 @@ export default function WeekDay({
                     <span className="w-16 shrink-0 font-semibold whitespace-nowrap">
                         {dayShort(day.date)}
                     </span>
-                    <span className="flex-1 text-meta text-muted-foreground">
+                    <span className="flex-1 text-base text-muted-foreground">
                         {dayRange(day)}
                     </span>
                     <span className="font-semibold tabular-nums">
@@ -39,12 +39,12 @@ export default function WeekDay({
                     </span>
                     <ChevronRight
                         aria-hidden
-                        className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-open:rotate-90 motion-reduce:transition-none"
+                        className="size-5 shrink-0 text-muted-foreground transition-transform duration-base ease-out group-open:rotate-90 motion-reduce:transition-none"
                     />
                 </summary>
                 <div className="flex flex-col gap-0.5 pt-1 pb-3.5 pl-1">
                     {(late !== null || day.missingEnd || day.uncovered) && (
-                        <div className="flex flex-wrap gap-2 pb-1 pl-[22px]">
+                        <div className="flex flex-wrap gap-2 pb-1 pl-6">
                             {late !== null && (
                                 <Badge variant="warning">{late}</Badge>
                             )}
@@ -72,7 +72,7 @@ export default function WeekDay({
                     )}
                     <button
                         type="button"
-                        className="mt-1.5 ml-[22px] inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-input bg-card px-3.5 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className="mt-1.5 ml-6 inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-input bg-card px-3.5 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         onClick={() => onAsk(null)}
                     >
                         <Plus aria-hidden className="size-5 text-primary" />

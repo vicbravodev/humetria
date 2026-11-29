@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { TriangleAlert } from 'lucide-react';
+import Notice from '@/components/humetria/notice';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { leftOutText } from '@/lib/compensation/scenario-draft';
 import { index as tabulator } from '@/routes/tenant/compensation/tabulator';
@@ -9,17 +9,17 @@ export default function LeftOutNotice({ people }: { people: number }) {
     const tenantSlug = useTenantSlug();
 
     return (
-        <p className="flex gap-2.5 rounded-xl bg-warning px-4 py-3 text-sm text-warning-foreground">
-            <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-            <span>
-                {leftOutText(people)}{' '}
+        <Notice
+            action={
                 <Link
                     href={tabulator(tenantSlug)}
-                    className="font-medium underline underline-offset-2"
+                    className="touch-hit font-semibold underline underline-offset-4"
                 >
                     Resolver
                 </Link>
-            </span>
-        </p>
+            }
+        >
+            {leftOutText(people)}
+        </Notice>
     );
 }

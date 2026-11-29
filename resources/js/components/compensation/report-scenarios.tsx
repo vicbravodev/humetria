@@ -36,7 +36,7 @@ export default function ReportScenarios({
         >
             {ladder.length > 0 && (
                 <div className="flex break-inside-avoid flex-col gap-3">
-                    <h3 className="font-semibold">
+                    <h3 className="text-card-title">
                         Si el aumento fuera distinto
                     </h3>
                     <div className="card">
@@ -52,7 +52,7 @@ export default function ReportScenarios({
             )}
             {others.length > 0 && (
                 <div className="flex break-inside-avoid flex-col gap-3">
-                    <h3 className="font-semibold">Tus otras propuestas</h3>
+                    <h3 className="text-card-title">Tus otras propuestas</h3>
                     <div className="card">
                         <ReportScenarioTable
                             caption="Tus propuestas activas"

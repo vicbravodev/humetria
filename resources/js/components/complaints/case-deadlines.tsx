@@ -16,7 +16,7 @@ export default function CaseDeadlinesCard({
             aria-labelledby="case-deadlines"
             className="flex flex-col gap-4 card p-6"
         >
-            <h2 id="case-deadlines" className="text-lg font-semibold">
+            <h2 id="case-deadlines" className="text-card-title">
                 Plazos que te fijaste
             </h2>
             <CaseDeadline

@@ -25,10 +25,8 @@ export default function EntryLinkForm({
     };
 
     return (
-        <form onSubmit={submit} className="flex flex-col gap-3 card p-5">
-            <p className="text-xl leading-7 font-semibold">
-                Entrar con un enlace por correo
-            </p>
+        <form onSubmit={submit} className="flex flex-col gap-3 card p-6">
+            <p className="text-h3">Entrar con un enlace por correo</p>
             <p className="text-base text-muted-foreground">
                 Sirve en una computadora o un teléfono sin su llave.
             </p>

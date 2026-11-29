@@ -4,7 +4,6 @@ import InputError from '@/components/humetria/input-error';
 import Pagination from '@/components/humetria/pagination';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { store } from '@/routes/companies/notes';
 import type { Paginated, TenantNoteRow } from '@/types';
@@ -22,10 +21,7 @@ export default function CompanyNotes({
     return (
         <section aria-labelledby="company-notes" className="card">
             <div className="flex items-center gap-3 border-b px-6 py-4">
-                <h2
-                    id="company-notes"
-                    className="flex-1 text-base font-semibold"
-                >
+                <h2 id="company-notes" className="flex-1 text-card-title">
                     Notas internas
                 </h2>
                 {!writing && (
@@ -62,13 +58,12 @@ export default function CompanyNotes({
                             message={errors['body']}
                         />
                         <Button
+                            loading={processing}
                             type="submit"
                             size="sm"
                             variant="outline"
-                            disabled={processing}
                             className="justify-self-start"
                         >
-                            {processing && <Spinner />}
                             Guardar nota
                         </Button>
                     </>

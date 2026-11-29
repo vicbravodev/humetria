@@ -16,11 +16,11 @@ export default function OpenCommitmentsNotice({
     const tenantSlug = useTenantSlug();
 
     return (
-        <section className="flex flex-col gap-4 card p-5 sm:p-6">
+        <section className="flex flex-col gap-4 card p-6">
             <div className="flex items-start gap-3">
                 <IconTile icon={ListChecks} />
                 <div className="flex-1">
-                    <h2 className="text-lg font-semibold">
+                    <h2 className="text-card-title">
                         Compromisos abiertos de la encuesta anterior
                     </h2>
                     <p className="text-sm text-muted-foreground">

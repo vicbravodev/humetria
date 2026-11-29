@@ -17,7 +17,7 @@ export default function AuditDetailPanel({
             className="sticky top-6 w-[320px] shrink-0 card"
         >
             <div className="flex items-center gap-3 border-b px-6 py-4">
-                <h2 id="audit-detail" className="flex-1 font-semibold">
+                <h2 id="audit-detail" className="flex-1 text-card-title">
                     Detalle del evento
                 </h2>
                 <Badge variant={tag.variant}>{tag.label}</Badge>

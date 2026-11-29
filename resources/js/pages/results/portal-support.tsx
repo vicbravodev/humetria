@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { Lock } from 'lucide-react';
-import Initials from '@/components/humetria/initials';
-import WorkerHomeLink from '@/components/worker-home-link';
+import WorkerFrame from '@/components/worker-frame';
+import { home } from '@/routes/worker';
 
 /**
  * The message a person reads in their portal when their company channeled them through it (board V4-N035-Canalizacion,
@@ -22,45 +22,25 @@ export default function PortalSupport({
     message: string;
 }) {
     return (
-        <>
+        <WorkerFrame
+            company={company}
+            back={home.url(slug)}
+            privacy={{ icon: Lock, label: 'Confidencial' }}
+        >
             <Head title="Un mensaje de su empresa" />
-            <main className="mx-auto flex min-h-svh w-full max-w-[560px] flex-col gap-6 bg-background px-4 py-8">
-                <header className="flex items-center justify-between gap-3 border-b pb-4">
-                    <span className="flex items-center gap-2.5 font-semibold">
-                        <Initials
-                            name={company}
-                            className="size-8 text-caption"
-                        />
-                        {company}
-                    </span>
-                    <span className="flex items-center gap-1.5 text-sm text-primary">
-                        <Lock aria-hidden className="size-4" />
-                        Confidencial
-                    </span>
-                </header>
-                <WorkerHomeLink slug={slug} />
-                <section
-                    aria-labelledby="support-title"
-                    className="flex flex-col gap-4"
-                >
-                    <p className="text-sm text-muted-foreground">{on}</p>
-                    <h1
-                        id="support-title"
-                        className="text-2xl font-semibold tracking-[-0.01em]"
-                    >
-                        Hola, {name}
-                    </h1>
-                    <p className="rounded-xl bg-accent px-4 py-4 text-lg leading-7">
-                        {message}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                        Solo usted ve este mensaje, en su portal.
-                    </p>
-                </section>
-                <p className="mt-auto text-center text-caption text-muted-foreground">
-                    hecho con humetría
+            <section
+                aria-labelledby="support-title"
+                className="flex flex-col gap-4"
+            >
+                <p className="text-muted-foreground">{on}</p>
+                <h1 id="support-title" className="text-title-portal">
+                    Hola, {name}
+                </h1>
+                <p className="rounded-xl bg-accent p-4 text-lg">{message}</p>
+                <p className="text-muted-foreground">
+                    Solo usted ve este mensaje, en su portal.
                 </p>
-            </main>
-        </>
+            </section>
+        </WorkerFrame>
     );
 }

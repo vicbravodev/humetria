@@ -24,8 +24,8 @@ export default function StoryCategoryField({
 
     return (
         <div className="grid gap-2">
-            <Label htmlFor="complaint-category">
-                ¿De qué tipo es? (opcional)
+            <Label htmlFor="complaint-category" optional>
+                ¿De qué tipo es?
             </Label>
             <Select
                 value={value === '' ? 'none' : value}
@@ -45,7 +45,7 @@ export default function StoryCategoryField({
                     ))}
                 </SelectContent>
             </Select>
-            <p className="text-caption text-muted-foreground">
+            <p className="text-muted-foreground">
                 Es una clasificación de Humetría para ordenar los casos; no
                 tiene que acertar.
             </p>

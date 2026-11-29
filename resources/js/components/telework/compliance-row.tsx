@@ -6,7 +6,7 @@ import type { ComplianceRow as Row } from '@/types';
 /** One row of table 10.3: the numeral, what it asks, where it stands and why, and the way to fix it. */
 export default function ComplianceRow({ row }: { row: Row }) {
     return (
-        <li className="grid gap-x-4 gap-y-1 border-t px-[22px] py-4 first:border-t-0 sm:grid-cols-[88px_1fr_auto] sm:items-start">
+        <li className="grid gap-x-4 gap-y-1 border-t px-6 py-4 first:border-t-0 sm:grid-cols-[88px_1fr_auto] sm:items-start">
             <span className="text-sm font-medium text-muted-foreground tabular-nums">
                 {row.numeral}
             </span>

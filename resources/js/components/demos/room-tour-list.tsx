@@ -15,7 +15,7 @@ export default function RoomTourList({
 }) {
     return (
         <ul className="flex flex-col divide-y rounded-xl border">
-            <li className="flex items-center gap-3 bg-muted/50 px-4 py-3">
+            <li className="flex items-center gap-3 bg-muted px-4 py-3">
                 <Lock
                     aria-hidden
                     className="size-5 shrink-0 text-muted-foreground"

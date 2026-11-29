@@ -37,7 +37,7 @@ export default function SignedColumns({
                                     role="img"
                                     aria-label={column.tooltip}
                                     tabIndex={0}
-                                    className="relative block h-36 w-full max-w-20 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="relative block h-36 w-full max-w-20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                 >
                                     <span
                                         aria-hidden
@@ -46,7 +46,7 @@ export default function SignedColumns({
                                     />
                                     <span
                                         aria-hidden
-                                        className="absolute inset-x-0 rounded-[3px] bg-primary"
+                                        className="absolute inset-x-0 rounded-mark bg-primary"
                                         style={{
                                             top: `${column.top}%`,
                                             height: `${column.height}%`,

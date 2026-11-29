@@ -29,7 +29,7 @@ export default function ArticleToc({ headings }: { headings: BlogHeading[] }) {
                 aria-label="Contenido"
                 className="sticky top-24 hidden lg:block"
             >
-                <p className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">
+                <p className="text-caption font-semibold caps text-muted-foreground">
                     En este artículo
                 </p>
                 <ol className="mt-3 grid gap-0.5 border-s text-meta">

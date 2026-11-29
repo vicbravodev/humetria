@@ -22,10 +22,7 @@ export default function RequirementsBoard({
                 aria-labelledby="requirements-title"
                 className="grid gap-4 card p-6"
             >
-                <h2
-                    id="requirements-title"
-                    className="text-xl leading-7 font-semibold tracking-[-0.01em]"
-                >
+                <h2 id="requirements-title" className="text-h3">
                     Requisitos del centro
                 </h2>
                 <ul className="@container divide-y">

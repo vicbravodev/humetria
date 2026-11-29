@@ -20,10 +20,7 @@ export default function UpdatePasswordForm({
             className="flex flex-col gap-3.5"
         >
             <div className="flex flex-col">
-                <h2
-                    id="password-title"
-                    className="text-lg leading-[26px] font-semibold"
-                >
+                <h2 id="password-title" className="text-h3">
                     Contraseña
                 </h2>
                 <p className="text-sm text-muted-foreground">
@@ -51,7 +48,7 @@ export default function UpdatePasswordForm({
                 }}
                 className="flex flex-col gap-4"
             >
-                {({ errors, processing }) => (
+                {({ errors, processing, recentlySuccessful }) => (
                     <>
                         <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] items-start gap-4">
                             <NewPasswordFields
@@ -64,7 +61,8 @@ export default function UpdatePasswordForm({
                             />
                         </div>
                         <Button
-                            disabled={processing}
+                            loading={processing}
+                            done={recentlySuccessful}
                             data-test="update-password-button"
                             className="self-start"
                         >

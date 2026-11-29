@@ -54,13 +54,11 @@ export default function CampaignPeopleSection({
             className="flex flex-col gap-3.5"
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2
-                    id="people-title"
-                    className="text-lg leading-7 font-semibold"
-                >
+                <h2 id="people-title" className="text-card-title">
                     Personas
                 </h2>
                 <CountTabs
+                    prefetch
                     label="Situación de las personas"
                     tabs={visibleStandings(standings, filters.status).map(
                         (standing) => ({
@@ -105,6 +103,9 @@ export default function CampaignPeopleSection({
                 <PeopleTable
                     people={people.people.data}
                     filters={filters}
+                    clearFilters={show.url(route, {
+                        query: peopleQuery({ ...filters, q: '', area: null }),
+                    })}
                     {...(active ? { action } : {})}
                 />
             </div>

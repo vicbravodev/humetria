@@ -1,5 +1,10 @@
+import { Link } from '@inertiajs/react';
 import { Users } from 'lucide-react';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 import EmptyState from '@/components/humetria/empty-state';
+import { Button } from '@/components/ui/button';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { index as employees } from '@/routes/tenant/employees';
 import type { PolicyAckFilters } from '@/types';
 
 /**
@@ -7,9 +12,15 @@ import type { PolicyAckFilters } from '@/types';
  * says why, and what fills it.
  */
 export default function AckEmpty({ filters }: { filters: PolicyAckFilters }) {
+    const tenantSlug = useTenantSlug();
+
     if (filters.q !== '') {
         return (
-            <EmptyState icon={Users} title="Nadie coincide">
+            <EmptyState
+                icon={Users}
+                title="Nadie coincide"
+                action={<ClearFiltersAction />}
+            >
                 Prueba con otro nombre o cambia de vista.
             </EmptyState>
         );
@@ -34,7 +45,15 @@ export default function AckEmpty({ filters }: { filters: PolicyAckFilters }) {
     }
 
     return (
-        <EmptyState icon={Users} title="Aún no hay a quién pedirle que la lea">
+        <EmptyState
+            icon={Users}
+            title="Aún no hay a quién pedirle que la lea"
+            action={
+                <Button asChild variant="outline">
+                    <Link href={employees(tenantSlug)}>Registrar personas</Link>
+                </Button>
+            }
+        >
             Se le pide a cada persona activa de los centros de esta versión.
             Registra a tus personas en sus centros.
         </EmptyState>

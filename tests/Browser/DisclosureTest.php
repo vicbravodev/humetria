@@ -88,6 +88,8 @@ it('shows what the people must know, by center, with the next step', function (b
         ->assertSee('Medidas contra la violencia laboral')
         ->assertSee('Escribir · 5 min')
         ->assertSee('Página de las personas')
+        // The ways to the people's page, the poster and who confirmed come before the matrix, not under its pages.
+        ->assertScript('() => { const reach = [...document.querySelectorAll("main h2, main h3")].find((h) => h.textContent.trim() === "Página de las personas"); const matrix = document.querySelector("[aria-label=\\"Por centro de trabajo\\"]"); return reach.getBoundingClientRect().top < matrix.getBoundingClientRect().top; }', true)
         ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth');
 })->with($looks);
 
@@ -109,6 +111,39 @@ it('shows the version in force and its history', function (bool $dark, bool $mob
         ->assertSee('Historial de versiones')
         ->assertSee('Nueva versión');
 })->with($looks);
+
+// DESIGN.md, «Deshacer»: discarding a draft is reversible, so it happens at once and its notice offers to undo it.
+it('discards the draft at once and undoes it from the notice, with the keyboard', function (): void {
+    $url = signInToPanel();
+    workIn(Tenant::query()->where('slug', 'acme')->firstOrFail());
+    $draft = resolve(StartPolicyDraft::class)->handle(null);
+
+    visit("{$url}/disclosure/policy")
+        ->press('Descartar borrador')
+        ->assertSee('Borrador descartado.')
+        ->assertDontSee('¿Descartar el borrador?')
+        ->keys('[data-sonner-toast] button[data-button]', 'Enter')
+        ->assertSee('Borrador recuperado.')
+        ->assertSee('Continuar con las preguntas')
+        ->assertNoJavaScriptErrors();
+
+    expect(App\Modules\Disclosure\Models\Document::query()->withoutGlobalScopes()->sole()->id)->toBe($draft->id);
+});
+
+it('says why the undo did not take when another draft was started meanwhile', function (): void {
+    $url = signInToPanel();
+    workIn(Tenant::query()->where('slug', 'acme')->firstOrFail());
+    resolve(StartPolicyDraft::class)->handle(null);
+
+    $page = visit("{$url}/disclosure/policy")
+        ->press('Descartar borrador')
+        ->assertSee('Borrador descartado.');
+    resolve(StartPolicyDraft::class)->handle(null);
+
+    $page->press('Deshacer')
+        ->assertSee('Ya empezaste otro borrador: el descartado no puede volver.')
+        ->assertNoJavaScriptErrors();
+});
 
 it('reads a published version', function (bool $dark, bool $mobile): void {
     $url = signInToPanel();
@@ -138,7 +173,7 @@ it('publishes the policy from the end of its questions and goes back to the rout
         // It came from the route of one center: only that one is chosen, not every center of the company.
         ->assertSeeIn('[aria-label="Centros elegidos"]', 'Planta Querétaro')
         ->assertNotChecked('#publish-all-centers')
-        ->check('input[name="reviewed"]')
+        ->click('#publish-reviewed')
         ->click('[role="dialog"] button[type="submit"]')
         ->assertSee('Política publicada: versión 1.')
         ->assertNoJavaScriptErrors();

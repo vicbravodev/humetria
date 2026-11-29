@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
+import Kbd from '@/components/humetria/kbd';
 import { DialogClose } from '@/components/ui/dialog';
 
 /**
@@ -41,12 +42,9 @@ export function CommandPaletteSearch({
                 className="h-full min-w-0 flex-1 bg-transparent text-lg outline-hidden placeholder:text-muted-foreground"
             />
             <DialogClose className="inline-flex size-11 shrink-0 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                <kbd
-                    aria-hidden
-                    className="rounded-[5px] border bg-muted px-1.5 text-xs leading-[18px] text-muted-foreground"
-                >
-                    Esc
-                </kbd>
+                <span aria-hidden>
+                    <Kbd>Esc</Kbd>
+                </span>
                 <span className="sr-only">Cerrar</span>
             </DialogClose>
         </div>

@@ -29,7 +29,7 @@ final class DeliveryFailures
             $delivery->id,
             $delivery->tenant_id,
             $delivery->created_at,
-            new InvitationReference($delivery->invitation_type, $delivery->invitation_id, $delivery->source_type, $delivery->source_id),
+            new InvitationReference($delivery->invitation_type, $delivery->invitation_id, $delivery->source_type, $delivery->source_id, $delivery->template),
             $cause,
         ));
     }

@@ -1,11 +1,14 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { stepNumberClass } from '@/lib/step-number';
+
+export type EmptyStep = { title: string; body: string };
 
 export type EmptyStep = { title: string; body: string };
 
 /**
- * What a list shows before it has anything: an icon of what will be here, a title, what makes it appear, the steps that
- * fill it when they help and, when there is one, the button to the next step.
+ * What a list shows before it has anything: an icon of what will be here, a title, what makes it appear, the numbered
+ * steps to the first one when a tool starts empty and, when there is one, the button to the next step.
  */
 export default function EmptyState({
     icon: Icon,
@@ -28,15 +31,16 @@ export default function EmptyState({
             <span className="mb-4 flex size-12 items-center justify-center rounded-xl bg-accent text-primary">
                 <Icon aria-hidden className="size-6" />
             </span>
-            <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
-                {title}
-            </h2>
+            <h2 className="text-h3">{title}</h2>
             <p className="mt-1 max-w-md text-muted-foreground">{children}</p>
             {steps !== undefined && (
                 <ol className="mt-6 grid w-full max-w-3xl gap-4 text-left sm:grid-cols-3">
                     {steps.map((step, index) => (
                         <li key={step.title} className="flex gap-3">
-                            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-primary tabular-nums">
+                            <span
+                                aria-hidden
+                                className={stepNumberClass('accent', 'md')}
+                            >
                                 {index + 1}
                             </span>
                             <span className="flex flex-col gap-0.5">

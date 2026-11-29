@@ -46,6 +46,7 @@ export default function TenantsToolbar({
             />
             <TenantsChips filters={filters} plans={plans} staff={staff} />
             <CountTabs
+                prefetch
                 label="Estado de las empresas"
                 tabs={VIEWS.map((view) => ({
                     label: view.label,

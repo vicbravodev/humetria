@@ -11,9 +11,9 @@ export default function AccidentTimeline({
     return (
         <section
             aria-labelledby="accident-timeline"
-            className="flex flex-col gap-4 card p-5"
+            className="flex flex-col gap-4 card p-6"
         >
-            <h2 id="accident-timeline" className="font-semibold">
+            <h2 id="accident-timeline" className="text-card-title">
                 Línea de tiempo
             </h2>
             <ol className="flex flex-col">

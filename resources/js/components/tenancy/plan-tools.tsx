@@ -6,10 +6,7 @@ import type { PlanTool } from '@/types';
 export default function PlanTools({ tools }: { tools: PlanTool[] }) {
     return (
         <section aria-labelledby="plan-tools" className="grid gap-4">
-            <h2
-                id="plan-tools"
-                className="text-xl font-semibold tracking-[-0.01em]"
-            >
+            <h2 id="plan-tools" className="text-h3">
                 Tus herramientas
             </h2>
             <ul className="grid gap-px overflow-hidden card">

@@ -13,7 +13,7 @@ export default function DeliveryFunnel({
     return (
         <section className="card p-0">
             <header className="border-b px-6 py-4">
-                <h2 className="text-base font-semibold">{title}</h2>
+                <h2 className="text-card-title">{title}</h2>
             </header>
             <ul className="grid gap-2.5 px-6 py-5">
                 {funnel(traffic).map((step, index) => (

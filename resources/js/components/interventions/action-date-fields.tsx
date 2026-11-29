@@ -27,7 +27,9 @@ export default function ActionDateFields({
         <div className="@container">
             <div className="grid gap-4 @lg:grid-cols-2">
                 <div className="grid min-w-0 gap-2">
-                    <Label htmlFor="action-starts">Inicio (opcional)</Label>
+                    <Label htmlFor="action-starts" optional>
+                        Inicio
+                    </Label>
                     <DatePicker
                         id="action-starts"
                         name="starts_on"

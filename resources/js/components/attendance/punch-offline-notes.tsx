@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import type { OfflineFlow } from '@/hooks/use-offline-flow';
 import { useOnline } from '@/hooks/use-online';
 import { FEW_TICKETS } from '@/lib/attendance/offline-text';
+import Notice from '@/components/humetria/notice';
 
 /**
  * What Marcar says about the marks made without a connection, above its content: how many wait and, once, that they were
@@ -36,12 +37,7 @@ export default function PunchOfflineNotes({
                 online={online}
             />
             {enabled && flow.tickets.stock === 'low' && (
-                <p
-                    role="status"
-                    className="rounded-xl bg-warning px-4 py-3 text-base text-warning-foreground"
-                >
-                    {FEW_TICKETS}
-                </p>
+                <Notice size="portal">{FEW_TICKETS}</Notice>
             )}
             {enabled && (
                 <Button

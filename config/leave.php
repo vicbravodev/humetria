@@ -19,6 +19,11 @@ return [
     'enjoy_window_warning_days' => (int) env('LEAVE_ENJOY_WINDOW_WARNING_DAYS', 60),
 
     /*
+    | Days before the extra days of a period expire (criterio C-14) on which the person is warned, once, by WhatsApp or mail.
+    */
+    'expiring_notice_days' => (int) env('LEAVE_EXPIRING_NOTICE_DAYS', 30),
+
+    /*
     | Rows a file of opening balances may bring.
     */
     'import_max_rows' => (int) env('LEAVE_IMPORT_MAX_ROWS', 2000),

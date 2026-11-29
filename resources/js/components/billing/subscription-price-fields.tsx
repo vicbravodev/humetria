@@ -35,15 +35,16 @@ export default function SubscriptionPriceFields({
                 <FormField
                     idPrefix="plan"
                     name="negotiated_price"
-                    label="Precio negociado (opcional)"
+                    label="Precio negociado"
+                    optional
                     inputMode="decimal"
                     prefix="$"
                     defaultValue={price}
                     error={errors['negotiated_price']}
                 />
                 <div className="grid gap-2">
-                    <Label htmlFor="plan-negotiated_valid_until">
-                        Vale hasta (opcional)
+                    <Label htmlFor="plan-negotiated_valid_until" optional>
+                        Vale hasta
                     </Label>
                     <DatePicker
                         id="plan-negotiated_valid_until"

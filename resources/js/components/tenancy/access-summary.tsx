@@ -21,11 +21,11 @@ export default function AccessSummary({
         <aside
             aria-labelledby="access-summary"
             className={cn(
-                'flex flex-col gap-4 card p-5 lg:sticky lg:top-20 lg:p-6',
+                'flex flex-col gap-4 card p-6 lg:sticky lg:top-20',
                 className,
             )}
         >
-            <h2 id="access-summary" className="text-lg font-semibold">
+            <h2 id="access-summary" className="text-card-title">
                 Resumen
             </h2>
             <p className="text-pretty" data-test="access-sentence">

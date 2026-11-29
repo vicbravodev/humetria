@@ -73,6 +73,17 @@ function surveyMailReserved(Tenant $tenant): int
     return (int) UsageCounter::query()->where('tenant_id', $tenant->id)->where('meter', 'email_campaign')->sum('reserved');
 }
 
+it('leaves the link alone when a reminder by WhatsApp fails: the person still holds the invitation that reached them', function (): void {
+    Log::spy();
+    $failure = surveyWaFailure($this->invitation, $this->survey);
+
+    (new FallBackToMail)->handle(new WhatsAppMessageFailed($failure->deliveryId, $failure->tenantId, $failure->createdAt, new InvitationReference(InvitationReference::ENGAGEMENT_INVITATION, $this->invitation->id, InvitationReference::ENGAGEMENT_SURVEY, $this->survey->id, 'engagement_reminder_v1'), $failure->cause));
+
+    expect($this->invitation->refresh()->surveyToken())->toBe($this->oldToken);
+    Notification::assertNothingSent();
+    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'engagement.fallback_unneeded' && $context === ['invitation_id' => $this->invitation->id]);
+});
+
 it('rotates the link and mails the person when the number has no WhatsApp (CUJ 3)', function (): void {
     expect($this->invitation->invited_via)->toBe('whatsapp');
     $reservedBefore = surveyMailReserved($this->tenant);

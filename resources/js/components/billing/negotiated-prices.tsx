@@ -23,7 +23,7 @@ export default function NegotiatedPrices({
     return (
         <section aria-labelledby="negotiated-prices" className="card p-0">
             <div className="flex items-center gap-3 border-b px-6 py-4">
-                <h2 id="negotiated-prices" className="flex-1 font-semibold">
+                <h2 id="negotiated-prices" className="flex-1 text-card-title">
                     Precios especiales vigentes
                 </h2>
                 <Badge>{negotiated.total}</Badge>

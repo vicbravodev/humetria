@@ -25,7 +25,7 @@ export default function ReportPart({
             id={id}
             aria-labelledby={`${id}-title`}
             className={cn(
-                'flex scroll-mt-32 flex-col gap-5',
+                'flex scroll-mt-16 flex-col gap-5',
                 pageBreak && 'print:break-before-page',
             )}
         >
@@ -33,7 +33,7 @@ export default function ReportPart({
                 <div className="flex max-w-[760px] flex-col gap-1">
                     <h2
                         id={`${id}-title`}
-                        className="text-xl leading-7 font-semibold tracking-[-0.005em] print:break-after-avoid"
+                        className="text-h3 print:break-after-avoid"
                     >
                         {title}
                     </h2>
@@ -42,7 +42,7 @@ export default function ReportPart({
                     )}
                 </div>
                 {hint !== undefined && (
-                    <span className="hidden items-center gap-1.5 rounded-full border bg-muted px-2.5 py-0.5 text-caption text-muted-foreground sm:inline-flex print:hidden">
+                    <span className="flex items-center gap-1.5 text-caption text-muted-foreground print:hidden">
                         <Info aria-hidden className="size-3.5" />
                         {hint}
                     </span>

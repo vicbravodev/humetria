@@ -38,7 +38,7 @@ export default function ScheduleDaysTable({
                 Personalizar días
                 <ChevronDown
                     aria-hidden
-                    className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]/days:rotate-180"
+                    className="size-4 shrink-0 text-muted-foreground transition-transform duration-base group-data-[state=open]/days:rotate-180"
                 />
             </CollapsibleTrigger>
             <CollapsibleContent className="px-4 pb-3">

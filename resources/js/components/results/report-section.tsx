@@ -22,13 +22,13 @@ export default function ReportSection({
         <section
             id={id}
             className={cn(
-                'flex scroll-mt-40 flex-col gap-6',
+                'flex scroll-mt-24 flex-col gap-6',
                 pageBreak && 'print:break-before-page',
             )}
         >
             <div className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h2 className="text-[28px] leading-9 font-semibold tracking-[-0.01em]">
+                    <h2 className="text-2xl font-semibold tracking-[-0.01em]">
                         {title}
                     </h2>
                     {aside !== undefined && (

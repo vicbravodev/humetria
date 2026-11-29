@@ -15,7 +15,7 @@ export default function ChannelInspection() {
         >
             <h2
                 id="inspection"
-                className="flex items-center gap-2 text-lg font-semibold"
+                className="flex items-center gap-2 text-card-title"
             >
                 <ShieldCheck aria-hidden className="size-5" />
                 Si llega una inspección

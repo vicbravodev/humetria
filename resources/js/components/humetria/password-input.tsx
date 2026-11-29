@@ -21,7 +21,7 @@ export default function PasswordInput({
             <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="flex h-full shrink-0 items-center rounded-r-md px-3 text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground"
+                className="flex h-full shrink-0 items-center rounded-r-md px-3 text-muted-foreground transition-colors duration-fast ease-out hover:text-foreground"
                 aria-label={
                     showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
                 }

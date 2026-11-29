@@ -2,7 +2,6 @@ import { Form } from '@inertiajs/react';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/complaints/cases/messages';
@@ -34,11 +33,10 @@ export default function CaseReply({ caseId }: { caseId: string }) {
                     />
                     <InputError message={errors['body']} />
                     <Button
+                        loading={processing}
                         variant="outline"
                         className="self-end"
-                        disabled={processing}
                     >
-                        {processing && <Spinner />}
                         Enviar a la persona
                     </Button>
                 </>

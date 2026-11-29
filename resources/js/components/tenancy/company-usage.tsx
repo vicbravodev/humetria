@@ -23,10 +23,7 @@ export default function CompanyUsage({
         <section aria-labelledby="company-usage" className="grid gap-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="grid gap-1">
-                    <h2
-                        id="company-usage"
-                        className="text-xl font-semibold tracking-[-0.01em]"
-                    >
+                    <h2 id="company-usage" className="text-h3">
                         Consumo de Humi
                     </h2>
                     <p className="max-w-[620px] text-sm text-muted-foreground">
@@ -36,8 +33,8 @@ export default function CompanyUsage({
                 </div>
                 {canManage && <UsageGrantDialog companyId={companyId} />}
             </div>
-            <div data-usage className="grid gap-3 card p-5">
-                <p className="text-2xl font-semibold tracking-[-0.01em]">
+            <div data-usage className="grid gap-3 card p-6">
+                <p className="text-kpi tabular-nums">
                     {formatTokens(usage.used)}{' '}
                     <span className="text-sm font-normal text-muted-foreground">
                         de {formatTokens(usage.quota)} tokens usados

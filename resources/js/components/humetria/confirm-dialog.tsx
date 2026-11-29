@@ -12,7 +12,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import type { RouteFormDefinition } from '@/wayfinder';
 
 /** It sends a form (`form`) or runs something on the page (`onConfirm`). */
@@ -78,14 +77,14 @@ export default function ConfirmDialog(props: Props) {
                 </Button>
             </DialogClose>
             <Button
+                loading={busy}
                 type={confirm === undefined ? 'submit' : 'button'}
                 variant={
                     props.destructive === false ? 'default' : 'destructive'
                 }
-                disabled={busy || props.disabled === true}
+                disabled={props.disabled === true}
                 onClick={confirm}
             >
-                {busy && <Spinner />}
                 {props.confirmLabel}
             </Button>
         </DialogFooter>

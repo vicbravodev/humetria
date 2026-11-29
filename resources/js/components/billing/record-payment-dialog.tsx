@@ -78,7 +78,8 @@ export default function RecordPaymentDialog({
                         <FormField
                             idPrefix="payment"
                             name="note"
-                            label="Nota (opcional)"
+                            label="Nota"
+                            optional
                             maxLength={1000}
                             autoComplete="off"
                             error={errors['note']}

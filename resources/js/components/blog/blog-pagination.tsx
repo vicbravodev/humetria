@@ -11,7 +11,7 @@ export default function BlogPagination({
     }
 
     const LINK =
-        'inline-flex min-h-11 items-center rounded-full border px-5 text-meta hover:bg-accent';
+        'inline-flex pill-11 pill-pad-5 items-center border text-meta hover:bg-accent';
 
     return (
         <nav aria-label="Páginas" className="mt-10 flex justify-between gap-4">

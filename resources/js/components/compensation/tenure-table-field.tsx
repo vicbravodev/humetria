@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTenureRows } from '@/hooks/use-tenure-rows';
 import type { TenureFormRow } from '@/lib/compensation/benefits';
+import { OptionalMark } from '@/components/ui/label';
 
 /**
  * The table of a benefit that grows with seniority (vacations, a premium by years): from each year of service on, a
@@ -26,7 +27,8 @@ export default function TenureTableField({
     return (
         <fieldset className="grid gap-3">
             <legend className="mb-1 text-sm leading-5 font-medium">
-                Tabla por antigüedad (opcional)
+                Tabla por antigüedad
+                <OptionalMark />
             </legend>
             <p className="text-caption text-muted-foreground">
                 Si el valor crece con los años de servicio, agrega un renglón

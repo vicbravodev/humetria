@@ -12,6 +12,8 @@ it('takes a file in a drop zone and names it, in both themes and on a phone', fu
     WorkCenter::factory()->for(Tenant::query()->where('slug', 'acme')->firstOrFail())->create(['name' => 'Planta Querétaro']);
 
     visitPage('telework/documents', "{$url}/telework/documents", $dark, $mobile)
+        // The upload lives in the side panel the empty list opens.
+        ->click('[data-slot="empty-state"] button')
         ->assertSee('Arrastra el PDF aquí o elígelo')
         ->assertScript('() => [...document.querySelectorAll("input[type=file]")].every((input) => input.getBoundingClientRect().width <= 1)', true)
         ->attach('document', __DIR__.'/../Fixtures/policy.pdf')

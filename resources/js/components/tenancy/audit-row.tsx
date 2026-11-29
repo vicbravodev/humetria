@@ -38,7 +38,7 @@ export default function AuditRow({
                       ? entry.actor.name
                       : `${entry.impersonator.name} como ${entry.actor.name}`}
                 {entry.actor !== null && (
-                    <span className="block text-caption font-normal text-muted-foreground md:hidden">
+                    <span className="block text-caption text-muted-foreground md:hidden">
                         {entry.actor.email}
                     </span>
                 )}

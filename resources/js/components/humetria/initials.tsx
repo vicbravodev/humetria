@@ -19,7 +19,7 @@ export default function Initials({
         <span
             aria-hidden
             className={cn(
-                'ph-mask inline-flex size-8 shrink-0 items-center justify-center text-xs font-semibold',
+                'ph-mask inline-flex size-8 shrink-0 items-center justify-center text-caption',
                 kind === 'person'
                     ? 'rounded-full bg-secondary text-foreground'
                     : 'rounded-lg bg-accent text-primary',

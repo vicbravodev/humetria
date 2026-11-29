@@ -6,7 +6,6 @@ import ArticleToc from '@/components/blog/article-toc';
 import RelatedArticles from '@/components/blog/related-articles';
 import LandingFooter from '@/components/landing/landing-footer';
 import LandingHeader from '@/components/landing/landing-header';
-import MotionFrame from '@/components/landing/motion-frame';
 import SeoHead from '@/components/landing/seo-head';
 import { FAMILY_CLASS } from '@/lib/blog-family';
 import { cn } from '@/lib/utils';
@@ -16,7 +15,7 @@ import type { BlogShowProps } from '@/types/blog';
 /** One article: header with cover, a table of contents, the body and its sources, the demo and more to read. Rendered in Node. */
 export default function BlogShow({ seo, article, related }: BlogShowProps) {
     return (
-        <MotionFrame>
+        <>
             <SeoHead seo={seo} />
             <LandingHeader sectionBase={home().url} />
             <main className={cn(FAMILY_CLASS[article.family], 'pb-16')}>
@@ -32,6 +31,6 @@ export default function BlogShow({ seo, article, related }: BlogShowProps) {
                 <RelatedArticles articles={related} />
             </main>
             <LandingFooter sectionBase={home().url} />
-        </MotionFrame>
+        </>
     );
 }

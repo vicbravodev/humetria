@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import InputError from '@/components/humetria/input-error';
 import ReviewDecisionFields from '@/components/telework/review-decision-fields';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 /** Sends one decision to `action`; `extra` holds the fields that only some decisions need (the visit's date). */
 export default function ReviewDecisionForm({
@@ -43,11 +42,10 @@ export default function ReviewDecisionForm({
                         message={errors['application'] ?? errors['workplace']}
                     />
                     <Button
+                        loading={processing}
                         type="submit"
-                        disabled={processing}
                         className="w-fit"
                     >
-                        {processing && <Spinner />}
                         {submitLabel}
                     </Button>
                 </>

@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import Initials from '@/components/humetria/initials';
+import { Badge } from '@/components/ui/badge';
 import { referralChip } from '@/lib/referral';
 import { cn } from '@/lib/utils';
 import type { ScreenedPerson } from '@/types';
@@ -24,8 +25,8 @@ export default function ScreenedRow({
                 preserveState
                 aria-current={open ? 'true' : undefined}
                 className={cn(
-                    'grid min-h-[68px] grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 border-t px-[18px] py-3 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                    open && 'bg-accent shadow-[inset_3px_0_0_var(--primary)]',
+                    'grid min-h-[68px] grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 border-t px-5 py-3 transition-colors duration-instant ease-out hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-accent',
+                    open && 'bg-accent',
                 )}
             >
                 <Initials name={person.name} className="size-8 text-caption" />
@@ -37,16 +38,11 @@ export default function ScreenedRow({
                             .join(' · ')}
                     </span>
                 </span>
-                <span
-                    className={cn(
-                        'rounded-full px-2.5 py-0.5 text-caption font-medium whitespace-nowrap',
-                        chip.tone === 'pending'
-                            ? 'bg-risk-medio-bg text-risk-medio-fg'
-                            : 'bg-accent text-primary',
-                    )}
+                <Badge
+                    variant={chip.tone === 'pending' ? 'warning' : 'default'}
                 >
                     {chip.label}
-                </span>
+                </Badge>
             </Link>
         </li>
     );

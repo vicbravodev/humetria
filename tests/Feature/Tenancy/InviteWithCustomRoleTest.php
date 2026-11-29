@@ -47,7 +47,7 @@ beforeEach(function (): void {
 it('invites with a role of the company and extra permissions, and says which ones in the log and the audit trail', function (): void {
     Log::spy();
 
-    ($this->invite)(['permissions' => ['view-vacations', 'view-compensation']])->assertSessionHasNoErrors()->assertRedirect(route('tenant.members.index', $this->tenant));
+    ($this->invite)(['permissions' => ['view-vacations', 'view-compensation']])->assertSessionHasNoErrors()->assertRedirect(route('tenant.members.index', [$this->tenant, 'view' => 'invitations']));
 
     $invitation = TenantInvitation::query()->sole();
     expect($invitation->role?->is($this->role))->toBeTrue()

@@ -16,10 +16,7 @@ export default function StatementApplications({
             aria-labelledby="statement-applications"
             className="grid gap-4 card p-6"
         >
-            <h2
-                id="statement-applications"
-                className="text-xl font-semibold tracking-[-0.01em]"
-            >
+            <h2 id="statement-applications" className="text-h3">
                 Pagos y ajustes
             </h2>
             {payments.length === 0 && adjustments.length === 0 && (

@@ -48,7 +48,7 @@ export function TenantBlockedDialog({
                 <DialogTitle>El acceso a {tradeName} está en pausa</DialogTitle>
                 <DialogDescription>
                     {reason === null
-                        ? 'Su acceso se pausó.'
+                        ? 'Tu acceso se pausó.'
                         : `Motivo: ${reason}${/[.!?]$/.test(reason) ? '' : '.'}`}{' '}
                     Para reactivarlo,{' '}
                     <SupportLink subject={`Reactivar ${tradeName}`}>

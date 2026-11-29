@@ -37,7 +37,7 @@ export default function SummaryDetails({
 
     return (
         <section aria-labelledby="leave-detail" className="flex flex-col gap-4">
-            <h2 id="leave-detail" className="text-xl leading-7 font-semibold">
+            <h2 id="leave-detail" className="text-h3">
                 Detalle
             </h2>
             <CountTabs

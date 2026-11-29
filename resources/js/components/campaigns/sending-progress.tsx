@@ -35,7 +35,7 @@ export default function SendingProgress({
     return (
         <div
             role="status"
-            className="fixed right-4 bottom-32 z-20 flex w-[min(340px,calc(100vw-2rem))] flex-col gap-2.5 rounded-xl border bg-popover px-4 py-3.5 text-popover-foreground shadow-raised md:right-8 md:bottom-24"
+            className="fixed right-4 bottom-32 z-20 flex w-[min(340px,calc(100vw-2rem))] flex-col gap-2.5 rounded-xl border bg-popover px-4 py-3.5 text-popover-foreground shadow-float md:right-8 md:bottom-24"
         >
             <div className="flex items-center gap-2.5">
                 <Send aria-hidden="true" className="size-4 text-primary" />

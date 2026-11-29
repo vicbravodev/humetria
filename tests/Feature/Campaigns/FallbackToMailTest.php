@@ -93,6 +93,18 @@ it('rotates the link and mails the person when the number has no WhatsApp (CUJ 3
     });
 });
 
+it('leaves the link alone when a reminder by WhatsApp fails: the person still holds the invitation that reached them', function (): void {
+    Log::spy();
+    $failure = waFailure($this->participant, $this->campaign);
+
+    event(new WhatsAppMessageFailed($failure->deliveryId, $failure->tenantId, $failure->createdAt, new InvitationReference(InvitationReference::CAMPAIGN_PARTICIPANT, $this->participant->id, InvitationReference::CAMPAIGN, $this->campaign->id, 'survey_reminder_v1'), $failure->cause));
+
+    expect($this->participant->refresh()->surveyToken())->toBe($this->oldToken)
+        ->and($this->participant->token_version)->toBe(0);
+    Notification::assertNothingSent();
+    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'campaign.fallback_unneeded' && $context === ['participant_id' => $this->participant->id]);
+});
+
 it('does not put the phone or the message of Meta in the logs', function (): void {
     Log::spy();
 

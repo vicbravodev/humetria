@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Combobox from '@/components/humetria/combobox';
-import FormDialog from '@/components/humetria/form-dialog';
+import FormSheet from '@/components/humetria/form-sheet';
 import InputError from '@/components/humetria/input-error';
 import RecordDates from '@/components/leave/record-dates';
 import RecordTypeField from '@/components/leave/record-type-field';
@@ -35,7 +35,7 @@ export default function RecordLeaveForm({
     const [hint, setHint] = useState(person?.hint);
 
     return (
-        <FormDialog
+        <FormSheet
             open={open}
             onOpenChange={onOpenChange}
             title="Registrar a nombre de alguien"
@@ -90,7 +90,9 @@ export default function RecordLeaveForm({
                         errors={errors}
                     />
                     <div className="grid gap-2">
-                        <Label htmlFor="record-note">Nota (opcional)</Label>
+                        <Label htmlFor="record-note" optional>
+                            Nota
+                        </Label>
                         <Textarea
                             id="record-note"
                             name="note"
@@ -111,6 +113,6 @@ export default function RecordLeaveForm({
                     </div>
                 </div>
             )}
-        </FormDialog>
+        </FormSheet>
     );
 }

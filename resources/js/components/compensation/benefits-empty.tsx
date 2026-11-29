@@ -1,5 +1,6 @@
 import { Archive, Gift } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 
 /** When the search leaves no benefit, or nothing has been archived yet. */
 export default function BenefitsEmpty({
@@ -11,7 +12,11 @@ export default function BenefitsEmpty({
 }) {
     if (filtered || !archived) {
         return (
-            <EmptyState icon={Gift} title="Ninguna prestación coincide">
+            <EmptyState
+                icon={Gift}
+                title="Ninguna prestación coincide"
+                action={<ClearFiltersAction />}
+            >
                 Cambia la búsqueda para ver más prestaciones.
             </EmptyState>
         );

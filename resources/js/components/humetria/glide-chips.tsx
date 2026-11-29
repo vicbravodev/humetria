@@ -1,7 +1,6 @@
 import { AnimatePresence, m } from 'motion/react';
+import { GLIDE } from '@/lib/motion';
 import { cn } from '@/lib/utils';
-
-const GLIDE = { type: 'spring', duration: 0.45, bounce: 0.12 } as const;
 
 /**
  * The chips behind one item of a list of links (the landing's sections and tools, the phone's menu): the brand-colored one marks

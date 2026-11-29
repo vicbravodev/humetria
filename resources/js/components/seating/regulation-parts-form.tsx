@@ -2,7 +2,6 @@ import { Form } from '@inertiajs/react';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { update } from '@/routes/tenant/seating/regulation';
@@ -56,11 +55,10 @@ export default function RegulationPartsForm({
                     ))}
                     <InputError message={errors['status']} />
                     <Button
+                        loading={processing}
                         variant="outline"
                         className="w-fit"
-                        disabled={processing}
                     >
-                        {processing && <Spinner />}
                         Guardar borrador
                     </Button>
                 </>

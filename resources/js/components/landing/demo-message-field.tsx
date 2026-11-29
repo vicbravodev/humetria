@@ -9,11 +9,8 @@ type Props = {
 export default function DemoMessageField({ error }: Props) {
     return (
         <div className="grid gap-2">
-            <Label htmlFor="demo-message">
-                Mensaje{' '}
-                <span className="font-normal text-muted-foreground">
-                    (opcional)
-                </span>
+            <Label htmlFor="demo-message" optional>
+                Mensaje
             </Label>
             <Textarea
                 className="min-h-28"

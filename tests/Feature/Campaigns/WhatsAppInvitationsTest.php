@@ -25,7 +25,6 @@ use Illuminate\Bus\PendingBatch;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 mutates(CampaignInvitationLinks::class);
@@ -137,20 +136,40 @@ it('leaves a person with no mobile unreachable when WhatsApp is the only channel
         ->and($participants[$staff[0]->id]->invitation_status)->toBe(InvitationStatus::Queued);
 });
 
-it('never sends a reminder through WhatsApp: mail if the person has it, and a person with only WhatsApp keeps their link', function (): void {
-    Log::spy();
+it('reminds by WhatsApp whoever was invited by WhatsApp, with the same link, and by mail whoever was invited by mail', function (): void {
+    // Decision 2 of 2026-11-28: before, a reminder never went by WhatsApp and a person with only WhatsApp got none.
     [$campaign, , $staff] = whatsAppLaunch($this->tenant, $this->plant, $this->hr, 6, fn ($staff) => $staff[5]->update(['email' => null]));
-    Participant::query()->withoutGlobalScopes()->where('campaign_id', $campaign->id)->get()->each(fn (Participant $p) => $p->update(['invited_at' => now()->subDay(), 'token_hash' => hash('sha256', $p->id)]));
+    $participants = Participant::query()->withoutGlobalScopes()->where('campaign_id', $campaign->id)->get()->keyBy('employee_id');
+    $participants->each(fn (Participant $p) => $p->update(['invited_at' => now()->subDay(), 'invited_via' => in_array($p->employee_id, [$staff[0]->id, $staff[5]->id], true) ? 'whatsapp' : 'mail']));
+    $links = $participants->map(fn (Participant $p): string => $p->surveyToken());
     foreach (whatsAppBatch() as $job) {
         $job->handle();
     }
 
-    $participants = Participant::query()->withoutGlobalScopes()->where('campaign_id', $campaign->id)->get()->keyBy('employee_id');
-    Notification::assertSentOnDemandTimes(SurveyInvitation::class, 5);
-    expect(array_values(array_unique(array_map(fn (array $channels): string => implode(',', $channels), channelsSent()))))->toBe(['mail'])
-        ->and($participants[$staff[5]->id]->invitation_status)->toBe(InvitationStatus::Sent)
-        ->and($participants[$staff[5]->id]->invited_via)->toBeNull();
-    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'campaign.invitations_sent' && $context['skipped_reminders'] === 1);
+    $sent = channelsSent();
+    expect($sent['+528186875700'])->toBe(['whatsapp'])
+        ->and($sent['+528186875705'])->toBe(['whatsapp'])
+        ->and($sent['persona1@example.test'])->toBe(['mail'])
+        ->and(count($sent))->toBe(6);
+    Notification::assertSentOnDemand(SurveyInvitation::class, fn (SurveyInvitation $mail, array $channels): bool => $channels !== ['whatsapp'] || $mail->deliveryReference()?->template === 'survey_reminder_v1');
+    $after = Participant::query()->withoutGlobalScopes()->where('campaign_id', $campaign->id)->get()->keyBy('employee_id');
+    expect($after->map(fn (Participant $p): string => $p->surveyToken())->sortKeys()->all())->toBe($links->sortKeys()->all())
+        ->and($after[$staff[0]->id]->invited_via)->toBe('whatsapp')
+        ->and($after[$staff[1]->id]->invited_via)->toBe('mail');
+});
+
+it('holds a WhatsApp message for each reminder that goes by WhatsApp', function (): void {
+    [$campaign, , $staff] = whatsAppLaunch($this->tenant, $this->plant, $this->hr, 3);
+    foreach (whatsAppBatch() as $job) {
+        $job->handle();
+    }
+    Participant::query()->withoutGlobalScopes()->where('campaign_id', $campaign->id)->where('employee_id', '!=', $staff[0]->id)->update(['invited_via' => 'mail']);
+    $before = whatsAppCounterOf($this->tenant)?->reserved;
+
+    resolve(App\Modules\Tenancy\Contracts\Companies::class)->enter($this->tenant->id);
+    resolve(App\Modules\Campaigns\Actions\ResendInvitations::class)->handle($campaign->refresh(), reminder: true);
+
+    expect(whatsAppCounterOf($this->tenant)?->reserved)->toBe($before + 1);
 });
 
 it('keeps everything on mail while the function is off, whatever the company rows say', function (): void {
@@ -245,3 +264,27 @@ it('goes all the way to the gateway with the real invitation: the phone, the par
         ->and($gateway->sent()[0]->bodyParameters)->toBe(['Autopartes del Bajío', '20 de noviembre'])
         ->and($gateway->sent()[0]->callbackData)->toBe($delivery->id);
 });
+
+it('sends each kind of campaign with its own template, on the message and on its delivery', function (App\Modules\Campaigns\Enums\CampaignKind $kind, string $template): void {
+    [$campaign] = whatsAppLaunch($this->tenant, $this->plant, $this->hr, 1);
+    Campaign::query()->withoutGlobalScopes()->whereKey($campaign->id)->update(['kind' => $kind]);
+    app()->forgetInstance(Illuminate\Notifications\ChannelManager::class);
+    Notification::clearResolvedInstance(Illuminate\Notifications\ChannelManager::class);
+    Notification::extend('whatsapp', fn ($app) => $app->make(App\Modules\Messaging\Support\WhatsAppChannel::class));
+    $gateway = new FakeWhatsAppGateway;
+    app()->instance(WhatsAppGateway::class, $gateway);
+    foreach (whatsAppBatch() as $job) {
+        $job->handle();
+    }
+
+    $delivery = Delivery::query()->where('source_id', $campaign->id)->firstOrFail();
+    app()->call([new SendWhatsAppMessage($delivery->id), 'handle']);
+
+    expect($delivery->template)->toBe($template)
+        ->and($gateway->sent()[0]->template)->toBe($template)
+        ->and($gateway->sent()[0]->bodyParameters)->toBe(['Autopartes del Bajío', '20 de noviembre']);
+})->with([
+    'NOM-035' => [App\Modules\Campaigns\Enums\CampaignKind::Nom035Evaluation, 'survey_invite_v1'],
+    'Guía I por evento traumático' => [App\Modules\Campaigns\Enums\CampaignKind::Nom035Trauma, 'trauma_invite_v1'],
+    'Ley Silla' => [App\Modules\Campaigns\Enums\CampaignKind::SeatingSurvey, 'seating_invite_v2'],
+]);

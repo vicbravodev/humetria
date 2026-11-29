@@ -28,13 +28,10 @@ export default function PeopleResultsCard({
     return (
         <section
             aria-labelledby="people-results"
-            className="flex flex-col gap-4 card p-5 md:p-7"
+            className="flex flex-col gap-4 card p-6"
         >
             <div className="flex flex-col gap-1">
-                <h2
-                    id="people-results"
-                    className="text-xl leading-7 font-semibold"
-                >
+                <h2 id="people-results" className="text-h3">
                     Resultados para las personas
                 </h2>
                 <p className="text-sm text-muted-foreground">

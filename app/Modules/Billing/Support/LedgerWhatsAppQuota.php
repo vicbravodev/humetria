@@ -57,11 +57,10 @@ final readonly class LedgerWhatsAppQuota implements WhatsAppQuota
             return;
         }
 
-        // Unlike mail, a company with no plan has no WhatsApp: its quota is zero.
-        $limit = min(
-            $this->quota->for($tenantId, UsageMeter::WHATSAPP, UsagePeriod::containing(CarbonImmutable::now())),
-            $this->channels->monthlyCap($tenantId, 'whatsapp') ?? PHP_INT_MAX,
-        );
+        // Unlike mail, a company with no plan has no WhatsApp: its quota is zero. With a plan, every accepted message is
+        // charged and the plan's quota is only a ceiling: the cap the owner chose replaces it, lower or higher.
+        $planned = $this->quota->for($tenantId, UsageMeter::WHATSAPP, UsagePeriod::containing(CarbonImmutable::now()));
+        $limit = $planned === 0 ? 0 : $this->channels->monthlyCap($tenantId, 'whatsapp') ?? $planned;
         $left = $this->hold->take($tenantId, UsageMeter::WHATSAPP, $count, $limit);
 
         if ($left !== null) {

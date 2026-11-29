@@ -44,7 +44,7 @@ export default function RecommendationBands({
                         <span
                             aria-hidden
                             className={cn(
-                                'mt-1.5 size-2.5 shrink-0 rounded-[3px]',
+                                'mt-1.5 size-2.5 shrink-0 rounded-mark',
                                 band.fill,
                             )}
                         />

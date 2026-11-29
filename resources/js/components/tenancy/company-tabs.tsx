@@ -1,8 +1,10 @@
 import { Link } from '@inertiajs/react';
 import { COMPANY_TABS } from '@/lib/company-360';
 import type { CompanyTab } from '@/lib/company-360';
+import { counterClass } from '@/lib/counter';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/companies';
+import { countPill } from '@/lib/count-pill';
 
 /** The tabs of a company's page (tablero Empresa 360), with how many people and invitations it has; the open one is underlined. */
 export default function CompanyTabs({
@@ -37,7 +39,7 @@ export default function CompanyTabs({
                             preserveState
                             aria-current={on ? 'page' : undefined}
                             className={cn(
-                                '-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3.5 font-medium whitespace-nowrap transition-colors duration-150',
+                                '-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3.5 font-medium whitespace-nowrap transition-colors duration-fast',
                                 on
                                     ? 'border-primary text-foreground'
                                     : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -46,11 +48,9 @@ export default function CompanyTabs({
                             {tab.label}
                             {count !== undefined && (
                                 <span
-                                    className={cn(
-                                        'rounded-full px-[7px] text-xs leading-5',
-                                        on
-                                            ? 'bg-accent text-primary'
-                                            : 'bg-secondary text-muted-foreground',
+                                    className={counterClass(
+                                        on ? 'accent' : 'track',
+                                        countPill(count),
                                     )}
                                 >
                                     {count}

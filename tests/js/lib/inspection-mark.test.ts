@@ -5,14 +5,14 @@ describe('missingMark', () => {
     it('is red when the requirement is missing', () => {
         expect(missingMark('missing')).toEqual({
             label: 'Falta',
-            className: 'border-risk-alto',
+            className: 'text-risk-alto',
         });
     });
 
     it('is neutral when nothing is registered to judge it by', () => {
         expect(missingMark('pending')).toEqual({
             label: 'Sin registros',
-            className: 'border-muted-foreground',
+            className: 'text-muted-foreground',
         });
     });
 });

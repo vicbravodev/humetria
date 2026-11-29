@@ -7,7 +7,6 @@ import RequestTypeField from '@/components/leave/request-type-field';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { SheetClose } from '@/components/ui/sheet';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useLeavePreview } from '@/hooks/use-leave-preview';
 import { previewQuery } from '@/lib/leave/preview';
@@ -43,7 +42,7 @@ export default function RequestForm({
         <Form
             {...store.form(slug)}
             options={{ preserveScroll: true }}
-            className="flex flex-col gap-5 px-4 pb-6"
+            className="flex flex-col gap-5"
         >
             {({ processing, errors }) => (
                 <>
@@ -68,24 +67,25 @@ export default function RequestForm({
                     />
                     <RequestPreview answer={answer} available={available} />
                     <div className="grid gap-2">
-                        <Label htmlFor="leave-note">Nota (opcional)</Label>
+                        <Label htmlFor="leave-note" optional>
+                            Nota
+                        </Label>
                         <Textarea
                             id="leave-note"
                             name="note"
                             rows={2}
                             maxLength={500}
                         />
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-base text-muted-foreground">
                             La leerá quien responda su solicitud.
                         </p>
                         <InputError message={errors['note']} />
                     </div>
                     <div className="flex flex-col gap-2.5">
                         <Button
-                            disabled={processing}
+                            loading={processing}
                             className="h-14 w-full text-lg font-semibold"
                         >
-                            {processing && <Spinner />}
                             Enviar solicitud
                         </Button>
                         <SheetClose asChild>

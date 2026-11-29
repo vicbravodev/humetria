@@ -47,6 +47,7 @@ export default function AccountsToolbar({
     return (
         <div className="grid gap-4">
             <CountTabs
+                prefetch
                 label="Vista de cuentas"
                 tabs={VIEWS.map((view) => ({
                     label: view.label,

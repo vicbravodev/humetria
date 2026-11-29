@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react';
+import Notice from '@/components/humetria/notice';
 
 /** «Para la mesa de negociación» (board V4-Comp-Inicio): about what a point to each group costs a year, and a month of retroactivity. */
 export default function NegotiationTip({
@@ -9,13 +9,9 @@ export default function NegotiationTip({
     trusted: string;
 }) {
     return (
-        <aside
-            aria-labelledby="negotiation-tip"
-            className="flex gap-3.5 rounded-xl bg-accent px-6 py-5 text-accent-foreground"
-        >
-            <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
+        <Notice tone="info" role="note" aria-labelledby="negotiation-tip">
             <div className="grid gap-1">
-                <h2 id="negotiation-tip" className="font-semibold">
+                <h2 id="negotiation-tip" className="text-card-title">
                     Para la mesa de negociación
                 </h2>
                 <p className="text-sm">
@@ -36,6 +32,6 @@ export default function NegotiationTip({
                     anual.
                 </p>
             </div>
-        </aside>
+        </Notice>
     );
 }

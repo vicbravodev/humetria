@@ -13,12 +13,19 @@ mensaje. El módulo que manda un aviso (Campaigns, Engagement, Surveys…) sigue
 | `ChannelConsent`     | `canSend(tenantId, channel, phone)`: canal activo con opt-in vigente y sin baja                                                 |
 | `ChannelPicker`      | un solo canal por persona (el de menor preferencia entre los activos con dato de contacto); en la demo, todos los que sirven    |
 | `TracksDelivery`     | la notificación dice a qué invitación pertenece, para seguir su entrega                                                         |
-| `InvitationLinks`    | cada módulo entrega el enlace y los parámetros de su plantilla (Campaigns, Engagement, Surveys, WorkerAccess)                   |
+| `InvitationLinks`    | cada módulo entrega el enlace y los parámetros de su plantilla (Campaigns, Engagement, Surveys, WorkerAccess y sus avisos del portal) |
 | `DeliverySummary`    | agregados por canal de una campaña o encuesta (mínimo de 5)                                                                     |
 | `DeliveryOutcomes`   | cuáles mensajes no se entregaron, para la conciliación de Billing                                                               |
 | `PlatformDeliveries` | la consola de la plataforma: conteos por canal y por plantilla, empresas con 5 o más rechazos, último webhook, conexión y bajas |
 
 Los contratos se agregan en el commit que los usa; el diseño fija sus firmas.
+
+## Plantillas
+
+`Support/TemplateRegistry` guarda los textos tal como se mandaron a Meta (`docs/superpowers/specs/2026-11-28-whatsapp-plantillas-levantamiento.md`).
+La plantilla de cada mensaje la decide quien lo manda (`InvitationReference::$template`: un recordatorio, el tipo de campaña, un aviso)
+y queda en la entrega; sin ella, la del tipo de invitación. Mientras Meta no aprueba una plantilla, su envío falla con
+`TemplateNotApproved` y el módulo manda el correo.
 
 ## Rutas (`routes/messaging.php`)
 
