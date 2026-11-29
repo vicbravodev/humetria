@@ -107,6 +107,25 @@ it('creates an account with every field filled, its fiscal row side by side with
         ->cfdi_use->toBe('G03');
 })->with([375, 768, 1350]);
 
+it('shows the whole example of the contact phone in the panel', function (int $width): void {
+    signInAsSuperadmin();
+    // The example the field shows fits in it: measured with its own font, against its width without padding.
+    $fits = <<<'JS'
+        () => {
+            const input = document.getElementById('billing-contact_phone');
+            const style = getComputedStyle(input);
+            const context = document.createElement('canvas').getContext('2d');
+            context.font = style.font;
+            const room = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            return input.placeholder !== '' && context.measureText(input.placeholder).width <= room;
+        }
+        JS;
+
+    visit('/admin/billing/accounts')->resize($width, 900)
+        ->click('Nueva cuenta')
+        ->assertScript($fits, true);
+})->with([375, 768, 1350]);
+
 it('shows an account with the companies it pays, none of them with a plan yet', function (bool $dark, bool $mobile): void {
     signInAsSuperadmin();
     $account = BillingAccount::factory()->consultant()->create(['legal_name' => 'Consultores Asociados S.C.', 'rfc' => 'CAS010101AB1', 'contact_name' => 'Laura Pérez', 'contact_email' => 'laura@consultores.mx']);
