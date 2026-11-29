@@ -68,6 +68,7 @@ final readonly class RespondentsPage
      */
     private function byRoster(Application $application, string $search, array $questions): LengthAwarePaginator
     {
+        // Ceiling: every id of who answered is held in memory to ask the roster by contract; fine for thousands, page it past that.
         $answered = array_values(array_filter(IdentifiedResponse::query()->where('application_id', $application->id)->pluck('employee_id')->all(), is_string(...)));
         $people = $this->roster->page(new RosterQuery(employeeIds: $answered, search: $search), self::PER_PAGE);
         $ids = array_map(fn (RosterEntry $person): string => $person->id, $people->items());
@@ -84,6 +85,7 @@ final readonly class RespondentsPage
      */
     private function pending(Application $application, string $search): LengthAwarePaginator
     {
+        // Same ceiling: every pending id in memory, to ask the roster by contract without a join.
         $ids = array_values(array_filter(self::pendingIds($application)->pluck('employee_id')->all(), is_string(...)));
         $centers = $this->centerNames();
 

@@ -160,3 +160,13 @@ describe('the values of a field', function (): void {
         $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->getJson(route('tenant.surveys.fields.values', [$this->tenant, $survey, 'f_teacher1']))->assertNotFound();
     });
 });
+
+it('reads the trend of only the applications asked for', function (): void {
+    $survey = poolSurvey();
+    $ids = $survey->applications()->where('field_values->f_teacher1', 'Laura Pérez')->where('status', 'closed')->pluck('id')->all();
+
+    $points = App\Modules\Surveys\Support\Results\ResultsBuilder::trend($survey, 'q_nps00001', $ids);
+
+    expect(array_column($points, 'applicationId'))->toEqualCanonicalizing($ids)
+        ->and(count($points))->toBe(2);
+});

@@ -208,14 +208,12 @@ final readonly class ResultsPage
         }
         $ids = array_map(fn (Application $application): string => $application->id, $summed);
         $points = [];
-        foreach (ResultsBuilder::trend($survey, $main->key) as $point) {
-            if (in_array($point['applicationId'], $ids, true)) {
-                $points[] = [
-                    'name' => $point['name'],
-                    'closesOn' => CarbonImmutable::parse($point['closesOn'])->isoFormat('D [de] MMMM'),
-                    'value' => $point['value'] === null ? null : MainIndicator::valueOf($point['value']),
-                ];
-            }
+        foreach (ResultsBuilder::trend($survey, $main->key, $ids) as $point) {
+            $points[] = [
+                'name' => $point['name'],
+                'closesOn' => CarbonImmutable::parse($point['closesOn'])->isoFormat('D [de] MMMM'),
+                'value' => $point['value'] === null ? null : MainIndicator::valueOf($point['value']),
+            ];
         }
 
         return ['type' => $main->type->value, 'goal' => $definition->goal(), 'points' => $points];
