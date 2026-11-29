@@ -532,3 +532,25 @@ it('offers the centers, the grades and the areas of the company to whoever recru
     $this->getJson(route('tenant.recruitment.options.grades', [$this->a, 'q' => 'tecn']))->assertOk()->assertJsonPath('0.label', 'Técnico · B')->assertJsonPath('0.dailySalary', null);
     $this->getJson(route('tenant.recruitment.options.areas', [$this->a, 'q' => 'mant']))->assertOk()->assertExactJson([['value' => 'Mantenimiento', 'label' => 'Mantenimiento']]);
 });
+
+it('does not publish a vacancy that is already open or closed', function (VacancyStatus $status): void {
+    $vacancy = vacancyWithStages($this, 'Operador de montacargas', $status);
+
+    expect(fn () => resolve(OpenVacancy::class)->handle($vacancy))->toThrow(Illuminate\Validation\ValidationException::class, 'Esta vacante ya está publicada o cerrada.');
+})->with([VacancyStatus::Open, VacancyStatus::Closed]);
+
+it('does not close twice a vacancy someone else closed meanwhile', function (): void {
+    $vacancy = vacancyWithStages($this, 'Operador de montacargas');
+    Vacancy::query()->whereKey($vacancy->id)->update(['status' => VacancyStatus::Closed, 'closed_at' => now(), 'close_reason' => 'Ya no se necesita']);
+
+    expect(fn () => resolve(CloseVacancy::class)->handle($vacancy, 'Se cubrió con personal interno', $this->owner->id))->toThrow(Illuminate\Validation\ValidationException::class, 'Esta vacante ya está cerrada.')
+        ->and($vacancy->refresh()->close_reason)->toBe('Ya no se necesita');
+});
+
+it('keeps at least the openings already filled', function (): void {
+    $vacancy = createVacancy($this, ['openings_count' => 3]);
+    VacancyOpening::query()->where('vacancy_id', $vacancy->id)->limit(2)->update(['status' => 'filled']);
+
+    $this->put(route('tenant.recruitment.vacancies.update', [$this->a, $vacancy->id]), vacancyForm($this, ['openings_count' => 1]))
+        ->assertSessionHasErrors(['openings_count' => 'Ya cubriste 2 plazas: deja al menos 2.']);
+});
