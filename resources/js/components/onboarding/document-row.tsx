@@ -62,7 +62,7 @@ export default function DocumentRow({
                 <Badge variant={status.variant}>{status.label}</Badge>
             </TableCell>
             <TableCell className="text-right">
-                <span className="inline-flex flex-wrap justify-end gap-2">
+                <span className="inline-flex flex-wrap justify-end gap-2 md:flex-nowrap md:whitespace-nowrap">
                     {opens && (
                         <Button variant="ghost" size="sm" asChild>
                             {waiting ? (

@@ -91,3 +91,11 @@ it('shows the catalog of documents and adds one', function (bool $dark, bool $mo
         ->press('Guardar')
         ->assertSee('Documento agregado');
 })->with($looks);
+
+it('keeps Ver, Rechazar and Aceptar of a document side by side from a tablet up', function (): void {
+    $page = visitPage('onboarding/file', onboardingBrowserSetup($this)."/onboarding/files/{$this->file->id}");
+
+    foreach ([768, 1024, 1350, 2000] as $width) {
+        resizeTo($page, $width)->assertScript(buttonLinesOfRow('Comprobante de domicilio'), 1);
+    }
+});
