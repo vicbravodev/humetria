@@ -224,6 +224,22 @@ it('puts the advance due sooner first, and owes nothing when what was accepted c
             ->where('attention.2.id', $covered->id)->where('attention.2.owed', '0.00'));
 });
 
+it('never counts what the company paid as proven of the advance, nor against what is owed of it (C-27)', function (): void {
+    $prove = expensePortalRequest($this->ana, ['status' => RequestStatus::Released, 'approver_employee_id' => null, 'released_cents' => 3_000_00, 'released_at' => '2026-10-20 18:00:00', 'proof_due_on' => '2026-11-06']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $prove->id, 'amount_cents' => 1_200_00]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $prove->id, 'amount_cents' => 700_00, 'paid_with' => 'company_card']);
+    // Rejected, it is still to fix, whoever paid it.
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $prove->id, 'amount_cents' => 300_00, 'paid_with' => 'company_wallet', 'status' => LineStatus::Rejected, 'rejection_reason' => 'No se lee.']);
+    $return = expensePortalRequest($this->ana, ['status' => RequestStatus::Approved, 'approver_employee_id' => null, 'released_cents' => 1_000_00, 'released_at' => '2026-10-20 18:00:00']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $return->id, 'amount_cents' => 600_00, 'status' => LineStatus::Accepted]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $return->id, 'amount_cents' => 900_00, 'status' => LineStatus::Accepted, 'paid_with' => 'company_wallet']);
+
+    $this->get(route('portal.expenses.show', $this->slug))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('attention.0.id', $prove->id)->where('attention.0.proven', '1200.00')->where('attention.0.rejected', 1)
+            ->where('attention.1.id', $return->id)->where('attention.1.owed', '400.00'));
+});
+
 it('puts at most five things first, and nothing when nothing waits on the person', function (): void {
     expensePortalRequest($this->ana);
     $this->get(route('portal.expenses.show', $this->slug))->assertInertia(fn (Assert $page) => $page->where('attention', []));

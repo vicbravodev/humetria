@@ -84,14 +84,25 @@ export function portalScreen(
     }
 }
 
-/** What was given of an advance and what was spent of it, in cents: accepted (for what was recognized), still to review, and what is left to prove. */
+/**
+ * What was given of an advance and what was spent of it, in cents: accepted (for what was recognized), still to review, and
+ * what is left to prove; and apart, what the company paid with its card or its wallet (rejected aside), never proven of the
+ * advance (C-27).
+ */
 export function proofFigures(
     released: string | null,
     lines: PortalExpenseLine[],
-): { given: number; accepted: number; pending: number; left: number } {
+): {
+    given: number;
+    accepted: number;
+    pending: number;
+    left: number;
+    company: number;
+} {
     const spent = lines.filter((line) => line.phase === 'actual');
+    const own = spent.filter((line) => line.paidWith === 'own');
     const sum = (status: PortalExpenseLine['status']) =>
-        spent
+        own
             .filter((line) => line.status === status)
             .reduce(
                 (total, line) =>
@@ -106,12 +117,16 @@ export function proofFigures(
     const given = cents(released);
     const accepted = sum('accepted');
     const pending = sum('pending');
+    const company = spent
+        .filter((line) => line.paidWith !== 'own' && line.status !== 'rejected')
+        .reduce((total, line) => total + cents(line.amount), 0);
 
     return {
         given,
         accepted,
         pending,
         left: Math.max(0, given - accepted - pending),
+        company,
     };
 }
 

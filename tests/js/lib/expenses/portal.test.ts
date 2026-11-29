@@ -134,6 +134,37 @@ describe('the money of an advance being proven', () => {
             accepted: 796_828,
             pending: 291_992,
             left: 111_180,
+            company: 0,
+        });
+    });
+
+    it('sets apart what the company paid with its card or its wallet: it is never proven of the advance', () => {
+        expect(
+            proofFigures('1000.00', [
+                line({ status: 'accepted', amount: '300.00' }),
+                line({ status: 'pending', amount: '200.00' }),
+                line({
+                    status: 'accepted',
+                    amount: '400.00',
+                    paidWith: 'company_card',
+                }),
+                line({
+                    status: 'pending',
+                    amount: '150.00',
+                    paidWith: 'company_wallet',
+                }),
+                line({
+                    status: 'rejected',
+                    amount: '90.00',
+                    paidWith: 'company_wallet',
+                }),
+            ]),
+        ).toEqual({
+            given: 100_000,
+            accepted: 30_000,
+            pending: 20_000,
+            left: 50_000,
+            company: 55_000,
         });
     });
 

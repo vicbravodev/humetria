@@ -176,15 +176,17 @@ final readonly class PortalPages
                 ->orWhere(fn (Builder $review) => ExpenseRequest::waitingOnThePerson($review->where('status', RequestStatus::InReview))))
             ->orderByRaw('case when status = ? and overdue_at is not null and overdue_resolution is null then 0 when status = ? then 1 when status = ? then 2 else 3 end', [RequestStatus::Released->value, RequestStatus::Released->value, RequestStatus::InReview->value])
             ->orderBy('proof_due_on')->orderBy('created_at')->orderBy('id')->limit(self::ATTENTION)->get();
-        // By request: what was added to prove it (rejected aside), what was accepted of it and how many were rejected.
+        // By request: what was added to prove it (rejected aside), what was accepted of it and how many were rejected; never
+        // what the company paid with its card or its wallet, not owed to the person (C-27).
         $sums = [];
 
-        foreach ($requests->isEmpty() ? [] : ExpenseLine::query()->whereIn('request_id', $requests->modelKeys())->where('phase', LinePhase::Actual)->get(['request_id', 'status', 'amount_cents', 'accepted_cents']) as $line) {
+        foreach ($requests->isEmpty() ? [] : ExpenseLine::query()->whereIn('request_id', $requests->modelKeys())->where('phase', LinePhase::Actual)->get(['request_id', 'status', 'paid_with', 'amount_cents', 'accepted_cents']) as $line) {
             $sum = $sums[$line->request_id] ?? ['proven' => 0, 'accepted' => 0, 'rejected' => 0];
             $rejected = $line->status === LineStatus::Rejected;
+            $own = $line->paid_with === PaidWith::Own;
             $sums[$line->request_id] = [
-                'proven' => $sum['proven'] + ($rejected ? 0 : $line->amount_cents),
-                'accepted' => $sum['accepted'] + ($line->status === LineStatus::Accepted ? $line->recognizedCents() : 0),
+                'proven' => $sum['proven'] + ($rejected || ! $own ? 0 : $line->amount_cents),
+                'accepted' => $sum['accepted'] + ($own && $line->status === LineStatus::Accepted ? $line->recognizedCents() : 0),
                 'rejected' => $sum['rejected'] + ($rejected ? 1 : 0),
             ];
         }
