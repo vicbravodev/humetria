@@ -114,6 +114,9 @@ final class WorkerAccessServiceProvider extends ServiceProvider
 
         // Opening a link takes two requests (the page, «Continuar»): per address, and per link, so guessing or replaying one is
         // slowed down even from many addresses. Only the link's hash names its counter.
+        // The short address of a notice's button: the code is no secret, only a cap per address.
+        RateLimiter::for('worker-notice', fn (Request $request): Limit => Limit::perMinute(30)->by('worker-notice-ip:'.$request->ip()));
+
         RateLimiter::for('worker-link', fn (Request $request): array => [
             Limit::perMinute(30)->by('worker-link-ip:'.$request->ip()),
             Limit::perMinute(10)->by('worker-link-token:'.hash('sha256', is_string($token = $request->route('token')) ? $token : '')),
