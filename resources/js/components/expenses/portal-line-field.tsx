@@ -42,7 +42,7 @@ export default function PortalLineField({
     const fromInvoice = spentBy !== null && invoiced;
 
     return (
-        <li className="grid gap-3 p-4">
+        <li className="grid scroll-mb-32 gap-3 p-4">
             <PortalCategoryField
                 index={index}
                 categories={categories}
