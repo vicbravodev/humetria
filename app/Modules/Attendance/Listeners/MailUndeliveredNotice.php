@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Attendance\Listeners;
+
+use App\Modules\Attendance\Jobs\SendCorrectionAnswer;
+use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
+
+/** A notice of Asistencia whose WhatsApp could not be delivered goes by email (rule 9 of the WhatsApp design). */
+final class MailUndeliveredNotice
+{
+    public function handle(PortalNoticeUndelivered $event): void
+    {
+        match ($event->template) {
+            SendCorrectionAnswer::TEMPLATE => SendCorrectionAnswer::dispatch($event->tenantId, $event->subjectId, true),
+            default => null,
+        };
+    }
+}
