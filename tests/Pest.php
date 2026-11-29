@@ -1188,6 +1188,32 @@ function planFor(BillingAccount $account, array $attributes = [], ?Tenant $tenan
 }
 
 /**
+ * A company with a plan that writes by WhatsApp first and mail second, with WhatsApp on in the deployment and messages to spare: a
+ * person with a mobile gets the notices of the portal by WhatsApp (WorkerAccess's PortalNotices), one without by mail.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function whatsAppFirstCompany(array $attributes = []): Tenant
+{
+    config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'messaging.recipient_keys' => [1 => base64_encode('a-key')],
+        'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100]);
+    [, $account] = paidCompany();
+    $tenant = planFor($account, tenant: Tenant::factory()->create($attributes));
+    Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create(['preference' => 1]);
+    Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->create(['channel' => 'mail', 'preference' => 2]);
+    app()->forgetScopedInstances();
+
+    return $tenant;
+}
+
+/** The notices of the portal queued by WhatsApp in the current company, as [template => [employee id, words]] in order. */
+function whatsAppNotices(): array
+{
+    return App\Modules\WorkerAccess\Models\SentNotice::query()->orderBy('created_at')->get()
+        ->map(fn (App\Modules\WorkerAccess\Models\SentNotice $notice): array => [$notice->template, $notice->employee_id, $notice->parameters])->all();
+}
+
+/**
  * Puts the company on a plan whose campaign email quota for the month is exactly `$quota` (the floor, with nothing per seat).
  */
 function withMailQuota(Tenant $tenant, int $quota): void
