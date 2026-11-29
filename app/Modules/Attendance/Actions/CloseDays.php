@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Attendance\Actions;
 
+use App\Modules\Attendance\Jobs\SendWeekToConfirm;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
@@ -117,6 +118,11 @@ final readonly class CloseDays
 
             if ($confirmation->wasRecentlyCreated) {
                 Log::info('attendance.week_opened', ['confirmation_id' => $confirmation->id, 'employee_id' => $person->id, 'week_start' => $week->start()->toDateString()]);
+            }
+
+            // Told once, when it opens; a person who left keeps the week but is not told (their portal is closed).
+            if ($confirmation->wasRecentlyCreated && $person->active) {
+                SendWeekToConfirm::dispatch($tenantId, $confirmation->id);
             }
         }
     }

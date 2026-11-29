@@ -103,6 +103,7 @@ function inventory(): array
         'vacation days expiring' => [fn () => new App\Modules\Leave\Notifications\DaysExpiring($url, $company, 'Ana', 3, CarbonImmutable::parse('2026-04-13')), true],
         'attendance dispute answered' => [fn () => new App\Modules\Attendance\Notifications\DisputeAnswered($url, 'Ana', $company), true],
         'attendance missing exit' => [fn () => new App\Modules\Attendance\Notifications\MissingExit($url, 'Ana', $company, 'lunes 9 de noviembre'), true],
+        'attendance week to confirm' => [fn () => new App\Modules\Attendance\Notifications\WeekToConfirm($url, 'Ana', $company), true],
         'attendance mark corrected' => [fn () => new App\Modules\Attendance\Notifications\MarkCorrectedNotice($url, 'Ana', $company, 'martes 3 de noviembre'), true],
         'demo requested' => [fn () => new DemoRequested('Empresa Ejemplo', 'Ana López', 'id'), false],
         'company restricted' => [fn () => new CompanyRestricted($company, TenantRestriction::Suspended, 'Falta de pago', 'soporte@humetria.mx'), true],
@@ -146,5 +147,5 @@ it('speaks to the worker as usted under the button too', function (Closure $make
 })->with(array_map(fn (array $row): array => [$row[0]], array_intersect_key(inventory(), array_flip([
     'vacations portal link', 'leave request decided', 'leave request to decide',
     'policy to confirm', 'support waiting', 'risks to confirm', 'standing questions', 'portal invitation', 'portal link', 'portal reminder',
-    'notice answered', 'attendance correction answered', 'attendance mark corrected', 'attendance dispute answered', 'attendance missing exit', 'vacation days granted', 'vacation days expiring', 'climate feedback published', 'worker access link requested', 'worker access key registered', 'worker access invitation', 'worker access proof code',
+    'notice answered', 'attendance correction answered', 'attendance mark corrected', 'attendance dispute answered', 'attendance missing exit', 'attendance week to confirm', 'vacation days granted', 'vacation days expiring', 'climate feedback published', 'worker access link requested', 'worker access key registered', 'worker access invitation', 'worker access proof code',
 ]))));
