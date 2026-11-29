@@ -44,25 +44,26 @@ export default function RulesForm({
                     onSuccess: () => setSaved(form.data),
                 });
             }}
-            className="flex max-w-[1120px] flex-col gap-6"
+            className="grid max-w-[1120px] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]"
         >
-            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-                <div className="flex min-w-0 flex-col gap-9">
-                    <RulesApproval
-                        rules={form.data}
-                        errors={form.errors}
-                        set={set}
-                    />
-                    <RulesAdvances
-                        rules={form.data}
-                        error={form.errors.proof_business_days}
-                        set={set}
-                    />
-                    <RulesAccounting rules={form.data} set={set} />
-                </div>
-                <RulesPreview rules={form.data} />
+            <div className="flex min-w-0 flex-col gap-9">
+                <RulesApproval
+                    rules={form.data}
+                    errors={form.errors}
+                    set={set}
+                />
+                <RulesAdvances
+                    rules={form.data}
+                    error={form.errors.proof_business_days}
+                    set={set}
+                />
+                <RulesAccounting rules={form.data} set={set} />
             </div>
+            <RulesPreview rules={form.data} />
+            {/* In the column of the settings, and as far from the end of the page as it floats from the bottom: with the
+                scroll at its end the last card is whole above it. */}
             <SaveBar
+                className="mb-[calc(var(--tab-bar-clearance)+3.75rem)] md:mb-20"
                 status={rulesChangedText(changed)}
                 label="Guardar cambios"
                 processing={form.processing}
