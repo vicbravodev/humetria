@@ -135,8 +135,8 @@ it('shows a consultant\'s portfolio: each company with its plan and cost, and wh
 
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}", $dark, $mobile)
         ->assertSee('Próximos cargos')
-        ->assertSee('$19,950 sin IVA')
-        ->assertSee('$23,142')
+        ->assertSee("\$19,950.00\u{A0}MXN sin IVA")
+        ->assertSee("\$23,142.00\u{A0}MXN")
         ->assertSee('Renovación')
         ->assertSee('Cliente 1')
         ->assertSee('Cumplimiento · 100 asientos')
