@@ -44,7 +44,7 @@ final readonly class ApplicationAnswers
     public static function load(SurveyMode $mode, array $applications, ?CutAttribute $cut = null): array
     {
         // Ceiling: every response of the applications is held in memory; with many applications of thousands of responses each, count per question in SQL instead.
-        $available = array_values(array_filter($applications, fn (Application $application): bool => self::available($application, $mode)));
+        $available = array_values(array_filter($applications, fn (Application $application): bool => self::hasResults($application, $mode)));
         if ($available === []) {
             return [];
         }
@@ -105,7 +105,8 @@ final readonly class ApplicationAnswers
         return QuestionTally::of($question, $this->values($question->key), $this->textCount($question->key), $this->thresholds, $wordingChanged);
     }
 
-    private static function available(Application $application, SurveyMode $mode): bool
+    /** Whether the application has results: an anonymous one once closed, an identified one from its launch. */
+    public static function hasResults(Application $application, SurveyMode $mode): bool
     {
         return $mode === SurveyMode::Anonymous
             ? $application->status === ApplicationStatus::Closed

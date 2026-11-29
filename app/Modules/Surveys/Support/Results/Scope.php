@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Surveys\Support\Results;
+
+use App\Modules\Surveys\Enums\CutAttribute;
+use App\Modules\Surveys\Enums\QuestionType;
+use App\Modules\Surveys\Enums\SurveyMode;
+use App\Modules\Surveys\Models\Application;
+use App\Modules\Surveys\Support\Definition\Question;
+use App\Modules\Surveys\Support\Definition\SurveyDefinition;
+
+/**
+ * What results are read over: one application with results, or the applications of a pool, with the definition their
+ * questions follow (the application's own; the survey's last launched version for a pool).
+ *
+ * In a pool an application enters a question only when its own question is comparable with the reference's and, in that
+ * application alone, met the minimum per group it froze (its texts, the floor of texts too): so subtracting one sum from
+ * another never reveals what an application hid. The rows of several questions together come only from the applications
+ * that every one of them entered.
+ */
+final readonly class Scope
+{
+    /** @param  list<ApplicationAnswers>  $loaded  in the order the applications close */
+    private function __construct(
+        public SurveyDefinition $definition,
+        public SurveyMode $mode,
+        public Thresholds $thresholds,
+        public Thresholds $groups,
+        public array $loaded,
+        public bool $pooled,
+    ) {}
+
+    /** One application, null while it has no results (an anonymous one until it closes). */
+    public static function application(Application $application, ?CutAttribute $cut = null): ?self
+    {
+        $mode = $application->survey()->firstOrFail()->mode;
+        $answers = ApplicationAnswers::load($mode, [$application], $cut)[$application->id] ?? null;
+
+        return $answers === null ? null : new self($answers->definition, $mode, $answers->thresholds, $answers->thresholds, [$answers], false);
+    }
+
+    /** The applications of a pool that have results, null when its survey has no launched version. */
+    public static function pool(ApplicationPool $pool): ?self
+    {
+        $version = $pool->survey->versions()->whereNotNull('frozen_at')->orderByDesc('number')->first();
+        if ($version === null) {
+            return null;
+        }
+        $mode = $pool->survey->mode;
+        $loaded = array_values(ApplicationAnswers::load($mode, $pool->applications));
+        $minimums = array_map(fn (ApplicationAnswers $answers): int => $answers->application->min_group ?? 1, $loaded);
+        $anonymous = $mode === SurveyMode::Anonymous;
+
+        return new self(
+            SurveyDefinition::fromArray($version->definition, $mode),
+            $mode,
+            $anonymous ? Thresholds::summed() : Thresholds::live(),
+            // A group of the sum is held to the strictest minimum among its applications.
+            $anonymous ? Thresholds::at(max([1, ...$minimums])) : Thresholds::live(),
+            $loaded,
+            true,
+        );
+    }
+
+    /** What the question says over the scope; in a pool, summed over the applications that may enter it. */
+    public function result(Question $question): QuestionResult
+    {
+        if (! $this->pooled) {
+            return $this->loaded[0]->result($question);
+        }
+
+        $values = [];
+        $texts = 0;
+        $reworded = false;
+        foreach ($this->entering($question) as [$answers, $own]) {
+            array_push($values, ...$answers->values($question->key));
+            $texts += $answers->textCount($question->key);
+            $reworded = $reworded || self::reworded($own, $question);
+        }
+
+        return QuestionTally::of($question, $values, $texts, $this->thresholds, $reworded);
+    }
+
+    /**
+     * The answers of each response, of the applications every one of these questions entered.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function rows(Question ...$questions): array
+    {
+        $rows = [];
+        foreach ($this->loaded as $answers) {
+            if (! $this->pooled || array_all($questions, fn (Question $question): bool => $this->enters($answers, $question))) {
+                array_push($rows, ...array_column($answers->rows, 'answers'));
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The applications that enter the question, each with its own question.
+     *
+     * @return list<array{ApplicationAnswers, Question}>
+     */
+    private function entering(Question $question): array
+    {
+        $entering = [];
+        foreach ($this->loaded as $answers) {
+            $own = self::comparable($answers, $question);
+            if ($own !== null && self::standsAlone($answers, $own)) {
+                $entering[] = [$answers, $own];
+            }
+        }
+
+        return $entering;
+    }
+
+    private function enters(ApplicationAnswers $answers, Question $question): bool
+    {
+        $own = self::comparable($answers, $question);
+
+        return $own !== null && self::standsAlone($answers, $own);
+    }
+
+    /** The application's own question with the reference's key, when what it counts is the same. */
+    public static function comparable(ApplicationAnswers $answers, Question $reference): ?Question
+    {
+        $own = $answers->definition->question($reference->key);
+
+        return $own !== null && $own->comparableWith($reference) ? $own : null;
+    }
+
+    public static function reworded(Question $own, Question $reference): bool
+    {
+        return $own->title !== $reference->title || $own->scaleLabels !== $reference->scaleLabels;
+    }
+
+    /**
+     * Whether the question may enter a sum from its application alone. A number met the minimum per group the application
+     * froze: under the index's floor the application already shows the distribution the index comes from. A text, which
+     * can tell who wrote it, needs its own floor of texts in its application, or one sum minus another would show texts
+     * no application showed.
+     */
+    private static function standsAlone(ApplicationAnswers $answers, Question $own): bool
+    {
+        $isText = $own->type === QuestionType::ShortText || $own->type === QuestionType::LongText;
+
+        return $isText ? $answers->thresholds->texts($answers->textCount($own->key)) : $answers->thresholds->met(count($answers->values($own->key)));
+    }
+}
