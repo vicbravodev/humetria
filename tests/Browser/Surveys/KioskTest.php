@@ -182,3 +182,33 @@ it('never shows the panel again with «Atrás» once the tablet is open: the bro
     // The tablet still answers, with its cookie.
     $page->navigate("/s/k/acme/{$application->id}")->assertSee('Empezar');
 });
+
+/** Moves the tablet's clock `$seconds` ahead of now (Date.now only), as two idle minutes would. */
+function tabletClockAhead(int $seconds): string
+{
+    return "() => { if (!window.kioskAhead) { const real = Date.now.bind(Date); window.kioskAhead = 0; Date.now = () => real() + window.kioskAhead; } window.kioskAhead = {$seconds} * 1000; return 'ahead'; }";
+}
+
+it('asks «¿Sigue contestando?» after two idle minutes, keeps the answers on «Sí», and starts over blank 30 s later with no answer', function (): void {
+    $application = tabletApplication();
+
+    $page = openTablet(visit(tabletApplicationPage($application))->resize(1024, 768))->click('Empezar');
+    $page->script(tapTabletAnswer('q_complete', 'no'));
+    $page->script(tabletClockAhead(121));
+    $page->assertSee('¿Sigue contestando?')
+        // By its dialog: the text alone also matches the «Sí» of the question behind it.
+        ->click('[role="dialog"] button:has-text("Sí, sigo contestando")')
+        ->assertDontSee('¿Sigue contestando?')
+        ->assertScript("() => document.querySelector('input[name=\"q_complete\"][value=\"no\"]').checked", true);
+
+    // From the «Sí» on, two more idle minutes ask again; thirty seconds after that, with no answer, it starts over.
+    $page->script(tabletClockAhead(121 + 121));
+    $page->assertSee('¿Sigue contestando?');
+    $page->script(tabletClockAhead(121 + 152));
+    $page->assertSee('Empezar')
+        ->assertDontSee('¿Sigue contestando?')
+        ->assertDontSee('Sección 1 de 2')
+        ->assertPathIs("/s/k/acme/{$application->id}");
+
+    expect(AnonymousResponse::query()->count())->toBe(0);
+});

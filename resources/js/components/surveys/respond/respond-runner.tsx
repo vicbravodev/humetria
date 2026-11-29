@@ -1,3 +1,4 @@
+import KioskIdleDialog from '@/components/surveys/respond/kiosk-idle-dialog';
 import RespondFrame from '@/components/surveys/respond/respond-frame';
 import RespondNavigation from '@/components/surveys/respond/respond-navigation';
 import RespondSection from '@/components/surveys/respond/respond-section';
@@ -53,6 +54,7 @@ export default function RespondRunner({
                 </>
             }
         >
+            {kiosk && <KioskIdleDialog url={survey.submitUrl} />}
             {section === undefined ? (
                 <RespondWelcome
                     survey={survey}

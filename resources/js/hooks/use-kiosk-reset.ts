@@ -2,7 +2,7 @@ import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 /** The survey again, blank and from the server (a closed application reads as closed), in place of this history entry. */
-function reopen(url: string): void {
+export function reopenKiosk(url: string): void {
     router.visit(url, { replace: true, preserveState: false });
 }
 
@@ -15,7 +15,7 @@ export function useKioskReset(url: string, seconds: number) {
 
     useEffect(() => {
         if (left <= 0) {
-            reopen(url);
+            reopenKiosk(url);
 
             return;
         }
@@ -24,5 +24,5 @@ export function useKioskReset(url: string, seconds: number) {
         return () => window.clearTimeout(tick);
     }, [left, url]);
 
-    return { left, restart: () => reopen(url) };
+    return { left, restart: () => reopenKiosk(url) };
 }
