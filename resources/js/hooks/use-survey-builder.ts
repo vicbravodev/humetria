@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useSave } from '@/hooks/use-save';
 import type { SurveyDefinition } from '@/lib/survey-definition';
-import { droppedRules } from '@/lib/surveys/builder';
+import { edited } from '@/lib/surveys/builder-edit';
+import type { BuilderState } from '@/lib/surveys/builder-edit';
 import { errorsByKey } from '@/lib/surveys/builder-errors';
 
 /**
@@ -9,11 +10,14 @@ import { errorsByKey } from '@/lib/surveys/builder-errors';
  * through a function of lib/surveys/builder. The errors of a save land on the key each part was sent as.
  */
 export function useSurveyBuilder(initial: SurveyDefinition, saveUrl: string) {
-    const [definition, setDefinition] = useState(initial);
+    // The definition and the rules the last change took away on its own (the person is told next to the section).
+    const [state, setState] = useState<BuilderState>({
+        definition: initial,
+        dropped: {},
+    });
+    const { definition, dropped } = state;
     const [changed, setChanged] = useState(false);
     const [sent, setSent] = useState<SurveyDefinition>(initial);
-    // The rules the last change took away on its own, by section: the person is told next to it.
-    const [dropped, setDropped] = useState<Record<string, string>>({});
     const saving = useSave({ preserveState: true });
 
     return {
@@ -24,9 +28,8 @@ export function useSurveyBuilder(initial: SurveyDefinition, saveUrl: string) {
         errors: errorsByKey(saving.errors, sent),
         dropped,
         apply: (change: (current: SurveyDefinition) => SurveyDefinition) => {
-            const next = change(definition);
-            setDefinition(next);
-            setDropped(droppedRules(definition, next));
+            // A functional update: two changes before a render never lose one another.
+            setState((current) => edited(current, change));
             setChanged(true);
         },
         save: () => {
@@ -35,8 +38,7 @@ export function useSurveyBuilder(initial: SurveyDefinition, saveUrl: string) {
         },
         retry: saving.retry,
         discard: () => {
-            setDropped({});
-            setDefinition(initial);
+            setState({ definition: initial, dropped: {} });
             setChanged(false);
         },
     };
