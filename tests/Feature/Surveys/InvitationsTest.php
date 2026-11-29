@@ -744,6 +744,16 @@ describe('who the job cannot reach by mail when it runs', function (): void {
             ->and($unplaced->refresh()->invitation_status)->toBe(InvitationStatus::Unreachable)
             ->and($lost->token_hash)->toBeNull();
     });
+
+    it('logs as sent only the links that went out', function (): void {
+        $lost = Invitation::query()->orderBy('id')->firstOrFail();
+        Employee::query()->whereKey($lost->employee_id)->update(['email' => null, 'mobile' => null]);
+        Log::spy();
+
+        $this->job->handle();
+
+        Log::shouldHaveReceived('info')->with('surveys.invitations_sent', ['application_id' => $this->application->id, 'sent' => 4, 'skipped_reminders' => 0])->once();
+    });
 });
 
 describe('opening in a company that may not send', function (): void {

@@ -122,7 +122,7 @@ final class SendInvitations implements ShouldQueue
             }
         }
 
-        Log::info('surveys.invitations_sent', ['application_id' => $application->id, 'sent' => $waiting->count() - $skippedReminders, 'skipped_reminders' => $skippedReminders]);
+        Log::info('surveys.invitations_sent', ['application_id' => $application->id, 'sent' => count($sentTo), 'skipped_reminders' => $skippedReminders]);
     }
 
     /**
