@@ -12,14 +12,14 @@ import { shortDate } from '@/lib/leave/format';
 import { file } from '@/routes/portal/expenses/lines';
 import type { PortalExpenseLine } from '@/types';
 
-/** «12 nov · Fiesta Inn · Tarjeta de la empresa»: the day of a line, what it was (or who issued its invoice) and what the company paid. */
+/** «12 nov · Tarjeta de la empresa · Fiesta Inn»: the day of a line, what the company paid before it is cut, and what it was (or who issued its invoice). */
 function metaOf(line: PortalExpenseLine): string {
     const what = line.description ?? line.invoice?.issuer ?? null;
 
     return [
         line.spentOn === null ? null : shortDate(line.spentOn),
-        what,
         companyPaid(line.paidWith),
+        what,
     ]
         .filter((part) => part !== null)
         .join(' · ');
