@@ -509,3 +509,20 @@ it('a reminder queued for a requisition answered since tells nobody', function (
 
     Notification::assertNothingSent();
 });
+
+it('reports the failure of one company and still reminds the others', function (): void {
+    Illuminate\Support\Facades\Exceptions::fake();
+    $other = Tenant::factory()->create();
+    foreach ([$this->a, $other] as $tenant) {
+        workIn($tenant);
+        RequisitionFactory::new()->createOne(['tenant_id' => $tenant->id, 'job_title' => 'Puesto', 'created_at' => now()->subDays(6)]);
+    }
+    $failing = min($this->a->id, $other->id);
+    Requisition::updating(fn (Requisition $requisition) => $requisition->tenant_id === $failing ? throw new RuntimeException('The reminder could not be saved.') : null);
+
+    $this->artisan('recruitment:remind-requisitions')->assertSuccessful();
+
+    Illuminate\Support\Facades\Exceptions::assertReported(fn (RuntimeException $failure): bool => $failure->getMessage() === 'The reminder could not be saved.');
+    expect(Requisition::query()->withoutGlobalScopes()->where('tenant_id', max($this->a->id, $other->id))->sole()->reminded_at)->not->toBeNull()
+        ->and(Requisition::query()->withoutGlobalScopes()->where('tenant_id', $failing)->sole()->reminded_at)->toBeNull();
+});

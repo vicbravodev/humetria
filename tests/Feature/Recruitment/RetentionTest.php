@@ -429,3 +429,24 @@ it('runs each day from the schedule', function (): void {
     $this->artisan('recruitment:delete-candidates')->assertSuccessful();
     $this->artisan('recruitment:remind-talent-pool')->assertSuccessful();
 });
+
+it('reports the failure of one company and still blocks in the others', function (): void {
+    Illuminate\Support\Facades\Exceptions::fake();
+    $b = Tenant::factory()->create();
+    workIn($b);
+    resolve(EnsureRecruitmentDefaults::class)->handle();
+    $theirs = Candidate::factory()->create(['tenant_id' => $b->id]);
+    Application::factory()->create(['tenant_id' => $b->id, 'candidate_id' => $theirs->id, 'disposition' => Disposition::Rejected, 'disposed_at' => now()]);
+    workIn($this->a);
+    $mine = retentionRejected($this);
+    $failing = min($this->a->id, $b->id);
+    App\Modules\Recruitment\Models\RecruitmentSetting::retrieved(fn (App\Modules\Recruitment\Models\RecruitmentSetting $setting) => $setting->tenant_id === $failing ? throw new RuntimeException('The block could not be saved.') : null);
+
+    $this->travelTo(now()->addMonths(6));
+    retentionRun(BlockExpiredCandidates::class);
+
+    Illuminate\Support\Facades\Exceptions::assertReported(fn (RuntimeException $failure): bool => $failure->getMessage() === 'The block could not be saved.');
+    $blocked = fn (Candidate $candidate): bool => Candidate::query()->withoutGlobalScopes()->findOrFail($candidate->id)->blocked_at !== null;
+    expect($blocked($mine))->toBe($mine->tenant_id !== $failing)
+        ->and($blocked($theirs))->toBe($theirs->tenant_id !== $failing);
+});
