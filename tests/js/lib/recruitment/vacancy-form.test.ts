@@ -38,6 +38,7 @@ describe('savedSections', () => {
             'vacancy-profile': '3 criterios',
             'vacancy-questions': '1 pregunta',
             'vacancy-team': 'Sin jefe',
+            'vacancy-publication': 'Pública',
         });
     });
 
@@ -59,5 +60,34 @@ describe('savedSections', () => {
             'vacancy-questions': 'Sin preguntas',
             'vacancy-team': 'Listo',
         });
+    });
+});
+
+describe('savedSections, publication and kits', () => {
+    it('says who sees the vacancy and how many interview kits have questions', () => {
+        const states = savedSections(
+            { ...BLANK_VACANCY, audience: 'internal' },
+            { criteria: 0, questions: 0, kits: { stages: 2, ready: 1 } },
+        );
+
+        expect(states['vacancy-publication']).toBe('Solo interna');
+        expect(states['vacancy-kits']).toBe('1 de 2 con preguntas');
+    });
+
+    it('says when no kit has questions, and leaves kits out without interview stages', () => {
+        expect(
+            savedSections(BLANK_VACANCY, {
+                criteria: 0,
+                questions: 0,
+                kits: { stages: 2, ready: 0 },
+            })['vacancy-kits'],
+        ).toBe('Sin preguntas');
+        expect(
+            savedSections(BLANK_VACANCY, {
+                criteria: 0,
+                questions: 0,
+                kits: { stages: 0, ready: 0 },
+            })['vacancy-kits'],
+        ).toBeUndefined();
     });
 });

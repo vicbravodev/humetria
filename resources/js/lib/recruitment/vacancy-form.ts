@@ -75,6 +75,12 @@ export function aiVacancyId(
         : null;
 }
 
+const AUDIENCE_LABELS: Record<string, string> = {
+    external: 'Pública',
+    internal: 'Solo interna',
+    both: 'Pública e interna',
+};
+
 /** «3 criterios», «1 pregunta», or what it says with none. */
 function counted(
     count: number,
@@ -93,9 +99,26 @@ function counted(
  */
 export function savedSections(
     vacancy: VacancyEditing,
-    counts: { criteria: number; questions: number },
+    counts: {
+        criteria: number;
+        questions: number;
+        /** The interview stages and how many of their kits have questions; none without interview stages. */
+        kits?: { stages: number; ready: number };
+    },
 ): Record<string, string> {
+    const kits = counts.kits ?? { stages: 0, ready: 0 };
+    const audience = AUDIENCE_LABELS[vacancy.audience];
+
     return {
+        ...(audience === undefined ? {} : { 'vacancy-publication': audience }),
+        ...(kits.stages === 0
+            ? {}
+            : {
+                  'vacancy-kits':
+                      kits.ready === 0
+                          ? 'Sin preguntas'
+                          : `${kits.ready} de ${kits.stages} con preguntas`,
+              }),
         'vacancy-job':
             vacancy.title.trim() === '' ? 'Falta el puesto' : 'Listo',
         'vacancy-salary':

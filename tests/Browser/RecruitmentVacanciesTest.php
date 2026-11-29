@@ -273,7 +273,9 @@ it('keeps saving in sight while the editor scrolls, with an index of its section
     if ($width >= 1280) {
         $page->assertSeeIn('nav[aria-label="Secciones de la vacante"]', 'Salario')
             ->assertSeeIn('nav[aria-label="Secciones de la vacante"]', 'Publicación')
-            ->assertSeeIn('nav[aria-label="Secciones de la vacante"]', 'Según lo guardado');
+            ->assertSeeIn('nav[aria-label="Secciones de la vacante"]', 'Según lo guardado')
+            // Publication says who sees the vacancy, as it was saved.
+            ->assertScript('() => [...document.querySelectorAll(\'nav[aria-label="Secciones de la vacante"] a\')].find((a) => a.textContent.startsWith("Publicación"))?.querySelector("span:last-child")?.textContent ?? ""', 'Pública');
     }
 })->with([375, 1024, 1350]);
 

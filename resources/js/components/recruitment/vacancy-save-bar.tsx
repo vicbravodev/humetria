@@ -9,6 +9,7 @@ const SECTIONS = [
     { id: 'vacancy-questions', title: 'Preguntas al postularse' },
     { id: 'vacancy-team', title: 'Equipo' },
     { id: 'vacancy-publication', title: 'Publicación' },
+    { id: 'vacancy-kits', title: 'Kits de entrevista' },
 ];
 
 /**
@@ -33,6 +34,10 @@ export default function VacancySaveBar({
     const states = savedSections(page.vacancy ?? BLANK_VACANCY, {
         criteria: page.criteria.length,
         questions: page.questions.length,
+        kits: {
+            stages: page.kits.length,
+            ready: page.kits.filter((kit) => kit.questions.length > 0).length,
+        },
     });
 
     return (
@@ -44,7 +49,11 @@ export default function VacancySaveBar({
                 <p className="px-3 pb-1 text-caption text-muted-foreground">
                     Según lo guardado
                 </p>
-                {SECTIONS.map((section) => (
+                {SECTIONS.filter(
+                    (section) =>
+                        section.id !== 'vacancy-kits' ||
+                        states[section.id] !== undefined,
+                ).map((section) => (
                     <a
                         key={section.id}
                         href={`#${section.id}`}
