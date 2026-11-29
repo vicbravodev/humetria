@@ -17,6 +17,7 @@ use App\Modules\Surveys\Http\Requests\ManageSurveyRequest;
 use App\Modules\Surveys\Http\Requests\StoreApplicationRequest;
 use App\Modules\Surveys\Http\Requests\SuggestFieldValuesRequest;
 use App\Modules\Surveys\Models\Application;
+use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Support\ApplicationAudience;
 use App\Modules\Surveys\Support\ApplicationPages;
 use App\Modules\Surveys\Support\FieldSuggestions;
@@ -44,13 +45,15 @@ final class ApplicationController extends Controller
 
     /**
      * Makes the application and, when asked, launches it in the same transaction: one that cannot launch leaves no draft
-     * behind, and its form shows why.
+     * behind, and its form shows why. The survey and its version are locked first, as launching locks them.
      */
     public function store(StoreApplicationRequest $request, mixed $tenant, CreateApplication $create, LaunchApplication $launch): RedirectResponse
     {
         $application = DB::transaction(function () use ($request, $create, $launch): Application {
+            // The order LaunchApplication and SaveDraft keep (survey, version, application): two at once wait, never deadlock.
+            $survey = Survey::query()->lockForUpdate()->findOrFail($request->survey()->id);
             $application = $create->handle(
-                $request->survey()->versions()->orderByDesc('number')->firstOrFail(),
+                $survey->versions()->orderByDesc('number')->lockForUpdate()->firstOrFail(),
                 $request->name(),
                 $request->entry(),
                 $request->opensOn(),

@@ -328,6 +328,28 @@ describe('where a new application leads', function (): void {
         $response->assertRedirect(route('tenant.surveys.applications.show', [$this->tenant, $survey->id, $application->id]));
     });
 
+    it('locks the survey, then its version, before making an application, as launching does, and keeps working one after another', function (bool $launch): void {
+        $survey = applicationSurvey($this->tenant, $this->hr, [], validSurveyDefinition('required-field'));
+        $order = [];
+        Illuminate\Support\Facades\DB::listen(function (Illuminate\Database\Events\QueryExecuted $query) use (&$order): void {
+            foreach (['"surveys"' => 'survey', '"survey_versions"' => 'version'] as $table => $name) {
+                if (str_contains($query->sql, "from {$table}") && str_ends_with($query->sql, 'for update')) {
+                    $order[] = $name;
+                }
+            }
+            if (str_starts_with($query->sql, 'insert into "survey_applications"')) {
+                $order[] = 'insert';
+            }
+        });
+
+        foreach ([1, 2] as $i) {
+            $this->actingAs($this->hr)->post(route('tenant.surveys.applications.store', [$this->tenant, $survey->id]), newApplication(['name' => "Aplicación {$i}", 'launch' => $launch]))->assertRedirect();
+        }
+
+        expect(Application::query()->count())->toBe(2)
+            ->and(array_slice($order, 0, 3))->toBe(['survey', 'version', 'insert']);
+    })->with(['draft' => [false], 'launched' => [true]]);
+
     it('leaves no draft behind when it cannot launch', function (): void {
         $survey = applicationSurvey($this->tenant, $this->hr, [], validSurveyDefinition('required-field'));
 
