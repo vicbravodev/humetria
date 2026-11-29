@@ -215,3 +215,35 @@ it('does not offer to move the first card up nor the last one down', function ()
         ->assertScript($disabled('Bajar la sección 2'), true)
         ->assertNoJavaScriptErrors();
 });
+
+it('asks before leaving with changes not saved: «Seguir editando» stays, «Descartar» goes, and a reload asks the browser', function (): void {
+    $url = builderOfTemplate(surveysPanel(), 'transport');
+
+    $page = visit($url)
+        ->click('section[aria-labelledby="agregar"] button:has-text("Texto corto")')
+        ->assertSee('Cambios sin guardar')
+        ->assertScript("() => { const leaving = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(leaving); return leaving.defaultPrevented; }", true)
+        ->click('nav[aria-label="Ruta"] a:has-text("Encuestas")')
+        ->assertSee('¿Descartar los cambios?')
+        ->click('Seguir editando')
+        ->assertSee('Cambios sin guardar')
+        ->assertPathIs($url)
+        ->click('nav[aria-label="Ruta"] a:has-text("Encuestas")')
+        ->click('[role="dialog"] button:has-text("Descartar")')
+        ->assertPathIs('/admin/acme/surveys')
+        ->assertNoJavaScriptErrors();
+});
+
+it('leaves without asking once saved, and the save itself never asks', function (): void {
+    $url = builderOfTemplate(surveysPanel(), 'transport');
+
+    visit($url)
+        ->click('section[aria-labelledby="agregar"] button:has-text("Sí o no")')
+        ->type('article[aria-label="Pregunta 5"] input[id$="-title"]', '¿Llegó a tiempo?')
+        ->click('button:has-text("Guardar")')
+        ->waitForText('Encuesta guardada.')
+        ->assertDontSee('¿Descartar los cambios?')
+        ->assertScript("() => { const leaving = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(leaving); return leaving.defaultPrevented; }", false)
+        ->click('nav[aria-label="Ruta"] a:has-text("Encuestas")')
+        ->assertPathIs('/admin/acme/surveys');
+});
