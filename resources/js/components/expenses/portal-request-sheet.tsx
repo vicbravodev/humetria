@@ -8,7 +8,10 @@ import {
 } from '@/components/ui/sheet';
 import type { ExpenseOption } from '@/types';
 
-/** «Nueva solicitud» as a sheet from the bottom, over the page: the form of an advance or a reimbursement, and nothing else. */
+/**
+ * «Nueva solicitud» as a sheet from the bottom, over the page: the form of an advance or a reimbursement, and nothing
+ * else. As in an app, its title and «Cerrar» stay on top while the form scrolls under them.
+ */
 export default function PortalRequestSheet({
     slug,
     today,
@@ -28,7 +31,7 @@ export default function PortalRequestSheet({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent
                 side="bottom"
-                className="max-h-[92dvh] gap-2 overflow-y-auto rounded-t-2xl bg-popover pb-0"
+                className="max-h-[92dvh] gap-2 rounded-t-2xl bg-popover pb-0"
             >
                 <SheetHeader className="mx-auto w-full max-w-md pr-14">
                     <SheetTitle className="text-xl leading-7">
@@ -39,12 +42,14 @@ export default function PortalRequestSheet({
                         gastó.
                     </SheetDescription>
                 </SheetHeader>
-                <PortalRequestForm
-                    slug={slug}
-                    today={today}
-                    categories={categories}
-                    projects={projects}
-                />
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                    <PortalRequestForm
+                        slug={slug}
+                        today={today}
+                        categories={categories}
+                        projects={projects}
+                    />
+                </div>
             </SheetContent>
         </Sheet>
     );

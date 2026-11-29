@@ -270,6 +270,39 @@ it('asks for the receipt of each expense, without closing the form', function ()
         ->assertPresent('[role="dialog"]');
 });
 
+/** Scrolls all that scrolls in the open sheet to its end, and says whether something did and its title and «Cerrar» are still in view. */
+function sheetHeadStaysInView(): string
+{
+    return <<<'JS'
+        () => {
+            const sheet = document.querySelector('[role=dialog][data-slot=sheet-content]');
+            const scrollers = [sheet, ...sheet.querySelectorAll('*')].filter((element) => ['auto', 'scroll'].includes(getComputedStyle(element).overflowY) && element.scrollHeight > element.clientHeight + 1);
+            scrollers.forEach((element) => { element.scrollTop = element.scrollHeight; });
+            const box = sheet.getBoundingClientRect();
+            const shown = (element) => {
+                const rect = element.getBoundingClientRect();
+                const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+                return rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1 && hit !== null && (hit === element || element.contains(hit) || hit.contains(element));
+            };
+            const close = [...sheet.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Cerrar');
+
+            return scrollers.some((element) => element.scrollTop > 0) && shown(sheet.querySelector('[data-slot=sheet-title]')) && close !== undefined && shown(close);
+        }
+        JS;
+}
+
+it('keeps the title and «Cerrar» of «Nueva solicitud» on top while its form scrolls, as an app sheet', function (bool $dark): void {
+    $portal = expensesPortal();
+
+    visitPage('expenses/portal', $portal['url'], $dark, true, $portal['enter'])
+        ->press('Nueva solicitud')
+        ->press('Agregar concepto')
+        ->press('Agregar concepto')
+        ->assertScript(sheetHeadStaysInView(), true)
+        ->assertNoJavaScriptErrors();
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('says in usted what is missing, without closing the form', function (): void {
     $portal = expensesPortal();
 
