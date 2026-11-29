@@ -141,7 +141,7 @@ it('lets the owner open every company route and hr all but the owner\'s', functi
         'tenant.members.permissions.edit', 'tenant.members.permissions.update', 'tenant.roles.create', 'tenant.roles.destroy',
         'tenant.roles.edit', 'tenant.roles.index', 'tenant.roles.store', 'tenant.roles.update',
         'tenant.privacy.edit', 'tenant.privacy.update', 'tenant.sso.domains.verify', 'tenant.sso.show',
-        'tenant.sso.state', 'tenant.sso.update',
+        'tenant.sso.state', 'tenant.sso.update', 'tenant.settings.tools',
     ];
 
     expect(routesOpenedBy('owner'))->toEqualCanonicalizing($all)

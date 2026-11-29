@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 const TONES = {
@@ -12,13 +13,16 @@ const TONES = {
 
 /**
  * An icon on its soft square (pantallas: Panel, Centros): what a row or a card is about, before its title. 40 px, in the
- * accent, or in the tone of what it holds.
+ * accent, or in the tone of what it holds. `mark` takes a drawing of Humetría's own (a tool's ToolIcon) in place of a
+ * lucide icon.
  */
 export default function IconTile({
     icon: Icon,
+    mark,
     tone = 'accent',
 }: {
-    icon: LucideIcon;
+    icon?: LucideIcon;
+    mark?: ReactNode;
     tone?: keyof typeof TONES;
 }) {
     return (
@@ -29,7 +33,7 @@ export default function IconTile({
                 TONES[tone],
             )}
         >
-            <Icon className="size-5" />
+            {mark ?? (Icon !== undefined && <Icon className="size-5" />)}
         </span>
     );
 }

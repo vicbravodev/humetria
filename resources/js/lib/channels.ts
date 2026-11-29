@@ -69,3 +69,60 @@ export function channelsPayload(choice: ChannelChoice): ChannelsPayload {
         consent_accepted: choice.accepted,
     };
 }
+
+const count = new Intl.NumberFormat('es-MX');
+const money = new Intl.NumberFormat('es-MX', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+});
+
+/** The most messages a month the owner may set (UpdateCompanyChannelsRequest). */
+export const MAX_CAP = 20_000;
+
+/** The ceilings offered above the plan's: twice and five times it, while they fit in a month's most. */
+const multiples = (quota: number): number[] =>
+    [quota * 2, quota * 5].filter(
+        (multiple) => multiple > quota && multiple <= MAX_CAP,
+    );
+
+/**
+ * The caps the owner picks from: the plan's ceiling (no cap of their own), twice and five times it, or a number of their
+ * own. Every accepted message is charged, so a higher cap sends more and costs more. Picked, never typed by default, so
+ * no one writes an absurd number by mistake.
+ */
+export function capOptions(quota: number): { value: string; label: string }[] {
+    return [
+        { value: 'plan', label: `El de tu plan · ${count.format(quota)}` },
+        ...multiples(quota).map((multiple) => ({
+            value: String(multiple),
+            label: count.format(multiple),
+        })),
+        { value: 'other', label: 'Otro' },
+    ];
+}
+
+/** Which option a cap is: none is the plan's, a multiple is its own, anything else (or «Otro» picked) is «Otro». */
+export function capPick(cap: string, quota: number, other: boolean): string {
+    const value = cap.trim();
+
+    if (other) {
+        return 'other';
+    }
+
+    if (value === '') {
+        return 'plan';
+    }
+
+    return multiples(quota).map(String).includes(value) ? value : 'other';
+}
+
+/** The most a month can cost by WhatsApp with this many messages at most, before VAT. */
+export function capCost(
+    messages: number,
+    price: { micros: number; currency: string },
+): string {
+    const total = Math.round((messages * price.micros) / 10_000) / 100;
+    const noun = messages === 1 ? 'mensaje' : 'mensajes';
+
+    return `Como máximo ${count.format(messages)} ${noun} al mes: hasta $${money.format(total)} ${price.currency} más IVA.`;
+}
