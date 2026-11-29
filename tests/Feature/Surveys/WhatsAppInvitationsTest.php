@@ -297,6 +297,21 @@ describe('sending by WhatsApp', function (): void {
             ->and(Invitation::query()->whereIn('employee_id', $last)->where('invitation_status', InvitationStatus::Queued)->count())->toBe(1);
     });
 
+    it('writes, on a first send, the channel it goes out by now, though an earlier attempt wrote another', function (): void {
+        waSurveysPeople($this->tenant, 5);
+        Bus::fake();
+        resolve(LaunchApplication::class)->handle(waSurveysApplication($this->tenant));
+        $job = waSurveysBatch()[0];
+        // An attempt that died after writing the channel: the person is WhatsApp-first now, and was never invited.
+        $stale = Invitation::query()->orderBy('id')->firstOrFail();
+        $stale->update(['invited_via' => 'mail']);
+
+        $job->handle();
+
+        expect($stale->refresh()->invited_via)->toBe('whatsapp')
+            ->and($stale->invited_at)->not->toBeNull();
+    });
+
     it('holds all the WhatsApp messages of a launch or none: what does not fit launches nothing', function (): void {
         $this->tenant = waSurveysWhatsAppCompany(['billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 4]);
         waSurveysPeople($this->tenant, 5);

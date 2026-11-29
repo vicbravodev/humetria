@@ -102,10 +102,10 @@ final class SendInvitations implements ShouldQueue
 
             // The hash and the channel first, the rest once the message left: a retry after a failed send is still the invitation,
             // with the same link. The channel is written before, so a WhatsApp failure that falls back to mail while this one runs
-            // (its listener sets mail and rotates the link) is never written over. A reminder does not change how the invitation
-            // went out: invited_via is the channel of the invitation.
+            // (its listener sets mail and rotates the link) is never written over. A first send writes the channel it goes out by
+            // now (an attempt that died may have written another); a reminder does not change how the invitation went out.
             $token = $invitation->surveyToken();
-            $invitation->update(['token_hash' => Invitation::hashToken($token), 'invited_via' => $invitation->invited_via ?? array_key_first($routes)]);
+            $invitation->update(['token_hash' => Invitation::hashToken($token), 'invited_via' => $reminder ? ($invitation->invited_via ?? array_key_first($routes)) : array_key_first($routes)]);
             Notification::routes($routes)->notify($composer->compose($invitation, $application, $survey, $person, $token, $reminder));
             $invitation->update(['invited_at' => $invitation->invited_at ?? now(), 'invitation_status' => InvitationStatus::Sent]);
         }
