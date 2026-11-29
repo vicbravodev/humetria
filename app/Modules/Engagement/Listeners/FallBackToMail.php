@@ -39,6 +39,14 @@ final class FallBackToMail implements ShouldQueue
             return;
         }
 
+        // A reminder by WhatsApp went to someone the invitation reached there: they still hold that link, which a rotation would
+        // kill for a second mail. Before decision 2 they got no reminder at all.
+        if ($event->invitation->template === InvitationComposer::REMINDER_TEMPLATE) {
+            Log::info('engagement.fallback_unneeded', ['invitation_id' => $event->invitation->id]);
+
+            return;
+        }
+
         resolve(Companies::class)->enter($event->tenantId);
 
         $invitation = Invitation::query()->with('survey')->find($event->invitation->id);

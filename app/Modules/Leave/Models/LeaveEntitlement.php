@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $enjoy_by
  * @property CarbonImmutable $prescribes_on
  * @property CarbonImmutable|null $extra_expires_on
+ * @property CarbonImmutable|null $extra_expiry_warned_at
  * @property string $source
  * @property CarbonImmutable $created_at
  */
@@ -63,6 +64,7 @@ final class LeaveEntitlement extends Model
             'extra_days' => 'integer',
             'anniversary_on' => 'immutable_date',
             'granted_on' => 'immutable_date',
+            'extra_expiry_warned_at' => 'immutable_datetime',
             'enjoy_by' => 'immutable_date',
             'prescribes_on' => 'immutable_date',
             'extra_expires_on' => 'immutable_date',

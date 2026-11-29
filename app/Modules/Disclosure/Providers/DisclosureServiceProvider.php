@@ -6,6 +6,7 @@ namespace App\Modules\Disclosure\Providers;
 
 use App\Modules\Disclosure\Contracts\DisclosureStanding;
 use App\Modules\Disclosure\Events\PolicyPublished;
+use App\Modules\Disclosure\Listeners\MailUndeliveredNotice;
 use App\Modules\Disclosure\Listeners\RequestOnPublication;
 use App\Modules\Disclosure\Listeners\RequestPolicyFromNewStaff;
 use App\Modules\Disclosure\Support\CenterWorkerSection;
@@ -14,6 +15,7 @@ use App\Modules\Disclosure\Support\PolicyWorkerSection;
 use App\Modules\Organization\Events\EmployeeCreated;
 use App\Modules\Organization\Events\EmployeeMoved;
 use App\Modules\Organization\Events\EmployeeReactivated;
+use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -47,6 +49,7 @@ final class DisclosureServiceProvider extends ServiceProvider
         });
 
         Event::listen(PolicyPublished::class, RequestOnPublication::class);
+        Event::listen(PortalNoticeUndelivered::class, MailUndeliveredNotice::class);
         Event::listen([EmployeeCreated::class, EmployeeReactivated::class, EmployeeMoved::class], RequestPolicyFromNewStaff::class);
     }
 }

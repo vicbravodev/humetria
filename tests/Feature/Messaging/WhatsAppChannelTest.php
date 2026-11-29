@@ -77,6 +77,14 @@ it('picks the template of the engagement invitation for its type', function (): 
         ->and((new TemplateRegistry)->forInvitation('campaign_participant')->key)->toBe('survey_invite_v1');
 });
 
+it('takes the template the reference names over the one of its type', function (): void {
+    $reference = new InvitationReference(InvitationReference::CAMPAIGN_PARTICIPANT, (string) Str::uuid(), InvitationReference::CAMPAIGN, (string) Str::uuid(), 'seating_invite_v2');
+
+    NotificationFacade::routes(['whatsapp' => '+528186875767'])->notify(new ChannelStubNotification($reference));
+
+    expect(Delivery::query()->sole()->template)->toBe('seating_invite_v2');
+});
+
 it('creates nothing and logs a refusal without the phone when the company has no consent', function (): void {
     $other = Tenant::factory()->create();
     workIn($other);
