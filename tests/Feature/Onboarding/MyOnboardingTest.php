@@ -165,6 +165,17 @@ it('a duplicate CURP shows the field error', function (): void {
         ->and(EmploymentContract::query()->exists())->toBeFalse();
 });
 
+it('names the RFC or the NSS that another person already has, or that is mistyped, on its own field', function (string $field, string $mistyped, string $duplicate, string $invalid): void {
+    $other = Employee::factory()->create(['tenant_id' => $this->a->id]);
+    resolve(App\Modules\Organization\Contracts\IdentityDocuments::class)->record($other->id, new App\Modules\Organization\Data\IdentityDocumentsData(null, $field === 'rfc' ? 'HEGG560427AB1' : null, $field === 'nss' ? '12345678903' : null));
+
+    $this->put(route('portal.onboarding.data.update', 'acme'), myData())->assertSessionHasErrors([$field => $duplicate]);
+    $this->put(route('portal.onboarding.data.update', 'acme'), myData([$field => $mistyped]))->assertSessionHasErrors([$field => $invalid]);
+})->with([
+    'RFC' => ['rfc', 'XXXX', 'Este RFC ya está registrado en tu empresa', 'El RFC no tiene un formato válido'],
+    'NSS' => ['nss', '12345678900', 'Este NSS ya está registrado en tu empresa', 'El NSS no tiene un formato válido'],
+]);
+
 it('gender is shown from the CURP and confirmable', function (string $answer, bool $confirmed): void {
     $this->put(route('portal.onboarding.data.update', 'acme'), myData(['gender_confirmed' => $answer]))->assertSessionHasNoErrors();
 
