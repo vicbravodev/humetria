@@ -69,6 +69,7 @@ const companyItems = (tenant: NavTenant): NavItem[] => {
                       href: first.href,
                       icon: Settings,
                       also: others.map((item) => item.href),
+                      sections: [first, ...others],
                   },
               ];
 
@@ -171,19 +172,25 @@ export const navTrail = (
     const all = sections.flatMap(({ label, items }) =>
         items.map((item) => ({ label, item, url: toPath(item.href) })),
     );
+    // A page of an entry with sections reads as the entry and the section: «Configuración › Canales de comunicación».
+    for (const { item } of all) {
+        const section = (item.sections ?? []).find(({ href }) => {
+            const url = toPath(href);
+
+            return path === url || path.startsWith(`${url}/`);
+        });
+
+        if (section !== undefined) {
+            return [
+                { title: item.title, href: item.href },
+                { title: section.title },
+            ];
+        }
+    }
     const exact = all.find(({ url }) => url === path);
 
     if (exact !== undefined) {
         return [{ title: exact.label }, { title: exact.item.title }];
-    }
-
-    // A page an entry claims reads as that entry: each setting is «Acme › Configuración».
-    const claimed = all.find(({ item }) =>
-        (item.also ?? []).some((href) => toPath(href) === path),
-    );
-
-    if (claimed !== undefined) {
-        return [{ title: claimed.label }, { title: claimed.item.title }];
     }
 
     const parent = all.find(

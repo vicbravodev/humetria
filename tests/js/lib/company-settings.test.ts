@@ -78,14 +78,27 @@ describe('the sidebar entry «Configuración»', () => {
         expect(lit('/admin/acme/channelsx')).toEqual([]);
     });
 
-    it('names Configuración in the trail of every setting', () => {
+    it('names Configuración and the setting in the trail of each setting, the first one too', () => {
         const sections = [
             { label: 'Acme', items: mainNavItems(acme(), false) },
         ];
+        const trail = (path: string) =>
+            navTrail(sections, path).map(({ title, href }) => [
+                title,
+                href === undefined ? null : toUrl(href),
+            ]);
 
-        expect(navTrail(sections, '/admin/acme/channels')).toEqual([
-            { title: 'Acme' },
-            { title: 'Configuración' },
+        expect(trail('/admin/acme/channels')).toEqual([
+            ['Configuración', '/admin/acme/members'],
+            ['Canales de comunicación', null],
+        ]);
+        expect(trail('/admin/acme/members')).toEqual([
+            ['Configuración', '/admin/acme/members'],
+            ['Usuarios', null],
+        ]);
+        expect(trail('/admin/acme/employees')).toEqual([
+            ['Acme', null],
+            ['Empleados', null],
         ]);
     });
 });
