@@ -2,10 +2,8 @@ import { Lock, TriangleAlert, UserRound } from 'lucide-react';
 import InputError from '@/components/humetria/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { groupNoticeText } from '@/lib/group-minimum';
 import type { RespondProps } from '@/types/survey-respond';
-
-const SMALL_GROUP =
-    'Su empresa no fijó un mínimo de personas por grupo: el resultado de un grupo muy pequeño podría permitir identificar sus respuestas.';
 
 /**
  * What the person reads before the first question (board Contestar, welcome): the survey, what it keeps of them, their
@@ -51,7 +49,7 @@ export default function RespondWelcome({
                         aria-hidden="true"
                         className="mt-0.5 size-5 shrink-0"
                     />
-                    <p>{SMALL_GROUP}</p>
+                    <p>{groupNoticeText(1)}</p>
                 </div>
             )}
             {survey.askName && (
