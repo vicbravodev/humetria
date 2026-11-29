@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { openApplicationsLabel, sharedFact } from '@/lib/surveys/detail-text';
 import { builder, duplicate } from '@/routes/tenant/surveys';
+import { create } from '@/routes/tenant/surveys/applications';
 import type { PageFact, SurveyDetail } from '@/types';
 
 /** The top of a survey: its mode, its fields and who it is shared with; what whoever manages it can do. */
@@ -67,6 +68,13 @@ export default function SurveyDetailHeader({
                         ])}
                     >
                         Ver preguntas
+                    </Link>
+                </Button>
+            )}
+            {canManage && latestVersionId !== null && (
+                <Button asChild>
+                    <Link href={create.url([tenantSlug, survey.id])}>
+                        Nueva aplicación
                     </Link>
                 </Button>
             )}

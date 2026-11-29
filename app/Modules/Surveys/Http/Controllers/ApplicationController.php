@@ -15,14 +15,22 @@ use App\Modules\Surveys\Http\Requests\ExtendApplicationRequest;
 use App\Modules\Surveys\Http\Requests\ManageSurveyRequest;
 use App\Modules\Surveys\Http\Requests\StoreApplicationRequest;
 use App\Modules\Surveys\Http\Requests\SuggestFieldValuesRequest;
+use App\Modules\Surveys\Support\ApplicationPages;
 use App\Modules\Surveys\Support\FieldSuggestions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
+use Inertia\Response;
 
 /** The applications of a survey. Their page comes later; until then each change sends back. */
 final class ApplicationController extends Controller
 {
+    /** The form of a new application of a survey the person manages. */
+    public function create(ManageSurveyRequest $request, ApplicationPages $pages): Response
+    {
+        return Inertia::render('surveys/new-application', $pages->create($request->survey()));
+    }
+
     public function store(StoreApplicationRequest $request, CreateApplication $create): RedirectResponse
     {
         $create->handle(

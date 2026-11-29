@@ -63,6 +63,7 @@ it('shows a survey with its applications, versions and who sees it', function (b
         ->assertSee('Primeros auxilios · Saltillo')
         ->assertSee('Versión 2')
         ->assertSee('Ana Villarreal')
+        ->assertSee('Nueva aplicación')
         ->assertNoJavaScriptErrors();
 })->with([
     'light desktop' => [false, false],

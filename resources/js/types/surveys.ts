@@ -113,3 +113,17 @@ export type BuilderVersion = {
     latest: boolean;
     definition: SurveyDefinition;
 };
+
+/** A field of the version a new application applies (ApplicationPages::create). */
+export type NewApplicationField = {
+    key: string;
+    label: string;
+    required: boolean;
+};
+
+/** The survey a page of one of its applications belongs to. */
+export type ApplicationSurvey = {
+    id: string;
+    name: string;
+    mode: SurveyMode;
+};
