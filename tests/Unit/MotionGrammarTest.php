@@ -286,7 +286,7 @@ it('counts every figure with the one piece, ending on time', function (string $f
     expect((string) file_get_contents(__DIR__."/../../resources/js/components/{$file}"))->toContain('<CountingFigure');
 })->with([
     'results/report-kpi.tsx', 'compensation/report-figure.tsx', 'compensation/scenario-cost-aside.tsx',
-    'leave/summary-kpis.tsx', 'landing/pricing-cost.tsx',
+    'leave/summary-kpis.tsx', 'landing/pricing-cost.tsx', 'results/results-overview.tsx', 'tenancy/today-figures.tsx',
 ]);
 
 it('keeps the count within 600 ms, and nothing counts by hand', function (): void {
