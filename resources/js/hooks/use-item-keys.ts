@@ -1,29 +1,22 @@
 import { useState } from 'react';
-import { fitKeys, withoutKeyAt } from '@/lib/surveys/item-keys';
-
-function counter(prefix: string): () => string {
-    let made = 0;
-
-    return () => `${prefix}${made++}`;
-}
+import {
+    fitKeys,
+    startKeys,
+    withKeyAdded,
+    withoutKeyAt,
+} from '@/lib/surveys/item-keys';
 
 /**
  * Stable keys for the `length` items of a list being edited, whose texts may repeat: taking one away or adding one keeps
- * the keys of the rest. A list changed from outside (discarding the changes) is fitted to its length.
+ * the keys of the rest. A list changed from outside (discarding the changes) is fitted to its length with new keys.
  */
 export function useItemKeys(length: number) {
-    const [keys, setKeys] = useState<string[]>(() =>
-        fitKeys([], length, counter('k')),
-    );
-    const [added, setAdded] = useState(0);
-    const shown = fitKeys(keys, length, counter(`x${added}-`));
+    const [state, setState] = useState(() => startKeys(length));
 
     return {
-        keys: shown,
-        removeAt: (index: number) => setKeys(withoutKeyAt(shown, index)),
-        add: () => {
-            setKeys([...shown, `n${added}`]);
-            setAdded(added + 1);
-        },
+        keys: fitKeys(state, length).keys,
+        removeAt: (index: number) =>
+            setState(withoutKeyAt(state, length, index)),
+        add: () => setState(withKeyAdded(state, length)),
     };
 }
