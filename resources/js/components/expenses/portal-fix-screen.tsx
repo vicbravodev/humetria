@@ -76,7 +76,7 @@ export default function PortalFixScreen({
                     <summary className="flex min-h-12 cursor-pointer list-none items-center gap-1.5 text-caption font-medium tracking-wide text-muted-foreground uppercase [&::-webkit-details-marker]:hidden">
                         <ChevronRight
                             aria-hidden
-                            className="size-4 transition-transform duration-150 ease-out group-open:rotate-90"
+                            className="size-4 transition-transform duration-fast ease-out group-open:rotate-90"
                         />
                         Ya aceptados · {accepted.length}
                     </summary>

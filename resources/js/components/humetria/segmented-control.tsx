@@ -25,7 +25,7 @@ export default function SegmentedControl<V extends string>({
                 <label
                     key={option.value}
                     className={cn(
-                        'flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[9px] px-2 py-2 text-center text-base text-muted-foreground transition-colors duration-150 ease-out',
+                        'flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[9px] px-2 py-2 text-center text-base text-muted-foreground transition-colors duration-fast ease-out',
                         'has-checked:bg-card has-checked:font-semibold has-checked:text-foreground has-checked:shadow-xs',
                         'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
                     )}

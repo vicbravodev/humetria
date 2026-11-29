@@ -23,7 +23,7 @@ export default function PortalAttentionCard({
         <li className="min-w-0">
             <Link
                 href={show.url({ tenant: slug, request: item.id })}
-                className="flex items-center gap-3 card border-primary p-4 transition-colors duration-150 ease-out hover:bg-accent/50"
+                className="flex items-center gap-3 card border-primary p-4 transition-colors duration-fast ease-out hover:bg-accent/50"
             >
                 <span className="flex min-w-0 flex-1 flex-col gap-2.5">
                     <span className="flex flex-wrap items-center justify-between gap-2">
