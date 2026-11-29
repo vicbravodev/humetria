@@ -44,6 +44,7 @@ export default function Overrides({
                     lead={`${overridesHeadline(people.total)} Son las excepciones: quien aparece aquí se calcula con su sueldo y no con el de su categoría.`}
                     action={
                         <>
+                            <OverridesImport maxRows={max_rows} />
                             <NewOverrideButton />
                         </>
                     }
@@ -67,7 +68,6 @@ export default function Overrides({
                         page={people}
                         label="Páginas de sueldos individuales"
                     />
-                    <OverridesImport maxRows={max_rows} />
                 </ContractDataFrame>
             </div>
         </>

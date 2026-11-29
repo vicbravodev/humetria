@@ -46,6 +46,7 @@ export default function Tabulator({
                     lead="El salario diario de cada categoría y nivel. Cada cambio guarda su fecha; los anteriores quedan en el historial."
                     action={
                         <>
+                            <TabulatorImport maxRows={max_rows} />
                             <NewSalaryButton />
                         </>
                     }
@@ -72,7 +73,6 @@ export default function Tabulator({
                         label="Páginas del tabulador"
                         pinned={false}
                     />
-                    <TabulatorImport maxRows={max_rows} />
                 </ContractDataFrame>
             </div>
         </>

@@ -106,8 +106,9 @@ it('shows the tabulator with the salary of each category and level', function (b
         ->assertSee('Operador')
         ->assertSee('$524.65')
         ->assertSee('nadie todavía')
-        // Importing is an action of the header, not a card under the table.
+        // Importing is an action of the header, beside «Nuevo salario», not a card nor a button under the table.
         ->assertDontSee('Arrastra aquí tu CSV o elige un archivo')
+        ->assertScript('() => { const button = [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Importar CSV")); return button.getBoundingClientRect().top < document.querySelector("table").getBoundingClientRect().top; }', true)
         ->press('Importar CSV')
         ->assertSee('Arrastra aquí tu CSV o elige un archivo')
         ->assertSee('Descargar plantilla');
@@ -231,7 +232,9 @@ it('shows the people with an individual salary and what they have earned', funct
         ->assertSee('Operador · A')
         ->assertSee('$650.25')
         ->assertSee('Convenio de planta')
-        ->assertSee('Sin persona que costear');
+        ->assertSee('Sin persona que costear')
+        // Importing is an action of the header, not a card nor a button under the table.
+        ->assertScript('() => { const button = [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Importar CSV")); return button.getBoundingClientRect().top < document.querySelector("table").getBoundingClientRect().top; }', true);
 })->with($looks);
 
 it('saves the individual salary of a person from its sheet', function (): void {
