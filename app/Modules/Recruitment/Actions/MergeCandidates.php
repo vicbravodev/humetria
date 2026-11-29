@@ -33,7 +33,7 @@ final readonly class MergeCandidates
     public function __construct(private RecordAudit $audit) {}
 
     /**
-     * @throws ValidationException on `into` when the target is not an employee's candidate, the source is another employee's
+     * @throws ValidationException on `into` when the target is blocked by the retention, is not an employee's candidate, the source is another employee's
      *                             or the same, or both applied to one vacancy or have an open ARCO request of one kind.
      */
     public function handle(Candidate $source, Candidate $target, int $by): void
@@ -56,6 +56,11 @@ final readonly class MergeCandidates
                 return null;
             }
 
+            // Blocked by the retention, out of every list and waiting to be erased: a merge never brings them back.
+            if ($target->blocked_at !== null) {
+                throw ValidationException::withMessages(['into' => 'Esa candidatura está bloqueada por la retención: no se puede unir.']);
+            }
+
             $this->refuseConflicts($source, $target);
 
             $moved = Application::query()->where('candidate_id', $source->id)->update(['candidate_id' => $target->id, 'employee_id' => $employeeId]);
@@ -70,7 +75,6 @@ final readonly class MergeCandidates
             CandidateAccessToken::query()->where('candidate_id', $source->id)->delete();
 
             $retention = max($source->retention_starts_at, $target->retention_starts_at);
-            $active = $source->blocked_at === null || $target->blocked_at === null;
             [$email, $mobile] = [$source->email, $source->mobile];
             $source->delete();
 
@@ -78,7 +82,6 @@ final readonly class MergeCandidates
                 'email' => $target->email ?? $email,
                 'mobile' => $target->mobile ?? $mobile,
                 'retention_starts_at' => $retention,
-                'blocked_at' => $active ? null : $target->blocked_at,
             ]);
             $this->audit->handle('recruitment.candidates_merged', $target, ['merged_candidate_id' => $source->id, 'applications' => $moved]);
 

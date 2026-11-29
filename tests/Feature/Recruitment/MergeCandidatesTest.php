@@ -174,12 +174,17 @@ it('the employee\'s may AI-assess per the latest notice of the AI of both', func
         ->and($this->target->opposesAi())->toBeTrue();
 });
 
-it('the joined one is not blocked when either was in a process', function (): void {
+// Residual of the final review: a blocked candidate (retention) is out of every list and waits to be erased; a merge never
+// brings them back, whatever `into` the request names.
+it('refuses to join into a blocked candidate, on into, and changes nothing', function (): void {
     $this->target->update(['blocked_at' => now()->subWeek()]);
+    $public = mergeApplication($this->source, mergeVacancy($this->a, 'Analista de nómina'));
 
-    resolve(MergeCandidates::class)->handle($this->source, $this->target, $this->owner->id);
+    mergeInto($this)->assertSessionHasErrors(['into' => 'Esa candidatura está bloqueada por la retención: no se puede unir.']);
 
-    expect($this->target->refresh()->blocked_at)->toBeNull();
+    expect($this->target->refresh()->blocked_at)->not->toBeNull()
+        ->and(Candidate::query()->whereKey($this->source->id)->exists())->toBeTrue()
+        ->and($public->refresh()->candidate_id)->toBe($this->source->id);
 });
 
 it('only whoever manages the privacy of candidates joins them; another company gets a 404', function (): void {
