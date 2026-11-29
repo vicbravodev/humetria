@@ -128,6 +128,21 @@ it('discards the draft at once and undoes it from the notice, with the keyboard'
     expect(App\Modules\Disclosure\Models\Document::query()->withoutGlobalScopes()->sole()->id)->toBe($draft->id);
 });
 
+it('says why the undo did not take when another draft was started meanwhile', function (): void {
+    $url = signInToPanel();
+    workIn(Tenant::query()->where('slug', 'acme')->firstOrFail());
+    resolve(StartPolicyDraft::class)->handle(null);
+
+    $page = visit("{$url}/disclosure/policy")
+        ->press('Descartar borrador')
+        ->assertSee('Borrador descartado.');
+    resolve(StartPolicyDraft::class)->handle(null);
+
+    $page->press('Deshacer')
+        ->assertSee('Ya empezaste otro borrador: el descartado no puede volver.')
+        ->assertNoJavaScriptErrors();
+});
+
 it('reads a published version', function (bool $dark, bool $mobile): void {
     $url = signInToPanel();
     $version = publishedPolicyForBrowser();
