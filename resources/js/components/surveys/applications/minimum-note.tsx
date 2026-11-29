@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react';
+import Notice from '@/components/humetria/notice';
 import { hidesSmallGroups, NO_GROUP_MINIMUM } from '@/lib/group-minimum';
 
 /** What an anonymous application will hide: the groups under its minimum, and the floors of the index and the texts. */
@@ -12,9 +12,8 @@ export default function MinimumNote({
     minComments: number;
 }) {
     return (
-        <div className="flex items-start gap-3 rounded-xl bg-muted px-5 py-3.5">
-            <Lock aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
-            <p className="text-meta">
+        <Notice tone="confidential">
+            <p>
                 {hidesSmallGroups(minGroup) ? (
                     <>
                         <strong className="font-semibold">
@@ -34,6 +33,6 @@ export default function MinimumNote({
                     </>
                 )}
             </p>
-        </div>
+        </Notice>
     );
 }
