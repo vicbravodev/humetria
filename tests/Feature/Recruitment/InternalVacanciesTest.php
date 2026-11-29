@@ -43,6 +43,8 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
+mutates(App\Modules\Recruitment\Support\InternalVacancies::class, App\Modules\Recruitment\Support\InternalVacanciesWorkerSection::class);
+
 // «Vacantes internas» (design §5.1, NMX req. 8): a person of the company sees, in their portal, the open vacancies for the
 // company's own people and applies with one click; the system already knows who they are. Their current manager neither
 // sees it nor hears of it, unless that manager hires or interviews for that same vacancy.

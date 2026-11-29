@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(RequestRequisition::class, RequestRequisitionChange::class, DecideRequisition::class, WithdrawRequisition::class, RemindPendingRequisitions::class, RemindRequisition::class);
+mutates(RequestRequisition::class, RequestRequisitionChange::class, DecideRequisition::class, WithdrawRequisition::class, RemindPendingRequisitions::class, RemindRequisition::class, App\Modules\Recruitment\Jobs\RequisitionDecided::class, App\Modules\Recruitment\Jobs\RequisitionRequested::class);
 
 beforeEach(function (): void {
     CarbonImmutable::setTestNow('2026-11-20 16:00:00');

@@ -8,7 +8,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
-mutates(OnboardingFiles::class);
+mutates(OnboardingFiles::class, App\Modules\Onboarding\Support\FileProgress::class);
 
 // The private disk of the onboarding documents: a PDF as it came, a photo re-encoded so the camera's metadata (GPS
 // included) does not survive, nothing else.

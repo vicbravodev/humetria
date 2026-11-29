@@ -24,6 +24,8 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Illuminate\Support\Facades\Notification;
 
+mutates(App\Modules\Recruitment\Support\EloquentHiredFiles::class, App\Modules\Recruitment\Support\EloquentHiredOffers::class, App\Modules\Recruitment\Support\HiredApplication::class);
+
 // The seam no single task owned (final review, C1): someone hired through Reclutamiento is, from their first day, a person
 // every tool of the company places through the Roster. They mark their attendance, and the NOM-035 policy in force in
 // their center asks for their acknowledgement (Disclosure's RequestPolicyFromNewStaff, on EmployeeCreated).

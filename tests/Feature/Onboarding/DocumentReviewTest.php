@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(ReviewDocument::class, SaveRequirement::class);
+mutates(ReviewDocument::class, SaveRequirement::class, SendDocumentRejected::class);
 
 // «Ingresos» and «Expediente» (design §7): RH follows each new person's file and accepts or rejects, with its reason, each
 // document they hand in; the person learns why by email, in «usted», and hands in another.

@@ -26,7 +26,7 @@ use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(EnsureRecruitmentDefaults::class, UpdateRecruitmentSettings::class, SaveCatalogEntry::class, ArchiveCatalogEntry::class, SavePipelineTemplate::class);
+mutates(EnsureRecruitmentDefaults::class, UpdateRecruitmentSettings::class, SaveCatalogEntry::class, ArchiveCatalogEntry::class, SavePipelineTemplate::class, App\Modules\Recruitment\Support\SettingsChanges::class);
 
 beforeEach(function (): void {
     $this->a = Tenant::factory()->create(['slug' => 'acme', 'legal_name' => 'Aceros del Norte, S.A. de C.V.', 'trade_name' => 'Aceros del Norte']);

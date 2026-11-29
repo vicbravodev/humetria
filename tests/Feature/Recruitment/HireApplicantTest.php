@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(HireApplicant::class);
+mutates(HireApplicant::class, App\Modules\Recruitment\Support\HireResult::class);
 
 // Hiring (design §6.2, §6.9): with an accepted offer, «Contratar» brings the candidate into the company without capturing
 // their data again (Organization's Hires), or moves them if they already work here (Moves). The application ends hired, an

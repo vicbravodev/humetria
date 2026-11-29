@@ -46,7 +46,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(Apply::class, ApplicantFiles::class, ApplyRequest::class, GuardApplication::class, ApplicationTicket::class);
+mutates(Apply::class, ApplicantFiles::class, ApplyRequest::class, GuardApplication::class, ApplicationTicket::class, App\Modules\Recruitment\Jobs\ApplicationReceived::class);
 
 // A candidate applies from the public page of a vacancy, without an account: a signed ticket stands for the forgery token,
 // a hidden field catches bots and every address has its limit. One person per email in the company, never overwritten.

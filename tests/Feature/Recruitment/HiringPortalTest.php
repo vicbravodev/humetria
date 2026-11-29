@@ -44,7 +44,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(EnableHiringManager::class, DisableHiringManager::class, ResubmitRequisition::class);
+mutates(EnableHiringManager::class, DisableHiringManager::class, ResubmitRequisition::class, App\Modules\Recruitment\Support\HiringScope::class, App\Modules\Recruitment\Support\HiringWorkerSection::class, App\Modules\Recruitment\Support\VacancyTeam::class);
 
 // «Jefes que contratan» (design §6.4): RH marks, person by person, who answers for hiring from their portal. With the mark
 // the person sees «Contratación» in /me: their requisitions, the candidates of their vacancies and their scorecards; never a

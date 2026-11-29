@@ -39,7 +39,7 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\Cookie;
 
-mutates(AnswerOffer::class, SendOffer::class, SubmitOfferForApproval::class, ReviseOffer::class, RecordOfferAnswer::class, OfferApproval::class);
+mutates(AnswerOffer::class, SendOffer::class, SubmitOfferForApproval::class, ReviseOffer::class, RecordOfferAnswer::class, OfferApproval::class, App\Modules\Recruitment\Actions\ApproveOffer::class, App\Modules\Recruitment\Actions\DraftOffer::class, App\Modules\Recruitment\Actions\WithdrawOffer::class, SendOfferEmail::class, App\Modules\Recruitment\Support\OfferWording::class);
 
 // Versioned offers (design §6.3, §6.6): RH writes one, it waits for approval only when it leaves the vacancy's range or the
 // company always asks, sending it brings the application to the offer stage, and the candidate accepts or declines it from

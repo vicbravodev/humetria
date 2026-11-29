@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Mockery\MockInterface;
 
-mutates(RecruitmentFiles::class);
+mutates(RecruitmentFiles::class, App\Modules\Recruitment\Jobs\ExtractFileText::class);
 
 // The private store of a candidate's CV, attachments and signed offer letter. The content decides the type, never the name
 // or the browser's MIME type, and every byte counts against the company's storage quota.

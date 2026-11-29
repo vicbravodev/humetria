@@ -37,7 +37,7 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
-mutates(Retention::class, BlockExpiredCandidates::class, DeleteBlockedCandidates::class, RemindTalentPoolRenewal::class, App\Modules\Recruitment\Listeners\TrackEmployment::class);
+mutates(Retention::class, BlockExpiredCandidates::class, DeleteBlockedCandidates::class, RemindTalentPoolRenewal::class, App\Modules\Recruitment\Listeners\TrackEmployment::class, App\Modules\Recruitment\Actions\RenewTalentPool::class, App\Modules\Recruitment\Jobs\SendTalentPoolRenewal::class);
 
 // The retention of candidates (design §6.9): once a person's process closes without a hire, the company's period runs (6
 // months by default) from their last disposition; then they are blocked, out of every list, and after the block (30 days)

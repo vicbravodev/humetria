@@ -40,7 +40,7 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\Cookie;
 
-mutates(CandidateLinks::class, CandidateStatusPage::class, CandidateStatusController::class, WithdrawApplication::class, FileDataRequest::class, OpposeAi::class);
+mutates(CandidateLinks::class, CandidateStatusPage::class, CandidateStatusController::class, WithdrawApplication::class, FileDataRequest::class, OpposeAi::class, App\Modules\Recruitment\Jobs\SendCandidateLink::class);
 
 // A candidate without an account follows their applications from a personal link: the email's link is good once and opens a
 // cookie of an hour, only under its own address; from there they withdraw, ask for their data or oppose the AI.

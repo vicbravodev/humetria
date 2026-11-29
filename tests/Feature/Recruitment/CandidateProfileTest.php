@@ -45,7 +45,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(MarkCandidateInternal::class, CandidateProfile::class, App\Modules\Onboarding\Support\EloquentOnboardingFileOf::class);
+mutates(MarkCandidateInternal::class, CandidateProfile::class, App\Modules\Onboarding\Support\EloquentOnboardingFileOf::class, App\Modules\Recruitment\Support\ProfileOffer::class);
 
 // The page of one candidate in the panel: who they are and how to reach them, their CV and its versions, each application
 // with its history and answers, the scorecards, what the AI read, the offer and what they consented to. Only whoever

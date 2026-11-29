@@ -44,7 +44,7 @@ use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Ai\Prompts\AgentPrompt;
 
-mutates(AssessCandidate::class, AnalyzeVacancy::class, DraftAd::class, ProposeQuestions::class, FindOpportunities::class);
+mutates(AssessCandidate::class, AnalyzeVacancy::class, DraftAd::class, ProposeQuestions::class, FindOpportunities::class, App\Modules\Recruitment\Support\LiteralText::class, App\Modules\Recruitment\Support\RecruitmentAi::class, App\Modules\Recruitment\Support\VacancyText::class);
 
 // The AI of support (design §6.7): it reads a vacancy, writes a draft of its ad, proposes questions for its kits, finds
 // where a closed process got stuck and reads a CV against each criterion with a literal quote. It never decides: no stage,

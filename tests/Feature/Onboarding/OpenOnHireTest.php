@@ -35,7 +35,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
-mutates(OpenOnHire::class, OpenOnboardingFile::class);
+mutates(OpenOnHire::class, OpenOnboardingFile::class, App\Modules\Onboarding\Support\RequirementCatalog::class);
 
 // Ingreso starts on its own (design §7): a person who joins a work center, by hand, by an import or by a hire, gets a file
 // with every document the company asks for; a hire also brings the CV of the application. Only someone who starts within

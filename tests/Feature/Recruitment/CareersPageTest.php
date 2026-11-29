@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(ResolveCareersTenant::class, CareersBoard::class, CareersSeo::class, PublicVacancies::class, JobAd::class, AddressKey::class);
+mutates(ResolveCareersTenant::class, CareersBoard::class, CareersSeo::class, PublicVacancies::class, JobAd::class, AddressKey::class, RecruitmentDefaults::class);
 
 beforeEach(function (): void {
     Storage::fake(config()->string('filesystems.careers_images'));

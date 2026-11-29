@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(SaveInterviewKit::class, ScheduleInterview::class, RescheduleInterview::class, SubmitScorecard::class, Scorecard::class);
+mutates(SaveInterviewKit::class, ScheduleInterview::class, RescheduleInterview::class, SubmitScorecard::class, Scorecard::class, App\Modules\Recruitment\Jobs\SendInterviewInvitation::class);
 
 // Structured interviews: the kit of each interview stage (questions tied to a criterion of the profile, scored 1 to 4 with
 // an anchor per level, in a fixed order), the interview with its calendar invitation, and each interviewer's scorecard,

@@ -42,7 +42,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(AnswerDataRequest::class, ExportCandidateData::class, CandidateArchive::class, PrivacyPage::class, DataDownloadLinks::class);
+mutates(AnswerDataRequest::class, ExportCandidateData::class, CandidateArchive::class, PrivacyPage::class, DataDownloadLinks::class, App\Modules\Recruitment\Actions\RecordDataRequestDelivery::class, App\Modules\Recruitment\Actions\ResendDataRequestAnswer::class, SendDataRequestAnswer::class, App\Modules\Recruitment\Jobs\DataRequestReceived::class);
 
 // «Privacidad» (design §6.9, board Privacidad): the ARCO requests of the candidates with the 20 natural days the law gives,
 // the first due on top; answering one emails the person, with a copy of their data when they asked for it. The copy is a

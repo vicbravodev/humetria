@@ -48,7 +48,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(MoveApplication::class, RejectApplications::class, AddCandidateManually::class, PipelineBoard::class);
+mutates(MoveApplication::class, RejectApplications::class, AddCandidateManually::class, PipelineBoard::class, SendPrivacyNotice::class, SendRejection::class, SendStageChanged::class, App\Modules\Recruitment\Support\CandidateEmail::class);
 
 // The process of a vacancy in the panel: a lane per stage, applications moved only by a person (never to an offer or a hire
 // from here), rejected in bulk with a reason and a delayed email, and candidates added by hand with their source.

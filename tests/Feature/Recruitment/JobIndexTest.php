@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
-mutates(GoogleJobIndex::class, NotifyJobIndex::class);
+mutates(GoogleJobIndex::class, NotifyJobIndex::class, NullJobIndex::class);
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const PUBLISH_URL = 'https://indexing.googleapis.com/v3/urlNotifications:publish';

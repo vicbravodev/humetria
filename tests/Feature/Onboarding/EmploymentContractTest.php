@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\SoftAuthenticator;
 
-mutates(FillContract::class, AcknowledgeContract::class, ContractSheet::class);
+mutates(FillContract::class, AcknowledgeContract::class, ContractSheet::class, App\Modules\Onboarding\Actions\RequestContractAcknowledgement::class, SendContractAcknowledgementRequest::class, App\Modules\Onboarding\Support\ContractDraft::class);
 
 // The contract of art. 25 LFT (design §7, artboards contrato and estado-contrato-bloqueado): it fills itself from the accepted
 // offer and what the person captured in «Mi ingreso»; RH writes what neither says (the day and place of payment, the end of a

@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(UploadOnboardingDocument::class, SaveIdentityData::class, SaveBeneficiaries::class, OnboardingWorkerSection::class, App\Modules\Onboarding\Support\FirstDay::class);
+mutates(UploadOnboardingDocument::class, SaveIdentityData::class, SaveBeneficiaries::class, OnboardingWorkerSection::class, App\Modules\Onboarding\Support\FirstDay::class, App\Modules\Onboarding\Support\PortalOnboarding::class);
 
 // «Mi ingreso» (design §7, artboard mi-ingreso): the person just hired hands in their documents from their phone, captures
 // their CURP, RFC and NSS (the CURP fills their gender, which they confirm), the art. 25 fr. I data of their contract and
