@@ -136,7 +136,7 @@ it('reminds by WhatsApp whoever was invited by WhatsApp, with the same link, and
     Notification::assertSentOnDemandTimes(SurveyInvitation::class, 6);
     expect(array_count_values(surveyChannelsSent()))->toEqual(['whatsapp' => 2, 'mail' => 4])
         ->and($invitations[$staff[0]->id]->invited_via)->toBe('whatsapp')
-        ->and($invitations->mapWithKeys(fn (Invitation $i): array => [$i->id => $i->surveyToken()])->all())->toBe($links);
+        ->and($invitations->mapWithKeys(fn (Invitation $i): array => [$i->id => $i->surveyToken()])->sortKeys()->all())->toBe(collect($links)->sortKeys()->all());
     Notification::assertSentOnDemand(SurveyInvitation::class, fn (SurveyInvitation $mail, array $channels): bool => $channels !== ['whatsapp'] || $mail->deliveryReference()?->template === 'engagement_reminder_v1');
 });
 

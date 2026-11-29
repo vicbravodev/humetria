@@ -153,7 +153,7 @@ it('reminds by WhatsApp whoever was invited by WhatsApp, with the same link, and
         ->and(count($sent))->toBe(6);
     Notification::assertSentOnDemand(SurveyInvitation::class, fn (SurveyInvitation $mail, array $channels): bool => $channels !== ['whatsapp'] || $mail->deliveryReference()?->template === 'survey_reminder_v1');
     $after = Participant::query()->withoutGlobalScopes()->where('campaign_id', $campaign->id)->get()->keyBy('employee_id');
-    expect($after->map(fn (Participant $p): string => $p->surveyToken())->all())->toBe($links->all())
+    expect($after->map(fn (Participant $p): string => $p->surveyToken())->sortKeys()->all())->toBe($links->sortKeys()->all())
         ->and($after[$staff[0]->id]->invited_via)->toBe('whatsapp')
         ->and($after[$staff[1]->id]->invited_via)->toBe('mail');
 });
