@@ -11,12 +11,14 @@ export default function ResultsCard({
     mode,
     status,
     closesText,
+    minGroup,
 }: {
     mode: SurveyMode;
     status: ApplicationStatus;
     closesText: string;
+    minGroup: number;
 }) {
-    const note = resultsNote(mode, status, closesText);
+    const note = resultsNote(mode, { status, closesText, minGroup });
 
     return (
         <section

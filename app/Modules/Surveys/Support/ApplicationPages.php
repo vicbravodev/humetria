@@ -16,7 +16,6 @@ use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Tenancy\Contracts\GroupMinimums;
 use App\Support\SmallCells;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Crypt;
 
 /**
@@ -77,7 +76,7 @@ final readonly class ApplicationPages
                 'entry' => $application->entry->value,
                 'status' => $application->status->value,
                 'version' => $application->version->number ?? 0,
-                'dates' => self::span($application->opens_on, $application->closes_on),
+                'dates' => SurveyPages::span($application->opens_on, $application->closes_on),
                 'closesOn' => $application->closes_on->toDateString(),
                 'closesText' => $application->closes_on->isoFormat('dddd D [de] MMMM'),
                 'fields' => self::fieldValues($application),
@@ -179,14 +178,6 @@ final readonly class ApplicationPages
         }
 
         return $shown;
-    }
-
-    /** The days of an application: «3 al 5 de diciembre», or «28 de noviembre al 2 de diciembre» across months. */
-    private static function span(CarbonImmutable $opensOn, CarbonImmutable $closesOn): string
-    {
-        $from = $opensOn->isSameMonth($closesOn) ? $opensOn->isoFormat('D') : $opensOn->isoFormat('D [de] MMMM');
-
-        return $from.' al '.$closesOn->isoFormat('D [de] MMMM');
     }
 
     private static function int(mixed $value): int

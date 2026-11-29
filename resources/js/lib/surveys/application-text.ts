@@ -40,9 +40,13 @@ export function answersNote(mode: SurveyMode, expected: number | null): string {
 /** When the results can be read: an anonymous one only once it closes; an identified one live, also by person. */
 export function resultsNote(
     mode: SurveyMode,
-    status: ApplicationStatus,
-    closesText: string,
+    application: {
+        status: ApplicationStatus;
+        closesText: string;
+        minGroup: number;
+    },
 ): { text: string; button: string } {
+    const { status, closesText, minGroup } = application;
     if (mode === 'identified') {
         return {
             text: 'Es identificada: los resultados se ven en vivo, también por persona. Abrir la vista por persona queda en la bitácora.',
@@ -53,7 +57,7 @@ export function resultsNote(
     return {
         text:
             status === 'closed'
-                ? 'Ya cerró: sus resultados se leen por pregunta, con el mínimo por grupo.'
+                ? `Ya cerró: sus resultados se leen por pregunta${hidesSmallGroups(minGroup) ? `, con grupos de ${minGroup} o más` : ''}.`
                 : `Es anónima: los resultados se abren cuando la aplicación cierra, el ${closesText}.`,
         button: 'Ver resultados',
     };
@@ -126,4 +130,24 @@ export function openNowNote(card: {
     return card.mode === 'anonymous'
         ? `${closes} Los resultados se abren al cerrarla.`
         : closes;
+}
+
+/** How an application reaches people, beside its title: by roster, how many were invited once it launched. */
+export function entryFact(
+    entry: EntryChannel,
+    status: ApplicationStatus,
+    invited: number | null,
+): string {
+    if (entry === 'open_link') {
+        return 'Enlace abierto';
+    }
+
+    return status === 'draft' || invited === null
+        ? 'Por plantilla'
+        : `Por plantilla · ${invited} ${invited === 1 ? 'persona' : 'personas'}`;
+}
+
+/** The days of an application beside its title: «Del 3 al 5 de diciembre», or «El 3 de diciembre» for one day. */
+export function datesFact(dates: string): string {
+    return dates.includes(' al ') ? `Del ${dates}` : `El ${dates}`;
 }

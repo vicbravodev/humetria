@@ -2,6 +2,7 @@ import { CalendarDays, Link2, Lock, User, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import PageHeader from '@/components/humetria/page-header';
 import { Badge } from '@/components/ui/badge';
+import { datesFact, entryFact } from '@/lib/surveys/application-text';
 import { applicationState } from '@/lib/surveys/detail-text';
 import { modeLabel } from '@/lib/surveys/list-text';
 import type {
@@ -25,20 +26,19 @@ export default function ApplicationHeader({
 }) {
     const state = applicationState(application.status);
     const facts: PageFact[] = [
-        application.entry === 'open_link'
-            ? { icon: Link2, text: 'Enlace abierto' }
-            : {
-                  icon: Users,
-                  text:
-                      participation.invited === null
-                          ? 'Por plantilla'
-                          : `Por plantilla · ${participation.invited} ${participation.invited === 1 ? 'persona' : 'personas'}`,
-              },
+        {
+            icon: application.entry === 'open_link' ? Link2 : Users,
+            text: entryFact(
+                application.entry,
+                application.status,
+                participation.invited,
+            ),
+        },
         {
             icon: survey.mode === 'anonymous' ? Lock : User,
             text: modeLabel(survey.mode),
         },
-        { icon: CalendarDays, text: `Del ${application.dates}` },
+        { icon: CalendarDays, text: datesFact(application.dates) },
     ];
 
     return (

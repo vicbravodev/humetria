@@ -170,6 +170,17 @@ describe('the page of an application', function (): void {
         }
     });
 
+    it('reads one day as one day, on its page and in the list of the survey', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey, ['opens_on' => '2026-12-04', 'closes_on' => '2026-12-04']);
+
+        applicationPage($this->hr, $application)->assertInertia(fn (Assert $page) => $page
+            ->where('application.dates', '4 de diciembre')
+            ->where('time', ['day' => 1, 'days' => 1, 'left' => 1]));
+        $this->actingAs($this->hr)->get(route('tenant.surveys.show', [$this->tenant, $survey->id]))
+            ->assertInertia(fn (Assert $page) => $page->where('applications.data.0.dates', '4 de diciembre'));
+    });
+
     it('offers to launch a draft, with no link nor days running yet', function (): void {
         $survey = applicationSurvey($this->tenant, $this->hr);
         $application = pageApplication($survey, ['opens_on' => '2026-12-06', 'closes_on' => '2026-12-08'], 'roster');

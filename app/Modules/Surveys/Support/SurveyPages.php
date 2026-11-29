@@ -316,9 +316,15 @@ final readonly class SurveyPages
         return implode(' · ', $parts);
     }
 
-    /** The days of an application: «3 al 5 de diciembre», or «28 de noviembre al 2 de diciembre» across months. */
-    private static function span(CarbonImmutable $opensOn, CarbonImmutable $closesOn): string
+    /**
+     * The days of an application: «3 al 5 de diciembre», «28 de noviembre al 2 de diciembre» across months, or «3 de
+     * diciembre» for one day.
+     */
+    public static function span(CarbonImmutable $opensOn, CarbonImmutable $closesOn): string
     {
+        if ($opensOn->isSameDay($closesOn)) {
+            return $closesOn->isoFormat('D [de] MMMM');
+        }
         $from = $opensOn->isSameMonth($closesOn) ? $opensOn->isoFormat('D') : $opensOn->isoFormat('D [de] MMMM');
 
         return $from.' al '.$closesOn->isoFormat('D [de] MMMM');

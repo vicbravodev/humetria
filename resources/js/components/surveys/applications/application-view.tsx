@@ -76,6 +76,7 @@ export default function ApplicationView(props: ApplicationPageProps) {
                         mode={survey.mode}
                         status={application.status}
                         closesText={application.closesText}
+                        minGroup={application.minGroup}
                     />
                 </div>
                 <aside className="flex flex-col gap-4">

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
     answersNote,
+    datesFact,
+    entryFact,
     daysLeft,
     nextDay,
     openNowNote,
@@ -40,19 +42,23 @@ describe('the text of the page of an application', () => {
     });
 
     it('locks the results of an anonymous one until it closes', () => {
-        expect(
-            resultsNote('anonymous', 'open', 'sábado 5 de diciembre'),
-        ).toEqual({
+        const open = {
+            status: 'open' as const,
+            closesText: 'sábado 5 de diciembre',
+            minGroup: 5,
+        };
+
+        expect(resultsNote('anonymous', open)).toEqual({
             text: 'Es anónima: los resultados se abren cuando la aplicación cierra, el sábado 5 de diciembre.',
             button: 'Ver resultados',
         });
-        expect(
-            resultsNote('anonymous', 'closed', 'sábado 5 de diciembre'),
-        ).toEqual({
-            text: 'Ya cerró: sus resultados se leen por pregunta, con el mínimo por grupo.',
-            button: 'Ver resultados',
-        });
-        expect(resultsNote('identified', 'open', 'x')).toEqual({
+        expect(resultsNote('anonymous', { ...open, status: 'closed' })).toEqual(
+            {
+                text: 'Ya cerró: sus resultados se leen por pregunta, con grupos de 5 o más.',
+                button: 'Ver resultados',
+            },
+        );
+        expect(resultsNote('identified', open)).toEqual({
             text: 'Es identificada: los resultados se ven en vivo, también por persona. Abrir la vista por persona queda en la bitácora.',
             button: 'Ver por persona',
         });
@@ -83,7 +89,9 @@ describe('the text of the page of an application', () => {
             'El recordatorio sale por correo solo a quien no ha contestado.',
         );
     });
+});
 
+describe('the facts and the days of an application', () => {
     it('moves a day forward, across months and years', () => {
         expect(nextDay('2026-12-05')).toBe('2026-12-06');
         expect(nextDay('2026-11-30')).toBe('2026-12-01');
@@ -114,5 +122,33 @@ describe('the text of the page of an application', () => {
         expect(openNowNote({ ...card, entry: 'roster', invited: 3 })).toBe(
             'Cierra el sábado 5 de diciembre. Ya contestaron todas.',
         );
+    });
+
+    it('promises no minimum when the closed one has none', () => {
+        expect(
+            resultsNote('anonymous', {
+                status: 'closed',
+                closesText: 'x',
+                minGroup: 1,
+            }).text,
+        ).toBe('Ya cerró: sus resultados se leen por pregunta.');
+    });
+
+    it('counts the people of a roster only once it launched', () => {
+        expect(entryFact('open_link', 'open', null)).toBe('Enlace abierto');
+        expect(entryFact('roster', 'draft', 0)).toBe('Por plantilla');
+        expect(entryFact('roster', 'open', 1)).toBe(
+            'Por plantilla · 1 persona',
+        );
+        expect(entryFact('roster', 'closed', 86)).toBe(
+            'Por plantilla · 86 personas',
+        );
+    });
+
+    it('reads one day as one day', () => {
+        expect(datesFact('3 al 5 de diciembre')).toBe(
+            'Del 3 al 5 de diciembre',
+        );
+        expect(datesFact('3 de diciembre')).toBe('El 3 de diciembre');
     });
 });
