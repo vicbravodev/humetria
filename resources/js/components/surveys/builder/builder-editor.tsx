@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import Notice from '@/components/humetria/notice';
 import SaveError from '@/components/humetria/save-error';
 import AddQuestionPanel from '@/components/surveys/builder/add-question-panel';
@@ -34,7 +33,6 @@ export default function BuilderEditor({
         version.definition,
         save.url([tenantSlug, survey.id, version.id]),
     );
-    const top = useRef<HTMLDivElement>(null);
     const readOnly = version.frozen || !canManage;
     const { definition } = builder;
     const scope = {
@@ -48,7 +46,7 @@ export default function BuilderEditor({
     const last = definition.sections.at(-1);
 
     return (
-        <div ref={top} className="flex flex-col gap-8">
+        <div className="flex flex-col gap-8">
             <BuilderHeader
                 survey={survey}
                 version={version}
