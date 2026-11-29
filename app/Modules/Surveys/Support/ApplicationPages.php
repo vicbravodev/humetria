@@ -10,6 +10,7 @@ use App\Modules\Messaging\Contracts\DeliverySummary;
 use App\Modules\Messaging\Data\ChannelDeliveryTally;
 use App\Modules\Messaging\Data\InvitationReference;
 use App\Modules\Organization\Contracts\Areas;
+use App\Modules\Sso\Contracts\SsoSession;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Models\AnonymousResponse;
@@ -30,7 +31,7 @@ use Illuminate\Support\Facades\Crypt;
  */
 final readonly class ApplicationPages
 {
-    public function __construct(private Impersonation $impersonation, private GroupMinimums $minimums, private SurveyAccess $access, private DeliverySummary $deliveries, private WorkCenters $workCenters, private Areas $areas) {}
+    public function __construct(private Impersonation $impersonation, private GroupMinimums $minimums, private SurveyAccess $access, private DeliverySummary $deliveries, private WorkCenters $workCenters, private Areas $areas, private SsoSession $sso) {}
 
     /**
      * The form of a new application of a survey the person manages: the fields of its latest version (the one it applies),
@@ -130,6 +131,8 @@ final readonly class ApplicationPages
         $open = $application->status === ApplicationStatus::Open && $running;
         $participation = $this->participation($application);
         $launched = $application->public_token_encrypted !== null && ! $roster && $application->status !== ApplicationStatus::Draft;
+        $kiosk = $manage && $launched && ! $this->impersonation->isActive() && ApplicationAvailability::reason($application) === null;
+        $ssoSession = $this->sso->signedIn($user->id);
 
         return [
             'survey' => ['id' => $survey->id, 'name' => $survey->name, 'mode' => $survey->mode->value],
@@ -152,7 +155,9 @@ final readonly class ApplicationPages
             'qrUrl' => $launched ? route('tenant.surveys.applications.qr', [$tenant, $survey->id, $application->id]) : null,
             // Modo tableta, for whoever manages an open link while it takes answers (StartKiosk asks again, with the module);
             // never while a staff member works as the owner, whose session it would end (StartKioskRequest refuses it).
-            'kioskUrl' => $manage && $launched && ! $this->impersonation->isActive() && ApplicationAvailability::reason($application) === null ? route('tenant.surveys.applications.kiosk', [$tenant, $survey->id, $application->id]) : null,
+            // Nor from a session that came in by single sign-on (StartKioskRequest refuses it too): the page says why instead.
+            'kioskUrl' => $kiosk && ! $ssoSession ? route('tenant.surveys.applications.kiosk', [$tenant, $survey->id, $application->id]) : null,
+            'kioskNeedsPassword' => $kiosk && $ssoSession,
             'resultsReadable' => ApplicationAnswers::hasResults($application, $survey->mode),
             'can' => [
                 'manage' => $manage,

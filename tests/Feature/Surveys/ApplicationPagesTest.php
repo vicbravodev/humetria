@@ -161,6 +161,27 @@ describe('the page of an application', function (): void {
         applicationPage($owner, $application)->assertOk()->assertInertia(fn (Assert $page) => $page->where('kioskUrl', null));
     });
 
+    it('keeps modo tableta shut, and says why, for a session that signed in with single sign-on', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey);
+        $application->update(['entry' => 'open_link', 'public_token_encrypted' => Crypt::encryptString(str_repeat('a', 40))]);
+
+        $this->withSession(['sso.user_id' => $this->hr->id + 1000]);
+        applicationPage($this->hr, $application)->assertInertia(fn (Assert $page) => $page->where('kioskUrl', fn (?string $url): bool => $url !== null)->where('kioskNeedsPassword', false));
+
+        $this->withSession(['sso.user_id' => $this->hr->id]);
+        applicationPage($this->hr, $application)->assertInertia(fn (Assert $page) => $page->where('kioskUrl', null)->where('kioskNeedsPassword', true));
+    });
+
+    it('says nothing of the password where modo tableta would not be offered anyway', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey, ['opens_on' => '2026-11-20', 'closes_on' => '2026-11-22'], 'closed');
+        $application->update(['entry' => 'open_link', 'public_token_encrypted' => Crypt::encryptString(str_repeat('a', 40))]);
+
+        $this->withSession(['sso.user_id' => $this->hr->id]);
+        applicationPage($this->hr, $application)->assertInertia(fn (Assert $page) => $page->where('kioskUrl', null)->where('kioskNeedsPassword', false));
+    });
+
     it('offers modo tableta for a scheduled open link from its first day, before the clock opens it', function (): void {
         $survey = applicationSurvey($this->tenant, $this->hr);
         $application = pageApplication($survey, [], 'scheduled');

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Sso\Contracts\SsoSession;
 use App\Modules\Surveys\Models\AnonymousComment;
 use App\Modules\Surveys\Models\AnonymousResponse;
 use App\Modules\Surveys\Models\Application;
@@ -68,6 +69,25 @@ it('asks before opening modo tableta, with what it does to the session', functio
         ->assertSee('Se cierra tu sesión aquí y la tableta queda lista para contestar «Seguridad en almacén · Monterrey» hasta que la aplicación cierre.')
         ->assertSee('Úsalo en una tableta de la empresa, no en tu computadora.')
         ->assertSee('Si extiendes el cierre, la tableta sigue funcionando sin tocarla.');
+})->with([
+    'light desktop' => [false, false],
+    'dark mobile' => [true, true],
+]);
+
+it('says why modo tableta stays shut for whoever came in with single sign-on, with no button to open it', function (bool $dark, bool $mobile): void {
+    $application = tabletApplication();
+    app()->instance(SsoSession::class, new class implements SsoSession
+    {
+        public function signedIn(int $userId): bool
+        {
+            return true;
+        }
+    });
+
+    visitPage('surveys/application', tabletApplicationPage($application), $dark, $mobile)
+        ->assertSee('Modo tableta')
+        ->assertSee('El modo tableta se inicia desde una sesión con contraseña: quien entra con el proveedor de tu empresa podría volver a entrar sin escribirla.')
+        ->assertDontSee('Abrir modo tableta');
 })->with([
     'light desktop' => [false, false],
     'dark mobile' => [true, true],

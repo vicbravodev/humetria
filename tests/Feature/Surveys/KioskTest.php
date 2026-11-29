@@ -202,6 +202,28 @@ describe('starting it', function (): void {
             ->and(AuditEntry::query()->where('event', 'surveys.kiosk_started')->count())->toBe(0);
     });
 
+    it('answers 403 to a session that signed in with single sign-on, whose provider would let the next person back in', function (): void {
+        $application = kioskApplication($this->tenant, $this->owner);
+
+        $response = $this->withSession(['sso.user_id' => $this->owner->id, 'sso.tenants' => [$this->tenant->id]])
+            ->actingAs($this->owner)
+            ->post(route('tenant.surveys.applications.kiosk', [$this->tenant, $application->survey_id, $application->id]))
+            ->assertForbidden();
+
+        expect($response->getCookie(KioskPass::COOKIE))->toBeNull()
+            ->and(Auth::guard('web')->id())->toBe($this->owner->id)
+            ->and(AuditEntry::query()->where('event', 'surveys.kiosk_started')->count())->toBe(0);
+    });
+
+    it('opens it for a password session that holds the single sign-on mark of someone else', function (): void {
+        $application = kioskApplication($this->tenant, $this->owner);
+
+        $this->withSession(['sso.user_id' => $this->owner->id + 1000, 'sso.tenants' => [$this->tenant->id]])
+            ->actingAs($this->owner)
+            ->post(route('tenant.surveys.applications.kiosk', [$this->tenant, $application->survey_id, $application->id]))
+            ->assertRedirect(route('surveys.kiosk.show', [$this->tenant->slug, $application->id]));
+    });
+
     it('answers 404 for an application of another survey or another company', function (): void {
         $application = kioskApplication($this->tenant, $this->owner);
         $other = kioskApplication($this->tenant, $this->owner);

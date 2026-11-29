@@ -173,6 +173,8 @@ export type ApplicationPageProps = {
     openUrl: string | null;
     qrUrl: string | null;
     kioskUrl: string | null;
+    /** Modo tableta would be offered, but this session came in by single sign-on: the card says why it stays shut. */
+    kioskNeedsPassword: boolean;
     /** Whether its results can be read: an anonymous application once it closed, an identified one from its launch. */
     resultsReadable: boolean;
     can: ApplicationCan;
