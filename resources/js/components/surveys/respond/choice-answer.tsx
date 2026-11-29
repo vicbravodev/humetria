@@ -61,6 +61,7 @@ export default function ChoiceAnswer({
             {otherChosen && (
                 <Input
                     aria-label="Su respuesta en «Otra»"
+                    autoComplete="off"
                     maxLength={200}
                     value={other}
                     onChange={(event) => onOther(event.target.value)}

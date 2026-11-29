@@ -237,3 +237,18 @@ it('clears the answers on screen when it starts over, even with the network down
         ->assertScript("() => document.querySelector('input[name=\"q_complete\"][value=\"no\"]').checked", false)
         ->assertNoJavaScriptErrors();
 });
+
+it('asks the browser to remember nothing typed on the tablet: neither the name nor a text nor «Otra»', function (): void {
+    $application = tabletApplication();
+    Survey::query()->update(['mode' => 'identified']);
+    SurveyVersion::query()->update(['definition' => validSurveyDefinition('identified-every-extra')]);
+    $off = fn (string $field): string => "() => document.querySelector('{$field}').getAttribute('autocomplete')";
+
+    $page = openTablet(visit(tabletApplicationPage($application))->resize(1024, 768))
+        ->assertScript($off('#respondent-name'), 'off')
+        ->type('#respondent-name', 'Ana López')
+        ->click('Empezar');
+    $page->script(tapTabletAnswer('q_other001', '__other__'));
+    $page->assertScript($off('#answer-q_number01'), 'off')
+        ->assertScript($off('[aria-label="Su respuesta en «Otra»"]'), 'off');
+});

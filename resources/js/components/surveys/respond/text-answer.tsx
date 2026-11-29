@@ -22,6 +22,8 @@ export default function TextAnswer({
         'aria-label': question.title,
         'aria-invalid': describedBy !== undefined,
         'aria-describedby': describedBy,
+        // An answer is never something to fill in from before, and on a tablet it would offer the person before's.
+        autoComplete: 'off',
         value,
     };
 

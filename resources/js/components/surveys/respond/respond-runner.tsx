@@ -63,6 +63,7 @@ export default function RespondRunner({
                     name={response.name}
                     nameError={response.errorOf('respondent_name')}
                     onName={response.writeName}
+                    kiosk={kiosk}
                 />
             ) : (
                 <RespondSection

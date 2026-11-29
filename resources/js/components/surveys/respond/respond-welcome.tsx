@@ -16,12 +16,15 @@ export default function RespondWelcome({
     name,
     nameError,
     onName,
+    kiosk = false,
 }: {
     survey: RespondProps;
     questions: number;
     name: string;
     nameError: string | undefined;
     onName: (name: string) => void;
+    /** On a tablet the browser offers no name: it would be the person before's. */
+    kiosk?: boolean;
 }) {
     const anonymous = survey.mode === 'anonymous';
     const Icon = anonymous ? Lock : UserRound;
@@ -52,7 +55,7 @@ export default function RespondWelcome({
                     </Label>
                     <Input
                         id="respondent-name"
-                        autoComplete="name"
+                        autoComplete={kiosk ? 'off' : 'name'}
                         maxLength={120}
                         value={name}
                         aria-invalid={nameError !== undefined}
