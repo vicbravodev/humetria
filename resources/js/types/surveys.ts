@@ -173,6 +173,8 @@ export type ApplicationPageProps = {
     openUrl: string | null;
     qrUrl: string | null;
     kioskUrl: string | null;
+    /** Whether its results can be read: an anonymous application once it closed, an identified one from its launch. */
+    resultsReadable: boolean;
     can: ApplicationCan;
 };
 

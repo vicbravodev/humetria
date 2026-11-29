@@ -17,6 +17,7 @@ use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
+use App\Modules\Surveys\Support\Results\ApplicationAnswers;
 use App\Modules\Tenancy\Contracts\GroupMinimums;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Support\SmallCells;
@@ -150,6 +151,7 @@ final readonly class ApplicationPages
             'qrUrl' => $launched ? route('tenant.surveys.applications.qr', [$tenant, $survey->id, $application->id]) : null,
             // The tablet mode comes with its own page (Task 13): until then, nothing to open.
             'kioskUrl' => null,
+            'resultsReadable' => ApplicationAnswers::hasResults($application, $survey->mode),
             'can' => [
                 'manage' => $manage,
                 'launch' => $manage && $application->status === ApplicationStatus::Draft,
