@@ -40,12 +40,12 @@ final readonly class MainIndicator
         return self::of(Scope::pool($pool), $compared === null ? null : Scope::pool($compared));
     }
 
-    /** The application of the same survey that closed last before this one and has results: what «contra la anterior» compares with. */
+    /** The application of the same survey that closed last before this one and has results: what «contra la anterior» compares with. Two that close the same day go in the order they were made. */
     public static function previous(Application $application): ?Application
     {
         $survey = $application->survey()->firstOrFail();
         $earlier = null;
-        foreach ($survey->applications()->orderBy('closes_on')->orderBy('id')->get() as $candidate) {
+        foreach ($survey->applications()->orderBy('closes_on')->orderBy('created_at')->orderBy('id')->get() as $candidate) {
             if ($candidate->id === $application->id) {
                 return $earlier;
             }

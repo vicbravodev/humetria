@@ -141,3 +141,16 @@ it('sums a pool and compares it with another value of the field', function (): v
         ->and($indicator?->delta)->toBe(50)
         ->and(MainIndicator::forPool(ApplicationPool::byField($survey, 'f_teacher1', 'Nadie')))->toBeNull();
 });
+
+it('breaks a tie of closing days by which application was made first, whatever their ids', function (): void {
+    $survey = insightsSurvey();
+    $this->travel(-2)->days();
+    $earlier = insightsApplication($survey, daysAgo: -1);
+    $earlier->forceFill(['id' => 'ffffffff-ffff-4fff-8fff-ffffffffffff'])->save();
+    $this->travelBack();
+    $later = insightsApplication($survey, daysAgo: 1);
+    $later->forceFill(['id' => '00000000-0000-4000-8000-000000000000'])->save();
+
+    expect(MainIndicator::previous($later)?->id)->toBe($earlier->id)
+        ->and(MainIndicator::previous($earlier))->toBeNull();
+});
