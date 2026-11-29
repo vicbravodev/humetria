@@ -53,14 +53,8 @@ export default function SettingsCareersItemField({
 
     return (
         <div className="grid gap-2">
-            <Label htmlFor={id}>
+            <Label htmlFor={id} optional={field.optional === true}>
                 {field.label}
-                {field.optional === true && (
-                    <span className="font-normal text-muted-foreground">
-                        {' '}
-                        (opcional)
-                    </span>
-                )}
             </Label>
             <Control
                 id={id}

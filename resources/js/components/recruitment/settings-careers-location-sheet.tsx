@@ -75,12 +75,8 @@ export default function SettingsCareersLocationSheet({
                         <InputError message={errors['public_address']} />
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="careers-how">
+                        <Label htmlFor="careers-how" optional>
                             Cómo llegar
-                            <span className="font-normal text-muted-foreground">
-                                {' '}
-                                (opcional)
-                            </span>
                         </Label>
                         <Textarea
                             id="careers-how"

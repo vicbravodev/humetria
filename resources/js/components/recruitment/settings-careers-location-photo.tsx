@@ -2,7 +2,7 @@ import { ImagePlus } from 'lucide-react';
 import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
+import { Label, OptionalMark } from '@/components/ui/label';
 
 /** The photo of a center: a new one replaces the one it has, or it can be removed. */
 export default function SettingsCareersLocationPhoto({
@@ -15,13 +15,17 @@ export default function SettingsCareersLocationPhoto({
     return (
         <>
             <div className="grid gap-2">
+                <p className="text-sm font-medium">
+                    Foto del centro
+                    <OptionalMark />
+                </p>
                 <FileDropZone
                     id="careers-location-photo"
                     name="photo"
                     title={
                         hasPhoto
                             ? 'Cambiar la foto del centro'
-                            : 'Foto del centro (opcional)'
+                            : 'Arrastra la foto aquí o elígela'
                     }
                     hint="JPG, PNG o WebP de hasta 5 MB"
                     accept="image/jpeg,image/png,image/webp"

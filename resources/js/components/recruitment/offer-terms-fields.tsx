@@ -55,7 +55,8 @@ export default function OfferTermsFields({
             <OfferProbationFields terms={terms} errors={errors} />
             <VacancyField
                 id="conditions"
-                label="Condiciones (opcional)"
+                label="Condiciones"
+                optional
                 hint="Prestaciones, bonos o lo que la persona debe saber antes de aceptar."
                 error={errors['conditions']}
             >

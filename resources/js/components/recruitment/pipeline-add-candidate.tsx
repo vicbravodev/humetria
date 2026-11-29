@@ -12,10 +12,15 @@ import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import type { Option } from '@/lib/option-search';
 import { store } from '@/routes/tenant/recruitment/applications';
 
-const FIELDS: { name: string; label: string; type: string }[] = [
+const FIELDS: {
+    name: string;
+    label: string;
+    type: string;
+    optional?: boolean;
+}[] = [
     { name: 'name', label: 'Nombre', type: 'text' },
     { name: 'email', label: 'Correo', type: 'email' },
-    { name: 'mobile', label: 'Celular (opcional)', type: 'tel' },
+    { name: 'mobile', label: 'Celular', type: 'tel', optional: true },
 ];
 
 /**
@@ -54,7 +59,10 @@ export default function PipelineAddCandidate({
                     <InputError message={errors['vacancy']} />
                     {FIELDS.map((field) => (
                         <div key={field.name} className="grid gap-2">
-                            <Label htmlFor={`candidate-${field.name}`}>
+                            <Label
+                                htmlFor={`candidate-${field.name}`}
+                                optional={field.optional === true}
+                            >
                                 {field.label}
                             </Label>
                             <Input
@@ -83,7 +91,9 @@ export default function PipelineAddCandidate({
                         <InputError message={errors['source_id']} />
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="candidate-cv">CV (opcional)</Label>
+                        <Label htmlFor="candidate-cv" optional>
+                            CV
+                        </Label>
                         <FileDropZone
                             id="candidate-cv"
                             name="cv"

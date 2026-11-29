@@ -6,7 +6,7 @@ import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import PillChoice from '@/components/humetria/pill-choice';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { Label, OptionalMark } from '@/components/ui/label';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { answer } from '@/routes/tenant/recruitment/offers';
 import type { SelectedOffer } from '@/types';
@@ -80,7 +80,8 @@ export default function OfferRecord({
                         </div>
                         <div className="flex flex-col gap-2">
                             <p className="text-sm font-medium">
-                                Carta firmada (opcional)
+                                Carta firmada
+                                <OptionalMark />
                             </p>
                             <FileDropZone
                                 id="letter"

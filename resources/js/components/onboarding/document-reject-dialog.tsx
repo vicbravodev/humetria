@@ -53,8 +53,8 @@ export default function DocumentRejectDialog({
                         <InputError message={errors['reason']} />
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor={noteId}>
-                            Qué debe corregir (opcional)
+                        <Label htmlFor={noteId} optional>
+                            Qué debe corregir
                         </Label>
                         <Textarea
                             id={noteId}
