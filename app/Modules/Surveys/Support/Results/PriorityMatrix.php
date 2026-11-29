@@ -12,7 +12,7 @@ use App\Modules\Surveys\Support\Definition\Question;
  * «Qué atender primero»: each scale and matrix row the scope shows (see Scope::items()), by its favorable share and its
  * weight on the main question, the Pearson correlation of their answers within the same anonymous responses (one row is one
  * response, so nothing links rows to one another nor to anyone). Its boxes are relative to the survey: its average favorable
- * and its median weight.
+ * and its median weight. The average is the one the findings use (Scope::averageFavorable()): every item shown, weighed or not.
  *
  * It needs the main question shown with the index's floor of responses (30 by default; in an identified survey too, since a
  * correlation over fewer says nothing). A row enters with that floor of responses that answered both questions, and never
@@ -24,7 +24,7 @@ final readonly class PriorityMatrix
     private const float NOISE = 1e-9;
 
     /** @param  list<array{questionKey: string, row: int|null, favorable: int, weight: float, quadrant: PriorityQuadrant}>  $points */
-    private function __construct(public float $average, public float $medianWeight, public array $points) {}
+    private function __construct(public int $average, public float $medianWeight, public array $points) {}
 
     public static function for(Application|ApplicationPool $of): ?self
     {
@@ -53,7 +53,8 @@ final readonly class PriorityMatrix
             return null;
         }
 
-        $average = round(array_sum(array_column($weighed, 'favorable')) / count($weighed), 1);
+        // The same average as the findings: every item shown, weighed or not.
+        $average = $scope->averageFavorable() ?? 0;
         $median = self::median(array_column($weighed, 'weight'));
 
         return new self($average, $median, array_map(

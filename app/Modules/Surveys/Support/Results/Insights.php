@@ -79,7 +79,7 @@ final class Insights
         if ($items === []) {
             return [];
         }
-        $average = (int) round(array_sum(array_column($items, 'favorable')) / count($items));
+        $average = $scope->averageFavorable() ?? 0;
         $best = $items[0];
         $worst = $items[0];
         foreach ($items as $item) {

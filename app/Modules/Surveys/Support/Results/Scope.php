@@ -109,6 +109,14 @@ final readonly class Scope
         return $items;
     }
 
+    /** The survey's average favorable: the mean, as a whole percentage, of every item shown; null without one. */
+    public function averageFavorable(): ?int
+    {
+        $items = $this->items();
+
+        return $items === [] ? null : (int) round(array_sum(array_column($items, 'favorable')) / count($items));
+    }
+
     /**
      * What one response answered to a scale, a matrix row or the main question, as a number: a matrix as a whole is the
      * mean of its rows. Null when it did not answer it.

@@ -29,7 +29,7 @@ it('weighs each scale and matrix row on the recommendation and puts it in its bo
 
     $matrix = PriorityMatrix::for($application);
 
-    expect($matrix?->average)->toBe(75.0)
+    expect($matrix?->average)->toBe(75)
         ->and($matrix?->medianWeight)->toBe(0.975)
         ->and(priorityPoints($matrix))->toBe([
             'q_clarity1' => [1.0, PriorityQuadrant::ImproveFirst, 60],
@@ -142,4 +142,19 @@ it('draws nothing when a matrix chosen as the main question always averages the 
     insightsAnswer($application, 16, ['q_nps00001' => 2, 'q_clarity1' => 1, 'q_useful01' => 5, 'q_matrix01' => [1, 5]]);
 
     expect(PriorityMatrix::for($application))->toBeNull();
+});
+
+it('takes the same average as the findings: every rated question shown, also one with too few responses to weigh', function (): void {
+    $application = insightsApplication(insightsSurvey());
+    insightsResponses($application, extra: ['q_useful01' => null]);
+    // Usefulness is shown (100 % favorable) but only 29 answered it with the recommendation: it is not weighed.
+    insightsAnswer($application, 15, ['q_nps00001' => 9, 'q_useful01' => 4]);
+    insightsAnswer($application, 14, ['q_nps00001' => 2, 'q_useful01' => 5]);
+
+    $matrix = PriorityMatrix::for($application);
+    $strength = collect(App\Modules\Surveys\Support\Results\Insights::for($application))->firstWhere('type', App\Modules\Surveys\Enums\FindingType::Strength);
+
+    expect(array_column($matrix->points ?? [], 'questionKey'))->not->toContain('q_useful01')
+        ->and($matrix?->average)->toBe(75)
+        ->and($strength?->numbers['average'])->toBe(75);
 });
