@@ -17,6 +17,7 @@ use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 /**
  * Tells a person that RH answered their request to correct their record, through the channel the company reaches them by: by
@@ -45,7 +46,8 @@ final class SendCorrectionAnswer implements ShouldQueue, ShouldQueueAfterCommit
     public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PortalNotices $notices): void
     {
         $company = $companies->enter($this->tenantId);
-        $request = CorrectionRequest::query()->find($this->requestId, ['id', 'employee_id', 'status']);
+        // An id that is not one of a request (the event travels ids only) finds nothing, as one deleted since would.
+        $request = Str::isUuid($this->requestId) ? CorrectionRequest::query()->find($this->requestId, ['id', 'employee_id', 'status']) : null;
         $person = $company->stopped('attendance') || $request === null || $request->status === CorrectionStatus::Pending ? null : $roster->find($request->employee_id);
 
         if ($request === null || $person === null || ! $person->active) {
