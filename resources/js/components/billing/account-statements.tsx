@@ -77,8 +77,12 @@ export default function AccountStatements({
                             <TableHead>Estado</TableHead>
                             <TableHead>Emisión</TableHead>
                             <TableHead>Vence</TableHead>
-                            <TableHead className="text-right">Total (MXN)</TableHead>
-                            <TableHead className="text-right">Saldo (MXN)</TableHead>
+                            <TableHead className="text-right">
+                                Total (MXN)
+                            </TableHead>
+                            <TableHead className="text-right">
+                                Saldo (MXN)
+                            </TableHead>
                             <TableHead>
                                 <span className="sr-only">Abrir</span>
                             </TableHead>

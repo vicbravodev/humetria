@@ -35,7 +35,9 @@ describe('billedColumns', () => {
             ['oct', 50, '$50k'],
             ['nov', 100, '$100k'],
         ]);
-        expect(columns[1]?.tooltip).toBe('noviembre 2026: $100,000.00\u00A0MXN facturado');
+        expect(columns[1]?.tooltip).toBe(
+            'noviembre 2026: $100,000.00\u00A0MXN facturado',
+        );
     });
 
     it('draws flat columns when nothing was billed', () => {

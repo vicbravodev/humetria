@@ -40,7 +40,9 @@ export default function AccountsTable({
                     <TableHead>Cuenta</TableHead>
                     <TableHead>Tipo</TableHead>
                     <TableHead className="text-right">Empresas</TableHead>
-                    <TableHead className="text-right">Por cobrar (MXN)</TableHead>
+                    <TableHead className="text-right">
+                        Por cobrar (MXN)
+                    </TableHead>
                     <TableHead>Antigüedad</TableHead>
                     <TableHead>Último pago</TableHead>
                     <TableHead>Acción sugerida</TableHead>
