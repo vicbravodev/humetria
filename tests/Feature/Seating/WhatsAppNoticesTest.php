@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Seating\Jobs\SendRisksToConfirm;
+use App\Modules\Seating\Listeners\MailUndeliveredNotice;
+use App\Modules\Seating\Models\RiskAcknowledgment;
+use App\Modules\Seating\Models\RiskAssessment;
+use App\Modules\Seating\Models\StandingPosition;
+use App\Modules\Seating\Notifications\RisksToConfirm;
+use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
+use App\Modules\WorkerAccess\Models\SentNotice;
+use App\Modules\WorkerAccess\Notifications\PortalNoticeMessage;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+
+mutates(SendRisksToConfirm::class, MailUndeliveredNotice::class);
+
+/*
+ * The notices of Ley Silla reach the person through the channel the company put first for them: by WhatsApp, a notice with no
+ * detail whose button opens their Ley Silla page; by mail, the email as always. A WhatsApp that fails becomes the email.
+ */
+
+beforeEach(function (): void {
+    $this->travelTo('2026-03-02 15:00:00');
+    workIn($this->tenant = whatsAppFirstCompany(['trade_name' => 'Autopartes Demo', 'slug' => 'autopartes']));
+    $this->center = WorkCenter::factory()->for($this->tenant)->create();
+    $this->position = StandingPosition::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+    $this->ana = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'email' => 'ana@autopartes.test', 'mobile' => '+528186875767']);
+    Notification::fake();
+    Queue::fake();
+});
+
+function seatingAssessment(bool $signed): RiskAssessment
+{
+    $factory = $signed ? RiskAssessment::factory()->signed() : RiskAssessment::factory();
+
+    return $factory->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'position_id' => test()->position->id, 'work_center_id' => test()->center->id]);
+}
+
+it('tells the person their signed assessment waits for their confirmation by WhatsApp, with no detail', function (): void {
+    $signed = seatingAssessment(true);
+
+    app()->call([new SendRisksToConfirm($this->tenant->id, $this->ana->id), 'handle']);
+
+    expect(whatsAppNotices())->toBe([['seating_risks_v1', $this->ana->id, ['Autopartes Demo']]])
+        ->and(SentNotice::query()->sole()->route_name)->toBe('portal.seating.show')
+        ->and(SentNotice::query()->sole()->subject_id)->toBe($signed->id);
+    Notification::assertSentOnDemand(PortalNoticeMessage::class);
+    Notification::assertSentOnDemandTimes(RisksToConfirm::class, 0);
+});
+
+it('mails the assessment to who has no mobile, as always, and tells nobody once it was confirmed', function (): void {
+    $signed = seatingAssessment(true);
+    $this->ana->update(['mobile' => null]);
+
+    app()->call([new SendRisksToConfirm($this->tenant->id, $this->ana->id), 'handle']);
+    RiskAcknowledgment::factory()->create(['tenant_id' => $this->tenant->id, 'assessment_id' => $signed->id, 'employee_id' => $this->ana->id]);
+    $this->ana->update(['mobile' => '+528186875767']);
+    app()->call([new SendRisksToConfirm($this->tenant->id, $this->ana->id), 'handle']);
+
+    expect(whatsAppNotices())->toBe([]);
+    Notification::assertSentOnDemandTimes(RisksToConfirm::class, 1);
+    Notification::assertSentOnDemand(RisksToConfirm::class, fn (RisksToConfirm $mail, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === 'ana@autopartes.test');
+});
+
+it('mails the assessment when its WhatsApp could not be delivered, past the lock of the notice that sent it', function (): void {
+    $signed = seatingAssessment(true);
+
+    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'seating_risks_v1', $signed->id, $this->ana->id));
+
+    Queue::assertPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->tenantId === $this->tenant->id && $job->employeeId === $this->ana->id && $job->mailOnly
+        && $job->uniqueId() !== (new SendRisksToConfirm($this->tenant->id, $this->ana->id))->uniqueId());
+    app()->call([new SendRisksToConfirm($this->tenant->id, $this->ana->id, mailOnly: true), 'handle']);
+
+    expect(whatsAppNotices())->toBe([]);
+    Notification::assertSentOnDemandTimes(RisksToConfirm::class, 1);
+});
+
+it('leaves the notices of other modules to them', function (): void {
+    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'leave_decision_v1', $this->ana->id, $this->ana->id));
+
+    Queue::assertNothingPushed();
+});
