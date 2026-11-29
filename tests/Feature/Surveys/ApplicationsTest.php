@@ -2,24 +2,30 @@
 
 declare(strict_types=1);
 
+use App\Models\AuditEntry;
 use App\Models\User;
 use App\Modules\Organization\Models\Area;
 use App\Modules\Surveys\Actions\CreateApplication;
+use App\Modules\Surveys\Actions\LaunchApplication;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\EntryChannel;
+use App\Modules\Surveys\Exceptions\ApplicationCannotLaunch;
+use App\Modules\Surveys\Exceptions\VersionFrozen;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyShare;
 use App\Modules\Surveys\Models\SurveyVersion;
 use App\Modules\Surveys\Support\ApplicationFieldValues;
+use App\Modules\Tenancy\Actions\SetGroupMinimum;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 
-mutates(CreateApplication::class, ApplicationFieldValues::class);
+mutates(CreateApplication::class, ApplicationFieldValues::class, LaunchApplication::class);
 
 /*
  * An application is one time a survey is applied: a draft with its name, its days in Mexico's time, how people enter,
@@ -194,5 +200,154 @@ describe('creating an application', function (): void {
         $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.store', [$this->tenant, $alien]), applicationPayload())->assertNotFound();
 
         expect(Application::query()->withoutGlobalScopes()->count())->toBe(0);
+    });
+});
+
+/**
+ * A draft application of `$survey`'s newest version, open link from today (2027-03-01 in Mexico) to a week later.
+ *
+ * @param  array<string, mixed>  $overrides
+ */
+function draftApplication(Survey $survey, array $overrides = []): Application
+{
+    $version = $survey->versions()->orderByDesc('number')->firstOrFail();
+
+    return Application::factory()->create([
+        'tenant_id' => $survey->tenant_id,
+        'survey_id' => $survey->id,
+        'version_id' => $version->id,
+        'entry' => EntryChannel::OpenLink,
+        'opens_on' => '2027-03-01',
+        'closes_on' => '2027-03-08',
+        'field_values' => ['f_course01' => 'Seguridad en almacén'],
+        ...$overrides,
+    ]);
+}
+
+describe('launching an application', function (): void {
+    it('opens it today: freezes the version and the mode and the minimum per group, makes its open link, and audits it', function (): void {
+        Log::spy();
+        resolve(SetGroupMinimum::class)->handle($this->tenant, 7);
+        $application = draftApplication($this->survey);
+
+        $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.launch', [$this->tenant, $this->survey, $application]))->assertRedirect();
+
+        $application->refresh();
+        $token = Crypt::decryptString((string) $application->public_token_encrypted);
+        expect($application->status)->toBe(ApplicationStatus::Open)
+            ->and($application->min_group)->toBe(7)
+            ->and($application->version->frozen_at?->toIso8601String())->toBe(now()->toIso8601String())
+            ->and($this->survey->refresh()->mode_locked_at?->toIso8601String())->toBe(now()->toIso8601String())
+            ->and(strlen($token))->toBe(40)
+            ->and($application->public_token_hash)->toBe(hash('sha256', $token));
+        $entry = AuditEntry::query()->where('event', 'surveys.application_launched')->sole();
+        expect($entry->subject_id)->toBe($application->id)
+            ->and($entry->actor_id)->toBe($this->owner->id)
+            ->and($entry->metadata)->toEqual(['survey_id' => $this->survey->id, 'entry' => 'open_link', 'status' => 'open', 'min_group' => 7]);
+        Log::shouldHaveReceived('info')->with('surveys.application_launched', ['survey_id' => $this->survey->id, 'application_id' => $application->id, 'status' => 'open', 'min_group' => 7])->once();
+    });
+
+    it('leaves the version unchangeable once launched: saving the draft answers 422', function (): void {
+        $application = draftApplication($this->survey);
+        $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.launch', [$this->tenant, $this->survey, $application]))->assertRedirect();
+
+        $this->actingAs($this->owner)
+            ->putJson(route('tenant.surveys.builder.save', [$this->tenant, $this->survey, $application->version_id]), ['definition' => validSurveyDefinition()])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['definition' => VersionFrozen::MESSAGE]);
+        $this->actingAs($this->owner)
+            ->putJson(route('tenant.surveys.mode', [$this->tenant, $this->survey]), ['mode' => 'identified'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('mode');
+    });
+
+    it('keeps the minimum it froze when the company changes its own afterwards', function (): void {
+        $application = draftApplication($this->survey);
+        $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.launch', [$this->tenant, $this->survey, $application]))->assertRedirect();
+
+        resolve(SetGroupMinimum::class)->handle($this->tenant, 12);
+
+        expect($application->refresh()->min_group)->toBe(5);
+    });
+
+    it('schedules it when its first day is tomorrow in Mexico', function (): void {
+        $application = draftApplication($this->survey, ['opens_on' => '2027-03-02']);
+
+        $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.launch', [$this->tenant, $this->survey, $application]))->assertRedirect();
+
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Scheduled)
+            ->and($application->public_token_hash)->not->toBeNull();
+    });
+
+    it('keeps when the version and the mode froze when a second application of the same version launches', function (): void {
+        $first = draftApplication($this->survey);
+        $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.launch', [$this->tenant, $this->survey, $first]))->assertRedirect();
+        $frozenAt = $first->version()->sole()->frozen_at?->toIso8601String();
+        $second = draftApplication($this->survey);
+
+        $this->travel(2)->hours();
+        $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.launch', [$this->tenant, $this->survey, $second]))->assertRedirect();
+
+        expect($second->refresh()->status)->toBe(ApplicationStatus::Open)
+            ->and($second->version()->sole()->frozen_at?->toIso8601String())->toBe($frozenAt)
+            ->and($this->survey->refresh()->mode_locked_at?->toIso8601String())->toBe($frozenAt)
+            ->and($second->public_token_hash)->not->toBe($first->refresh()->public_token_hash);
+    });
+
+    it('refuses to launch what cannot open', function (Closure $prepare, string $field, string $message): void {
+        $application = $prepare($this->survey);
+
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.launch', [$this->tenant, $this->survey, $application]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([$field => $message]);
+
+        $application->refresh();
+        expect($application->status)->toBe(ApplicationStatus::Draft)
+            ->and($application->public_token_hash)->toBeNull()
+            ->and($application->min_group)->toBeNull()
+            ->and($application->version->frozen_at)->toBeNull()
+            ->and($this->survey->refresh()->mode_locked_at)->toBeNull()
+            ->and(AuditEntry::query()->where('event', 'surveys.application_launched')->count())->toBe(0);
+    })->with([
+        'a first day of yesterday in Mexico' => [fn (Survey $survey): Application => draftApplication($survey, ['opens_on' => '2027-02-28']), 'opens_on', ApplicationCannotLaunch::OPENS_ON_PAST],
+        'a last day of yesterday in Mexico' => [fn (Survey $survey): Application => draftApplication($survey, ['opens_on' => '2027-02-27', 'closes_on' => '2027-02-28']), 'closes_on', ApplicationCannotLaunch::CLOSES_ON_PAST],
+        'a version without questions' => [function (Survey $survey): Application {
+            $survey->versions()->update(['definition' => ['sections' => [], 'fields' => []]]);
+
+            return draftApplication($survey, ['field_values' => []]);
+        }, 'definition', ApplicationCannotLaunch::NO_QUESTIONS],
+        'a version with only an info block' => [function (Survey $survey): Application {
+            $survey->versions()->update(['definition' => ['sections' => [['key' => 's_only0001', 'title' => 'Aviso', 'visibleWhen' => null, 'questions' => [['key' => 'q_info0001', 'type' => 'info', 'title' => 'Hola', 'required' => false]]]], 'fields' => []]]);
+
+            return draftApplication($survey, ['field_values' => []]);
+        }, 'definition', ApplicationCannotLaunch::NO_QUESTIONS],
+        'a field the version no longer has' => [fn (Survey $survey): Application => draftApplication($survey, ['field_values' => ['f_gone0001' => 'Algo']]), 'field_values', 'Esta versión no tiene ese campo.'],
+        'a roster application, not yet available' => [fn (Survey $survey): Application => draftApplication($survey, ['entry' => EntryChannel::Roster, 'audience' => ['work_center_ids' => [], 'area_ids' => []]]), 'entry', ApplicationCannotLaunch::ROSTER_SOON],
+    ]);
+
+    it('launches an application once: a launched or closed one answers 422 and stays as it was', function (Closure $state, ApplicationStatus $status): void {
+        $application = Application::factory()->openLink()->{$state()}()->create(['tenant_id' => $this->tenant->id]);
+        $survey = $application->survey;
+
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.launch', [$this->tenant, $survey, $application]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['status' => ApplicationCannotLaunch::NOT_DRAFT]);
+
+        expect($application->refresh()->status)->toBe($status);
+    })->with([
+        'scheduled' => [fn (): string => 'scheduled', ApplicationStatus::Scheduled],
+        'open' => [fn (): string => 'open', ApplicationStatus::Open],
+        'closed' => [fn (): string => 'closed', ApplicationStatus::Closed],
+    ]);
+
+    it('answers 404 to an application of another survey', function (): void {
+        $other = applicationsSurvey($this->tenant, $this->owner);
+        $application = draftApplication($other);
+
+        $this->actingAs($this->owner)->postJson(route('tenant.surveys.applications.launch', [$this->tenant, $this->survey, $application]))->assertNotFound();
+
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Draft);
     });
 });

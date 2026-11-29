@@ -20,3 +20,4 @@ Route::put('admin/{tenant:slug}/surveys/{survey}/mode', [SurveyController::class
 Route::post('admin/{tenant:slug}/surveys/{survey}/shares', [ShareController::class, 'store'])->where('tenant', $notReserved)->whereUuid('survey')->name('tenant.surveys.shares.store');
 Route::delete('admin/{tenant:slug}/surveys/{survey}/shares/{user}', [ShareController::class, 'destroy'])->where('tenant', $notReserved)->whereUuid('survey')->whereNumber('user')->name('tenant.surveys.shares.destroy');
 Route::post('admin/{tenant:slug}/surveys/{survey}/applications', [ApplicationController::class, 'store'])->where('tenant', $notReserved)->whereUuid('survey')->name('tenant.surveys.applications.store');
+Route::post('admin/{tenant:slug}/surveys/{survey}/applications/{application}/launch', [ApplicationController::class, 'launch'])->where('tenant', $notReserved)->whereUuid(['survey', 'application'])->name('tenant.surveys.applications.launch');

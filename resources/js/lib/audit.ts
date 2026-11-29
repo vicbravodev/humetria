@@ -165,6 +165,7 @@ const LABELS: Record<string, string> = {
     'engagement.pulse_schedule_saved': 'Calendario de pulso guardado',
     'surveys.shared': 'Encuesta compartida',
     'surveys.unshared': 'Encuesta dejada de compartir',
+    'surveys.application_launched': 'Aplicación de encuesta lanzada',
     'engagement.commitment_status_changed':
         'Estado de un compromiso de clima cambiado',
     'results.share_opened': 'Reporte compartido abierto',

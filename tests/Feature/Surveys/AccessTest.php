@@ -6,10 +6,13 @@ use App\Models\AuditEntry;
 use App\Models\User;
 use App\Modules\Surveys\Actions\ShareSurvey;
 use App\Modules\Surveys\Actions\UnshareSurvey;
+use App\Modules\Surveys\Enums\EntryChannel;
+use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyShare;
 use App\Modules\Surveys\Models\SurveyVersion;
 use App\Modules\Surveys\Support\SurveyAccess;
+use App\Modules\Surveys\Support\SurveyClock;
 use App\Modules\Tenancy\Actions\CreateCompanyRole;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -50,6 +53,22 @@ function surveysSeenBy(Tenant $tenant, User $user): array
     return resolve(SurveyAccess::class)->visible($user)->orderBy('id')->pluck('id')->all();
 }
 
+/** A draft application by open link of `$survey`, from today in Mexico, on its version 1 with a valid definition: one it can launch. */
+function accessDraftApplication(Survey $survey): Application
+{
+    $version = $survey->versions()->sole();
+    $version->update(['definition' => validSurveyDefinition()]);
+
+    return Application::factory()->create([
+        'tenant_id' => $survey->tenant_id,
+        'survey_id' => $survey->id,
+        'version_id' => $version->id,
+        'entry' => EntryChannel::OpenLink,
+        'opens_on' => SurveyClock::today()->toDateString(),
+        'closes_on' => SurveyClock::today()->addWeek()->toDateString(),
+    ]);
+}
+
 /**
  * The write routes that act on one survey, with what each sends: those of later tasks join here.
  *
@@ -73,6 +92,7 @@ function surveyWriteRoutes(): array
             return ['user' => $viewer->id];
         }, fn (): array => []],
         'create an application' => ['post', 'tenant.surveys.applications.store', fn (): array => [], fn (): array => ['name' => 'Monterrey', 'entry' => 'open_link', 'opens_on' => now()->addDay()->toDateString(), 'closes_on' => now()->addDays(8)->toDateString()]],
+        'launch an application' => ['post', 'tenant.surveys.applications.launch', fn (Survey $survey): array => ['application' => accessDraftApplication($survey)->id], fn (): array => []],
     ];
 }
 
