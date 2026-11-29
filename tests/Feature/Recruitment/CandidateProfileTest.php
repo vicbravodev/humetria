@@ -433,3 +433,15 @@ it('rejects the application in focus with a reason of the catalog, as from the b
     profilePage($this)->assertInertia(fn (Assert $page) => $page->where('focus.disposition', 'rejected')->where('focus.nextStage', null)
         ->where('history.0.what', 'Rechazada en Postulados')->where('history.0.who', $this->owner->name));
 });
+
+it('takes a hired candidate to their onboarding file, and one still in the process nowhere', function (): void {
+    $employee = Employee::factory()->create(['tenant_id' => $this->a->id]);
+    $this->application->update(['disposition' => Disposition::Hired, 'employee_id' => $employee->id, 'disposed_at' => now()]);
+    $file = Database\Factories\Onboarding\OnboardingFileFactory::new()->createOne(['tenant_id' => $this->a->id, 'employee_id' => $employee->id]);
+    $page = fn () => $this->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->assertOk();
+
+    $page()->assertInertia(fn (Assert $page) => $page->where('onboardingUrl', route('tenant.onboarding.files.show', [$this->a, $file->id])));
+
+    $this->application->update(['disposition' => Disposition::Active, 'employee_id' => null, 'disposed_at' => null]);
+    $page()->assertInertia(fn (Assert $page) => $page->where('onboardingUrl', null));
+});

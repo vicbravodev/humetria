@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Onboarding\Providers;
 
+use App\Modules\Onboarding\Contracts\OnboardingFileOf;
 use App\Modules\Onboarding\Contracts\OnboardingStanding;
 use App\Modules\Onboarding\Listeners\CancelOnLeave;
 use App\Modules\Onboarding\Listeners\OpenOnHire;
+use App\Modules\Onboarding\Support\EloquentOnboardingFileOf;
 use App\Modules\Onboarding\Support\EloquentOnboardingStanding;
 use App\Modules\Onboarding\Support\OnboardingWorkerSection;
 use App\Modules\Organization\Events\EmployeeCreated;
@@ -24,6 +26,7 @@ final class OnboardingServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(OnboardingStanding::class, EloquentOnboardingStanding::class);
+        $this->app->bind(OnboardingFileOf::class, EloquentOnboardingFileOf::class);
         $this->app->tag([OnboardingWorkerSection::class], 'worker.sections');
     }
 

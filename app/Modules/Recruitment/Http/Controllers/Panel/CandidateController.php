@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Http\Controllers\Panel;
 
 use App\Actions\RecordAudit;
+use App\Modules\Onboarding\Contracts\OnboardingFileOf;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
 use App\Modules\Recruitment\Actions\AssessCandidate;
 use App\Modules\Recruitment\Actions\MarkCandidateInternal;
 use App\Modules\Recruitment\Actions\MergeCandidates;
+use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Http\Requests\MarkCandidateInternalRequest;
 use App\Modules\Recruitment\Http\Requests\MergeCandidatesRequest;
+use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\CandidateFile;
 use App\Modules\Recruitment\Models\Vacancy;
@@ -35,7 +38,7 @@ final readonly class CandidateController
 {
     public const int EMPLOYEES = 20;
 
-    public function show(Request $request, mixed $tenant, string $candidate, CandidateProfile $profile, RecordAudit $audit, RecruitmentAi $ai, CandidateTextCleaner $cleaner): Response
+    public function show(Request $request, mixed $tenant, string $candidate, CandidateProfile $profile, RecordAudit $audit, RecruitmentAi $ai, CandidateTextCleaner $cleaner, OnboardingFileOf $files): Response
     {
         Gate::authorize('review-candidates');
         $model = $this->candidate($candidate);
@@ -53,8 +56,21 @@ final readonly class CandidateController
             'canOffer' => Gate::allows('manage-vacancies'),
             'today' => now(config()->string('app.display_timezone'))->toDateString(),
             // «Evaluar con IA» of the application in focus: `ready`, or why not (`off`, `opposed`, `notice`, `unreadable`).
+            // «Ver expediente de ingreso» of a hire, for whoever sees onboarding: the step that follows hiring.
+            'onboardingUrl' => $this->onboarding($tenant, $focus, $files),
             'aiAssess' => $focus === null ? null : ($ai->on(Vacancy::query()->findOrFail($focus->vacancy_id)) ? AssessCandidate::reading($model, $cleaner)['state'] : 'off'),
         ]);
+    }
+
+    private function onboarding(mixed $tenant, ?Application $focus, OnboardingFileOf $files): ?string
+    {
+        if ($focus?->disposition !== Disposition::Hired || $focus->employee_id === null || ! Gate::allows('view-onboarding')) {
+            return null;
+        }
+
+        $file = $files->employee($focus->employee_id);
+
+        return $file === null ? null : route('tenant.onboarding.files.show', [$tenant, $file]);
     }
 
     /** A CV or an attachment of this candidate, always as a download; a signed offer letter goes out with its offer (OfferController::letter). */
