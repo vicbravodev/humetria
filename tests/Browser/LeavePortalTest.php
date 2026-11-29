@@ -178,6 +178,11 @@ it('closes the sheet of a request when it is pulled down from its grip, and keep
         ->assertScript($pull(40), true)
         ->assertScript($pull(260), false)
         ->assertMissing('[role="dialog"]')
+        // Opened again, it starts in place, not where it was let go.
+        ->press('Pedir días')
+        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(["none", "matrix(1, 0, 0, 1, 0, 0)"].includes(getComputedStyle(document.querySelector("[data-bottom-sheet] > div")).transform)), 500))', true)
+        ->keys('[data-bottom-sheet]', 'Escape')
+        ->assertMissing('[role="dialog"]')
         // Esc closes it too, and the focus goes back to the button that opened it.
         ->press('Pedir días')
         ->keys('[data-bottom-sheet]', 'Escape')

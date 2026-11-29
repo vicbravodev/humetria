@@ -5,9 +5,11 @@ import {
     useMotionValue,
     useReducedMotion,
 } from 'motion/react';
-import { useRef } from 'react';
+import { XIcon } from 'lucide-react';
+import { useLayoutEffect, useRef } from 'react';
 import {
     Sheet,
+    SheetClose,
     SheetContent,
     SheetDescription,
     SheetHeader,
@@ -30,20 +32,22 @@ export default function PhoneSheet({
     const y = useMotionValue(0);
     const dragged = useRef<HTMLDivElement>(null);
 
+    // Every opening starts in place: a sheet pulled away keeps its offset while it is closed.
+    useLayoutEffect(() => {
+        if (open) {
+            y.jump(0);
+        }
+    }, [open, y]);
+
     return (
-        <Sheet
-            open={open}
-            onOpenChange={(next) => {
-                y.jump(0);
-                onOpenChange(next);
-            }}
-        >
-            {/* The sheet slides in and out (CSS); inside it, what the thumb drags. Two layers: one transform each. */}
+        <Sheet open={open} onOpenChange={onOpenChange}>
+            {/* Two layers, one transform each: the outer, bare, slides in and out (CSS); the inner is the sheet the thumb
+                drags, with its look and its own X (the outer's built-in X would stay behind). */}
             <SheetContent
                 side="bottom"
                 data-bottom-sheet=""
                 aria-modal="true"
-                className="max-h-[92dvh] gap-0 rounded-t-2xl bg-popover p-0"
+                className="max-h-[92dvh] gap-0 border-0 bg-transparent p-0 shadow-none [&>button]:hidden"
             >
                 <m.div
                     drag={drags ? 'y' : false}
@@ -74,8 +78,12 @@ export default function PhoneSheet({
                             void animate(y, 0, GLIDE);
                         }
                     }}
-                    className="flex max-h-[92dvh] min-h-0 flex-col"
+                    className="relative flex max-h-[92dvh] min-h-0 flex-col rounded-t-2xl border-t bg-popover shadow-float"
                 >
+                    <SheetClose className="absolute top-1 right-1 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast ease-out hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                        <XIcon className="size-4" />
+                        <span className="sr-only">Cerrar</span>
+                    </SheetClose>
                     <div
                         data-sheet-grip=""
                         onPointerDown={(event) => {
