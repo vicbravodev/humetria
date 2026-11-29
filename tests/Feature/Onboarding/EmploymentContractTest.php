@@ -114,7 +114,7 @@ it('fills every fraction from the accepted offer', function (): void {
                 ['number' => 'III', 'title' => 'Servicios', 'missing' => null, 'body' => 'Técnico de mantenimiento: Mantenimiento preventivo y correctivo de montacargas y bandas transportadoras.'],
                 ['number' => 'IV', 'title' => 'Lugar de trabajo', 'missing' => null, 'body' => 'CEDIS Escobedo, Carretera a Colombia km 9.5, col. Industrial, C.P. 66050, Escobedo, Nuevo León.'],
                 ['number' => 'V', 'title' => 'Jornada', 'missing' => null, 'body' => 'Diurna de 48 horas a la semana, de lunes a sábado de 7:00 a 15:00.'],
-                ['number' => 'VI', 'title' => 'Salario', 'missing' => null, 'body' => '$20,000.00 mensuales.'],
+                ['number' => 'VI', 'title' => 'Salario', 'missing' => null, 'body' => "\$20,000.00\u{A0}MXN mensuales."],
                 ['number' => 'VII', 'title' => 'Día y lugar de pago', 'missing' => null, 'body' => 'Por quincena, los días 15 y último de cada mes, por transferencia a la cuenta que la persona designó.'],
                 ['number' => 'VIII', 'title' => 'Capacitación', 'missing' => null, 'body' => 'La persona trabajadora recibirá la capacitación y el adiestramiento de los planes y programas de la empresa (art. 153-A).'],
                 ['number' => 'IX', 'title' => 'Descansos, vacaciones y otras condiciones', 'missing' => null, 'body' => 'Un día de descanso con goce de salario íntegro por cada seis de trabajo (art. 69). Vacaciones conforme al art. 76, con una prima vacacional de al menos 25 % (art. 80). Aguinaldo de al menos 15 días de salario (art. 87). Vales de despensa del 10 % del salario.'],
@@ -227,7 +227,7 @@ it('a hire by hand has RH write every fraction the offer would have given', func
         ->assertInertia(fn (Assert $page) => $page->where('contract.printable', true)
             ->where('contract.fractions.1.body', 'Por tiempo indeterminado, a partir del 1 de diciembre de 2026, sin periodo de prueba.')
             ->where('contract.fractions.2.body', 'Técnico de mantenimiento: Atención en mostrador.')
-            ->where('contract.fractions.5.body', '$450.50 diarios.')
+            ->where('contract.fractions.5.body', "\$450.50\u{A0}MXN diarios.")
             ->where('contract.fractions.8.body', 'Un día de descanso con goce de salario íntegro por cada seis de trabajo (art. 69). Vacaciones conforme al art. 76, con una prima vacacional de al menos 25 % (art. 80). Aguinaldo de al menos 15 días de salario (art. 87).')
             ->etc());
 });
@@ -456,7 +456,7 @@ it('names the salary unit as the offer says it', function (string $unit, string 
     hiredWith(acceptedOffer($this->center->id, ['salaryUnit' => $unit]));
 
     $this->get(route('tenant.onboarding.contract.show', [$this->a, $this->file->id]))
-        ->assertInertia(fn (Assert $page) => $page->where('contract.fractions.5.body', "\$20,000.00 {$says}.")->etc());
+        ->assertInertia(fn (Assert $page) => $page->where('contract.fractions.5.body', "\$20,000.00\u{A0}MXN {$says}.")->etc());
 })->with([['HOUR', 'por hora'], ['DAY', 'diarios'], ['WEEK', 'semanales'], ['MONTH', 'mensuales'], ['YEAR', 'anuales']]);
 
 it('misses the work center in fractions I and IV for a person without one', function (): void {

@@ -24,7 +24,7 @@ function factsOf(vacancy: PipelineVacancy): PageFact[] {
             : [{ icon: MapPin, text: vacancy.place }]),
         ...(vacancy.salary === null
             ? []
-            : [{ icon: Banknote, text: rangeText(vacancy.salary) }]),
+            : [{ icon: Banknote, text: rangeText(vacancy.salary, true) }]),
         ...(vacancy.publishedOn === null
             ? []
             : [

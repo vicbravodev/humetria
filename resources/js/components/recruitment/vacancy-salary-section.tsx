@@ -3,6 +3,7 @@ import VacancyRangeFields from '@/components/recruitment/vacancy-range-fields';
 import VacancySection from '@/components/recruitment/vacancy-section';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { mxnWithCode } from '@/lib/mxn';
 import { SALARY_UNITS } from '@/lib/recruitment/vacancies';
 import { initialText, optionOf } from '@/lib/recruitment/vacancy-form';
 import type { TabulatorSuggestion } from '@/lib/recruitment/vacancy-form';
@@ -10,11 +11,6 @@ import type { VacancyEditing } from '@/types';
 
 type Errors = Partial<Record<string, string>>;
 
-const pesos = new Intl.NumberFormat('es-MX', {
-    style: 'currency',
-    currency: 'MXN',
-    maximumFractionDigits: 2,
-});
 const WHY =
     'El rango sale en el anuncio: la NMX-R-025 lo pide y la gente se postula más cuando lo ve.';
 
@@ -29,7 +25,7 @@ function origin(
 
     return suggestion === null
         ? `Captura el rango que pagas. ${WHY}`
-        : `El tabulador de Compensación da ${pesos.format(suggestion.dailySalary)} al día para ${suggestion.grade}. ${WHY}`;
+        : `El tabulador de Compensación da ${mxnWithCode(Math.round(suggestion.dailySalary * 100))} al día para ${suggestion.grade}. ${WHY}`;
 }
 
 /**
@@ -78,7 +74,8 @@ export default function VacancySalarySection({
                     className="self-start"
                     onClick={() => useTabulator(suggestion.dailySalary)}
                 >
-                    Usar el tabulador: {pesos.format(suggestion.dailySalary)} al
+                    Usar el tabulador:{' '}
+                    {mxnWithCode(Math.round(suggestion.dailySalary * 100))} al
                     día
                 </Button>
             )}

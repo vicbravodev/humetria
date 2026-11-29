@@ -102,7 +102,7 @@ it('the pack has every section for a 12-month window', function (): void {
         ->and($response->headers->get('Content-Disposition'))->toContain('attachment')->toContain('evidencia-nmx-r-025-2025-12-01-a-2026-11-30.zip')
         // The ad with its date of publication and its text as it stands when downloaded (no copy of each version is kept):
         // its range, its text escaped, its statement; and what the analysis flagged.
-        ->and($ad)->toContain('Técnico electricista')->toContain('Publicada el 10 de marzo de 2026')->toContain('Texto vigente al descargar, con su fecha de publicación.')->toContain('Postúlese en: http')->toContain('$18,000 a $22,000 al mes')
+        ->and($ad)->toContain('Técnico electricista')->toContain('Publicada el 10 de marzo de 2026')->toContain('Texto vigente al descargar, con su fecha de publicación.')->toContain('Postúlese en: http')->toContain("\$18,000.00\u{A0}MXN a \$22,000.00\u{A0}MXN al mes")
         ->toContain('Mantenimiento de la línea de ensamble.')->not->toContain('<b>')
         ->toContain('Nunca pedimos certificado de no embarazo ni prueba de VIH.')
         ->toContain('«joven dinámico»')->toContain('Pide una edad: la LFT 133 &lt;art. 133&gt; lo prohíbe.')->not->toContain('<art. 133>')

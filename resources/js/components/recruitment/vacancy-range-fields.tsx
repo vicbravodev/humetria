@@ -1,5 +1,6 @@
 import Combobox from '@/components/humetria/combobox';
 import VacancyField from '@/components/recruitment/vacancy-field';
+import PesosInput from '@/components/humetria/pesos-input';
 import { Input } from '@/components/ui/input';
 import { SALARY_UNITS } from '@/lib/recruitment/vacancies';
 import { invalid } from '@/lib/recruitment/vacancy-form';
@@ -27,13 +28,12 @@ export default function VacancyRangeFields({
                 label="Desde"
                 error={errors['salary_min']}
             >
-                <Input
+                <PesosInput
                     id="salary_min"
                     name="salary_min"
                     type="number"
                     min={1}
                     step="0.01"
-                    inputMode="decimal"
                     disabled={locked}
                     defaultValue={range.min}
                     aria-invalid={invalid(errors, 'salary_min')}
@@ -44,13 +44,12 @@ export default function VacancyRangeFields({
                 label="Hasta"
                 error={errors['salary_max']}
             >
-                <Input
+                <PesosInput
                     id="salary_max"
                     name="salary_max"
                     type="number"
                     min={1}
                     step="0.01"
-                    inputMode="decimal"
                     disabled={locked}
                     defaultValue={range.max}
                     aria-invalid={invalid(errors, 'salary_max')}

@@ -21,12 +21,12 @@ describe('rangeText', () => {
     it('says the range with its unit', () => {
         expect(
             rangeText({ min: 1_050_000, max: 1_200_000, unit: 'MONTH' }),
-        ).toBe('$10,500 a $12,000 al mes');
+        ).toBe('$10,500.00 a $12,000.00 al mes');
         expect(rangeText({ min: 50_000, max: 50_000, unit: 'DAY' })).toBe(
-            '$500 al día',
+            '$500.00 al día',
         );
         expect(rangeText({ min: 50_000, max: 60_000, unit: null })).toBe(
-            '$500 a $600',
+            '$500.00 a $600.00',
         );
     });
 
