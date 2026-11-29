@@ -44,7 +44,8 @@ final readonly class RejectApplications
 
         $rejected = DB::transaction(function () use ($vacancy, $applicationIds, $reason, $by, $now): array {
             $applications = Application::query()->where('vacancy_id', $vacancy->id)->whereIn('id', $applicationIds)
-                ->where('disposition', Disposition::Active)->lockForUpdate()->get(['id', 'pipeline_stage_id', 'source_id']);
+                // In id order, as every bulk change locks them: two at once never wait on each other.
+                ->where('disposition', Disposition::Active)->orderBy('id')->lockForUpdate()->get(['id', 'pipeline_stage_id', 'source_id']);
             $types = PipelineStage::query()->where('vacancy_id', $vacancy->id)->pluck('type', 'id');
             $ids = $applications->map(fn (Application $application): string => $application->id)->values()->all();
 

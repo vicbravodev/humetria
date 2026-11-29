@@ -685,3 +685,18 @@ it('without AI in the company or the vacancy, the notice says nothing of it and 
     Notification::assertSentOnDemand(AddedToProcess::class, fn (AddedToProcess $mail, array $channels, AnonymousNotifiable $to): bool => ! str_contains(implode("\n", $mail->toMail($to)->introLines), 'oponerse a que revisen'));
     expect(Candidate::query()->sole()->aiAllowed())->toBeFalse();
 });
+
+it('a bulk rejection locks its applications in id order, so two at once never deadlock', function (): void {
+    $applications = [applicant($this->vacancy, 'Rogelio Cantú'), applicant($this->vacancy, 'Itzel Garza')];
+    $locks = [];
+    DB::listen(function (Illuminate\Database\Events\QueryExecuted $query) use (&$locks): void {
+        if (str_contains($query->sql, 'for update') && str_contains($query->sql, '"applications"')) {
+            $locks[] = $query->sql;
+        }
+    });
+
+    rejectAll($this, $applications)->assertSessionHasNoErrors();
+
+    expect($locks)->toHaveCount(1)
+        ->and($locks[0])->toContain('order by "id" asc for update');
+});
