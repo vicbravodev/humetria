@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Surveys\Enums\CutAttribute;
+use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Enums\TenureBand;
 use App\Modules\Surveys\Models\AnonymousComment;
@@ -234,7 +235,7 @@ it('cuts each question by the people who answered it, after the skips', function
         ->and($results['q_labok001']->hasHiddenGroups)->toBeTrue();
 });
 
-it('counts the answers with no group, as by open link, in the suppression without ever showing them', function (): void {
+it('counts the roster answers with no group (a person with no center) in the suppression without ever showing them', function (): void {
     $application = resultsApplication();
     $center = WorkCenterFactory::new()->create(['tenant_id' => $application->tenant_id]);
     resultsAnswer($application, 8, ['q_lab00001' => 'no', 'q_nps00001' => 9], ['work_center_id' => $center->id]);
@@ -514,4 +515,16 @@ it('has no trend for an info block', function (): void {
     resultsAnswer(resultsGiven($version, 'Laura Pérez'), 6, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
 
     expect(ResultsBuilder::trend($version->survey()->firstOrFail(), 'q_welcome1'))->toBe([]);
+});
+
+it('does not cut an application by open link: only the roster carries a group', function (): void {
+    $application = resultsApplication();
+    $application->update(['entry' => EntryChannel::OpenLink]);
+    resultsAnswer($application, 8, ['q_lab00001' => 'no', 'q_nps00001' => 9]);
+
+    $lab = resultsByKey(ResultsBuilder::forApplication($application, CutAttribute::Area))['q_lab00001'];
+
+    expect($lab->base)->toBe(8)
+        ->and($lab->groups)->toBeNull()
+        ->and($lab->hasHiddenGroups)->toBeFalse();
 });

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Surveys\Support\Results;
 
 use App\Modules\Surveys\Enums\CutAttribute;
+use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Enums\QuestionType;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Models\Application;
@@ -16,8 +17,8 @@ use App\Modules\Surveys\Support\Definition\SurveyDefinition;
  * What the applications of a survey say, question by question (see ApplicationAnswers for what is read and when). Each
  * question goes through the minimum its application froze, counted on the people who answered that question.
  *
- * Under a cut (anonymous only, one attribute at a time) each question is grouped by the people who answered it, and
- * Results' complementary suppression decides which groups are shown. The answers with no group (an open link) are a rest
+ * Under a cut (anonymous roster applications only, one attribute at a time) each question is grouped by the people who answered it, and
+ * Results' complementary suppression decides which groups are shown. The answers with no group (a person with no center or area) are a rest
  * that takes part in the suppression and is never shown. Texts are never cut.
  *
  * A sum or a trend follows the questions of the survey's last launched version. An application enters a question only
@@ -33,7 +34,8 @@ final class ResultsBuilder
     public static function forApplication(Application $application, ?CutAttribute $cut = null): array
     {
         $mode = $application->survey()->firstOrFail()->mode;
-        $cut = $mode === SurveyMode::Anonymous ? $cut : null;
+        // Only an anonymous roster application carries each response's group.
+        $cut = $mode === SurveyMode::Anonymous && $application->entry === EntryChannel::Roster ? $cut : null;
         $answers = ApplicationAnswers::load($mode, [$application], $cut)[$application->id] ?? null;
         if ($answers === null) {
             return [];

@@ -43,6 +43,7 @@ final readonly class ApplicationAnswers
      */
     public static function load(SurveyMode $mode, array $applications, ?CutAttribute $cut = null): array
     {
+        // Ceiling: every response of the applications is held in memory; with many applications of thousands of responses each, count per question in SQL instead.
         $available = array_values(array_filter($applications, fn (Application $application): bool => self::available($application, $mode)));
         if ($available === []) {
             return [];
