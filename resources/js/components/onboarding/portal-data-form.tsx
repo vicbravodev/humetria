@@ -4,18 +4,22 @@ import { Button } from '@/components/ui/button';
 import type { useMyOnboardingForm } from '@/hooks/use-my-onboarding-form';
 
 /**
- * Step 2 (`data`) or 3 (`beneficiaries`) of «Mi ingreso»: one form the two share, so saving from either sends both.
+ * Step 2 (`data`) or 3 (`beneficiaries`) of «Mi ingreso»: one form the two share, so saving from either sends both;
+ * «Guardar y seguir» moves on only once it was saved, and what is wrong keeps the person on the step.
  */
 export default function PortalDataForm({
     part,
     data,
     maritalStatuses,
     onError,
+    onSaved,
 }: {
     part: 'data' | 'beneficiaries';
     data: ReturnType<typeof useMyOnboardingForm>;
     maritalStatuses: { value: string; label: string }[];
     onError: (errors: Record<string, string>) => void;
+    /** Moves on to the next step, only once it was saved. */
+    onSaved: () => void;
 }) {
     const { form, submit, addRow, setRow } = data;
 
@@ -24,7 +28,7 @@ export default function PortalDataForm({
             className="flex flex-col gap-8"
             onSubmit={(event) => {
                 event.preventDefault();
-                submit(onError);
+                submit(onError, onSaved);
             }}
         >
             {part === 'data' ? (
@@ -44,11 +48,7 @@ export default function PortalDataForm({
                 disabled={form.processing}
                 className="h-14 w-full text-lg font-semibold"
             >
-                {form.processing
-                    ? 'Guardando…'
-                    : part === 'data'
-                      ? 'Guardar mis datos'
-                      : 'Guardar mis beneficiarios'}
+                {form.processing ? 'Guardando…' : 'Guardar y seguir'}
             </Button>
         </form>
     );

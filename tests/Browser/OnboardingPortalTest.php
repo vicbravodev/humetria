@@ -46,17 +46,20 @@ function intoMyOnboarding(string $person): Closure
 it('shows the person what they still owe, their data and their beneficiaries', function (bool $dark, bool $mobile): void {
     $person = myOnboardingForBrowser($this);
 
-    visitPage('onboarding/portal/mine', '/me/acme', $dark, $mobile, intoMyOnboarding($person))
+    $page = visitPage('onboarding/portal/mine', '/me/acme', $dark, $mobile, intoMyOnboarding($person))
         ->assertNotPresent('[data-sidebar="sidebar"]')
         ->assertSee('Entra el 1 de diciembre de 2026 a ')
         ->assertSee('1 de 3 documentos listos')
         ->assertSee('Hay que cambiarlo')
         ->assertSee('Recursos Humanos dice: No se lee. No se ve la dirección completa.')
         ->assertSee('Nunca le pediremos un certificado de no embarazo ni una prueba de VIH')
-        ->assertSee('2. Sus datos para el contrato')
-        ->assertSee('3. Sus beneficiarios')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
+
+    // The list of steps shows from a wider screen; on a phone «Paso 1 de 4» says where the person is.
+    $mobile
+        ? $page->assertSee('Paso 1 de 4')
+        : $page->assertSee('2. Sus datos para el contrato')->assertSee('3. Sus beneficiarios');
 })->with($looks);
 
 // A PDF: the browser harness's upload server mangles binary bytes, so a photo would arrive broken.
@@ -80,18 +83,50 @@ it('hands in from the phone the document RH sent back, and sees what the CURP sa
 it('asks one step at a time, opening on the first one pending, and moves on only with «Siguiente»', function (bool $dark): void {
     $person = myOnboardingForBrowser($this);
 
+    // On a phone «Paso N de 4» says where the person is; the list of steps waits for a wider screen.
     visitPage('onboarding/portal/mine', '/me/acme', $dark, true, intoMyOnboarding($person))
         ->assertSee('Paso 1 de 4')
-        ->assertSeeIn('[aria-label="Pasos de su ingreso"]', '2 por subir')
+        ->assertMissing('[aria-label="Pasos de su ingreso"]')
         ->assertPresent("[data-testid=\"document-{$this->rejected->id}\"]")
         ->assertMissing('#curp')
+        ->assertScript('() => { const note = [...document.querySelectorAll("span")].find((span) => span.textContent === "Puede volver a cualquier paso"); return note.getClientRects().length === 1 && note.getBoundingClientRect().height < parseFloat(getComputedStyle(note).lineHeight) * 1.5; }', true)
         ->click('Siguiente')
         ->assertSee('Paso 2 de 4')
         ->assertPresent('#curp')
         ->assertMissing("[data-testid=\"document-{$this->rejected->id}\"]")
-        ->click('[aria-label="Pasos de su ingreso"] button:has-text("3. Sus beneficiarios")')
-        ->assertSee('Paso 3 de 4')
-        ->assertMissing('#curp')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with(['light' => false, 'dark' => true]);
+
+it('lists the steps with how each stands on a wider screen, and opens any of them', function (): void {
+    $person = myOnboardingForBrowser($this);
+
+    visitPage('onboarding/portal/mine', '/me/acme', reach: intoMyOnboarding($person))
+        ->assertSeeIn('[aria-label="Pasos de su ingreso"]', '2 por subir')
+        ->click('[aria-label="Pasos de su ingreso"] button:has-text("3. Sus beneficiarios")')
+        ->assertSee('Paso 3 de 4')
+        ->assertMissing('#curp')
+        ->assertNoJavaScriptErrors();
+});
+
+it('saves the data of a step and moves on with one «Guardar y seguir», and stays with what is wrong', function (): void {
+    $person = myOnboardingForBrowser($this);
+
+    $page = visitPage('onboarding/portal/mine', '/me/acme', false, true, intoMyOnboarding($person))
+        ->click('Siguiente')
+        ->assertSee('Paso 2 de 4')
+        ->assertDontSee('Siguiente')
+        ->fill('nationality', 'Mexicana')
+        ->click('Guardar y seguir')
+        ->assertSee('Paso 3 de 4');
+
+    expect(App\Modules\Onboarding\Models\EmploymentContract::query()->sole()->nationality)->toBe('Mexicana');
+
+    $page->fill('#beneficiary-0-name', 'María Flores Garza')
+        ->fill('#beneficiary-0-relationship', 'Madre')
+        ->fill('#beneficiary-0-percent', '60')
+        ->click('Guardar y seguir')
+        ->assertSee('Paso 3 de 4')
+        ->assertSee('Los porcentajes deben sumar 100 %.')
+        ->assertNoJavaScriptErrors();
+});

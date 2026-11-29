@@ -237,7 +237,7 @@ Las pantallas completas son las de la app (las maquetas de `pantallas/` se retir
 | Campo de texto con label y error | `FormField` (`components/form-field.tsx`), `InputError` | |
 | Alta o edición de un registro | `FormSheet` | Panel lateral derecho (ver `componentes/Sheet.md`). |
 | Confirmar o acción corta | `ConfirmDialog`, `FormDialog` | Lo que no se deshace, o uno o dos campos (ver `componentes/Dialog.md`). |
-| Una pregunta tras otra | `FlowProgress`, `FlowNav`, `QuestionHeading`, `DocumentPreview` | «Siguiente» explícito; nunca avanza solo. `FlowNav` lleva `note` (en el portal, de usted: «Puede volver a cualquier paso») y `last` (sin «Siguiente» en el último paso). También para un trámite por pasos, como «Mi ingreso». |
+| Una pregunta tras otra | `FlowProgress`, `FlowNav`, `QuestionHeading`, `DocumentPreview` | «Siguiente» explícito; nunca avanza solo. `FlowNav` lleva `note` (en el portal, de usted: «Puede volver a cualquier paso»; nunca se parte en dos renglones: si no cabe, baja completa) y `last` (sin «Siguiente» en el último paso, o en un paso con formulario que avanza con su propio «Guardar y seguir»). También para un trámite por pasos, como «Mi ingreso». |
 | Persona o empresa sin foto | `Initials` | Personas redondas, empresas cuadradas. |
 | Riesgo | `RiskLevel` | Siempre; nunca un `Badge` de color. |
 | Resultados | `LevelBar`, `LevelLegend`, `ShareMeter`, `BarMeter`, `ProtectedCell` | Ver «Resultados» abajo. |

@@ -52,8 +52,14 @@ export function useMyOnboardingForm(
                   })),
     });
 
-    /** Sends every field, whichever step the person saves from; `onError` hears what came back wrong. */
-    const submit = (onError?: (errors: Record<string, string>) => void) => {
+    /**
+     * Sends every field, whichever step the person saves from; `onError` hears what came back wrong, `onSuccess` that it
+     * was saved.
+     */
+    const submit = (
+        onError?: (errors: Record<string, string>) => void,
+        onSuccess?: () => void,
+    ) => {
         // A row left blank is no beneficiary.
         form.transform((data) => ({
             ...data,
@@ -67,6 +73,7 @@ export function useMyOnboardingForm(
         form.put(update.url(slug), {
             preserveScroll: true,
             ...(onError === undefined ? {} : { onError }),
+            ...(onSuccess === undefined ? {} : { onSuccess }),
         });
     };
 

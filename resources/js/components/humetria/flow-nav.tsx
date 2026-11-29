@@ -33,7 +33,9 @@ export default function FlowNav({
                     Siguiente
                 </Button>
             )}
-            <span className="ml-2 text-sm text-muted-foreground">{note}</span>
+            <span className="ml-2 text-sm whitespace-nowrap text-muted-foreground">
+                {note}
+            </span>
         </div>
     );
 }

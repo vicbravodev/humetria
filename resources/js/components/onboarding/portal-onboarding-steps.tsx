@@ -44,10 +44,14 @@ export default function PortalOnboardingSteps({
                 : 1,
         );
     const key = steps[current]?.key ?? 'documents';
+    const formStep = key === 'data' || key === 'beneficiaries';
 
     return (
         <>
-            <PortalStepList steps={steps} current={current} onOpen={go} />
+            {/* On a phone «Paso N de 4» alone says where the person is; the list waits for a wider screen. */}
+            <div className="hidden sm:block">
+                <PortalStepList steps={steps} current={current} onOpen={go} />
+            </div>
             <div id="my-step" className="flex scroll-mt-20 flex-col gap-6">
                 <FlowProgress
                     label={`Paso ${current + 1} de ${steps.length}`}
@@ -80,12 +84,14 @@ export default function PortalOnboardingSteps({
                         data={form}
                         maritalStatuses={page.maritalStatuses}
                         onError={onError}
+                        onSaved={() => go(current + 1)}
                     />
                 )}
                 {key === 'contract' && <PortalContract sheet={contractSheet} />}
                 <FlowNav
                     first={current === 0}
-                    last={current === steps.length - 1}
+                    // A step with a form moves on with its own «Guardar y seguir»: no second primary.
+                    last={current === steps.length - 1 || formStep}
                     note="Puede volver a cualquier paso"
                     onBack={() => go(current - 1)}
                     onNext={() => go(current + 1)}
