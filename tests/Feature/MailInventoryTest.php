@@ -99,6 +99,8 @@ function inventory(): array
         'leave request cancelled' => [fn () => new App\Modules\Leave\Notifications\RequestCancelled($url, $company, 'Beto', 'Ana', new App\Modules\Leave\Support\RequestSummary(true, CarbonImmutable::parse('2026-11-09'), CarbonImmutable::parse('2026-11-20'), 9, true)), true],
         'leave request decided' => [fn () => new App\Modules\Leave\Notifications\RequestDecided($url, $company, 'Ana', new App\Modules\Leave\Support\RequestSummary(true, CarbonImmutable::parse('2026-11-09'), CarbonImmutable::parse('2026-11-20'), 9, true), false, 'Cierre de mes'), true],
         'attendance correction answered' => [fn () => new App\Modules\Attendance\Notifications\CorrectionAnswered($url, 'Ana', $company), true],
+        'vacation days granted' => [fn () => new App\Modules\Leave\Notifications\DaysGranted($url, $company, 'Ana', 14), true],
+        'vacation days expiring' => [fn () => new App\Modules\Leave\Notifications\DaysExpiring($url, $company, 'Ana', 3, CarbonImmutable::parse('2026-04-13')), true],
         'demo requested' => [fn () => new DemoRequested('Empresa Ejemplo', 'Ana López', 'id'), false],
         'company restricted' => [fn () => new CompanyRestricted($company, TenantRestriction::Suspended, 'Falta de pago', 'soporte@humetria.mx'), true],
         'company reactivated' => [fn () => new CompanyReactivated($company, 'soporte@humetria.mx'), true],
@@ -141,5 +143,5 @@ it('speaks to the worker as usted under the button too', function (Closure $make
 })->with(array_map(fn (array $row): array => [$row[0]], array_intersect_key(inventory(), array_flip([
     'vacations portal link', 'leave request decided', 'leave request to decide',
     'policy to confirm', 'support waiting', 'risks to confirm', 'standing questions', 'portal invitation', 'portal link', 'portal reminder',
-    'notice answered', 'attendance correction answered', 'climate feedback published', 'worker access link requested', 'worker access key registered', 'worker access invitation', 'worker access proof code',
+    'notice answered', 'attendance correction answered', 'vacation days granted', 'vacation days expiring', 'climate feedback published', 'worker access link requested', 'worker access key registered', 'worker access invitation', 'worker access proof code',
 ]))));

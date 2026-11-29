@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Leave\Actions;
 
+use App\Modules\Leave\Jobs\SendDaysGranted;
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveSetting;
 use App\Modules\Leave\Support\PeriodWindow;
@@ -34,6 +35,7 @@ final readonly class GrantEntitlements
         private PolicyResolver $policies,
         private GrantEntitlement $grant,
         private ExpireExtraDays $expire,
+        private WarnExpiringExtraDays $warn,
     ) {}
 
     /**
@@ -127,15 +129,24 @@ final readonly class GrantEntitlements
         $granted = 0;
 
         foreach ($starts as $employeeId => $start) {
+            $newest = null;
+
             foreach (PeriodWindow::anniversaries($start, $setting->tracking_since, $today) as $years => $anniversary) {
                 // Whoever the roster cannot place still has the law.
                 $period = isset($had[$employeeId][$years]) ? null : $this->grant->handle($employeeId, $years, $anniversary, $terms[$employeeId] ?? PolicyTerms::statutory($setting->statutory_work_week));
                 $granted += $period === null ? 0 : 1;
+                $newest = $period ?? $newest;
+            }
+
+            // A run that makes up several anniversaries tells only the newest: the days the person has to ask for now.
+            if ($newest !== null) {
+                SendDaysGranted::dispatch($tenantId, $newest->id);
             }
         }
 
-        // After granting: the cap of each grant has already taken its part.
+        // After granting: the cap of each grant has already taken its part. Then who is about to lose extra days is warned.
         $this->expire->handle();
+        $this->warn->handle();
         $missing = count($active) - count($starts);
 
         if ($missing > 0) {
