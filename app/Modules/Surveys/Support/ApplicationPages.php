@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Surveys\Support;
 
+use App\Http\Impersonation;
 use App\Models\User;
 use App\Modules\Messaging\Contracts\DeliverySummary;
 use App\Modules\Messaging\Data\ChannelDeliveryTally;
@@ -28,7 +29,7 @@ use Illuminate\Support\Facades\Crypt;
  */
 final readonly class ApplicationPages
 {
-    public function __construct(private GroupMinimums $minimums, private SurveyAccess $access, private DeliverySummary $deliveries, private WorkCenters $workCenters, private Areas $areas) {}
+    public function __construct(private Impersonation $impersonation, private GroupMinimums $minimums, private SurveyAccess $access, private DeliverySummary $deliveries, private WorkCenters $workCenters, private Areas $areas) {}
 
     /**
      * The form of a new application of a survey the person manages: the fields of its latest version (the one it applies),
@@ -148,8 +149,9 @@ final readonly class ApplicationPages
             'time' => $open ? self::time($application) : null,
             'openUrl' => $launched ? route('surveys.open.show', Crypt::decryptString($application->public_token_encrypted ?? '')) : null,
             'qrUrl' => $launched ? route('tenant.surveys.applications.qr', [$tenant, $survey->id, $application->id]) : null,
-            // Modo tableta, for whoever manages an open link while it takes answers (StartKiosk asks again, with the module).
-            'kioskUrl' => $manage && $launched && ApplicationAvailability::reason($application) === null ? route('tenant.surveys.applications.kiosk', [$tenant, $survey->id, $application->id]) : null,
+            // Modo tableta, for whoever manages an open link while it takes answers (StartKiosk asks again, with the module);
+            // never while a staff member works as the owner, whose session it would end (StartKioskRequest refuses it).
+            'kioskUrl' => $manage && $launched && ! $this->impersonation->isActive() && ApplicationAvailability::reason($application) === null ? route('tenant.surveys.applications.kiosk', [$tenant, $survey->id, $application->id]) : null,
             'can' => [
                 'manage' => $manage,
                 'launch' => $manage && $application->status === ApplicationStatus::Draft,

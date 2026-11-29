@@ -147,6 +147,18 @@ describe('the page of an application', function (): void {
         'whoever only sees it' => ['open', [], fn ($test): User => memberWith($test->tenant, TenantRole::Hr, ['view-all-surveys'])],
     ]);
 
+    it('hides modo tableta while a staff member works as the owner, who would be refused it', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr);
+        $application = pageApplication($survey);
+        $application->update(['entry' => 'open_link', 'public_token_encrypted' => Crypt::encryptString(str_repeat('a', 40))]);
+
+        $owner = ownerOf($this->tenant);
+        applicationPage($owner, $application)->assertInertia(fn (Assert $page) => $page->where('kioskUrl', fn (?string $url): bool => $url !== null));
+
+        $this->withSession([App\Http\Impersonation::SESSION_KEY => superadmin()->id, App\Http\Impersonation::IMPERSONATED_KEY => $owner->id]);
+        applicationPage($owner, $application)->assertOk()->assertInertia(fn (Assert $page) => $page->where('kioskUrl', null));
+    });
+
     it('offers modo tableta for a scheduled open link from its first day, before the clock opens it', function (): void {
         $survey = applicationSurvey($this->tenant, $this->hr);
         $application = pageApplication($survey, [], 'scheduled');
