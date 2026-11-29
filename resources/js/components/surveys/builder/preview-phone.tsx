@@ -15,16 +15,17 @@ export default function PreviewPhone({
     identified: boolean;
 }) {
     const company = usePage().props.tenant?.trade_name ?? '';
-    const { section, at, visible, moved, current } = preview;
+    const { section, at, visible, moves } = preview;
     const last = at >= visible.length - 1;
     const title = useRef<HTMLHeadingElement>(null);
 
-    // Moving to another section takes the focus to its title, so a screen reader starts there.
+    // Moving through the preview takes the focus to the title of the section, so a screen reader starts there; a change
+    // in the editor leaves the focus where the person is working.
     useEffect(() => {
-        if (moved) {
+        if (moves > 0) {
             title.current?.focus();
         }
-    }, [moved, current]);
+    }, [moves]);
 
     return (
         <div className="flex w-full max-w-[320px] flex-col gap-5 overflow-hidden rounded-3xl border bg-background p-4 shadow-raised">

@@ -136,3 +136,17 @@ it('opens a frozen version to read, with «Crear versión nueva»', function ():
 
     expect(Survey::query()->sole()->versions()->count())->toBe(2);
 });
+
+it('takes the focus to the preview only when moving through it, never on a change in the editor', function (): void {
+    $url = builderOfTemplate(surveysPanel(), 'transport');
+
+    visitPage('surveys/builder', $url)
+        ->click('button:has-text("Quitar regla")')
+        ->click('button:has-text("Siguiente")')
+        ->assertSee('Sección 2 de 2')
+        ->assertScript('document.activeElement?.tagName', 'H3')
+        ->click('button:has-text("Agregar regla: mostrar esta sección solo si…")')
+        ->assertSee('Sección 1 de 1')
+        ->assertScript('document.activeElement?.tagName === "H3"', false)
+        ->assertNoJavaScriptErrors();
+});

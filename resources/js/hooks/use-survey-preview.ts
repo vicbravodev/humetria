@@ -11,7 +11,7 @@ export function useSurveyPreview(definition: SurveyDefinition) {
         {},
     );
     const [chosen, setChosen] = useState<string | null>(null);
-    const [moved, setMoved] = useState(false);
+    const [moves, setMoves] = useState(0);
     const visible = visibleSections(definition, answers);
     const current =
         chosen !== null && visible.includes(chosen)
@@ -24,13 +24,16 @@ export function useSurveyPreview(definition: SurveyDefinition) {
         current,
         at: current === null ? -1 : visible.indexOf(current),
         section: definition.sections.find((s) => s.key === current),
-        /** Whether the person moved between sections, so the one on screen takes the focus. */
-        moved,
+        /**
+         * How many times the person moved through the preview: each move, and only a move (never a change in the
+         * editor that shows another section), takes the focus to the title of the section on screen.
+         */
+        moves,
         answer: (key: string, value: string | string[]) =>
             setAnswers({ ...answers, [key]: value }),
         go: (key: string | undefined) => {
             if (key !== undefined) {
-                setMoved(true);
+                setMoves((count) => count + 1);
                 setChosen(key);
             }
         },
