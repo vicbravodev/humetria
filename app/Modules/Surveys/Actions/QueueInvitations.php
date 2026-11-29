@@ -20,7 +20,8 @@ use Illuminate\Support\Str;
  * Leaves to the queue the links of whoever of an open application has not answered and was not cancelled: those reached by
  * mail wait in a new batch of jobs, one per block of people, dispatched once the surrounding transaction commits; those no
  * channel reaches, and with no link from before, are marked so. The mail is held from the company's monthly quota first (all
- * or none). The request that does it sends nothing. Whoever already holds a link keeps it: a reminder sends the same one.
+ * or none): what does not fit sends nothing and, unless it `$mustFit`, is marked failed instead of refused. The request that
+ * does it sends nothing. Whoever already holds a link keeps it: a reminder sends the same one.
  */
 final readonly class QueueInvitations
 {
@@ -30,8 +31,10 @@ final readonly class QueueInvitations
 
     /**
      * @return int how many links were queued.
+     *
+     * @throws \App\Modules\Billing\Exceptions\MailQuotaExceeded when `$mustFit` and the mail does not fit.
      */
-    public function handle(Application $application): int
+    public function handle(Application $application, bool $mustFit = true): int
     {
         $invitations = Invitation::query()->where('application_id', $application->id)->where('answered', false)->where('cancelled', false)->get(['id', 'employee_id', 'token_hash', 'invited_at']);
         $people = $this->roster->findMany(array_values($invitations->map(fn (Invitation $invitation): string => $invitation->employee_id)->all()));
@@ -44,7 +47,14 @@ final readonly class QueueInvitations
         $unreached = $invitations->filter(fn (Invitation $invitation): bool => $channels[$invitation->id] === null && $invitation->token_hash === null);
 
         // Held before anything is marked or queued: if they do not all fit, nothing goes out and the person is told how many are missing.
-        $this->mail->reserve($reached->count());
+        if ($mustFit) {
+            $this->mail->reserve($reached->count());
+        } elseif (! $this->mail->tryReserve($reached->count())) {
+            $failed = Invitation::query()->whereKey($reached->modelKeys())->update(['invitation_status' => InvitationStatus::Failed, 'invitation_batch' => null]);
+            Log::warning('surveys.invitations_failed', ['application_id' => $application->id, 'failed' => $failed, 'reason' => 'mail_quota']);
+
+            return 0;
+        }
 
         if ($unreached->isNotEmpty()) {
             Invitation::query()->whereKey($unreached->modelKeys())->update(['invitation_status' => InvitationStatus::Unreachable, 'invitation_batch' => null]);

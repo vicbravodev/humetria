@@ -639,3 +639,57 @@ describe('what a job checks on every attempt', function (): void {
         expect(Invitation::query()->where('invitation_status', InvitationStatus::Failed)->count())->toBe(5);
     });
 });
+
+describe('opening on its day', function (): void {
+    it('queues the links of a scheduled application when it opens at 00:00 of its first day in Mexico, and not before', function (): void {
+        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        Bus::fake();
+        $application = resolve(LaunchApplication::class)->handle(rosterApplication($this->survey, ['opens_on' => '2027-03-02']));
+        Bus::assertNothingBatched();
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-02 05:59:59', 'UTC'));
+        $this->artisan('surveys:open-due')->assertSuccessful();
+        Bus::assertNothingBatched();
+        expect(Invitation::query()->whereNull('invitation_status')->count())->toBe(5);
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-02 06:00:00', 'UTC'));
+        $this->artisan('surveys:open-due')->assertSuccessful();
+
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Open);
+        $jobs = surveyBatchJobs();
+        expect($jobs)->toHaveCount(1)
+            ->and($jobs[0]->applicationId)->toBe($application->id)
+            ->and(Invitation::query()->where('invitation_status', InvitationStatus::Queued)->count())->toBe(5);
+        $jobs[0]->handle();
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 5);
+    });
+
+    it('queues nobody when what opens is an open link', function (): void {
+        Bus::fake();
+        Application::factory()->openLink()->create([
+            'tenant_id' => $this->tenant->id, 'survey_id' => $this->survey->id, 'version_id' => $this->survey->versions()->sole()->id,
+            'status' => ApplicationStatus::Scheduled, 'min_group' => 5, 'opens_on' => '2027-03-01', 'closes_on' => '2027-03-08',
+        ]);
+
+        $this->artisan('surveys:open-due')->assertSuccessful();
+
+        expect(Application::query()->sole()->status)->toBe(ApplicationStatus::Open);
+        Bus::assertNothingBatched();
+    });
+
+    it('opens on its day though the mail does not fit, marking who waited as failed so a reminder reaches them later', function (): void {
+        invitedPeople($this->tenant, $this->plant, $this->area, 5);
+        Bus::fake();
+        $application = resolve(LaunchApplication::class)->handle(rosterApplication($this->survey, ['opens_on' => '2027-03-02']));
+        withMailQuota($this->tenant, 4);
+        Log::spy();
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-02 06:00:00', 'UTC'));
+        $this->artisan('surveys:open-due')->assertSuccessful();
+
+        expect($application->refresh()->status)->toBe(ApplicationStatus::Open)
+            ->and(Invitation::query()->where('invitation_status', InvitationStatus::Failed)->whereNull('token_hash')->count())->toBe(5);
+        Bus::assertNothingBatched();
+        Log::shouldHaveReceived('warning')->with('surveys.invitations_failed', ['application_id' => $application->id, 'failed' => 5, 'reason' => 'mail_quota'])->once();
+    });
+});

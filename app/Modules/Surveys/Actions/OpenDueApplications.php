@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Surveys\Actions;
 
 use App\Modules\Surveys\Enums\ApplicationStatus;
+use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Support\SurveyClock;
 use App\Modules\Tenancy\Contracts\Companies;
@@ -13,10 +14,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/** Opens, in every company, the scheduled applications whose first day came in Mexico and whose last is not over. Run every hour. */
+/**
+ * Opens, in every company, the scheduled applications whose first day came in Mexico and whose last is not over, and queues
+ * the links of those by roster. Run every hour.
+ */
 final readonly class OpenDueApplications
 {
-    public function __construct(private Companies $companies) {}
+    public function __construct(private Companies $companies, private QueueInvitations $queueInvitations) {}
 
     /** @return int how many were opened */
     public function handle(): int
@@ -55,6 +59,10 @@ final readonly class OpenDueApplications
 
             $locked->update(['status' => ApplicationStatus::Open]);
             Log::info('surveys.application_opened', ['survey_id' => $locked->survey_id, 'application_id' => $locked->id]);
+            if ($locked->entry === EntryChannel::Roster) {
+                // Its day is its day: when the mail does not fit, it opens anyway and a reminder reaches them once there is room.
+                $this->queueInvitations->handle($locked, mustFit: false);
+            }
 
             return 1;
         });
