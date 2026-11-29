@@ -22,7 +22,7 @@ export default function NameDatesCard({
             <h2 id="nombre" className="text-lg font-semibold">
                 Nombre y fechas
             </h2>
-            <div className="grid items-start gap-4 sm:grid-cols-2">
+            <div className="grid items-start gap-4 lg:grid-cols-2">
                 <div className="flex flex-col gap-2">
                     <Label htmlFor="app-name">Nombre de la aplicación</Label>
                     <Input

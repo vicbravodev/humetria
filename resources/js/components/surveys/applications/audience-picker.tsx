@@ -44,7 +44,7 @@ export default function AudiencePicker({ form }: { form: NewApplicationForm }) {
                 Por centro y área
             </OptionCard>
             {!state.everyone && (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 lg:grid-cols-2">
                     <div className="flex flex-col gap-2">
                         <Label htmlFor="audience-center">
                             Centros de trabajo

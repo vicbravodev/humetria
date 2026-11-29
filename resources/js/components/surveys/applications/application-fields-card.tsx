@@ -37,7 +37,7 @@ export default function ApplicationFieldsCard({
                     Con ellos sumas y comparas resultados después.
                 </p>
             </div>
-            <div className="grid items-start gap-4 sm:grid-cols-2">
+            <div className="grid items-start gap-4 lg:grid-cols-2">
                 {fields.map((field) => {
                     const id = `field-${field.key}`;
                     const error = form.errors[`field_values.${field.key}`];
