@@ -99,6 +99,12 @@ function surveyWriteRoutes(): array
 
             return ['application' => $application->id];
         }, fn (): array => []],
+        'extend an application' => ['post', 'tenant.surveys.applications.extend', function (Survey $survey): array {
+            $application = accessDraftApplication($survey);
+            $application->update(['status' => 'open', 'min_group' => 5]);
+
+            return ['application' => $application->id];
+        }, fn (): array => ['closes_on' => SurveyClock::today()->addMonth()->toDateString()]],
     ];
 }
 

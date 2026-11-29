@@ -7,8 +7,10 @@ namespace App\Modules\Surveys\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Surveys\Actions\CloseApplication;
 use App\Modules\Surveys\Actions\CreateApplication;
+use App\Modules\Surveys\Actions\ExtendApplication;
 use App\Modules\Surveys\Actions\LaunchApplication;
 use App\Modules\Surveys\Enums\ApplicationStatus;
+use App\Modules\Surveys\Http\Requests\ExtendApplicationRequest;
 use App\Modules\Surveys\Http\Requests\ManageSurveyRequest;
 use App\Modules\Surveys\Http\Requests\StoreApplicationRequest;
 use Illuminate\Http\RedirectResponse;
@@ -46,6 +48,14 @@ final class ApplicationController extends Controller
     {
         $close->handle($request->survey()->applications()->findOrFail($application));
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Aplicación cerrada.']);
+
+        return back();
+    }
+
+    public function extend(ExtendApplicationRequest $request, mixed $tenant, string $survey, string $application, ExtendApplication $extend): RedirectResponse
+    {
+        $extend->handle($request->survey()->applications()->findOrFail($application), $request->closesOn());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Fecha de cierre extendida.']);
 
         return back();
     }

@@ -8,6 +8,7 @@ use App\Modules\Organization\Models\Area;
 use App\Modules\Surveys\Actions\CloseApplication;
 use App\Modules\Surveys\Actions\CloseExpiredApplications;
 use App\Modules\Surveys\Actions\CreateApplication;
+use App\Modules\Surveys\Actions\ExtendApplication;
 use App\Modules\Surveys\Actions\LaunchApplication;
 use App\Modules\Surveys\Actions\OpenDueApplications;
 use App\Modules\Surveys\Enums\ApplicationStatus;
@@ -32,7 +33,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 
-mutates(CreateApplication::class, ApplicationFieldValues::class, LaunchApplication::class, OpenDueApplications::class, CloseApplication::class, CloseExpiredApplications::class, SurveyClock::class);
+mutates(CreateApplication::class, ApplicationFieldValues::class, LaunchApplication::class, OpenDueApplications::class, CloseApplication::class, CloseExpiredApplications::class, ExtendApplication::class, SurveyClock::class);
 
 /*
  * An application is one time a survey is applied: a draft with its name, its days in Mexico's time, how people enter,
@@ -476,4 +477,55 @@ describe('closing an application', function (): void {
 
         expect($application->refresh()->status)->toBe(ApplicationStatus::Closed);
     });
+});
+
+describe('extending an application', function (): void {
+    it('moves its last day forward, open or scheduled, and logs it', function (ApplicationStatus $status): void {
+        $application = launchedApplication($this->survey, $status, '2027-03-01', '2027-03-08');
+        Log::spy();
+
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.extend', [$this->tenant, $this->survey, $application]), ['closes_on' => '2027-03-09'])
+            ->assertRedirect();
+
+        expect($application->refresh()->closes_on->toDateString())->toBe('2027-03-09')
+            ->and($application->status)->toBe($status);
+        Log::shouldHaveReceived('info')->with('surveys.application_extended', ['survey_id' => $this->survey->id, 'application_id' => $application->id, 'from' => '2027-03-08', 'to' => '2027-03-09'])->once();
+    })->with([ApplicationStatus::Open, ApplicationStatus::Scheduled]);
+
+    it('never moves it back nor leaves it where it is', function (string $closesOn): void {
+        $application = launchedApplication($this->survey, ApplicationStatus::Open, '2027-03-01', '2027-03-08');
+
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.extend', [$this->tenant, $this->survey, $application]), ['closes_on' => $closesOn])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['closes_on' => ExtendApplication::NOT_LATER]);
+
+        expect($application->refresh()->closes_on->toDateString())->toBe('2027-03-08');
+    })->with(['a day earlier' => ['2027-03-07'], 'the same day' => ['2027-03-08']]);
+
+    it('extends only an application that is still taking answers or waiting to', function (Closure $prepare): void {
+        $application = $prepare($this->survey);
+        $before = $application->closes_on->toDateString();
+
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.extend', [$this->tenant, $this->survey, $application]), ['closes_on' => '2027-03-20'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['status' => ExtendApplication::NOT_RUNNING]);
+
+        expect($application->refresh()->closes_on->toDateString())->toBe($before);
+    })->with([
+        'a draft' => [fn (Survey $survey): Application => draftApplication($survey)],
+        'a closed one' => [fn (Survey $survey): Application => launchedApplication($survey, ApplicationStatus::Closed, '2027-02-20', '2027-02-27')],
+        'an open one whose last day ended in Mexico before the clock closed it' => [fn (Survey $survey): Application => launchedApplication($survey, ApplicationStatus::Open, '2027-02-20', '2027-02-28')],
+    ]);
+
+    it('asks for a last day that is a date', function (mixed $closesOn): void {
+        $application = launchedApplication($this->survey, ApplicationStatus::Open, '2027-03-01', '2027-03-08');
+
+        $this->actingAs($this->owner)
+            ->postJson(route('tenant.surveys.applications.extend', [$this->tenant, $this->survey, $application]), ['closes_on' => $closesOn])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('closes_on');
+    })->with(['missing' => [null], 'not a date' => ['9 de marzo']]);
 });
