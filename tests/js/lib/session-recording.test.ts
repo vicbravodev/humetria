@@ -78,6 +78,7 @@ describe('recordable', () => {
         ['Humi', 'assistant/index'],
         ['the personal account', 'settings/security'],
         ['a survey answered by its open link', 'surveys/respond'],
+        ['the view by person of an identified survey', 'surveys/respondents'],
     ])('never records %s', (_name, component) => {
         expect(recordable(panel(component))).toBe(false);
     });

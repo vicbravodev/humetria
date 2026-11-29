@@ -62,9 +62,10 @@ final class ResultsBuilder
      * One point for each application with results whose question is comparable with the last launched version's, in the
      * order they close; `value` is null where the application hid it.
      *
+     * @param  list<string>|null  $applicationIds  only these applications (a sum's); null for all of the survey's
      * @return list<array{applicationId: string, name: string, closesOn: string, value: QuestionResult|null}>
      */
-    public static function trend(Survey $survey, string $questionKey): array
+    public static function trend(Survey $survey, string $questionKey, ?array $applicationIds = null): array
     {
         $question = self::reference($survey)?->question($questionKey);
         if ($question === null || $question->type === QuestionType::Info) {
@@ -72,7 +73,8 @@ final class ResultsBuilder
         }
 
         $points = [];
-        $applications = array_values($survey->applications()->orderBy('closes_on')->orderBy('id')->get()->all());
+        $applications = array_values($survey->applications()->when($applicationIds !== null, fn ($query) => $query->whereKey($applicationIds ?? []))
+            ->orderBy('closes_on')->orderBy('id')->get()->all());
         foreach (ApplicationAnswers::load($survey->mode, $applications) as $answers) {
             $own = Scope::comparable($answers, $question);
             if ($own !== null) {
@@ -105,6 +107,7 @@ final class ResultsBuilder
             }
         }
 
+        // Which groups are left out is never told from here: that depends on who answered. A page names them from who was invited.
         return $result->withGroups($shown, count($shown) !== count($byGroup));
     }
 

@@ -390,4 +390,13 @@ it('sends each list of records as a paginator', function (string $component, Clo
 
         return route('tenant.surveys.show', [$tenant, $survey->id]);
     }, ['applications']],
+    'who answered an identified application' => ['surveys/respondents', function () {
+        $tenant = surveysCompany();
+        test()->actingAs(ownerOf($tenant));
+        $survey = App\Modules\Surveys\Models\Survey::factory()->identified()->create(['tenant_id' => $tenant->id]);
+        $version = App\Modules\Surveys\Models\SurveyVersion::factory()->frozen()->create(['tenant_id' => $tenant->id, 'survey_id' => $survey->id, 'definition' => validSurveyDefinition('identified-every-extra')]);
+        $application = App\Modules\Surveys\Models\Application::factory()->open()->openLink()->create(['tenant_id' => $tenant->id, 'version_id' => $version->id]);
+
+        return route('tenant.surveys.applications.respondents', [$tenant, $survey->id, $application->id]);
+    }, ['respondents']],
 ]);
