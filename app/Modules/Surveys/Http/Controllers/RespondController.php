@@ -6,16 +6,13 @@ namespace App\Modules\Surveys\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Surveys\Actions\SubmitResponse;
-use App\Modules\Surveys\Enums\EntryChannel;
-use App\Modules\Surveys\Enums\UnavailableReason;
 use App\Modules\Surveys\Exceptions\ApplicationUnavailable;
 use App\Modules\Surveys\Http\Requests\SubmitPersonalLinkRequest;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Invitation;
-use App\Modules\Surveys\Support\ApplicationAvailability;
+use App\Modules\Surveys\Support\AnswerGate;
 use App\Modules\Surveys\Support\Respondent;
 use App\Modules\Surveys\Support\RespondPage;
-use App\Modules\Surveys\Support\SendingStop;
 use App\Modules\Tenancy\Contracts\Companies;
 use Illuminate\Validation\ValidationException;
 use Inertia\Response;
@@ -27,13 +24,13 @@ use Inertia\Response;
  */
 final class RespondController extends Controller
 {
-    public function __construct(private readonly Companies $companies, private readonly SendingStop $sendingStop, private readonly RespondPage $respondPage) {}
+    public function __construct(private readonly Companies $companies, private readonly AnswerGate $gate, private readonly RespondPage $respondPage) {}
 
     public function show(string $token): Response
     {
         [$invitation, $application] = $this->enter($token);
 
-        return $this->page($application, $token, $this->reason($invitation, $application)->value ?? 'answering');
+        return $this->page($application, $token, $this->gate->reason($application, $invitation)->value ?? 'answering');
     }
 
     /** The thanks once it is in, or why it was not taken; answers that do not hold go back to the survey's page. */
@@ -63,16 +60,6 @@ final class RespondController extends Controller
         $this->companies->enter($invitation->tenant_id);
 
         return [$invitation, Application::query()->findOrFail($invitation->application_id)];
-    }
-
-    /** Why it takes no answer now, in the order SubmitResponse refuses one, so opening it and sending agree. */
-    private function reason(Invitation $invitation, Application $application): ?UnavailableReason
-    {
-        return match (true) {
-            $this->sendingStop->reason() !== null => UnavailableReason::Suspended,
-            $application->entry !== EntryChannel::Roster => UnavailableReason::Invalid,
-            default => ApplicationAvailability::reasonFor($application, $invitation),
-        };
     }
 
     private function page(Application $application, string $token, string $state): Response

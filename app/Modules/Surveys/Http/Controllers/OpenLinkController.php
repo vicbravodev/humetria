@@ -8,15 +8,13 @@ use App\Http\Controllers\Controller;
 use App\Modules\Surveys\Actions\SubmitResponse;
 use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Enums\SurveyMode;
-use App\Modules\Surveys\Enums\UnavailableReason;
 use App\Modules\Surveys\Exceptions\ApplicationUnavailable;
 use App\Modules\Surveys\Http\Requests\SubmitOpenLinkRequest;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Survey;
-use App\Modules\Surveys\Support\ApplicationAvailability;
+use App\Modules\Surveys\Support\AnswerGate;
 use App\Modules\Surveys\Support\Respondent;
 use App\Modules\Surveys\Support\RespondPage;
-use App\Modules\Surveys\Support\SendingStop;
 use App\Modules\Tenancy\Contracts\Companies;
 use Illuminate\Validation\ValidationException;
 use Inertia\Response;
@@ -28,12 +26,12 @@ use Inertia\Response;
  */
 final class OpenLinkController extends Controller
 {
-    public function __construct(private readonly Companies $companies, private readonly SendingStop $sendingStop, private readonly RespondPage $respondPage) {}
+    public function __construct(private readonly Companies $companies, private readonly AnswerGate $gate, private readonly RespondPage $respondPage) {}
 
     public function show(string $publicToken): Response
     {
         $application = $this->enter($publicToken);
-        $reason = $this->sendingStop->reason() !== null ? UnavailableReason::Suspended : ApplicationAvailability::reason($application);
+        $reason = $this->gate->reason($application, null);
 
         return $this->page($application, $publicToken, $reason->value ?? 'answering');
     }

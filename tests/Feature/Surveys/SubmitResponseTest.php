@@ -18,6 +18,7 @@ use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
+use App\Modules\Surveys\Support\AnswerGate;
 use App\Modules\Surveys\Support\ApplicationAvailability;
 use App\Modules\Surveys\Support\Respondent;
 use App\Modules\Tenancy\Models\Tenant;
@@ -27,7 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
-mutates(SubmitResponse::class, Respondent::class, ApplicationAvailability::class);
+mutates(SubmitResponse::class, Respondent::class, ApplicationAvailability::class, AnswerGate::class);
 
 /*
  * Taking one person's answers: under the lock of its application (and of the invitation, by roster), only while it is open
