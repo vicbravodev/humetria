@@ -8,7 +8,9 @@ namespace App\Modules\Expenses\Data;
  * Gastos of a company as they stand: the requests with their managers, the advances to release, the requests in review,
  * the reimbursements to pay, the advances to return and the overdue ones (with what is owed or was given, in whole cents),
  * and this month (display time zone) what was proven, by category of the company's catalog, and its invoices the SAT
- * cancelled or does not know. Never a person, a reason, an RFC nor a folio.
+ * cancelled or does not know; and of the invoices accepted this month, how many, the IVA they break down, what they
+ * withheld (federal and local, for the company to pay) and their lodging tax (C-26). Never a person, a reason, an RFC nor a
+ * folio.
  */
 final readonly class ExpenseSnapshot
 {
@@ -28,5 +30,9 @@ final readonly class ExpenseSnapshot
         public array $monthByCategory,
         public int $monthCfdiCancelled,
         public int $monthCfdiNotFound,
+        public int $monthInvoices,
+        public int $monthVatCents,
+        public int $monthWithheldCents,
+        public int $monthLodgingTaxCents,
     ) {}
 }

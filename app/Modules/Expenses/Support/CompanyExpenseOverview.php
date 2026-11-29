@@ -46,7 +46,38 @@ final readonly class CompanyExpenseOverview implements ExpenseOverview
             $this->byCategory($month),
             $lines['cfdiCancelled'],
             $lines['cfdiNotFound'],
+            ...$this->invoices($month, $lines['provenCount'] > 0),
         );
+    }
+
+    /**
+     * The invoices accepted this month, with the IVA they break down (16 and 8 %), what they withheld (federal and local)
+     * and their lodging tax, each invoice whole, as its CFDI says it: never prorated for what its line claims of it. Read
+     * only when something was proven this month.
+     *
+     * @return array{int, int, int, int}
+     */
+    private function invoices(DashboardFilters $month, bool $proven): array
+    {
+        // ponytail: every invoice of the month is read to add its taxes; one with thousands a month would keep them in columns.
+        $taxes = [];
+
+        foreach ($proven ? $this->pages->proven($month, null)->whereNotNull('cfdi')->get(['id', 'cfdi']) : [] as $line) {
+            $invoice = $line->breakdown();
+
+            if ($invoice !== null) {
+                $taxes[] = InvoiceTaxes::of($invoice);
+            }
+        }
+
+        $sum = fn (callable $of): int => array_sum(array_map($of, $taxes));
+
+        return [
+            count($taxes),
+            $sum(fn (InvoiceTaxes $tax): int => $tax->iva16 + $tax->iva8),
+            $sum(fn (InvoiceTaxes $tax): int => $tax->isrWithheld + $tax->ivaWithheld + $tax->iepsWithheld + $tax->localWithheld),
+            $sum(fn (InvoiceTaxes $tax): int => $tax->lodging),
+        ];
     }
 
     /** @return list<array{category: string, cents: int}> */

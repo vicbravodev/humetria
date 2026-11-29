@@ -134,11 +134,45 @@ it('reads counts and amounts only: never who asked, why, an RFC nor a folio', fu
         'monthByCategory' => [['category' => 'Alimentos', 'cents' => 1_200_00], ['category' => 'Hospedaje', 'cents' => 1_000_00]],
         'monthCfdiCancelled' => 1,
         'monthCfdiNotFound' => 0,
+        'monthInvoices' => 0,
+        'monthVatCents' => 0,
+        'monthWithheldCents' => 0,
+        'monthLodgingTaxCents' => 0,
     ])->and($serialized)->not->toContain('Ana Solís')
         ->not->toContain('Visita a la planta de Monterrey')
         ->not->toContain('AAA010101AAA')
         ->not->toContain('XAXX010101000')
         ->not->toContain('6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d');
+});
+
+/** An accepted line of November with what the reader read of a fixture of tests/Fixtures/expenses. */
+function humiInvoice(Tenant $tenant, string $fixture, LineStatus $status = LineStatus::Accepted, string $day = '2026-11-10'): ExpenseLine
+{
+    $facts = App\Modules\Expenses\Support\CfdiReader::read((string) file_get_contents(__DIR__."/../../Fixtures/expenses/{$fixture}.xml"));
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $tenant->id]);
+
+    return ExpenseLine::factory()->invoiced(strtolower($facts->uuid))->create(['tenant_id' => $tenant->id, 'request_id' => $request->id, 'category_id' => ExpenseCategory::factory()->create(['tenant_id' => $tenant->id])->id,
+        'status' => $status, 'amount_cents' => $facts->totalCents, 'cfdi_total_cents' => $facts->totalCents, 'spent_on' => $day, 'cfdi' => $facts->breakdown?->toArray(), ...($status === LineStatus::Rejected ? ['rejection_reason' => 'No.'] : [])]);
+}
+
+it('tells the IVA broken down, the retentions to pay and the lodging tax of the invoices accepted this month, in amounts only', function (): void {
+    humiInvoice($this->a, 'cfdi40-hotel');
+    humiInvoice($this->a, 'cfdi40-fees');
+    humiInvoice($this->a, 'cfdi40-border', LineStatus::Rejected);
+    humiInvoice($this->a, 'cfdi40-flight', day: '2026-10-30');
+    humiInvoice($this->b, 'cfdi40-fuel');
+    workIn($this->a);
+
+    $snapshot = resolve(ExpenseOverview::class)->snapshot();
+
+    expect([$snapshot->monthInvoices, $snapshot->monthVatCents, $snapshot->monthWithheldCents, $snapshot->monthLodgingTaxCents])->toBe([2, 1_091_20, 620_00, 126_00])
+        ->and(expensesLine($this)['summary'])->toEndWith("En las 2 facturas aceptadas del mes: IVA desglosado \$1,091.20\u{A0}MXN, retenciones por enterar \$620.00\u{A0}MXN e impuesto sobre hospedaje \$126.00\u{A0}MXN.");
+});
+
+it('says of one invoice accepted this month only what it has', function (): void {
+    humiInvoice($this->a, 'cfdi40-fuel');
+
+    expect(expensesLine($this)['summary'])->toEndWith("En la factura aceptada del mes: IVA desglosado \$137.93\u{A0}MXN.");
 });
 
 it('says a single thing that waits without a list', function (): void {
