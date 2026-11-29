@@ -143,6 +143,7 @@ final readonly class ResultsPage
     {
         $questions = ResultsBuilder::forApplication($application, $cut);
         $invited = $cut === null ? [] : self::invitedGroups($application, $cut);
+        $restInvited = $cut !== null && self::restInvited($application, $cut);
         $names = $cut === null ? [] : $this->groupNames($cut, array_values(array_unique([...self::groupIds($questions), ...$invited])));
         $previous = MainIndicator::previous($application);
 
@@ -156,7 +157,7 @@ final readonly class ResultsPage
             'previous' => $previous?->name,
             'findings' => array_map(fn (Finding $finding): array => self::finding($finding, $definition, $names), Insights::for($application, $cut)),
             'matrix' => self::matrix(PriorityMatrix::for($application), $definition),
-            'questions' => array_map(fn (QuestionResult $result): array => self::question($result, $names, $invited), $questions),
+            'questions' => array_map(fn (QuestionResult $result): array => self::question($result, $names, $invited, $restInvited), $questions),
             'trend' => null,
         ];
     }
@@ -366,9 +367,10 @@ final readonly class ResultsPage
     /**
      * @param  array<string, string>  $names  the names of the groups of the cut, by id
      * @param  list<string>  $invited  every group the application invited under the cut: the protected ones are named from it
+     * @param  bool  $restInvited  whether the application invited people with no group under the cut
      * @return array<string, mixed>
      */
-    private static function question(QuestionResult $result, array $names, array $invited = []): array
+    private static function question(QuestionResult $result, array $names, array $invited = [], bool $restInvited = false): array
     {
         $groups = null;
         foreach ($result->groups ?? [] as $id => $group) {
@@ -390,10 +392,11 @@ final readonly class ResultsPage
             'recommend' => $result->recommend,
             'textCount' => $result->textCount,
             'groups' => $result->groups === null ? null : $groups ?? [],
-            'hasHiddenGroups' => $result->hasHiddenGroups,
+            // Both from who was invited alone, never from who answered this question.
+            'hasHiddenGroups' => $result->groups !== null && ($hidden !== [] || $restInvited),
             'applications' => null,
             'hiddenGroups' => array_map(fn (string $id): array => ['id' => $id, 'name' => $names[$id] ?? null], $hidden),
-            'restHidden' => $result->restHidden,
+            'restHidden' => $result->groups !== null && $restInvited,
         ];
     }
 
@@ -407,6 +410,12 @@ final readonly class ResultsPage
         $groups = Invitation::query()->where('application_id', $application->id)->whereNotNull($cut->column())->distinct()->orderBy($cut->column())->pluck($cut->column())->all();
 
         return array_values(array_map(strval(...), array_filter($groups, fn (mixed $group): bool => is_string($group) && $group !== '')));
+    }
+
+    /** Whether the application invited people with no group under the cut (a person with no center or area): never shown. */
+    private static function restInvited(Application $application, CutAttribute $cut): bool
+    {
+        return Invitation::query()->where('application_id', $application->id)->where('cancelled', false)->whereNull($cut->column())->exists();
     }
 
     /**

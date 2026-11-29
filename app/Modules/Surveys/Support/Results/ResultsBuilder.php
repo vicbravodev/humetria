@@ -107,9 +107,8 @@ final class ResultsBuilder
             }
         }
 
-        // Which groups are left out is never told from here: that depends on who answered. Only whether the answers with no
-        // group are among them, so a page can say «otros grupos» instead of pinning them on a named one.
-        return $result->withGroups($shown, count($shown) !== count($byGroup), isset($byGroup[self::REST]));
+        // Which groups are left out is never told from here: that depends on who answered. A page names them from who was invited.
+        return $result->withGroups($shown, count($shown) !== count($byGroup));
     }
 
     /** The definition of the survey's last launched version: the one sums and trends follow. */

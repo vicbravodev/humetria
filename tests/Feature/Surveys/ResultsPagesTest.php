@@ -230,6 +230,9 @@ function resultsGatedByArea(): array
         insightsAnswer($application, $times, $optional ? [...$answers, 'q_opt00001' => 5] : $answers, ['area_id' => $area->id]);
         Invitation::factory()->count(max(2, $times))->create(['tenant_id' => test()->tenant->id, 'application_id' => $application->id, 'area_id' => $area->id, 'answered' => $times > 0]);
     }
+    // One person with no area answers no to the gate and skips the optional one.
+    insightsAnswer($application, 1, ['q_gate0001' => 'no']);
+    Invitation::factory()->create(['tenant_id' => test()->tenant->id, 'application_id' => $application->id, 'area_id' => null, 'answered' => true]);
 
     return [$survey, $application];
 }
@@ -261,13 +264,16 @@ describe('one cut at a time', function (): void {
                     $shown = collect($questions)->map(fn (array $question): array => collect($question['groups'])->pluck('name')->sort()->values()->all());
 
                     return $named->unique()->values()->all() === [['Compras', 'Duo', 'Solo', 'Trio']]
-                        && $shown->unique()->values()->all() === [['Almacén', 'Producción']];
+                        && $shown->unique()->values()->all() === [['Almacén', 'Producción']]
+                        && collect($questions)->pluck('restHidden')->unique()->values()->all() === [true]
+                        && collect($questions)->pluck('hasHiddenGroups')->unique()->values()->all() === [true];
                 }));
     });
 
     it('never names the answers without a group: it says only that other groups are protected', function (): void {
         [$survey, $application] = resultsByArea();
         insightsAnswer($application, 2, ['q_nps00001' => 8, 'q_clarity1' => 4]);
+        Invitation::factory()->count(2)->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'area_id' => null, 'answered' => true]);
 
         $this->actingAs(ownerOf($this->tenant))->get(resultsUrl($survey, $application->id, ['cut' => 'area']))
             ->assertInertia(fn (Assert $page) => $page

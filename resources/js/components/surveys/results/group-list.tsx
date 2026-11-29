@@ -60,7 +60,7 @@ export default function GroupList({
                         <ProtectedCell className="shrink-0" />
                     </li>
                 ))}
-                {result.hasHiddenGroups && result.restHidden && (
+                {result.restHidden && (
                     <li className="flex items-baseline justify-between gap-4 text-sm">
                         <span className="text-muted-foreground">
                             Otros grupos

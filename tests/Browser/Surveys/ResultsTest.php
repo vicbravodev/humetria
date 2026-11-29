@@ -76,6 +76,7 @@ it('cuts the detail by area, one cut at a time, and protects the small groups', 
         App\Modules\Surveys\Models\Invitation::factory()->count($times)->create(['tenant_id' => $tenant->id, 'application_id' => $application->id, 'area_id' => $area->id, 'answered' => true]);
     }
     insightsAnswer($application, 2, ['q_nps00001' => 8, 'q_clarity1' => 4]);
+    App\Modules\Surveys\Models\Invitation::factory()->count(2)->create(['tenant_id' => $tenant->id, 'application_id' => $application->id, 'area_id' => null, 'answered' => true]);
 
     visitPage('surveys/results', browserResultsUrl($survey, $application), mobile: $mobile)
         ->click('Área')
