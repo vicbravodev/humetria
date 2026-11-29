@@ -21,6 +21,8 @@ export type OfferTermsValues = {
     conditions: string;
     expiresOn: string;
     sentOn?: string | null;
+    /** «Rango de la vacante: $380 a $420 al día», under the salary of «Hacer oferta»; null when the vacancy has none. */
+    range?: string | null;
 };
 
 /** The offer section of a candidate's page, as the server sends it. */

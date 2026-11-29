@@ -39,7 +39,7 @@ final readonly class ProfileOffer
         $latest = $offers->first();
         $open = $focus->disposition === Disposition::Active
             && ! $offers->contains(fn (Offer $offer): bool => $offer->status === OfferStatus::Accepted || in_array($offer->status, Offer::IN_PLAY, true));
-        $vacancy = $open ? Vacancy::query()->find($focus->vacancy_id, ['id', 'salary_unit', 'contract_type', 'probation_days']) : null;
+        $vacancy = $open ? Vacancy::query()->find($focus->vacancy_id, ['id', 'salary_min_cents', 'salary_max_cents', 'salary_unit', 'contract_type', 'probation_days']) : null;
 
         return [
             'offer' => $latest === null ? null : [
@@ -48,11 +48,27 @@ final readonly class ProfileOffer
             ],
             'offerId' => $latest?->id,
             'offerDraft' => ! $open ? null : [
-                'salary' => 0, 'salaryUnit' => $vacancy->salary_unit ?? 'MONTH', 'startOn' => '', 'contractType' => $vacancy->contract_type ?? 'indefinite',
+                // From the floor of the vacancy's range, which it says under the salary before RH leaves it.
+                'salary' => ($vacancy->salary_min_cents ?? 0) / 100, 'range' => self::range($vacancy), 'salaryUnit' => $vacancy->salary_unit ?? 'MONTH', 'startOn' => '', 'contractType' => $vacancy->contract_type ?? 'indefinite',
                 'probationDays' => $vacancy->probation_days ?? 0, 'managementOrSpecialist' => false, 'conditions' => '', 'expiresOn' => '',
             ],
             'hire' => $this->hire($focus, $focus->disposition === Disposition::Active ? $offers->firstWhere('status', OfferStatus::Accepted) : null),
         ];
+    }
+
+    /** «Rango de la vacante: $380 a $420 al día»; null when the vacancy has none. */
+    private static function range(?Vacancy $vacancy): ?string
+    {
+        $min = $vacancy?->salary_min_cents;
+        $max = $vacancy?->salary_max_cents;
+
+        if ($min === null || $max === null) {
+            return null;
+        }
+
+        $amount = $min === $max ? PublicVacancy::money($min) : PublicVacancy::money($min).' a '.PublicVacancy::money($max);
+
+        return trim("Rango de la vacante: {$amount} ".(PublicVacancy::UNITS[$vacancy->salary_unit ?? ''] ?? ''));
     }
 
     /** @return array{startOn: string, internal: bool, area: string|null, genders: list<array{value: string, label: string}>, facts: list<array{label: string, value: string}>, limit: array{used: int, amount: int, remaining: int, over: bool}|null}|null */

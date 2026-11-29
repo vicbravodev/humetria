@@ -756,3 +756,15 @@ it('guard: an application whose offer was accepted gets no new one', function ()
 
     expect(Offer::query()->count())->toBe(1);
 });
+
+it('«Hacer oferta» starts from the floor of the vacancy\'s range and says the range under the salary', function (): void {
+    $this->vacancy->update(['salary_min_cents' => 38_000, 'salary_max_cents' => 42_000, 'salary_unit' => 'DAY']);
+
+    $this->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('offerDraft.salary', 380)->where('offerDraft.salaryUnit', 'DAY')->where('offerDraft.range', 'Rango de la vacante: $380 a $420 al día'));
+
+    $this->vacancy->update(['salary_min_cents' => null, 'salary_max_cents' => null]);
+
+    $this->get(route('tenant.recruitment.candidates.show', [$this->a, $this->candidate->id]))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('offerDraft.salary', 0)->where('offerDraft.range', null));
+});

@@ -5,7 +5,7 @@ import { SALARY_UNITS } from '@/lib/recruitment/vacancies';
 import { invalid, optionOf } from '@/lib/recruitment/vacancy-form';
 import type { OfferTermsValues } from '@/types';
 
-/** The pay of an offer: how much, in pesos, and per what. */
+/** The pay of an offer: how much, in pesos, and per what; under it, the vacancy's range when it has one. */
 export default function OfferPayFields({
     terms,
     errors,
@@ -18,6 +18,7 @@ export default function OfferPayFields({
             <VacancyField
                 id="salary"
                 label="Salario, en pesos"
+                hint={terms.range ?? undefined}
                 error={errors['salary']}
             >
                 <Input

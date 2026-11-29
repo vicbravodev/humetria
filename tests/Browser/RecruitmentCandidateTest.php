@@ -249,3 +249,14 @@ it('keeps every crumb of a long trail readable, folding the middle ones into «�
         ->assertSeeIn('[role="menu"]', 'Vacantes')
         ->assertNoJavaScriptErrors();
 });
+
+it('opens «Hacer oferta» with the floor of the vacancy\'s range and the range under the salary', function (): void {
+    $candidate = candidateForBrowser();
+    Vacancy::query()->where('title', 'Técnico de mantenimiento eléctrico')->update(['salary_min_cents' => 38_000, 'salary_max_cents' => 42_000, 'salary_unit' => 'DAY']);
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->press('Hacer oferta')
+        ->assertSee('Rango de la vacante: $380 a $420 al día')
+        ->assertValue('#salary', '380')
+        ->assertNoJavaScriptErrors();
+});
