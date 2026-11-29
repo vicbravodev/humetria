@@ -49,6 +49,16 @@ it('opens the survey with what the norm asks to say before it', function (bool $
         ->assertSee('No hay respuestas correctas ni incorrectas.');
 })->with($looks);
 
+// With reduced motion the survey opens still (auditoria-motion.md, prueba 7).
+it('opens the survey still with reduced motion', function (): void {
+    invitedPerson();
+
+    visit('/survey/the-token', ['reducedMotion' => 'reduce'])->on()->mobile()
+        ->assertSee('Confidencial')
+        ->assertScript(movingWithReducedMotion(), '[]')
+        ->assertNoJavaScriptErrors();
+});
+
 // C-17 says what the welcome must say; it is ordered, not cut: what it is, the confidentiality, «Antes de empezar», how long and until when, the guides.
 it('orders the welcome with how long it takes and «Comenzar» stuck to the bottom of the phone', function (bool $dark): void {
     invitedPerson();
@@ -223,6 +233,39 @@ it('asks up to three questions of a section per screen on a computer, and never 
         ->assertButtonEnabled('Siguiente')
         ->click('Siguiente')
         ->assertSee('Pregunta 4 de 5');
+});
+
+// Decision of the owner (decisiones.md, «Acabado fino y movimiento»): the screen slides in from the side only after the press.
+it('slides the next screen in from the side after «Siguiente», and back from the other side; never on arriving', function (): void {
+    invitedPerson(['nom035.guide-iii']);
+
+    $page = visit('/survey/the-token')
+        ->click('Comenzar')
+        ->click('Empezar')
+        ->assertSee('Pregunta 1 de 5')
+        ->assertScript("() => document.querySelector('[data-step-enter]') === null", true);
+
+    $page->script(ANSWER_SCREEN);
+
+    $page->assertScript("() => document.querySelector('[data-step-enter]') === null", true)
+        ->click('Siguiente')
+        ->assertSee('Pregunta 4 de 5')
+        ->assertScript("() => document.querySelector('[data-step-enter]').dataset.stepEnter", 'forward')
+        ->assertScript("() => getComputedStyle(document.querySelector('[data-step-enter]')).animationName", 'step-from-right')
+        ->click('Anterior')
+        ->assertSee('Pregunta 1 de 5')
+        ->assertScript("() => getComputedStyle(document.querySelector('[data-step-enter]')).animationName", 'step-from-left');
+});
+
+it('changes the screen without sliding with reduced motion', function (): void {
+    invitedPerson(['nom035.guide-iii']);
+
+    $page = visit('/survey/the-token', ['reducedMotion' => 'reduce'])->click('Comenzar')->click('Empezar');
+    $page->script(ANSWER_SCREEN);
+
+    $page->click('Siguiente')
+        ->assertSee('Pregunta 4 de 5')
+        ->assertScript("() => getComputedStyle(document.querySelector('[data-step-enter]')).animationName", 'none');
 });
 
 // The design system's 44 px rule holds in the survey on a computer too: «Empezar», «Siguiente» and «Enviar respuestas» never shrink to 40.

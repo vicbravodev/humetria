@@ -54,3 +54,25 @@ Una línea por decisión importante, con el porqué frente a la personalidad: cl
 
 - **La empresa cambia el logo y el acento (2026-11-25, decisión del dueño; antes solo el logo).** Donde hubiera un logo de Humetría va el de la empresa (panel, encuesta, reportes, correos); sin logo, sus iniciales y nombre. El acento pasa por `BrandPalette`, que lo ajusta hasta cumplir 4.5:1: ningún cliente puede romper la accesibilidad. Se carga en la consola de superadmin («Logo y color»).
 - **Humetría como sello gris “hecho con” a 16 px.** El consultor es el protagonista frente a su cliente y Humetría acompaña con discreción.
+
+## Acabado fino y movimiento (2026-11-28, decisiones del dueño tras `auditoria-ui-ux.md` y `auditoria-motion.md`)
+
+- **Escala tipográfica cerrada.** 12 → 13 y 22 → 20 o 24 según el caso; 17 y 26 quedan como los tokens `lead` y `title-portal` de la ronda de decisiones de #182 (2026-11-29, al unir las dos ramas); un test prohíbe tamaños fuera de la escala.
+- **Espacio en retícula de 4.** 18 → 16 o 20, 22 → 24 (tarjetas con los 24 px de la regla); se conservan 15/11/9, que compensan bordes de 2 px.
+- **Mayúsculas con +0.06 em** (`caps`), y los encabezados de tabla en mayúsculas, como ya decía `DESIGN.md`; el `caption` en minúsculas conserva el +0.02 em de su token (#182).
+- **Ícono en botones:** 16 px en `default` y `sm`, 20 px en `lg`.
+- **El error de un campo lleva ícono:** no depende solo del color (WCAG 1.4.1).
+- **Cerrar un formulario con cambios pregunta** «¿Descartar los cambios?»; sin cambios cierra directo.
+- **Tooltips:** el primero espera 300 ms; los siguientes aparecen al instante.
+- **«Deshacer» en los avisos** de las acciones reversibles principales (archivar o quitar en intervenciones, empleados y documentos), en lugar de confirmar antes; lo irreversible sigue detrás de un diálogo.
+- **El ancho de 1240 px es un punto de corte con nombre;** nada usa `min-[1240px]` suelto.
+- **Se revisa también a 320 px** (WCAG 1.4.10), además de 375, 768, 1024, 1350 y 2000.
+- **Los diálogos nacen de su botón:** un desplazamiento sutil desde el disparador en todos; «Lanzar campaña» prueba la transformación completa del botón en el diálogo (View Transitions).
+- **El indicador de pestaña se desliza** con el resorte `glide`, sin rebote y en ≤ 350 ms; la ficha de la landing usa el mismo.
+- **Sin rebote en la landing** (`reveal-pop` sale).
+- **Hoja inferior arrastrable propia, con Motion,** para el portal en celular; Vaul está sin mantenimiento.
+- **Humi flota solo en la landing y en estados vacíos.**
+- **Motion se carga diferido, con un solo proveedor** en lugar de seis.
+- **La encuesta desliza de lado entre preguntas,** solo después del toque en «Siguiente»; nunca avanza sola y respeta movimiento reducido.
+- **Duraciones con nombre, obligatorias por test.**
+- **Las cifras cuentan** cuando cambian por tu acción y también al abrir un tablero (rápido, con cifras tabulares y sin animación con movimiento reducido).

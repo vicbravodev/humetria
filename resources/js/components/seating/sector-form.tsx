@@ -4,6 +4,7 @@ import FormSheet from '@/components/humetria/form-sheet';
 import InputError from '@/components/humetria/input-error';
 import SettingRow from '@/components/humetria/setting-row';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { SheetTrigger } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import OptionCard from '@/components/humetria/option-card';
@@ -78,10 +79,12 @@ export default function SectorForm({
                         >
                             En este centro nadie trabaja de pie
                         </OptionCard>
+                        <Label htmlFor="seating-profile-note" optional>
+                            Nota de la declaración
+                        </Label>
                         <Textarea
+                            id="seating-profile-note"
                             name="note"
-                            aria-label="Nota de la declaración"
-                            placeholder="Nota (opcional)"
                             defaultValue={profile?.note ?? ''}
                             rows={3}
                         />

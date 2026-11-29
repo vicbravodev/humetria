@@ -49,7 +49,7 @@ export default function ToolPageOthers({
                                     href={tool.href}
                                     data-track="tool_page_click"
                                     data-track-target={tool.key}
-                                    className="group grid gap-1 border-t py-4 transition-colors duration-150 ease-out hover:text-primary"
+                                    className="group grid gap-1 border-t py-4 transition-colors duration-fast ease-out hover:text-primary"
                                 >
                                     <b className="flex items-center gap-2 text-lg">
                                         {landing === undefined ? null : (
@@ -67,7 +67,7 @@ export default function ToolPageOthers({
                                         Ver {tool.name}
                                         <span
                                             aria-hidden
-                                            className="ml-1 inline-block transition-transform duration-200 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
+                                            className="ml-1 inline-block transition-transform duration-base ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
                                         >
                                             →
                                         </span>

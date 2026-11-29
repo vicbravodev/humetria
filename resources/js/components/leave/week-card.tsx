@@ -4,7 +4,6 @@ import { useState } from 'react';
 import ChoiceField from '@/components/humetria/choice-field';
 import SettingRow from '@/components/humetria/setting-row';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { describeDate } from '@/lib/calendar-date';
 import { update } from '@/routes/tenant/vacations/settings';
@@ -60,8 +59,7 @@ export default function WeekCard({
                             />
                             {canManage && (
                                 <div className="flex justify-end">
-                                    <Button type="submit" disabled={processing}>
-                                        {processing && <Spinner />}
+                                    <Button loading={processing} type="submit">
                                         Guardar semana
                                     </Button>
                                 </div>

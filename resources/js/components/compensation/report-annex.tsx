@@ -41,7 +41,7 @@ export default function ReportAnnex({
                     Más detalle: mes a mes, dónde pesa y prima de antigüedad
                     <ChevronDown
                         aria-hidden
-                        className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-open:rotate-180"
+                        className="size-5 shrink-0 text-muted-foreground transition-transform duration-base ease-out group-open:rotate-180"
                     />
                 </summary>
                 <div className="flex flex-col gap-4 border-t p-4 sm:p-5 print:border-t-0 print:p-0">

@@ -3,7 +3,6 @@ import Combobox from '@/components/humetria/combobox';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { serverSource } from '@/lib/server-options';
 import { employees } from '@/routes/tenant/seating/positions';
@@ -45,10 +44,7 @@ export default function AssignPersonForm({
                             }
                         />
                     </div>
-                    <Button disabled={processing}>
-                        {processing && <Spinner />}
-                        Asignar
-                    </Button>
+                    <Button loading={processing}>Asignar</Button>
                 </>
             )}
         </Form>

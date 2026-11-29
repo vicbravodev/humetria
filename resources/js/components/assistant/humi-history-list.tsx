@@ -18,7 +18,7 @@ export default function HumiHistoryList({
         <div className="flex flex-col gap-3">
             {groups.map((group) => (
                 <section key={group.label} className="flex flex-col gap-0.5">
-                    <h2 className="px-3 py-1 text-caption text-muted-foreground uppercase">
+                    <h2 className="px-3 py-1 text-caption caps text-muted-foreground">
                         {group.label}
                     </h2>
                     <ul className="flex flex-col gap-0.5">

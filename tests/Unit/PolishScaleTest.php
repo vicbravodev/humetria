@@ -109,7 +109,8 @@ it('gives every transition without a curve the ease-out of the design system', f
 
     expect($css)
         ->toContain('--ease-out: cubic-bezier(0.23, 1, 0.32, 1);')
-        ->toContain('--default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);');
+        // Through the token, so the curve is written once (MotionGrammarTest).
+        ->toContain('--default-transition-timing-function: var(--ease-out);');
 });
 
 // Colour changes take 100-150 ms and no interface passes 300 ms (design-system.md, «Movimiento»).

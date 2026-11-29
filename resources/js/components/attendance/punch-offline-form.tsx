@@ -47,8 +47,8 @@ export default function PunchOfflineForm({
                 </p>
             </div>
             <div className="flex flex-col gap-2">
-                <Label htmlFor="offline-note" className="text-base">
-                    ¿Qué pasó? (opcional)
+                <Label htmlFor="offline-note" className="text-base" optional>
+                    ¿Qué pasó?
                 </Label>
                 <Textarea
                     id="offline-note"

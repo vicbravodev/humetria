@@ -2,7 +2,6 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import BulkBar from '@/components/humetria/bulk-bar';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { links } from '@/routes/tenant/vacations/balances';
 
@@ -23,7 +22,7 @@ export default function SendLinksBar({
     return (
         <BulkBar count={chosen.length} onClear={onDone}>
             <Button
-                disabled={sending}
+                loading={sending}
                 onClick={() =>
                     router.post(
                         links.url(tenantSlug),
@@ -37,7 +36,6 @@ export default function SendLinksBar({
                     )
                 }
             >
-                {sending && <Spinner />}
                 Enviar enlace a su portal
             </Button>
         </BulkBar>

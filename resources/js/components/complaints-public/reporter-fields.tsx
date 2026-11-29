@@ -25,8 +25,8 @@ export default function ReporterFields({
                 />
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="reporter-contact">
-                    Cómo contactarle (opcional)
+                <Label htmlFor="reporter-contact" optional>
+                    Cómo contactarle
                 </Label>
                 <Input
                     id="reporter-contact"

@@ -35,7 +35,9 @@ export default function EndTeleworkFields({
                 <InputError id="end-date-error" message={errors['ended_on']} />
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="end-note">Nota (opcional)</Label>
+                <Label htmlFor="end-note" optional>
+                    Nota
+                </Label>
                 <Textarea
                     id="end-note"
                     name="note"

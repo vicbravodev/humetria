@@ -71,8 +71,9 @@ it('writes the NOM-037 and Ley Silla screens with the scale of the design system
     'seating portal tasks column of 672 px' => ['seating/portal-tasks.tsx', 'max-w-2xl'],
 ]);
 
+// 100 ms by its name (MotionGrammarTest).
 it('moves the NOM-037 rows in 100 ms ease-out', function (string $path): void {
-    expect(teleworkSeatingSource($path))->toContain('duration-100 ease-out');
+    expect(teleworkSeatingSource($path))->toContain('duration-instant ease-out');
 })->with(['telework/review-row.tsx', 'telework/question-group.tsx']);
 
 it('names each route notice by useId', function (): void {
@@ -257,8 +258,8 @@ it('reads the portal of NOM-037 and Ley Silla at 16 px', function (): void {
 // The columns of an inspection stand 32 px apart, like the route of NOM-037 and of Ley Silla.
 it('spaces the columns of an inspection of NOM-037 and Ley Silla 32 px apart', function (string $page): void {
     expect((string) file_get_contents(__DIR__.'/../../resources/js/pages/'.$page))
-        ->toContain('grid gap-8 min-[1240px]')
-        ->not->toContain('grid gap-6 min-[1240px]');
+        ->toContain('grid gap-8 wide:')
+        ->not->toContain('grid gap-6 wide:');
 })->with(['telework/inspection.tsx', 'seating/inspection.tsx']);
 
 it('answers the consent of the checklist with PillChoice', function (): void {

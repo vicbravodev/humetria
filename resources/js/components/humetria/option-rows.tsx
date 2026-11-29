@@ -45,7 +45,7 @@ export default function OptionRows({
                         key={option.value}
                         className={optionCardClass(
                             { compact: false, withHint: false },
-                            'min-h-[52px] text-lg',
+                            'min-h-[52px] text-lg transition-[color,background-color,border-color,scale] active:scale-[0.99] motion-reduce:active:scale-100',
                         )}
                     >
                         <input

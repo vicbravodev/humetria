@@ -36,7 +36,7 @@ describe('optionCardClass', () => {
         });
 
         expect(box).toContain('has-[>div>label>input:focus-visible]:outline-2');
-        expect(box).toContain('has-[>div>label>input:disabled]:opacity-60');
+        expect(box).toContain('has-[>div>label>input:disabled]:opacity-50');
         expect(box).not.toContain('has-focus-visible:');
         expect(box).not.toContain('has-disabled:');
         expect(box).toContain('has-checked:border-primary');

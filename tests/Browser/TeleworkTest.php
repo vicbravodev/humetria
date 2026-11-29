@@ -73,6 +73,23 @@ it('saves a custom period and a new consent text', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
+// The form stays on screen, so its button says «saved» in place: a check for a second, as wide as the words, then the words.
+it('acknowledges the save with a brief check in its button, as wide as at rest', function (): void {
+    $url = signInToPanel();
+    // Figtree swaps in (font-display: swap): measured before it loads, the words are narrower than the check after it.
+    $width = 'async () => (await document.fonts.ready, Math.round([...document.querySelectorAll("button")].find((each) => each.textContent.includes("Guardar ajustes")).getBoundingClientRect().width))';
+
+    $page = visit("{$url}/telework/settings");
+    $before = $page->script($width);
+
+    $page->press('Guardar ajustes')
+        ->assertSee('Ajustes de NOM-037 guardados.')
+        ->assertPresent('[data-slot=button-done]')
+        ->assertScript($width, $before)
+        ->assertScript(eventually('() => document.querySelector("[data-slot=button-done]") === null'), true)
+        ->assertNoJavaScriptErrors();
+});
+
 /** @return array{string, WorkCenter} The panel's address and a work center of the company the user signed in to. */
 function committeeCenter(): array
 {

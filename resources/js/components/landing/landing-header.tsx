@@ -23,7 +23,7 @@ export default function LandingHeader({
     return (
         <header
             className={cn(
-                'sticky top-0 z-10 border-b transition-[background-color,border-color,box-shadow] duration-200 ease-out',
+                'sticky top-0 z-10 border-b transition-[background-color,border-color,box-shadow] duration-base ease-out',
                 // Once content passes under it, it turns translucent and blurs it, so the page shows through.
                 scrolled
                     ? 'border-border bg-background/80 shadow-raised backdrop-blur-xl backdrop-saturate-150'
@@ -87,7 +87,7 @@ export default function LandingHeader({
                     <Button
                         asChild
                         size="sm"
-                        className="ml-1 rounded-full px-4 max-sm:h-11"
+                        className="ml-1 pill-9 pill-pad-4 max-sm:pill-11"
                     >
                         <a
                             data-track="cta_click"

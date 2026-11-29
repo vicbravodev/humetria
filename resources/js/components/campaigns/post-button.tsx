@@ -1,7 +1,6 @@
 import { Form } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 /** A button that posts a form with nothing but itself: one action, one click. */
 export default function PostButton({
@@ -19,12 +18,11 @@ export default function PostButton({
         <Form {...form} options={{ preserveScroll: true }}>
             {({ processing }) => (
                 <Button
+                    loading={processing}
                     type="submit"
                     variant={variant}
                     size={size}
-                    disabled={processing}
                 >
-                    {processing && <Spinner />}
                     {children}
                 </Button>
             )}

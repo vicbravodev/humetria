@@ -61,7 +61,7 @@ export default function EmployeeFormFields({
                     <FormField
                         {...text('employee_number')}
                         label="Número de empleado"
-                        placeholder="Opcional"
+                        optional
                         maxLength={50}
                     />
                 </div>

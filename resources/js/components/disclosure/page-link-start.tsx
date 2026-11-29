@@ -2,7 +2,6 @@ import { useForm } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { issue } from '@/routes/tenant/disclosure/page';
 
@@ -17,10 +16,9 @@ export default function PageLinkStart({ icon }: { icon: LucideIcon }) {
             title="Aún no hay enlace"
             action={
                 <Button
-                    disabled={form.processing}
+                    loading={form.processing}
                     onClick={() => form.post(issue.url(tenantSlug))}
                 >
-                    {form.processing && <Spinner />}
                     Crear el enlace
                 </Button>
             }

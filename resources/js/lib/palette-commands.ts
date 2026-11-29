@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { Appearance } from '@/hooks/use-appearance';
 import { type NavTenant, settingsEntryHref } from '@/lib/app-navigation';
+import { companySettingsItems } from '@/lib/company-settings';
 import { hasModule } from '@/lib/modules';
 import { navSections } from '@/lib/nav-sections';
 import type { Command } from '@/lib/commands';
@@ -112,12 +113,20 @@ export function paletteCommands({
             icon: icon ?? ArrowRight,
             run: () => actions.visit(href),
         })),
+        ...companySettingsItems(tenant).map(({ title, href, icon }) => ({
+            id: `settings-${toUrl(href)}`,
+            label: title,
+            keywords: ['configuración', 'empresa'],
+            group: 'Configuración',
+            icon: icon ?? Settings,
+            run: () => actions.visit(href),
+        })),
         {
             id: 'settings',
-            label: 'Configuración',
-            keywords: ['perfil', 'cuenta', 'contraseña'],
+            label: 'Mi cuenta',
+            keywords: ['perfil', 'cuenta', 'contraseña', 'seguridad'],
             group: 'Ir a',
-            icon: Settings,
+            icon: UserRound,
             run: () => actions.visit(settingsEntryHref(impersonating)),
         },
         ...THEMES.map(({ id, label, icon }) => ({

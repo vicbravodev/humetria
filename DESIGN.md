@@ -181,7 +181,7 @@ El sistema rechaza lo infantil, lo frío y el gris corporativo, lo cargado, el c
 - Riesgo en tres señales: medidor de 5 segmentos, texto y color sobrio.
 - Figtree 400/500/600, cuerpo de 16 px, sin cursivas ni pesos 700+.
 - Una fila que se desplaza de lado (carriles de un tablero) desvanece solo el borde que tiene más (`scroll-fade-x`), para que se vea que sigue.
-- Movimiento que confirma lo hecho, máximo 300 ms; con `prefers-reduced-motion` solo quedan desvanecidos.
+- Movimiento que explica (de dónde viene, a dónde fue, qué cambió, que tu acción se registró), máximo 300 ms, con duraciones con nombre (`duration-instant` 100, `fast` 150, `base` 200, `slow` 300), tres curvas con token y un solo resorte, `glide` (350 ms, sin rebote), para lo que viaja entre dos lugares. Los diálogos nacen de su botón; Guardar acusa con una palomita en su lugar, del tamaño de los íconos del botón (16 px; 20 en `lg`); las cifras cuentan (`CountingFigure`, 600 ms); en el portal la hoja inferior se jala para cerrar (`BottomSheet`). Con `prefers-reduced-motion` solo quedan desvanecidos.
 - Claro y oscuro con la misma jerarquía.
 - Espacio: la página llena hasta 1440 px centrada; formularios y lectura a 880 px a la izquierda; 32 px entre bloques, 48 px entre grupos; margen lateral de 16 px en el celular y 40 px desde `md`.
 
@@ -224,27 +224,29 @@ Una paleta jade sobria: neutros con un tinte casi imperceptible y un solo acento
 
 **Display, Body y Label:** Figtree (con ui-sans-serif, system-ui, sans-serif). Una sola familia, la del logotipo.
 
-**Character:** geometría amable y moderna, sin pesos pesados que suenen a anuncio. La jerarquía sale del tamaño y de 400/500/600, con razón ≥ 1.25 entre pasos.
+**Character:** geometría amable y moderna, sin pesos pesados que suenen a anuncio. La jerarquía sale del tamaño y de 400/500/600, con razón ≥ 1.2 entre pasos de 16 px hacia arriba (16 → 20 → 24 → 30 → 36); abajo, 13, 14 y 15 separan rangos de lectura, no jerarquía.
 
 ### Hierarchy
 
 - **Display** (600, 36/44, -0.01em): una vez por pantalla, bienvenida o portada de reporte.
 - **Headline** (600, 30/38, -0.01em): título de página (lo pone `PageHeader`).
 - **Section** (600, 24/32): sección de una página; título de sección en la encuesta.
-- **Title** (600, 20/28): título de tarjeta y de diálogo.
+- **Title** (600, 20/28): título de tarjeta, de diálogo y de la hoja inferior del portal.
 - **Body** (400, 16/24): texto por defecto e inputs (16 px evita el zoom de iOS). Texto corrido con tope ≈ 620 px (65 a 75ch).
 - **Button** (500, 16/24): texto de botones y de la navegación.
 - **Question** (500, 20/30): enunciado de cada pregunta de la encuesta; opciones e instrucción en 18/28.
 - **Label** (500, 14/20): etiquetas de campo.
 - **Small** (400, 14/20): metadatos del panel. Nunca en la encuesta.
-- **Caption** (500, 13/18, +0.02em, mayúsculas): encabezados de tabla y etiquetas de KPI; el único estilo en mayúsculas.
+- **Caption** (500, 13/18, +0.02em; `text-caption` trae su peso y su tracking): encabezados de tabla (`TableHead` ya los pone) y etiquetas de KPI; el único estilo en mayúsculas. Las mayúsculas van siempre con la utilidad `caps` (`app.css`: `uppercase` y +0.06em, que sustituye el +0.02em: las mayúsculas pequeñas piden más aire), nunca un `uppercase` suelto ni un `tracking-*` o `font-*` junto al token.
 - **KPI** (600, 32/40, cifras tabulares): el valor de un indicador.
 
 ### Named Rules
 
+**The Closed Scale Rule.** Solo los pasos de la jerarquía, por nombre: los de Tailwind (`text-sm` 14, `text-base` 16, `text-lg` 18, `text-xl` 20, `text-2xl` 24, `text-3xl` 30, `text-4xl` 36) y los tokens de `app.css` que traen su papel, su peso y su tracking (`text-caption` 13, `text-meta` 15, `text-lead` 17, `text-card-title` 18, `text-question` y `text-h3` 20, `text-title-portal` 26, `text-h1` 30, `text-kpi` 32, `text-report-title` 44; `tokens.json`). Nada de 12 (`text-xs` pasa a `text-caption`), 19, 22 ni 28, ni un tamaño a mano (`text-[17px]`): se pliegan al paso vecino o al token de su papel. Solo el sitio público (landing y blog) pasa de 36 en sus titulares (`landing/landing-layout.ts`: 32 → 44 → 56 px, el hero hasta 60). Lo exige `DesignTokensOnlyTest`.
+
 **The Tabular Rule.** Cifras de KPI y de tablas llevan `font-variant-numeric: tabular-nums` y se alinean a la derecha.
 
-**The One Family Rule.** Nada de segunda familia, cursivas ni pesos 700+.
+**The One Family Rule.** Nada de segunda familia, cursivas ni pesos 700+. Solo se cargan 400, 500 y 600 (`vite.config.ts`): un `font-bold` lo engrosaría el navegador a mano; lo más pesado es `font-semibold`.
 
 ## 4. Elevation
 
@@ -265,9 +267,12 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 
 - **Shape:** esquinas suaves (8px), 44 px de alto, texto de 16 px en 500; `sm` mide 36 px a la vista con área táctil de 44.
 - **Primary:** fondo `primary`, texto `on-primary` (blanco en claro, #0F1716 en oscuro), padding de 16 px. Uno por vista; dentro de una tarjeta de entidad, su acción es la única rellena de esa tarjeta.
-- **Hover / Focus / Press:** el hover aclara el fondo un 7 % (`brightness-[1.07]`); foco con anillo sólido de 2 px en `ring` con 2 px de separación; al presionar baja a `scale(0.97)`.
+- **Con ícono:** el ícono mide 16 px en `default` y `sm` y 20 px en `lg`; solo el lado del ícono baja su padding (16 → 12 px), al inicio o al final; el lado del texto conserva sus 16 px.
+- **Hover / Focus / Press:** el hover aclara el fondo un 7 % (`brightness-[1.07]`); foco con anillo sólido de 2 px en `ring` con 2 px de separación (`outline`, nunca `ring`, en todo lo enfocable: gráficas y código de un solo uso incluidos); al presionar baja a `scale(0.97)`.
 - **Outline / Ghost:** `outline` es fondo `card` con el contorno de control (#7E8C88); `ghost` no tiene fondo. Las acciones secundarias nunca llevan relleno de acento.
+- **Cargando:** `loading` le pone al botón `aria-disabled` y `aria-busy` (no `disabled`: conserva el foco y no se atenúa; un clic o Enter no manda nada) y gira el spinner encima del contenido, que queda transparente en su lugar: el botón no cambia de ancho. Nunca un `Spinner` que se suma al texto (`{processing && <Spinner />}`); cambiar el ícono del botón por un spinner del mismo tamaño no mueve nada y se permite.
 - **Destructive:** solo para lo irreversible, siempre detrás de un diálogo.
+- **Reversible → Deshacer; irreversible → diálogo:** lo que se puede deshacer (descartar un borrador de Difusión) ocurre al instante y su aviso ofrece «Deshacer» durante 8 s, un botón de 32 px con 44 de toque, como `Button sm` (`Toast.md`); lo que no (dar de baja a una persona, cancelar una acción del Programa) sigue detrás de un `ConfirmDialog`.
 - Texto en verbo más objeto: «Enviar recordatorio», nunca «Aceptar».
 
 ### Cards / Containers
@@ -275,18 +280,23 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 - **Corner Style:** 14px (`rounded-xl`, la utilidad `card`).
 - **Background:** `card`, borde `border`, sin sombra.
 - **Internal Padding:** 24 px; separación entre tarjetas de 16 px.
+- **Radio anidado:** lo que va dentro de una superficie con relleno redondea con el radio de afuera menos su borde y su relleno (pestaña de `CountTabs`: 10 − 1 − 3 = 6 px; opción de `Select`: 10 − 1 − 4 ≈ 6 px; botones de `NumberStepper`: 10 − 1 − 1 = 8 px). Sin borde, radio interior = exterior − separación: la X de `FormSheet` flotante, a 4 px de su borde de 14, redondea 10 (`rounded-lg`); la de la hoja del portal, a 4 px de sus 16, redondea 12. Si el relleno es mayor que el radio, el de adentro queda libre.
 - **Rule:** nunca tarjetas dentro de tarjetas. Pocas entidades vivas con estado y acción propios van en tarjetas; muchas y comparables van en tabla `muted`. Una fila de tarjetas se reparte según cuántas hay: nunca una columna vacía.
 
 ### Inputs / Fields
 
 - **Style:** fondo `card`, contorno #7E8C88 (≥ 3:1), 44 px de alto, texto de 16 px, radio 8px. Label siempre visible arriba.
 - **Focus:** borde `ring` más anillo sólido de 2 px con separación.
-- **Error:** borde de 2 px en terracota (el segundo píxel es sombra interior, el campo no cambia de tamaño), mensaje que dice cómo corregir sin culpar.
+- **Ayuda y opcional:** la ayuda va bajo el campo (`hint`) y «(opcional)» junto al label en `muted-foreground` (`optional` de `Label` y `FormField`, u `OptionalMark` junto a una leyenda; nunca escrito a mano); el placeholder es solo un ejemplo, nunca la ayuda ni «Opcional».
+- **Elegido sin moverse:** lo elegido va en 500; en una pieza de ancho libre (las pastillas de `PillChoice`, las de un `AccidentActionChips`, los niveles de `LevelControl`) `SteadyText` pone una copia invisible del texto en el peso elegido que reserva el ancho, para que elegir no empuje a las vecinas. En columnas iguales de una rejilla el peso no mueve nada y no hace falta.
+- **Deshabilitado:** un solo valor en todo el sistema, opacidad al 50 % como `Button`; los campos además pasan a fondo `muted`. Lo mismo un día fuera de rango del calendario o una flecha sin mes al que ir.
+- **Error:** borde de 2 px en terracota (el segundo píxel es sombra interior, el campo no cambia de tamaño), mensaje que dice cómo corregir sin culpar, con el ícono de alerta de 16 px antes del texto (no depende solo del color).
 
 ### Forms: diálogo, panel lateral o página
 
 - **Diálogo centrado** (`ConfirmDialog`, `FormDialog`): confirmar, destruir, o una acción de uno o dos campos sobre algo que ya existe.
-- **Panel lateral derecho** (`FormSheet`, 520 px; todo el ancho en el celular): alta o edición de tres campos o más, con la lista detrás.
+- **Panel lateral derecho** (`FormSheet`, 520 px; todo el ancho en el celular): alta o edición de tres campos o más, con la lista detrás. Todo `Sheet` entra en 300 ms y sale en 200 con la curva de cajón (`ease-drawer`), con `shadow-float`.
+- **Cerrar con cambios:** `FormSheet` y `FormDialog` preguntan «¿Descartar los cambios?» («Seguir editando» con el foco, «Descartar») si lo que mandarían cambió desde que se abrieron; sin cambios cierran directo `BottomSheet` del portal pregunta lo mismo, de usted («Lo que escribió se pierde si cierra ahora.»), al jalarla, con `Escape`, la X o el velo; la hoja jalada regresa con `glide` bajo la pregunta.
 - **Página propia:** un flujo largo o de varios pasos.
 - **Portal:** los datos de una tarea suben en una hoja desde abajo; nunca una hoja sobre otra.
 - Es la regla para lo nuevo; las altas que hoy son diálogo pasan a revisión.
@@ -303,12 +313,20 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 - **Sidebar:** marco del panel; la página se levanta en un panel con radio 14px y Raised. Arriba la marca de la empresa y su tarjeta; los grupos, en este orden: uno sin título (Panel, Centros, Empleados, Accesos), Administración, Cumple la norma, Escucha a tu gente y Ordena tu operación, cada uno plegable con ícono.
 - **Activo:** fondo `card` con anillo de 1 px en `sidebar-border`, texto en 500, ícono en `sidebar-primary`; hover en `secondary`. Se pliega a íconos (⌘B).
 - **Barra superior:** fija al desplazar, con divisor al pasar contenido por debajo; migas a la izquierda, ⌘K y tema a la derecha.
+- **Foco no tapado (WCAG 2.4.11):** la página se desplaza bajo barras fijas, así que `html` lleva `scroll-padding` según la barra que hay (`app.css`): 64 px arriba en el panel y `--tab-bar-clearance` abajo (barra del celular o paginación fija); en el portal, su barra inferior o las acciones fijas de una tarea. El `scroll-mt-*` de una sección solo suma lo que queda debajo de la barra (las pestañas de sección).
 - **Celular, panel:** barra inferior flotante (Panel, Normas, Operación cuando aplica, Quejas y Más; cada una según el rol); «Más» abre el sidebar como `Sheet`.
 - **Portal:** encabezado de 60 px con la marca de la empresa y «Mi portal» o «Atrás»; barra inferior (Inicio, Marcar, Pendientes, Cuenta) solo en el inicio y solo para navegar. Una tarea lleva «Atrás» arriba y su acción fija abajo, sobre la zona segura.
+
+### Icons
+
+- **Trazo:** Lucide con 1.75 px a cualquier tamaño (`app.css`: `.lucide *` con `vector-effect: non-scaling-stroke`); un `strokeWidth` explícito es en píxeles reales y solo lo lleva una palomita que debe pesar más que el texto (la de 40 px del escáner, 5 px).
+- **Al final de un control:** la flecha de `Select`, `Combobox` y «Otros filtros» de `CountTabs` lleva `-me-1`: el dibujo del chevron ocupa de 6 a 18 de 24, así que su caja deja 4 px vacíos y el trazo quedaría a ≈ 19 px del borde con el texto a 16.
 
 ### Badges
 
 - Píldora de 26 px con relleno suave y un punto del color del texto; el texto siempre dice el estado. Variantes: default (`primary` sobre `accent`), secondary, success, warning, destructive, outline.
+- **Ajuste óptico de una píldora:** lo que va en un extremo redondo (punto, ícono) queda concéntrico con la curva: su centro a un radio del borde. El texto junto a un extremo redondo suma al padding la franja que la curva esconde, (1 − π/4)·r con el radio real (≈ 0.215·r; 2.8 px en el Badge de 26 px). Fórmula general para cualquier radio: 2r²(1 − π/4)/alto; con `rounded-md` en un botón de 44 px es 0.6 px y no se corrige.
+- **La utilidad `pill`** (`resources/css/app.css`) guarda la fórmula en un solo lugar: `pill-{alto}` fija alto, radio y padding con la franja (`pill-8`, `pill-[26px]`, `xl:pill-9`); `pill-pad-{n}` cambia el padding base (10 px); `pill-lead-{tamaño}` pone un punto o ícono al inicio concéntrico, (alto − tamaño)/2, sin franja de ese lado, y `pill-trail-{tamaño}` lo mismo al final (un chevron, un botón de quitar). Toda píldora con texto la usa; nunca `rounded-full` con `px-*` a mano.
 
 ### RiskLevel (componente firma)
 
@@ -350,4 +368,4 @@ Hoja de la encuesta con radio 14px, avance por sección visible, aviso de confid
 - **Don't** encerrar contenido en cajas con scroll propio ni tablas de altura fija dentro de la página (excepciones: un espacio de trabajo de altura completa, lo que flota, una tabla ancha en el celular).
 - **Don't** usar rojo ni verde de semáforo, ni comunicar un nivel solo con color.
 - **Don't** usar `border-left` o `border-right` mayor a 1px como acento de tarjeta o alerta (las líneas que estructuran sí: la guía y la marca del submenú del sidebar, los conectores del organigrama, la cita de un comentario), texto con degradado, glassmorphism decorativo (única excepción: las barras inferiores flotantes del celular) ni tarjetas dentro de tarjetas.
-- **Don't** animar propiedades de layout, usar rebotes ni pasar de 300 ms (salvo el informe al abrirse); nunca avanzar la encuesta sola.
+- **Don't** animar propiedades de layout, usar rebotes (tampoco en la landing), escribir milisegundos sueltos o `transition-all`, ni pasar de 300 ms (salvo el informe al abrirse); nunca avanzar la encuesta sola: solo desliza después del toque.

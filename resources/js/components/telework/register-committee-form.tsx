@@ -7,7 +7,6 @@ import InputError from '@/components/humetria/input-error';
 import MemberChoices from '@/components/telework/member-choices';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/telework/committee';
 import type { CommitteePerson } from '@/types';
@@ -70,10 +69,7 @@ export default function RegisterCommitteeForm({
                         centerError={errors['work_center']}
                     />
                     <div className="flex justify-end border-t pt-4">
-                        <Button disabled={processing}>
-                            {processing && <Spinner />}
-                            Registrar Comisión
-                        </Button>
+                        <Button loading={processing}>Registrar Comisión</Button>
                     </div>
                 </>
             )}

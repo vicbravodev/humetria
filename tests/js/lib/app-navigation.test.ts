@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
     activeChild,
-    adminNavItems,
     complianceNavItems,
     mainNavItems,
     navTrail,
@@ -25,11 +24,9 @@ const acme = (
             ? templateCan(role)
             : can(manageOrganization, manageMembers),
 });
-/** The company's own pages: the daily ones, then the administration's, which the sidebar folds apart. */
-const companyPages = (tenant: ReturnType<typeof acme>, isStaff: boolean) => [
-    ...mainNavItems(tenant, isStaff),
-    ...adminNavItems(tenant),
-];
+/** The company's own pages: the daily ones and «Configuración», the door to its settings. */
+const companyPages = (tenant: ReturnType<typeof acme>, isStaff: boolean) =>
+    mainNavItems(tenant, isStaff);
 
 /** The company's own pages of an owner, in the order of the menu. */
 const ACME_PAGES = [
@@ -38,14 +35,9 @@ const ACME_PAGES = [
     '/admin/acme/employees',
     '/admin/acme/access',
     '/admin/acme/members',
-    '/admin/acme/roles',
-    '/admin/acme/plan',
-    '/admin/acme/privacy',
 ];
 const titles = (tenant: ReturnType<typeof acme> | null) =>
-    [...mainNavItems(tenant, false), ...adminNavItems(tenant)].map(
-        (item) => item.title,
-    );
+    mainNavItems(tenant, false).map((item) => item.title);
 
 describe('mainNavItems', () => {
     it("points Panel at the current company's panel", () => {
@@ -76,10 +68,7 @@ describe('mainNavItems', () => {
             'Centros de trabajo',
             'Empleados',
             'Accesos',
-            'Usuarios',
-            'Roles',
-            'Plan y uso',
-            'Privacidad',
+            'Configuración',
         ]);
         expect(titles(acme(true, false))).toEqual([
             'Panel',

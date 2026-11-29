@@ -45,7 +45,7 @@ export default function CreateWorkCenterDialog({
                             type="button"
                             disabled={full}
                             title={full ? FULL_REASON : undefined}
-                            className="flex min-h-[260px] flex-col items-center justify-center gap-2.5 rounded-xl border-[1.5px] border-dashed border-input bg-muted p-6 text-center transition-colors duration-150 ease-out hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60"
+                            className="flex min-h-[260px] flex-col items-center justify-center gap-2.5 rounded-xl border-[1.5px] border-dashed border-input bg-muted p-6 text-center transition-colors duration-fast ease-out hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
                         >
                             <span className="inline-flex size-11 items-center justify-center card text-primary">
                                 <Plus aria-hidden className="size-5" />

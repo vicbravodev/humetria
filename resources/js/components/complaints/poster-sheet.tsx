@@ -34,7 +34,7 @@ export default function PosterSheet({
                 <span className="truncate">{company}</span>
             </header>
             <div className="flex flex-col gap-4">
-                <p className="text-caption text-primary uppercase">
+                <p className="text-caption caps text-primary">
                     Quejas y denuncias
                 </p>
                 <h1 className="text-report-title text-balance">

@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import { ChevronDown } from 'lucide-react';
+import { m } from 'motion/react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import {
     DropdownMenu,
@@ -8,8 +9,10 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { countPill } from '@/lib/count-pill';
 import { splitByAction, tabAfterKey } from '@/lib/count-tabs';
 import { counterClass } from '@/lib/counter';
+import { GLIDE } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 export type CountTab = {
@@ -35,6 +38,11 @@ type LinkTabs = {
     tabs: CountTab[];
     /** What asks for action goes first and a view with none is not drawn as a tab but under «Otros filtros». */
     byAction?: boolean;
+    /**
+     * Loads a view on hover, so choosing it is instant. Only for lists: never on a view whose GET writes «viewed» to the audit
+     * log (results, a case, comments, a program), where a hover would record a look nobody took (MotionGrammarTest).
+     */
+    prefetch?: boolean;
 };
 
 type ButtonTabs<K extends string> = {
@@ -51,12 +59,17 @@ type ButtonTabs<K extends string> = {
 const TRACK =
     'inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg border bg-muted p-[3px]';
 const TAB =
-    'relative inline-flex h-[38px] shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 ease-out before:absolute before:inset-x-0 before:-inset-y-[3px] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+    'relative inline-flex h-[38px] shrink-0 items-center gap-2 rounded-sm px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-[color,scale] duration-fast ease-out before:absolute before:inset-x-0 before:-inset-y-[3px] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.97] motion-reduce:active:scale-100';
 const ACTIVE = 'bg-card text-foreground shadow-raised';
 
 const counter = (count: number | undefined, active: boolean) =>
     count !== undefined && (
-        <span className={counterClass(active ? 'accent' : 'track')}>
+        <span
+            className={counterClass(
+                active ? 'accent' : 'track',
+                countPill(count),
+            )}
+        >
             {count}
         </span>
     );
@@ -65,6 +78,8 @@ const counter = (count: number | undefined, active: boolean) =>
  * The views of one list with how many each holds (Pendientes 42 · Contestaron 18 · Todas 60). With `tabs`, each is a
  * link, so the view lives in the URL and the server pages it. With `views`, they switch inside the page (a cut of a
  * survey, the parts of a record): a tablist whose arrows, Home and End move along it, and the open view in its tabpanel.
+ * Between links, the chip under the open view glides to the one chosen (`GLIDE`, shared layout), even though the page
+ * stays: it says «same place, another view»; the list itself changes in place.
  */
 export default function CountTabs<K extends string>(
     props: LinkTabs | ButtonTabs<K>,
@@ -73,7 +88,7 @@ export default function CountTabs<K extends string>(
         return viewTabs(props);
     }
 
-    const { label, tabs, byAction = false } = props;
+    const { label, tabs, byAction = false, prefetch = false } = props;
     const { shown, hidden } = byAction
         ? splitByAction(tabs)
         : { shown: tabs, hidden: [] };
@@ -85,18 +100,30 @@ export default function CountTabs<K extends string>(
                     key={tab.label}
                     href={tab.href}
                     preserveScroll
+                    prefetch={prefetch}
                     aria-current={tab.active ? 'page' : undefined}
-                    className={cn(TAB, tab.active && ACTIVE)}
+                    className={cn(TAB, tab.active && 'text-foreground')}
                 >
-                    {tab.label}
-                    {counter(tab.count, tab.active)}
+                    {tab.active && (
+                        <m.span
+                            aria-hidden
+                            data-chip="tab"
+                            layoutId={`count-tabs-${label}`}
+                            transition={GLIDE}
+                            className="absolute inset-0 rounded-sm bg-card shadow-raised"
+                        />
+                    )}
+                    <span className="relative inline-flex items-center gap-2">
+                        {tab.label}
+                        {counter(tab.count, tab.active)}
+                    </span>
                 </Link>
             ))}
             {hidden.length > 0 && (
                 <DropdownMenu modal={false}>
                     <DropdownMenuTrigger className={cn(TAB, 'gap-1')}>
                         Otros filtros
-                        <ChevronDown aria-hidden className="size-4" />
+                        <ChevronDown aria-hidden className="-me-1 size-4" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         {hidden.map((tab) => (

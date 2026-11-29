@@ -44,7 +44,9 @@ export default function OverrideFields({
                 />
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="override-note">Nota (opcional)</Label>
+                <Label htmlFor="override-note" optional>
+                    Nota
+                </Label>
                 <Textarea
                     id="override-note"
                     name="note"

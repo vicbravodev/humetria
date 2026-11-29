@@ -13,7 +13,10 @@ documento, limpiar la selección de la lista) y los campos como `children(errors
 `trigger`, ya abierto; el botón del encabezado siempre da de alta uno nuevo.
 
 - Un solo panel: fondo `popover`, a todo lo ancho en el celular (`w-full`) y de 520 px desde la tableta, separado
-  8 px del borde, con radio `radius-xl` y `shadow-float`. No se copia su clase en otro archivo: se usa `FormSheet`.
+  8 px del borde, con radio `radius-xl` y `shadow-float`; su X, a 4 px del borde, redondea 14 − 4 = 10 (`rounded-lg`,
+  por `data-sheet-close`). No se copia su clase en otro archivo: se usa `FormSheet`.
+- Entra en 300 ms y sale en 200 (`duration-slow`, `duration-base`) con la curva de cajón (`ease-drawer`); su botón de
+  cerrar lleva el foco del sistema (`outline` sólido de 2 px con 2 px de separación, solo con teclado).
 - **Ancho** (`wide`): un formulario con su vista previa al lado, lo que costaría o lo que haría antes de guardarlo (el
   plan y el traslado de una empresa en los cobros). Mide 880 px desde 1024 px, con los campos y la vista previa en una
   columna de 300 px (`lg:grid-cols-[minmax(0,1fr)_300px]`); abajo de 1024 px es el panel de siempre y la vista previa va
@@ -24,6 +27,10 @@ documento, limpiar la selección de la lista) y los campos como `children(errors
   (`SettingRow`): la primera pierde su divisor de arriba.
 - Se cierra cuando el servidor acepta el formulario y la página conserva su scroll; con errores se queda abierto.
 - El foco entra al panel al abrirlo, `Escape` lo cierra y el foco regresa al botón que lo abrió.
+- **Con cambios, pregunta antes de cerrar:** `Escape`, el clic afuera, la X o «Cancelar» abren «¿Descartar los cambios?»
+  (`DiscardChangesDialog`) con «Seguir editando» en `outline` y con el foco, y «Descartar»; sin cambios cierra directo.
+  «Cambios» es lo que el formulario mandaría frente a lo que tenía al abrirse, así que cuenta también un `Combobox` o un
+  `DatePicker`, que no avisan al escribir (`hooks/use-discard-guard.ts`). `FormDialog` hace lo mismo.
 - Lo usan: empleados, compensación, acciones e hileras del programa de intervención, centros de trabajo, días
   festivos y tipos de permiso, compromisos y pulso de clima, los registros de teletrabajo, sus documentos, el fin del
   teletrabajo, los acuses en papel y las visitas y comprobaciones de la Comisión; en Ley Silla, asientos, documentos,

@@ -1,7 +1,6 @@
 import { Form } from '@inertiajs/react';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { resolve } from '@/routes/tenant/seating/reports';
@@ -27,8 +26,7 @@ export default function ReportResolveForm({ reportId }: { reportId: string }) {
                     <InputError
                         message={errors['resolution'] ?? errors['status']}
                     />
-                    <Button size="sm" className="w-fit" disabled={processing}>
-                        {processing && <Spinner />}
+                    <Button loading={processing} size="sm" className="w-fit">
                         Marcar como resuelto
                     </Button>
                 </>

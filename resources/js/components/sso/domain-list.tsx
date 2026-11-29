@@ -2,7 +2,6 @@ import { Form } from '@inertiajs/react';
 import { BadgeCheck, Clock } from 'lucide-react';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { verify } from '@/routes/tenant/sso/domains';
 import type { SsoDomain } from '@/types';
@@ -68,11 +67,10 @@ export default function DomainList({
                                 >
                                     {({ processing }) => (
                                         <Button
+                                            loading={processing}
                                             type="submit"
                                             variant="outline"
-                                            disabled={processing}
                                         >
-                                            {processing && <Spinner />}
                                             Verificar ahora
                                         </Button>
                                     )}

@@ -237,7 +237,7 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
   `muted`, pestañas con conteo, estados vacíos con siguiente paso); una que se vea como un formulario sin diseñar no está
   terminada. Una pieza que usan dos o más módulos vive en `components/humetria/`: es la que llega al design system.
 - **Antes de cerrar un trabajo con UI:** `/impeccable critique` y `/impeccable polish` sobre lo cambiado, y revisión en el
-  navegador en claro y oscuro a 375, 768, 1024, 1350 y 2000 px, junto al diseño aprobado: sin huecos muertos ni columnas
+  navegador en claro y oscuro a 320, 375, 768, 1024, 1350 y 2000 px, junto al diseño aprobado: sin huecos muertos ni columnas
   de relleno.
 - **El design system se mantiene en el mismo PR:** un cambio a `components/ui`, `components/humetria`, los tokens de
   `resources/css/app.css` o `docs/design-system/` actualiza `DESIGN.md` y los docs que toca, y termina con `/design-sync`

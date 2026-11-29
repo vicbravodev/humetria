@@ -33,5 +33,5 @@ export default function Security(props: Props) {
 }
 
 Security.layout = {
-    breadcrumbs: [{ title: 'Cuenta' }, { title: 'Configuración' }],
+    breadcrumbs: [{ title: 'Cuenta' }, { title: 'Mi cuenta' }],
 };

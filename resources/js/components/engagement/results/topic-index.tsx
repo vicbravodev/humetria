@@ -30,7 +30,7 @@ export default function TopicIndex({
                                 }
                                 onClick={() => onSelect(section.key)}
                                 className={cn(
-                                    'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                                    'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left transition-colors duration-fast hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                                     selected === section.key &&
                                         'bg-accent font-medium hover:bg-accent',
                                 )}

@@ -75,6 +75,7 @@ export default function DemoRequestsToolbar({
             </div>
             {counts !== null && (
                 <CountTabs
+                    prefetch
                     label="Estado de las solicitudes"
                     tabs={DEMO_VIEWS.map((view) => ({
                         label: view.label,

@@ -43,6 +43,7 @@ final class RoutePermissions
         'tenant.members.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.roles.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.plan' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.settings.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.privacy.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.sso.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.first-steps.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem

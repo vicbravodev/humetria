@@ -17,20 +17,20 @@ export default function HowItWorksStep({
     children,
 }: Props) {
     return (
-        <li className="relative flex flex-col gap-[18px] lg:gap-5">
+        <li className="relative flex flex-col gap-4 lg:gap-5">
             <span
                 aria-hidden
                 data-reveal="idle"
                 data-reveal-amount="0.6"
                 className={cn(
-                    'absolute top-0 -left-[52px] flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground tabular-nums ring-4 ring-background reveal-pop lg:static lg:size-10 lg:text-base',
+                    'absolute top-0 -left-[52px] flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground tabular-nums ring-4 ring-background reveal-scale lg:static lg:size-10 lg:text-base',
                     enterDelay(index * 0.12),
                 )}
             >
                 {index + 1}
             </span>
             <div className="grid gap-1.5">
-                <h3 className="pt-0.5 text-[22px] leading-tight font-semibold tracking-[-0.02em] lg:pt-0 lg:text-2xl">
+                <h3 className="pt-0.5 text-xl leading-tight font-semibold tracking-[-0.02em] lg:pt-0 lg:text-2xl">
                     {title}
                 </h3>
                 <p className="text-muted-foreground">{text}</p>
@@ -38,7 +38,7 @@ export default function HowItWorksStep({
             <div
                 data-reveal="idle"
                 className={cn(
-                    'relative flex flex-1 flex-col justify-center overflow-hidden card p-[18px] shadow-raised reveal-rise-20 lg:p-6',
+                    'relative flex flex-1 flex-col justify-center overflow-hidden card p-5 shadow-raised reveal-rise-20 lg:p-6',
                     enterDelay(0.1 + index * 0.12),
                 )}
             >

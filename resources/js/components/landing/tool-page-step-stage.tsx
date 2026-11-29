@@ -6,7 +6,7 @@ import type { ToolPageStep } from '@/types';
 
 /**
  * The screen of the step being shown, in a stage of fixed size so nothing below it jumps: the panel in the page's theme, or
- * the phone of the person. Each one rises in as the step changes; reduced motion only fades (MotionConfig on the page).
+ * the phone of the person. Each one rises in as the step changes; reduced motion only fades (MotionProvider).
  */
 export default function ToolPageStepStage({
     step,
@@ -76,7 +76,7 @@ export default function ToolPageStepStage({
                     </m.div>
                 </AnimatePresence>
             </WhenMounted>
-            <span className="absolute top-3 left-3 z-10 rounded-full bg-family px-2.5 py-1 text-caption font-semibold text-background sm:top-4 sm:left-4">
+            <span className="absolute top-3 left-3 z-10 flex pill-[26px] items-center bg-family text-caption font-semibold text-background sm:top-4 sm:left-4">
                 Paso {index + 1}
             </span>
         </div>

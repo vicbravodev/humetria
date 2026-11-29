@@ -78,6 +78,15 @@ it('shows the panel as the redesign draws it, in both themes and on a phone', fu
         ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth');
 })->with(['light' => false, 'dark' => true])->with(['desktop' => false, 'phone' => true]);
 
+// With reduced motion the panel opens still: nothing slides, scales or keeps moving (auditoria-motion.md, prueba 7).
+it('opens the panel still with reduced motion', function (): void {
+    signInToPanel();
+
+    visit('/admin/acme', ['reducedMotion' => 'reduce'])
+        ->assertScript(movingWithReducedMotion(), '[]')
+        ->assertNoJavaScriptErrors();
+});
+
 it('drops the side column below the content under 1240 px', function (): void {
     $page = visitPage('dashboard', panelCompany());
     $side = <<<'JS'

@@ -73,7 +73,7 @@ export default function OfflineMarkListItem({
                 onSuccess={showDetail}
                 aria-current={selected ? 'true' : undefined}
                 className={cn(
-                    'flex min-w-0 flex-1 items-start gap-3 py-4 pr-5 text-left transition-colors duration-100 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                    'flex min-w-0 flex-1 items-start gap-3 py-4 pr-5 text-left transition-colors duration-instant hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                     canResolve ? 'pl-1' : 'pl-5',
                     selected && 'hover:bg-accent',
                 )}

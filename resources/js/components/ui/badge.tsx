@@ -4,8 +4,10 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+// A 26 px pill (the pill utility of app.css, DESIGN.md «Badges»): pill-lead-1.5 sets the 6 px dot concentric in the start's
+// curve, (26 − 6) / 2 = 10 px; the text side adds the strip its round end hides, (1 − π/4) of the radius.
 const badgeVariants = cva(
-  "inline-flex h-[26px] items-center justify-center gap-1.5 rounded-full border px-2.5 text-caption w-fit whitespace-nowrap shrink-0 before:size-1.5 before:shrink-0 before:rounded-full before:content-[''] [&>svg]:size-3 [&>svg]:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
+  "inline-flex pill-[26px] pill-lead-1.5 items-center justify-center gap-1.5 border text-caption w-fit whitespace-nowrap shrink-0 before:size-1.5 before:shrink-0 before:rounded-full before:content-[''] [&>svg]:size-3 [&>svg]:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
   {
     variants: {
       variant: {

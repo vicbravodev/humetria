@@ -103,9 +103,7 @@ const HAND_WRITTEN_SIZE = '/text-\[(?:11|12|13|15|17|19|22|26|44)px\]|leading-\[
 
 /** A file that keeps a hand-written size, with the reason no step of the scale fits it. */
 const HAND_WRITTEN_SIZE_EXCEPTIONS = [
-    'components/landing/tool-page-features.tsx' => 'The public site\'s responsive display title (26 → 32 px, tracking −0.025em): the app scale has no step for it.',
     'components/landing/landing-layout.ts' => 'The public site\'s hero title (44 → 56 px): the app scale has no step for it.',
-    'components/landing/how-it-works-step.tsx' => 'The public site\'s step title (22 → 24 px, tracking −0.02em): the app scale has no step for it.',
 ];
 
 it('writes the type steps outside Tailwind\'s scale with their tokens', function (): void {
@@ -616,6 +614,9 @@ it('rounds every corner with a radius of the scale', function (): void {
         if (! str_starts_with($path, 'components/ui/')
             && ! str_starts_with($path, 'components/landing/')
             && ! str_starts_with($path, 'components/blog/')
+            // Not a class: `'rounded'` there names tailwind-merge's group of radii, so a pill replaces the radius of the
+            // piece it lands on (tests/js/lib/utils.test.ts). Exempted by the owner (2026-11-29).
+            && $path !== 'lib/utils.ts'
             && preg_match(RADIUS_BY_HAND, $source) === 1) {
             $offenders[] = $path;
         }
@@ -667,6 +668,74 @@ it('lifts everything with the two shadows of the design system', function (): vo
             && ! str_starts_with($path, 'components/blog/')
             && preg_match('/(?<![\w-])(?:[a-z-]+:)*shadow(?:-(?:xs|sm|md|lg|xl|2xl))?(?![\w-])/', (string) file_get_contents((string) $file)) === 1) {
             $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
+// The type scale is closed (tokens-shadcn.md, «Escala tipográfica»; decisiones.md, «Acabado fino y movimiento»): 13, 14,
+// 15, 16, 18, 20, 24, 30, 32 (KPI) and 36 px, by name or written in px or rem. 12, 17, 22, 26 and the like fold to their
+// step. Only the public site (landing and blog) has display sizes above 36 px, its hero and section titles
+// (landing-layout.ts); a print-only size is paper, not screen (the DEMO watermark).
+const TYPE_SCALE_PX = [13, 14, 15, 16, 18, 20, 24, 30, 32, 36];
+const TYPE_SCALE_NAMES = ['caption', 'meta', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl'];
+const TYPE_DISPLAY_DIRECTORIES = ['components/landing/', 'components/blog/'];
+
+/** @return list<string> */
+function offScaleSizesIn(string $source, bool $display): array
+{
+    preg_match_all('/(?<![\w-])((?:[\w\[\]@-]+:)*)text-(?:\[(\d+(?:\.\d+)?)(px|rem)\]|(xs|[5-9]xl))(?![\w-])/', $source, $matches, PREG_SET_ORDER);
+    $found = [];
+
+    foreach ($matches as $match) {
+        if (str_contains($match[1], 'print:')) {
+            continue;
+        }
+
+        $px = ($match[4] ?? '') === ''
+            ? (float) $match[2] * ($match[3] === 'rem' ? 16 : 1)
+            : ['xs' => 12, '5xl' => 48, '6xl' => 60, '7xl' => 72, '8xl' => 96, '9xl' => 128][$match[4]];
+
+        if (! in_array($px, TYPE_SCALE_PX, false) && ! ($display && $px > 36)) {
+            $found[] = $match[0];
+        }
+    }
+
+    return $found;
+}
+
+it('recognises sizes off the type scale', function (string $source, bool $display, array $found): void {
+    expect(offScaleSizesIn($source, $display))->toBe($found);
+})->with([
+    'named steps' => ['text-caption text-meta text-sm text-base text-lg text-xl text-2xl text-3xl text-4xl', false, []],
+    'steps in px and rem' => ['text-[13px] text-[32px] text-[2rem] md:text-[36px]', false, []],
+    '12 px by name' => ['text-xs', false, ['text-xs']],
+    'off steps in px' => ['text-[17px] sm:text-[26px] text-[22px]', false, ['text-[17px]', 'sm:text-[26px]', 'text-[22px]']],
+    'off steps in rem' => ['text-[1.0625rem] text-[1.625rem]', false, ['text-[1.0625rem]', 'text-[1.625rem]']],
+    'display in the panel' => ['text-[40px] text-5xl', false, ['text-[40px]', 'text-5xl']],
+    'display on the public site' => ['text-[56px] lg:text-5xl', true, []],
+    'off steps on the public site still fold' => ['text-[17px] text-xs', true, ['text-[17px]', 'text-xs']],
+    'print only' => ['print:text-9xl', false, []],
+    'relative to the parent' => ['text-[0.9em]', false, []],
+    'colors and alignment' => ['text-primary text-center text-balance', false, []],
+]);
+
+it('sizes text only with the steps of the type scale', function (): void {
+    $root = realpath(__DIR__.'/../../resources/js');
+    $offenders = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        $path = substr((string) $file->getRealPath(), strlen((string) $root) + 1);
+
+        if (! preg_match('/\.tsx?$/', $path) || array_filter(DESIGN_TOKENS_EXCLUDED, fn (string $excluded): bool => $excluded !== 'components/ui/' && str_starts_with($path, $excluded))) {
+            continue;
+        }
+
+        $display = array_filter(TYPE_DISPLAY_DIRECTORIES, fn (string $directory): bool => str_starts_with($path, $directory)) !== [];
+
+        foreach (offScaleSizesIn((string) file_get_contents((string) $file), $display) as $size) {
+            $offenders[] = "{$path}: {$size}";
         }
     }
 

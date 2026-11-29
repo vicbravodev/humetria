@@ -4,7 +4,6 @@ import InputError from '@/components/humetria/input-error';
 import AssessmentScoreField from '@/components/seating/assessment-score-field';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { update } from '@/routes/tenant/seating/assessments';
@@ -87,8 +86,7 @@ export default function AssessmentForm({
                     </div>
                     {editable && (
                         <div className="flex justify-end border-t pt-4">
-                            <Button variant="outline" disabled={processing}>
-                                {processing && <Spinner />}
+                            <Button loading={processing} variant="outline">
                                 Guardar borrador
                             </Button>
                         </div>

@@ -35,7 +35,7 @@ export default function AssessmentWorkspace({
     const keys = conditions.map((condition) => condition.key);
 
     return (
-        <div className="grid gap-8 min-[1240px]:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid gap-8 wide:grid-cols-[minmax(0,1fr)_360px]">
             <div className="flex min-w-0 flex-col gap-8">
                 {before}
                 <div className="card p-6">

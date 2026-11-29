@@ -2,7 +2,6 @@ import { Form } from '@inertiajs/react';
 import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/telework/visit-authorizations/document';
 
@@ -31,13 +30,12 @@ export default function ReviewAttachForm({
                         invalid={errors['document'] !== undefined}
                     />
                     <Button
+                        loading={processing}
                         type="submit"
                         size="sm"
                         variant="outline"
-                        disabled={processing}
                         className="justify-self-start"
                     >
-                        {processing && <Spinner />}
                         Adjuntar PDF
                     </Button>
                     <InputError message={errors['document']} />

@@ -11,7 +11,7 @@ export default function CentersZones({
     requiresQr: boolean;
 }) {
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex scroll-mt-4 flex-col gap-4">
             <div className="grid gap-4 min-[1100px]:grid-cols-2">
                 {centers.data.map((center) => (
                     <CenterCard

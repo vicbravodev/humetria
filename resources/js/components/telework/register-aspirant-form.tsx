@@ -5,7 +5,6 @@ import InputError from '@/components/humetria/input-error';
 import AspirantPersonFields from '@/components/telework/aspirant-person-fields';
 import WorkplaceFields from '@/components/telework/workplace-fields';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { show } from '@/routes/tenant/telework/committee';
 import { store } from '@/routes/tenant/telework/teleworkers';
@@ -56,8 +55,7 @@ export default function RegisterAspirantForm({
                             <Button variant="ghost" asChild>
                                 <Link href={show(route)}>Cancelar</Link>
                             </Button>
-                            <Button type="submit" disabled={processing}>
-                                {processing && <Spinner />}
+                            <Button loading={processing} type="submit">
                                 Registrar persona
                             </Button>
                         </div>

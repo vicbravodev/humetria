@@ -14,6 +14,7 @@ export default function TextField({
     error,
     multiline = false,
     hint,
+    optional = false,
 }: {
     name: string;
     label: string;
@@ -21,13 +22,17 @@ export default function TextField({
     error: string | undefined;
     multiline?: boolean;
     hint?: string;
+    /** Marks the label «opcional», in muted text. */
+    optional?: boolean;
 }) {
     const id = `program-${name}`;
     const note = hint ?? 'No escribas nombres ni datos de personas.';
 
     return (
         <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
+            <Label htmlFor={id} optional={optional}>
+                {label}
+            </Label>
             {multiline ? (
                 <Textarea
                     id={id}

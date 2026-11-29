@@ -52,7 +52,7 @@ export default function EmployeePayScaleFields({
                 <EmployeeChoiceField
                     name="staff_group"
                     label="Grupo"
-                    placeholder="Opcional"
+                    optional
                     source={{
                         options: clearableOptions(
                             choices.staffGroups,
@@ -73,7 +73,7 @@ export default function EmployeePayScaleFields({
             <EmployeeChoiceField
                 name="state"
                 label="Estado"
-                placeholder="Opcional"
+                optional
                 source={{
                     options: clearableOptions(choices.states, 'Sin estado'),
                 }}

@@ -31,6 +31,9 @@ return [
     'templates' => [
         // The invitation to the portal (WorkerAccess), submitted on 2026-11-26.
         'worker_invite_v1' => (bool) env('WHATSAPP_WORKER_INVITE', false),
+        // The notices of the portal (WorkerAccess's PortalNotices: vacations, attendance, telework, policy…), submitted on 2026-11-28.
+        // Off until Meta approves them and the owner's consent covers them: the current words speak only of survey invitations.
+        'portal_notices' => (bool) env('WHATSAPP_PORTAL_NOTICES', false),
     ],
     'timeout_seconds' => 10,
 

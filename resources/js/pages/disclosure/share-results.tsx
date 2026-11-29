@@ -29,7 +29,7 @@ export default function ShareResults(props: ShareResultsProps) {
             <Head
                 title={`Compartir los resultados · ${props.workCenter.name}`}
             />
-            <div className="grid w-full gap-8 px-4 py-6 min-[1240px]:grid-cols-[minmax(0,1fr)_360px] md:px-10 md:py-8">
+            <div className="grid w-full gap-8 px-4 py-6 md:px-10 md:py-8 wide:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="flex min-w-0 flex-col gap-8">
                     <PageHeader
                         title="Comparte los resultados con tu equipo"

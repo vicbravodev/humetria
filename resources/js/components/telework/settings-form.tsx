@@ -5,7 +5,6 @@ import InputError from '@/components/humetria/input-error';
 import ReviewPeriodField from '@/components/telework/review-period-field';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { update } from '@/routes/tenant/telework/settings';
@@ -30,7 +29,7 @@ export default function SettingsForm({
             noValidate
             className="flex flex-col gap-7"
         >
-            {({ processing, errors }) => (
+            {({ processing, errors, recentlySuccessful }) => (
                 <>
                     <SettingRow
                         icon={CalendarClock}
@@ -69,8 +68,7 @@ export default function SettingsForm({
                         <InputError message={errors['consent_text']} />
                     </SettingRow>
                     <div className="flex justify-end border-t pt-4">
-                        <Button disabled={processing}>
-                            {processing && <Spinner />}
+                        <Button loading={processing} done={recentlySuccessful}>
                             Guardar ajustes
                         </Button>
                     </div>

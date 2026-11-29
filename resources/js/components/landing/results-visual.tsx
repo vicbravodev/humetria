@@ -23,7 +23,7 @@ export default function ResultsVisual() {
                     </li>
                 ))}
             </ul>
-            <span className="inline-flex items-center gap-2 rounded-full bg-risk-bajo-bg px-3.5 py-2 text-meta font-semibold text-risk-bajo-fg">
+            <span className="inline-flex pill-[38px] items-center gap-2 bg-risk-bajo-bg pill-lead-4 text-meta font-semibold whitespace-nowrap text-risk-bajo-fg pill-pad-3.5">
                 <Check aria-hidden className="size-4" />
                 Expediente listo
             </span>

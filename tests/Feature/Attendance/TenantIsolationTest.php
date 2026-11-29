@@ -13,6 +13,7 @@ use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\MarkReview;
+use App\Modules\Attendance\Models\MissingExitNotice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
@@ -147,4 +148,18 @@ it('does not read the reviews of another company with a query', function (): voi
 
     workIn($b);
     expect(MarkReview::query()->count())->toBe(1);
+});
+
+it('does not read or change the notices of a day with no exit of another company with a query', function (): void {
+    $a = Tenant::factory()->create();
+    $b = Tenant::factory()->create();
+    workIn($b);
+    $noticeOfB = MissingExitNotice::query()->create(['tenant_id' => $b->id, 'employee_id' => EmployeeFactory::new()->create(['tenant_id' => $b->id])->id, 'date' => '2026-11-09']);
+
+    workIn($a);
+    expect(MissingExitNotice::query()->find($noticeOfB->id))->toBeNull()
+        ->and(MissingExitNotice::query()->whereKey($noticeOfB->id)->delete())->toBe(0);
+
+    workIn($b);
+    expect(MissingExitNotice::query()->count())->toBe(1);
 });

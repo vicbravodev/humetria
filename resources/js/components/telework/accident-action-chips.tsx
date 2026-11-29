@@ -1,4 +1,5 @@
 import OptionCard from '@/components/humetria/option-card';
+import SteadyText from '@/components/humetria/steady-text';
 import type { Choice } from '@/types';
 
 /**
@@ -37,7 +38,7 @@ export default function AccidentActionChips({
                         compact
                         className="inline-flex gap-2.5"
                     >
-                        {choice.label}
+                        <SteadyText text={choice.label} weight="medium" />
                     </OptionCard>
                 ))}
             </div>

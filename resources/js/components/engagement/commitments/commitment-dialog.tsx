@@ -78,8 +78,8 @@ export default function CommitmentDialog({
                         </>
                     )}
                     <div className="grid gap-2">
-                        <Label htmlFor="commitment-driver">
-                            Tema (opcional)
+                        <Label htmlFor="commitment-driver" optional>
+                            Tema
                         </Label>
                         <Combobox
                             id="commitment-driver"

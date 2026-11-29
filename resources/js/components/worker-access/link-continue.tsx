@@ -5,7 +5,6 @@ import LinkFirstUse from '@/components/worker-access/link-first-use';
 import WorkerFrame from '@/components/worker-frame';
 import StateMessage from '@/components/worker-access/state-message';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 /** A one-time link that still works: «Continuar» spends it (opening it does not, so a mail filter cannot use it up). */
 export default function LinkContinue({
@@ -35,11 +34,10 @@ export default function LinkContinue({
             centered={!firstUse}
             actions={
                 <Button
-                    className="h-14 w-full text-lead font-semibold"
-                    disabled={working}
+                    loading={working}
+                    className="h-14 w-full text-lead font-semibold [&>[data-slot=button-spinner]>svg]:size-6"
                     onClick={open}
                 >
-                    {working && <Spinner className="size-6" />}
                     Continuar
                 </Button>
             }

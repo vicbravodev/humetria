@@ -1,3 +1,4 @@
+import CountingFigure from '@/components/humetria/counting-figure';
 import { pesos } from '@/lib/overview';
 import { countOf } from '@/lib/plural';
 import type { PlatformOverviewData } from '@/types';
@@ -10,17 +11,20 @@ export default function TodayFigures({
     const figures = [
         {
             label: 'Empresas activas',
-            value: String(companies.active),
+            amount: companies.active,
+            format: String,
             caption: `${companies.all} en total · ${companies.trial} en prueba`,
         },
         {
             label: 'Prueba por vencer',
-            value: String(companies.trial_ending),
+            amount: companies.trial_ending,
+            format: String,
             caption: 'en los próximos 7 días',
         },
         {
             label: 'Por cobrar vencido',
-            value: pesos(overdue.cents),
+            amount: overdue.cents,
+            format: pesos,
             caption: countOf(overdue.accounts.length, 'cuenta', 'cuentas'),
         },
     ];
@@ -32,10 +36,16 @@ export default function TodayFigures({
                     key={figure.label}
                     className="grid content-start gap-1 card p-6"
                 >
-                    <h2 className="text-caption text-muted-foreground uppercase">
+                    <h2 className="text-caption caps text-muted-foreground">
                         {figure.label}
                     </h2>
-                    <p className="text-kpi tabular-nums">{figure.value}</p>
+                    <p className="text-kpi tabular-nums">
+                        <CountingFigure
+                            value={figure.amount}
+                            text={figure.format(figure.amount)}
+                            format={figure.format}
+                        />
+                    </p>
                     <p className="text-sm text-muted-foreground">
                         {figure.caption}
                     </p>

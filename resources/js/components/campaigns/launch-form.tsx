@@ -1,18 +1,13 @@
 import { Link } from '@inertiajs/react';
-import { Send } from 'lucide-react';
 import { useState } from 'react';
 import ContactStep from '@/components/campaigns/contact-step';
+import LaunchConfirm from '@/components/campaigns/launch-confirm';
 import DeadlineStep from '@/components/campaigns/deadline-step';
 import InvitationPreview from '@/components/campaigns/invitation-preview';
-import LaunchFigures from '@/components/campaigns/launch-figures';
 import ReviewStep from '@/components/campaigns/review-step';
-import ConfirmDialog from '@/components/humetria/confirm-dialog';
-import { Button } from '@/components/ui/button';
-import { launchSummary } from '@/lib/campaign-launch';
 import { instrumentsText, quotasText } from '@/lib/campaigns';
 import { peopleText } from '@/lib/evaluation';
 import { staffReason } from '@/lib/evaluation-centers';
-import { launch } from '@/routes/tenant/campaigns';
 import { index as employees } from '@/routes/tenant/employees';
 import type { CampaignDetail, DraftContact } from '@/types';
 
@@ -73,42 +68,12 @@ export default function LaunchForm({
                     />
                 </ol>
                 <div className="border-t pt-5">
-                    <ConfirmDialog
-                        trigger={
-                            <Button
-                                type="button"
-                                className="w-full"
-                                data-tour="launch-evaluation"
-                            >
-                                <Send aria-hidden="true" />
-                                Lanzar e invitar a{' '}
-                                {peopleText(contact.reachable)}
-                            </Button>
-                        }
-                        title="¿Lanzar la evaluación?"
-                        description={launchSummary(
-                            {
-                                emails: contact.reachable - contact.whatsapp,
-                                whatsapp: contact.whatsapp,
-                                withoutContact: contact.unreachable,
-                            },
-                            lastDay,
-                        )}
-                        confirmLabel="Lanzar e invitar"
-                        destructive={false}
-                        form={launch.form([tenant.slug, campaign.id])}
-                        transform={() => ({ closes_on: lastDay })}
-                    >
-                        <LaunchFigures
-                            emails={contact.reachable - contact.whatsapp}
-                            whatsapp={contact.whatsapp}
-                            withoutContact={contact.unreachable}
-                        />
-                        <p className="text-sm text-muted-foreground">
-                            Solo recibe la evaluación quien está en Empleados:
-                            revisa que tu plantilla esté completa.
-                        </p>
-                    </ConfirmDialog>
+                    <LaunchConfirm
+                        tenantSlug={tenant.slug}
+                        campaign={campaign}
+                        contact={contact}
+                        lastDay={lastDay}
+                    />
                 </div>
             </div>
             <InvitationPreview company={tenant.name} lastDay={lastDay} />

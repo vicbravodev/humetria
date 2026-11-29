@@ -86,7 +86,7 @@ export default function TwoFactorSetupStep({
                                 type="button"
                                 aria-label="Copiar clave"
                                 onClick={() => copy(manualSetupKey)}
-                                className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast ease-out hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                             >
                                 <IconComponent aria-hidden className="size-5" />
                             </button>

@@ -15,16 +15,16 @@ export default function WeekDisputeSheet({
 }) {
     return (
         <BottomSheet
-            title="No estoy de acuerdo"
-            description="Diga qué no está bien; Recursos Humanos lo revisará."
             open={open}
-            onOpenChange={(next) => {
-                if (!next) {
+            onOpenChange={(open) => {
+                if (!open) {
                     onClose();
                 }
             }}
+            title="No estoy de acuerdo"
+            description="Diga qué no está bien; Recursos Humanos lo revisará."
         >
-            <DisputeForm working={working} onSend={onSend} onCancel={onClose} />
+            <DisputeForm working={working} onSend={onSend} />
         </BottomSheet>
     );
 }

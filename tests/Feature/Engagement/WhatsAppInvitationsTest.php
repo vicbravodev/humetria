@@ -116,11 +116,14 @@ it('writes to each person through one channel only and keeps it in invited_via',
     expect(array_count_values(surveyChannelsSent()))->toEqual(['whatsapp' => 5, 'mail' => 1]);
 });
 
-it('never sends a reminder through WhatsApp, and leaves invited_via as the invitation went out', function (): void {
+it('reminds by WhatsApp whoever was invited by WhatsApp, with the same link, and by mail whoever was invited by mail', function (): void {
+    // Decision 2 of 2026-11-28: before, a reminder never went by WhatsApp and a person with only WhatsApp got none.
     [$survey, $staff] = waSurveyLaunch($this->tenant, $this->plant, $this->area, $this->user, 6, fn ($staff) => $staff[5]->update(['email' => null]));
     foreach (waSurveyJobs() as $job) {
         $job->handle();
     }
+    Invitation::query()->where('survey_id', $survey->id)->whereNotIn('employee_id', [$staff[0]->id, $staff[5]->id])->update(['invited_via' => 'mail']);
+    $links = Invitation::query()->where('survey_id', $survey->id)->get()->mapWithKeys(fn (Invitation $i): array => [$i->id => $i->surveyToken()])->all();
     Notification::fake();
     Bus::fake();
 
@@ -130,10 +133,11 @@ it('never sends a reminder through WhatsApp, and leaves invited_via as the invit
     }
 
     $invitations = Invitation::query()->where('survey_id', $survey->id)->get()->keyBy('employee_id');
-    Notification::assertSentOnDemandTimes(SurveyInvitation::class, 5);
-    expect(array_values(array_unique(surveyChannelsSent())))->toBe(['mail'])
+    Notification::assertSentOnDemandTimes(SurveyInvitation::class, 6);
+    expect(array_count_values(surveyChannelsSent()))->toEqual(['whatsapp' => 2, 'mail' => 4])
         ->and($invitations[$staff[0]->id]->invited_via)->toBe('whatsapp')
-        ->and($invitations[$staff[5]->id]->invitation_status)->toBe(InvitationStatus::Sent);
+        ->and($invitations->mapWithKeys(fn (Invitation $i): array => [$i->id => $i->surveyToken()])->sortKeys()->all())->toBe(collect($links)->sortKeys()->all());
+    Notification::assertSentOnDemand(SurveyInvitation::class, fn (SurveyInvitation $mail, array $channels): bool => $channels !== ['whatsapp'] || $mail->deliveryReference()?->template === 'engagement_reminder_v1');
 });
 
 it('leaves as sent, and counts apart, a reminder whose person was left with only WhatsApp after it was queued, and still reminds the rest', function (): void {
@@ -143,6 +147,8 @@ it('leaves as sent, and counts apart, a reminder whose person was left with only
     }
     Notification::fake();
     Bus::fake();
+    // Invited by mail: their reminder goes by mail, and has nobody to go to once they are left with only WhatsApp.
+    Invitation::query()->where('survey_id', $survey->id)->update(['invited_via' => 'mail']);
     resolve(RemindPending::class)->handle($survey->id);
     // The first one the job meets and the first by id: a stop at the first one skipped would leave the rest unreminded.
     $onlyWhatsApp = [Invitation::query()->firstOrFail()->employee_id, Invitation::query()->orderBy('id')->firstOrFail()->employee_id];

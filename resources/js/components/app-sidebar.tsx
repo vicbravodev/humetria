@@ -7,7 +7,6 @@ import {
     HandCoins,
     type LucideIcon,
     ServerCog,
-    Settings2,
     ShieldCheck,
 } from 'lucide-react';
 import CompanyMark from '@/components/company-mark';
@@ -38,7 +37,6 @@ const familyIcons: Partial<Record<NavSectionKey, LucideIcon>> = {
     compliance: ShieldCheck,
     listening: Ear,
     operations: Briefcase,
-    admin: Settings2,
     console: Building2,
     clients: Building2,
     sales: HandCoins,
@@ -74,7 +72,7 @@ export function AppSidebar() {
                             : tenantDashboard(tenant.slug)
                     }
                     prefetch
-                    className="flex min-h-11 w-fit items-center rounded-md px-1.5 transition-[padding] duration-300 ease-drawer group-data-[collapsible=icon]:px-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="flex min-h-11 w-fit items-center rounded-md px-1.5 transition-[padding] duration-slow ease-drawer group-data-[collapsible=icon]:px-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     <span className="flex items-center gap-2.5 group-data-[collapsible=icon]:hidden">
                         {/* Without a logo, only the initials: TenantSwitcher, right below, names the company. */}

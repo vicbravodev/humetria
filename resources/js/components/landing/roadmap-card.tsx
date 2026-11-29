@@ -38,7 +38,7 @@ export default function RoadmapCard({
                 LG_SPANS[lg],
             )}
         >
-            <div className="flex h-full flex-col gap-3 card p-4 transition-[border-color,box-shadow,transform] duration-200 hover:border-primary/40 hover:shadow-raised motion-safe:hover:-translate-y-0.5">
+            <div className="flex h-full flex-col gap-3 card p-4 transition-[border-color,box-shadow,transform] duration-base hover:border-primary/40 hover:shadow-raised motion-safe:hover:-translate-y-0.5">
                 <div className="flex items-center gap-3">
                     <IconTile icon={item.icon} />
                     <h3 className="leading-snug font-semibold text-balance">
@@ -50,7 +50,7 @@ export default function RoadmapCard({
                 <p className="leading-6 text-pretty text-muted-foreground">
                     {item.text}
                 </p>
-                <span className="mt-auto w-fit rounded-full border px-2.5 py-0.5 text-meta text-muted-foreground">
+                <span className="mt-auto flex pill-7 w-fit items-center border text-meta text-muted-foreground">
                     {AREA_LABELS[item.area]}
                 </span>
             </div>

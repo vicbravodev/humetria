@@ -503,6 +503,23 @@ function signInToPanel(?User $user = null): string
 }
 
 /**
+ * A browser script that lists, as JSON, what still moves a second after the page opens with reduced motion: a running
+ * animation that moves or scales (transform, translate, scale), or one that runs at all and is not an endless state
+ * indicator (spinner, scanner, «pensando»). Use it as `->assertScript(movingWithReducedMotion(), '[]')` on a page visited
+ * with `['reducedMotion' => 'reduce']` (auditoria-motion.md, prueba 7).
+ */
+function movingWithReducedMotion(): string
+{
+    return <<<'JS'
+        () => new Promise((resolve) => setTimeout(() => resolve(JSON.stringify(document.getAnimations()
+            .filter((animation) => animation.playState === 'running')
+            .filter((animation) => animation.effect?.getTiming().iterations !== Infinity
+                || animation.effect?.getKeyframes().some((frame) => ['transform', 'translate', 'scale'].some((property) => frame[property] !== undefined && frame[property] !== 'none')))
+            .map((animation) => animation.animationName ?? animation.effect?.target?.className ?? 'animation'))), 1000))
+        JS;
+}
+
+/**
  * A browser script that lists every Content-Security-Policy violation of the page so far, as JSON.
  * Use it as `->assertScript(cspViolations(), '[]')`. The Reporting API buffers the reports raised
  * before the observer existed, so violations during page load are caught too.
@@ -1185,6 +1202,32 @@ function planFor(BillingAccount $account, array $attributes = [], ?Tenant $tenan
     Subscription::factory()->create(['tenant_id' => $tenant->id, 'plan' => Plan::Cumplimiento, 'profile' => Profile::ChannelCompliance, 'seats' => 100, 'centers' => 2, ...$attributes]);
 
     return $tenant;
+}
+
+/**
+ * A company with a plan that writes by WhatsApp first and mail second, with WhatsApp on in the deployment and messages to spare: a
+ * person with a mobile gets the notices of the portal by WhatsApp (WorkerAccess's PortalNotices), one without by mail.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function whatsAppFirstCompany(array $attributes = []): Tenant
+{
+    config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'messaging.recipient_keys' => [1 => base64_encode('a-key')],
+        'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100, 'whatsapp.templates.portal_notices' => true]);
+    [, $account] = paidCompany();
+    $tenant = planFor($account, tenant: Tenant::factory()->create($attributes));
+    Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create(['preference' => 1]);
+    Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->create(['channel' => 'mail', 'preference' => 2]);
+    app()->forgetScopedInstances();
+
+    return $tenant;
+}
+
+/** The notices of the portal queued by WhatsApp in the current company, as [template => [employee id, words]] in order. */
+function whatsAppNotices(): array
+{
+    return App\Modules\WorkerAccess\Models\SentNotice::query()->orderBy('created_at')->get()
+        ->map(fn (App\Modules\WorkerAccess\Models\SentNotice $notice): array => [$notice->template, $notice->employee_id, $notice->parameters])->all();
 }
 
 /**

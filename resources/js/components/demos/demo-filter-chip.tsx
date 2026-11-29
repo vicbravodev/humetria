@@ -37,7 +37,7 @@ export default function DemoFilterChip({
             <DropdownMenuTrigger
                 data-test={`filter-${name.toLowerCase()}`}
                 className={cn(
-                    'relative inline-flex h-9 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150 ease-out before:absolute before:inset-x-0 before:-inset-y-1 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                    'relative inline-flex h-9 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-sm font-medium whitespace-nowrap transition-colors duration-fast ease-out before:absolute before:inset-x-0 before:-inset-y-1 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                     active &&
                         'border-primary bg-accent text-primary hover:bg-accent',
                 )}

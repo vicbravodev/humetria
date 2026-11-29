@@ -66,8 +66,12 @@ export default function ChecklistForm({
             )}
             {consented && (
                 <div className="grid gap-2">
-                    <Label htmlFor="special-needs" className="text-base">
-                        ¿Tiene alguna necesidad especial? (opcional)
+                    <Label
+                        htmlFor="special-needs"
+                        className="text-base"
+                        optional
+                    >
+                        ¿Tiene alguna necesidad especial?
                     </Label>
                     <Textarea
                         className="rounded-lg px-3 py-2 text-lg"

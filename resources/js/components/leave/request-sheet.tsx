@@ -22,14 +22,14 @@ export default function RequestSheet({
 }) {
     return (
         <BottomSheet
+            open={open}
+            onOpenChange={onOpenChange}
             title="Pedir días"
             description={
                 available > 0
                     ? `Le quedan ${countOf(available, 'día disponible', 'días disponibles')}.`
                     : 'Elija sus fechas: quien las apruebe verá su solicitud.'
             }
-            open={open}
-            onOpenChange={onOpenChange}
         >
             <RequestForm
                 slug={slug}

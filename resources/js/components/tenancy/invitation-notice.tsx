@@ -2,7 +2,6 @@ import { Form, Link } from '@inertiajs/react';
 import { Link2Off } from 'lucide-react';
 import AuthHeading from '@/components/auth-heading';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { accept, switchAccount } from '@/routes/invitations';
 import type { InvitationPage } from '@/types/invitation-page';
@@ -45,11 +44,10 @@ export default function InvitationNotice(props: Props) {
                                 Entrarás con tu cuenta de Humetría.
                             </AuthHeading>
                             <Button
+                                loading={processing}
                                 type="submit"
                                 className="w-full"
-                                disabled={processing}
                             >
-                                {processing && <Spinner />}
                                 Aceptar invitación
                             </Button>
                         </>
@@ -69,11 +67,10 @@ export default function InvitationNotice(props: Props) {
                                 sesión para continuar.
                             </AuthHeading>
                             <Button
+                                loading={processing}
                                 type="submit"
                                 className="w-full"
-                                disabled={processing}
                             >
-                                {processing && <Spinner />}
                                 Cerrar sesión y continuar
                             </Button>
                         </>

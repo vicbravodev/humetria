@@ -63,7 +63,7 @@ final class ContentController extends Controller
     {
         Gate::authorize('manage-disclosure');
         $discard->handle($this->draft($kind, $document)->id);
-        Inertia::flash('toast', ['type' => 'info', 'message' => 'Borrador descartado.']);
+        Inertia::flash('toast', ['type' => 'info', 'message' => 'Borrador descartado.', 'undo' => route('tenant.disclosure.drafts.restore', [$tenant, $document])]);
 
         return redirect()->route('tenant.disclosure.contents', $tenant);
     }

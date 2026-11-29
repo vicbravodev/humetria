@@ -16,8 +16,8 @@ export default function CenterField({
 }) {
     return (
         <div className="grid gap-2">
-            <Label htmlFor="complaint-center">
-                Centro de trabajo (opcional)
+            <Label htmlFor="complaint-center" optional>
+                Centro de trabajo
             </Label>
             <Combobox
                 id="complaint-center"

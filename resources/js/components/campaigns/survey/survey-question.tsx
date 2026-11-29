@@ -68,7 +68,7 @@ export default function SurveyQuestion({
                         <label
                             key={option.value}
                             className={cn(
-                                'flex cursor-pointer items-center gap-3 rounded-lg border border-input bg-card px-4 py-3 text-lg leading-7 transition-[border-color,background-color] duration-150 hover:bg-muted',
+                                'flex cursor-pointer items-center gap-3 rounded-lg border border-input bg-card px-4 py-3 text-lg leading-7 transition-[border-color,background-color] duration-fast hover:bg-muted',
                                 paired ? 'min-h-12' : 'min-h-14',
                                 'md:flex-1 md:basis-0 md:flex-col md:justify-center md:gap-2 md:px-2 md:py-3.5 md:text-center',
                                 'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',

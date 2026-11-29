@@ -65,12 +65,12 @@ export default function PunchDone({
                 <p role="status" className="sr-only">
                     {text}
                 </p>
-                <div className="flex animate-in flex-col items-center gap-1.5 duration-200 ease-out fade-in slide-in-from-bottom-1">
+                <div className="flex animate-in flex-col items-center gap-1.5 duration-base ease-out fade-in slide-in-from-bottom-1">
                     <ToneTile icon={CircleCheck} size="portal" appear />
                     <h1 className="mt-2 text-title-portal">
                         {doneTitle(last?.type ?? '')}
                     </h1>
-                    <p className="text-5xl font-semibold tracking-[-0.01em] tabular-nums">
+                    <p className="text-4xl leading-[44px] font-semibold tracking-[-0.01em] tabular-nums">
                         {last === undefined ? '' : markClock(last)}
                     </p>
                     {last?.date !== undefined && (

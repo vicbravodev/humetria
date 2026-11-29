@@ -4,7 +4,6 @@ import BottomSheet from '@/components/humetria/bottom-sheet';
 import PortalNoticeFields from '@/components/telework/portal/portal-notice-fields';
 import { Button } from '@/components/ui/button';
 import { SheetTrigger } from '@/components/ui/sheet';
-import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/portal/notices';
 import type { NoticeKindValue } from '@/types';
 
@@ -56,11 +55,10 @@ export default function PortalNoticeDialog({
                             errors={errors}
                         />
                         <Button
+                            loading={processing}
                             type="submit"
-                            disabled={processing}
                             className="h-12 w-full text-base"
                         >
-                            {processing && <Spinner />}
                             Enviar aviso
                         </Button>
                     </>

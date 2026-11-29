@@ -93,6 +93,17 @@ it('sends nothing when everything is in order, or when the company never started
     Notification::assertNothingSent();
 });
 
+it('does not count a discarded draft as having started with the disclosure', function (): void {
+    digestPolicy($this, [$this->north, $this->south]);
+    $discarded = Tenant::factory()->create();
+    WorkCenter::factory()->for($discarded)->create();
+    ownerOf($discarded);
+    Document::factory()->draft()->policy()->create(['tenant_id' => $discarded->id])->delete();
+
+    expect(resolve(SendDisclosureDigests::class)->handle())->toBe(0);
+    Notification::assertNothingSent();
+});
+
 it('does not tell a blocked company, one without an owner, and does not let one that fails stop the others', function (): void {
     Exceptions::fake();
     $blocked = Tenant::factory()->create();

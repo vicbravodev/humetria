@@ -7,3 +7,4 @@ Campo de texto de una línea; equivale a `Input` de shadcn.
 - Con error, borde `destructive` de 2 px (el segundo píxel es una sombra interior, así el campo no cambia de tamaño).
 - Lo que va dentro de la caja (un prefijo como `/admin/`, el botón para ver la contraseña) usa `InputGroup`: se ve y se enfoca como un solo `Input`, con el contorno alrededor de todo.
 - Usa el `type` correcto (`email`, `tel`) para que el teclado móvil ayude.
+- Deshabilitado: fondo `muted` y opacidad al 50 %, el mismo valor que `Button`, `Select` y el calendario.

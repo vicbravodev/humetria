@@ -3,7 +3,6 @@ import DatePicker from '@/components/humetria/date-picker';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import OptionCardGroup from '@/components/humetria/option-card-group';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -47,18 +46,17 @@ export default function ReferralForm({
                         <InputError message={errors['referred_on']} />
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="referral-note">
-                            Nota (opcional, sin detalle clínico)
+                        <Label htmlFor="referral-note" optional>
+                            Nota, sin detalle clínico
                         </Label>
                         <Textarea id="referral-note" name="note" rows={2} />
                         <InputError message={errors['note']} />
                     </div>
                     <Button
+                        loading={processing}
                         variant="outline"
                         className="w-fit"
-                        disabled={processing}
                     >
-                        {processing && <Spinner />}
                         Registrar
                     </Button>
                 </>

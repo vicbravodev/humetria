@@ -123,7 +123,10 @@ it('renders the two-factor challenge after the password', function (bool $dark, 
 it('renders the profile settings', function (bool $dark, bool $mobile): void {
     $this->actingAs(User::factory()->create());
 
-    visitPage('settings/profile', '/admin/settings/profile', $dark, $mobile);
+    // The personal account is «Mi cuenta»: «Configuración» is the company's.
+    visitPage('settings/profile', '/admin/settings/profile', $dark, $mobile)
+        ->assertSee('Mi cuenta')
+        ->assertDontSee('Lo de la empresa está en Usuarios');
 })->with('looks');
 
 it('renders the appearance settings', function (bool $dark, bool $mobile): void {

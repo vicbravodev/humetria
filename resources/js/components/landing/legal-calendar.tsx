@@ -75,7 +75,7 @@ export default function LegalCalendar() {
                             <span className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
                                 {milestone.date}
                                 {milestone.next === true && (
-                                    <span className="rounded-full bg-family px-2 py-0.5 font-semibold text-background">
+                                    <span className="inline-flex pill-[22px] items-center bg-family font-semibold text-background pill-pad-2">
                                         Próximo
                                     </span>
                                 )}

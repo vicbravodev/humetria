@@ -39,7 +39,7 @@ export default function WeekDay({
                     </span>
                     <ChevronRight
                         aria-hidden
-                        className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-open:rotate-90 motion-reduce:transition-none"
+                        className="size-5 shrink-0 text-muted-foreground transition-transform duration-base ease-out group-open:rotate-90 motion-reduce:transition-none"
                     />
                 </summary>
                 <div className="flex flex-col gap-0.5 pt-1 pb-3.5 pl-1">

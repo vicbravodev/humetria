@@ -25,7 +25,7 @@ export default function ReportPart({
             id={id}
             aria-labelledby={`${id}-title`}
             className={cn(
-                'flex scroll-mt-32 flex-col gap-5',
+                'flex scroll-mt-16 flex-col gap-5',
                 pageBreak && 'print:break-before-page',
             )}
         >

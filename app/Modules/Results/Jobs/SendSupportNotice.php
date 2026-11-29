@@ -9,7 +9,9 @@ use App\Modules\Results\Enums\HowTold;
 use App\Modules\Results\Models\ScreeningReferral;
 use App\Modules\Results\Notifications\SupportWaiting;
 use App\Modules\Tenancy\Contracts\Companies;
+use App\Modules\WorkerAccess\Contracts\PortalNotices;
 use App\Modules\WorkerAccess\Contracts\WorkerLinks;
+use App\Modules\WorkerAccess\Data\PortalNotice;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Foundation\Queue\Queueable;
@@ -17,9 +19,10 @@ use Illuminate\Support\Facades\Notification;
 
 /**
  * Tells a person who was channeled through their portal (board V4-N035-Canalizacion) that a message from their company waits
- * there, with the address of their support page (no credential: they enter first). Only ids travel in the job, and the email says nothing of what the message is
- * about. Nothing is sent when the record is no longer a portal notice, the person has no email or left, or the company may not
- * be used.
+ * there, through the channel the company reaches them by: by WhatsApp a notice whose button opens their support page, by email
+ * the address of that page (no credential: they enter first). Only ids travel in the job, and neither says anything of what the
+ * message is about. Nothing is sent when the record is no longer a portal notice, the person has no channel or left, or the
+ * company may not be used. `$mailOnly`: the WhatsApp could not be delivered, so the email goes.
  */
 final class SendSupportNotice implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -31,18 +34,25 @@ final class SendSupportNotice implements ShouldQueue, ShouldQueueAfterCommit
     /** @var list<int> Seconds before the second and the third try. */
     public array $backoff = [60, 300];
 
-    public function __construct(public readonly string $tenantId, public readonly string $referralId) {}
+    /** Its WhatsApp template, as registered in Messaging. */
+    public const string TEMPLATE = 'support_waiting_v1';
 
-    public function handle(Companies $companies, Roster $roster, WorkerLinks $links): void
+    public function __construct(public readonly string $tenantId, public readonly string $referralId, public readonly bool $mailOnly = false) {}
+
+    public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PortalNotices $notices): void
     {
         $company = $companies->enter($this->tenantId);
         $referral = ScreeningReferral::query()->find($this->referralId, ['id', 'employee_id', 'told']);
         $person = $referral === null ? null : $roster->find($referral->employee_id);
 
-        if ($company->stopped('nom035') || $referral?->told !== HowTold::Portal || $person === null || ! $person->active || $person->email === null) {
+        if ($company->stopped('nom035') || $referral?->told !== HowTold::Portal || $person === null || ! $person->active) {
             return;
         }
 
-        Notification::route('mail', $person->email)->notify(new SupportWaiting($links->to('portal.support.show'), $person->name, $company));
+        $mail = $this->mailOnly ? $person->email : $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.support.show', [$company->tradeName], $referral->id));
+
+        if ($mail !== null) {
+            Notification::route('mail', $mail)->notify(new SupportWaiting($links->to('portal.support.show'), $person->name, $company));
+        }
     }
 }

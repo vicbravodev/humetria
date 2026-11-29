@@ -27,10 +27,10 @@ export default function ReportVerdict({
         <section
             id="resumen"
             aria-label="Resumen"
-            className="flex scroll-mt-32 break-inside-avoid flex-col overflow-hidden card"
+            className="flex scroll-mt-16 break-inside-avoid flex-col overflow-hidden card"
         >
             <div className="flex flex-col gap-2 p-6">
-                <p className="text-caption text-primary uppercase">
+                <p className="text-caption caps text-primary">
                     Lo que cuesta este aumento
                 </p>
                 <p className="max-w-[900px] text-h3 sm:text-2xl">{cost}</p>

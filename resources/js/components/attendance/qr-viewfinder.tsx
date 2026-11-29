@@ -20,7 +20,7 @@ export default function QrViewfinder({ state }: { state: ViewfinderState }) {
             aria-hidden
             data-state={state}
             className={cn(
-                'scanner-window pointer-events-none relative aspect-square w-[min(72vw,20rem)] rounded-xl transition-colors duration-150',
+                'scanner-window pointer-events-none relative aspect-square w-[min(72vw,20rem)] rounded-xl transition-colors duration-fast',
                 state === 'found' && 'bg-primary/10',
             )}
         >
@@ -31,12 +31,14 @@ export default function QrViewfinder({ state }: { state: ViewfinderState }) {
                 />
             ))}
             {state === 'looking' && (
-                <span className="scanner-sweep absolute inset-x-3 h-0.5 rounded-full" />
+                <span className="scanner-sweep absolute inset-x-3 top-[8%] h-[84%]">
+                    <span className="scanner-line block h-0.5 rounded-full" />
+                </span>
             )}
             {state === 'found' && (
                 <span className="scanner-found absolute inset-0 flex items-center justify-center">
                     <span className="flex size-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-float">
-                        <Check className="size-10" />
+                        <Check className="size-10 stroke-[5px]" />
                     </span>
                 </span>
             )}

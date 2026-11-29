@@ -38,7 +38,7 @@ export default function ReportHeader({
                 <Logo kind="seal" className="h-4" />
             </div>
             <div className="flex flex-col gap-2.5">
-                <p className="text-caption text-primary uppercase">
+                <p className="text-caption caps text-primary">
                     NOM-035-STPS-2018 ·{' '}
                     {report.guide.replace('Guía', 'Guía de referencia')} ·
                     Numeral 7.7

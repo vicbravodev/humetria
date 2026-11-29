@@ -159,7 +159,7 @@ describe('paletteCommands inside a company', () => {
 });
 
 describe('paletteCommands while impersonating', () => {
-    it("opens Configuración at appearance while impersonating, since the owner's account is off limits", () => {
+    it("opens Mi cuenta at appearance while impersonating, since the owner's account is off limits", () => {
         const settingsUrl = (impersonating: boolean) => {
             const spies = actions();
             paletteCommands({
