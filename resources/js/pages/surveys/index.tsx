@@ -28,7 +28,7 @@ export default function SurveysIndex(props: {
     return (
         <>
             <Head title="Encuestas" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <SurveysHome {...props} canManage={props.can.manage} />
             </div>
         </>

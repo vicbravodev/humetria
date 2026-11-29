@@ -25,7 +25,7 @@ export default function SurveyResults(props: SurveyResultsPage) {
     return (
         <>
             <Head title={`Resultados de la encuesta · ${survey.name}`} />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 {scope.kind === 'application' ? (
                     <ApplicationResults
                         page={props}

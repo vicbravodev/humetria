@@ -27,7 +27,7 @@ export default function SurveyBuilder(props: {
     return (
         <>
             <Head title={`${survey.name} · Versión ${version.number}`} />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <BuilderEditor
                     key={version.id}
                     survey={survey}

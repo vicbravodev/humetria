@@ -48,7 +48,7 @@ export default function SurveyRespondents(props: {
     return (
         <>
             <Head title={`Por persona · ${application.name}`} />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <RespondentsHeader
                     surveyName={survey.name}
                     application={application}
