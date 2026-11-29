@@ -44,6 +44,29 @@ function facts(
 }
 
 /**
+ * The badge of the header: where the application in focus stands; once the candidate accepted, that they did, as the
+ * card on the board says.
+ */
+function stageBadge(focus: ProfileFocus | null, section: ProfileOfferSection) {
+    if (focus === null) {
+        return null;
+    }
+
+    const tag = dispositionTag(focus.disposition);
+    const active = focus.disposition === 'active';
+
+    if (active && section.offer?.status === 'accepted') {
+        return <Badge variant="success">Aceptó la oferta</Badge>;
+    }
+
+    return (
+        <Badge variant={tag.variant}>
+            {active ? `En ${focus.stage}` : tag.label}
+        </Badge>
+    );
+}
+
+/**
  * Who the candidate is and where the application in focus stands: its stage, how to reach them, when and from where they
  * applied. «Agendar entrevista» sets one with its invitation, «Mover a…» takes it to the next stage; once there is an offer
  * the stage decides the primary action instead («Contratar», «Ver oferta», «Ver expediente de ingreso»); the menu marks an
@@ -66,7 +89,6 @@ export default function CandidateProfileHeader({
     /** The offer of the application in focus and the file of a hire: what decides the primary action. */
     offers: { section: ProfileOfferSection; onboardingUrl: string | null };
 }) {
-    const tag = focus === null ? null : dispositionTag(focus.disposition);
     const { section, onboardingUrl } = offers;
     const lead = profileLead({
         offer: section.offer,
@@ -82,16 +104,7 @@ export default function CandidateProfileHeader({
                     ? {}
                     : { caption: `Candidato · ${focus.vacancyTitle}` })}
                 title={candidate.name}
-                status={
-                    focus !== null &&
-                    tag !== null && (
-                        <Badge variant={tag.variant}>
-                            {focus.disposition === 'active'
-                                ? `En ${focus.stage}`
-                                : tag.label}
-                        </Badge>
-                    )
-                }
+                status={stageBadge(focus, section)}
                 facts={facts(candidate, focus)}
             >
                 <CandidateProfileActions

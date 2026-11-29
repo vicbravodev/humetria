@@ -371,3 +371,26 @@ it('hires into the area chosen in «Contratar», and into a new one added there'
     'an area of the company' => ['Producción', 'Producción turno 1'],
     'a new one' => ['Almacén norte', 'Almacén norte'],
 ]);
+
+it('says nothing of the AI being off for a candidate already hired', function (): void {
+    $candidate = candidateForBrowser();
+    $application = Application::query()->where('candidate_id', $candidate->id)->where('disposition', Disposition::Active)->sole();
+    AiAssessment::query()->delete();
+    Vacancy::query()->whereKey($application->vacancy_id)->update(['ai_enabled' => false]);
+    $application->update(['disposition' => Disposition::Hired, 'employee_id' => App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $application->tenant_id])->id, 'disposed_at' => now()]);
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->assertSee('Óscar Medina Ruiz')
+        ->assertDontSee('La IA está apagada')
+        ->assertNoJavaScriptErrors();
+});
+
+it('says the candidate accepted the offer in the badge of the header, as the board does', function (): void {
+    $candidate = candidateForBrowser();
+    $application = Application::query()->where('candidate_id', $candidate->id)->where('disposition', Disposition::Active)->sole();
+    Database\Factories\Recruitment\OfferFactory::new()->accepted()->createOne(['tenant_id' => $application->tenant_id, 'application_id' => $application->id]);
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")
+        ->assertSeeIn('header:has(h1) [data-slot="badge"]', 'Aceptó la oferta')
+        ->assertNoJavaScriptErrors();
+});
