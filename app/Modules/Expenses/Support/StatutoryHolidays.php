@@ -13,7 +13,8 @@ use Carbon\CarbonImmutable;
 final class StatutoryHolidays
 {
     /** The first year 1 October was the day the federal executive changes (fraction VII, reformed DOF 30-09-2024). */
-    private const int FIRST_TRANSFER = 2024; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
+    // @pest-mutate-ignore: DecrementInteger,IncrementInteger
+    private const int FIRST_TRANSFER = 2024;
 
     /**
      * @return list<string> Y-m-d, in order

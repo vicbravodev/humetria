@@ -21,7 +21,8 @@ final class SatCfdiVerifier implements CfdiVerifier
 {
     private const string ANSWER_NAMESPACE = 'http://schemas.datacontract.org/2004/07/Sat.Cfdi.Negocio.ConsultaCfdi.Servicio';
 
-    private const array STATES = ['Vigente' => 'valid', 'Cancelado' => 'cancelled', 'No Encontrado' => 'not_found']; // @pest-mutate-ignore: RemoveArrayItem
+    // @pest-mutate-ignore: RemoveArrayItem
+    private const array STATES = ['Vigente' => 'valid', 'Cancelado' => 'cancelled', 'No Encontrado' => 'not_found'];
 
     public function verify(CfdiFacts $facts): CfdiVerdict
     {

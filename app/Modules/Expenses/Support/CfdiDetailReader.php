@@ -29,7 +29,8 @@ final class CfdiDetailReader
 
     private const array TAXES = ['001' => 'isr', '002' => 'iva', '003' => 'ieps']; // @pest-mutate-ignore: RemoveArrayItem
 
-    private const array FACTORS = ['Tasa' => 'rate', 'Cuota' => 'fee', 'Exento' => 'exempt']; // @pest-mutate-ignore: RemoveArrayItem
+    // @pest-mutate-ignore: RemoveArrayItem
+    private const array FACTORS = ['Tasa' => 'rate', 'Cuota' => 'fee', 'Exento' => 'exempt'];
 
     /** `$path` binds `c` to the CFDI, `t` to the stamp, `l` to the local taxes and `a` to the airlines; `$issuedOn` is its date. */
     public static function read(DOMXPath $path, string $issuedOn): CfdiBreakdown
