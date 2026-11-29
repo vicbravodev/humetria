@@ -327,6 +327,30 @@ li[data-sonner-toast] {
 }
 
 /*
+ * The same sideways, for a row that scrolls with its own scrollbar (the lanes of a vacancy's process): an edge fades only
+ * while there are more lanes that way (`data-more-start`/`data-more-end`, from useScrollEdges('x')).
+ */
+@utility scroll-fade-x {
+    --fade-start: 0px;
+    --fade-end: 0px;
+    mask-image: linear-gradient(
+        to right,
+        transparent,
+        black var(--fade-start),
+        black calc(100% - var(--fade-end)),
+        transparent
+    );
+
+    &[data-more-start] {
+        --fade-start: 48px;
+    }
+
+    &[data-more-end] {
+        --fade-end: 64px;
+    }
+}
+
+/*
  * Page changes (lib/page-transition.ts): the sidebar stays put and only the panel's content cross-fades,
  * the new page rising 4 px. Fast exit, slightly longer entry.
  */

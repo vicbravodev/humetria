@@ -8,6 +8,7 @@ import PipelineColumn from '@/components/recruitment/pipeline-column';
 import PipelineMoveDialog from '@/components/recruitment/pipeline-move-dialog';
 import PipelineRejectDialog from '@/components/recruitment/pipeline-reject-dialog';
 import { usePipelineSelection } from '@/hooks/use-pipeline-selection';
+import { useScrollEdges } from '@/hooks/use-scroll-edges';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import type { Option } from '@/lib/option-search';
 import { boardQuery, moreQuery, moveTargets } from '@/lib/recruitment/pipeline';
@@ -58,7 +59,8 @@ function cardActions(card: PipelineCard, context: Context): CardActions {
 const READ_ONLY: CardActions = { menu: [], chosen: false, onChoose: null };
 
 /**
- * The lanes of the process, side by side and scrolling sideways inside their own box; below 768 px, one lane at a time
+ * The lanes of the process, side by side and scrolling sideways inside their own box, to the edges of the page and with
+ * the side that has more lanes faded; below 768 px, one lane at a time
  * picked by tabs. Whoever reviews candidates chooses cards for the bulk bar and moves or rejects each from its menu.
  */
 export default function PipelineBoard({
@@ -76,6 +78,7 @@ export default function PipelineBoard({
     const route = { tenant: useTenantSlug(), vacancy: vacancyId };
     const { chosen, toggle, clear } = usePipelineSelection(lanes);
     const [dialog, setDialog] = useState<Dialog>(null);
+    const lanesRef = useScrollEdges<HTMLDivElement>('x');
     const url = (next: Partial<Record<keyof PipelineQuery, string>>) =>
         show.url(route, { query: next });
     const context: Context = {
@@ -109,11 +112,13 @@ export default function PipelineBoard({
                 />
             </div>
             {/* Focusable: a keyboard scrolls the lanes sideways even when no card in view has a control. */}
+            {/* To the edges of the page, with its own padding: the lanes use the whole width the page has. */}
             <div
+                ref={lanesRef}
                 role="region"
                 tabIndex={0}
                 aria-label="Proceso por etapa"
-                className="grid snap-x snap-proximity grid-cols-1 items-start gap-4 pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:auto-cols-[minmax(272px,1fr)] md:grid-flow-col md:grid-cols-none md:overflow-x-auto"
+                className="grid snap-x snap-proximity grid-cols-1 items-start gap-4 pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:-mx-10 md:scroll-fade-x md:auto-cols-[minmax(272px,1fr)] md:grid-flow-col md:grid-cols-none md:scroll-px-10 md:overflow-x-auto md:px-10 xl:auto-cols-[minmax(256px,1fr)]"
             >
                 {lanes.map((lane) => (
                     <PipelineColumn

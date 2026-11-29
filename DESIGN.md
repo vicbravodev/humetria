@@ -180,6 +180,7 @@ El sistema rechaza lo infantil, lo frío y el gris corporativo, lo cargado, el c
 - Tarjetas con borde y sin sombra; solo el panel de la página, las barras flotantes y lo que flota llevan sombra.
 - Riesgo en tres señales: medidor de 5 segmentos, texto y color sobrio.
 - Figtree 400/500/600, cuerpo de 16 px, sin cursivas ni pesos 700+.
+- Una fila que se desplaza de lado (carriles de un tablero) desvanece solo el borde que tiene más (`scroll-fade-x`), para que se vea que sigue.
 - Movimiento que confirma lo hecho, máximo 300 ms; con `prefers-reduced-motion` solo quedan desvanecidos.
 - Claro y oscuro con la misma jerarquía.
 - Espacio: la página llena hasta 1440 px centrada; formularios y lectura a 880 px a la izquierda; 32 px entre bloques, 48 px entre grupos; margen lateral de 16 px en el celular y 40 px desde `md`.

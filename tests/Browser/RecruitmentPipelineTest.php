@@ -109,3 +109,13 @@ it('shows a viewer how many are in each stage, never who', function (): void {
         ->assertDontSee('Buscar candidato')
         ->assertNoJavaScriptErrors();
 });
+
+it('runs the board to the edges of the page and fades the side that has more lanes', function (): void {
+    $vacancy = pipelineForBrowser();
+    $page = resizeTo(visitPage('recruitment/vacancy', "/admin/acme/recruitment/vacancies/{$vacancy->id}"), 1350);
+    $board = 'document.querySelector(\'[aria-label="Proceso por etapa"]\')';
+
+    $page->assertScript("() => Math.round({$board}.getBoundingClientRect().left) === Math.round(document.querySelector('[data-slot=\"page-body\"]').getBoundingClientRect().left)", true)
+        ->assertScript("() => [{$board}.hasAttribute('data-more-start'), {$board}.hasAttribute('data-more-end')]", [false, true])
+        ->assertScript("() => new Promise((resolve) => { const board = {$board}; board.scrollLeft = board.scrollWidth; requestAnimationFrame(() => requestAnimationFrame(() => resolve([board.hasAttribute('data-more-start'), board.hasAttribute('data-more-end')]))); })", [true, false]);
+});
