@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Disclosure\Jobs\SendPolicyReminder;
+use App\Modules\Engagement\Jobs\MailFeedbackPublished;
 use App\Modules\Engagement\Jobs\SendFeedbackPublished;
 use App\Modules\Results\Jobs\SendReferralReminder;
 use App\Modules\Results\Jobs\SendSupportNotice;
@@ -25,6 +26,7 @@ it('retries a job that sends one email', function (string $job): void {
         ->and($instance->backoff)->toBe([60, 300]);
 })->with([
     SendAccidentAlert::class,
+    MailFeedbackPublished::class,
     SendNoticeAnswer::class,
     SendPortalInvitation::class,
     SendPortalReminder::class,
@@ -37,7 +39,7 @@ it('retries a job that sends one email', function (string $job): void {
 
 /**
  * Not these. SendWorkerInvitation stores the link before mailing it, so a retry finds the link and skips the email; a batch
- * (SendFeedbackPublished) would send again to everyone before the one that failed.
+ * (SendFeedbackPublished) would send again, by mail or a paid WhatsApp, to everyone before the one that failed.
  */
 it('runs once a job that a retry would not repeat safely', function (string $job): void {
     expect(property_exists($job, 'tries'))->toBeFalse()
