@@ -23,7 +23,7 @@ export default function TemplateCard({
         <article className="flex flex-col gap-3 card p-5">
             <IconTile icon={icon} />
             <div className="flex flex-col gap-1">
-                <h3 className="text-lg font-semibold">{template.name}</h3>
+                <h3 className="text-card-title">{template.name}</h3>
                 <p className="text-sm text-muted-foreground">{description}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

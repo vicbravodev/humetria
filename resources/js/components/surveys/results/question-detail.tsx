@@ -39,7 +39,7 @@ export default function QuestionDetail({
         <section className="flex flex-col gap-4" aria-labelledby="detalle">
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="flex max-w-[640px] flex-col gap-1">
-                    <h2 id="detalle" className="text-xl font-semibold">
+                    <h2 id="detalle" className="text-h3">
                         Detalle por pregunta
                     </h2>
                     {context.cutUrl !== null && (

@@ -28,7 +28,7 @@ export default function SectionHeading({
             <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-2">
                 <Label
                     htmlFor={`${section.key}-title`}
-                    className="text-caption text-muted-foreground uppercase"
+                    className="text-caption caps text-muted-foreground"
                 >
                     Sección {ordinal} de {position.total}
                 </Label>

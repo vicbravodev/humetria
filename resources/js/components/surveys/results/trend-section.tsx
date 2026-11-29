@@ -22,7 +22,7 @@ export default function TrendSection({
             aria-labelledby="tendencia"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="tendencia" className="text-xl font-semibold">
+                <h2 id="tendencia" className="text-h3">
                     {title}, aplicación por aplicación
                 </h2>
                 <p className="text-sm text-muted-foreground">

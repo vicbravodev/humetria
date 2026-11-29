@@ -16,7 +16,7 @@ export default function QrCard({
 
     return (
         <section className="flex flex-col gap-4 card p-5" aria-labelledby="qr">
-            <h2 id="qr" className="text-lg font-semibold">
+            <h2 id="qr" className="text-card-title">
                 Enlace y QR
             </h2>
             <img

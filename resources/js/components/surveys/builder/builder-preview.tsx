@@ -22,7 +22,7 @@ export default function BuilderPreview({
             aria-labelledby="vista-previa"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="vista-previa" className="text-lg font-semibold">
+                <h2 id="vista-previa" className="text-card-title">
                     Vista previa en celular
                 </h2>
                 <p className="text-sm text-muted-foreground">

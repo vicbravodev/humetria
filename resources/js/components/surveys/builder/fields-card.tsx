@@ -25,7 +25,7 @@ export default function FieldsCard({
             aria-labelledby="campos"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="campos" className="text-lg font-semibold">
+                <h2 id="campos" className="text-card-title">
                     Campos de la aplicación
                 </h2>
                 <p className="text-sm text-muted-foreground">

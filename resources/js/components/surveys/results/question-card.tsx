@@ -60,12 +60,10 @@ export default function QuestionCard({
             aria-label={`Pregunta ${context.number}`}
         >
             <header className="flex flex-col gap-1">
-                <p className="text-caption text-muted-foreground uppercase">
+                <p className="text-caption caps text-muted-foreground">
                     {caption}
                 </p>
-                <h3 className="text-lg font-semibold text-pretty">
-                    {result.title}
-                </h3>
+                <h3 className="text-card-title text-pretty">{result.title}</h3>
                 {countLine(result) !== '' && (
                     <p className="text-sm text-muted-foreground">
                         {countLine(result)}

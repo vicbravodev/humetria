@@ -16,7 +16,7 @@ export default function SurveyTemplates({
             aria-labelledby="plantillas-title"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="plantillas-title" className="text-lg font-semibold">
+                <h2 id="plantillas-title" className="text-card-title">
                     Empieza con una plantilla
                 </h2>
                 <p className="text-muted-foreground">

@@ -47,7 +47,7 @@ export default function MainQuestionCard({
             aria-labelledby="indicador-principal"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="indicador-principal" className="text-lg font-semibold">
+                <h2 id="indicador-principal" className="text-card-title">
                     Indicador principal
                 </h2>
                 <p className="text-sm text-muted-foreground">

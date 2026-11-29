@@ -14,11 +14,9 @@ export default function TimeCard({
 
     return (
         <article className="flex flex-col gap-3 card p-5">
-            <p className="text-caption text-muted-foreground uppercase">
-                Tiempo
-            </p>
+            <p className="text-caption caps text-muted-foreground">Tiempo</p>
             <p>
-                <span className="text-3xl font-semibold tabular-nums">
+                <span className="text-kpi tabular-nums">
                     {daysLeft(time.left)}
                 </span>{' '}
                 <span className="text-muted-foreground">para cerrar</span>

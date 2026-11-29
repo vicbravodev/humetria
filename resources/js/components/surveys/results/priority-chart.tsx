@@ -96,7 +96,7 @@ export default function PriorityChart({
                             x={toLeft ? cx - 12 : cx + 12}
                             y={cy + 4}
                             textAnchor={toLeft ? 'end' : 'start'}
-                            className="fill-foreground text-[17px] max-lg:hidden"
+                            className="fill-foreground text-lead max-lg:hidden"
                         >
                             {point.label}
                         </text>

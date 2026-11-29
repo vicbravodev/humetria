@@ -29,7 +29,7 @@ export default function RosterParticipation({
                 <p className="text-sm text-muted-foreground">{label}</p>
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <h2 id="participacion" className="text-lg font-semibold">
+                <h2 id="participacion" className="text-card-title">
                     Participación
                 </h2>
                 <p className="text-muted-foreground">{rosterNote(mode)}</p>

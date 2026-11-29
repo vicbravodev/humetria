@@ -45,7 +45,7 @@ export default function VersionsCard({
             aria-labelledby="versiones"
         >
             <div className="flex items-center justify-between gap-3">
-                <h2 id="versiones" className="text-lg font-semibold">
+                <h2 id="versiones" className="text-card-title">
                     Versiones
                 </h2>
                 {canManage && latest?.frozen === true && (

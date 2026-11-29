@@ -9,7 +9,7 @@ export default function OpenNow({ cards }: { cards: Card[] }) {
 
     return (
         <section className="flex flex-col gap-4" aria-labelledby="abiertas">
-            <h2 id="abiertas" className="text-lg font-semibold">
+            <h2 id="abiertas" className="text-card-title">
                 Abiertas ahora
             </h2>
             <div className="grid gap-4 lg:grid-cols-2">

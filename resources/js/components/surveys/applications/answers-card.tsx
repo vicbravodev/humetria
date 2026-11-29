@@ -14,13 +14,11 @@ export default function AnswersCard({
 }) {
     return (
         <article className="flex flex-col gap-3 card p-5">
-            <p className="text-caption text-muted-foreground uppercase">
+            <p className="text-caption caps text-muted-foreground">
                 Respuestas
             </p>
             <p>
-                <span className="text-3xl font-semibold tabular-nums">
-                    {answered}
-                </span>{' '}
+                <span className="text-kpi tabular-nums">{answered}</span>{' '}
                 <span className="text-muted-foreground">
                     {expected === null
                         ? answered === 1

@@ -46,7 +46,7 @@ export default function QuestionCard({
         >
             <header className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                    <span className="text-caption text-muted-foreground uppercase">
+                    <span className="text-caption caps text-muted-foreground">
                         {number === null ? 'Texto' : `Pregunta ${number}`}
                     </span>
                     <Badge variant="outline">

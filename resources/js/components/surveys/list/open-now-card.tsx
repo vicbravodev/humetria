@@ -19,7 +19,7 @@ export default function OpenNowCard({ card }: { card: Card }) {
             <div className="flex flex-col gap-4 p-5">
                 <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-col gap-1">
-                        <h3 className="text-lg font-semibold">{card.name}</h3>
+                        <h3 className="text-card-title">{card.name}</h3>
                         <p className="text-sm text-muted-foreground">
                             {card.survey} · {modeLabel(card.mode)} ·{' '}
                             {entryLabel(card.entry)}
@@ -29,7 +29,7 @@ export default function OpenNowCard({ card }: { card: Card }) {
                 </div>
                 {card.invited === null ? (
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <span className="text-3xl font-semibold tabular-nums">
+                        <span className="text-kpi tabular-nums">
                             {card.answered}
                         </span>
                         <span className="text-muted-foreground">
@@ -40,7 +40,7 @@ export default function OpenNowCard({ card }: { card: Card }) {
                 ) : (
                     <div className="flex flex-col gap-2">
                         <p>
-                            <span className="text-3xl font-semibold tabular-nums">
+                            <span className="text-kpi tabular-nums">
                                 {card.answered}
                             </span>{' '}
                             <span className="text-muted-foreground">

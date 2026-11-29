@@ -17,7 +17,7 @@ export default function TabletCard({
             className="flex flex-col gap-3 card p-5"
             aria-labelledby="tableta"
         >
-            <h2 id="tableta" className="text-lg font-semibold">
+            <h2 id="tableta" className="text-card-title">
                 Modo tableta
             </h2>
             <p className="text-sm text-muted-foreground">

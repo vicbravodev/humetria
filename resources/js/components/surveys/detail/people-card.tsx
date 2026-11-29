@@ -17,7 +17,7 @@ export default function PeopleCard({
             aria-labelledby="compartida"
         >
             <div className="flex items-center justify-between gap-3">
-                <h2 id="compartida" className="text-lg font-semibold">
+                <h2 id="compartida" className="text-card-title">
                     Quién la ve
                 </h2>
                 {action}

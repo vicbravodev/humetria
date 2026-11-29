@@ -17,9 +17,7 @@ export default function KpiCard({
     return (
         <div className="flex min-w-0 flex-col gap-2 card p-5 sm:p-6">
             <p className="text-meta text-muted-foreground">{label}</p>
-            <p className="text-[32px] leading-10 font-semibold tracking-[-0.02em] tabular-nums">
-                {value}
-            </p>
+            <p className="text-kpi tabular-nums">{value}</p>
             {meter}
             <p className="text-sm text-muted-foreground">{note}</p>
             {children}

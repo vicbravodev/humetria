@@ -19,7 +19,7 @@ export default function NameDatesCard({
             className="flex flex-col gap-4 card p-5 sm:p-6"
             aria-labelledby="nombre"
         >
-            <h2 id="nombre" className="text-lg font-semibold">
+            <h2 id="nombre" className="text-card-title">
                 Nombre y fechas
             </h2>
             <div className="grid items-start gap-4 lg:grid-cols-2">

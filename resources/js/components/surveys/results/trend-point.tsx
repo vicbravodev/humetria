@@ -34,7 +34,7 @@ export default function TrendPoint({
                 x={x}
                 y={y - 16}
                 textAnchor="middle"
-                className="fill-foreground text-[22px] font-semibold max-lg:hidden"
+                className="fill-foreground text-2xl font-semibold max-lg:hidden"
             >
                 {label}
             </text>

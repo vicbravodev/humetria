@@ -19,7 +19,7 @@ export default function PrivacyCard({
             className="flex flex-col gap-2 card p-5"
             aria-labelledby="privacidad"
         >
-            <h2 id="privacidad" className="text-lg font-semibold">
+            <h2 id="privacidad" className="text-card-title">
                 {note.title}
             </h2>
             <p className="text-sm text-muted-foreground">{note.text}</p>

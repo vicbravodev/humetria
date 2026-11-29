@@ -21,7 +21,7 @@ export default function PrioritySection({
             aria-labelledby="prioridades"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="prioridades" className="text-xl font-semibold">
+                <h2 id="prioridades" className="text-h3">
                     Qué atender primero
                 </h2>
                 <p className="text-sm text-muted-foreground">

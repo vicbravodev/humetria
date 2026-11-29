@@ -47,7 +47,7 @@ export default function QuadrantBoxes({
                         )}
                     >
                         <div className="flex flex-col gap-0.5">
-                            <h3 className="font-semibold">{name}</h3>
+                            <h3 className="text-card-title">{name}</h3>
                             <p className="text-sm text-muted-foreground">
                                 {hint}
                             </p>

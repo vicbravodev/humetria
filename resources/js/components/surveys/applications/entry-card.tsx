@@ -13,7 +13,7 @@ export default function EntryCard({ form }: { form: NewApplicationForm }) {
         >
             <fieldset className="grid gap-3">
                 <legend className="mb-1 flex flex-col gap-1">
-                    <h2 id="entrada" className="text-lg font-semibold">
+                    <h2 id="entrada" className="text-card-title">
                         Cómo llega
                     </h2>
                     <span className="text-sm text-muted-foreground">

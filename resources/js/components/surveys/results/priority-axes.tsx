@@ -18,7 +18,7 @@ export default function PriorityAxes({
 
     return (
         <>
-            <g className="text-[17px] font-semibold max-lg:hidden">
+            <g className="text-lead font-semibold max-lg:hidden">
                 <text
                     x={left + 12}
                     y={top + 22}

@@ -43,7 +43,7 @@ export default function ApplicationList({
             aria-labelledby="aplicaciones"
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="aplicaciones" className="text-lg font-semibold">
+                <h2 id="aplicaciones" className="text-card-title">
                     Aplicaciones
                 </h2>
                 <CountTabs

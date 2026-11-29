@@ -55,7 +55,7 @@ export default function PreviewPhone({
                     <h3
                         ref={title}
                         tabIndex={-1}
-                        className="text-xl font-semibold focus-visible:outline-2 focus-visible:outline-ring"
+                        className="text-h3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         {section.title}
                     </h3>

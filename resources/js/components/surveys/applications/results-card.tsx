@@ -40,7 +40,7 @@ export default function ResultsCard({
             className="flex flex-col gap-3 card p-5 sm:p-6"
             aria-labelledby="resultados"
         >
-            <h2 id="resultados" className="text-lg font-semibold">
+            <h2 id="resultados" className="text-card-title">
                 Resultados
             </h2>
             <p className="text-muted-foreground">{note.text}</p>

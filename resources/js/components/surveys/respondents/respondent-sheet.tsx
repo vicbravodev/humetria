@@ -26,7 +26,7 @@ export default function RespondentSheet({
         >
             <SheetContent className="w-full gap-4 overflow-y-auto px-5 pt-6 pb-8 sm:max-w-lg">
                 <SheetHeader className="gap-1 p-0 pr-12">
-                    <SheetTitle className="text-[22px] leading-[30px]">
+                    <SheetTitle className="text-2xl">
                         {respondent?.name}
                     </SheetTitle>
                     <SheetDescription>

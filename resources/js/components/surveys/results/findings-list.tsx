@@ -17,7 +17,7 @@ export default function FindingsList({
     return (
         <section className="flex flex-col gap-4" aria-labelledby="hallazgos">
             <div className="flex flex-col gap-1">
-                <h2 id="hallazgos" className="text-xl font-semibold">
+                <h2 id="hallazgos" className="text-h3">
                     Lo que dicen los datos
                 </h2>
                 <p className="text-sm text-muted-foreground">
