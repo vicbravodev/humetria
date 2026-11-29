@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Surveys\Providers;
 
 use App\Modules\Messaging\Contracts\InvitationLinks;
+use App\Modules\Messaging\Events\WhatsAppMessageFailed;
 use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\Surveys\Contracts\SurveysStanding;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Listeners\CancelOnDeactivation;
+use App\Modules\Surveys\Listeners\FallBackToMail;
 use App\Modules\Surveys\Support\SurveyInvitationLinks;
 use App\Modules\Surveys\Support\SurveysStandingReader;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -38,6 +40,7 @@ final class SurveysServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(EmployeeDeactivated::class, CancelOnDeactivation::class);
+        Event::listen(WhatsAppMessageFailed::class, FallBackToMail::class);
 
         // One open link serves a whole plant, often on one Wi-Fi: generous per link and per address, so everyone answers at once
         // and nobody tries links in bulk. The link is hashed: a key never holds it.
