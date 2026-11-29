@@ -22,6 +22,20 @@ Fuentes:
   folio fiscal (UUID), el RFC emisor, el RFC receptor y el total. <https://verificacfdi.facturaelectronica.sat.gob.mx/>
   La plataforma consulta su servicio web, `https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc`.
 - **[c_ClaveProdServ]** Catálogo de productos y servicios del SAT para el CFDI (catálogos del Anexo 20).
+- Para los impuestos de la factura (C-23 a C-26), consultadas el 2026-11-29 y citadas con su numeral en
+  `docs/superpowers/specs/2026-11-29-gastos-impuestos-cfdi-research.md`:
+  - **[XSD40]** y **[XSD33]** Esquemas del CFDI 4.0 y 3.3 del SAT. <http://www.sat.gob.mx/sitio_internet/cfd/4/cfdv40.xsd>
+  - **[Guía]** Anexo 20, Guía de llenado de los CFDI, revisión 3 del 16-01-2026.
+    <http://omawww.sat.gob.mx/tramitesyservicios/Paginas/documentos/Anexo_20_Guia_de_llenado_CFDI.pdf>
+  - **[catCFDI]** Catálogos del CFDI 4.0 del 20-11-2026 (c_Impuesto, c_TipoFactor, c_TasaOCuota, c_ObjetoImp, c_FormaPago,
+    c_MetodoPago, c_UsoCFDI, c_RegimenFiscal).
+  - **[IMPLOCAL]** y **[AERO]** Complementos Impuestos Locales y Aerolíneas del SAT.
+  - **[LIVA]** Ley del IVA (DOF 12-11-2021): arts. 1, 1-A, 5 y 16. **[RLIVA]** su Reglamento: art. 3.
+  - **[CFF]** Código Fiscal de la Federación (DOF 09-04-2026): art. 29-A, fracc. IV, V (inciso f) y VII.
+  - **[LISR]** arts. 27 (fracc. III), 28 (fracc. V y XX), 106, 113-J y 116.
+  - **[DEC-FRONT]** Decreto de estímulos de la región fronteriza norte y sur, DOF 31-12-2025.
+  - **[CFCDMX]** Código Fiscal de la Ciudad de México, arts. 162 a 164 (impuesto sobre hospedaje).
+  - **[A7]** Anexo 7 de la RMF 2026 (criterios normativos), criterio 30/IVA/N (las propinas no forman parte de la base del IVA).
 
 **Lo que no se pudo cotejar con su fuente primaria** (2026-11-27) y por eso no se usa como fuente:
 
@@ -251,8 +265,10 @@ partida conserva el que tenía. Una política de grupo o de nivel se puede borra
 se borra, porque es la regla de quien no tiene otra. Pasarse **no bloquea**: la partida se marca «excede la política» y quien aprueba lo ve. Los niveles, el umbral,
 los días del plan B, el plazo de comprobación y el bloqueo de anticipos son uno solo por empresa (C-02, C-03, C-13, C-16).
 
-**Qué es nuestro.** Los topes son de la empresa, no de la ley: Humetría no aplica los límites diarios ni la distancia del
-artículo 28 (no lleva gasto por día ni por destino). Una empresa que quiera alinear sus topes con ellos los configura.
+**Qué es nuestro.** Los topes son de la empresa, no de la ley: la política no aplica los límites diarios ni la distancia del
+artículo 28, y la distancia de 50 km nunca se evalúa (no hay datos de destino). Los límites diarios de alimentos y de renta de
+auto solo se **avisan** a contabilidad junto a cada factura, encendidos por omisión y con un ajuste de la empresa para
+apagarlos (C-25); nunca bloquean ni cambian la política. Una empresa que quiera alinear sus topes con ellos los configura.
 
 ### C-18. Categorías iniciales y claves del SAT que las sugieren · Humetría
 
@@ -332,10 +348,120 @@ categorías, proyectos, centros y exportar a CSV) es de dueño y RH; aprobar com
 Los registros del sistema guardan ids y
 conteos, **nunca** el motivo, la descripción, por qué se pasó de la política ni el motivo de rechazo; las decisiones de contabilidad, del dueño en su lugar,
 marcar pagado, resolver un vencido, exportar y descargar un comprobante desde el panel quedan en la bitácora. **Humi** solo sabe conteos y montos totales (qué espera,
-qué está vencido, lo comprobado del mes por categoría por lo reconocido de cada comprobante, facturas canceladas o no encontradas), y solo se lo dice a quien
-puede ver gastos: nunca nombres, motivos, RFC ni folios.
+qué está vencido, lo comprobado del mes por categoría por lo reconocido de cada comprobante, facturas canceladas o no encontradas,
+y de las facturas aceptadas del mes cuántas son, el IVA que desglosan, las retenciones por enterar y el impuesto sobre
+hospedaje, C-26), y solo se lo dice a quien puede ver gastos: nunca nombres, motivos, RFC ni folios.
 
 **Por qué.** Lo que una persona gastó y por qué es información personal: la ve quien la necesita para decidir.
+
+## F. Impuestos de la factura
+
+Fuera de todo el módulo sigue valiendo que Humetría **no calcula impuestos ni decide qué es deducible**: aquí se lee, se
+guarda, se muestra y se avisa lo que la factura ya dice. Nada de esta sección bloquea ni rechaza una factura; los rechazos
+siguen siendo los de C-06 a C-09.
+
+### C-23. Se leen todos los impuestos de la factura, tal como vienen · Ley + Humetría
+
+**Qué dice la ley.** El CFDI expresa los impuestos trasladados y retenidos [CFF, art. 29-A, fracc. VII]; el IVA se traslada
+«en forma expresa y por separado» [LIVA, art. 1]. Los traslados van en un resumen del comprobante con una línea por
+impuesto, factor y tasa, ya redondeada, y en cada concepto; las retenciones del resumen solo dicen el impuesto y su importe
+[Guía, p. 36 a 41; XSD40]. Los impuestos locales van en el complemento Impuestos Locales, con su nombre en texto libre, y
+suman al total [IMPLOCAL; Guía, p. 10]. El complemento de aerolíneas trae la TUA y otros cargos, ya incluidos en los
+conceptos [AERO].
+
+**Qué hacemos.** De cada XML (4.0 o 3.3) se lee y se guarda con la partida: versión, serie, folio, subtotal, descuento,
+forma y método de pago, uso del CFDI, régimen y código postal del receptor, régimen del emisor, exportación, lugar de
+expedición y fecha de timbrado; cada traslado y retención federal del resumen y de cada concepto (impuesto ISR, IVA o IEPS,
+factor Tasa, Cuota o Exento, tasa o cuota, base e importe); cada impuesto local con su nombre y su tasa tal como los escribió
+el emisor; la TUA y los otros cargos con su código; y de cada concepto su clave, descripción, cantidad, unidad, valor
+unitario, importe, descuento, objeto de impuesto y número de identificación. Los montos se guardan en enteros: los del
+comprobante en centavos, los de un concepto o una línea de impuestos en millonésimas de peso, y las tasas y cuotas en
+millonésimas (0.160000 es 160000). Lo que el lector no entiende (un impuesto o un factor desconocido, un monto que no lo es,
+un código demasiado largo) se ignora sin rechazar la factura.
+
+De eso salen las cifras que ve contabilidad, sin recalcular nada desde la tasa: base e IVA al 16, 8 y 0 %, base exenta,
+lo no objeto de impuesto, IEPS, ISR, IVA e IEPS retenidos, impuesto sobre hospedaje, otros impuestos locales, TUA, otros
+cargos y la propina incluida. Se toma el resumen; los conceptos, solo donde el resumen no lo dice (un CFDI 3.3 no trae base en
+su resumen y deja fuera lo exento). La base de una cuota de IEPS nunca se cuenta como dinero. El **impuesto sobre
+hospedaje** es el impuesto local cuyo nombre dice «hosped» o «ISH» como palabra, sin distinguir mayúsculas ni acentos; solo
+agrupa, y su tasa no se valida por estado. La **propina** es un concepto sin objeto de impuesto (01) cuya descripción dice
+«propina».
+
+Todo esto se muestra en Revisión (la tarjeta del comprobante y «ver en grande»): subtotal, descuento, IVA por tasa con su
+base, IEPS, retenciones, impuestos locales por su nombre, TUA y otros cargos, forma y método de pago y uso del CFDI con su
+nombre del catálogo [catCFDI], y los avisos que apliquen (C-24 y C-25). El portal de la persona no cambia.
+
+**Qué es nuestro.** Guardar y mostrar es ayuda a contabilidad, no contabilidad: si una factura no cuadra o un impuesto es
+raro, se avisa (C-24) y lo decide la empresa.
+
+### C-24. Avisos de la factura a contabilidad · Ley + Humetría
+
+**Qué hacemos.** Junto a cada factura, en Revisión y en el CSV de facturas (C-26), contabilidad ve en palabras los avisos que
+aplican. Informan; nunca bloquean.
+
+| Aviso | Cuándo | Fuente |
+|---|---|---|
+| «Pagada en efectivo por más de $2,000.00: no sería deducible.» | Forma de pago 01 y total de más de $2,000.00 | LISR, art. 27, fracc. III |
+| «Combustible pagado en efectivo: no sería deducible a ningún monto.» | Gasolina o diésel (15101514, 15101515, 15101505) en efectivo | LISR, art. 27, fracc. III, párr. segundo |
+| «Combustible sin número de permiso en la factura.» | Un concepto de combustible sin número de identificación o que no empieza con `PL/` | CFF, art. 29-A, fracc. V, inciso f; Guía, Apéndice 11 |
+| «Pago en parcialidades o diferido (PPD): el IVA se acredita con el comprobante de pago.» | Método PPD o forma 99 | LIVA, art. 5, fracc. III; CFF, art. 29-A, fracc. VII, inciso b |
+| «Uso del CFDI X, no G03 (gastos en general).» o «Factura sin efectos fiscales (uso S01).» | Uso distinto de G03 | catCFDI, c_UsoCFDI |
+| «Trae retenciones: la empresa debe enterarlas, y se paga el total, no el subtotal más el IVA.» | Retenciones federales o locales | LIVA, art. 1-A; RLIVA, art. 3; LISR, arts. 106, 113-J y 116 |
+| «Emisor en RESICO: una persona moral debía retenerle el 1.25 % de ISR.» | Régimen del emisor 626 sin retención de ISR | LISR, art. 113-J |
+| «Sin IVA desglosado: esta factura no deja IVA acreditable.» | Ningún IVA trasladado mayor que cero y algún concepto sin impuestos | LIVA, art. 5, fracc. II |
+| «IVA de 8 % (región fronteriza).», con «fecha posterior al fin del estímulo» después del 31-12-2026 | Un traslado de IVA a 0.080000 | catCFDI; DEC-FRONT |
+| «Hospedaje sin impuesto sobre hospedaje en la factura.» | Un concepto de hospedaje (901115, 901118, C-18) sin impuesto local de hospedaje | CFCDMX, arts. 162 a 164 (en la CDMX) |
+| «Propina incluida en la factura: no causa IVA.» | Una propina en la factura (C-23) | A7, criterio 30/IVA/N |
+| «Factura en versión 3.3: la vigente es la 4.0.» | Versión 3.3 | XSD40 (el estándar vigente del Anexo 20) |
+| «Las sumas de la factura no cuadran con su total.» | Subtotal − descuento + trasladados − retenidos + locales difiere del total en más de un centavo | Guía, p. 10 |
+| «Boleto con TUA y cargos de aerolínea (informativo).» | Trae el complemento de aerolíneas | AERO |
+
+El régimen y el código postal del receptor no se comparan con los de la empresa: Humetría no los guarda. El RFC sí, y una
+factura a otro RFC se rechaza (C-07).
+
+**Qué es nuestro.** Los textos y cuándo salen son de la plataforma: dicen lo que la ley pide o lo que la factura trae, sin
+decidir la deducción.
+
+### C-25. Topes de la ley del ISR, como aviso · Ley + Humetría
+
+**Qué dice la ley.** De los viáticos en el país se deducen, para alimentación, hasta «$750.00 diarios por cada beneficiario»
+y, para renta de automóviles, hasta $850.00 diarios [LISR, art. 28, fracc. V]. De los consumos en restaurantes no es
+deducible «El 91.5%» fuera de viáticos, y la diferencia solo si se pagó con tarjeta o monedero [LISR, art. 28, fracc. XX].
+
+**Qué hacemos.** Con el ajuste «Topes de la ley del ISR» de Ajustes › Reglas, **encendido por omisión** (decisión de Victor,
+2026-11-29), contabilidad ve:
+
+- En cada factura de un día de una solicitud cuyos alimentos (conceptos 9010, sin la propina, menos su descuento, antes de
+  IVA) suman más de $750.00: «Alimentos de ese día por $X: la ley del ISR deduce hasta $750.00 diarios por persona.» Igual
+  con la renta de auto (78111808) y $850.00. Cuentan las facturas de la solicitud aún reclamadas (ni rechazadas ni anuladas)
+  del mismo día del gasto; $750.00 exactos no pasan.
+- En una factura de restaurante (901015): «Consumo en restaurante: fuera de viáticos solo se deduce el 8.5 %, y pagado con
+  tarjeta.»
+
+Apagado, no se dicen. Solo avisa: nunca bloquea, no cambia la política ni lo que se acepta.
+
+**Qué es nuestro.** El día y la solicitud son la forma de agrupar de la plataforma (la ley habla por beneficiario y día; dos
+solicitudes de la misma persona el mismo día no se suman). No se evalúa si el gasto se acompañó del comprobante de hospedaje
+o transporte, ni el límite en el extranjero (Gastos es solo en pesos), ni la distancia de 50 km.
+
+### C-26. «Facturas para contabilidad» y lo que sabe Humi de los impuestos · Humetría
+
+**Qué hacemos.** Desde el Resumen, quien administra Gastos descarga «Facturas para contabilidad», con los mismos filtros del
+tablero: un renglón por factura aún reclamada del periodo (ni rechazada ni anulada, así cada factura sale una vez, C-08),
+con UUID, versión, fecha, serie, folio, RFC, nombre y régimen del emisor, uso, forma y método de pago, moneda, subtotal,
+descuento (vacío si la factura no trae), base e IVA al 16, 8 y 0 %, base exenta, no objeto de impuesto, IEPS, totales de
+trasladados y retenidos federales, ISR, IVA e IEPS retenidos, impuesto sobre hospedaje, otros locales, retenciones locales,
+TUA, otros cargos, propina, permiso de combustible, total, los avisos en palabras separados por «;», el detalle de lo que no
+cabe en una columna (otra tasa o una cuota de IEPS), el estado y la solicitud. Montos con punto y dos decimales, sin miles.
+Igual que el CSV del tablero: sin fórmulas, en la bitácora antes del primer renglón y en los registros al final, y nunca
+la persona, la descripción ni por qué se pasó. El CSV del tablero no cambia.
+
+Humi sabe, de las facturas aceptadas del mes, cuántas son, el IVA que desglosan (16 y 8 %), las retenciones por enterar
+(federales y locales) y el impuesto sobre hospedaje. Son de cada factura entera, como la dice su CFDI: no se prorratean por lo
+que la partida reclama de ella. No dice si el IVA es acreditable: eso depende de que se cumpla la ley (LIVA, art. 5).
+
+**Por qué.** Contabilidad registra por factura, no por partida, y una herramienta de gastos le ahorra capturar lo que el
+SAT ya puso en el XML (decisión de Victor, 2026-11-29).
 
 ## Historial
 
@@ -347,3 +473,5 @@ puede ver gastos: nunca nombres, motivos, RFC ni folios.
 - Versión 4 (2026-11-28): C-18, una factura sin clave conocida se sugiere en la única categoría sin prefijos (Otros);
   C-22, la pestaña «Abiertas» de Solicitudes; C-11, C-17 y C-21, el tope sin factura por solicitud; C-17 y C-20, por qué
   se pasó de la política.
+- Versión 5 (2026-11-29): C-23 a C-26, los impuestos de la factura (lectura, avisos, topes del ISR como aviso y el CSV de
+  facturas); C-17 avisa los límites diarios en lugar de no aplicarlos; C-20, lo que Humi sabe de los impuestos.
