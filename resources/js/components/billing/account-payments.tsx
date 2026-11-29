@@ -19,7 +19,7 @@ export default function AccountPayments({
     return (
         <section aria-labelledby="account-payments" className="card p-0">
             <div className="flex items-center gap-3 border-b px-6 py-4">
-                <h2 id="account-payments" className="flex-1 font-semibold">
+                <h2 id="account-payments" className="flex-1 text-card-title">
                     Pagos y aplicaciones
                 </h2>
                 {auth.isSuperadmin && (

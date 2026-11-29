@@ -39,10 +39,7 @@ export default function ChecklistSections({
                     className="flex flex-col gap-4"
                     aria-labelledby={`section-${section}`}
                 >
-                    <h2
-                        id={`section-${section}`}
-                        className="text-xl font-semibold"
-                    >
+                    <h2 id={`section-${section}`} className="text-h3">
                         {sectionTitle(section)}
                     </h2>
                     {groups

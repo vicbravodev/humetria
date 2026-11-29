@@ -75,7 +75,7 @@ export default function ReportCaveats({
                     </li>
                 ))}
             </ul>
-            <div className="break-inside-avoid card p-5 sm:p-6">
+            <div className="break-inside-avoid card p-6">
                 <ReportAssumptions assumptions={report.assumptions} />
             </div>
         </ReportPart>

@@ -41,7 +41,7 @@ export default function CalendarMonthNav({
                 </Link>
             </Button>
             <h2
-                className="min-w-44 text-center text-lg font-semibold first-letter:uppercase"
+                className="min-w-44 text-center text-card-title first-letter:uppercase"
                 aria-live="polite"
             >
                 {monthLabel(month)}

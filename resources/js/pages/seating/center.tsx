@@ -80,6 +80,13 @@ export default function SeatingCenter({
                               ]),
                     ]}
                 >
+                    {canManage && (
+                        <SectorForm
+                            workCenterId={workCenter.id}
+                            sectors={sectors}
+                            profile={profile}
+                        />
+                    )}
                     {canAssess && (
                         <Button variant="outline" asChild>
                             <Link href={dossier([tenantSlug, workCenter.id])}>
@@ -94,21 +101,13 @@ export default function SeatingCenter({
                     requirements={requirements}
                     summary={summary}
                 />
-                <div className="max-w-[880px] card p-6 [&>form>section:first-child]:border-t-0 [&>form>section:first-child]:pt-0">
-                    {canManage ? (
-                        <SectorForm
-                            workCenterId={workCenter.id}
-                            sectors={sectors}
-                            profile={profile}
-                        />
-                    ) : (
-                        <p className="text-muted-foreground">
-                            {profile?.sectorLabel == null
-                                ? 'Este centro todavía no declara su sector.'
-                                : `Sector declarado: ${profile.sectorLabel}.`}
-                        </p>
-                    )}
-                </div>
+                {!canManage && (
+                    <p className="text-muted-foreground">
+                        {profile?.sectorLabel == null
+                            ? 'Este centro todavía no declara su sector.'
+                            : `Sector declarado: ${profile.sectorLabel}.`}
+                    </p>
+                )}
                 <PositionsList
                     workCenterId={workCenter.id}
                     positions={positions}

@@ -26,7 +26,7 @@ export default function OrgMiniPerson({
                 <span className="truncate text-sm font-semibold">
                     {node.name}
                 </span>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-caption text-muted-foreground">
                     {[
                         node.job_title,
                         node.direct_reports > 0 ? teamText(node) : '',

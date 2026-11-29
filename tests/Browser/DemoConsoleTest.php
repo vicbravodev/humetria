@@ -49,6 +49,24 @@ it('shows the superadmin every demo request with its contact links', function (b
         ->assertAttribute('a[download][href="/admin/demo-requests/ad-conversions/ios"]', 'href', '/admin/demo-requests/ad-conversions/ios');
 })->with($looks);
 
+it('searches the requests by name, company or email, and clears the search from the empty state', function (): void {
+    signInAsSuperadmin();
+    DemoRequest::factory()->create(['name' => 'José Pérez', 'company' => 'Aceros del Norte']);
+    DemoRequest::factory()->create(['name' => 'Ana Ruiz', 'company' => 'Textiles Sur']);
+
+    visitPage('demos/index', '/admin/demo-requests')
+        ->type('[aria-label="Buscar empresa o contacto"]', 'aceros')
+        ->assertQueryStringHas('q', 'aceros')
+        ->assertSee('José Pérez')
+        ->assertDontSee('Ana Ruiz')
+        ->type('[aria-label="Buscar empresa o contacto"]', 'nadie parecido')
+        ->waitForText('Ninguna solicitud coincide')
+        ->click('Quitar filtros')
+        ->waitForText('Ana Ruiz')
+        ->assertSee('José Pérez')
+        ->assertNoJavaScriptErrors();
+});
+
 it('shows the WhatsApp of a request as people read it, not in E.164', function (): void {
     signInAsSuperadmin();
     DemoRequest::factory()->create(['name' => 'Ana López', 'company' => 'Empresa Ejemplo', 'whatsapp' => '+525512345678']);

@@ -18,7 +18,7 @@ export default function CommitmentCard({
     onEdit: (commitment: CommitmentRow) => void;
 }) {
     return (
-        <li className="flex flex-col gap-4 card p-5">
+        <li className="flex flex-col gap-4 card p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold">
                     {commitment.group_name}

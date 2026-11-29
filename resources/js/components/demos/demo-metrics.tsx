@@ -18,13 +18,13 @@ export default function DemoMetrics({
                     key={tile.title}
                     className="grid content-start gap-1 card p-6"
                 >
-                    <h2 className="text-caption font-medium tracking-[0.02em] text-muted-foreground uppercase">
+                    <h2 className="text-caption text-muted-foreground uppercase">
                         {tile.title}
                     </h2>
                     {tile.figure === null ? (
                         <Skeleton className="h-10 w-16" />
                     ) : (
-                        <p className="truncate text-[32px] leading-10 font-semibold tracking-[-0.01em] tabular-nums">
+                        <p className="truncate text-kpi tabular-nums">
                             {tile.figure}
                         </p>
                     )}

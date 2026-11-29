@@ -56,12 +56,30 @@ it('assigns a policy to the whole company from the page', function (): void {
         ->assertSee('Toda la empresa sigue la Ley (sin política)')
         ->click('button[aria-label="Acciones de Toda la empresa"]')
         ->click('[role=menuitem]:has-text("Cambiar")')
-        ->click('[aria-label="Política de toda la empresa"]')
+        ->assertSee('Política de toda la empresa')
+        ->click('#assignment-policy')
         ->click('[role=option]:has-text("Corporativo")')
+        ->press('Guardar política')
         ->assertSee('Toda la empresa sigue Corporativo')
         ->assertNoJavaScriptErrors();
 
     expect($policy->assignments()->count())->toBe(1);
+});
+
+// Choosing in the field does not save: the dialog has its «Cancelar», and only «Guardar política» sends the choice.
+it('leaves the policy as it was when the change is cancelled', function (): void {
+    [$url, $policy] = leavePoliciesBrowserSetup();
+
+    visitPage('leave/policies', "{$url}/policies")
+        ->click('button[aria-label="Acciones de Toda la empresa"]')
+        ->click('[role=menuitem]:has-text("Cambiar")')
+        ->click('#assignment-policy')
+        ->click('[role=option]:has-text("Corporativo")')
+        ->press('Cancelar')
+        ->assertSee('Toda la empresa sigue la Ley (sin política)')
+        ->assertNoJavaScriptErrors();
+
+    expect($policy->assignments()->count())->toBe(0);
 });
 
 it('shows a company with no policy of its own the law alone, with the way to create one', function (): void {

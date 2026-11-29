@@ -3,10 +3,10 @@ import type { ViewfinderState } from '@/lib/pwa/qr-scan-view';
 import { cn } from '@/lib/utils';
 
 const CORNERS = [
-    'top-0 left-0 rounded-tl-3xl border-t-4 border-l-4',
-    'top-0 right-0 rounded-tr-3xl border-t-4 border-r-4',
-    'bottom-0 left-0 rounded-bl-3xl border-b-4 border-l-4',
-    'bottom-0 right-0 rounded-br-3xl border-r-4 border-b-4',
+    'top-0 left-0 rounded-tl-xl border-t-4 border-l-4',
+    'top-0 right-0 rounded-tr-xl border-t-4 border-r-4',
+    'bottom-0 left-0 rounded-bl-xl border-b-4 border-l-4',
+    'bottom-0 right-0 rounded-br-xl border-r-4 border-b-4',
 ];
 
 /**
@@ -20,7 +20,7 @@ export default function QrViewfinder({ state }: { state: ViewfinderState }) {
             aria-hidden
             data-state={state}
             className={cn(
-                'scanner-window pointer-events-none relative aspect-square w-[min(72vw,20rem)] rounded-3xl transition-colors duration-200',
+                'scanner-window pointer-events-none relative aspect-square w-[min(72vw,20rem)] rounded-xl transition-colors duration-150',
                 state === 'found' && 'bg-primary/10',
             )}
         >
@@ -35,8 +35,8 @@ export default function QrViewfinder({ state }: { state: ViewfinderState }) {
             )}
             {state === 'found' && (
                 <span className="scanner-found absolute inset-0 flex items-center justify-center">
-                    <span className="flex size-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
-                        <Check className="size-10" strokeWidth={3} />
+                    <span className="flex size-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-float">
+                        <Check className="size-10" />
                     </span>
                 </span>
             )}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import CorrectionSheet from '@/components/attendance/correction-sheet';
-import PersonFrame from '@/components/attendance/person-frame';
+import WorkerFrame from '@/components/worker-frame';
+import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import PunchFeedback from '@/components/attendance/punch-feedback';
 import WeekActions from '@/components/attendance/week-actions';
 import WeekDisputeSheet from '@/components/attendance/week-dispute-sheet';
@@ -32,8 +33,9 @@ export default function WeekScreen({
     const disputeUrl = week?.disputeUrl ?? null;
 
     return (
-        <PersonFrame
+        <WorkerFrame
             company={company}
+            area={TIME_RECORD}
             back={punchUrl}
             centered={week === null}
             actions={
@@ -97,6 +99,6 @@ export default function WeekScreen({
                 }
                 onClose={() => setDisputing(false)}
             />
-        </PersonFrame>
+        </WorkerFrame>
     );
 }

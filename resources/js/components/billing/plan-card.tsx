@@ -24,14 +24,14 @@ export default function PlanCard({
                 <div className="flex items-center gap-3">
                     <h3
                         id={`plan-${plan.key}`}
-                        className="flex-1 text-lg font-semibold tracking-[-0.01em]"
+                        className="flex-1 text-card-title"
                     >
                         {plan.label}
                     </h3>
                     {popular && <Badge variant="success">El más usado</Badge>}
                 </div>
                 <p>
-                    <span className="text-[32px] leading-10 font-semibold tracking-[-0.01em] tabular-nums">
+                    <span className="text-kpi tabular-nums">
                         {price.amount}
                     </span>{' '}
                     <span className="text-muted-foreground">{price.per}</span>

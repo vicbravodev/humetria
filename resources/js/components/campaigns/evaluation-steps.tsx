@@ -1,5 +1,5 @@
-import { Check } from 'lucide-react';
 import { Fragment } from 'react';
+import StepNumber from '@/components/humetria/step-number';
 import { cn } from '@/lib/utils';
 
 const STEPS = ['Centro', 'Guías y muestra', 'Fecha y envío'];
@@ -14,7 +14,6 @@ export default function EvaluationSteps({ current }: { current: number }) {
             {STEPS.map((step, index) => {
                 const number = index + 1;
                 const done = number < current;
-                const reached = number <= current;
 
                 return (
                     <Fragment key={step}>
@@ -30,23 +29,17 @@ export default function EvaluationSteps({ current }: { current: number }) {
                                 number === current ? 'step' : undefined
                             }
                         >
-                            <span
-                                className={cn(
-                                    'inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-                                    reached
-                                        ? 'bg-primary text-primary-foreground'
-                                        : 'border-[1.5px] border-input text-muted-foreground',
-                                )}
-                            >
-                                {done ? (
-                                    <Check aria-hidden className="size-3.5" />
-                                ) : (
-                                    number
-                                )}
-                                {done && (
-                                    <span className="sr-only">Hecho: </span>
-                                )}
-                            </span>
+                            <StepNumber
+                                number={number}
+                                tone={
+                                    done
+                                        ? 'done'
+                                        : number === current
+                                          ? 'current'
+                                          : 'pending'
+                                }
+                                size="sm"
+                            />
                             <span
                                 className={cn(
                                     'text-sm',
@@ -55,6 +48,9 @@ export default function EvaluationSteps({ current }: { current: number }) {
                                         : 'text-muted-foreground max-sm:sr-only',
                                 )}
                             >
+                                {done && (
+                                    <span className="sr-only">Hecho: </span>
+                                )}
                                 {step}
                             </span>
                         </li>

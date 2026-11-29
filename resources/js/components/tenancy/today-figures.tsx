@@ -32,12 +32,10 @@ export default function TodayFigures({
                     key={figure.label}
                     className="grid content-start gap-1 card p-6"
                 >
-                    <h2 className="text-caption font-medium tracking-[0.02em] text-muted-foreground uppercase">
+                    <h2 className="text-caption text-muted-foreground uppercase">
                         {figure.label}
                     </h2>
-                    <p className="text-[32px] leading-10 font-semibold tracking-[-0.01em] tabular-nums">
-                        {figure.value}
-                    </p>
+                    <p className="text-kpi tabular-nums">{figure.value}</p>
                     <p className="text-sm text-muted-foreground">
                         {figure.caption}
                     </p>

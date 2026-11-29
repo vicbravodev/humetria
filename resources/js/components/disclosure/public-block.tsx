@@ -22,10 +22,10 @@ export default function PublicBlock({
         <section
             aria-labelledby={id}
             className={
-                bare ? 'flex flex-col gap-4' : 'flex flex-col gap-4 card p-5'
+                bare ? 'flex flex-col gap-4' : 'flex flex-col gap-4 card p-6'
             }
         >
-            <h2 id={id} className="text-xl leading-7 font-semibold">
+            <h2 id={id} className="text-h3">
                 <span className="mr-2 text-base font-medium text-muted-foreground">
                     {inciso})
                 </span>

@@ -15,7 +15,7 @@ export default function SurveyProgressAside({
 }) {
     return (
         <aside className="hidden w-[220px] shrink-0 flex-col pt-2 md:flex">
-            <h2 className="mb-1 text-base font-semibold">Su avance</h2>
+            <h2 className="mb-1 text-card-title">Su avance</h2>
             {instruments.map((instrument) => {
                 const sent = instrument.status === 'completed';
                 const active = instrument.key === current;

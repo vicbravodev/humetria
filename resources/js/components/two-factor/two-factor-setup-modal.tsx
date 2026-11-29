@@ -1,5 +1,6 @@
+import { ScanLine } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import GridScanIcon from '@/components/two-factor/grid-scan-icon';
+import IconTile from '@/components/humetria/icon-tile';
 import TwoFactorSetupStep from '@/components/two-factor/two-factor-setup-step';
 import TwoFactorVerificationStep from '@/components/two-factor/two-factor-verification-step';
 import {
@@ -117,7 +118,7 @@ export default function TwoFactorSetupModal({
         <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader className="flex items-center justify-center">
-                    <GridScanIcon />
+                    <IconTile icon={ScanLine} />
                     <DialogTitle>{modalConfig.title}</DialogTitle>
                     <DialogDescription className="text-center">
                         {modalConfig.description}

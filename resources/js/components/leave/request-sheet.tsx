@@ -1,11 +1,5 @@
+import BottomSheet from '@/components/humetria/bottom-sheet';
 import RequestForm from '@/components/leave/request-form';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
 import { countOf } from '@/lib/plural';
 import type { LeaveTypeOption } from '@/types';
 
@@ -27,28 +21,22 @@ export default function RequestSheet({
     onOpenChange: (open: boolean) => void;
 }) {
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent
-                side="bottom"
-                className="max-h-[92dvh] gap-2 overflow-y-auto rounded-t-2xl bg-popover"
-            >
-                <SheetHeader className="pr-14">
-                    <SheetTitle className="text-xl leading-7">
-                        Pedir días
-                    </SheetTitle>
-                    <SheetDescription className="text-base">
-                        {available > 0
-                            ? `Le quedan ${countOf(available, 'día disponible', 'días disponibles')}.`
-                            : 'Elija sus fechas: quien las apruebe verá su solicitud.'}
-                    </SheetDescription>
-                </SheetHeader>
-                <RequestForm
-                    slug={slug}
-                    today={today}
-                    types={types}
-                    available={available}
-                />
-            </SheetContent>
-        </Sheet>
+        <BottomSheet
+            title="Pedir días"
+            description={
+                available > 0
+                    ? `Le quedan ${countOf(available, 'día disponible', 'días disponibles')}.`
+                    : 'Elija sus fechas: quien las apruebe verá su solicitud.'
+            }
+            open={open}
+            onOpenChange={onOpenChange}
+        >
+            <RequestForm
+                slug={slug}
+                today={today}
+                types={types}
+                available={available}
+            />
+        </BottomSheet>
     );
 }

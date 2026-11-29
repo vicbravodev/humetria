@@ -2,6 +2,7 @@ import { Megaphone } from 'lucide-react';
 import AnnouncementTableRow from '@/components/announcements/announcement-table-row';
 import EmptyState from '@/components/humetria/empty-state';
 import Pagination from '@/components/humetria/pagination';
+import { Button } from '@/components/ui/button';
 import {
     Table,
     TableBody,
@@ -20,7 +21,8 @@ export default function AnnouncementsTable({
 }: {
     announcements: Paginated<AnnouncementRow>;
     history: boolean;
-    onEdit: (announcement: AnnouncementRow) => void;
+    /** Opens the side panel on an announcement, or on a new one with null. */
+    onEdit: (announcement: AnnouncementRow | null) => void;
 }) {
     if (announcements.data.length === 0) {
         return (
@@ -30,6 +32,14 @@ export default function AnnouncementsTable({
                     history
                         ? 'Todavía no termina ningún aviso'
                         : 'No hay avisos programados'
+                }
+                // The history waits for an announcement to end: nothing to do there.
+                action={
+                    history ? undefined : (
+                        <Button onClick={() => onEdit(null)}>
+                            Nuevo aviso
+                        </Button>
+                    )
                 }
             >
                 {history
@@ -43,7 +53,7 @@ export default function AnnouncementsTable({
         <div className="grid gap-4">
             <section className="overflow-hidden card [&_[data-slot=table-container]]:rounded-none [&_[data-slot=table-container]]:border-0">
                 <header className="border-b px-6 py-4">
-                    <h2 className="text-base font-semibold">Avisos</h2>
+                    <h2 className="text-card-title">Avisos</h2>
                 </header>
                 <Table className="min-w-[640px] [&_td]:px-3 [&_th]:px-3">
                     <TableCaption className="sr-only">

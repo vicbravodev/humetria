@@ -23,7 +23,7 @@ const TABS: BarTab[] = [
 ];
 
 const TAB =
-    'relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-full px-3 text-caption font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+    'relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-full px-3 text-caption transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
 
 /**
  * The tabs of the person's portal (finding 3): the frosted pill of RH's phone menu, with the chip that glides to the tab

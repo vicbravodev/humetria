@@ -1,7 +1,7 @@
 import ComplaintStep from '@/components/complaints-public/complaint-step';
 import FormIntro from '@/components/complaints-public/form-intro';
 import IntroActions from '@/components/complaints-public/intro-actions';
-import PublicShell from '@/components/complaints-public/public-shell';
+import PublicFrame from '@/components/public-frame';
 import ReceiptCard from '@/components/complaints-public/receipt-card';
 import StepNav from '@/components/complaints-public/step-nav';
 import FlowProgress from '@/components/humetria/flow-progress';
@@ -52,19 +52,19 @@ export default function ComplaintForm({
 
     if (state.step === 'intro') {
         return (
-            <PublicShell
+            <PublicFrame
                 company={words.company}
                 actions={<IntroActions code={form.code} onStart={state.next} />}
             >
                 <div className="flex w-full max-w-xl flex-1 flex-col">
                     <FormIntro {...words} />
                 </div>
-            </PublicShell>
+            </PublicFrame>
         );
     }
 
     return (
-        <PublicShell
+        <PublicFrame
             company={words.company}
             onBack={state.back}
             progress={
@@ -91,6 +91,6 @@ export default function ComplaintForm({
             <div className="flex w-full max-w-xl flex-1 flex-col">
                 <ComplaintStep form={form} state={state} />
             </div>
-        </PublicShell>
+        </PublicFrame>
     );
 }

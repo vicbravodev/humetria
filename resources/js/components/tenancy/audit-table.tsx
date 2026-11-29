@@ -43,7 +43,7 @@ export default function AuditTable({
                         <th
                             scope="rowgroup"
                             colSpan={5}
-                            className="border-b bg-muted px-4 py-2 text-left text-caption font-medium tracking-wide text-muted-foreground uppercase"
+                            className="border-b bg-muted px-4 py-2 text-left text-caption text-muted-foreground uppercase"
                         >
                             {day}
                         </th>

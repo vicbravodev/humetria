@@ -8,13 +8,11 @@ export default function OrgMobilePerson({ node }: { node: OrgNode }) {
         <section
             aria-label={`Persona: ${node.name}`}
             data-slot="org-mobile-person"
-            className="flex items-center gap-4 rounded-xl border-2 border-primary bg-card p-4 shadow-raised"
+            className="flex items-center gap-4 rounded-xl border border-primary bg-card p-6"
         >
             <Initials name={node.name} className="size-12 text-base" />
             <div className="min-w-0 flex-1">
-                <h2 className="text-lg leading-6 font-semibold text-balance">
-                    {node.name}
-                </h2>
+                <h2 className="text-card-title text-balance">{node.name}</h2>
                 <p className="text-sm text-muted-foreground">
                     {[node.job_title, placeText(node)]
                         .filter((part) => part !== '')

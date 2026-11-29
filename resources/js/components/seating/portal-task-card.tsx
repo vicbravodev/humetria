@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import { ChevronRight } from 'lucide-react';
 import IconTile from '@/components/humetria/icon-tile';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * One task of the person's Ley Silla page (board SillaHub): a big card (at least 64 px, for a thumb) that opens its own
@@ -23,7 +24,7 @@ export default function PortalTaskCard({
         <li>
             <Link
                 href={task.href}
-                className="flex min-h-16 items-center gap-3.5 card p-4 transition-[background-color,scale] duration-150 ease-out hover:bg-accent/50 active:scale-[0.99]"
+                className="flex min-h-16 items-center gap-3.5 card p-6 transition-[background-color,scale] duration-150 ease-out hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99]"
             >
                 <IconTile icon={task.icon} />
                 <span className="flex min-w-0 flex-1 flex-col">
@@ -34,16 +35,16 @@ export default function PortalTaskCard({
                         {task.description}
                     </span>
                     {task.tag !== undefined && (
-                        <span className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
-                            <task.tag.icon aria-hidden className="size-3.5" />
+                        <span className="mt-1 flex items-center gap-1.5 text-base text-muted-foreground">
+                            <task.tag.icon aria-hidden className="size-4" />
                             {task.tag.label}
                         </span>
                     )}
                 </span>
                 {task.waiting === true && (
-                    <span className="rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground">
+                    <Badge variant="count">
                         1<span className="sr-only"> pendiente</span>
-                    </span>
+                    </Badge>
                 )}
                 <ChevronRight
                     aria-hidden

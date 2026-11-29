@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 /** @var string $notReserved */
 Route::get('admin/{tenant:slug}/campaigns', [CampaignController::class, 'index'])->where('tenant', $notReserved)->name('tenant.campaigns.index');
 Route::post('admin/{tenant:slug}/campaigns', [CampaignController::class, 'store'])->where('tenant', $notReserved)->name('tenant.campaigns.store');
+Route::get('admin/{tenant:slug}/campaigns/new', [CampaignController::class, 'create'])->where('tenant', $notReserved)->name('tenant.campaigns.create');
 Route::get('admin/{tenant:slug}/campaigns/trauma', [TraumaCampaignController::class, 'create'])->where('tenant', $notReserved)->name('tenant.campaigns.trauma.create');
 Route::post('admin/{tenant:slug}/campaigns/trauma', [TraumaCampaignController::class, 'store'])->where('tenant', $notReserved)->name('tenant.campaigns.trauma.store');
 Route::get('admin/{tenant:slug}/campaigns/{campaign}', [CampaignController::class, 'show'])->where('tenant', $notReserved)->whereUuid('campaign')->name('tenant.campaigns.show');

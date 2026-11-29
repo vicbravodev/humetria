@@ -27,7 +27,7 @@ export default function Humi({
     size?: number;
     /** false: no feet nor ticks, for the small avatars. */
     full?: boolean;
-    /** Floats and blinks softly; it stops by itself with reduced motion. */
+    /** Blinks softly (it never floats nor looks around by itself); still with reduced motion. */
     animated?: boolean;
     className?: string;
 }) {
@@ -47,22 +47,20 @@ export default function Humi({
                     <circle cx="134" cy="170" r="40" />
                 </clipPath>
             </defs>
-            <g className={animated ? 'humi-bob' : undefined}>
-                {full && <HumiCrown lit={litTicks(expression, ticks)} />}
-                <path
-                    d="M60 276 V170 A100 100 0 0 1 260 170 V276 A24 24 0 0 1 236 300 H84 A24 24 0 0 1 60 276 Z"
-                    className="fill-primary"
+            {full && <HumiCrown lit={litTicks(expression, ticks)} />}
+            <path
+                d="M60 276 V170 A100 100 0 0 1 260 170 V276 A24 24 0 0 1 236 300 H84 A24 24 0 0 1 60 276 Z"
+                className="fill-primary"
+            />
+            <g
+                key={expression}
+                className={animated ? 'humi-change' : undefined}
+            >
+                <HumiEyes
+                    expression={expression}
+                    lensId={lensId}
+                    blink={animated}
                 />
-                <g
-                    key={expression}
-                    className={animated ? 'humi-change' : undefined}
-                >
-                    <HumiEyes
-                        expression={expression}
-                        lensId={lensId}
-                        blink={animated}
-                    />
-                </g>
             </g>
         </svg>
     );

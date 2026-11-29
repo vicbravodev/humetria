@@ -1,13 +1,15 @@
 import { Link } from '@inertiajs/react';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import { ChevronDown } from 'lucide-react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { splitByAction } from '@/lib/count-tabs';
+import { splitByAction, tabAfterKey } from '@/lib/count-tabs';
+import { counterClass } from '@/lib/counter';
 import { cn } from '@/lib/utils';
 
 export type CountTab = {
@@ -20,59 +22,79 @@ export type CountTab = {
     needsAction?: boolean | undefined;
 };
 
-/**
- * The views of one list with how many each holds (Pendientes 42 · Contestaron 18 · Todas 60). Each is a link, so the
- * view lives in the URL and the server pages it.
- */
-export default function CountTabs({
-    label,
-    tabs,
-    byAction = false,
-}: {
+/** A view that switches inside the page, without an address. */
+export type CountView<K extends string> = {
+    key: K;
+    label: string;
+    count?: number | undefined;
+};
+
+type LinkTabs = {
     /** What the views split, for screen readers: "Estado de las personas". */
     label: string;
     tabs: CountTab[];
     /** What asks for action goes first and a view with none is not drawn as a tab but under «Otros filtros». */
     byAction?: boolean;
-}) {
+};
+
+type ButtonTabs<K extends string> = {
+    label: string;
+    views: CountView<K>[];
+    selected: K;
+    onSelect: (key: K) => void;
+    /** Names the tabs and their panel: `{id}-tab-{key}` and `{id}-panel`. */
+    id: string;
+    /** The open view, inside its tabpanel. */
+    children: ReactNode;
+};
+
+const TRACK =
+    'inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg border bg-muted p-[3px]';
+const TAB =
+    'relative inline-flex h-[38px] shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 ease-out before:absolute before:inset-x-0 before:-inset-y-[3px] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+const ACTIVE = 'bg-card text-foreground shadow-raised';
+
+const counter = (count: number | undefined, active: boolean) =>
+    count !== undefined && (
+        <span className={counterClass(active ? 'accent' : 'track')}>
+            {count}
+        </span>
+    );
+
+/**
+ * The views of one list with how many each holds (Pendientes 42 · Contestaron 18 · Todas 60). With `tabs`, each is a
+ * link, so the view lives in the URL and the server pages it. With `views`, they switch inside the page (a cut of a
+ * survey, the parts of a record): a tablist whose arrows, Home and End move along it, and the open view in its tabpanel.
+ */
+export default function CountTabs<K extends string>(
+    props: LinkTabs | ButtonTabs<K>,
+) {
+    if ('views' in props) {
+        return viewTabs(props);
+    }
+
+    const { label, tabs, byAction = false } = props;
     const { shown, hidden } = byAction
         ? splitByAction(tabs)
         : { shown: tabs, hidden: [] };
 
     return (
-        <nav
-            aria-label={label}
-            className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-[10px] border bg-muted p-[3px]"
-        >
+        <nav aria-label={label} className={TRACK}>
             {shown.map((tab) => (
                 <Link
                     key={tab.label}
                     href={tab.href}
                     preserveScroll
                     aria-current={tab.active ? 'page' : undefined}
-                    className={cn(
-                        'relative inline-flex h-[38px] shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 ease-out before:absolute before:inset-x-0 before:-inset-y-[3px] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                        tab.active && 'bg-card text-foreground shadow-raised',
-                    )}
+                    className={cn(TAB, tab.active && ACTIVE)}
                 >
                     {tab.label}
-                    {tab.count !== undefined && (
-                        <span
-                            className={cn(
-                                'rounded-full px-[7px] text-xs leading-5 tabular-nums',
-                                tab.active
-                                    ? 'bg-accent text-primary'
-                                    : 'bg-track text-muted-foreground',
-                            )}
-                        >
-                            {tab.count}
-                        </span>
-                    )}
+                    {counter(tab.count, tab.active)}
                 </Link>
             ))}
             {hidden.length > 0 && (
                 <DropdownMenu modal={false}>
-                    <DropdownMenuTrigger className="relative inline-flex h-[38px] shrink-0 items-center gap-1 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 ease-out before:absolute before:inset-x-0 before:-inset-y-[3px] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                    <DropdownMenuTrigger className={cn(TAB, 'gap-1')}>
                         Otros filtros
                         <ChevronDown aria-hidden className="size-4" />
                     </DropdownMenuTrigger>
@@ -88,5 +110,72 @@ export default function CountTabs({
                 </DropdownMenu>
             )}
         </nav>
+    );
+}
+
+/** The views as buttons of a tablist, with the open one's panel under them. */
+function viewTabs<K extends string>({
+    label,
+    views,
+    selected,
+    onSelect,
+    id,
+    children,
+}: ButtonTabs<K>) {
+    const move = (event: KeyboardEvent<HTMLDivElement>) => {
+        const index = views.findIndex((view) => view.key === selected);
+        const next = tabAfterKey(event.key, index, views.length);
+        const view = next === null ? undefined : views[next];
+
+        if (next === null || view === undefined) {
+            return;
+        }
+
+        event.preventDefault();
+        onSelect(view.key);
+        event.currentTarget
+            .querySelectorAll<HTMLButtonElement>('[role="tab"]')
+            [next]?.focus();
+    };
+
+    return (
+        <>
+            <div
+                role="tablist"
+                aria-label={label}
+                className={cn(TRACK, 'self-start')}
+                onKeyDown={move}
+            >
+                {views.map((view) => {
+                    const active = view.key === selected;
+
+                    return (
+                        <button
+                            key={view.key}
+                            type="button"
+                            role="tab"
+                            id={`${id}-tab-${view.key}`}
+                            aria-selected={active}
+                            aria-controls={`${id}-panel`}
+                            tabIndex={active ? 0 : -1}
+                            onClick={() => onSelect(view.key)}
+                            className={cn(TAB, active && ACTIVE)}
+                        >
+                            {view.label}
+                            {counter(view.count, active)}
+                        </button>
+                    );
+                })}
+            </div>
+            <div
+                role="tabpanel"
+                id={`${id}-panel`}
+                aria-labelledby={`${id}-tab-${selected}`}
+                tabIndex={0}
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+                {children}
+            </div>
+        </>
     );
 }

@@ -21,7 +21,7 @@ export default function Notices({
     return (
         <>
             <Head title="Avisos de teletrabajo" />
-            <div className="flex w-full max-w-[880px] flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Avisos de teletrabajo"
                     description="Lo que las personas avisan por escrito: cambios de domicilio (6.7), alteraciones de condiciones o fuerza mayor (6.3) y riesgos de trabajo (6.9). Revisa cada uno y anota qué se hará."

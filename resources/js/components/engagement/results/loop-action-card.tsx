@@ -16,12 +16,12 @@ export default function LoopActionCard({
     return (
         <section
             aria-label="Mejoras vistas"
-            className="flex flex-col gap-3 card p-5 sm:p-6"
+            className="flex flex-col gap-3 card p-6"
         >
-            <h2 className="text-lg font-semibold">Mejoras vistas</h2>
+            <h2 className="text-card-title">Mejoras vistas</h2>
             {loopAction.shown ? (
                 <>
-                    <p className="text-[34px] leading-10 font-semibold tracking-[-0.02em] tabular-nums">
+                    <p className="text-kpi tabular-nums">
                         {favorableText(loopAction.favorable, minGroup)}
                     </p>
                     <p className="text-sm text-muted-foreground">

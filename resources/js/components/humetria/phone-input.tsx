@@ -32,7 +32,7 @@ export default function PhoneInput(props: Props) {
     return (
         <InputGroup className={props.className}>
             <div className="relative flex h-full shrink-0 items-center gap-1.5 rounded-l-md border-r border-input pr-2 pl-3 has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-2 has-[select:focus-visible]:outline-ring">
-                <span className="flex h-4 w-6 shrink-0 overflow-hidden rounded-[3px] bg-muted shadow-[0_0_0_1px_var(--border)]">
+                <span className="flex h-4 w-6 shrink-0 overflow-hidden rounded-mark bg-muted shadow-[0_0_0_1px_var(--border)]">
                     {flag !== undefined && (
                         <img src={flag} alt="" className="size-full" />
                     )}

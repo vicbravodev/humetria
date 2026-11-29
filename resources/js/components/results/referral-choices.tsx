@@ -1,3 +1,4 @@
+import OptionCard from '@/components/humetria/option-card';
 import { cn } from '@/lib/utils';
 
 /**
@@ -21,7 +22,7 @@ export default function ReferralChoices<V extends string>({
 }) {
     return (
         <fieldset className="grid gap-2.5">
-            <legend className="mb-3 text-lg font-semibold">{legend}</legend>
+            <legend className="mb-3 text-card-title">{legend}</legend>
             <div
                 className={cn(
                     'grid gap-2.5',
@@ -29,34 +30,18 @@ export default function ReferralChoices<V extends string>({
                 )}
             >
                 {options.map((option) => (
-                    <label
+                    <OptionCard
                         key={option.value}
-                        className={cn(
-                            'flex min-h-[64px] items-start gap-3 rounded-[10px] border border-input bg-card px-4 py-3 transition-colors duration-100 ease-out',
-                            'has-checked:border-2 has-checked:border-primary has-checked:bg-accent has-checked:px-[15px] has-checked:py-[11px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
-                            option.disabled === true
-                                ? 'cursor-not-allowed opacity-60'
-                                : 'cursor-pointer hover:bg-muted',
-                        )}
+                        name={name}
+                        value={option.value}
+                        checked={value === option.value}
+                        disabled={option.disabled}
+                        onChange={() => onChange(option.value)}
+                        hint={option.hint}
+                        className="min-h-[64px]"
                     >
-                        <input
-                            type="radio"
-                            name={name}
-                            value={option.value}
-                            checked={value === option.value}
-                            disabled={option.disabled}
-                            onChange={() => onChange(option.value)}
-                            className="mt-1 size-[18px] shrink-0 accent-primary"
-                        />
-                        <span className="min-w-0">
-                            <span className="block font-medium">
-                                {option.label}
-                            </span>
-                            <span className="block text-sm text-muted-foreground">
-                                {option.hint}
-                            </span>
-                        </span>
-                    </label>
+                        {option.label}
+                    </OptionCard>
                 ))}
             </div>
         </fieldset>

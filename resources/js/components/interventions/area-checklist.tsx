@@ -1,4 +1,4 @@
-import InputError from '@/components/humetria/input-error';
+import OptionCardGroup from '@/components/humetria/option-card-group';
 import { areaChoices } from '@/lib/action-form';
 import type { AreaOption } from '@/types';
 
@@ -29,29 +29,17 @@ export default function AreaChecklist({
     }
 
     return (
-        <fieldset className="grid gap-2">
-            <legend className="mb-1 text-sm font-medium">Áreas</legend>
-            {choices.map((area) => (
-                <label
-                    key={area.id}
-                    className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-input bg-card px-4 py-2.5 hover:bg-muted has-checked:border-primary has-checked:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
-                >
-                    <input
-                        type="checkbox"
-                        name="area_ids[]"
-                        value={area.id}
-                        defaultChecked={selected.includes(area.id)}
-                        className="mt-0.5 size-5 shrink-0 accent-primary"
-                    />
-                    <span className="grid">
-                        {area.name}
-                        <span className="text-sm text-muted-foreground">
-                            {area.hint}
-                        </span>
-                    </span>
-                </label>
-            ))}
-            <InputError message={error} />
-        </fieldset>
+        <OptionCardGroup
+            type="checkbox"
+            name="area_ids[]"
+            legend="Áreas"
+            options={choices.map((area) => ({
+                value: area.id,
+                label: area.name,
+                hint: area.hint,
+            }))}
+            defaultValue={selected}
+            error={error}
+        />
     );
 }

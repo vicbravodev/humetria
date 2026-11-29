@@ -11,18 +11,18 @@ export default function NoticesSection({
 }) {
     return (
         <section className="grid gap-3" aria-labelledby="notices-title">
-            <h2 id="notices-title" className="text-xl font-semibold">
+            <h2 id="notices-title" className="text-h3">
                 Avisos de la persona
             </h2>
             {teleworker.notices.length === 0 ? (
-                <p className="flex items-center gap-3 card p-4 text-meta text-muted-foreground">
+                <p className="flex items-center gap-3 card p-6 text-meta text-muted-foreground">
                     <FileText aria-hidden className="size-5 shrink-0" />
                     Esta persona aún no ha enviado avisos.
                 </p>
             ) : (
                 <ul className="grid gap-3">
                     {teleworker.notices.map((notice) => (
-                        <li key={notice.id} className="card p-4">
+                        <li key={notice.id} className="card p-6">
                             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-semibold">
                                 {notice.kind}
                                 <Badge

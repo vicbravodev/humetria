@@ -13,7 +13,7 @@ export default function CorrectionAsk({
     const [date = '', time = ''] = detail.requestedAt.split(' ');
 
     return (
-        <div className="flex flex-col gap-3.5 rounded-xl bg-muted/50 p-5">
+        <div className="flex flex-col gap-3.5 rounded-xl bg-muted p-5">
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                 <Badge variant="default">{markName(detail.type)}</Badge>
                 <span className="text-3xl leading-9 font-semibold tabular-nums">

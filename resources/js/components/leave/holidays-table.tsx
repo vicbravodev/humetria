@@ -30,20 +30,27 @@ export default function HolidaysTable({
 }) {
     const tenantSlug = useTenantSlug();
     const [adding, setAdding] = useState(false);
+    const addButton = (
+        <Button onClick={() => setAdding(true)}>
+            <Plus />
+            Nuevo día festivo
+        </Button>
+    );
 
     return (
         <section aria-label="Días festivos" className="grid gap-4">
             {canManage && (
-                <div className="flex justify-end">
-                    <Button onClick={() => setAdding(true)}>
-                        <Plus />
-                        Nuevo día festivo
-                    </Button>
-                    <HolidayDialog open={adding} onOpenChange={setAdding} />
-                </div>
+                <HolidayDialog open={adding} onOpenChange={setAdding} />
+            )}
+            {canManage && holidays.total > 0 && (
+                <div className="flex justify-end">{addButton}</div>
             )}
             {holidays.total === 0 ? (
-                <EmptyState icon={CalendarDays} title="Sin festivos propios">
+                <EmptyState
+                    icon={CalendarDays}
+                    title="Sin festivos propios"
+                    action={canManage ? addButton : undefined}
+                >
                     Los descansos obligatorios de la ley ya se cuentan solos.
                     Agrega aquí los que la empresa da además, como el día de las
                     elecciones.

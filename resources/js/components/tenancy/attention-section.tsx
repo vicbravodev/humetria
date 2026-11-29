@@ -9,11 +9,11 @@ export default function AttentionSection({
 }) {
     return (
         <section aria-labelledby="attention" className="flex flex-col gap-3">
-            <h2 id="attention" className="text-xl leading-7 font-semibold">
+            <h2 id="attention" className="text-h3">
                 Atiende primero
             </h2>
             {items.length === 0 ? (
-                <p className="card p-5 text-muted-foreground">
+                <p className="card p-6 text-muted-foreground">
                     Todo en orden: nada espera tu atención hoy.
                 </p>
             ) : (

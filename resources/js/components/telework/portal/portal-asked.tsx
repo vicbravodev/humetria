@@ -16,7 +16,7 @@ export default function PortalAsked({
 
     return (
         <section aria-labelledby="portal-asked" className="grid gap-3">
-            <h2 id="portal-asked" className="text-xl font-semibold">
+            <h2 id="portal-asked" className="text-h3">
                 La Comisión le pide
             </h2>
             <ul className="grid gap-3">

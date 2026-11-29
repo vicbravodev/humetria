@@ -17,7 +17,7 @@ export default function RegulationPartsView({
         <div className="grid gap-5">
             {LABELS.map(([key, label]) => (
                 <section key={key} className="grid gap-1.5">
-                    <h2 className="text-base font-semibold">{label}</h2>
+                    <h2 className="text-card-title">{label}</h2>
                     <p className="whitespace-pre-line">{parts[key]}</p>
                 </section>
             ))}

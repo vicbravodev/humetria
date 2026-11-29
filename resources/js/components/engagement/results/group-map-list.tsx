@@ -42,7 +42,7 @@ export default function GroupMapList({
     return (
         <ul data-group-list className="flex flex-col gap-3 sm:hidden">
             {cards.map((card) => (
-                <li key={card.key} className="flex flex-col gap-2 card p-3">
+                <li key={card.key} className="flex flex-col gap-2 card p-6">
                     <span className="inline-flex items-center gap-1.5 font-medium">
                         {card.key === 'hidden' && (
                             <Lock aria-hidden className="size-4" />

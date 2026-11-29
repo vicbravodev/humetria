@@ -1,7 +1,6 @@
 import { router } from '@inertiajs/react';
 import { KeyRound, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { destroy } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegistrationController';
 import Pagination from '@/components/humetria/pagination';
 import SettingRow from '@/components/humetria/setting-row';
 import PasskeyItem from '@/components/passkeys/passkey-item';
@@ -20,13 +19,6 @@ export default function ManagePasskeys(props: Props) {
     const [adding, setAdding] = useState(false);
     const page = props.passkeys ?? null;
     const passkeys = page?.data ?? [];
-
-    const handleDelete = (id: number, onError: () => void) => {
-        router.delete(destroy.url(id), {
-            preserveScroll: true,
-            onError,
-        });
-    };
 
     if (!(props.canManagePasskeys ?? false)) {
         return null;
@@ -60,11 +52,7 @@ export default function ManagePasskeys(props: Props) {
             <div className="overflow-hidden rounded-xl border">
                 {passkeys.length > 0 ? (
                     passkeys.map((passkey) => (
-                        <PasskeyItem
-                            key={passkey.id}
-                            passkey={passkey}
-                            onDelete={handleDelete}
-                        />
+                        <PasskeyItem key={passkey.id} passkey={passkey} />
                     ))
                 ) : (
                     <PasskeysEmptyState />

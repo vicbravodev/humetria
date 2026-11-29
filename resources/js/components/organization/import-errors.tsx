@@ -21,10 +21,7 @@ export default function ImportErrors({
     return (
         <section aria-labelledby="import-errors" className="grid gap-3">
             <div>
-                <h2
-                    id="import-errors"
-                    className="text-lg leading-[26px] font-semibold"
-                >
+                <h2 id="import-errors" className="text-card-title">
                     Corrige {countOf(count, 'fila', 'filas')}
                 </h2>
                 <p role="alert" className="text-sm text-muted-foreground">

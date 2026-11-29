@@ -18,13 +18,11 @@ export default function DemoBoardColumn({
     return (
         <section
             aria-label={column.label}
-            className="flex flex-col gap-2.5 rounded-[10px] bg-muted p-3"
+            className="flex flex-col gap-2.5 rounded-lg bg-muted p-3"
         >
-            <h2 className="flex justify-between px-1 text-sm font-semibold">
+            <h2 className="flex justify-between px-1 text-caption text-muted-foreground uppercase">
                 {column.label}
-                <span className="font-normal text-muted-foreground tabular-nums">
-                    {column.total}
-                </span>
+                <span className="tabular-nums">{column.total}</span>
             </h2>
             {column.cards.length === 0 ? (
                 <p className="px-1 text-sm text-muted-foreground">

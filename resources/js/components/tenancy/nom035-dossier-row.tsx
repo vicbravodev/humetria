@@ -17,7 +17,7 @@ export default function Nom035DossierRow({
             className="flex break-inside-avoid flex-col gap-2 border-t pt-5"
         >
             <div className="flex flex-wrap items-start justify-between gap-3">
-                <h2 className="text-lg leading-6 font-semibold">
+                <h2 className="text-card-title">
                     <span className="text-muted-foreground tabular-nums">
                         {row.numeral}
                     </span>{' '}

@@ -22,7 +22,7 @@ export default function HeroFamilies() {
                             data-track-target={family.key}
                             className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         >
-                            <b className="text-[17px] leading-tight font-semibold transition-colors group-hover:text-family">
+                            <b className="text-lead leading-tight font-semibold transition-colors group-hover:text-family">
                                 {family.name}
                             </b>
                             <span className="row-span-2 flex items-center gap-1.5 text-sm text-muted-foreground tabular-nums">

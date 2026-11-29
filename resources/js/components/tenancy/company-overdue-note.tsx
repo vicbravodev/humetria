@@ -20,7 +20,7 @@ export default function CompanyOverdueNote({
     return (
         <div
             role="status"
-            className="flex flex-wrap items-center gap-3 rounded-[10px] bg-risk-alto-bg px-4 py-3.5 text-risk-alto-fg"
+            className="flex flex-wrap items-center gap-3 rounded-lg bg-risk-alto-bg px-4 py-3.5 text-risk-alto-fg"
         >
             <TriangleAlert aria-hidden className="size-[18px] shrink-0" />
             <p className="min-w-0 flex-[1_1_220px]">

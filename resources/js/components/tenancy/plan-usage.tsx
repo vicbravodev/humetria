@@ -11,10 +11,7 @@ export default function PlanUsage({
 }) {
     return (
         <section aria-labelledby="plan-usage" className="grid gap-4">
-            <h2
-                id="plan-usage"
-                className="text-xl font-semibold tracking-[-0.01em]"
-            >
+            <h2 id="plan-usage" className="text-h3">
                 Lo que usas
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">

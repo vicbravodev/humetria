@@ -2,7 +2,7 @@ import { useState } from 'react';
 import ChargeKindFields from '@/components/billing/charge-kind-fields';
 import FormField from '@/components/form-field';
 import DatePicker from '@/components/humetria/date-picker';
-import FormDialog from '@/components/humetria/form-dialog';
+import FormSheet from '@/components/humetria/form-sheet';
 import InputError from '@/components/humetria/input-error';
 import { Label } from '@/components/ui/label';
 import type { ChargeKind } from '@/lib/billing-form';
@@ -23,7 +23,7 @@ export default function AddChargeDialog({
 
     return (
         <>
-            <FormDialog
+            <FormSheet
                 open={open}
                 onOpenChange={onOpenChange}
                 title={`Agregar cargo · ${company.trade_name}`}
@@ -101,7 +101,7 @@ export default function AddChargeDialog({
                         </div>
                     </div>
                 )}
-            </FormDialog>
+            </FormSheet>
         </>
     );
 }

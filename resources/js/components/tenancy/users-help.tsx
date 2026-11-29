@@ -14,7 +14,7 @@ export default function UsersHelp({
     return (
         <section aria-labelledby="users-help" className="card">
             <div className="flex flex-wrap items-center gap-3 border-b px-6 py-4">
-                <h2 id="users-help" className="flex-1 font-semibold">
+                <h2 id="users-help" className="flex-1 text-card-title">
                     Personas con cuenta: ayuda rápida
                 </h2>
                 <UsersToolbar filters={filters} />

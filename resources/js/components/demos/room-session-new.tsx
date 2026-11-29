@@ -32,10 +32,10 @@ export default function RoomSessionNew({
     return (
         <section
             aria-labelledby="room-session-new"
-            className="flex max-w-3xl flex-col gap-5 card p-5 md:p-6"
+            className="flex max-w-3xl flex-col gap-6 card p-6"
         >
             <div className="flex flex-col gap-1">
-                <h2 id="room-session-new" className="text-lg font-semibold">
+                <h2 id="room-session-new" className="text-card-title">
                     Nueva sesión
                 </h2>
                 <p className="text-sm text-pretty text-muted-foreground">

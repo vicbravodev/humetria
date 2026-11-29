@@ -19,7 +19,7 @@ export default function QuestionnairePreview({
             >
                 Lo que van a contestar
             </h2>
-            <div className="flex flex-col card px-5 py-1">
+            <div className="flex flex-col card px-6 py-1">
                 {sections.map((section) => (
                     <details
                         key={section.title}

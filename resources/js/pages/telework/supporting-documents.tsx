@@ -1,5 +1,6 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import FlowProgress from '@/components/humetria/flow-progress';
+import PageHeader from '@/components/humetria/page-header';
 import SupportingRow from '@/components/telework/supporting-row';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { teleworkCrumbs } from '@/lib/telework/crumbs';
@@ -29,18 +30,11 @@ export default function TeleworkSupportingDocuments({
     return (
         <>
             <Head title="Documentos de apoyo" />
-            <div className="flex w-full flex-col gap-7 px-4 py-6 md:px-10 md:py-10">
-                <header className="flex flex-wrap items-end gap-5">
-                    <div className="flex min-w-0 flex-[1_1_520px] flex-col gap-2">
-                        <h1 className="text-3xl leading-10 font-semibold tracking-[-0.015em]">
-                            Documentos de apoyo
-                        </h1>
-                        <p className="text-lg text-muted-foreground">
-                            Además de la política, la norma pide estos 6. Cada
-                            uno se arma con 3 o 4 preguntas, o subes el que ya
-                            tengas. Cubren a {yours}.
-                        </p>
-                    </div>
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+                <PageHeader
+                    title="Documentos de apoyo"
+                    description={`Además de la política, la norma pide estos 6. Cada uno se arma con 3 o 4 preguntas, o subes el que ya tengas. Cubren a ${yours}.`}
+                >
                     <div className="w-full min-w-[220px] sm:w-auto">
                         <FlowProgress
                             label={`${progress.ready} de ${documents.length} ${progress.ready === 1 ? 'listo' : 'listos'}`}
@@ -53,7 +47,7 @@ export default function TeleworkSupportingDocuments({
                             max={documents.length}
                         />
                     </div>
-                </header>
+                </PageHeader>
                 <section aria-label="Documentos" className="@container">
                     <ul className="overflow-hidden card">
                         {documents.map((document) => (

@@ -1,5 +1,5 @@
-import InputError from '@/components/humetria/input-error';
 import FormDialog from '@/components/humetria/form-dialog';
+import OptionCardGroup from '@/components/humetria/option-card-group';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { copy } from '@/routes/tenant/campaigns/program/actions';
 import type { ProgramAction, ProgramRow } from '@/types';
@@ -33,26 +33,16 @@ export default function CopyDialog({
             submit="Copiar"
         >
             {(errors) => (
-                <fieldset className="grid max-h-72 gap-2 overflow-y-auto">
-                    <legend className="mb-1 text-sm font-medium">Filas</legend>
-                    {rows
+                <OptionCardGroup
+                    type="checkbox"
+                    name="item_ids[]"
+                    legend="Filas"
+                    className="max-h-72 overflow-y-auto"
+                    options={rows
                         .filter((row) => row.id !== action.itemId)
-                        .map((row) => (
-                            <label
-                                key={row.id}
-                                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-input bg-card px-4 py-2.5 hover:bg-muted has-checked:border-primary has-checked:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
-                            >
-                                <input
-                                    type="checkbox"
-                                    name="item_ids[]"
-                                    value={row.id}
-                                    className="size-5 shrink-0 accent-primary"
-                                />
-                                {row.label}
-                            </label>
-                        ))}
-                    <InputError message={errors['item_ids']} />
-                </fieldset>
+                        .map((row) => ({ value: row.id, label: row.label }))}
+                    error={errors['item_ids']}
+                />
             )}
         </FormDialog>
     );

@@ -117,7 +117,10 @@ it('registers the Comisión from the page and then lets the last member go', fun
         ->assertSee('Comisión registrada')
         ->assertSee($cora->name)
         ->press('Quitar')
+        ->press('Quitar de la Comisión')
         ->assertSee('La Comisión no tiene integrantes')
+        // Its next step is in the empty state itself: the way to add someone.
+        ->assertPresent('[data-slot="empty-state"] #assign-user')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 });
@@ -144,6 +147,16 @@ it('shows the checklist of a center, in draft', function (bool $dark, bool $mobi
         ->assertSee('Versión 1 · borrador')
         ->assertSee('Apéndice 3');
 })->with($looks);
+
+// The focus of the design system on a group of questions: a solid outline in ring, inside the card that clips its edge.
+it('focuses a group of questions with a solid outline, not a ring at 50 %', function (): void {
+    [$url, $center] = checklistCenter();
+
+    visit("{$url}/telework/centers/{$center->id}/checklist")
+        ->assertSee('Apéndice 3')
+        ->assertScript('() => { document.querySelector(\'h3 [data-slot="collapsible-trigger"]\').focus(); return document.activeElement.matches(":focus-visible"); }', true)
+        ->assertScript('() => { const style = getComputedStyle(document.activeElement); return [document.activeElement.dataset.slot, style.outlineStyle, style.outlineWidth, style.outlineOffset].join(" "); }', 'collapsible-trigger solid 2px -2px');
+});
 
 it('edits a question, sees it become modified, and publishes', function (): void {
     [$url, $center] = checklistCenter();
@@ -179,6 +192,16 @@ it('shows the first group of questions open and the rest closed until asked for,
         ->assertNoJavaScriptErrors();
 });
 
+// On a phone the four actions of a question go under its text, so the text keeps the width of the card instead of a
+// column of a few words beside them.
+it('keeps the text of a question wide on a phone, with its actions under it', function (): void {
+    [$url, $center] = checklistCenter();
+
+    visit("{$url}/telework/centers/{$center->id}/checklist")->on()->mobile()
+        ->assertPresent('[aria-label="Editar S1-01"]')
+        ->assertScript('() => document.querySelector(\'[aria-label="Editar S1-01"]\').closest("li").querySelector("p").getBoundingClientRect().width >= 240', true);
+});
+
 it('adds a question to a closed group and opens that group to show it', function (): void {
     [$url, $center] = checklistCenter();
 
@@ -191,6 +214,30 @@ it('adds a question to a closed group and opens that group to show it', function
         ->assertPresent('[aria-label="Editar C2-01"]')
         ->assertPresent('[aria-label="Editar H2-05"]')
         ->assertNoJavaScriptErrors();
+});
+
+// The fields of a question are those of the design system: Select for the favorable answer, Combobox for the
+// requirement among 14 and the «sensible» box as an OptionCard of 44 px.
+it('writes a question with the fields of the design system: favorable, requirement and sensible', function (): void {
+    [$url, $center] = checklistCenter();
+
+    visit("{$url}/telework/centers/{$center->id}/checklist")
+        ->fill('#new-2-heading', 'Condiciones de la norma')
+        ->fill('#new-2-text', '¿Le duele la vista al terminar la jornada?')
+        ->click('#new-2-favorable')
+        ->click('[role="option"]:has-text("Solo informativa")')
+        ->click('#new-2-requirement')
+        ->type('[data-slot="popover-content"] [role="combobox"]', 'Iluminación')
+        ->click('[role="option"]:has-text("Iluminación sin deslumbramiento")')
+        ->click('@new-2-sensitive')
+        ->click('@add-question-2')
+        ->assertSee('¿Le duele la vista al terminar la jornada?')
+        ->assertNoJavaScriptErrors();
+
+    $question = ChecklistQuestion::query()->where('text', '¿Le duele la vista al terminar la jornada?')->sole();
+    expect($question->favorable->value)->toBe('informative')
+        ->and($question->requirement?->value)->toBe('7.1b')
+        ->and($question->sensitive)->toBeTrue();
 });
 
 it('opens and closes every group at once, to read the whole list before publishing', function (): void {
@@ -400,6 +447,19 @@ it('sends a visitor of a checklist to enter first, naming nobody', function (boo
         ->assertSee('Entre a su portal')
         ->assertDontSee('Ana Ruiz');
 })->with($looks);
+
+// The design system's 44 px rule holds in the portal: the button that takes a photo off the list is a finger's size.
+it('lets the person take a photo off the list with a button of 44 px', function (): void {
+    [$address, , $light, , $enter] = checklistAddress();
+    $page = visit($address)->on()->mobile();
+    $enter($page);
+
+    $page->click('Acepto')
+        ->click("input[name=\"answer-{$light->id}\"][value=\"no\"]")
+        ->attach("[data-testid=\"photo-{$light->id}\"]", __DIR__.'/../Fixtures/photo-with-gps.jpg')
+        ->assertSee('photo-with-gps.jpg')
+        ->assertScript('() => { const box = document.querySelector(\'[aria-label="Quitar photo-with-gps.jpg"]\').getBoundingClientRect(); return Math.round(Math.min(box.width, box.height)); }', 44);
+});
 
 it('lets the person answer on their phone with a flagged answer, pick a photo and send it once', function (): void {
     [$address, $tenant, $light, $health, $enter] = checklistAddress();
@@ -627,6 +687,8 @@ it('moves an aspirant into the roster and then ends their telework', function ()
         ->assertSee('En el padrón de teletrabajo')
         ->press('Terminar teletrabajo')
         ->assertSee('¿Terminar el teletrabajo de Ana Ruiz?')
+        // It ends the period: the side panel sends it with the destructive button.
+        ->assertPresent('[role="dialog"] button[type="submit"].bg-destructive')
         ->click('Otro motivo')
         ->fill('#end-note', 'Prueba.')
         ->press('Confirmar y terminar')
@@ -676,6 +738,7 @@ it('shows the NOM-037 documents with what each version covers and leaves out', f
 
     visitPage('telework/documents', "{$url}/telework/documents", $dark, $mobile)
         ->assertSee('Documentos de NOM-037')
+        ->press('Subir documento')
         ->assertSee('Paso 1 · Tipo de documento')
         ->assertSee('Política de Teletrabajo · versión 2')
         ->assertSee('Planta Querétaro')
@@ -688,6 +751,8 @@ it('publishes a document from the page, in steps, to the chosen center', functio
     [$url, $center] = committeeCenter();
 
     visit("{$url}/telework/documents")
+        // The empty list's button opens the same side panel as the header's.
+        ->click('[data-slot="empty-state"] button')
         ->click('input[name="kind"][value="policy"]')
         ->attach('document', __DIR__.'/../Fixtures/policy.pdf')
         ->click('Todos los centros de trabajo')
@@ -708,6 +773,7 @@ it('asks for the missing steps when publishing', function (): void {
     [$url] = committeeCenter();
 
     visit("{$url}/telework/documents")
+        ->press('Subir documento')
         ->press('Publicar documento')
         ->assertSee('El campo tipo de documento es obligatorio.')
         ->assertSee('El campo documento es obligatorio.')
@@ -772,6 +838,8 @@ it('records paper acknowledgements of the people ticked, from the page', functio
         ->press('Registrar')
         ->assertSee('Se registraron 2 acuses.')
         ->assertSee('2 de 3 (67 %)')
+        // Once recorded, what was ticked is cleared.
+        ->assertSee('Registrar acuses en papel (0)')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 });
@@ -989,6 +1057,40 @@ it('lets the person write a work risk notice, and shows it received', function (
     expect(App\Modules\Telework\Models\WorkerNotice::query()->withoutGlobalScopes()->sole()->kind->value)->toBe('work_risk');
 });
 
+// The portal is phone first: a notice rises as a sheet from the bottom (BottomSheet, componentes/Sheet.md), not a
+// centered dialog, with the portal's 16 px text and its send button a finger can hit.
+it('opens a notice as a sheet from the bottom on a 375 px phone and sends it', function (): void {
+    [$address, $enter] = portalAddress('/notices', 'Sus avisos por escrito');
+    $page = visit($address)->on()->mobile();
+    $enter($page);
+
+    $sheet = '[data-slot="sheet-content"]';
+
+    $page->click('ul > li:nth-child(3) button')
+        ->assertPresent($sheet)
+        ->assertScript('() => document.querySelector(\'[data-slot="dialog-content"]\') === null', true)
+        ->assertScript(<<<JS
+            () => new Promise((resolve) => {
+                const sheet = document.querySelector('{$sheet}');
+                const done = () => Promise.all(sheet.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+                done().then(() => {
+                    const box = sheet.getBoundingClientRect();
+                    const label = getComputedStyle(sheet.querySelector('label[for="work_risk-description"]')).fontSize;
+                    const send = sheet.querySelector('button[type="submit"]').getBoundingClientRect();
+                    resolve(Math.round(box.width) === 375 && Math.round(box.bottom) === window.innerHeight && label === '16px' && send.height >= 44);
+                });
+            })
+            JS, true)
+        ->fill('#work_risk-description', 'Me caí al levantarme de la silla.')
+        ->press($sheet.' button[type="submit"]')
+        ->assertSee('Avisos enviados')
+        ->assertMissing($sheet)
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect(App\Modules\Telework\Models\WorkerNotice::query()->withoutGlobalScopes()->sole()->kind->value)->toBe('work_risk');
+});
+
 function noticesCenter(): array
 {
     [$url, $center, $tenant] = teleworkerCenter();
@@ -1177,4 +1279,15 @@ it('downloads the constitution act from the Comisión page', function (): void {
         ->assertSee('Ver el acta de constitución (PDF)')
         ->assertScript('() => fetch(document.querySelector(\'a[href$="/committee/act"]\').href).then((response) => response.status + " " + response.headers.get("content-type") + " " + response.headers.get("cache-control"))', '200 application/pdf no-store, private')
         ->assertNoJavaScriptErrors();
+});
+
+it('draws no empty row of actions under the title for whoever only reads NOM-037', function (): void {
+    [, , $tenant] = teleworkerCenter();
+    $this->actingAs(memberOf($tenant, TenantRole::Viewer));
+
+    // On a phone an empty block of actions takes a row of its own and leaves a gap under the title.
+    visitPage('telework/index', '/admin/acme/telework', mobile: true)
+        ->assertSee('Teletrabajo en tus centros')
+        ->assertDontSee('Revisar otro centro')
+        ->assertScript('() => document.querySelector("h1").closest("header").children.length', 1);
 });

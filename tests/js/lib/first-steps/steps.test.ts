@@ -99,10 +99,10 @@ describe('bubblesOf', () => {
         ]);
     });
 
-    it('points NOM-035 at the new evaluation button', () => {
+    it('points NOM-035 at the work center of the new evaluation page', () => {
         expect(bubblesOf(step('evaluation', 'nom035'))).toEqual([
             {
-                target: 'new-evaluation',
+                target: 'evaluation-work-center',
                 title: 'Tu primera evaluación',
                 text: 'Elige el centro; Humetria decide qué guías tocan según su número de personas.',
             },

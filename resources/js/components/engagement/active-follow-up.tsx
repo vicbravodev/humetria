@@ -17,9 +17,7 @@ export default function ActiveFollowUp({
     return (
         <>
             {reading !== null && (
-                <h2 className="text-xl leading-7 font-semibold text-pretty">
-                    {reading}
-                </h2>
+                <h2 className="text-h3 text-pretty">{reading}</h2>
             )}
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)]">
                 <ParticipationCard

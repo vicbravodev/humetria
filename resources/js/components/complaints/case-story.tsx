@@ -1,5 +1,6 @@
 import { describeDate } from '@/lib/calendar-date';
 import type { CaseDetail } from '@/types';
+import Quote from '@/components/humetria/quote';
 
 /** How the person presented it: an anonymous case has nobody to call, a confidential one shows who, to the assigned only. */
 function presented(detail: CaseDetail): string {
@@ -33,12 +34,10 @@ export default function CaseStory({ detail }: { detail: CaseDetail }) {
             aria-labelledby="case-story"
             className="flex flex-col gap-5 card p-6"
         >
-            <h2 id="case-story" className="text-lg font-semibold">
+            <h2 id="case-story" className="text-card-title">
                 Lo que cuenta la persona
             </h2>
-            <blockquote className="border-l-4 border-border pl-4 text-lg leading-7 whitespace-pre-line">
-                {detail.description}
-            </blockquote>
+            <Quote>{detail.description}</Quote>
             <dl className="@container grid gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,10rem)_1fr]">
                 {facts
                     .filter(

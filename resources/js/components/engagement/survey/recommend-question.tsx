@@ -31,7 +31,7 @@ export default function RecommendQuestion({
             >
                 <QuestionHeading topic={topic} title={text} hint={null} />
             </div>
-            <fieldset className="flex flex-col gap-3 text-meta text-muted-foreground">
+            <fieldset className="flex flex-col gap-3 text-base text-muted-foreground">
                 <legend className="sr-only">Elija un número del 0 al 10</legend>
                 <p>
                     <strong className="font-semibold text-foreground">0</strong>{' '}
@@ -42,7 +42,7 @@ export default function RecommendQuestion({
                         <label
                             key={number}
                             className={cn(
-                                'flex min-h-[52px] cursor-pointer items-center justify-center rounded-[10px] border border-input bg-card text-[19px] font-medium text-foreground tabular-nums transition-colors duration-150 ease-out hover:bg-muted active:scale-[0.97]',
+                                'flex min-h-[52px] cursor-pointer items-center justify-center rounded-lg border border-input bg-card text-lg font-medium text-foreground tabular-nums transition-colors duration-150 ease-out hover:bg-muted active:scale-[0.97]',
                                 'has-checked:border-2 has-checked:border-primary has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground',
                                 'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
                             )}

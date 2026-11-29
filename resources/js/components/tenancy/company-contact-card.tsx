@@ -17,7 +17,7 @@ export default function CompanyContactCard({
         <section aria-labelledby="company-contact" className="card">
             <h2
                 id="company-contact"
-                className="border-b px-6 py-4 text-base font-semibold"
+                className="border-b px-6 py-4 text-card-title"
             >
                 Cuenta y contacto
             </h2>

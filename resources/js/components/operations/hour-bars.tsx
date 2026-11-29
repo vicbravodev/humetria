@@ -26,10 +26,7 @@ export default function HourBars({
                 <i
                     key={index}
                     title={bar.label}
-                    className={cn(
-                        'block flex-1 rounded-[2px]',
-                        TONES[bar.tone],
-                    )}
+                    className={cn('block flex-1 rounded-mark', TONES[bar.tone])}
                 />
             ))}
         </div>

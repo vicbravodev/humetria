@@ -11,13 +11,13 @@ export default function PermissionsCard({
         <section aria-labelledby="permissions-card" className="card">
             <h2
                 id="permissions-card"
-                className="border-b px-6 py-4 font-semibold"
+                className="border-b px-6 py-4 text-card-title"
             >
                 Qué puede hacer cada rol
             </h2>
             <table className="w-full text-sm">
                 <thead>
-                    <tr className="text-caption tracking-wide text-muted-foreground uppercase">
+                    <tr className="text-caption text-muted-foreground uppercase">
                         <th className="py-3 pl-6 text-left font-medium">
                             Acción
                         </th>

@@ -1,3 +1,4 @@
+import OptionCard from '@/components/humetria/option-card';
 import { markName } from '@/lib/attendance/next-step';
 import type { MarkType } from '@/lib/attendance/next-step';
 
@@ -17,19 +18,18 @@ export default function CorrectionTypeField({
                 ¿Qué marca le faltó?
             </legend>
             {TYPES.map((type) => (
-                <label key={type} className="relative block">
-                    <input
-                        type="radio"
-                        name="mark_type"
-                        value={type}
-                        checked={value === type}
-                        onChange={() => onChange(type)}
-                        className="peer absolute inset-0 m-0 cursor-pointer opacity-0"
-                    />
-                    <span className="flex min-h-12 items-center justify-center rounded-lg border border-input bg-background px-2 text-center text-base transition-colors duration-150 ease-out peer-checked:border-2 peer-checked:border-primary peer-checked:bg-accent peer-checked:font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
-                        {markName(type)}
-                    </span>
-                </label>
+                <OptionCard
+                    key={type}
+                    name="mark_type"
+                    value={type}
+                    checked={value === type}
+                    onChange={() => onChange(type)}
+                    hideInput
+                    compact
+                    className="min-h-12 justify-center bg-background text-center text-base"
+                >
+                    {markName(type)}
+                </OptionCard>
             ))}
         </fieldset>
     );

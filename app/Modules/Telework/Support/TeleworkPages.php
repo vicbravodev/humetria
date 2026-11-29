@@ -289,6 +289,8 @@ final readonly class TeleworkPages
             'nextStep' => $this->nextStep($tenant, $center, $reach),
             'tabs' => $this->tabs($tenant, $center, $active, $reach),
             'people' => $manage || $member ? $this->people($tenant, $center, $manage) : null,
+            // The way to the first person of an empty roster (EmptyState.md, «La acción»): only for whoever manages NOM-037.
+            'registerHref' => $manage ? route('tenant.telework.teleworkers.create', [$tenant, $center->id]) : null,
         ];
     }
 

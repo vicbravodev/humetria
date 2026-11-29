@@ -21,7 +21,7 @@ export default function SurveyResults({
     if (!results.visible) {
         return (
             <section className="max-w-[880px] card p-6">
-                <h2 className="flex items-center gap-2 text-xl leading-7 font-semibold tracking-[-0.01em]">
+                <h2 className="flex items-center gap-2 text-h3">
                     <Lock aria-hidden className="size-5 text-primary" />
                     Resultados protegidos
                 </h2>
@@ -39,7 +39,7 @@ export default function SurveyResults({
     return (
         <section className="grid max-w-[880px] gap-6 card p-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
-                <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
+                <h2 className="text-h3">
                     {results.area?.label ?? 'Todo el centro de trabajo'}:{' '}
                     {countOf(results.answered, 'respuesta', 'respuestas')}
                 </h2>

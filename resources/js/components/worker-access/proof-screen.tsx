@@ -3,7 +3,7 @@ import { Fingerprint, ShieldCheck } from 'lucide-react';
 import ProofSteps from '@/components/worker-access/proof-steps';
 import StateMessage from '@/components/worker-access/state-message';
 import StatusLine from '@/components/worker-access/status-line';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import PersonHeading from '@/components/humetria/person-heading';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -35,7 +35,7 @@ export default function ProofScreen({
                 <PersonHeading title="Confirme que es usted">
                     {TEXT}
                 </PersonHeading>
-                <section className="flex flex-col gap-4 card p-5">
+                <section className="flex flex-col gap-4 card p-6">
                     <ProofSteps step={step} proof={proof} />
                 </section>
             </WorkerFrame>
@@ -49,7 +49,7 @@ export default function ProofScreen({
             centered
             actions={
                 <Button
-                    className="h-14 w-full text-lg font-semibold"
+                    className="h-14 w-full text-lead font-semibold"
                     disabled={proof.working}
                     onClick={() => void proof.sign()}
                 >

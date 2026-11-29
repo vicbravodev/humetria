@@ -35,9 +35,7 @@ export default function RegulationStepForm({
         >
             {({ processing, errors }) => (
                 <>
-                    <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
-                        {TITLES[step]}
-                    </h2>
+                    <h2 className="text-h3">{TITLES[step]}</h2>
                     <input type="hidden" name="to" value={step} />
                     {step === 'signed' && (
                         <>

@@ -1,8 +1,10 @@
-import { Head, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { Hourglass, Users } from 'lucide-react';
 import ResultsNav from '@/components/engagement/results/results-nav';
 import ManagerTable from '@/components/engagement/results/manager-table';
+import SurveyProgressButton from '@/components/engagement/survey-progress-button';
 import EmptyState from '@/components/humetria/empty-state';
+import { Button } from '@/components/ui/button';
 import Notice from '@/components/humetria/notice';
 import PageHeader from '@/components/humetria/page-header';
 import Pagination from '@/components/humetria/pagination';
@@ -12,6 +14,7 @@ import { resultsCaption } from '@/lib/engagement/panel';
 import { hidesSmallGroups } from '@/lib/group-minimum';
 import {
     useEngagementKind,
+    useEngagementRoutes,
     useEngagementTrail,
     useSurveyCrumb,
 } from '@/hooks/use-engagement-routes';
@@ -25,6 +28,7 @@ export default function Managers({
     hasHidden,
 }: ManagerResults & { managers: Paginated<ManagerRow> }) {
     const tenantSlug = useTenantSlug();
+    const routes = useEngagementRoutes();
     setLayoutProps({
         breadcrumbs: useEngagementTrail(useSurveyCrumb(survey), {
             title: 'Por jefe',
@@ -34,7 +38,7 @@ export default function Managers({
     return (
         <>
             <Head title={`Por jefe · ${survey.name}`} />
-            <div className="flex w-full flex-col gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     caption={resultsCaption(useEngagementKind())}
                     title="Retroalimentación por jefe"
@@ -54,6 +58,7 @@ export default function Managers({
                     <EmptyState
                         icon={Hourglass}
                         title="La retroalimentación estará disponible al cerrar la encuesta"
+                        action={<SurveyProgressButton surveyId={survey.id} />}
                     >
                         Mientras sigue abierta, cada respuesta nueva diría qué
                         contestó quien acaba de contestar.
@@ -62,6 +67,18 @@ export default function Managers({
                     <EmptyState
                         icon={Users}
                         title="Ningún jefe tiene un grupo que se pueda mostrar"
+                        action={
+                            <Button asChild variant="outline">
+                                <Link
+                                    href={routes.results.url([
+                                        tenantSlug,
+                                        survey.id,
+                                    ])}
+                                >
+                                    Ver resultados
+                                </Link>
+                            </Button>
+                        }
                     >
                         {hidesSmallGroups(minGroup)
                             ? `Un grupo se muestra con al menos ${minGroup} respuestas.`

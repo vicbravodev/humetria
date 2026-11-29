@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import StepNumber from '@/components/humetria/step-number';
 import { POSITION_STEPS } from '@/lib/seating/position-steps';
 import { cn } from '@/lib/utils';
 
@@ -21,26 +21,20 @@ export default function PositionStepsNav({
                 {POSITION_STEPS.map((each) => {
                     const people = each.number === 5;
                     const current = each.number === step;
-                    const mark = cn(
-                        'inline-flex size-7 shrink-0 items-center justify-center rounded-full border-[1.5px] border-input text-sm',
-                        each.number < step &&
-                            'border-primary bg-primary text-primary-foreground',
-                        current && 'border-2 border-primary text-primary',
-                    );
+                    const tone =
+                        each.number < step
+                            ? 'done'
+                            : current
+                              ? 'current'
+                              : 'pending';
                     const body = (
                         <>
-                            <span aria-hidden className={mark}>
-                                {each.number < step ? (
-                                    <Check className="size-4" />
-                                ) : (
-                                    each.number
-                                )}
-                            </span>
+                            <StepNumber number={each.number} tone={tone} />
                             <span className="text-left">{each.title}</span>
                         </>
                     );
                     const row = cn(
-                        'flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm',
+                        'flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                         current && 'bg-accent font-medium',
                     );
 

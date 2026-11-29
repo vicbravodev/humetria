@@ -2,7 +2,7 @@ import type { SurveyQuestion } from '@/types';
 
 const SEGMENTS = [
     { key: 'yes', label: 'Sí', tone: 'bg-primary' },
-    { key: 'no', label: 'No', tone: 'bg-primary/40' },
+    { key: 'no', label: 'No', tone: 'bg-chart-2' },
     { key: 'notApplicable', label: 'No aplica', tone: 'bg-muted' },
 ] as const;
 

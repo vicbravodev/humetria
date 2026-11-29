@@ -9,7 +9,7 @@ export default function ShareLegend() {
                 <li key={band.key} className="flex items-center gap-1.5">
                     <span
                         aria-hidden
-                        className={cn('size-2.5 rounded-[3px]', band.fill)}
+                        className={cn('size-2.5 rounded-mark', band.fill)}
                     />
                     {band.label}
                 </li>

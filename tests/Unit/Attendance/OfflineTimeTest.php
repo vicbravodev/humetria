@@ -188,3 +188,12 @@ describe('the flags', function (): void {
             ->and(flagValues($noZones))->toBe(['wide_interval', 'old_window', 'zones_not_configured']);
     });
 });
+
+it('takes a ticket issued in the second the mark arrives as issued by then, not later: its second is rounded up', function (): void {
+    // The ticket came with an online mark at 08:00:52.08 and says 08:00:53 (OfflineTicket rounds up); the offline mark that used
+    // it arrived at 08:00:52.89. The ticket was issued, at the latest, when the mark it signed arrived.
+    $decision = decideOffline('08:00:00', '08:00:53', '08:00:52.890000', ['previous' => '08:00:52.080000']);
+
+    expect($decision?->countedAt)->toEqual(offlineAt('08:00:52.890000'))
+        ->and(OfflineTime::reference(offlineAt('08:00:00'), offlineAt('08:00:53'), offlineAt('08:00:52.890000')))->toEqual(offlineAt('08:00:52.890000'));
+});

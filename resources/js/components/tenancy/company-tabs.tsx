@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { COMPANY_TABS } from '@/lib/company-360';
 import type { CompanyTab } from '@/lib/company-360';
+import { counterClass } from '@/lib/counter';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/companies';
 
@@ -46,11 +47,8 @@ export default function CompanyTabs({
                             {tab.label}
                             {count !== undefined && (
                                 <span
-                                    className={cn(
-                                        'rounded-full px-[7px] text-xs leading-5',
-                                        on
-                                            ? 'bg-accent text-primary'
-                                            : 'bg-secondary text-muted-foreground',
+                                    className={counterClass(
+                                        on ? 'accent' : 'track',
                                     )}
                                 >
                                     {count}

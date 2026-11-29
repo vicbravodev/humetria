@@ -18,9 +18,9 @@ export default function AccidentPlaceReview({
     return (
         <section
             aria-labelledby="accident-place"
-            className="flex flex-col gap-3 card p-5"
+            className="flex flex-col gap-3 card p-6"
         >
-            <h2 id="accident-place" className="font-semibold">
+            <h2 id="accident-place" className="text-card-title">
                 ¿Hay que revisar su lugar?
             </h2>
             <p className="text-sm text-muted-foreground">

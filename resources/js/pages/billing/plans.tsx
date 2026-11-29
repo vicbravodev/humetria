@@ -1,8 +1,8 @@
 import { Head } from '@inertiajs/react';
-import { Info } from 'lucide-react';
 import NegotiatedPrices from '@/components/billing/negotiated-prices';
 import PlanCard from '@/components/billing/plan-card';
 import PlanModulesTable from '@/components/billing/plan-modules-table';
+import Notice from '@/components/humetria/notice';
 import PageHeader from '@/components/humetria/page-header';
 import { Badge } from '@/components/ui/badge';
 import { mostUsed } from '@/lib/billing-catalog';
@@ -27,7 +27,7 @@ export default function Plans({
     return (
         <>
             <Head title="Planes y precios" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Planes y precios"
                     status={<Badge variant="secondary">Solo lectura</Badge>}
@@ -55,18 +55,12 @@ export default function Plans({
                             negotiated={negotiated}
                             filters={filters}
                         />
-                        <p className="flex gap-3 rounded-xl bg-accent px-4 py-3.5 text-meta text-accent-foreground">
-                            <Info
-                                aria-hidden
-                                className="mt-0.5 size-[18px] shrink-0"
-                            />
-                            <span>
-                                Catálogo {catalog.version}, vigente desde el{' '}
-                                {catalog.effective_on}. Precios sin IVA (
-                                {catalog.vat_percent} %). Un catálogo nuevo es
-                                una versión nueva en el código.
-                            </span>
-                        </p>
+                        <Notice tone="info">
+                            Catálogo {catalog.version}, vigente desde el{' '}
+                            {catalog.effective_on}. Precios sin IVA (
+                            {catalog.vat_percent} %). Un catálogo nuevo es una
+                            versión nueva en el código.
+                        </Notice>
                     </aside>
                 </div>
             </div>

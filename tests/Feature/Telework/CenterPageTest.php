@@ -306,6 +306,16 @@ it('links the dossier from the center dashboard only to whoever may open it', fu
     'viewer' => ['viewer', false],
 ]);
 
+it('gives the empty roster the way to register a person only to whoever manages NOM-037', function (string $who, bool $linked): void {
+    $this->actingAs($this->{$who})->get(centerUrl())->assertInertia(fn (Assert $page) => $page
+        ->where('registerHref', $linked ? route('tenant.telework.teleworkers.create', [$this->tenant, $this->center->id]) : null));
+})->with([
+    'owner' => ['owner', true],
+    'hr' => ['hr', true],
+    'committee' => ['cora', false],
+    'viewer' => ['viewer', false],
+]);
+
 it('links each row to where each role fixes it, and nowhere for the viewer', function (string $who): void {
     $center = $this->center->id;
     $documents = [route('tenant.telework.documents.index', [$this->tenant, 'center' => $center]), 'Ver documentos'];

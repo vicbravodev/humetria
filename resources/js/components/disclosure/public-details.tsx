@@ -28,14 +28,14 @@ export default function PublicDetails({
 
     return (
         <details className="group card">
-            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 px-5 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 rounded-xl px-6 py-3 text-card-title focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                 <ChevronRight
                     aria-hidden
                     className="size-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
                 />
                 {title}
             </summary>
-            <div className="flex flex-col gap-3 px-5 pb-5 text-sm">
+            <div className="flex flex-col gap-3 px-6 pb-6">
                 {block?.sections.map((section) => (
                     <div
                         key={`${section.heading ?? ''}${section.text}`}
@@ -50,7 +50,7 @@ export default function PublicDetails({
                 {measures.length > 0 && <PublicMeasures measures={measures} />}
                 {children}
                 {block !== null && block !== undefined && (
-                    <p className="text-caption text-muted-foreground">
+                    <p className="text-muted-foreground">
                         Publicado el {block.publishedOn}.
                     </p>
                 )}

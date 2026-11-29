@@ -15,7 +15,7 @@ export default function ChannelArrivals({
             aria-labelledby="arrivals"
             className="flex flex-col gap-4 card p-6"
         >
-            <h2 id="arrivals" className="text-lg font-semibold">
+            <h2 id="arrivals" className="text-card-title">
                 Lo que ha llegado
             </h2>
             <dl className="flex flex-col divide-y rounded-lg border">

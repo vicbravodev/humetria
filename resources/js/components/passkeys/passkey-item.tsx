@@ -1,30 +1,11 @@
 import { KeyRound } from 'lucide-react';
-import { useState } from 'react';
+import { destroy } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegistrationController';
+import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
 import type { Passkey } from '@/types/auth';
 
-type Props = {
-    passkey: Passkey;
-    onDelete: (id: number, onError: () => void) => void;
-};
-
-export default function PasskeyItem({ passkey, onDelete }: Props) {
-    const [isDeleting, setIsDeleting] = useState(false);
-
-    const handleDelete = () => {
-        setIsDeleting(true);
-        onDelete(passkey.id, () => setIsDeleting(false));
-    };
-
+/** A passkey of the account, with «Quitar» after asking. */
+export default function PasskeyItem({ passkey }: { passkey: Passkey }) {
     return (
         <div className="flex items-center gap-3 border-b px-4 py-3.5 last:border-b-0">
             <KeyRound
@@ -48,8 +29,8 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
                 </p>
             </div>
 
-            <Dialog>
-                <DialogTrigger asChild>
+            <ConfirmDialog
+                trigger={
                     <Button
                         variant="ghost"
                         size="sm"
@@ -57,29 +38,13 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
                     >
                         Quitar
                     </Button>
-                </DialogTrigger>
-                <DialogContent>
-                    <DialogTitle>¿Eliminar la llave de acceso?</DialogTitle>
-                    <DialogDescription>
-                        Ya no podrás usar la llave de acceso "{passkey.name}"
-                        para iniciar sesión.
-                    </DialogDescription>
-                    <DialogFooter className="gap-2">
-                        <DialogClose asChild>
-                            <Button variant="outline">Cancelar</Button>
-                        </DialogClose>
-                        <Button
-                            variant="destructive"
-                            onClick={handleDelete}
-                            disabled={isDeleting}
-                        >
-                            {isDeleting
-                                ? 'Eliminando...'
-                                : 'Eliminar llave de acceso'}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                }
+                title="¿Eliminar la llave de acceso?"
+                description={`Ya no podrás usar la llave de acceso «${passkey.name}» para iniciar sesión.`}
+                confirmLabel="Eliminar llave de acceso"
+                form={destroy.form(passkey.id)}
+                preserveScroll
+            />
         </div>
     );
 }

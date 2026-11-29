@@ -1,13 +1,12 @@
-import { X } from 'lucide-react';
 import { useState } from 'react';
 import Combobox from '@/components/humetria/combobox';
 import InputError from '@/components/humetria/input-error';
-import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import type { Option } from '@/lib/option-search';
 import { serverSource } from '@/lib/server-options';
 import { addChoice, removeChoice } from '@/lib/telework/choices';
 import { employees } from '@/routes/tenant/telework/teleworkers';
+import ChosenChip from '@/components/humetria/chosen-chip';
 
 /**
  * Who attended: the active people of the chosen center, searched on the server and added one by one. Without a
@@ -54,31 +53,22 @@ export default function TrainingAttendeesField({
                 className="flex flex-wrap gap-2"
             >
                 {chosen.map((person) => (
-                    <li
+                    <ChosenChip
                         key={person.value}
-                        className="inline-flex items-center gap-1 rounded-full bg-accent py-1 pr-1 pl-3 text-sm text-primary"
+                        label={person.label}
+                        removeLabel={`Quitar a ${person.label}`}
+                        onRemove={() =>
+                            setChosen((current) =>
+                                removeChoice(current, person.value),
+                            )
+                        }
                     >
                         <input
                             type="hidden"
                             name="employee_ids[]"
                             value={person.value}
                         />
-                        {person.label}
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="size-6"
-                            aria-label={`Quitar a ${person.label}`}
-                            onClick={() =>
-                                setChosen((current) =>
-                                    removeChoice(current, person.value),
-                                )
-                            }
-                        >
-                            <X aria-hidden />
-                        </Button>
-                    </li>
+                    </ChosenChip>
                 ))}
             </ul>
             <InputError message={error} />

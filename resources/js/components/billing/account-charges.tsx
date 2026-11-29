@@ -21,10 +21,7 @@ export default function AccountCharges({
 
     return (
         <section aria-labelledby="account-charges" className="grid gap-4">
-            <h2
-                id="account-charges"
-                className="text-xl font-semibold tracking-[-0.01em]"
-            >
+            <h2 id="account-charges" className="text-h3">
                 Cargos extra
             </h2>
             <Table>

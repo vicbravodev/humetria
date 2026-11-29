@@ -34,7 +34,7 @@ export default function ReportRaises({
             description="Lo que recibe de más cada persona al mes, según su categoría del tabulador."
         >
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
-                <div className="flex break-inside-avoid flex-col gap-5 card p-5 sm:p-6">
+                <div className="flex break-inside-avoid flex-col gap-5 card p-6">
                     {groups.length === 0 ? (
                         <p className="text-muted-foreground">
                             Ninguna categoría se puede mostrar: o no tiene

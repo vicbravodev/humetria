@@ -24,7 +24,7 @@ export default function RegulationBody({
                     href={regulation.fileHref}
                     target="_blank"
                     rel="noreferrer"
-                    className="touch-hit w-fit text-primary underline-offset-4 hover:underline print:hidden"
+                    className="touch-hit w-fit rounded-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring print:hidden"
                 >
                     Ver el reglamento firmado (PDF)
                 </a>

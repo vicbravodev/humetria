@@ -87,6 +87,26 @@ it('lists the actions of the Programa with what is overdue', function (bool $dar
         ->assertSee('Campaña de sensibilización');
 })->with($looks);
 
+// A Programa with no actions yet takes whoever manages it to its rows, where each one adds its actions from its menu; a
+// filter that leaves none gives the way back without it (EmptyState.md, «La acción»).
+it('leads from a Programa without actions to its rows, and out of a filter that leaves none', function (): void {
+    [$url, $campaign] = programEvaluation();
+    resolve(CreateProgram::class)->handle($campaign, null);
+
+    visit("{$url}/campaigns/{$campaign}/program?tab=actions")
+        ->assertSee('Sin acciones todavía')
+        ->click('a:has-text("Ir a las filas")')
+        ->assertSee('Calificación final')
+        ->assertQueryStringMissing('tab');
+
+    visit("{$url}/campaigns/{$campaign}/program?tab=actions&status=done")
+        ->assertSee('Ninguna acción coincide')
+        ->click('a:has-text("Quitar filtros")')
+        ->assertSee('Sin acciones todavía')
+        ->assertQueryStringMissing('status')
+        ->assertNoJavaScriptErrors();
+});
+
 it('keeps the options of an action inside a phone screen, without scrolling the table', function (): void {
     [$url, $campaign] = programEvaluation();
     programWithActions($campaign);
@@ -169,6 +189,16 @@ it('lists the Programas of the company, by state', function (bool $dark, bool $m
         ->assertSee('Con acciones vencidas')
         ->assertSee('Evaluaciones cerradas');
 })->with($looks);
+
+// Jerarquía por pantalla (design-system.md): at most three KPIs; the finished Programas are counted in a line below them.
+it('shows the Programas by state in three figures and counts the finished ones below them', function (): void {
+    [$url, $campaign] = programEvaluation();
+    programWithActions($campaign);
+
+    visitPage('interventions/index', "{$url}/programs")
+        ->assertScript('() => document.querySelectorAll("main .text-kpi").length', 3)
+        ->assertSee('Terminados: 0');
+});
 
 it('says there are no closed evaluations yet', function (): void {
     $url = signInToPanel();

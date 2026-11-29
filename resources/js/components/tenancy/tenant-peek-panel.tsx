@@ -12,7 +12,7 @@ export default function TenantPeekPanel({ tenant }: { tenant: TenantRow }) {
             <div className="flex items-center gap-3 border-b px-6 pt-5 pb-4">
                 <Initials name={tenant.trade_name} kind="company" />
                 <div className="grid min-w-0 gap-0.5">
-                    <h2 id={`peek-${tenant.id}`} className="font-semibold">
+                    <h2 id={`peek-${tenant.id}`} className="text-card-title">
                         {tenant.trade_name}
                     </h2>
                     <p className="text-sm text-muted-foreground">

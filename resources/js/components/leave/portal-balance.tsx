@@ -40,14 +40,14 @@ export default function PortalBalance({
                 </>
             ) : (
                 <>
-                    <div className="grid gap-1 card p-5">
+                    <div className="grid gap-1 card p-6">
                         <h2
                             id="leave-balance"
-                            className="text-sm font-medium tracking-wide text-muted-foreground uppercase"
+                            className="text-base font-medium text-muted-foreground"
                         >
                             Días disponibles
                         </h2>
-                        <p className="text-[40px] leading-[44px] font-semibold tracking-[-0.02em] tabular-nums">
+                        <p className="text-kpi tabular-nums">
                             {countOf(available, 'día', 'días')}
                         </p>
                         <PortalBalanceNote

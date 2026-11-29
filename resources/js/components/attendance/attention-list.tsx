@@ -43,7 +43,7 @@ export default function AttentionList({
             className="flex min-w-0 flex-col gap-3"
         >
             <div>
-                <h2 id="atencion" className="text-xl leading-7 font-semibold">
+                <h2 id="atencion" className="text-h3">
                     Necesita tu atención
                 </h2>
                 <p className="text-sm text-muted-foreground">
@@ -52,7 +52,7 @@ export default function AttentionList({
                 </p>
             </div>
             {items.length === 0 ? (
-                <p className="flex items-center gap-3 card px-5 py-4 text-muted-foreground">
+                <p className="flex items-center gap-3 card px-6 py-4 text-muted-foreground">
                     <CircleCheck aria-hidden className="size-5 text-primary" />
                     Nada requiere tu atención por ahora.
                 </p>

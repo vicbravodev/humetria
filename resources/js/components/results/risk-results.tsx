@@ -23,7 +23,7 @@ export default function RiskResultsSections({
     return (
         <>
             <GroupBars
-                heading={<h2 className="text-lg font-semibold">Por dominio</h2>}
+                heading={<h2 className="text-card-title">Por dominio</h2>}
                 description="De mayor a menor riesgo. La norma pide analizar cada dominio en alto o muy alto y actuar con un Programa de intervención."
                 noun="Dominio"
                 rows={results.domains}
@@ -31,9 +31,7 @@ export default function RiskResultsSections({
                 caption="Dominios por nivel de riesgo"
             />
             <GroupBars
-                heading={
-                    <h2 className="text-lg font-semibold">Por categoría</h2>
-                }
+                heading={<h2 className="text-card-title">Por categoría</h2>}
                 description="De mayor a menor riesgo."
                 noun="Categoría"
                 rows={results.categories}
@@ -42,9 +40,7 @@ export default function RiskResultsSections({
             />
             {areas.visible.length > 0 ? (
                 <GroupBars
-                    heading={
-                        <h2 className="text-lg font-semibold">Por área</h2>
-                    }
+                    heading={<h2 className="text-card-title">Por área</h2>}
                     description={
                         hidesSmallGroups(minGroup)
                             ? `Solo áreas con al menos ${minGroup} cuestionarios, y de forma que el resto no se pueda deducir.${hidden === null ? '' : ` ${hidden}.`}`
@@ -61,8 +57,8 @@ export default function RiskResultsSections({
                     caption="Calificación final por área"
                 />
             ) : (
-                <section className="flex flex-col gap-2 card p-5 sm:p-6">
-                    <h2 className="text-lg font-semibold">Por área</h2>
+                <section className="flex flex-col gap-2 card p-6">
+                    <h2 className="text-card-title">Por área</h2>
                     <p className="text-sm text-muted-foreground">
                         Ninguna área se muestra: se necesitan al menos{' '}
                         {minGroup} cuestionarios por área, y que el resto no se

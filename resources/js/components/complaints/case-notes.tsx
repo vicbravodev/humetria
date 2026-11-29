@@ -32,7 +32,7 @@ export default function CaseNotes({
             className="flex flex-col gap-4 card p-6"
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="case-notes" className="text-lg font-semibold">
+                <h2 id="case-notes" className="text-card-title">
                     Notas internas
                 </h2>
                 <Badge variant="outline" className="before:hidden">

@@ -44,7 +44,7 @@ export default function OrgTrayPerson({
                 <span className="truncate text-sm font-semibold">
                     {person.name}
                 </span>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-caption text-muted-foreground">
                     {[person.job_title, placeText(person)]
                         .filter((part) => part !== '')
                         .join(' · ')}

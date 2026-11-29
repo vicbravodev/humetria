@@ -38,7 +38,7 @@ export default function WeekRibbon({
                 <div key={index} className="flex flex-col items-center gap-1">
                     <div
                         className={cn(
-                            'flex flex-col justify-end overflow-hidden rounded-[4px]',
+                            'flex flex-col justify-end overflow-hidden rounded-mark',
                             away[index] === true
                                 ? 'border border-dashed border-muted-foreground'
                                 : 'bg-track',

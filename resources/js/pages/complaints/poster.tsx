@@ -1,10 +1,9 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
-import { Printer } from 'lucide-react';
-import ComplaintsHeader from '@/components/complaints/complaints-header';
 import PosterSheet from '@/components/complaints/poster-sheet';
 import Notice from '@/components/humetria/notice';
+import PageHeader from '@/components/humetria/page-header';
 import PosterPage from '@/components/humetria/poster-page';
-import { Button } from '@/components/ui/button';
+import PrintButton from '@/components/humetria/print-button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { show } from '@/routes/tenant/complaints/channel';
 
@@ -45,15 +44,12 @@ export default function Poster({
                 tips={TIPS}
                 controls={
                     <>
-                        <ComplaintsHeader
-                            eyebrow="Quejas y denuncias"
+                        <PageHeader
+                            caption="Quejas y denuncias"
                             title="Cartel para imprimir"
-                            lead="El mismo para todos tus centros, siempre en claro para imprimir bien en blanco y negro."
+                            description="El mismo para todos tus centros, siempre en claro para imprimir bien en blanco y negro."
                         />
-                        <Button onClick={() => window.print()}>
-                            <Printer aria-hidden />
-                            Imprimir
-                        </Button>
+                        <PrintButton label="Imprimir el cartel" />
                         {paused && (
                             <Notice>
                                 <strong>El canal está en pausa.</strong> Quien

@@ -12,6 +12,7 @@ import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import type { QualityFilters } from '@/lib/org-chart/quality';
 import { index } from '@/routes/tenant/org-chart';
 import type { Paginated, QualityPerson, ReportingIssue } from '@/types';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 
 /**
  * «Lista» of the org chart: the people as a table, paged and searched on the server, with the views that ask for action
@@ -55,7 +56,7 @@ export default function OrgChartQuality({
     return (
         <>
             <Head title="Lista del organigrama" />
-            <div className="flex flex-col gap-6 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <OrgChartHeader
                     view="list"
                     counts={{
@@ -74,7 +75,16 @@ export default function OrgChartQuality({
                 />
                 <OrgQualityFilters filters={filters} issue={issue} />
                 {people.data.length === 0 ? (
-                    <EmptyState icon={Users} title="Nadie en esta vista">
+                    <EmptyState
+                        icon={Users}
+                        title="Nadie en esta vista"
+                        action={
+                            <ClearFiltersAction
+                                keys={['q', 'area', 'work_center']}
+                                label="Quitar filtros"
+                            />
+                        }
+                    >
                         Cambia de vista o quita la búsqueda: ahí está el resto
                         de las personas.
                     </EmptyState>

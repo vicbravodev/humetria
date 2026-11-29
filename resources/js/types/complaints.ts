@@ -204,6 +204,8 @@ export type FollowUp = {
     respondBy: string;
     entries: {
         data: FollowUpEntry[];
+        from: number | null;
+        to: number | null;
         current_page: number;
         last_page: number;
         total: number;

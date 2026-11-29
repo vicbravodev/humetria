@@ -13,7 +13,7 @@ export default function TeamStrip({ team }: { team: LeaveTeam }) {
             aria-label="Su equipo esos días"
             className="flex flex-col gap-2"
         >
-            <h3 className="text-sm font-semibold">Su equipo esos días</h3>
+            <h3 className="text-card-title">Su equipo esos días</h3>
             <ol className="flex flex-wrap gap-1.5">
                 {team.days.map((day) => {
                     const { weekday, number } = stripDay(day.date);

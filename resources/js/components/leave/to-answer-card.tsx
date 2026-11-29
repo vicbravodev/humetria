@@ -27,7 +27,7 @@ export default function ToAnswerCard({
     const soon = startsIn(request.startsOn, today);
 
     return (
-        <li className="flex flex-col gap-4 card p-5 sm:flex-row sm:items-center">
+        <li className="flex flex-col gap-4 card p-6 sm:flex-row sm:items-center">
             <Initials name={request.name} className="size-10 text-sm" />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1">

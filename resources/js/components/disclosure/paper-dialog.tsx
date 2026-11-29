@@ -1,5 +1,5 @@
 import DatePicker from '@/components/humetria/date-picker';
-import FormDialog from '@/components/humetria/form-dialog';
+import FormSheet from '@/components/humetria/form-sheet';
 import InputError from '@/components/humetria/input-error';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -27,7 +27,7 @@ export default function PaperDialog({
     const tenantSlug = useTenantSlug();
 
     return (
-        <FormDialog
+        <FormSheet
             open={open}
             onOpenChange={onOpenChange}
             title="Registrar acuses en papel"
@@ -92,6 +92,6 @@ export default function PaperDialog({
                     />
                 </>
             )}
-        </FormDialog>
+        </FormSheet>
     );
 }

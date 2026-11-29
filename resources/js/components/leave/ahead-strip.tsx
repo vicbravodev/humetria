@@ -23,7 +23,7 @@ export default function AheadStrip({
             aria-labelledby="leave-ahead"
             className="flex flex-col gap-4 card p-6"
         >
-            <h2 id="leave-ahead" className="text-lg font-semibold">
+            <h2 id="leave-ahead" className="text-card-title">
                 Los próximos 14 días
             </h2>
             <ol className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:grid lg:grid-cols-7 lg:overflow-visible">

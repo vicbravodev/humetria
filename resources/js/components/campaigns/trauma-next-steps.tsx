@@ -1,4 +1,5 @@
 import { HandHeart, Lock, Send } from 'lucide-react';
+import IconTile from '@/components/humetria/icon-tile';
 
 const STEPS = [
     {
@@ -23,17 +24,15 @@ export default function TraumaNextSteps() {
     return (
         <aside
             aria-labelledby="trauma-next"
-            className="rounded-xl border px-[22px] pt-5 pb-2"
+            className="rounded-xl border px-6 pt-5 pb-2"
         >
-            <h2 id="trauma-next" className="mb-1 text-sm font-semibold">
+            <h2 id="trauma-next" className="mb-1 text-card-title">
                 Qué pasa después
             </h2>
             <ol className="divide-y">
                 {STEPS.map(({ icon: Icon, title, text }) => (
                     <li key={title} className="flex items-start gap-3.5 py-3.5">
-                        <span className="inline-flex size-[34px] shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
-                            <Icon aria-hidden className="size-[18px]" />
-                        </span>
+                        <IconTile icon={Icon} />
                         <span className="flex flex-col">
                             <span className="text-sm font-medium">{title}</span>
                             <span className="text-caption text-muted-foreground">

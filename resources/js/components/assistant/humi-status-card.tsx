@@ -1,14 +1,17 @@
 import { Link } from '@inertiajs/react';
 import HumiCardFrame from '@/components/assistant/humi-card-frame';
 import type { StatusState, ToolCard } from '@/lib/assistant/tool-cards';
-import { riskLabel } from '@/lib/risk-tones';
-import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
-const TONE: Record<StatusState, string> = {
-    up_to_date: riskLabel('low'),
-    in_progress: riskLabel('medium'),
-    pending: riskLabel('high'),
-    not_applicable: 'bg-muted text-muted-foreground',
+/** The state of a norm as a Badge (Badge.md): up to date done well, in progress live, pending a look, the rest still. */
+const VARIANT: Record<
+    StatusState,
+    'success' | 'default' | 'warning' | 'secondary'
+> = {
+    up_to_date: 'success',
+    in_progress: 'default',
+    pending: 'warning',
+    not_applicable: 'secondary',
 };
 
 /** Where each norm stands: its name, its state in words and color, and the counts behind it. */
@@ -33,14 +36,9 @@ export default function HumiStatusCard({
                                     {row.label}
                                 </Link>
                             )}
-                            <span
-                                className={cn(
-                                    'rounded-md px-2 py-[3px] text-caption font-medium whitespace-nowrap',
-                                    TONE[row.state],
-                                )}
-                            >
+                            <Badge variant={VARIANT[row.state]}>
                                 {row.stateLabel}
-                            </span>
+                            </Badge>
                         </div>
                         <span className="text-sm text-muted-foreground">
                             {row.summary}

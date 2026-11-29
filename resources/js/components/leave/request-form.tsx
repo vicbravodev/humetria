@@ -43,7 +43,7 @@ export default function RequestForm({
         <Form
             {...store.form(slug)}
             options={{ preserveScroll: true }}
-            className="flex flex-col gap-5 px-4 pb-6"
+            className="flex flex-col gap-5"
         >
             {({ processing, errors }) => (
                 <>
@@ -75,7 +75,7 @@ export default function RequestForm({
                             rows={2}
                             maxLength={500}
                         />
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-base text-muted-foreground">
                             La leerá quien responda su solicitud.
                         </p>
                         <InputError message={errors['note']} />

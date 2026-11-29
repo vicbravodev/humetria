@@ -34,7 +34,7 @@ function Calendar({
         dropdown: "absolute inset-0 cursor-pointer appearance-none bg-popover text-popover-foreground opacity-0",
         month_grid: "border-collapse",
         weekdays: "flex",
-        weekday: "w-11 pb-1 text-[13px] leading-[18px] font-medium text-muted-foreground first-letter:uppercase",
+        weekday: "w-11 pb-1 text-caption text-muted-foreground first-letter:uppercase",
         week: "flex",
         day: "size-11 text-center",
         day_button: cn(

@@ -8,6 +8,7 @@ import {
     SAVED_TITLE,
     savedText,
 } from '@/lib/attendance/offline-text';
+import ToneTile from '@/components/humetria/tone-tile';
 
 /**
  * The mark was made without a connection and is in the phone (it takes the place of «Listo»): its title and the hour the person
@@ -33,7 +34,7 @@ export default function PunchOfflineSaved({
             company={company}
             actions={
                 <Button
-                    className="h-14 w-full text-[17px] font-semibold"
+                    className="h-14 w-full text-lead font-semibold"
                     onClick={onDone}
                 >
                     Listo
@@ -45,15 +46,8 @@ export default function PunchOfflineSaved({
                     {SAVED_TITLE}. {savedText(declared)}
                 </p>
                 <div className="flex animate-in flex-col items-center gap-1.5 duration-200 ease-out fade-in slide-in-from-bottom-1">
-                    <span
-                        aria-hidden
-                        className="flex size-14 items-center justify-center rounded-[14px] bg-accent text-primary"
-                    >
-                        <CloudOff className="size-7" />
-                    </span>
-                    <h1 className="mt-2 text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
-                        {SAVED_TITLE}
-                    </h1>
+                    <ToneTile icon={CloudOff} size="portal" />
+                    <h1 className="mt-2 text-title-portal">{SAVED_TITLE}</h1>
                     <p className="text-muted-foreground">
                         {savedText(declared)}
                     </p>
@@ -63,7 +57,7 @@ export default function PunchOfflineSaved({
                     notices={[]}
                     online={online}
                 />
-                <p className="text-meta text-muted-foreground">
+                <p className="text-base text-muted-foreground">
                     {LOSS_WARNING}
                 </p>
             </div>

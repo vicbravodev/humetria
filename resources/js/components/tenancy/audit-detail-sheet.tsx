@@ -27,7 +27,7 @@ export default function AuditDetailSheet({
             <SheetContent className="w-full gap-0 bg-popover sm:inset-y-2 sm:right-2 sm:h-auto sm:max-w-[440px] sm:rounded-xl sm:border-0 sm:shadow-float">
                 <SheetHeader className="gap-1 border-b px-6 pt-5 pb-4">
                     <div className="flex items-center gap-3 pr-8">
-                        <SheetTitle className="flex-1 text-lg leading-[26px]">
+                        <SheetTitle className="flex-1 text-2xl">
                             Detalle del evento
                         </SheetTitle>
                         <Badge variant={tag.variant}>{tag.label}</Badge>

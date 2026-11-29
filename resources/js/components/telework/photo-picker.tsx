@@ -1,5 +1,6 @@
 import { Camera, X } from 'lucide-react';
 import FileDropZone from '@/components/humetria/file-drop-zone';
+import { Button } from '@/components/ui/button';
 
 /** "Agregar foto": JPG or PNG from the camera or the gallery; the server re-encodes them without metadata. */
 export default function PhotoPicker({
@@ -29,16 +30,17 @@ export default function PhotoPicker({
                         className="flex items-center justify-between gap-2 text-base"
                     >
                         <span className="min-w-0 truncate">{photo.name}</span>
-                        <button
+                        <Button
                             type="button"
+                            variant="ghost"
+                            size="icon"
                             aria-label={`Quitar ${photo.name}`}
-                            className="flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                             onClick={() =>
                                 onPhotos(photos.filter((_, at) => at !== index))
                             }
                         >
                             <X aria-hidden className="size-4" />
-                        </button>
+                        </Button>
                     </li>
                 ))}
             </ul>

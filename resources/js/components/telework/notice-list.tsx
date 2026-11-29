@@ -8,7 +8,7 @@ import type { NoticeRow as Row, Paginated } from '@/types';
 export default function NoticeList({ notices }: { notices: Paginated<Row> }) {
     return (
         <section className="grid gap-3" aria-labelledby="notices-title">
-            <h2 id="notices-title" className="text-xl font-semibold">
+            <h2 id="notices-title" className="text-h3">
                 Avisos recibidos
             </h2>
             {notices.total === 0 ? (

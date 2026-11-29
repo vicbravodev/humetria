@@ -10,6 +10,7 @@ import type {
     ReadinessFix,
     ReadinessRow,
 } from '@/lib/attendance/offline-readiness';
+import Notice from '@/components/humetria/notice';
 
 /** What the title says: ready, or not ready and, when there is not a single ticket, that the app must be opened with internet. */
 function titleOf(ready: boolean, rows: ReadinessRow[]): string {
@@ -65,7 +66,7 @@ export default function OfflineReadiness({
             actions={
                 <Button
                     variant="outline"
-                    className="h-14 w-full text-[17px]"
+                    className="h-14 w-full text-lead"
                     onClick={onClose}
                 >
                     Volver
@@ -78,12 +79,7 @@ export default function OfflineReadiness({
                     marcas cuando no hay señal.
                 </PersonHeading>
                 {readiness.fewTickets && (
-                    <p
-                        role="status"
-                        className="rounded-xl bg-warning px-4 py-3 text-base text-warning-foreground"
-                    >
-                        {FEW_TICKETS}
-                    </p>
+                    <Notice size="portal">{FEW_TICKETS}</Notice>
                 )}
                 <ul className="flex flex-col gap-3">
                     {readiness.rows.map((row) => (

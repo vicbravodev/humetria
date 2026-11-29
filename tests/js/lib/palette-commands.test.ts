@@ -115,6 +115,7 @@ describe('paletteCommands', () => {
 
 describe('paletteCommands inside a company', () => {
     it('offers the actions a role may take inside a company, before the pages', () => {
+        const spies = actions();
         const actionsFor = (manage: boolean) =>
             paletteCommands({
                 isStaff: false,
@@ -148,7 +149,7 @@ describe('paletteCommands inside a company', () => {
                 },
                 sidebarExpanded: true,
                 impersonating: false,
-                actions: actions(),
+                actions: spies,
             });
         const commands = actionsFor(true);
 
@@ -157,9 +158,13 @@ describe('paletteCommands inside a company', () => {
                 .filter(({ group }) => group === 'Acciones')
                 .map(({ label, id }) => [label, id]),
         ).toEqual([
-            ['Nueva evaluación', 'new-evaluation'],
+            ['Nueva evaluación', '/admin/acme/campaigns/new'],
             ['Cargar empleados desde CSV', '/admin/acme/employees/import'],
         ]);
+        commands.find(({ label }) => label === 'Nueva evaluación')?.run();
+        expect(toUrl(spies.visit.mock.calls[0]?.[0] ?? '')).toBe(
+            '/admin/acme/campaigns/new',
+        );
         expect(commands[0]?.group).toBe('Acciones');
         expect(
             actionsFor(false).filter(({ group }) => group === 'Acciones'),
@@ -229,7 +234,7 @@ describe('paletteCommands inside a union', () => {
         const ids = commands.map(({ id }) => id);
 
         expect(ids).toContain('/admin/sindicato/employees/import');
-        expect(ids).not.toContain('new-evaluation');
+        expect(ids).not.toContain('/admin/sindicato/campaigns/new');
         expect(ids).not.toContain('/admin/sindicato/campaigns');
         expect(ids).not.toContain('/admin/sindicato/telework');
         expect(ids).not.toContain('/admin/sindicato/work-centers');

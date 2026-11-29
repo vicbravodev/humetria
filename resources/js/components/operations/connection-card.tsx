@@ -25,7 +25,7 @@ export default function ConnectionCard({
     return (
         <section className="card p-0">
             <header className="flex items-center justify-between gap-4 border-b px-6 py-4">
-                <h2 className="text-base font-semibold">Conexión con Meta</h2>
+                <h2 className="text-card-title">Conexión con Meta</h2>
                 <Badge variant={state.variant}>{state.label}</Badge>
             </header>
             <dl className="divide-y">

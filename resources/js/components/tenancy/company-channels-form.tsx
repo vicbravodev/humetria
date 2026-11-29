@@ -35,7 +35,7 @@ export default function CompanyChannelsForm({
             {...update.form(tenantSlug)}
             transform={() => channelsPayload(choice)}
             options={{ preserveScroll: true }}
-            className="flex flex-col gap-7"
+            className="flex flex-col gap-6"
         >
             {({ processing, errors }) => (
                 <>
@@ -44,7 +44,7 @@ export default function CompanyChannelsForm({
                         title="Correo"
                         description="El canal de siempre: sin costo adicional."
                     >
-                        <div className="flex items-center gap-3">
+                        <div className="flex min-h-11 items-center gap-3">
                             <Checkbox
                                 id="channel-mail"
                                 checked={choice.mail}
@@ -87,7 +87,7 @@ export default function CompanyChannelsForm({
                         />
                     )}
                     {impersonator === null && (
-                        <div className="flex justify-end border-t pt-[18px]">
+                        <div className="flex justify-end border-t pt-4">
                             <Button disabled={processing}>
                                 {processing && <Spinner />}
                                 Guardar

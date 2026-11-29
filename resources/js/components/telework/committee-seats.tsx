@@ -7,9 +7,9 @@ export default function CommitteeSeats({ seats }: { seats: CommitteeSeat[] }) {
         <aside className="flex flex-col gap-4">
             <section
                 aria-labelledby="sees"
-                className="flex flex-col gap-1.5 rounded-2xl bg-accent p-5"
+                className="flex flex-col gap-1.5 rounded-xl bg-accent p-6"
             >
-                <h2 id="sees" className="font-semibold">
+                <h2 id="sees" className="text-card-title">
                     Qué puedes ver aquí
                 </h2>
                 <p className="text-sm">
@@ -21,9 +21,11 @@ export default function CommitteeSeats({ seats }: { seats: CommitteeSeat[] }) {
                 <section
                     key={seat.id}
                     aria-label={`Integrantes de ${seat.name}`}
-                    className="flex flex-col gap-2 card p-5"
+                    className="flex flex-col gap-2 card p-6"
                 >
-                    <h2 className="font-semibold">Integrantes · {seat.name}</h2>
+                    <h2 className="text-card-title">
+                        Integrantes · {seat.name}
+                    </h2>
                     <ul className="text-sm">
                         {seat.members.map((member) => (
                             <li key={member}>{member}</li>
@@ -31,7 +33,7 @@ export default function CommitteeSeats({ seats }: { seats: CommitteeSeat[] }) {
                     </ul>
                     <Link
                         href={seat.href}
-                        className="touch-hit self-start text-sm font-medium text-primary hover:underline"
+                        className="touch-hit self-start rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         Ver la ruta del centro
                     </Link>

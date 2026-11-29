@@ -20,13 +20,20 @@ describe('cardClasses', () => {
         expect(classes).toContain('shadow-float');
     });
 
-    it('lights the card on the way of a search, and dims the others', () => {
+    it('lights the card on the way of a search, and dims the others with solid tokens', () => {
         expect(
             cardClasses({ tone: 'path', attention: false, drop: null }),
         ).toContain('bg-accent');
-        expect(
-            cardClasses({ tone: 'dimmed', attention: false, drop: null }),
-        ).toContain('opacity-45');
+
+        const dimmed = cardClasses({
+            tone: 'dimmed',
+            attention: false,
+            drop: null,
+        });
+
+        // Opacity on the whole card dropped its name under 4.5:1 (design-system.md, «Color»).
+        expect(dimmed).toContain('bg-muted text-muted-foreground');
+        expect(dimmed).not.toMatch(/opacity-\d/);
     });
 
     it('fills in amber the card that asks for attention, unless it is selected', () => {
@@ -38,16 +45,21 @@ describe('cardClasses', () => {
         ).toContain('border-primary');
         expect(
             cardClasses({ tone: 'dimmed', attention: true, drop: null }),
-        ).toContain('opacity-45');
+        ).not.toContain('bg-warning');
     });
 
     it('shows where a person can be dropped, and where not', () => {
         expect(
             cardClasses({ tone: 'normal', attention: false, drop: 'valid' }),
         ).toContain('border-dashed border-primary');
-        expect(
-            cardClasses({ tone: 'normal', attention: false, drop: 'invalid' }),
-        ).toContain('cursor-not-allowed');
+        const invalid = cardClasses({
+            tone: 'normal',
+            attention: false,
+            drop: 'invalid',
+        });
+
+        expect(invalid).toContain('cursor-not-allowed');
+        expect(invalid).not.toMatch(/opacity-\d/);
     });
 });
 

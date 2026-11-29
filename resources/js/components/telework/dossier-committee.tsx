@@ -23,7 +23,7 @@ export default function DossierCommitteeBlock({
                         (
                         <a
                             href={committee.actHref}
-                            className="text-primary underline"
+                            className="rounded-sm text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         >
                             PDF
                         </a>

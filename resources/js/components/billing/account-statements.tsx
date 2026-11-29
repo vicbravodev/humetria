@@ -42,7 +42,7 @@ export default function AccountStatements({
             className="overflow-hidden card p-0 [&_[data-slot=table-container]]:rounded-none [&_[data-slot=table-container]]:border-0"
         >
             <div className="flex flex-wrap items-center gap-3 border-b px-6 py-4">
-                <h2 id="account-statements" className="flex-1 font-semibold">
+                <h2 id="account-statements" className="flex-1 text-card-title">
                     Estados de cuenta
                 </h2>
                 <StatementViewChips accountId={accountId} view={view} />

@@ -36,7 +36,7 @@ const FRAMES = [
     'components/mobile-tab-bar.tsx',
     'components/company-mark.tsx',
     'components/person-frame.tsx',
-    'components/worker-access/worker-frame.tsx',
+    'components/worker-frame.tsx',
     'components/worker-access/portal-tab-bar.tsx',
 ];
 const requireDs = createRequire(resolve('.ds-sync/package.json'));
