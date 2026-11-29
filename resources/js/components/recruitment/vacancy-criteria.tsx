@@ -44,7 +44,7 @@ export default function VacancyCriteria({
             {criteria.length > 0 && (
                 <ul
                     aria-label="Criterios del perfil"
-                    className="rounded-[10px] border"
+                    className="rounded-lg border"
                 >
                     {criteria.map((criterion, index) => (
                         <VacancyCriterionRow

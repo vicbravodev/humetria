@@ -26,7 +26,7 @@ export default function PortalGenderCheck({
     }
 
     return (
-        <div className="flex flex-col gap-3 rounded-xl border bg-muted p-4">
+        <div className="flex flex-col gap-3 rounded-lg border bg-muted p-4">
             <p>
                 Su CURP dice que su sexo es <strong>{gender}</strong>.
             </p>

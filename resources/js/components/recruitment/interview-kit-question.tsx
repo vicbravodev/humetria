@@ -29,7 +29,7 @@ export default function InterviewKitQuestion({
     const id = `kit-question-${index}`;
 
     return (
-        <fieldset className="grid gap-4 rounded-[10px] border p-4">
+        <fieldset className="grid gap-4 rounded-lg border bg-card p-4">
             <legend className="sr-only">Pregunta {index + 1}</legend>
             {question.id !== null && (
                 <input
@@ -39,7 +39,7 @@ export default function InterviewKitQuestion({
                 />
             )}
             <div className="flex items-center justify-between gap-3">
-                <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                <p className="text-caption text-muted-foreground uppercase">
                     Pregunta {index + 1}
                 </p>
                 <Button

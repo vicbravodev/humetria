@@ -34,7 +34,7 @@ export default function OnboardingIndex({
     return (
         <>
             <Head title="Ingresos" />
-            <div className="flex w-full flex-col gap-6 px-4 py-6 md:gap-8 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Ingresos"
                     status={

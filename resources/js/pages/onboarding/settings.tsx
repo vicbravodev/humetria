@@ -1,6 +1,7 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import { FileSearch, Plus } from 'lucide-react';
 import { useState } from 'react';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 import EmptyState from '@/components/humetria/empty-state';
 import PageHeader from '@/components/humetria/page-header';
 import ReadOnlyNotice from '@/components/humetria/read-only-notice';
@@ -47,7 +48,7 @@ export default function OnboardingSettings({
     return (
         <>
             <Head title="Ajustes de ingreso" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     caption="Ingresos"
                     title="Ajustes de ingreso"
@@ -73,6 +74,7 @@ export default function OnboardingSettings({
                         <EmptyState
                             icon={FileSearch}
                             title="Ningún documento coincide"
+                            action={<ClearFiltersAction />}
                         >
                             Prueba con otro nombre.
                         </EmptyState>

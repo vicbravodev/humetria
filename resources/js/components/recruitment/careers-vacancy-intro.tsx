@@ -28,7 +28,7 @@ export default function CareersVacancyIntro({
                 <img
                     src={cover}
                     alt={`Donde trabajará en ${company}`}
-                    className="h-[180px] w-full rounded-2xl object-cover md:h-[260px]"
+                    className="h-[180px] w-full rounded-xl object-cover md:h-[260px]"
                 />
             )}
             <div className="flex max-w-[820px] flex-col gap-3">

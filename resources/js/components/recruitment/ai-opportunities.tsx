@@ -23,10 +23,7 @@ export default function AiOpportunities({ vacancyId }: { vacancyId: string }) {
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-col gap-1">
-                    <h2
-                        id="ai-opportunities"
-                        className="text-xl leading-7 font-semibold"
-                    >
+                    <h2 id="ai-opportunities" className="text-h3">
                         Áreas de oportunidad
                     </h2>
                     <p className="text-sm text-muted-foreground">

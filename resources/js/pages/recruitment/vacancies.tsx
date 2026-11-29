@@ -44,7 +44,7 @@ export default function RecruitmentVacancies({
     return (
         <>
             <Head title="Vacantes" />
-            <div className="flex w-full flex-col gap-6 px-4 py-6 md:gap-8 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Vacantes"
                     description={vacanciesSummary(
@@ -82,10 +82,7 @@ export default function RecruitmentVacancies({
                     />
                 ) : (
                     <>
-                        <ul
-                            aria-label="Vacantes"
-                            className="list-none rounded-[14px] border bg-card"
-                        >
+                        <ul aria-label="Vacantes" className="list-none card">
                             {vacancies.data.map((vacancy) => (
                                 <VacancyRow
                                     key={vacancy.id}

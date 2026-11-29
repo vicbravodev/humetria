@@ -41,7 +41,7 @@ export default function ContractPrint(props: ContractPrintProps) {
     return (
         <>
             <Head title={`Contrato de ${person}`} />
-            <div className="flex w-full flex-col px-4 py-6 md:px-10 md:pt-8 md:pb-16 print:p-0">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8 print:p-0">
                 <div className="flex w-full max-w-[880px] flex-col gap-8 print:max-w-none">
                     <div className="print:hidden">
                         <PageHeader

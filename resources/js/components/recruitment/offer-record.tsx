@@ -33,13 +33,13 @@ export default function OfferRecord({
     return (
         <section
             aria-labelledby="record-answer"
-            className="flex min-w-0 flex-[1_1_320px] flex-col gap-6 rounded-[14px] border bg-card p-6"
+            className="flex min-w-0 flex-[1_1_320px] flex-col gap-6 card p-6"
         >
             <div className="flex flex-col gap-1">
-                <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                <p className="text-caption text-muted-foreground uppercase">
                     Respaldo manual
                 </p>
-                <h2 id="record-answer" className="text-xl font-semibold">
+                <h2 id="record-answer" className="text-h3">
                     Registrar la respuesta de {offer.candidate}
                 </h2>
                 <p className="text-sm text-muted-foreground">

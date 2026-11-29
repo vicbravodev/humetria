@@ -32,7 +32,7 @@ export default function CareersHero({
             )}
         >
             <div className="flex max-w-[760px] flex-col gap-5">
-                <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                <p className="text-caption text-muted-foreground uppercase">
                     Empleos en {company}
                 </p>
                 <h1
@@ -81,7 +81,7 @@ export default function CareersHero({
                 <img
                     src={page.cover}
                     alt={`El equipo de ${company}`}
-                    className="aspect-[4/3] w-full rounded-2xl object-cover md:min-h-[400px]"
+                    className="aspect-[4/3] w-full rounded-xl object-cover md:min-h-[400px]"
                 />
             )}
         </section>

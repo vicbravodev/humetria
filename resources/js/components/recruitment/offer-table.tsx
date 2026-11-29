@@ -20,7 +20,7 @@ export default function OfferTable({
     onRevise: (offer: Row) => void;
 }) {
     return (
-        <div className="overflow-x-auto rounded-[14px] border bg-card">
+        <div className="overflow-x-auto card">
             <StackedTable>
                 <TableCaption className="sr-only">Ofertas</TableCaption>
                 <TableHeader className="bg-muted">

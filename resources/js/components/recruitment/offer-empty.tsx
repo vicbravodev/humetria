@@ -1,4 +1,5 @@
 import { Handshake, SearchX } from 'lucide-react';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 import EmptyState from '@/components/humetria/empty-state';
 import type { OfferTab } from '@/types';
 
@@ -35,7 +36,11 @@ export default function OfferEmpty({
 }) {
     if (searching) {
         return (
-            <EmptyState icon={SearchX} title="Ninguna oferta coincide">
+            <EmptyState
+                icon={SearchX}
+                title="Ninguna oferta coincide"
+                action={<ClearFiltersAction />}
+            >
                 Prueba con otro nombre o con otra vacante.
             </EmptyState>
         );

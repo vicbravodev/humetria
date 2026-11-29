@@ -65,7 +65,7 @@ export default function RecruitmentSettings({
     return (
         <>
             <Head title="Ajustes de reclutamiento" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     caption="Reclutamiento"
                     title="Ajustes de reclutamiento"

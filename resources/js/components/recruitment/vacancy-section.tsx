@@ -15,13 +15,10 @@ export default function VacancySection({
     badge?: ReactNode;
 }) {
     return (
-        <section
-            aria-labelledby={id}
-            className="flex flex-col gap-5 rounded-[14px] border bg-card p-4 md:p-6"
-        >
+        <section aria-labelledby={id} className="flex flex-col gap-5 card p-6">
             <div className="flex flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-3">
-                    <h2 id={id} className="text-xl leading-7 font-semibold">
+                    <h2 id={id} className="text-h3">
                         {title}
                     </h2>
                     {badge}

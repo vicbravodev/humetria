@@ -25,7 +25,7 @@ export default function VacancyStageStrip({
     return (
         <ol
             aria-label={`Postulaciones por etapa de ${title}`}
-            className="grid min-w-0 grid-cols-3 overflow-hidden rounded-[10px] bg-muted sm:grid-cols-6"
+            className="grid min-w-0 grid-cols-3 overflow-hidden rounded-lg bg-muted sm:grid-cols-6"
         >
             {STAGE_COLUMNS.map(({ type, label }, index) => {
                 const count = stages[type];
@@ -52,7 +52,7 @@ export default function VacancyStageStrip({
                                 { query: { stage: type } },
                             )}
                             aria-label={`${count} en ${label}`}
-                            className="flex flex-1 flex-col items-center gap-0.5 px-1 py-2.5 text-foreground no-underline transition-colors duration-150 hover:bg-background/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                            className="flex flex-1 flex-col items-center gap-0.5 px-1 py-2.5 text-foreground no-underline transition-colors duration-150 hover:bg-background focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                         >
                             <span
                                 className={cn(
@@ -64,7 +64,7 @@ export default function VacancyStageStrip({
                             >
                                 {count}
                             </span>
-                            <span className="text-xs whitespace-nowrap text-muted-foreground">
+                            <span className="text-caption whitespace-nowrap text-muted-foreground">
                                 {label}
                             </span>
                         </Link>

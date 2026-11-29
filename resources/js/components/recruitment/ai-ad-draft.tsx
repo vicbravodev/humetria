@@ -45,7 +45,7 @@ export default function AiAdDraft({
         <div
             role="region"
             aria-label="Borrador del anuncio"
-            className="flex flex-col gap-3 rounded-[10px] border p-4"
+            className="flex flex-col gap-3 rounded-lg border bg-card p-4"
         >
             <p className="text-sm text-muted-foreground">
                 Borrador de la IA. Úsalo como descripción y edítalo, o

@@ -42,10 +42,7 @@ export default function SettingsCatalogTable({
         >
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="grid gap-1">
-                    <h2
-                        id={`${catalog.key}-title`}
-                        className="text-lg leading-[26px] font-semibold"
-                    >
+                    <h2 id={`${catalog.key}-title`} className="text-card-title">
                         {catalog.title}
                     </h2>
                     <p className="max-w-[620px] text-sm text-muted-foreground">

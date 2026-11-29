@@ -41,10 +41,7 @@ export default function CareersApplyForm({
     }
 
     return (
-        <section
-            aria-labelledby="apply"
-            className="scroll-mt-[84px] rounded-[14px] border bg-card p-6"
-        >
+        <section aria-labelledby="apply" className="scroll-mt-[84px] card p-6">
             <form onSubmit={submit} className="flex flex-col gap-5">
                 <div className="flex flex-col gap-1">
                     <h2 id="apply" className="text-2xl font-semibold">

@@ -16,7 +16,7 @@ export default function VacancySeats({
                     <i
                         key={index}
                         className={cn(
-                            'h-1.5 w-3.5 rounded-[3px]',
+                            'h-1.5 w-3.5 rounded-mark',
                             index < filled ? 'bg-primary' : 'bg-border',
                         )}
                     />

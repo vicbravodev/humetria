@@ -66,7 +66,7 @@ export default function ApplicationCard({
         <article
             aria-label={card.name}
             className={cn(
-                'flex flex-col gap-3.5 card px-4 pt-4 pb-3.5 shadow-xs',
+                'flex flex-col gap-3.5 card px-4 pt-4 pb-3.5 shadow-raised',
                 actions.chosen && 'border-primary ring-1 ring-primary',
             )}
         >

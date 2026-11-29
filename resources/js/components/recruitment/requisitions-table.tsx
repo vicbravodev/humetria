@@ -24,7 +24,7 @@ export default function RequisitionsTable({
     canManage: boolean;
 }) {
     return (
-        <div className="overflow-x-auto rounded-[14px] border bg-card">
+        <div className="overflow-x-auto card">
             <StackedTable>
                 <TableCaption className="sr-only">Requisiciones</TableCaption>
                 <TableHeader className="bg-muted">

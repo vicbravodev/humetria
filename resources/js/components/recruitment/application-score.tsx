@@ -8,7 +8,7 @@ export default function ApplicationScore({
 
     return (
         <div className="flex flex-col gap-1.5">
-            <p className="flex justify-between gap-1.5 text-xs text-muted-foreground">
+            <p className="flex justify-between gap-1.5 text-caption text-muted-foreground">
                 <span>{score.label}</span>
                 <b className="font-semibold text-foreground tabular-nums">
                     {ai
@@ -25,8 +25,8 @@ export default function ApplicationScore({
                         key={index}
                         className={
                             index < score.met
-                                ? 'h-1.5 rounded-[2px] bg-primary'
-                                : 'h-1.5 rounded-[2px] bg-border'
+                                ? 'h-1.5 rounded-mark bg-primary'
+                                : 'h-1.5 rounded-mark bg-border'
                         }
                     />
                 ))}

@@ -50,7 +50,7 @@ export default function PipelineClosedSummary({
                 {outcomes.map((outcome) => {
                     const text = (
                         <>
-                            <b className="text-xl font-semibold tabular-nums">
+                            <b className="text-h3 tabular-nums">
                                 {outcome.count}
                             </b>{' '}
                             <span className="text-muted-foreground">

@@ -44,7 +44,7 @@ export default function SettingsCareersProposalRow({
             }
         >
             {written && (
-                <div className="grid max-w-[620px] gap-1 rounded-lg border p-4">
+                <div className="grid max-w-[620px] gap-1 rounded-lg border bg-card p-4">
                     {headline !== null && (
                         <p className="font-semibold">{headline}</p>
                     )}

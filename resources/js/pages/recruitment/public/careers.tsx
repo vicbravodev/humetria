@@ -63,7 +63,7 @@ export default function CareersBoard(props: CareersBoardProps) {
                     >
                         <CareersCheckList
                             items={page.benefits}
-                            className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-x-8 gap-y-4 rounded-[14px] border bg-card p-6 text-base"
+                            className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-x-8 gap-y-4 card p-6 text-base"
                         />
                     </CareersSection>
                 )}

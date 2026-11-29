@@ -18,10 +18,7 @@ export default function HiringEvaluation({
             className="flex flex-col gap-5"
         >
             <div className="flex flex-col gap-1">
-                <h2
-                    id="hiring-evaluation"
-                    className="text-[22px] leading-7 font-semibold"
-                >
+                <h2 id="hiring-evaluation" className="text-2xl font-semibold">
                     Su evaluación
                 </h2>
                 <p className="text-muted-foreground">

@@ -31,7 +31,7 @@ export default function ScorecardForm({
         <div className="grid gap-6">
             {questions.map((question) => (
                 <div key={question.id} className="grid gap-2">
-                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                    <p className="text-caption text-muted-foreground uppercase">
                         {question.criterion}
                     </p>
                     <OptionRows

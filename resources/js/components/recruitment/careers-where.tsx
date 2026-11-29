@@ -22,14 +22,14 @@ export default function CareersWhere({
                     src={where.photo}
                     alt={`El lugar de trabajo de ${title}`}
                     loading="lazy"
-                    className="aspect-[4/3] w-full rounded-2xl object-cover"
+                    className="aspect-[4/3] w-full rounded-xl object-cover"
                 />
             )}
             {rows.length > 0 && (
                 <dl className="flex flex-col gap-3.5">
                     {rows.map((row) => (
                         <div key={row.label}>
-                            <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                            <dt className="text-caption text-muted-foreground uppercase">
                                 {row.label}
                             </dt>
                             <dd className="mt-0.5 text-base whitespace-pre-line">

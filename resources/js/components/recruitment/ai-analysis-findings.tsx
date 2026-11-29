@@ -31,10 +31,7 @@ export default function AiAnalysisFindings({
     return (
         <section aria-labelledby="ai-analysis" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2
-                    id="ai-analysis"
-                    className="text-xl leading-7 font-semibold"
-                >
+                <h2 id="ai-analysis" className="text-h3">
                     Lo que encontró el análisis
                 </h2>
                 <span className="text-sm text-muted-foreground">

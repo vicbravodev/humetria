@@ -18,7 +18,7 @@ export default function CandidateProfileSection({
             className="flex min-w-0 flex-col gap-4 card p-5 md:p-6"
         >
             <div className="flex flex-col gap-1">
-                <h2 id={id} className="text-xl leading-7 font-semibold">
+                <h2 id={id} className="text-h3">
                     {title}
                 </h2>
                 {description !== undefined && (

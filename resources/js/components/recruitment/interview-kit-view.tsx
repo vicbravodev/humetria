@@ -25,7 +25,7 @@ export default function InterviewKitView({
         <Sheet open={kit !== null} onOpenChange={(open) => !open && onClose()}>
             <SheetContent className="w-full gap-0 overflow-y-auto bg-popover sm:inset-y-2 sm:right-2 sm:h-auto sm:max-w-[520px] sm:rounded-xl sm:border-0 sm:shadow-float">
                 <SheetHeader className="gap-0.5 border-b px-6 pt-5 pb-4">
-                    <SheetTitle className="text-lg leading-[26px]">
+                    <SheetTitle className="text-2xl">
                         {kit === null
                             ? 'Kit de entrevista'
                             : `Kit de ${kit.stage}`}
@@ -40,9 +40,9 @@ export default function InterviewKitView({
                     {kit?.questions.map((question, index) => (
                         <li
                             key={question.id ?? index}
-                            className="grid gap-2 rounded-[10px] border p-4"
+                            className="grid gap-2 rounded-lg border bg-card p-4"
                         >
-                            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                            <p className="text-caption text-muted-foreground uppercase">
                                 {criteria.find(
                                     (criterion) =>
                                         criterion.id === question.criterionId,

@@ -19,7 +19,7 @@ export default function FileProgress({
     return (
         <section className="flex flex-col gap-2.5 card p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="text-xl font-semibold tabular-nums">
+                <span className="text-h3 tabular-nums">
                     {progressText(progress.done, progress.total)} listos
                 </span>
                 <span className="text-sm text-muted-foreground">

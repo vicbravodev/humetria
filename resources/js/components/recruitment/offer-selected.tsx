@@ -25,13 +25,13 @@ export default function OfferSelected({
     return (
         <section
             aria-labelledby="selected-offer"
-            className="flex min-w-0 flex-[999_1_560px] flex-col gap-6 rounded-[14px] border bg-card p-6"
+            className="flex min-w-0 flex-[999_1_560px] flex-col gap-6 card p-6"
         >
             <div className="flex flex-col gap-1">
-                <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                <p className="text-caption text-muted-foreground uppercase">
                     Oferta seleccionada
                 </p>
-                <h2 id="selected-offer" className="text-xl font-semibold">
+                <h2 id="selected-offer" className="text-h3">
                     <Link
                         href={candidate.url(
                             { tenant, candidate: offer.candidateId },

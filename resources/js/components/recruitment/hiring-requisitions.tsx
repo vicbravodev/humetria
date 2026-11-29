@@ -22,7 +22,7 @@ export default function HiringRequisitions({
         >
             <h2
                 id="my-requisitions"
-                className="text-caption font-medium tracking-wide text-muted-foreground uppercase"
+                className="text-caption text-muted-foreground uppercase"
             >
                 Plazas que pidió
             </h2>

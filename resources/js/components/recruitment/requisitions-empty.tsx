@@ -1,4 +1,5 @@
 import { ClipboardList, SearchX } from 'lucide-react';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 import EmptyState from '@/components/humetria/empty-state';
 import type { RequisitionTab } from '@/types';
 
@@ -31,7 +32,11 @@ export default function RequisitionsEmpty({
 }) {
     if (searching) {
         return (
-            <EmptyState icon={SearchX} title="Ninguna requisición coincide">
+            <EmptyState
+                icon={SearchX}
+                title="Ninguna requisición coincide"
+                action={<ClearFiltersAction />}
+            >
                 Prueba con otro puesto o con otro nombre.
             </EmptyState>
         );

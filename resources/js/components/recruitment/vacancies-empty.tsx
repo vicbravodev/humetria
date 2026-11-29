@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { BriefcaseBusiness, SearchX } from 'lucide-react';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 import EmptyState from '@/components/humetria/empty-state';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -35,7 +36,16 @@ export default function VacanciesEmpty({
 
     if (filters.q !== '' || filters.center !== null) {
         return (
-            <EmptyState icon={SearchX} title="Ninguna vacante coincide">
+            <EmptyState
+                icon={SearchX}
+                title="Ninguna vacante coincide"
+                action={
+                    <ClearFiltersAction
+                        keys={['q', 'center']}
+                        label="Quitar filtros"
+                    />
+                }
+            >
                 Prueba con otro puesto o con otro centro de trabajo.
             </EmptyState>
         );

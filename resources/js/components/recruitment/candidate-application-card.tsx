@@ -26,12 +26,9 @@ export default function CandidateApplicationCard({
         <>
             <section
                 aria-labelledby={`application-${application.id}`}
-                className="flex flex-col gap-3 rounded-[14px] border bg-card p-5"
+                className="flex flex-col gap-3 card p-6"
             >
-                <h2
-                    id={`application-${application.id}`}
-                    className="text-xl font-semibold"
-                >
+                <h2 id={`application-${application.id}`} className="text-h3">
                     {application.vacancy}
                 </h2>
                 <div className="flex flex-wrap items-center gap-3">

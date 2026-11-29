@@ -56,7 +56,7 @@ export default function OnboardingFile({
     return (
         <>
             <Head title={`Expediente de ${file.person.name}`} />
-            <div className="flex w-full flex-col px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <div className="flex w-full max-w-[960px] flex-col gap-8">
                     <PageHeader
                         caption="Expediente de ingreso"
@@ -97,7 +97,7 @@ export default function OnboardingFile({
                         aria-labelledby="documents"
                         className="flex flex-col gap-3"
                     >
-                        <h2 id="documents" className="text-xl font-semibold">
+                        <h2 id="documents" className="text-h3">
                             Documentos
                         </h2>
                         <DocumentTable

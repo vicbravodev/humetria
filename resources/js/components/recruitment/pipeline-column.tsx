@@ -28,7 +28,7 @@ export default function PipelineColumn({
         <section
             aria-labelledby={`lane-${lane.id}`}
             className={cn(
-                'flex min-w-0 snap-start flex-col gap-3 rounded-2xl bg-muted p-3',
+                'flex min-w-0 snap-start flex-col gap-3 rounded-xl bg-muted p-3',
                 !current && 'max-md:hidden',
             )}
         >
@@ -37,7 +37,7 @@ export default function PipelineColumn({
                 className="flex items-center justify-between gap-2 px-1 pt-0.5 pb-1"
             >
                 <span className="text-sm font-semibold">{lane.name}</span>
-                <span className="rounded-full border bg-card px-2 py-px text-xs font-semibold text-muted-foreground tabular-nums">
+                <span className="rounded-full border bg-card px-2 py-px text-caption text-muted-foreground tabular-nums">
                     {lane.count}
                 </span>
             </h2>

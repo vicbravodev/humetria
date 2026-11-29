@@ -18,7 +18,7 @@ export default function HiringCandidateAi({
             className="flex flex-col gap-2.5 card p-4"
         >
             <div className="flex items-baseline justify-between gap-3">
-                <h2 id="hiring-ai" className="text-lg font-semibold">
+                <h2 id="hiring-ai" className="text-card-title">
                     Resumen de la IA
                 </h2>
                 <span className="font-semibold tabular-nums">

@@ -16,7 +16,7 @@ export default function CandidateTalentPool({
 
     return (
         <section aria-labelledby="pool" className="flex flex-col gap-3">
-            <h2 id="pool" className="text-[1.375rem] font-semibold">
+            <h2 id="pool" className="text-card-title text-[1.375rem]">
                 Bolsa de talento
             </h2>
             <p>

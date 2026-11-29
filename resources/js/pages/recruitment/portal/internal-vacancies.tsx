@@ -65,6 +65,7 @@ export default function InternalVacancies({
                         page={vacancies}
                         label="Páginas de vacantes internas"
                         pinned={false}
+                        portal
                     />
                     <p className="text-muted-foreground">
                         Su postulación la ve Recursos Humanos y quien entrevista

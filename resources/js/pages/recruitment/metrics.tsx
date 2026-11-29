@@ -1,5 +1,6 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import { ChartColumn, Download } from 'lucide-react';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 import EmptyState from '@/components/humetria/empty-state';
 import PageHeader from '@/components/humetria/page-header';
 import MetricsFilters from '@/components/recruitment/metrics-filters';
@@ -21,7 +22,7 @@ export default function RecruitmentMetrics(props: RecruitmentMetricsProps) {
     return (
         <>
             <Head title="Métricas de reclutamiento" />
-            <div className="flex w-full flex-col gap-6 px-4 py-6 md:gap-8 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
                     title="Métricas de reclutamiento"
                     description={props.summary}
@@ -49,6 +50,12 @@ export default function RecruitmentMetrics(props: RecruitmentMetricsProps) {
                     <EmptyState
                         icon={ChartColumn}
                         title="Sin movimiento en el periodo"
+                        action={
+                            <ClearFiltersAction
+                                keys={['center', 'area', 'period']}
+                                label="Quitar filtros"
+                            />
+                        }
                     >
                         Nadie se postuló, avanzó ni recibió una oferta con estos
                         filtros. Prueba otro periodo, o todos los centros y

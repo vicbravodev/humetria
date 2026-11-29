@@ -16,7 +16,7 @@ export default function PortalDocuments({
 
     return (
         <section className="flex flex-col gap-3">
-            <h2 className="text-xl font-semibold">1. Sus documentos</h2>
+            <h2 className="text-h3">1. Sus documentos</h2>
             {documents.map((document) =>
                 document.status === 'accepted' ? null : (
                     <PortalDocumentCard

@@ -50,7 +50,7 @@ export default function InterviewKitSection({
             ) : (
                 <ul
                     aria-label="Kits de entrevista"
-                    className="rounded-[10px] border"
+                    className="rounded-lg border"
                 >
                     {kits.map((kit) => (
                         <li

@@ -1,3 +1,4 @@
+import Quote from '@/components/humetria/quote';
 import Initials from '@/components/humetria/initials';
 import type { CareersPublicContent } from '@/types';
 
@@ -19,7 +20,7 @@ export default function CareersTeam({
                                 src={photo.url}
                                 alt={photo.caption}
                                 loading="lazy"
-                                className="aspect-[4/3] w-full rounded-2xl object-cover"
+                                className="aspect-[4/3] w-full rounded-xl object-cover"
                             />
                             <figcaption className="text-base text-muted-foreground">
                                 {photo.caption}
@@ -31,13 +32,13 @@ export default function CareersTeam({
             {testimonials.map((testimonial) => (
                 <figure
                     key={testimonial.name}
-                    className="m-0 grid gap-5 rounded-[14px] border bg-card p-5 md:grid-cols-[auto_minmax(0,1fr)] md:p-7"
+                    className="m-0 grid gap-5 card p-6 md:grid-cols-[auto_minmax(0,1fr)]"
                 >
                     <Initials name={testimonial.name} className="size-12" />
                     <div>
-                        <blockquote className="text-lg leading-7 font-medium text-pretty md:text-xl md:leading-[1.875rem]">
+                        <Quote className="text-lg leading-7 font-medium">
                             «{testimonial.text}»
-                        </blockquote>
+                        </Quote>
                         <figcaption className="mt-3 text-base text-muted-foreground">
                             <b className="font-semibold text-foreground">
                                 {testimonial.name}

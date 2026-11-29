@@ -17,7 +17,7 @@ import type { MyContractSheet } from '@/types';
 export default function PortalContract({ sheet }: { sheet: MyContractSheet }) {
     return (
         <section aria-labelledby="my-contract" className="flex flex-col gap-3">
-            <h2 id="my-contract" className="text-xl font-semibold">
+            <h2 id="my-contract" className="text-h3">
                 4. Su contrato
             </h2>
             {sheet.printable ? (
@@ -44,7 +44,7 @@ export default function PortalContract({ sheet }: { sheet: MyContractSheet }) {
                                 Leer mi contrato
                             </Button>
                         </CollapsibleTrigger>
-                        <CollapsibleContent className="flex flex-col gap-4 rounded-lg border p-4 leading-relaxed">
+                        <CollapsibleContent className="flex flex-col gap-4 rounded-lg border bg-card p-4 leading-relaxed">
                             <ContractDocument
                                 contract={sheet.contract}
                                 worker={sheet.worker}

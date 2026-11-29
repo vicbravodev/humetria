@@ -32,7 +32,7 @@ export default function RecruitmentVacancyEdit(props: VacancyEditorProps) {
     return (
         <>
             <Head title={title} />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <div className="flex w-full max-w-[880px] flex-col gap-8 xl:max-w-[1152px]">
                     <PageHeader
                         caption={

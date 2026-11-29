@@ -19,7 +19,7 @@ export default function CareersBoardList({
 }) {
     if (openCount === 0) {
         return (
-            <p className="rounded-[14px] border border-dashed px-6 py-8 text-center text-muted-foreground">
+            <p className="rounded-xl border border-dashed px-6 py-8 text-center text-muted-foreground">
                 Por ahora no tenemos vacantes abiertas. Vuelva pronto:
                 publicamos vacantes nuevas seguido.
             </p>
@@ -36,7 +36,7 @@ export default function CareersBoardList({
                 {vacanciesCount(vacancies.total)}
             </p>
             {vacancies.data.length === 0 ? (
-                <p className="rounded-[14px] border border-dashed px-6 py-8 text-center text-muted-foreground">
+                <p className="rounded-xl border border-dashed px-6 py-8 text-center text-muted-foreground">
                     Ninguna vacante coincide con su búsqueda. Pruebe con otro
                     puesto o quite un filtro.
                 </p>

@@ -18,7 +18,7 @@ export default function PipelineBulkBar({
     }
 
     return (
-        <div className="sticky bottom-(--tab-bar-clearance) z-10 overflow-hidden rounded-[14px] border bg-card shadow-raised md:bottom-4">
+        <div className="sticky bottom-(--tab-bar-clearance) z-10 overflow-hidden card shadow-raised md:bottom-4">
             <BulkBar
                 count={count}
                 one="postulación elegida"

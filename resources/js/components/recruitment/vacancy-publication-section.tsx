@@ -68,8 +68,8 @@ export default function VacancyPublicationSection({
                 initial={vacancy === null ? [] : vacancy.extraSteps}
                 errors={errors}
             />
-            <div className="flex flex-col gap-1.5 rounded-[10px] bg-muted p-4">
-                <p className="text-xs font-medium tracking-[0.025em] text-muted-foreground uppercase">
+            <div className="flex flex-col gap-1.5 rounded-lg bg-muted p-4">
+                <p className="text-caption text-muted-foreground uppercase">
                     Sale en cada anuncio, no se edita
                 </p>
                 <p className="max-w-[620px]">{page.statement}</p>

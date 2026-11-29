@@ -35,10 +35,7 @@ export default function SettingsCareersLocations({
         <section aria-labelledby="careers-locations" className="grid gap-4">
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="grid gap-1">
-                    <h2
-                        id="careers-locations"
-                        className="text-lg leading-[26px] font-semibold"
-                    >
+                    <h2 id="careers-locations" className="text-card-title">
                         Centros de trabajo
                     </h2>
                     <p className="max-w-[620px] text-sm text-muted-foreground">

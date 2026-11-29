@@ -27,7 +27,7 @@ export default function CandidatePrivacyActions({
 
     return (
         <section aria-labelledby="data" className="flex flex-col gap-3">
-            <h2 id="data" className="text-[1.375rem] font-semibold">
+            <h2 id="data" className="text-card-title text-[1.375rem]">
                 Sus datos y su decisión
             </h2>
             <p>

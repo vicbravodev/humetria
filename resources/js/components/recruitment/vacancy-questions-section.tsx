@@ -54,7 +54,7 @@ export default function VacancyQuestionsSection({
             {questions.length > 0 && (
                 <ul
                     aria-label="Preguntas al postularse"
-                    className="rounded-[10px] border"
+                    className="rounded-lg border"
                 >
                     {questions.map((question, index) => (
                         <VacancyQuestionRow

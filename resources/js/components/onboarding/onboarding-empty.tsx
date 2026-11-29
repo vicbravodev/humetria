@@ -1,4 +1,5 @@
 import { SearchX, UserPlus } from 'lucide-react';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 import EmptyState from '@/components/humetria/empty-state';
 import type { OnboardingTab } from '@/types';
 
@@ -35,7 +36,11 @@ export default function OnboardingEmpty({
 }) {
     if (searching) {
         return (
-            <EmptyState icon={SearchX} title="Ningún ingreso coincide">
+            <EmptyState
+                icon={SearchX}
+                title="Ningún ingreso coincide"
+                action={<ClearFiltersAction />}
+            >
                 Prueba con otro nombre.
             </EmptyState>
         );

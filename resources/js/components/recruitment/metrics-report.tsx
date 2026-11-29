@@ -38,7 +38,7 @@ export default function MetricsReport({
                 className="flex flex-col gap-4 card p-6"
             >
                 <div className="flex flex-col gap-1">
-                    <h2 id="metrics-months" className="text-xl font-semibold">
+                    <h2 id="metrics-months" className="text-h3">
                         Tiempo para cubrir, por mes
                     </h2>
                     <p className="text-sm text-muted-foreground">

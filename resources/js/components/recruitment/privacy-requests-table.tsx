@@ -24,7 +24,7 @@ export default function PrivacyRequestsTable({
     onDeliver: (request: DataRequestRow) => void;
 }) {
     return (
-        <div className="overflow-x-auto rounded-[14px] border bg-card">
+        <div className="overflow-x-auto card">
             <StackedTable>
                 <TableCaption className="sr-only">
                     Solicitudes de candidatos sobre sus datos

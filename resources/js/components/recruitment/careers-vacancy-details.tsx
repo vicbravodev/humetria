@@ -39,7 +39,7 @@ export default function CareersVacancyDetails({
                 >
                     <CareersCheckList
                         items={vacancy.benefits}
-                        className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3 [&>li]:rounded-[14px] [&>li]:border [&>li]:bg-card [&>li]:p-4 [&>li]:text-base [&>li]:font-semibold"
+                        className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3 [&>li]:rounded-xl [&>li]:border [&>li]:bg-card [&>li]:p-4 [&>li]:text-base [&>li]:font-semibold"
                     />
                 </CareersVacancyBlock>
             )}

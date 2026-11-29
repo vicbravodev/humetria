@@ -34,7 +34,7 @@ export default function PrivacyBlocked({
     return (
         <section aria-labelledby="blocked" className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
-                <h2 id="blocked" className="text-xl font-semibold">
+                <h2 id="blocked" className="text-h3">
                     {total === 1
                         ? '1 candidato bloqueado'
                         : `${total} candidatos bloqueados`}
@@ -45,7 +45,7 @@ export default function PrivacyBlocked({
                     borrado queda en la bitácora.
                 </p>
             </div>
-            <div className="max-w-[620px] overflow-x-auto rounded-[14px] border bg-card">
+            <div className="max-w-[620px] overflow-x-auto card">
                 <Table>
                     <TableCaption className="sr-only">
                         Candidatos bloqueados por día de borrado

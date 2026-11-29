@@ -15,7 +15,7 @@ export default function HiringCandidateAnswers({
             aria-labelledby="hiring-answers"
             className="flex flex-col gap-3 card p-4"
         >
-            <h2 id="hiring-answers" className="text-lg font-semibold">
+            <h2 id="hiring-answers" className="text-card-title">
                 Sus respuestas
             </h2>
             <dl className="flex flex-col gap-3">

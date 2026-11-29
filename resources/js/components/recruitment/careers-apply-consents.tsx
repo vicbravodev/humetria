@@ -37,7 +37,7 @@ export default function CareersApplyConsents({
 
     return (
         <fieldset className="flex flex-col gap-3 border-t pt-4">
-            <legend className="text-lg font-semibold">Sus datos</legend>
+            <legend className="text-card-title">Sus datos</legend>
             <p className="text-base">
                 {company} es responsable de sus datos.{' '}
                 {hasNotice && (
@@ -62,7 +62,7 @@ export default function CareersApplyConsents({
                     'Opcional.',
                 )}
             {form.ai && (
-                <div className="flex flex-col gap-2 rounded-[10px] bg-accent px-4 py-3">
+                <div className="flex flex-col gap-2 rounded-lg bg-accent px-4 py-3">
                     <p className="text-base">
                         Una inteligencia artificial de apoyo compara su CV con
                         los requisitos, sin su nombre, foto, edad, sexo ni datos

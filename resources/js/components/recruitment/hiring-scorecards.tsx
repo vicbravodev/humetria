@@ -17,7 +17,7 @@ export default function HiringScorecards({
             aria-labelledby="hiring-scorecards"
             className="flex flex-col gap-3"
         >
-            <h2 id="hiring-scorecards" className="text-xl font-semibold">
+            <h2 id="hiring-scorecards" className="text-h3">
                 Las evaluaciones
             </h2>
             <ul className="flex flex-col gap-3">

@@ -16,7 +16,7 @@ export default function ContractDocument({
 }) {
     return (
         <>
-            <h2 className="text-[1.375rem] leading-[1.875rem] font-semibold text-balance">
+            <h2 className="text-2xl font-semibold text-balance">
                 {contract.title}
             </h2>
             <p>{contract.intro}</p>

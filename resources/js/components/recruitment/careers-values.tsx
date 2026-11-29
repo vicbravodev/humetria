@@ -35,10 +35,10 @@ export default function CareersValues({
             {values.map((value) => (
                 <article
                     key={value.title}
-                    className="flex flex-col gap-3 rounded-[14px] border bg-card p-6"
+                    className="flex flex-col gap-3 card p-6"
                 >
                     <IconTile icon={ICONS[value.icon]} />
-                    <h3 className="text-xl font-semibold">{value.title}</h3>
+                    <h3 className="text-h3">{value.title}</h3>
                     <p className="text-base leading-[1.625rem] text-muted-foreground">
                         {value.text}
                     </p>

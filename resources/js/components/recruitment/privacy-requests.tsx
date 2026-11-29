@@ -1,4 +1,5 @@
 import { Inbox } from 'lucide-react';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 import EmptyState from '@/components/humetria/empty-state';
 import PrivacyRequestsTable from '@/components/recruitment/privacy-requests-table';
 import type { DataRequestRow } from '@/types';
@@ -27,7 +28,11 @@ export default function PrivacyRequests({
               : 'Sin solicitudes por atender';
 
         return (
-            <EmptyState icon={Inbox} title={title}>
+            <EmptyState
+                icon={Inbox}
+                title={title}
+                {...(searching ? { action: <ClearFiltersAction /> } : {})}
+            >
                 Un candidato pide sus datos desde el enlace de su postulación.
                 Te avisamos por correo y aquí corre su plazo.
             </EmptyState>

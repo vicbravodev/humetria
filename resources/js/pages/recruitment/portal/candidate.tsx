@@ -59,9 +59,7 @@ export default function HiringPortalCandidate({
             <div className="flex items-center gap-3">
                 <Initials name={candidate.name} className="size-12 text-base" />
                 <div className="flex min-w-0 flex-col">
-                    <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">
-                        {candidate.name}
-                    </h1>
+                    <h1 className="text-title-portal">{candidate.name}</h1>
                     <p className="text-muted-foreground">{subtitle}</p>
                 </div>
             </div>

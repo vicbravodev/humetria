@@ -10,7 +10,7 @@ export default function CareersApplyReceived({ title }: { title: string }) {
     return (
         <section
             aria-labelledby="apply"
-            className="flex scroll-mt-[84px] flex-col items-start gap-3 rounded-[14px] border bg-card p-6"
+            className="flex scroll-mt-[84px] flex-col items-start gap-3 card p-6"
         >
             <CircleCheck aria-hidden className="size-8 text-primary" />
             <h2

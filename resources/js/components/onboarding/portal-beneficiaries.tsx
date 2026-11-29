@@ -24,7 +24,7 @@ export default function PortalBeneficiaries({
     return (
         <section className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
-                <h2 className="text-xl font-semibold">3. Sus beneficiarios</h2>
+                <h2 className="text-h3">3. Sus beneficiarios</h2>
                 <p className="text-muted-foreground">
                     Quién recibe su salario y prestaciones pendientes si usted
                     fallece (art. 501). Los porcentajes deben sumar 100 %.

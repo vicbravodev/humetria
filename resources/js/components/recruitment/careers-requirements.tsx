@@ -12,16 +12,16 @@ export default function CareersRequirements({
     return (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
             {required.length > 0 && (
-                <div className="flex flex-col gap-3 rounded-[14px] border bg-card p-5">
-                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                <div className="flex flex-col gap-3 card p-6">
+                    <p className="text-caption text-muted-foreground uppercase">
                         Indispensable
                     </p>
                     <CareersCheckList items={required} />
                 </div>
             )}
             {desirable.length > 0 && (
-                <div className="flex flex-col gap-3 rounded-[14px] border bg-card p-5">
-                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                <div className="flex flex-col gap-3 card p-6">
+                    <p className="text-caption text-muted-foreground uppercase">
                         Deseable
                     </p>
                     <CareersCheckList

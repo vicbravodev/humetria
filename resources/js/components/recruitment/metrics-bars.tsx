@@ -22,7 +22,7 @@ export default function MetricsBars({
             className={cn('flex min-w-0 flex-col gap-6 card p-6', className)}
         >
             <div className="flex flex-col gap-1">
-                <h2 id={id} className="text-xl font-semibold">
+                <h2 id={id} className="text-h3">
                     {title}
                 </h2>
                 <p className="text-sm text-muted-foreground">{description}</p>

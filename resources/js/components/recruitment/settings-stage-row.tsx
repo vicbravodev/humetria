@@ -33,7 +33,7 @@ export default function SettingsStageRow({
     const place = `etapa ${index + 1}`;
 
     return (
-        <li className="grid gap-3 rounded-xl border p-4 lg:grid-cols-[minmax(0,1fr)_200px_auto] lg:items-end">
+        <li className="grid gap-3 rounded-lg border bg-card p-4 lg:grid-cols-[minmax(0,1fr)_200px_auto] lg:items-end">
             <div className="grid gap-2">
                 <Label htmlFor={`${id}-name`}>Etapa {index + 1}</Label>
                 <Input

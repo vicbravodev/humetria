@@ -13,7 +13,7 @@ export default function CandidateOfferCard({
     return (
         <section
             aria-labelledby={`offer-${id}`}
-            className="flex flex-col gap-4 rounded-[14px] border bg-card p-6"
+            className="flex flex-col gap-4 card p-6"
         >
             <div className="flex flex-col gap-1">
                 <h2 id={`offer-${id}`} className="text-2xl font-semibold">

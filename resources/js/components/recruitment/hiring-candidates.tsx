@@ -1,5 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ChevronRight, Users } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 import EmptyState from '@/components/humetria/empty-state';
 import Initials from '@/components/humetria/initials';
 import Pagination from '@/components/humetria/pagination';
@@ -38,6 +40,9 @@ export default function HiringCandidates({
             {candidates.total === 0 ? (
                 <EmptyState
                     icon={Users}
+                    {...(filters.q === ''
+                        ? {}
+                        : { action: <ClearFiltersAction /> })}
                     title={
                         filters.q === ''
                             ? 'Todavía no hay candidatos en el proceso'
@@ -57,7 +62,7 @@ export default function HiringCandidates({
                                     tenant: slug,
                                     application: candidate.applicationId,
                                 })}
-                                className="flex min-h-16 items-center gap-3.5 card p-4 transition-[background-color,scale] duration-150 ease-out hover:bg-accent/50 active:scale-[0.99]"
+                                className="flex min-h-16 items-center gap-3.5 card p-4 transition-[background-color,scale] duration-150 ease-out hover:bg-accent active:scale-[0.99]"
                             >
                                 <Initials name={candidate.name} />
                                 <span className="flex min-w-0 flex-1 flex-col">
@@ -70,9 +75,7 @@ export default function HiringCandidates({
                                     </span>
                                 </span>
                                 {candidate.waitsForMe && (
-                                    <span className="rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground">
-                                        Su evaluación
-                                    </span>
+                                    <Badge>Su evaluación</Badge>
                                 )}
                                 <ChevronRight
                                     aria-hidden

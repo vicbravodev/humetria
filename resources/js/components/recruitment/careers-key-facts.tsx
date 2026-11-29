@@ -31,7 +31,7 @@ export default function CareersKeyFacts({
     return (
         <ul
             aria-label="Datos clave de la vacante"
-            className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] overflow-hidden rounded-[14px] border bg-card"
+            className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] overflow-hidden card"
         >
             {cells.map(({ icon: Icon, label, value, note, big }) =>
                 value === null ? null : (
@@ -44,13 +44,13 @@ export default function CareersKeyFacts({
                             className="mt-[3px] size-[22px] shrink-0 text-primary"
                         />
                         <span>
-                            <span className="block text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                            <span className="block text-caption text-muted-foreground uppercase">
                                 {label}
                             </span>
                             <span
                                 className={
                                     big === true
-                                        ? 'block text-xl font-semibold tabular-nums'
+                                        ? 'block text-h3 tabular-nums'
                                         : 'block text-base font-medium'
                                 }
                             >

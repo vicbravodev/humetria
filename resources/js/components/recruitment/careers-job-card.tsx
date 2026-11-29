@@ -13,7 +13,7 @@ export default function CareersJobCard({ job }: { job: CareersCard }) {
     return (
         <a
             href={job.url}
-            className="grid gap-x-8 gap-y-3 rounded-[14px] border bg-card p-[18px] text-foreground no-underline transition-colors duration-150 hover:border-primary md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:px-6 md:py-5"
+            className="grid gap-x-8 gap-y-3 card p-[18px] text-foreground no-underline transition-colors duration-150 hover:border-primary md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:px-6 md:py-5"
         >
             <span className="flex min-w-0 flex-col gap-2">
                 {job.area !== null && (
@@ -21,9 +21,7 @@ export default function CareersJobCard({ job }: { job: CareersCard }) {
                         <Badge variant="secondary">{job.area}</Badge>
                     </span>
                 )}
-                <span className="text-xl font-semibold text-primary">
-                    {job.title}
-                </span>
+                <span className="text-h3 text-primary">{job.title}</span>
                 <span className="flex flex-wrap gap-x-[18px] gap-y-1 text-base text-muted-foreground">
                     {meta.map(({ icon: Icon, text }) =>
                         text === null ? null : (

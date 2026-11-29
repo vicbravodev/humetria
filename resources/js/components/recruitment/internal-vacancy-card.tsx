@@ -34,7 +34,7 @@ export default function InternalVacancyCard({
                     {vacancy.kind}
                 </Badge>
                 <div className="flex flex-col gap-0.5">
-                    <h2 id={headingId} className="text-lg font-semibold">
+                    <h2 id={headingId} className="text-card-title">
                         {vacancy.title}
                     </h2>
                     {vacancy.where !== null && (

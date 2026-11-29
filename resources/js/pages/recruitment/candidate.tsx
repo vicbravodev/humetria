@@ -93,7 +93,7 @@ export default function RecruitmentCandidate({
     return (
         <>
             <Head title={candidate.name} />
-            <div className="flex w-full min-w-0 flex-col gap-6 px-4 pt-6 pb-24 md:gap-8 md:px-10 md:pt-8 md:pb-16">
+            <div className="flex w-full min-w-0 flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <CandidateProfileHeader
                     candidate={candidate}
                     focus={focus}

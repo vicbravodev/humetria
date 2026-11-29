@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { BriefcaseBusiness, ChevronRight } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import IconTile from '@/components/humetria/icon-tile';
 import Pagination from '@/components/humetria/pagination';
 import { vacancyLine } from '@/lib/recruitment/hiring';
@@ -18,7 +19,7 @@ export default function HiringVacancies({
         <section aria-labelledby="my-vacancies" className="flex flex-col gap-2">
             <h2
                 id="my-vacancies"
-                className="text-caption font-medium tracking-wide text-muted-foreground uppercase"
+                className="text-caption text-muted-foreground uppercase"
             >
                 Sus vacantes
             </h2>
@@ -36,7 +37,7 @@ export default function HiringVacancies({
                                     tenant: slug,
                                     vacancy: vacancy.id,
                                 })}
-                                className="flex min-h-16 items-center gap-3.5 card p-4 transition-[background-color,scale] duration-150 ease-out hover:bg-accent/50 active:scale-[0.99]"
+                                className="flex min-h-16 items-center gap-3.5 card p-4 transition-[background-color,scale] duration-150 ease-out hover:bg-accent active:scale-[0.99]"
                             >
                                 <IconTile icon={BriefcaseBusiness} />
                                 <span className="flex min-w-0 flex-1 flex-col">
@@ -48,14 +49,14 @@ export default function HiringVacancies({
                                     </span>
                                 </span>
                                 {vacancy.pending > 0 && (
-                                    <span className="rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground tabular-nums">
+                                    <Badge variant="count">
                                         {vacancy.pending}
                                         <span className="sr-only">
                                             {vacancy.pending === 1
                                                 ? ' espera su evaluación'
                                                 : ' esperan su evaluación'}
                                         </span>
-                                    </span>
+                                    </Badge>
                                 )}
                                 <ChevronRight
                                     aria-hidden

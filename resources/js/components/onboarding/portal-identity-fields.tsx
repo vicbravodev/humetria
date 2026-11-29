@@ -21,9 +21,7 @@ export default function PortalIdentityFields({
 
     return (
         <section className="flex flex-col gap-4">
-            <h2 className="text-xl font-semibold">
-                2. Sus datos para el contrato
-            </h2>
+            <h2 className="text-h3">2. Sus datos para el contrato</h2>
             <PortalTextField
                 id="curp"
                 label="CURP"
