@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 /**
  * A new application of a survey the person manages: its name, its days (dates in Mexico's time), how people enter, the
  * values of its fields, its audience by roster and, optionally, how many people it expects. What the fields and the
- * audience hold is CreateApplication's to check.
+ * audience hold is CreateApplication's to check. `launch` launches it at once instead of keeping it as a draft.
  */
 final class StoreApplicationRequest extends FormRequest
 {
@@ -35,6 +35,7 @@ final class StoreApplicationRequest extends FormRequest
             'audience.area_ids' => ['array'],
             'audience.area_ids.*' => ['uuid'],
             'expected_count' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_EXPECTED],
+            'launch' => ['boolean'],
         ];
     }
 
@@ -79,6 +80,11 @@ final class StoreApplicationRequest extends FormRequest
     public function expectedCount(): ?int
     {
         return $this->filled('expected_count') ? $this->integer('expected_count') : null;
+    }
+
+    public function launch(): bool
+    {
+        return $this->boolean('launch');
     }
 
     /** @return list<string> */

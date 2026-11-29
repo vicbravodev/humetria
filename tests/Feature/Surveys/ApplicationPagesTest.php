@@ -226,3 +226,41 @@ describe('the page of an application', function (): void {
         $this->get(route('tenant.surveys.applications.show', [$this->tenant, $survey->id, $application->id]))->assertOk();
     })->with([1, 8]);
 });
+
+describe('where a new application leads', function (): void {
+    /** What the form sends for an open link from today to the 5th, with its required course. */
+    function newApplication(array $overrides = []): array
+    {
+        return ['name' => 'Seguridad en almacén', 'entry' => 'open_link', 'opens_on' => '2026-12-03', 'closes_on' => '2026-12-05', 'field_values' => ['f_course01' => 'Montacargas'], 'expected_count' => null, ...$overrides];
+    }
+
+    it('keeps a draft and opens its page', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr, [], validSurveyDefinition('required-field'));
+
+        $response = $this->actingAs($this->hr)->post(route('tenant.surveys.applications.store', [$this->tenant, $survey->id]), newApplication());
+
+        $application = Application::query()->sole();
+        expect($application->status->value)->toBe('draft');
+        $response->assertRedirect(route('tenant.surveys.applications.show', [$this->tenant, $survey->id, $application->id]));
+    });
+
+    it('launches it at once when asked, and opens its page', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr, [], validSurveyDefinition('required-field'));
+
+        $response = $this->actingAs($this->hr)->post(route('tenant.surveys.applications.store', [$this->tenant, $survey->id]), newApplication(['launch' => true]));
+
+        $application = Application::query()->sole();
+        expect($application->status->value)->toBe('open')->and($application->public_token_hash)->not->toBeNull();
+        $response->assertRedirect(route('tenant.surveys.applications.show', [$this->tenant, $survey->id, $application->id]));
+    });
+
+    it('leaves no draft behind when it cannot launch', function (): void {
+        $survey = applicationSurvey($this->tenant, $this->hr, [], validSurveyDefinition('required-field'));
+
+        $this->actingAs($this->hr)->postJson(route('tenant.surveys.applications.store', [$this->tenant, $survey->id]), newApplication(['launch' => true, 'entry' => 'roster', 'audience' => ['work_center_ids' => [], 'area_ids' => []]]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('audience');
+
+        expect(Application::query()->count())->toBe(0);
+    });
+});

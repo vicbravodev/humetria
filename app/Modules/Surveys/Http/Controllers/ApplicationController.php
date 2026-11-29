@@ -15,11 +15,13 @@ use App\Modules\Surveys\Http\Requests\ExtendApplicationRequest;
 use App\Modules\Surveys\Http\Requests\ManageSurveyRequest;
 use App\Modules\Surveys\Http\Requests\StoreApplicationRequest;
 use App\Modules\Surveys\Http\Requests\SuggestFieldValuesRequest;
+use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Support\ApplicationPages;
 use App\Modules\Surveys\Support\FieldSuggestions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -38,21 +40,33 @@ final class ApplicationController extends Controller
         return Inertia::render('surveys/application', $pages->show($request->user() ?? abort(403), $tenant, $survey, $application));
     }
 
-    public function store(StoreApplicationRequest $request, CreateApplication $create): RedirectResponse
+    /**
+     * Makes the application and, when asked, launches it in the same transaction: one that cannot launch leaves no draft
+     * behind, and its form shows why.
+     */
+    public function store(StoreApplicationRequest $request, mixed $tenant, CreateApplication $create, LaunchApplication $launch): RedirectResponse
     {
-        $create->handle(
-            $request->survey()->versions()->orderByDesc('number')->firstOrFail(),
-            $request->name(),
-            $request->entry(),
-            $request->opensOn(),
-            $request->closesOn(),
-            $request->fieldValues(),
-            $request->audience(),
-            $request->expectedCount(),
-        );
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Aplicación creada.']);
+        $application = DB::transaction(function () use ($request, $create, $launch): Application {
+            $application = $create->handle(
+                $request->survey()->versions()->orderByDesc('number')->firstOrFail(),
+                $request->name(),
+                $request->entry(),
+                $request->opensOn(),
+                $request->closesOn(),
+                $request->fieldValues(),
+                $request->audience(),
+                $request->expectedCount(),
+            );
 
-        return back();
+            return $request->launch() ? $launch->handle($application) : $application;
+        });
+        Inertia::flash('toast', ['type' => 'success', 'message' => match ($application->status) {
+            ApplicationStatus::Open => 'Aplicación abierta.',
+            ApplicationStatus::Scheduled => 'Aplicación programada.',
+            default => 'Borrador guardado.',
+        }]);
+
+        return to_route('tenant.surveys.applications.show', [$tenant, $application->survey_id, $application->id]);
     }
 
     public function launch(ManageSurveyRequest $request, mixed $tenant, string $survey, string $application, LaunchApplication $launch): RedirectResponse

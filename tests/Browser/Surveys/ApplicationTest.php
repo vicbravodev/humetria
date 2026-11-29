@@ -82,3 +82,30 @@ it('shows an application with its counts, its notices and, by open link, its QR'
     'light desktop' => [false, false],
     'dark mobile' => [true, true],
 ]);
+
+it('makes an application with its fields offered from earlier ones, launches it and shows its QR', function (): void {
+    $tenant = surveysPanel();
+    $survey = applicationReadySurvey($tenant);
+    App\Modules\Surveys\Models\Application::factory()->closed()->create(['tenant_id' => $tenant->id, 'survey_id' => $survey->id, 'version_id' => $survey->versions()->sole()->id, 'field_values' => ['f_course01' => 'Montacargas']]);
+
+    visitPage('surveys/new-application', "/admin/acme/surveys/{$survey->id}/applications/create")
+        ->fill('#app-name', 'Montacargas · 3 dic')
+        ->fill('#app-expected', '20')
+        ->click('#field-f_course01')
+        ->type('[role="combobox"][aria-controls="field-f_course01-options"]', 'monta')
+        ->click('#field-f_course01-options [role="option"]:has-text("Montacargas")')
+        ->click('#field-f_teacher1')
+        ->type('[role="combobox"][aria-controls="field-f_teacher1-options"]', 'Laura Pérez')
+        ->click('#field-f_teacher1-options [role="option"]:has-text("Agregar «Laura Pérez»")')
+        ->click('Lanzar aplicación')
+        ->assertSee('Aplicación abierta.')
+        ->assertSee('Montacargas · 3 dic')
+        ->assertSee('Instructor: Laura Pérez')
+        ->assertSee('de 20 esperadas')
+        ->assertSee('Enlace y QR')
+        ->assertPresent('img[alt="Código QR de Montacargas · 3 dic"]')
+        ->assertNoJavaScriptErrors();
+
+    $made = App\Modules\Surveys\Models\Application::query()->where('name', 'Montacargas · 3 dic')->sole();
+    expect($made->field_values)->toBe(['f_course01' => 'Montacargas', 'f_teacher1' => 'Laura Pérez'])->and($made->status->value)->toBe('open');
+});
