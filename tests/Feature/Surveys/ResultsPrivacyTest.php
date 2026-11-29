@@ -21,7 +21,7 @@ use Database\Factories\Organization\AreaFactory;
 use Database\Factories\Tenancy\WorkCenterFactory;
 use Illuminate\Support\Facades\DB;
 
-mutates(ResultsBuilder::class, ApplicationAnswers::class, ApplicationPool::class);
+mutates(ResultsBuilder::class, ApplicationAnswers::class, ApplicationPool::class, CutAttribute::class);
 
 /**
  * A course evaluation: a yes/no that opens a section about the lab, a recommendation and an open text, with an info block.

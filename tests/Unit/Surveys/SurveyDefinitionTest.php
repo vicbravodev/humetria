@@ -12,7 +12,7 @@ use App\Modules\Surveys\Support\Definition\Section;
 use App\Modules\Surveys\Support\Definition\SurveyDefinition;
 use App\Modules\Surveys\Support\Definition\VisibilityRule;
 
-mutates(SurveyDefinition::class, Section::class, Question::class, VisibilityRule::class, ApplicationField::class, DefinitionError::class, Raw::class);
+mutates(SurveyDefinition::class, Section::class, Question::class, VisibilityRule::class, ApplicationField::class, DefinitionError::class, Raw::class, QuestionType::class);
 
 /*
  * The definition's cases live in tests/Fixtures/surveys/definitions, read here and by tests/js/survey-definition.test.ts:

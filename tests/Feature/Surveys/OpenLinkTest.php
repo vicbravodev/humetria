@@ -8,6 +8,8 @@ use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Http\Controllers\ApplicationQrController;
 use App\Modules\Surveys\Http\Controllers\OpenLinkController;
 use App\Modules\Surveys\Http\Middleware\NoStoreResponse;
+use App\Modules\Surveys\Http\Requests\ApplicationQrRequest;
+use App\Modules\Surveys\Http\Requests\SubmitOpenLinkRequest;
 use App\Modules\Surveys\Models\AnonymousResponse;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\IdentifiedResponse;
@@ -21,7 +23,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(OpenLinkController::class, RespondPage::class, NoStoreResponse::class, ApplicationQrController::class, QrCode::class);
+mutates(OpenLinkController::class, RespondPage::class, NoStoreResponse::class, ApplicationQrController::class, QrCode::class, SubmitOpenLinkRequest::class, ApplicationQrRequest::class);
 
 /*
  * The open link of an application (/s/{token}) serves anyone who has it, many times, only while the application is open:

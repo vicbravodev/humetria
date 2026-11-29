@@ -9,6 +9,7 @@ use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Http\Controllers\RespondController;
+use App\Modules\Surveys\Http\Requests\SubmitPersonalLinkRequest;
 use App\Modules\Surveys\Models\AnonymousComment;
 use App\Modules\Surveys\Models\AnonymousResponse;
 use App\Modules\Surveys\Models\Application;
@@ -16,6 +17,7 @@ use App\Modules\Surveys\Models\IdentifiedResponse;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
+use App\Modules\Surveys\Providers\SurveysServiceProvider;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
@@ -24,7 +26,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(RespondController::class);
+mutates(RespondController::class, SubmitPersonalLinkRequest::class, SurveysServiceProvider::class);
 
 /*
  * The personal link of an invitation (/s/r/{token}): the person of the roster opens it from their message, with no account,

@@ -9,6 +9,8 @@ use App\Modules\Surveys\Actions\StartKiosk;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Http\Controllers\KioskController;
+use App\Modules\Surveys\Http\Middleware\ResolveKioskTenant;
+use App\Modules\Surveys\Http\Requests\StartKioskRequest;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Models\SurveyVersion;
@@ -21,7 +23,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(StartKiosk::class, KioskController::class, KioskPass::class);
+mutates(StartKiosk::class, KioskController::class, KioskPass::class, ResolveKioskTenant::class, StartKioskRequest::class);
 
 /*
  * Modo tableta: whoever manages an open-link application opens it on a company tablet. Doing so signs them out of the panel

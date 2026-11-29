@@ -15,6 +15,10 @@ use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\EntryChannel;
 use App\Modules\Surveys\Exceptions\ApplicationCannotLaunch;
 use App\Modules\Surveys\Exceptions\VersionFrozen;
+use App\Modules\Surveys\Http\Controllers\ApplicationController;
+use App\Modules\Surveys\Http\Requests\ExtendApplicationRequest;
+use App\Modules\Surveys\Http\Requests\StoreApplicationRequest;
+use App\Modules\Surveys\Http\Requests\SuggestFieldValuesRequest;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
@@ -37,7 +41,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 
-mutates(CreateApplication::class, ApplicationFieldValues::class, LaunchApplication::class, OpenDueApplications::class, CloseApplication::class, CloseExpiredApplications::class, ExtendApplication::class, FieldSuggestions::class, SurveyClock::class);
+mutates(CreateApplication::class, ApplicationFieldValues::class, LaunchApplication::class, OpenDueApplications::class, CloseApplication::class, CloseExpiredApplications::class, ExtendApplication::class, FieldSuggestions::class, SurveyClock::class, ApplicationController::class, StoreApplicationRequest::class, ExtendApplicationRequest::class, SuggestFieldValuesRequest::class);
 
 /*
  * An application is one time a survey is applied: a draft with its name, its days in Mexico's time, how people enter,

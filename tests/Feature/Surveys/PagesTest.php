@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Surveys\Http\Requests\ListSurveysRequest;
 use App\Modules\Surveys\Models\AnonymousResponse;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Survey;
@@ -11,6 +12,8 @@ use App\Modules\Surveys\Models\SurveyVersion;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Inertia\Testing\AssertableInertia as Assert;
+
+mutates(ListSurveysRequest::class);
 
 /*
  * The pages of Encuestas: the list, the detail of a survey and its builder. Each shows only the surveys the person may see
