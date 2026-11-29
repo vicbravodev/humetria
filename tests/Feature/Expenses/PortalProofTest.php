@@ -236,6 +236,43 @@ it('keeps why an expense went past the policy, and nothing of it for one within'
     'at the cap' => ['5000', null],
 ]);
 
+// The company wallet proves with the photo of its ticket and never counts against the caps without invoice (C-17, C-27): the
+// company reconciles it with the wallet's statement. The cap of its category still holds.
+it('takes what the company wallet paid without invoice past the caps without invoice, never asking why, nor counting it', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 1_000_00, 'no_invoice_request_cap_cents' => 2_000_00]);
+    $advance = anaAdvance();
+    $store = fn (string $amount, string $paidWith) => $this->post(route('portal.expenses.lines.store', [$this->slug, $advance->id]), proofForm(['lines' => [['category_id' => $this->hotel->id, 'amount' => $amount, 'spent_on' => '2026-11-10', 'paid_with' => $paidWith]]]));
+
+    $store('1800', 'company_wallet')->assertSessionHasNoErrors();
+    $store('1000', 'own')->assertSessionHasNoErrors();
+
+    expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->orderBy('amount_cents')->get()->map->only(['amount_cents', 'exceeds_policy', 'overrun_reason'])->all())->toBe([
+        ['amount_cents' => 1_000_00, 'exceeds_policy' => false, 'overrun_reason' => null],
+        ['amount_cents' => 1_800_00, 'exceeds_policy' => false, 'overrun_reason' => null],
+    ])->and(ExpenseLine::withoutInvoiceIn($advance->id))->toBe(1_000_00);
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $advance->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('noInvoice.left', '1000.00')->where('lines', fn ($lines): bool => collect($lines)->pluck('paidWith')->sort()->values()->all() === ['company_wallet', 'own']));
+});
+
+it('still holds what the company wallet paid to the cap of its category', function (): void {
+    $caps = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id]);
+    ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $caps->id, 'category_id' => $this->hotel->id, 'max_cents' => 1_000_00]);
+
+    $this->post(route('portal.expenses.lines.store', [$this->slug, anaAdvance()->id]), proofForm(['lines' => [['category_id' => $this->hotel->id, 'amount' => '1000.01', 'spent_on' => '2026-11-10', 'paid_with' => 'company_wallet']]]))
+        ->assertSessionHasErrors(['lines.0.overrun_reason' => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.']);
+});
+
+it('keeps a new ticket of what the company wallet paid within the caps without invoice', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 1_000_00]);
+    $request = ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'released_cents' => 5_000_00]);
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->hotel->id, 'amount_cents' => 1_800_00, 'paid_with' => 'company_wallet', 'status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.', 'photo_path' => 'receipts/old.jpg']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->hotel->id, 'amount_cents' => 100_00, 'status' => LineStatus::Accepted, 'photo_path' => 'receipts/taxi.jpg']);
+
+    $this->post(route('portal.expenses.lines.receipt', [$this->slug, $request->id, $line->id]), ['receipt_0' => new UploadedFile(__DIR__.'/../../Fixtures/photo.jpg', 'ticket.jpg', null, null, true)])->assertSessionHasNoErrors();
+
+    expect($line->refresh()->exceeds_policy)->toBeFalse();
+});
+
 it('refuses a reason longer than 500 characters', function (): void {
     $this->post(route('portal.expenses.lines.store', [$this->slug, anaAdvance()->id]), proofForm(['lines' => [['category_id' => $this->hotel->id, 'amount' => '100', 'spent_on' => '2026-11-10', 'overrun_reason' => str_repeat('a', 501)]]]))
         ->assertSessionHasErrors(['lines.0.overrun_reason' => 'El campo por qué se pasó no debe tener más de 500 caracteres.']);

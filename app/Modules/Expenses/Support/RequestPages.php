@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Support;
 
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseApproval;
@@ -31,7 +32,7 @@ use Illuminate\Support\Str;
  *
  * @phpstan-import-type Taxes from ReviewTaxes
  *
- * @phpstan-type PanelLine array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null, cap: string|null, upToCap: string|null, noInvoiceRequest: array{cap: string, total: string}|null, satCheckedAt: string|null, taxes: Taxes|null}
+ * @phpstan-type PanelLine array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, paidWith: string, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null, cap: string|null, upToCap: string|null, noInvoiceRequest: array{cap: string, total: string}|null, satCheckedAt: string|null, taxes: Taxes|null}
  * @phpstan-type Balance array{base: string, accepted: string, pending: string, rest: string, short: bool, reviewed: int, count: int}
  * @phpstan-type Row array{id: string, name: string, kindLabel: string, amount: string, status: string, statusLabel: string, startsOn: string, endsOn: string, askedOn: string, proofDueOn: string|null}
  */
@@ -186,16 +187,16 @@ final readonly class RequestPages
      * answered for its invoice.
      *
      * @param  Collection<int, ExpenseLine>  $actual
-     * @param  list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>  $lines
+     * @param  list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, paidWith: string, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>  $lines
      * @return list<PanelLine>
      */
     private function reviewed(ExpenseRequest $request, Collection $actual, array $lines): array
     {
         $terms = $actual->isEmpty() ? new PolicyTerms : $this->policies->for([$request->employee_id])[$request->employee_id] ?? new PolicyTerms;
         $byId = $actual->keyBy('id');
-        // What the request adds up without invoice still claimed, against its cap per request (C-17).
+        // What the request adds up without invoice still claimed, against its cap per request (C-17); never the wallet (C-27).
         $requestCap = $terms->noInvoiceRequestCap();
-        $withoutInvoice = $actual->filter(fn (ExpenseLine $line): bool => $line->cfdi_uuid === null && $line->voided_at === null && $line->status !== LineStatus::Rejected)
+        $withoutInvoice = $actual->filter(fn (ExpenseLine $line): bool => self::heldWithoutInvoice($line) && $line->voided_at === null && $line->status !== LineStatus::Rejected)
             ->sum(fn (ExpenseLine $line): int => $line->amount_cents);
 
         // The company's rule of the caps of the LISR is read only when an invoice of the request has something to say (C-25).
@@ -211,11 +212,17 @@ final readonly class RequestPages
                 ...$row,
                 'cap' => $cap === null ? null : Mxn::plain($cap),
                 'upToCap' => $upTo === null ? null : Mxn::plain($upTo),
-                'noInvoiceRequest' => $requestCap === null || $line === null || $line->cfdi_uuid !== null ? null : ['cap' => Mxn::plain($requestCap), 'total' => Mxn::plain($withoutInvoice)],
+                'noInvoiceRequest' => $requestCap === null || $line === null || ! self::heldWithoutInvoice($line) ? null : ['cap' => Mxn::plain($requestCap), 'total' => Mxn::plain($withoutInvoice)],
                 'satCheckedAt' => $line?->sat_checked_at?->setTimezone(config()->string('app.display_timezone'))->toIso8601String(),
                 'taxes' => $line === null ? null : ReviewTaxes::of($line, $daily[$line->id] ?? [], $isrCaps),
             ];
         }, $lines);
+    }
+
+    /** A receipt held to the caps without invoice (C-17): one without invoice, never what the company wallet paid (C-27). */
+    private static function heldWithoutInvoice(ExpenseLine $line): bool
+    {
+        return $line->cfdi_uuid === null && $line->paid_with !== PaidWith::CompanyWallet;
     }
 
     /**

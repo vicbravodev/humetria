@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Support;
 
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseCategory;
@@ -83,7 +84,7 @@ final readonly class PortalPages
      * whose money was given (with the categories to choose and today, the last day what was spent can say), send that
      * proof once it has something, and cancel it while it waits or once a receipt was rejected; and what is to be returned.
      *
-     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null, released: string|null, proofDueOn: string|null, overdue: bool, askedOn: string, escalationDays: int|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, canAddProof: bool, canSubmitProof: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>, noInvoice: array{perExpense: string|null, perRequest: string|null, left: string|null}|null, caps: array<string, string>}
+     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null, released: string|null, proofDueOn: string|null, overdue: bool, askedOn: string, escalationDays: int|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, paidWith: string, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, canAddProof: bool, canSubmitProof: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>, noInvoice: array{perExpense: string|null, perRequest: string|null, left: string|null}|null, caps: array<string, string>}
      */
     public function request(string $employeeId, string $requestId): array
     {
@@ -132,9 +133,10 @@ final readonly class PortalPages
 
     /**
      * The caps without invoice of the person's policy (C-17): of each receipt, of the request, and what is left of the
-     * request's counting what it has without invoice still claimed (never below zero); null without either cap.
+     * request's counting what it has without invoice still claimed, the company wallet aside (C-27; never below zero); null
+     * without either cap.
      *
-     * @param  list<array{phase: string, status: string, amount: string, deductible: bool}>  $lines
+     * @param  list<array{phase: string, status: string, amount: string, deductible: bool, paidWith: string}>  $lines
      * @return array{perExpense: string|null, perRequest: string|null, left: string|null}|null
      */
     private static function noInvoice(PolicyTerms $terms, array $lines): ?array
@@ -147,7 +149,7 @@ final readonly class PortalPages
         }
 
         $used = array_sum(array_map(
-            fn (array $line): int => $line['phase'] === LinePhase::Actual->value && ! $line['deductible'] && $line['status'] !== LineStatus::Rejected->value ? Pesos::toCents($line['amount']) ?? 0 : 0,
+            fn (array $line): int => $line['phase'] === LinePhase::Actual->value && ! $line['deductible'] && $line['status'] !== LineStatus::Rejected->value && $line['paidWith'] !== PaidWith::CompanyWallet->value ? Pesos::toCents($line['amount']) ?? 0 : 0,
             $lines,
         ));
 
@@ -235,7 +237,7 @@ final readonly class PortalPages
      * (criterio C-09); for the person, also what was read of the invoice (`withInvoice`).
      *
      * @param  list<string>  $requestIds
-     * @return array<string, list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>>
+     * @return array<string, list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, paidWith: string, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>>
      */
     public static function linesOf(array $requestIds, bool $withInvoice = false): array
     {
@@ -260,6 +262,7 @@ final readonly class PortalPages
                 'overrunReason' => $line->overrun_reason,
                 'receipts' => array_values(array_filter([$line->xml_path === null ? null : 'xml', $line->pdf_path === null ? null : 'pdf', $line->photo_path === null ? null : 'photo'])),
                 'deductible' => $line->deductible,
+                'paidWith' => $line->paid_with->value,
                 'sat' => $line->sat_status?->value,
                 'invoiceTotal' => $line->cfdi_total_cents !== null && $line->amount_cents < $line->cfdi_total_cents ? Mxn::plain($line->cfdi_total_cents) : null,
                 ...($withInvoice ? ['invoice' => self::invoiceOf($line)] : []),

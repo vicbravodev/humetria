@@ -79,6 +79,9 @@ export type ExpenseRequestStatus =
     | 'rejected'
     | 'cancelled';
 
+/** How what was spent was paid (C-27): what the company paid with its card or its wallet is never owed to the person. */
+export type ExpensePaidWith = 'own' | 'company_card' | 'company_wallet';
+
 /**
  * A line of a request: its category and amount, and whether it is above the cap of the person's policy. What was spent
  * also says its day, what it was and what proves it (never where its files are), and whether it is deductible.
@@ -102,6 +105,8 @@ export type PortalExpenseLine = {
     overrunReason: string | null;
     receipts: ('xml' | 'pdf' | 'photo')[];
     deductible: boolean;
+    /** How it was paid (C-27): the person's money or the advance, or by the company with its card or its wallet. */
+    paidWith: ExpensePaidWith;
     /** What the SAT said of its invoice; null without an invoice or before asking. */
     sat: ExpenseSatStatus | null;
     /** The total of its invoice when the line claims only part of it. */

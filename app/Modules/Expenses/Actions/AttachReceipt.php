@@ -7,6 +7,7 @@ namespace App\Modules\Expenses\Actions;
 use App\Modules\Expenses\Data\CfdiFacts;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\SatStatus;
@@ -200,9 +201,12 @@ final readonly class AttachReceipt
         return $invoice;
     }
 
-    /** Past the cap of one receipt without invoice, or taking its request past what it may add up without invoice (C-17). */
+    /**
+     * Past the cap of one receipt without invoice, or taking its request past what it may add up without invoice (C-17);
+     * never what the company wallet paid (C-27).
+     */
     private function aboveNoInvoiceCap(ExpenseLine $line, string $employeeId): bool
     {
-        return ($this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms)->overWithoutInvoice($line->amount_cents, ExpenseLine::withoutInvoiceIn($line->request_id, $line->id));
+        return $line->paid_with !== PaidWith::CompanyWallet && ($this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms)->overWithoutInvoice($line->amount_cents, ExpenseLine::withoutInvoiceIn($line->request_id, $line->id));
     }
 }

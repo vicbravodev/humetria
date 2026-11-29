@@ -22,6 +22,7 @@ use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\Tenancy\Support\RoutePermissions;
+use App\Support\Mxn;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -426,6 +427,14 @@ it('gives the review where the person works, when the advance was given, today, 
             ->where('lines.0.noInvoiceRequest', null)
             ->where('lines.1.noInvoiceRequest', ['cap' => '4000.00', 'total' => '5209.92'])
             ->where('lines.3.noInvoiceRequest', ['cap' => '4000.00', 'total' => '5209.92']));
+
+    // What the company wallet paid has no invoice of each load and is never held to the caps without one (C-27).
+    ExpenseLine::query()->whereKey($dinner->id)->update(['paid_with' => 'company_wallet']);
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('lines.1.noInvoiceRequest', null)
+            ->where('lines.1.paidWith', 'company_wallet')
+            ->where('lines.3.noInvoiceRequest', ['cap' => '4000.00', 'total' => Mxn::plain(5_209_92 - $dinner->amount_cents)]));
 });
 
 /** A line of the request with what the reader read of a fixture of tests/Fixtures/expenses, spent on a day. */

@@ -91,10 +91,10 @@ it('shows a manager only what waits for them, the oldest first, with its reason,
             ->where('requests.per_page', PortalTeamPages::PER_PAGE)
             ->where('requests.data', [
                 ['id' => $first->id, 'name' => 'Ana Solís', 'kindLabel' => 'Anticipo', 'amount' => '4200.00', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'reason' => 'Visita a la planta de Monterrey', 'project' => 'Cliente Norte', 'level' => 1, 'levels' => 1, 'lines' => [
-                    ['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '4200.00', 'accepted' => null, 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'overrunReason' => 'Es temporada alta.', 'receipts' => [], 'deductible' => false, 'sat' => null, 'invoiceTotal' => null],
+                    ['id' => $line->id, 'phase' => 'estimate', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '4200.00', 'accepted' => null, 'exceedsPolicy' => true, 'spentOn' => null, 'description' => null, 'overrunReason' => 'Es temporada alta.', 'receipts' => [], 'deductible' => false, 'paidWith' => 'own', 'sat' => null, 'invoiceTotal' => null],
                 ]],
                 ['id' => $later->id, 'name' => 'Caro Luz', 'kindLabel' => 'Reembolso', 'amount' => '850.00', 'startsOn' => '2026-10-28', 'endsOn' => '2026-10-28', 'reason' => 'Taxi al aeropuerto', 'project' => null, 'level' => 1, 'levels' => 2, 'lines' => [
-                    ['id' => $invoiced->id, 'phase' => 'actual', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '850.00', 'accepted' => null, 'exceedsPolicy' => false, 'spentOn' => $invoiced->spent_on?->toDateString(), 'description' => $invoiced->description, 'overrunReason' => null, 'receipts' => ['xml'], 'deductible' => $invoiced->deductible, 'sat' => 'cancelled', 'invoiceTotal' => '10403.20'],
+                    ['id' => $invoiced->id, 'phase' => 'actual', 'status' => 'pending', 'rejectionReason' => null, 'category' => 'Hospedaje', 'amount' => '850.00', 'accepted' => null, 'exceedsPolicy' => false, 'spentOn' => $invoiced->spent_on?->toDateString(), 'description' => $invoiced->description, 'overrunReason' => null, 'receipts' => ['xml'], 'deductible' => $invoiced->deductible, 'paidWith' => 'own', 'sat' => 'cancelled', 'invoiceTotal' => '10403.20'],
                 ]],
             ]));
 });

@@ -17,6 +17,7 @@ const LINE: ReviewExpenseLine = {
     overrunReason: null,
     receipts: ['photo'],
     deductible: false,
+    paidWith: 'own',
     sat: null,
     invoiceTotal: null,
     invoice: null,

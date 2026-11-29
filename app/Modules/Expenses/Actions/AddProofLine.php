@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Actions;
 
 use App\Modules\Expenses\Data\LineDraft;
 use App\Modules\Expenses\Enums\LinePhase;
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
@@ -76,8 +77,9 @@ final readonly class AddProofLine
             $terms = $this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms;
             $cap = $terms->capFor($draft->categoryId);
             $description = trim($draft->description ?? '');
-            // Checked before its receipt is kept: past the policy, never without why (C-17).
-            $overrun = $terms->exceeds($draft->categoryId, $draft->amountCents, $draft->xml === null, ExpenseLine::withoutInvoiceIn($requestId))
+            // Checked before its receipt is kept: past the policy, never without why (C-17). The company wallet has no invoice of
+            // each load and is never held to the caps without one (C-27).
+            $overrun = $terms->exceeds($draft->categoryId, $draft->amountCents, $draft->xml === null && $draft->paidWith !== PaidWith::CompanyWallet, ExpenseLine::withoutInvoiceIn($requestId))
                 ? $draft->overrunReasonOrRefuse()
                 : null;
             $line = ExpenseLine::query()->create([

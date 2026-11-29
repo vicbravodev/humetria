@@ -65,6 +65,7 @@ export function line(overrides: Partial<PortalExpenseLine>): PortalExpenseLine {
         overrunReason: null,
         receipts: ['xml'],
         deductible: true,
+        paidWith: 'own',
         sat: 'valid',
         invoiceTotal: null,
         ...overrides,
