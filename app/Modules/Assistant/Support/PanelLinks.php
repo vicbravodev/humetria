@@ -61,6 +61,11 @@ final readonly class PanelLinks
         return $this->path('tenant.climate.index');
     }
 
+    public function surveys(): string
+    {
+        return $this->path('tenant.surveys.index');
+    }
+
     public function attendance(): string
     {
         return $this->path('tenant.attendance.index');

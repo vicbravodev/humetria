@@ -42,6 +42,7 @@ describe('the menu of a company with only some modules', () => {
         expect(listening(['climate'])).toEqual(['Clima']);
         expect(listening(['pulse'])).toEqual(['Pulso']);
         expect(listening(['complaints'])).toEqual(['Quejas']);
+        expect(listening(['custom_surveys'])).toEqual(['Encuestas']);
         expect(listening(['attendance'])).toEqual([]);
     });
 
@@ -72,6 +73,7 @@ describe('the menu of a company with only some modules', () => {
             'Quejas',
             'Clima',
             'Pulso',
+            'Encuestas',
         ]);
         expect(operationsNavItems(owner).map((item) => item.title)).toEqual([
             'Vacaciones',

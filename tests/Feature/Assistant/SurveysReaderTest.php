@@ -87,7 +87,7 @@ it('tells whoever sees surveys that none is open yet', function (): void {
         'state' => 'not_applicable',
         'stateLabel' => 'Informativo',
         'summary' => 'No tienes aplicaciones de encuestas abiertas.',
-        'link' => "/admin/{$this->tenant->slug}",
+        'link' => "/admin/{$this->tenant->slug}/surveys",
     ]);
 });
 
