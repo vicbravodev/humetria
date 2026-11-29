@@ -135,3 +135,11 @@ it('weighs a pool over the responses of the applications that entered both quest
     expect($points['q_clarity1'])->toBe([1.0, PriorityQuadrant::Maintain, 60])
         ->and($points)->toHaveKeys(['q_useful01', 'q_matrix01.0', 'q_matrix01.1']);
 });
+
+it('draws nothing when a matrix chosen as the main question always averages the same', function (): void {
+    $application = insightsApplication(insightsSurvey(definition: insightsDefinition(['q_matrix01', null])));
+    insightsAnswer($application, 16, ['q_nps00001' => 9, 'q_clarity1' => 5, 'q_useful01' => 4, 'q_matrix01' => [5, 1]]);
+    insightsAnswer($application, 16, ['q_nps00001' => 2, 'q_clarity1' => 1, 'q_useful01' => 5, 'q_matrix01' => [1, 5]]);
+
+    expect(PriorityMatrix::for($application))->toBeNull();
+});

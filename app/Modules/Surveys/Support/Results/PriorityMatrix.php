@@ -20,6 +20,9 @@ use App\Modules\Surveys\Support\Definition\Question;
  */
 final readonly class PriorityMatrix
 {
+    /** A sum of squared deviations under this is float noise, not variation. */
+    private const float NOISE = 1e-9;
+
     /** @param  list<array{questionKey: string, row: int|null, favorable: int, weight: float, quadrant: PriorityQuadrant}>  $points */
     private function __construct(public float $average, public float $medianWeight, public array $points) {}
 
@@ -87,13 +90,19 @@ final readonly class PriorityMatrix
     public static function pearson(array $pairs): ?float
     {
         $n = count($pairs);
-        [$sx, $sy, $sxx, $syy, $sxy] = [0, 0, 0, 0, 0];
-        foreach ($pairs as [$x, $y]) {
-            [$sx, $sy, $sxx, $syy, $sxy] = [$sx + $x, $sy + $y, $sxx + $x * $x, $syy + $y * $y, $sxy + $x * $y];
+        if ($n === 0) {
+            return null;
         }
-        $spread = ($n * $sxx - $sx * $sx) * ($n * $syy - $sy * $sy);
+        // Centered on the means, so a side that never varies (a matrix whose rows always average 10/3) sums to about zero
+        // instead of float noise; under NOISE it counts as never varying.
+        $mx = array_sum(array_column($pairs, 0)) / $n;
+        $my = array_sum(array_column($pairs, 1)) / $n;
+        [$sxx, $syy, $sxy] = [0.0, 0.0, 0.0];
+        foreach ($pairs as [$x, $y]) {
+            [$sxx, $syy, $sxy] = [$sxx + ($x - $mx) ** 2, $syy + ($y - $my) ** 2, $sxy + ($x - $mx) * ($y - $my)];
+        }
 
-        return $spread > 0 ? ($n * $sxy - $sx * $sy) / sqrt($spread) : null;
+        return $sxx < self::NOISE || $syy < self::NOISE ? null : $sxy / sqrt($sxx * $syy);
     }
 
     /** @param  non-empty-list<float>  $values */

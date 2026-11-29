@@ -22,7 +22,11 @@ it('weighs a question by its Pearson correlation with the main question', functi
 it('weighs nothing that never varies, on either side', function (): void {
     expect(PriorityMatrix::pearson([[1, 3], [2, 3], [3, 3]]))->toBeNull()
         ->and(PriorityMatrix::pearson([[4, 1], [4, 2], [4, 5]]))->toBeNull()
-        ->and(PriorityMatrix::pearson([]))->toBeNull();
+        ->and(PriorityMatrix::pearson([]))->toBeNull()
+        // A main question that is always 4.1 or 10/3 (the mean of a matrix's rows): rounding must not make it a correlation.
+        ->and(PriorityMatrix::pearson(array_map(fn (int $i): array => [$i % 5 + 1, 4.1], range(1, 30))))->toBeNull()
+        ->and(PriorityMatrix::pearson(array_map(fn (int $i): array => [$i % 5 + 1, 10 / 3], range(1, 37))))->toBeNull()
+        ->and(PriorityMatrix::pearson(array_map(fn (int $i): array => [4.6, $i % 5 + 1], range(1, 40))))->toBeNull();
 });
 
 it('takes the median of the weights, the mean of the two in the middle when they are even', function (): void {
