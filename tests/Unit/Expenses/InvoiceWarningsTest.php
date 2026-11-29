@@ -159,3 +159,11 @@ it('says nothing of the card of a line paid by the person unless told how it was
 
     expect(array_column(InvoiceWarnings::of($facts->breakdown ?? throw new LogicException('no breakdown'), $facts->totalCents, false), 'code'))->not->toContain('TARJETA');
 });
+
+it('takes each key of fuel of the SAT for fuel paid in cash', function (string $key): void {
+    expect(noticeCodes('cfdi40-fuel', ['ClaveProdServ="15101515"' => "ClaveProdServ=\"{$key}\"", 'FormaPago="28"' => 'FormaPago="01"']))->toBe(['A2']);
+})->with(['15101514', '15101515', '15101505']);
+
+it('takes each kind of lodging of the SAT, hotels and hotel rooms, for lodging without its lodging tax', function (string $key): void {
+    expect(noticeCodes('cfdi40-hotel', ['ClaveProdServ="90111800"' => "ClaveProdServ=\"{$key}\"", 'ImpLocTrasladado="ISH"' => 'ImpLocTrasladado="Cedular"'], false))->toBe(['A10']);
+})->with(['90111500', '90111800']);
