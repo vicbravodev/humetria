@@ -7,11 +7,15 @@ declare(strict_types=1);
 // (SurveysServiceProvider).
 
 use App\Modules\Surveys\Http\Controllers\OpenLinkController;
+use App\Modules\Surveys\Http\Controllers\RespondController;
 use App\Modules\Surveys\Http\Middleware\NoStoreResponse;
 use Illuminate\Support\Facades\Route;
 
-// Task 10 replaces this with the page that answers: until then the link of an invitation email has a name to be built from.
-Route::get('s/r/{token}', fn () => abort(404))->name('surveys.respond.show');
+// The personal link of an invitation: the token is the credential and serves once.
+Route::middleware(NoStoreResponse::class)->group(function (): void {
+    Route::get('s/r/{token}', [RespondController::class, 'show'])->middleware('throttle:surveys-personal-views')->name('surveys.respond.show');
+    Route::post('s/r/{token}', [RespondController::class, 'submit'])->middleware('throttle:surveys-personal-answers')->name('surveys.respond.submit');
+});
 
 // The open link and its QR: one token for everyone, served many times while the application is open.
 Route::middleware(NoStoreResponse::class)->where(['publicToken' => '[A-Za-z0-9]{40}'])->group(function (): void {

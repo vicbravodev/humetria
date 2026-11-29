@@ -99,7 +99,8 @@ function publicRouteNames(): array
         'sso.discover', // guest: finds the company whose proven domain is the one after the @ of a work email and sends there; the same generic refusal when none has it or SSO is not available; throttled per address
         'report.shared', // guest: a report from a temporary link (48 h at most, revocable); the token is the credential; throttled
         'compensation.report.shared', // guest: the report of a contract scenario from a temporary link (7 days at most, revocable); groups under the minimum folded into Otros, no annex, nobody named; the token is the credential; throttled
-        'surveys.respond.show', // guest: la persona abre una encuesta de su empresa desde su correo; el token del enlace es la credencial y sirve una vez (Task 10 pone la página; hoy responde 404)
+        'surveys.respond.show', // guest: la persona abre una encuesta de su empresa desde su correo; el token del enlace es la credencial y sirve una vez; abrirla no gasta el enlace (los filtros de correo abren los enlaces); throttle por enlace y por dirección; no-store y sin referrer
+        'surveys.respond.submit', // guest: la misma encuesta: el token del enlace es la credencial y sirve una vez; bajo el candado de la aplicación y de la invitación, que solo registra «ya contestó»; quién contesta lo pone la invitación, nunca la persona; throttle por enlace y por dirección
         'surveys.open.show', // guest: enlace abierto: sirve muchas veces por diseño, solo con la aplicación abierta, con throttle por enlace y por dirección; sin cuenta, el token es la credencial; las preguntas solo viajan mientras toma respuestas; no-store y sin referrer
         'surveys.open.submit', // guest: enlace abierto: sirve muchas veces por diseño, solo con la aplicación abierta, con throttle por enlace y por dirección; bajo el candado de la aplicación
     ];
@@ -239,6 +240,7 @@ function credentialAddresses(): array
         'blog.show' => 'no es credencial: el slug público de un artículo, el mismo para todo el mundo',
         'demo.door' => 'la puerta de la empresa demo: el código es de una sesión en vivo, no de una persona; vence en horas, la sala la cierra y cada escaneo recibe un enlace de entrada de un solo uso',
         'surveys.respond.show' => 'el token del enlace es la credencial y sirve una vez',
+        'surveys.respond.submit' => 'el token del enlace es la credencial y sirve una vez',
         'surveys.open.show' => 'enlace abierto: sirve muchas veces por diseño, solo con la aplicación abierta, con throttle por enlace y por dirección',
         'surveys.open.submit' => 'enlace abierto: sirve muchas veces por diseño, solo con la aplicación abierta, con throttle por enlace y por dirección',
     ];

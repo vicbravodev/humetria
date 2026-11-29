@@ -45,5 +45,20 @@ final class SurveysServiceProvider extends ServiceProvider
             Limit::perMinute(300)->by('answers:'.$link($request)),
             Limit::perMinute(120)->by('surveys-answers-address:'.$request->ip()),
         ]);
+
+        // A personal link is one person's: tight per link, still generous per address (a plant on one Wi-Fi, each with theirs).
+        $personal = function (Request $request): string {
+            $token = $request->route('token');
+
+            return 'surveys-personal:'.hash('sha256', is_string($token) ? $token : '');
+        };
+        RateLimiter::for('surveys-personal-views', fn (Request $request): array => [
+            Limit::perMinute(30)->by('views:'.$personal($request)),
+            Limit::perMinute(300)->by('surveys-personal-views-address:'.$request->ip()),
+        ]);
+        RateLimiter::for('surveys-personal-answers', fn (Request $request): array => [
+            Limit::perMinute(10)->by('answers:'.$personal($request)),
+            Limit::perMinute(120)->by('surveys-personal-answers-address:'.$request->ip()),
+        ]);
     }
 }
