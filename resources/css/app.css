@@ -246,6 +246,23 @@ li[data-sonner-toast] {
     transition-property: transform, height, box-shadow;
 }
 
+/* «Deshacer» (componentes/Toast.md): the accent and the focus ring of a Button, not sonner's black or white chip. */
+li[data-sonner-toast][data-styled='true'] button[data-button] {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 6px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+li[data-sonner-toast][data-styled='true'] button[data-button]:focus-visible {
+    box-shadow: none;
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
 @layer base {
     * {
         @apply border-border outline-ring;
