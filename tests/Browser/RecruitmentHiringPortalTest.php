@@ -136,7 +136,7 @@ it('sends the scorecard from the foot of the page', function (): void {
 
     visitPage('recruitment/portal/candidate', '/me/acme/hiring', reach: hiringProvedAt($team['boss'], $url, 'Ver su CV'))
         ->click('label:has-text("3 · Ejemplo claro")')
-        ->click('label:text-is("Sí")')
+        ->click('label:has(input[name="recommendation"][value="yes"])')
         ->press('Enviar mi evaluación')
         ->waitForText('Recibimos su evaluación')
         ->assertDontSee('Enviar mi evaluación')

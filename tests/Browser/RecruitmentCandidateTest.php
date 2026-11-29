@@ -172,7 +172,7 @@ it('gives my scorecard: each question with its anchors, the recommendation with 
         ->assertSee('Constancia DC-3 vigente')
         ->assertSee('3 · Lo hace solo')
         ->click('label:has-text("3 · Lo hace solo")')
-        ->click('label:text-is("Sí")')
+        ->click('label:has(input[name="recommendation"][value="yes"])')
         ->fill('#scorecard-notes', 'Conoce el bloqueo y etiquetado.')
         ->press('Enviar mi evaluación')
         ->assertSee('Evaluación enviada.')
