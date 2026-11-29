@@ -36,6 +36,7 @@ final class SettingsRequest extends FormRequest
             'escalation_business_days' => ['required', 'integer', 'between:1,30'],
             'proof_business_days' => ['required', 'integer', 'between:1,60'],
             'block_open_advances' => ['nullable', 'boolean'],
+            'isr_cap_warnings' => ['nullable', 'boolean'],
         ];
     }
 
@@ -62,5 +63,11 @@ final class SettingsRequest extends FormRequest
     public function blockOpenAdvances(): bool
     {
         return $this->boolean('block_open_advances');
+    }
+
+    /** On unless it says off: the caps of the LISR are told to accounting by default (C-25). */
+    public function isrCapWarnings(): bool
+    {
+        return $this->boolean('isr_cap_warnings', true);
     }
 }

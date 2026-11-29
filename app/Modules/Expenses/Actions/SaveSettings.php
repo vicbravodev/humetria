@@ -19,22 +19,23 @@ final readonly class SaveSettings
 {
     public function __construct(private CurrentTenant $tenant) {}
 
-    public function handle(int $approvalLevels, ?int $thresholdCents, int $escalationBusinessDays, int $proofBusinessDays, bool $blockOpenAdvances): ExpenseSetting
+    public function handle(int $approvalLevels, ?int $thresholdCents, int $escalationBusinessDays, int $proofBusinessDays, bool $blockOpenAdvances, bool $isrCapWarnings): ExpenseSetting
     {
-        return DB::transaction(function () use ($approvalLevels, $thresholdCents, $escalationBusinessDays, $proofBusinessDays, $blockOpenAdvances): ExpenseSetting {
+        return DB::transaction(function () use ($approvalLevels, $thresholdCents, $escalationBusinessDays, $proofBusinessDays, $blockOpenAdvances, $isrCapWarnings): ExpenseSetting {
             $setting = ExpenseSetting::query()->updateOrCreate(['tenant_id' => $this->tenant->id()], [
                 'approval_levels' => $approvalLevels,
                 'threshold_cents' => $thresholdCents,
                 'escalation_business_days' => $escalationBusinessDays,
                 'proof_business_days' => $proofBusinessDays,
                 'block_open_advances' => $blockOpenAdvances,
+                'isr_cap_warnings' => $isrCapWarnings,
             ]);
 
             if ($setting->wasRecentlyCreated) {
                 $this->addStarterCategories();
             }
 
-            Log::info('expenses.settings_saved', ['approval_levels' => $approvalLevels, 'first_time' => $setting->wasRecentlyCreated]);
+            Log::info('expenses.settings_saved', ['approval_levels' => $approvalLevels, 'isr_cap_warnings' => $isrCapWarnings, 'first_time' => $setting->wasRecentlyCreated]);
 
             return $setting;
         });

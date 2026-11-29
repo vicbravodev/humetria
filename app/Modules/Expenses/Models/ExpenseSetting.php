@@ -15,8 +15,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * What a company sets once for Gastos (diseño §5.5): how many managers approve, the amount above which one more does, the
- * business days before the next manager steps in, the business days to prove an advance and whether an open advance
- * blocks asking for another. One per company; until it saves them, the defaults hold.
+ * business days before the next manager steps in, the business days to prove an advance, whether an open advance
+ * blocks asking for another and whether accounting is told of the caps of the LISR (C-25). One per company; until it saves them, the defaults hold.
  *
  * @property string $id
  * @property string $tenant_id
@@ -25,10 +25,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $escalation_business_days
  * @property int $proof_business_days
  * @property bool $block_open_advances
+ * @property bool $isr_cap_warnings
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'approval_levels', 'threshold_cents', 'escalation_business_days', 'proof_business_days', 'block_open_advances'])]
+#[Fillable(['tenant_id', 'approval_levels', 'threshold_cents', 'escalation_business_days', 'proof_business_days', 'block_open_advances', 'isr_cap_warnings'])]
 #[UseFactory(ExpenseSettingFactory::class)]
 final class ExpenseSetting extends Model
 {
@@ -42,6 +43,7 @@ final class ExpenseSetting extends Model
         'escalation_business_days' => 3,
         'proof_business_days' => 10,
         'block_open_advances' => false,
+        'isr_cap_warnings' => true,
     ];
 
     /** The settings of the current company, or its defaults (not saved) when it never saved them. */
@@ -61,6 +63,7 @@ final class ExpenseSetting extends Model
             'escalation_business_days' => 'integer',
             'proof_business_days' => 'integer',
             'block_open_advances' => 'boolean',
+            'isr_cap_warnings' => 'boolean',
         ];
     }
 }

@@ -17,7 +17,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * What RH sets of Gastos: the rules of the company, the work centers where it is on and who approves for a person when
  * the org chart does not say it. The tabs count what is on, whichever is open.
  *
- * @phpstan-type SettingData array{approvalLevels: int, threshold: string|null, escalationBusinessDays: int, proofBusinessDays: int, blockOpenAdvances: bool}
+ * @phpstan-type SettingData array{approvalLevels: int, threshold: string|null, escalationBusinessDays: int, proofBusinessDays: int, blockOpenAdvances: bool, isrCapWarnings: bool}
  * @phpstan-type CenterRow array{id: string, name: string, enabled: bool, people: int, open: int}
  * @phpstan-type ApproverRow array{employeeId: string, employee: string, approverId: string, approver: string}
  */
@@ -46,6 +46,7 @@ final readonly class SettingsPages
                 'escalationBusinessDays' => $setting->escalation_business_days,
                 'proofBusinessDays' => $setting->proof_business_days,
                 'blockOpenAdvances' => $setting->block_open_advances,
+                'isrCapWarnings' => $setting->isr_cap_warnings,
             ],
             'centers' => $this->centers(),
             'approvers' => $this->approvers(),

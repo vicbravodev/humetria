@@ -47,7 +47,7 @@ it('lives under the Gastos of the company and opens on the rules, with the defau
 
     expect($props['tab'])->toBe('rules')
         ->and($props['setting'])->toBe([
-            'approvalLevels' => 1, 'threshold' => null, 'escalationBusinessDays' => 3, 'proofBusinessDays' => 10, 'blockOpenAdvances' => false,
+            'approvalLevels' => 1, 'threshold' => null, 'escalationBusinessDays' => 3, 'proofBusinessDays' => 10, 'blockOpenAdvances' => false, 'isrCapWarnings' => true,
         ]);
 });
 
@@ -74,7 +74,7 @@ it('saves the settings of the company, the threshold in cents without floats', f
         ->and($setting->threshold_cents)->toBe(500050)
         ->and($setting->block_open_advances)->toBeTrue()
         ->and($this->get(route('tenant.expenses.settings.show', $this->tenant))->inertiaProps()['setting'])->toBe([
-            'approvalLevels' => 2, 'threshold' => '5000.50', 'escalationBusinessDays' => 3, 'proofBusinessDays' => 10, 'blockOpenAdvances' => true,
+            'approvalLevels' => 2, 'threshold' => '5000.50', 'escalationBusinessDays' => 3, 'proofBusinessDays' => 10, 'blockOpenAdvances' => true, 'isrCapWarnings' => true,
         ]);
 
     $this->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm(['threshold' => '', 'block_open_advances' => '0']))
@@ -83,6 +83,20 @@ it('saves the settings of the company, the threshold in cents without floats', f
     expect(ExpenseSetting::query()->count())->toBe(1)
         ->and(ExpenseSetting::forCurrent()->threshold_cents)->toBeNull()
         ->and(ExpenseSetting::forCurrent()->block_open_advances)->toBeFalse();
+});
+
+it('tells accounting of the caps of the LISR by default, and stops when the company turns it off (decisión 1 de Victor)', function (): void {
+    expect(ExpenseSetting::forCurrent()->isr_cap_warnings)->toBeTrue();
+
+    $this->actingAs($this->hr)->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm(['isr_cap_warnings' => false]))->assertSessionHasNoErrors();
+
+    expect(ExpenseSetting::forCurrent()->isr_cap_warnings)->toBeFalse()
+        ->and($this->get(route('tenant.expenses.settings.show', $this->tenant))->inertiaProps()['setting']['isrCapWarnings'])->toBeFalse();
+
+    $this->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm(['isr_cap_warnings' => true]))->assertSessionHasNoErrors();
+
+    expect(ExpenseSetting::forCurrent()->isr_cap_warnings)->toBeTrue();
+    $this->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm(['isr_cap_warnings' => 'quizá']))->assertSessionHasErrors('isr_cap_warnings');
 });
 
 it('takes between one and five approval levels', function (int $levels, bool $valid): void {

@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import SaveBar from '@/components/humetria/save-bar';
+import RulesAccounting from '@/components/expenses/rules-accounting';
 import RulesAdvances from '@/components/expenses/rules-advances';
 import RulesApproval from '@/components/expenses/rules-approval';
 import RulesPreview from '@/components/expenses/rules-preview';
@@ -16,7 +17,7 @@ import { update } from '@/routes/tenant/expenses/settings';
 import type { ExpenseSettingData } from '@/types';
 
 /**
- * The rules of Gastos for the whole company (lienzo AjustesReglas): «Aprobación» and «Anticipos» at the left, «Así
+ * The rules of Gastos for the whole company (lienzo AjustesReglas): «Aprobación», «Anticipos» and «Contabilidad» at the left, «Así
  * quedaría» at the right as the controls move, and the bar of saving floating at the bottom with what changed.
  */
 export default function RulesForm({
@@ -57,6 +58,7 @@ export default function RulesForm({
                         error={form.errors.proof_business_days}
                         set={set}
                     />
+                    <RulesAccounting rules={form.data} set={set} />
                 </div>
                 <RulesPreview rules={form.data} />
             </div>

@@ -10,6 +10,7 @@ export type ExpenseRulesDraft = {
     escalation_business_days: string;
     proof_business_days: string;
     block_open_advances: boolean;
+    isr_cap_warnings: boolean;
 };
 
 /** Sets one rule of the form, with the value of its kind. */
@@ -35,6 +36,7 @@ const NAMES: Record<keyof ExpenseRulesDraft, string> = {
     escalation_business_days: 'el plazo para contestar',
     proof_business_days: 'el plazo para comprobar',
     block_open_advances: 'un anticipo a la vez',
+    isr_cap_warnings: 'los topes de la ley del ISR',
 };
 
 /** A whole number as typed, at least one: what is not one reads as one. */
@@ -123,6 +125,7 @@ export function rulesDraftOf(setting: ExpenseSettingData): ExpenseRulesDraft {
         escalation_business_days: String(setting.escalationBusinessDays),
         proof_business_days: String(setting.proofBusinessDays),
         block_open_advances: setting.blockOpenAdvances,
+        isr_cap_warnings: setting.isrCapWarnings,
     };
 }
 
@@ -137,6 +140,7 @@ export function changedRules(
         'escalation_business_days',
         'proof_business_days',
         'block_open_advances',
+        'isr_cap_warnings',
     ];
 
     return keys.filter((key) => draft[key] !== saved[key]);

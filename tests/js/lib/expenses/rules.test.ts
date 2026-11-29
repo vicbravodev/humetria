@@ -17,6 +17,7 @@ const rules = {
     escalation_business_days: '2',
     proof_business_days: '5',
     block_open_advances: true,
+    isr_cap_warnings: true,
 };
 
 describe('the rules of Gastos, as they would be', () => {
@@ -136,6 +137,7 @@ describe('the form of the rules of Gastos', () => {
             escalationBusinessDays: 3,
             proofBusinessDays: 10,
             blockOpenAdvances: false,
+            isrCapWarnings: true,
         });
 
         expect(saved).toEqual({
@@ -144,6 +146,7 @@ describe('the form of the rules of Gastos', () => {
             escalation_business_days: '3',
             proof_business_days: '10',
             block_open_advances: false,
+            isr_cap_warnings: true,
         });
         expect(changedRules(saved, saved)).toEqual([]);
         expect(
@@ -152,6 +155,12 @@ describe('the form of the rules of Gastos', () => {
                 saved,
             ),
         ).toEqual(['threshold', 'block_open_advances']);
+        expect(
+            changedRules({ ...saved, isr_cap_warnings: false }, saved),
+        ).toEqual(['isr_cap_warnings']);
+        expect(rulesChangedText(['isr_cap_warnings'])).toBe(
+            'Cambiaste los topes de la ley del ISR.',
+        );
     });
 });
 

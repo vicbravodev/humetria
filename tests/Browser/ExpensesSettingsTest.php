@@ -48,6 +48,22 @@ it('shows the rules of Gastos with their defaults', function (bool $dark, bool $
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
 
+it('turns off the notices of the caps of the LISR, which are on by default, and saves it', function (): void {
+    [$tenant, $url] = expensesBrowserCompany();
+
+    visitPage('expenses/settings', "{$url}/settings")
+        ->assertSee('Contabilidad')
+        ->assertSee('Topes de la ley del ISR')
+        ->assertAttribute('[role=switch][aria-labelledby=isr_cap_warnings]', 'aria-checked', 'true')
+        ->click('[role=switch][aria-labelledby=isr_cap_warnings]')
+        ->assertSee('Cambiaste los topes de la ley del ISR.')
+        ->press('Guardar cambios')
+        ->waitForText('Ajustes guardados.')
+        ->assertNoJavaScriptErrors();
+
+    expect(ExpenseSetting::query()->where('tenant_id', $tenant->id)->firstOrFail()->isr_cap_warnings)->toBeFalse();
+});
+
 it('shows the way of a request as the rules move, says what changed and saves it', function (): void {
     [$tenant, $url] = expensesBrowserCompany();
 

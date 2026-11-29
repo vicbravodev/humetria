@@ -8,6 +8,8 @@ export type ExpenseSettingData = {
     escalationBusinessDays: number;
     proofBusinessDays: number;
     blockOpenAdvances: boolean;
+    /** Whether accounting is told of the caps of the LISR beside each invoice (C-25). */
+    isrCapWarnings: boolean;
 };
 
 /** A work center in use: whether Gastos is on there, its active people and its requests still open. */
