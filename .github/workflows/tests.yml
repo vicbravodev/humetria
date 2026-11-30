@@ -248,7 +248,7 @@ jobs:
           php scripts/coverage-merge.php coverage.xml coverage-*.cov
           php scripts/coverage-min.php coverage.xml 90
 
-  # The browser tests, in six shards balanced by the time of each file (tests/.pest/shards.json).
+  # The browser tests, in eight shards balanced by the time of each file (tests/.pest/shards.json).
   browser:
     needs: [changes, build]
     if: needs.changes.outputs.code == 'true'
@@ -260,7 +260,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -272,11 +272,11 @@ jobs:
           playwright: 'true'
 
       # A hung test stops here, not at the job's 30 minutes.
-      - name: Browser tests (shard ${{ matrix.shard }}/6)
+      - name: Browser tests (shard ${{ matrix.shard }}/8)
         timeout-minutes: 15
         # Three processes, not the four of composer test:browser: on the 4 cores of the runner, four Chromium, four PHP and
         # Postgres fought for the CPU and steps timed out at random.
-        run: php artisan test --testsuite=Browser --parallel --processes=3 --shard=${{ matrix.shard }}/6 --log-junit=junit-browser-${{ matrix.shard }}.xml
+        run: php artisan test --testsuite=Browser --parallel --processes=3 --shard=${{ matrix.shard }}/8 --log-junit=junit-browser-${{ matrix.shard }}.xml
 
       # The time of each test class this shard measured (docs/testing.md, «Los shards»).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
