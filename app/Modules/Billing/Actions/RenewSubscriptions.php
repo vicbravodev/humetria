@@ -17,7 +17,9 @@ use Illuminate\Support\Facades\Log;
 /**
  * The cut (day 1, calendar month in the display time zone). Ends the cancellations scheduled for it, drafts the month of every
  * company that pays through the same actions as the console (never issuing: a person reviews each draft), and moves each
- * renewal a month on. It can run again: what is done is found done. A company that cannot be drafted is skipped with its reason.
+ * renewal a month on. It runs every night: what is done is found done, so a missed night is made up by the next and a plan that
+ * starts mid-month is drafted the night after. A draft discarded on purpose is made again, at the plan of that night: a month that
+ * should not be billed is one whose plan ended or is a trial. A company that cannot be drafted is skipped with its reason.
  */
 final readonly class RenewSubscriptions
 {

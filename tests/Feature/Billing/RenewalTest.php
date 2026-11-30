@@ -157,6 +157,18 @@ it('writes one line of log for the run, with counts', function (): void {
     Log::shouldHaveReceived('info')->with('billing.renewal_run', ['period' => '2026-12', 'drafted' => 1, 'already_drafted' => 0, 'ended' => 0, 'skipped' => 0])->once();
 });
 
+it('drafts, on any day after it, the prorated first month of a plan that starts mid-month', function (): void {
+    $this->travelTo('2026-12-11 10:00:00');
+    [$tenant] = statementCompany(['starts_on' => '2026-12-10', 'renews_on' => '2027-01-01']);
+
+    $summary = resolve(RenewSubscriptions::class)->handle();
+
+    $statement = Statement::query()->where('tenant_id', $tenant->id)->sole();
+    expect($statement->period_start->toDateString())->toBe('2026-12-01')
+        ->and($statement->snapshot['proration'])->toEqual(['days_remaining' => 22, 'period_days' => 31])
+        ->and($summary->drafted)->toBe(1);
+});
+
 it('runs from the billing:renew command', function (): void {
     [$tenant] = statementCompany();
 
