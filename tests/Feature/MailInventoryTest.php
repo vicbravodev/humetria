@@ -61,6 +61,8 @@ function inventory(): array
         'survey invitation' => [fn () => new SurveyInvitation(SurveyEmail::Invitation, 'tok', 'Ana', $company, null, 'Planta', CarbonImmutable::parse('2026-12-01'), 15, 5), true],
         'climate invitation' => [fn () => new App\Modules\Engagement\Notifications\SurveyInvitation(false, 'tok', 'Ana', $company, null, CarbonImmutable::parse('2026-12-01'), App\Modules\Engagement\Enums\SurveyKind::Climate, 5), true],
         'climate reminder' => [fn () => new App\Modules\Engagement\Notifications\SurveyInvitation(true, 'tok', 'Ana', $company, null, CarbonImmutable::parse('2026-12-01'), App\Modules\Engagement\Enums\SurveyKind::Climate, 5), true],
+        'custom survey invitation' => [fn () => new App\Modules\Surveys\Notifications\SurveyInvitation(false, 'tok', 'Ana', $company, null, CarbonImmutable::parse('2026-12-01'), App\Modules\Surveys\Enums\SurveyMode::Anonymous, 5), true],
+        'custom survey reminder' => [fn () => new App\Modules\Surveys\Notifications\SurveyInvitation(true, 'tok', 'Ana', $company, null, CarbonImmutable::parse('2026-12-01'), App\Modules\Surveys\Enums\SurveyMode::Anonymous, 5), true],
         'climate sensitive mentions' => [fn () => new App\Modules\Engagement\Notifications\SensitiveMentions($company, 'Clima · noviembre 2026', $url), true],
         'climate manager feedback' => [fn () => new App\Modules\Engagement\Notifications\ManagerFeedbackReady($company, 'Marta', 'Clima · noviembre 2026', $url), true],
         'progress digest' => [fn () => new ProgressDigest($company, 'Planta', 3, 10, 5, [], ['name' => 'Ventas', 'pending' => 7], 7, $url), true],
