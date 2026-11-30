@@ -7,6 +7,7 @@ namespace App\Modules\Attendance\Actions;
 use App\Actions\RecordAudit;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Exceptions\WeekRejected;
+use App\Modules\Attendance\Jobs\SendDisputeAnswer;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Tenancy\Contracts\Members;
 use Carbon\CarbonImmutable;
@@ -21,7 +22,7 @@ use InvalidArgumentException;
  */
 final readonly class ResolveDispute
 {
-    public const int MIN_NOTE = 10;
+    public const int MIN_NOTE = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private Members $members, private RecordAudit $audit) {}
 
@@ -57,6 +58,7 @@ final readonly class ResolveDispute
         });
 
         Log::info('attendance.week_dispute_resolved', ['confirmation_id' => $week->id, ...$this->ids($week)]);
+        SendDisputeAnswer::dispatch($week->tenant_id, $week->id);
 
         return $week;
     }

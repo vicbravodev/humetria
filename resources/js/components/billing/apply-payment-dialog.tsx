@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import { useState } from 'react';
 import AllocationFields from '@/components/billing/allocation-fields';
 import FormDialog from '@/components/humetria/form-dialog';
@@ -29,7 +30,7 @@ export default function ApplyPaymentDialog({
                 open={open}
                 onOpenChange={setOpen}
                 title={`Aplicar saldo · ${payment.reference}`}
-                description={`Quedan ${payment.unapplied} sin aplicar de este pago. Aplicarlos no cambia el acceso de ninguna empresa.`}
+                description={`Quedan ${withMxnCode(payment.unapplied)} sin aplicar de este pago. Aplicarlos no cambia el acceso de ninguna empresa.`}
                 form={apply.form(payment.id)}
                 submit="Aplicar pago"
             >

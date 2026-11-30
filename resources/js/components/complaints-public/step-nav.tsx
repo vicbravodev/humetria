@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 /**
  * The way forward of a step, stuck to the bottom (board QuejaTipo): what is missing to leave it, what the server refused, and
@@ -28,7 +27,7 @@ export default function StepNav({
             {said.length > 0 && (
                 <ul
                     role="alert"
-                    className="flex flex-col gap-1 text-sm text-destructive"
+                    className="flex flex-col gap-1 text-destructive"
                 >
                     {said.map((text) => (
                         <li key={text}>{text}</li>
@@ -36,13 +35,12 @@ export default function StepNav({
                 </ul>
             )}
             <Button
+                loading={processing}
                 type="button"
                 size="lg"
                 className="w-full"
-                disabled={processing}
                 onClick={last ? onSend : onNext}
             >
-                {processing && <Spinner />}
                 {last ? 'Enviar queja' : 'Continuar'}
             </Button>
         </>

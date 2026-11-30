@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { POSITION_STEPS } from '@/lib/seating/position-steps';
 
 /**
@@ -43,8 +42,7 @@ export default function PositionWizardFooter({
                 )}
                 {/* Their own keys: React must not turn «Siguiente» into the submit button under the click. */}
                 {last ? (
-                    <Button key="save" disabled={processing}>
-                        {processing && <Spinner />}
+                    <Button loading={processing} key="save">
                         Guardar puesto
                     </Button>
                 ) : (

@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -19,12 +20,12 @@ export default function ScenarioStartRow({
         <li className="@container">
             <Link
                 href={report({ tenant: tenantSlug, scenario: scenario.id })}
-                className="grid grid-cols-2 gap-x-4 gap-y-3 px-6 py-5 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:grid-cols-[minmax(0,1fr)_auto_auto_auto] @[640px]:items-center @[640px]:gap-8"
+                className="grid grid-cols-2 gap-x-4 gap-y-3 px-6 py-5 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:grid-cols-[minmax(0,1fr)_auto_auto_auto] @[640px]:items-center @[640px]:gap-8"
             >
                 <span className="col-span-2 grid min-w-0 gap-1.5 @[640px]:col-span-1">
                     <span className="font-semibold">{scenario.name}</span>
                     <span className="text-sm text-muted-foreground">
-                        {scenario.raise_text} ·{' '}
+                        {scenario.raise_text_mxn} ·{' '}
                         {retroText(scenario.retroactive_months)}
                     </span>
                     <span
@@ -44,7 +45,7 @@ export default function ScenarioStartRow({
                         Primer año
                     </span>
                     <span className="text-xl font-semibold tabular-nums">
-                        {scenario.first_year_text}
+                        {withMxnCode(scenario.first_year_text)}
                     </span>
                     <span className="text-sm text-muted-foreground">
                         +{scenario.over_today_text} % sobre hoy
@@ -55,7 +56,7 @@ export default function ScenarioStartRow({
                         Al año, al arranque
                     </span>
                     <span className="font-semibold tabular-nums">
-                        {scenario.recurring_text}
+                        {withMxnCode(scenario.recurring_text)}
                     </span>
                 </span>
                 <ChevronRight

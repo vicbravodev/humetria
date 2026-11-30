@@ -9,7 +9,7 @@ export type MobileTab =
     | { key: 'compliance' | 'operation'; title: string; items: NavItem[] }
     | { key: 'more'; title: string };
 
-/** Empleados, Vacaciones and Asistencia: what a company's day-to-day runs on, for whoever has their tools. A union has none of them here. */
+/** Empleados, Vacaciones, Gastos and Asistencia: what a company's day-to-day runs on, for whoever has their tools. A union has none of them here. */
 function operationItems(
     tenant: NavTenant | null,
     main: NavItem[],
@@ -19,9 +19,12 @@ function operationItems(
         return [];
     }
 
+    const operations = operationsNavItems(tenant);
+
     return [
         main.find(({ title }) => title === 'Empleados'),
-        operationsNavItems(tenant).find(({ title }) => title === 'Vacaciones'),
+        operations.find(({ title }) => title === 'Vacaciones'),
+        operations.find(({ title }) => title === 'Gastos'),
         compliance.find(({ title }) => title === 'Asistencia'),
     ].filter((item) => item !== undefined);
 }

@@ -1,0 +1,25 @@
+{
+    "mode": "identified",
+    "definition": {
+        "sections": [
+            {
+                "key": "s_person01",
+                "title": "",
+                "visibleWhen": null,
+                "questions": [
+                    {
+                        "key": "q_number01",
+                        "type": "number",
+                        "title": "¿Cuántos años tiene?",
+                        "required": false,
+                        "min": "10",
+                        "max": null
+                    }
+                ]
+            }
+        ],
+        "fields": []
+    },
+    "path": "sections.0.questions.0.min",
+    "message": "Formato no válido."
+}

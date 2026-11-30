@@ -28,7 +28,14 @@ use App\Modules\Engagement\Support\Results\SurveyResults;
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeavePolicy;
 use App\Modules\Leave\Models\LeaveStatement;
+use App\Modules\Onboarding\Enums\DocumentStatus as OnboardingDocumentStatus;
+use App\Modules\Onboarding\Models\OnboardingDocument;
+use App\Modules\Onboarding\Models\OnboardingFile;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Recruitment\Enums\VacancyStatus;
+use App\Modules\Recruitment\Models\CandidateFile;
+use App\Modules\Recruitment\Models\Offer;
+use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Responses\Models\AnonymousResponse;
 use App\Modules\Seating\Enums\AssessmentStatus;
 use App\Modules\Seating\Models\RiskAssessment;
@@ -220,6 +227,7 @@ return [
             ->first(fn (string $id): bool => ManagerFeedback::for($survey, $id) !== null);
         // Chosen by what tells the records apart on every run (their ids are random): the person's employee number.
         $byPerson = fn (string $table) => Employee::query()->select('employee_number')->whereColumn('employees.id', "{$table}.employee_id");
+        $cvOf = CandidateFile::query()->where('kind', 'cv')->sole();
         $teleworkPolicy = TeleworkDocument::query()->where('kind', TeleworkDocumentKind::Policy)->sole()->id;
         // One record of each kind, the richest where it matters: the offices (NOM-035, Ley Silla and NOM-037 in one center),
         // the plant's closed evaluation, the climate survey and its first manager shown, the director (everyone reports to
@@ -242,10 +250,18 @@ return [
             'member' => [(string) $tenant->memberships()->where('user_id', collect(resolve(Members::class)->all())->firstWhere('email', DemoRoster::person(DemoRoster::HR)->email)->userId)->sole()->id],
             'norm' => ['nom035', 'nom037', 'seating'],
             'field' => ['category', 'level'],
+            // Reclutamiento's open vacancy, its candidate with a CV, the offer accepted on a signed letter, and the file of
+            // Ingreso half done.
+            'vacancy' => [Vacancy::query()->where('status', VacancyStatus::Open)->sole()->id],
+            'candidate' => [$cvOf->candidate_id],
+            'offer' => [Offer::query()->whereNotNull('signed_letter_file_id')->sole()->id],
+            'file' => [OnboardingFile::query()->sole()->id],
         ];
         // Where a parameter of the same name is another module's record.
         $pulsePages = ['tenant.pulse.commitments.index', 'tenant.pulse.export', 'tenant.pulse.managers', 'tenant.pulse.results', 'tenant.pulse.results.items', 'tenant.pulse.show'];
         $byRoute = [
+            'tenant.recruitment.candidates.files.show' => ['file' => [$cvOf->id]],
+            'tenant.onboarding.documents.file' => ['document' => [OnboardingDocument::query()->where('status', OnboardingDocumentStatus::Accepted)->orderBy('position')->firstOrFail()->id]],
             ...array_fill_keys($pulsePages, ['survey' => [$pulse->id]]),
             'tenant.disclosure.policy.version' => ['document' => [Document::query()->where('kind', DocumentKind::Policy)->sole()->id]],
             'tenant.disclosure.write' => ['kind' => array_map(fn (DocumentKind $kind): string => $kind->value, DocumentKind::cases())],
@@ -268,6 +284,8 @@ return [
             'tenant.roles.edit' => 'the demo has no role of its own to edit: its people hold the templates',
             'tenant.sso.show' => 'single sign-on is an Integral module: the demo has no plan, so the page is a 404',
             'tenant.telework.notices.show' => 'the demo has no notice of a teleworker',
+            'tenant.expenses.requests.show' => 'the demo has Gastos on without a story of expenses yet: no request to open',
+            'tenant.expenses.lines.file' => 'the demo has Gastos on without a story of expenses yet: no receipt to open',
             // ponytail: the «Por jefe» list of such a pulse still links each manager to this 404 (Engagement, not the demo).
             'tenant.pulse.managers.show' => 'the demo\'s pulses ask nothing about the manager: no manager of theirs has results to open',
             'tenant.telework.committee.act' => $noFile,
@@ -284,6 +302,12 @@ return [
             'tenant.telework.notices.evidence' => $noFile,
             'tenant.telework.trainings.evidence' => $noFile,
         ];
+        // Custom surveys are only had by grant: the demo does not have the module, so every page of it is a 404.
+        foreach (app('router')->getRoutes()->getRoutes() as $route) {
+            if (str_starts_with((string) $route->getName(), 'tenant.surveys.')) {
+                $left[(string) $route->getName()] = 'custom surveys are only had by grant, and the demo has no grant';
+            }
+        }
         [$pages, $unsupplied] = demoPanelPages($tenant, $values, $byRoute, $left);
 
         expect($unsupplied)->toBe([])
@@ -307,6 +331,8 @@ return [
             DemoRoster::HR.' tenant.privacy.edit' => '403',
             // The channels the company writes through, and the words WhatsApp asks to accept, are the owner's too.
             DemoRoster::HR.' tenant.channels.edit' => '403',
+            // «Configuración › Por herramienta» is the owner's door to every setting; each tool's own page stays HR's.
+            DemoRoster::HR.' tenant.settings.tools' => '403',
             // The inspection report of NOM-037 is uploaded, not written: it has no template.
             DemoRoster::OWNER.' tenant.telework.writing.show inspection_report' => '404',
             DemoRoster::HR.' tenant.telework.writing.show inspection_report' => '404',
@@ -319,8 +345,9 @@ return [
             $expected["{$member} tenant.work-centers.route seating"] = '302 '.$path('tenant.seating.route', ['workCenter' => $offices]);
         }
         // Props that hold answers by design, none of them anonymous: what the company answered a writing assistant about its
-        // policy or contents, and the checklist of a teleworker that the Comisión reviews by name (NOM-037, criterio C-16).
-        $notAnonymous = ['tenant.telework.reviews.show' => ['review.answers']];
+        // policy or contents, the checklist of a teleworker that the Comisión reviews by name (NOM-037, criterio C-16), and what a
+        // candidate answered to the questions of the vacancy they applied to, which RH reads with their name.
+        $notAnonymous = ['tenant.telework.reviews.show' => ['review.answers'], 'tenant.recruitment.candidates.show' => ['answers']];
         foreach (array_keys($pages) as $page) {
             if (str_starts_with($page, 'tenant.disclosure.write ') || str_starts_with($page, 'tenant.telework.writing.show ')) {
                 $notAnonymous[$page] = ['answers'];

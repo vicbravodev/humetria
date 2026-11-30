@@ -144,12 +144,12 @@ describe('the list of scenarios', () => {
 
     it("says what today costs, the company's for a union", () => {
         expect(
-            todaySentence({ people: 90, cost_text: '$19,221,648' }, false),
+            todaySentence({ people: 90, cost_text: '$19,221,648.00' }, false),
         ).toBe(
-            'Hoy pagas $19,221,648 al año en nómina y cargas de 90 personas.',
+            'Hoy pagas $19,221,648.00\u00A0MXN al año en nómina y cargas de 90 personas.',
         );
-        expect(todaySentence({ people: 1, cost_text: '$1' }, true)).toBe(
-            'Hoy la empresa paga $1 al año en nómina y cargas de 1 agremiado.',
+        expect(todaySentence({ people: 1, cost_text: '$1.00' }, true)).toBe(
+            'Hoy la empresa paga $1.00\u00A0MXN al año en nómina y cargas de 1 agremiado.',
         );
     });
 });

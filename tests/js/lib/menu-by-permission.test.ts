@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import {
-    adminNavItems,
-    complianceNavItems,
-    mainNavItems,
-} from '@/lib/app-navigation';
+import { complianceNavItems, mainNavItems } from '@/lib/app-navigation';
 import { mobileTabs } from '@/lib/mobile-tabs';
 import { listeningNavItems, operationsNavItems } from '@/lib/tool-navigation';
 import { templateCan } from '../support/tenant-can';
@@ -24,7 +20,7 @@ const titles = (items: { title: string }[]) => items.map((item) => item.title);
 
 /** Every place the menu is drawn: the sidebar's four sections and the phone's tabs. */
 const menu = (tenant: ReturnType<typeof acme>) => ({
-    main: titles([...mainNavItems(tenant, false), ...adminNavItems(tenant)]),
+    main: titles(mainNavItems(tenant, false)),
     compliance: titles(complianceNavItems(tenant)),
     listening: titles(listeningNavItems(tenant)),
     operations: titles(operationsNavItems(tenant)),
@@ -32,35 +28,52 @@ const menu = (tenant: ReturnType<typeof acme>) => ({
 });
 
 describe('the menu of each template', () => {
-    it('stays what it was for the five templates', () => {
+    it('stays what it was for the templates, with Reclutamiento and Ingresos for whoever sees them', () => {
         expect(menu(acme('owner', 'owner'))).toEqual({
             main: [
                 'Panel',
                 'Centros de trabajo',
                 'Empleados',
                 'Accesos',
-                'Usuarios',
-                'Roles',
-                'Plan y uso',
-                'Privacidad',
+                'Configuración',
             ],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
-            listening: ['Quejas', 'Clima', 'Pulso'],
-            operations: ['Vacaciones', 'Organigrama', 'Compensación'],
+            listening: ['Quejas', 'Clima', 'Pulso', 'Encuestas'],
+            operations: [
+                'Vacaciones',
+                'Gastos',
+                'Organigrama',
+                'Compensación',
+                'Reclutamiento',
+                'Ingresos',
+            ],
             tabs: ['Panel', 'Normas', 'Operación', 'Quejas', 'Más'],
         });
         expect(menu(acme('hr', 'hr'))).toEqual({
             main: ['Panel', 'Centros de trabajo', 'Empleados', 'Accesos'],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
-            listening: ['Quejas', 'Clima', 'Pulso'],
-            operations: ['Vacaciones', 'Organigrama', 'Compensación'],
+            listening: ['Quejas', 'Clima', 'Pulso', 'Encuestas'],
+            operations: [
+                'Vacaciones',
+                'Gastos',
+                'Organigrama',
+                'Compensación',
+                'Reclutamiento',
+                'Ingresos',
+            ],
             tabs: ['Panel', 'Normas', 'Operación', 'Quejas', 'Más'],
         });
         expect(menu(acme('viewer', 'viewer'))).toEqual({
             main: ['Panel', 'Centros de trabajo', 'Accesos'],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
-            listening: ['Clima', 'Pulso'],
-            operations: ['Vacaciones', 'Organigrama'],
+            listening: ['Clima', 'Pulso', 'Encuestas'],
+            operations: [
+                'Vacaciones',
+                'Gastos',
+                'Organigrama',
+                'Reclutamiento',
+                'Ingresos',
+            ],
             tabs: ['Panel', 'Normas', 'Operación', 'Más'],
         });
         expect(menu(acme('committee', 'committee'))).toEqual({
@@ -76,6 +89,20 @@ describe('the menu of each template', () => {
             listening: [],
             operations: [],
             tabs: ['Quejas', 'Más'],
+        });
+        expect(menu(acme('accounting', 'accounting'))).toEqual({
+            main: [],
+            compliance: [],
+            listening: [],
+            operations: ['Gastos'],
+            tabs: ['Operación', 'Más'],
+        });
+        expect(menu(acme('recruiter', 'recruiter'))).toEqual({
+            main: [],
+            compliance: [],
+            listening: [],
+            operations: ['Reclutamiento', 'Ingresos'],
+            tabs: ['Más'],
         });
     });
 });

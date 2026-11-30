@@ -22,12 +22,27 @@ const links = (items: ReturnType<typeof listeningNavItems>) =>
     items.map((item) => [item.title, toUrl(item.href)]);
 
 describe('listeningNavItems', () => {
-    it('offers Quejas, Clima and Pulso to whoever may open them in a company', () => {
+    it('offers Quejas, Clima, Pulso and Encuestas to whoever may open them in a company', () => {
         expect(links(listeningNavItems(acme()))).toEqual([
             ['Quejas', '/admin/acme/complaints'],
             ['Clima', '/admin/acme/climate'],
             ['Pulso', '/admin/acme/pulse'],
+            ['Encuestas', '/admin/acme/surveys'],
         ]);
+    });
+
+    it('offers Encuestas only to whoever may view surveys, and none to a union', () => {
+        const tenant = acme(false, 'viewer');
+        const surveys = {
+            ...tenant,
+            can: { ...tenant.can, view_surveys: true },
+        };
+
+        expect(listeningNavItems(surveys).map((item) => item.title)).toEqual([
+            'Encuestas',
+        ]);
+        expect(listeningNavItems({ ...surveys, type: 'union' })).toEqual([]);
+        expect(listeningNavItems(tenant)).toEqual([]);
     });
 
     it('offers Clima alone to whoever may only view it, and none to a union', () => {
@@ -64,12 +79,38 @@ describe('listeningNavItems', () => {
 });
 
 describe('operationsNavItems', () => {
-    it('offers Vacaciones, the org chart and Compensación to whoever may view them in a company', () => {
+    it('offers Vacaciones, Gastos, the org chart, Compensación, Reclutamiento and Ingresos to whoever may view them in a company', () => {
         expect(links(operationsNavItems(acme()))).toEqual([
             ['Vacaciones', '/admin/acme/vacations'],
+            ['Gastos', '/admin/acme/expenses'],
             ['Organigrama', '/admin/acme/org-chart'],
             ['Compensación', '/admin/acme/compensation'],
+            ['Reclutamiento', '/admin/acme/recruitment/vacancies'],
+            ['Ingresos', '/admin/acme/onboarding'],
         ]);
+    });
+
+    it('lists the pages of Reclutamiento under it, Métricas after the offers and Privacidad for whoever attends it', () => {
+        expect(
+            operationsNavItems(acme())
+                .find((item) => item.title === 'Reclutamiento')
+                ?.children?.map((item) => [item.title, toUrl(item.href)]),
+        ).toEqual([
+            ['Vacantes', '/admin/acme/recruitment/vacancies'],
+            ['Requisiciones', '/admin/acme/recruitment/requisitions'],
+            ['Ofertas', '/admin/acme/recruitment/offers'],
+            ['Métricas', '/admin/acme/recruitment/metrics'],
+            ['Privacidad', '/admin/acme/recruitment/privacy'],
+            ['Ajustes', '/admin/acme/recruitment/settings'],
+        ]);
+        expect(
+            operationsNavItems({
+                ...acme(),
+                can: { ...acme().can, manage_candidate_privacy: false },
+            })
+                .find((item) => item.title === 'Reclutamiento')
+                ?.children?.map((item) => item.title),
+        ).not.toContain('Privacidad');
     });
 
     it('lists the pages of the org chart under it', () => {

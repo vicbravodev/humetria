@@ -110,7 +110,7 @@ it('turns off every writing permission of a read-only company, keeps the ones th
             $props = $page->toArray()['props']['tenant'];
 
             foreach ($props['can'] as $key => $allowed) {
-                $writes = str_starts_with($key, 'manage_') || in_array($key, ['assess_seating', 'review_workplaces', 'handle_complaints'], true);
+                $writes = str_starts_with($key, 'manage_') || in_array($key, ['assess_seating', 'review_workplaces', 'handle_complaints', 'approve_expenses'], true);
 
                 expect($allowed)->toBe($writes ? false : $props['permissions'][$key], $key);
             }
@@ -214,4 +214,10 @@ it('shares no reason for a company that is not blocked', function (): void {
 
     $this->actingAs(ownerOf($tenant))->get(route('tenant.dashboard', $tenant))
         ->assertInertia(fn (Assert $page) => $page->where('tenant.restriction_reason', null));
+});
+
+it('lets through a route that names no company', function (): void {
+    Route::middleware(['web', BlockSuspendedTenant::class])->get('_probe/no-company', fn (): string => 'ok');
+
+    $this->get('/_probe/no-company')->assertOk()->assertSeeText('ok');
 });

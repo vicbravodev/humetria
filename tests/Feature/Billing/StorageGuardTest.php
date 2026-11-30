@@ -7,6 +7,7 @@ use App\Modules\Billing\Exceptions\StorageQuotaExceeded;
 use App\Modules\Billing\Models\UsageCounter;
 use App\Modules\Billing\Support\LedgerStorageGuard;
 use App\Modules\Disclosure\Support\DisclosureFiles;
+use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\Interventions\Support\InterventionFiles;
 use App\Modules\Seating\Support\SeatingFiles;
 use App\Modules\Telework\Support\FileStore;
@@ -14,7 +15,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
-mutates(LedgerStorageGuard::class);
+mutates(LedgerStorageGuard::class, SeatingFiles::class);
 
 /** A company on a plan whose storage quota is exactly `$quota` bytes, with its fake private disk. */
 function guardedCompany(int $quota): Tenant
@@ -32,7 +33,7 @@ function guardUsed(Tenant $tenant): int
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-18 18:00:00');
-    foreach (['telework_files', 'seating_files', 'intervention_files', 'disclosure_files'] as $key) {
+    foreach (['telework_files', 'seating_files', 'intervention_files', 'disclosure_files', 'expense_files'] as $key) {
         config(["filesystems.{$key}" => "fake-{$key}"]);
         Storage::fake("fake-{$key}");
     }
@@ -66,13 +67,13 @@ it('counts what is already there: the second file is the one that does not fit',
     expect(guardUsed($tenant))->toBe(1000);
 });
 
-it('guards the files of the four modules with the same rule', function (string $store): void {
+it('guards the files of the five modules with the same rule', function (string $store): void {
     $tenant = guardedCompany(10);
 
     expect(fn () => resolve($store)->put("documents/{$tenant->id}/a.pdf", str_repeat('x', 11)))->toThrow(StorageQuotaExceeded::class);
     resolve($store)->put("documents/{$tenant->id}/a.pdf", str_repeat('x', 10));
     expect(guardUsed($tenant))->toBe(10);
-})->with([FileStore::class, SeatingFiles::class, InterventionFiles::class, DisclosureFiles::class]);
+})->with([FileStore::class, SeatingFiles::class, InterventionFiles::class, DisclosureFiles::class, ReceiptFiles::class]);
 
 it('keeps reading, streaming and deleting after the quota is full', function (): void {
     $tenant = guardedCompany(10);
@@ -122,6 +123,15 @@ it('gives the bytes back when the disk fails to write', function (): void {
     Storage::shouldReceive('disk')->andReturn(Mockery::mock(Illuminate\Filesystem\FilesystemAdapter::class, fn ($mock) => $mock->shouldReceive('put')->andReturn(false)));
 
     expect(fn () => resolve(FileStore::class)->put("documents/{$tenant->id}/a.pdf", str_repeat('x', 100)))->toThrow(RuntimeException::class);
+
+    expect(guardUsed($tenant))->toBe(0);
+});
+
+it('gives the bytes back when the disk of the Ley Silla evidence fails to write', function (): void {
+    $tenant = guardedCompany(1000);
+    Storage::shouldReceive('disk')->andReturn(Mockery::mock(Illuminate\Filesystem\FilesystemAdapter::class, fn ($mock) => $mock->shouldReceive('put')->andReturn(false)));
+
+    expect(fn () => resolve(SeatingFiles::class)->put("documents/{$tenant->id}/a.pdf", str_repeat('x', 100)))->toThrow(RuntimeException::class);
 
     expect(guardUsed($tenant))->toBe(0);
 });

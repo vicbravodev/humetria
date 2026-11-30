@@ -23,7 +23,7 @@ export default function GuideLauncher({
             aria-controls="demo-guide"
             onClick={onToggle}
             className={cn(
-                'fixed right-[4.75rem] bottom-(--tab-bar-clearance) z-40 flex h-12 items-center gap-2.5 rounded-full border bg-card pr-4 pl-2 text-sm font-semibold shadow-float transition-transform duration-150 ease-out group-has-[aside[aria-label=Humi]]/sidebar-wrapper:right-[436px] hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none md:bottom-4 print:hidden',
+                'fixed right-[4.75rem] bottom-(--tab-bar-clearance) z-40 flex h-12 items-center gap-2.5 rounded-full border bg-card pr-4 pl-2 text-sm font-semibold shadow-float transition-transform duration-fast ease-out group-has-[aside[aria-label=Humi]]/sidebar-wrapper:right-[436px] hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none md:bottom-4 print:hidden',
                 open && 'max-md:hidden',
             )}
         >

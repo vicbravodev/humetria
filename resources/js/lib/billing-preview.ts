@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import type {
     DiscountNote,
     Quote,
@@ -156,7 +157,7 @@ export function priceChange(preview: SubscriptionPreview): string | null {
         return null;
     }
 
-    return `De ${from} a ${to}`;
+    return `De ${withMxnCode(from)} a ${withMxnCode(to)}`;
 }
 
 /** The save button: it names how many tools the plan takes away, so nobody confirms that without having read it. */

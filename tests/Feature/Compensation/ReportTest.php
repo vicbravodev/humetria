@@ -3,12 +3,16 @@
 declare(strict_types=1);
 
 use App\Models\AuditEntry;
+use App\Modules\Compensation\Actions\OpenReport;
 use App\Modules\Compensation\Models\Benefit;
 use App\Modules\Compensation\Models\ContractTerm;
 use App\Modules\Compensation\Models\GradeSalary;
 use App\Modules\Compensation\Models\SalaryOverride;
 use App\Modules\Compensation\Models\Scenario;
+use App\Modules\Compensation\Support\ConceptLabels;
+use App\Modules\Compensation\Support\OtherScenarios;
 use App\Modules\Compensation\Support\ReportBuilder;
+use App\Modules\Compensation\Support\ReportImpact;
 use App\Modules\Organization\Models\Area;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Organization\Models\JobGrade;
@@ -17,7 +21,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(ReportBuilder::class);
+mutates(ReportBuilder::class, ReportImpact::class, OtherScenarios::class, OpenReport::class, ConceptLabels::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-04 10:00:00');
@@ -200,7 +204,8 @@ it('says what the scenario raises in words, a fixed amount a month too (decision
     $amount = Scenario::factory()->create(['tenant_id' => $this->tenant->id, 'raise_unit' => 'amount', 'group_changes' => ['unionized' => 60_800, 'trusted' => 30_000]]);
 
     $this->get(reportUrl($this->tenant, $amount))
-        ->assertInertia(fn (Assert $page) => $page->where('scenario.raise_text', '$608 al mes a sindicalizados · $300 al mes a confianza'));
+        ->assertInertia(fn (Assert $page) => $page->where('scenario.raise_text', '$608.00 al mes a sindicalizados · $300.00 al mes a confianza')
+            ->where('scenario.raise_text_mxn', "\$608.00\u{A0}MXN al mes a sindicalizados · \$300.00\u{A0}MXN al mes a confianza"));
 });
 
 it('sends the numbers its charts draw in cents, adding up to the first year (board V4-Comp-Reporte)', function (): void {
@@ -249,7 +254,7 @@ it('weighs the scenario against the other active ones of the account only, never
             ->has('others', 1)
             ->where('others.0.name', 'Revisión 2027 · 4 %')
             ->where('others.0.first_year_cents', fn (int $cents): bool => $cents > 0)
-            ->where('others.0.first_year_text', fn (string $text): bool => preg_match('/\A\$[\d,]+\z/', $text) === 1)
+            ->where('others.0.first_year_text', fn (string $text): bool => preg_match('/\A\$[\d,]+\.\d\d\z/', $text) === 1)
             // What the table of scenarios side by side reads: the raise, how much the payroll really grows and a person a month.
             ->where('others.0.raise_text', fn (string $text): bool => str_contains($text, '4 %'))
             ->where('others.0.payroll_growth_bp', fn (int $bp): bool => $bp > 0)
@@ -262,3 +267,32 @@ it('gives what each concept adds to a year of the new salary, retroactivity asid
     expect(array_sum(array_column($props['concepts'], 'recurring_cents')))->toBe($props['headline']['recurring_cents'])
         ->and($props['concepts'][0]['recurring_cents'])->toBeGreaterThan(0);
 });
+
+it('names each employer line of the cost by its law, and a line it does not know by its key', function (string $key, string $label): void {
+    expect((new ConceptLabels)->label(App\Modules\Compensation\Enums\CostConcept::Contribution, $key, []))->toBe($label);
+})->with([
+    ['imss_fixed', 'IMSS: cuota fija de enfermedad y maternidad'],
+    ['imss_surplus', 'IMSS: excedente de enfermedad y maternidad'],
+    ['imss_pensioners', 'IMSS: gastos médicos de pensionados'],
+    ['imss_cash', 'IMSS: prestaciones en dinero'],
+    ['imss_disability_life', 'IMSS: invalidez y vida'],
+    ['work_risk', 'IMSS: riesgo de trabajo'],
+    ['imss_childcare', 'IMSS: guarderías y prestaciones sociales'],
+    ['retirement', 'Retiro'],
+    ['severance_old_age', 'Cesantía en edad avanzada y vejez'],
+    ['infonavit', 'Infonavit'],
+    ['payroll_tax', 'Impuesto sobre nómina'],
+    ['new_line', 'new_line'],
+]);
+
+it('names each fiscal value the report says is out of date, and one it does not know by its key', function (string $key, string $label): void {
+    expect((new ConceptLabels)->fiscalLabel($key))->toBe($label);
+})->with([
+    ['uma', 'UMA'],
+    ['minimum_wage', 'Salario mínimo'],
+    ['minimum_wage_border', 'Salario mínimo de la frontera norte'],
+    ['payroll_tax.JAL', 'Impuesto sobre nómina de los estados'],
+    ['severance_old_age_limit.2027', 'Cesantía en edad avanzada y vejez'],
+    ['old_age_severance', 'old_age_severance'],
+    ['imss_fixed', 'imss_fixed'],
+]);

@@ -12,7 +12,7 @@ use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
-mutates(LimitUnionToCompensation::class);
+mutates(LimitUnionToCompensation::class, ComplianceRoutes::class);
 
 /**
  * The routes of an account that are open to a union as well as to a company. A new `tenant.*` route must be listed here
@@ -47,6 +47,8 @@ function unionProbeUrl(LaravelRoute $route, Tenant $tenant, Campaign $foreign): 
             // A whereIn() constraint (a fixed list of words, digits allowed: nom035|nom037|seating): the first of them, or the
             // URL would not reach the route.
             preg_match('/^[a-z0-9_|-]+$/', $constraint) === 1 => explode('|', $constraint)[0],
+            // A key with a prefix (f_[a-z0-9]{8}, a field of a survey): the prefix and as many letters as it asks for.
+            preg_match('/^([a-z]+_)\[a-z0-9\]\{(\d+)\}$/', $constraint, $key) === 1 => $key[1].str_repeat('a', (int) $key[2]),
             $match[1] === 'workCenter' => $foreign->work_center_id,
             default => $foreign->id,
         };

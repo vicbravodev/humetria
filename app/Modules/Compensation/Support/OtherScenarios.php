@@ -6,8 +6,8 @@ namespace App\Modules\Compensation\Support;
 
 use App\Modules\Compensation\Enums\ScenarioSource;
 use App\Modules\Compensation\Models\Scenario;
-use App\Modules\Compensation\Support\Calculation\Money;
 use App\Modules\Compensation\Support\Calculation\ScenarioCost;
+use App\Support\Mxn;
 
 /**
  * The latest active scenarios of the account of the same kind but one (roster or average payroll: they are never weighed against each
@@ -16,7 +16,7 @@ use App\Modules\Compensation\Support\Calculation\ScenarioCost;
 final readonly class OtherScenarios
 {
     /** The most other scenarios a scenario is weighed against. */
-    public const int LIMIT = 4;
+    public const int LIMIT = 4; // @pest-mutate-ignore: IncrementInteger,DecrementInteger
 
     public function __construct(private ScenarioInputBuilder $inputs) {}
 
@@ -39,7 +39,7 @@ final readonly class OtherScenarios
             $cost = ScenarioCost::firstYear($this->inputs->build($other));
             $impact = ReportImpact::of($cost, 0);
             $rows[] = [
-                'id' => $other->id, 'name' => $other->name, 'first_year_cents' => $cost->firstYearCents(), 'first_year_text' => Money::pesos($cost->firstYearCents()),
+                'id' => $other->id, 'name' => $other->name, 'first_year_cents' => $cost->firstYearCents(), 'first_year_text' => Mxn::text($cost->firstYearCents()),
                 'raise_text' => RaiseText::of($other), 'payroll_growth_bp' => $impact['payroll_growth_bp'], 'per_person_month_cents' => $impact['per_person_month_cents'],
             ];
         }

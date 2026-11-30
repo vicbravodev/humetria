@@ -4,7 +4,6 @@ import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { email as sendLink } from '@/routes/password';
 
 /** Asks for the email to send a reset link to. The email stays with the page, which says where the link went. */
@@ -50,12 +49,11 @@ export default function ResetLinkForm({
                         </div>
 
                         <Button
+                            loading={processing}
                             type="submit"
                             className="w-full"
-                            disabled={processing}
                             data-test="email-password-reset-link-button"
                         >
-                            {processing && <Spinner />}
                             Enviar enlace
                         </Button>
                     </>

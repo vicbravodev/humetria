@@ -23,6 +23,6 @@ final class PlanController extends Controller
         Gate::authorize('assess-seating');
         $center = $access->find($request, $workCenter);
 
-        return Inertia::render('seating/plan', $pages->index($tenant, $center, $request->string('edit')->toString() ?: null));
+        return Inertia::render('seating/plan', $pages->index($tenant, $center, $request->string('edit')->toString() ?: null, $request->string('tab')->toString()));
     }
 }

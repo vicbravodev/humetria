@@ -49,8 +49,11 @@ clase de pausa. Quitar una pausa **no reenvía nada**.
   Horizon (`supervisor-whatsapp`) y el limitador del job; un 429 de Meta reintenta con backoff sin perder la reserva.
 - `WHATSAPP_DAILY_CAP_PER_COMPANY`: tope diario por empresa; al llegar, el envío espera al día siguiente
   (`whatsapp.daily_cap_reached`).
-- Cupo mensual por plan y tope del dueño: `billing.versions.v1.plans.{plan}.quotas.whatsapp` y el ajuste «Canales de
-  comunicación». Costo de Meta y margen: `billing.whatsapp` (supuestos por confirmar). Cada línea de uso guarda el costo y el
+- Techo mensual por plan y tope del dueño: `billing.versions.v1.plans.{plan}.quotas.whatsapp` y el ajuste «Canales de
+  comunicación». Cada mensaje aceptado se cobra: el cupo del plan no son mensajes incluidos, es el techo del mes. El tope que
+  elige el dueño lo reemplaza, más bajo o más alto (de 1 a 20,000); sin tope propio rige el del plan, y sin plan no hay
+  WhatsApp (`LedgerWhatsAppQuota`). El tope diario por empresa y el mensual de la plataforma siguen frenando por encima de
+  ambos. Costo de Meta y margen: `billing.whatsapp` (supuestos por confirmar). Cada línea de uso guarda el costo y el
   precio; el estado de cuenta suma «Mensajes de WhatsApp» y `PlatformOverview` muestra el margen del mes.
 
 ## 5. Conciliación mensual

@@ -1,5 +1,6 @@
+import { mxnText, withMxnCode } from '@/lib/mxn';
 import { percentOf } from '@/lib/chart';
-import { bpText, wholePesos } from '@/lib/compensation/money';
+import { bpText } from '@/lib/compensation/money';
 import type { ScenarioReport } from '@/types';
 
 export type ScenarioRow = {
@@ -35,9 +36,9 @@ export function ladderRows(report: ScenarioReport): ScenarioRow[] {
             name: rung.current ? `${rung.raise_text} (esta)` : rung.raise_text,
             raiseText: rung.raise_text,
             cents: rung.first_year_cents,
-            costText: wholePesos(rung.first_year_cents),
+            costText: mxnText(rung.first_year_cents),
             growthText: growth(rung.payroll_growth_bp),
-            perPersonText: wholePesos(rung.per_person_month_cents),
+            perPersonText: mxnText(rung.per_person_month_cents),
             current: rung.current,
         })),
     );
@@ -52,9 +53,9 @@ export function otherRows(report: ScenarioReport): ScenarioRow[] {
             name: `${scenario.name} (esta)`,
             raiseText: scenario.raise_text,
             cents: headline.first_year_cents,
-            costText: wholePesos(headline.first_year_cents),
+            costText: mxnText(headline.first_year_cents),
             growthText: growth(impact.payroll_growth_bp),
-            perPersonText: wholePesos(impact.per_person_month_cents),
+            perPersonText: mxnText(impact.per_person_month_cents),
             current: true,
         },
         ...report.others.map((other) => ({
@@ -62,9 +63,9 @@ export function otherRows(report: ScenarioReport): ScenarioRow[] {
             name: other.name,
             raiseText: other.raise_text,
             cents: other.first_year_cents,
-            costText: wholePesos(other.first_year_cents),
+            costText: mxnText(other.first_year_cents),
             growthText: growth(other.payroll_growth_bp),
-            perPersonText: wholePesos(other.per_person_month_cents),
+            perPersonText: mxnText(other.per_person_month_cents),
             current: false,
         })),
     ];
@@ -74,5 +75,5 @@ export function otherRows(report: ScenarioReport): ScenarioRow[] {
 
 /** What a point of raise costs, from the engine: the sentence under the scenarios. */
 export function pointNote(report: ScenarioReport): string {
-    return `Cada punto de aumento al salario cuesta ${report.sensitivity.one_point_text.replace(/\.\d{2}$/, '')} en el primer año, con las cuotas incluidas.`;
+    return `Cada punto de aumento al salario cuesta ${withMxnCode(report.sensitivity.one_point_text)} en el primer año, con las cuotas incluidas.`;
 }

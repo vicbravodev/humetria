@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Expenses\Actions\DecideAsManager;
+use App\Modules\Expenses\Actions\RejectRequest;
+use App\Modules\Expenses\Actions\ReviewLine;
+use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Models\ExpenseCategory;
+use App\Modules\Expenses\Models\ExpenseCenter;
+use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpensePolicy;
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\Decider;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function (): void {
+    $this->logPath = storage_path('logs/expenses-privacy-'.getmypid().'.log');
+    File::delete($this->logPath);
+    config(['logging.default' => 'single', 'logging.channels.single.path' => $this->logPath, 'logging.channels.single.level' => 'debug']);
+    Log::forgetChannel('single');
+    Queue::fake();
+});
+
+afterEach(function (): void {
+    File::delete($this->logPath);
+});
+
+it('logs no reason along asking for an advance', function (): void {
+    $this->travelTo('2026-11-02 18:00:00');
+    workIn($tenant = Tenant::factory()->create());
+    $office = WorkCenter::factory()->for($tenant)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $office->id]);
+    $boss = Employee::factory()->create(['tenant_id' => $tenant->id]);
+    $ana = Employee::factory()->reportingTo($boss)->create(['work_center_id' => $office->id]);
+    $category = ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Hospedaje']);
+    $slug = asPerson($ana->id);
+
+    $this->post(route('portal.expenses.requests.store', $slug), [
+        'kind' => 'advance',
+        'reason' => 'Consulta con mi oncólogo en Houston',
+        'starts_on' => '2026-11-09',
+        'ends_on' => '2026-11-11',
+        'lines' => [['category_id' => $category->id, 'amount' => '3000']],
+    ])->assertSessionHasNoErrors();
+
+    $log = File::get($this->logPath);
+    expect($log)->toContain('"expenses.request_submitted"')
+        ->not->toContain('oncólogo')
+        ->not->toContain('Houston');
+});
+
+it('logs no reason, no description and no file along asking for a reimbursement', function (): void {
+    $this->travelTo('2026-11-02 18:00:00');
+    Storage::fake(config()->string('filesystems.expense_files'));
+    workIn($tenant = Tenant::factory()->create());
+    $office = WorkCenter::factory()->for($tenant)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $office->id]);
+    $boss = Employee::factory()->create(['tenant_id' => $tenant->id]);
+    $ana = Employee::factory()->reportingTo($boss)->create(['work_center_id' => $office->id]);
+    $category = ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Farmacia']);
+    $slug = asPerson($ana->id);
+
+    // Past the cap without invoice: why it went past is the person's words too.
+    ExpensePolicy::factory()->create(['tenant_id' => $tenant->id, 'no_invoice_cap_cents' => 100_00]);
+
+    $this->post(route('portal.expenses.requests.store', $slug), [
+        'kind' => 'reimbursement',
+        'reason' => 'Consulta con mi oncólogo en Houston',
+        'starts_on' => '2026-10-28',
+        'ends_on' => '2026-10-28',
+        'lines' => [['category_id' => $category->id, 'amount' => '350', 'spent_on' => '2026-10-28', 'description' => 'Quimioterapia oral', 'overrun_reason' => 'La farmacia del hospital no factura']],
+        'receipt_0' => new UploadedFile(__DIR__.'/../../Fixtures/photo.jpg', 'receta.jpg', null, null, true),
+    ])->assertSessionHasNoErrors();
+
+    $log = File::get($this->logPath);
+    expect($log)->toContain('"expenses.request_submitted"')->toContain('"expenses.receipt_attached"')
+        ->not->toContain('oncólogo')
+        ->not->toContain('Quimioterapia')
+        ->not->toContain('farmacia del hospital')
+        ->not->toContain('receta')
+        ->not->toContain('receipts/');
+});
+
+it('logs neither who issued an invoice nor its UUID: the issuer can be a person', function (): void {
+    $this->travelTo('2026-11-02 18:00:00');
+    Storage::fake(config()->string('filesystems.expense_files'));
+    workIn($tenant = Tenant::factory()->create(['rfc' => 'XAXX010101000']));
+    $office = WorkCenter::factory()->for($tenant)->create();
+    ExpenseCenter::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $office->id]);
+    $boss = Employee::factory()->create(['tenant_id' => $tenant->id]);
+    $ana = Employee::factory()->reportingTo($boss)->create(['work_center_id' => $office->id]);
+    $category = ExpenseCategory::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Hospedaje']);
+    $slug = asPerson($ana->id);
+
+    $this->post(route('portal.expenses.requests.store', $slug), [
+        'kind' => 'reimbursement',
+        'reason' => 'Visita a la planta de Monterrey',
+        'starts_on' => '2026-10-28',
+        'ends_on' => '2026-10-28',
+        'lines' => [['category_id' => $category->id, 'amount' => '3000', 'spent_on' => '2026-10-28']],
+        'invoice_0' => new UploadedFile(expenseInvoice(), 'factura.xml', 'text/xml', null, true),
+    ])->assertSessionHasNoErrors();
+
+    expect(File::get($this->logPath))->toContain('"expenses.receipt_attached"')
+        ->not->toContain('AAA010101AAA')
+        ->not->toContain('XAXX010101000')
+        ->not->toContain('5f8e2a1c')
+        ->not->toContain('5F8E2A1C');
+});
+
+it('logs no reason along a manager rejecting a request', function (): void {
+    workIn($tenant = Tenant::factory()->create());
+    $boss = Employee::factory()->create(['tenant_id' => $tenant->id]);
+    $ana = Employee::factory()->reportingTo($boss)->create();
+    $request = ExpenseRequest::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'approver_employee_id' => $boss->id]);
+
+    resolve(DecideAsManager::class)->handle($request->id, false, Decider::manager($boss->id), 'No pagamos consultas al oncólogo');
+
+    expect(File::get($this->logPath))->toContain('"expenses.request_rejected"')->not->toContain('oncólogo');
+});
+
+it('logs no reason along accounting rejecting an advance', function (): void {
+    workIn($tenant = Tenant::factory()->create());
+    $request = ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => $tenant->id]);
+
+    resolve(RejectRequest::class)->handle($request->id, Decider::accountant(memberOf($tenant, TenantRole::Accounting)->id), 'No pagamos consultas al oncólogo');
+
+    expect(File::get($this->logPath))->toContain('"expenses.advance_rejected"')->not->toContain('oncólogo');
+});
+
+it('logs no reason along accounting rejecting a receipt', function (): void {
+    workIn($tenant = Tenant::factory()->create());
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $tenant->id]);
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $tenant->id, 'request_id' => $request->id]);
+
+    resolve(ReviewLine::class)->handle($line->id, false, Decider::accountant(memberOf($tenant, TenantRole::Accounting)->id), 'Es la receta del oncólogo');
+
+    expect(File::get($this->logPath))->toContain('"expenses.receipt_reviewed"')->not->toContain('oncólogo');
+});

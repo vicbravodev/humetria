@@ -1,20 +1,12 @@
-import { bpText, wholePesos } from '@/lib/compensation/money';
+import { mxnWithCode } from '@/lib/mxn';
+import { bpText } from '@/lib/compensation/money';
 import { retroText } from '@/lib/compensation/start';
 import { countOf } from '@/lib/plural';
 import type { ScenarioReport } from '@/types';
 
-const PESOS = new Intl.NumberFormat('es-MX', {
-    style: 'currency',
-    currency: 'MXN',
-    maximumFractionDigits: 0,
-});
 const PERCENT = new Intl.NumberFormat('es-MX', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-});
-const DRAG = new Intl.NumberFormat('es-MX', {
-    style: 'currency',
-    currency: 'MXN',
 });
 
 /** How an anchor of the summary is written as it counts up: whole pesos, hundredths of a percent, or hundredths of a peso. */
@@ -31,12 +23,12 @@ export type SummaryFigure = {
 
 export function figureText(unit: FigureUnit, value: number): string {
     if (unit === 'pesos') {
-        return PESOS.format(value);
+        return mxnWithCode(Math.round(value) * 100);
     }
 
     return unit === 'percent'
         ? `${value > 0 ? '+' : ''}${PERCENT.format(value / 100)} %`
-        : DRAG.format(value / 100);
+        : mxnWithCode(Math.round(value));
 }
 
 function peopleText(people: number, union: boolean): string {
@@ -73,8 +65,8 @@ export function summaryFigures(
             unit: 'pesos',
             note:
                 months > 0
-                    ? `Incluye ${wholePesos(headline.retroactive_cents)} de ${retroText(months)}`
-                    : `${wholePesos(headline.recurring_cents)} al año sin retroactivo`,
+                    ? `Incluye ${mxnWithCode(headline.retroactive_cents)} de ${retroText(months)}`
+                    : `${mxnWithCode(headline.recurring_cents)} al año sin retroactivo`,
         },
         {
             key: 'payroll',
@@ -92,7 +84,7 @@ export function summaryFigures(
         },
         {
             key: 'drag',
-            caption: 'Cada $1 de aumento cuesta',
+            caption: `Cada ${mxnWithCode(100)} de aumento cuesta`,
             value: impact.drag_hundredths,
             unit: 'drag',
             note: 'Ya con aguinaldo, prima, IMSS e Infonavit',
@@ -117,7 +109,7 @@ export function verdictSentence(
     const against = `Frente a una inflación de ${bpText(impact.inflation_bp)} %, el salario ${real < 0 ? 'pierde' : 'gana'} ${bpText(Math.abs(real))} % de poder de compra.`;
 
     return [
-        `Este aumento cuesta ${wholePesos(headline.first_year_cents)} el primer año a ${peopleText(headline.people, union)}. Con prestaciones y cuotas, la nómina sube ${bpText(impact.payroll_growth_bp)} %, frente al ${bpText(impact.salary_growth_bp)} % del salario.`,
+        `Este aumento cuesta ${mxnWithCode(headline.first_year_cents)} el primer año a ${peopleText(headline.people, union)}. Con prestaciones y cuotas, la nómina sube ${bpText(impact.payroll_growth_bp)} %, frente al ${bpText(impact.salary_growth_bp)} % del salario.`,
         against,
     ];
 }

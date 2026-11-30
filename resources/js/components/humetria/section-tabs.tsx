@@ -1,10 +1,12 @@
+import { m } from 'motion/react';
 import type { ReactNode } from 'react';
 import { useActiveSection } from '@/hooks/use-active-section';
+import { GLIDE } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 /**
  * The parts of a long report as tabs that stay on top while it is read (board V4-Comp-Reporte): each jumps to its part, the one
- * being read is underlined, and the actions go at the right. It scrolls sideways on a phone and is not printed.
+ * being read is underlined (the line glides to the next part as the reader gets there, `GLIDE`), and the actions go at the right. It scrolls sideways on a phone and is not printed.
  */
 export default function SectionTabs({
     label,
@@ -38,13 +40,22 @@ export default function SectionTabs({
                             active === section.id ? 'location' : undefined
                         }
                         className={cn(
-                            '-mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm whitespace-nowrap transition-colors duration-150 ease-out',
+                            'relative -mb-px flex min-h-11 shrink-0 items-center border-b-2 border-transparent px-3 text-sm whitespace-nowrap transition-[color,scale] duration-fast ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:scale-[0.97] motion-reduce:active:scale-100',
                             active === section.id
-                                ? 'border-primary font-medium text-foreground'
-                                : 'border-transparent text-muted-foreground hover:text-foreground',
+                                ? 'font-medium text-foreground'
+                                : 'text-muted-foreground hover:text-foreground',
                         )}
                     >
                         {section.label}
+                        {active === section.id && (
+                            <m.span
+                                aria-hidden
+                                data-chip="section"
+                                layoutId={`section-tabs-${label}`}
+                                transition={GLIDE}
+                                className="absolute inset-x-0 -bottom-0.5 h-0.5 bg-primary"
+                            />
+                        )}
                     </a>
                 ))}
             </nav>

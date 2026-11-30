@@ -10,10 +10,10 @@ use App\Modules\Compensation\Data\CostSubject;
 use App\Modules\Compensation\Models\Benefit;
 use App\Modules\Compensation\Models\Scenario;
 use App\Modules\Compensation\Support\Calculation\BenefitCost;
-use App\Modules\Compensation\Support\Calculation\Money;
 use App\Modules\Compensation\Support\Calculation\Rate;
 use App\Modules\Compensation\Support\Calculation\ScenarioCost;
 use App\Modules\Compensation\Support\Calculation\TenureYears;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 
 /**
@@ -49,8 +49,8 @@ final readonly class BenefitPreview
 
         return [
             'people' => $people,
-            'yearly_text' => Money::pesos($yearly),
-            'per_person_month_text' => Money::pesos($people === 0 ? 0 : Rate::fraction($yearly, 12 * $people)->of(1)),
+            'yearly_text' => Mxn::text($yearly),
+            'per_person_month_text' => Mxn::text($people === 0 ? 0 : Rate::fraction($yearly, 12 * $people)->of(1)),
         ];
     }
 }

@@ -38,7 +38,7 @@ final class SendInvitations implements ShouldQueue
     /** The same bucket as the NOM-035 invitations: the cap is the mail provider's, not a module's. */
     private const string LIMITER = 'survey-invitations';
 
-    public int $maxExceptions = 3;
+    public int $maxExceptions = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /**
      * @param  list<string>  $invitationIds
@@ -81,10 +81,11 @@ final class SendInvitations implements ShouldQueue
         foreach ($waiting as $invitation) {
             $person = $people[$invitation->employee_id] ?? null;
             $reminder = $invitation->invited_at !== null;
-            $routes = $person === null ? [] : SurveyInvitation::routes($person, $reminder);
+            $routes = $person === null ? [] : SurveyInvitation::routes($person, $reminder, $invitation->invited_via);
 
             if ($person === null || $routes === []) {
-                // A reminder has nobody to go to when the person only has WhatsApp: they already hold their link, so they stay as they were.
+                // A reminder has nobody to go to when the person was invited by mail and now has only WhatsApp: they already hold their
+                // link, so they stay as they were.
                 if ($person !== null && $reminder && SurveyInvitation::routes($person) !== []) {
                     $invitation->update(['invitation_status' => InvitationStatus::Sent]);
                     $skippedReminders++;

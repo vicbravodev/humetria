@@ -1,30 +1,19 @@
-import {
-    Factory,
-    House,
-    KeyRound,
-    Layers,
-    ShieldCheck,
-    IdCard,
-    UserCog,
-    Users,
-} from 'lucide-react';
+import { Factory, House, KeyRound, Settings, Users } from 'lucide-react';
 import { dashboard } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editSecurity } from '@/routes/security';
-import { dashboard as tenantDashboard, plan } from '@/routes/tenant';
-import { edit as privacy } from '@/routes/tenant/privacy';
+import { dashboard as tenantDashboard } from '@/routes/tenant';
 import { index as employees } from '@/routes/tenant/employees';
-import { index as members } from '@/routes/tenant/members';
-import { index as roles } from '@/routes/tenant/roles';
 import { index as workCenters } from '@/routes/tenant/work-centers';
 import { index as workerAccess } from '@/routes/tenant/worker-access';
+import { companySettingsItems } from '@/lib/company-settings';
 import {
     complaintCasesItems,
     handlesCasesOnly,
 } from '@/lib/complaints-navigation';
 import { hasModule } from '@/lib/modules';
-import { toUrl } from '@/lib/utils';
+import { toPath } from '@/lib/utils';
 import type { BreadcrumbItem, InCourse, NavItem, NavTenant } from '@/types';
 
 export type { NavTenant } from '@/types';
@@ -37,70 +26,57 @@ const isUnion = (tenant: NavTenant): boolean => tenant.type === 'union';
  * The company's own pages the role may open: a union has no work centers, and its people are its members. Each shows only
  * where its permission is, so a role of the company's own sees no link that answers 403.
  */
-const companyItems = (
-    tenant: NavTenant,
-    group: 'daily' | 'admin',
-): NavItem[] => {
+const companyItems = (tenant: NavTenant): NavItem[] => {
     const { can, slug } = tenant;
     const union = isUnion(tenant);
-    const pages: [visible: boolean, item: NavItem, group: 'daily' | 'admin'][] =
+    const [first, ...others] = companySettingsItems(tenant);
+    const pages: [visible: boolean, item: NavItem][] = [
+        // The panel is drawn from the work centers: without them it is not where anyone starts (StartRoute::PANEL_ALSO_NEEDS).
         [
-            // The panel is drawn from the work centers: without them it is not where anyone starts (StartRoute::PANEL_ALSO_NEEDS).
-            [
-                can.view_dashboard && can.view_work_centers,
-                { title: 'Panel', href: tenantDashboard(slug), icon: House },
-                'daily',
-            ],
-            [
-                !union && can.view_work_centers,
-                {
-                    title: 'Centros de trabajo',
-                    href: workCenters(slug),
-                    icon: Factory,
-                },
-                'daily',
-            ],
-            [
-                can.manage_organization,
-                {
-                    title: union ? 'Agremiados' : 'Empleados',
-                    href: employees(slug),
-                    icon: Users,
-                },
-                'daily',
-            ],
-            // The people's keys and invitations: every company has it, whatever its tools; a union has no people of its own here.
-            [
-                can.view_worker_access && !union,
-                { title: 'Accesos', href: workerAccess(slug), icon: KeyRound },
-                'daily',
-            ],
-            [
-                can.manage_members,
-                { title: 'Usuarios', href: members(slug), icon: UserCog },
-                'admin',
-            ],
-            [
-                can.manage_members,
-                { title: 'Roles', href: roles(slug), icon: IdCard },
-                'admin',
-            ],
-            [
-                can.manage_members,
-                { title: 'Plan y uso', href: plan(slug), icon: Layers },
-                'admin',
-            ],
-            // The minimum per group of the anonymous tools (criterio C-23): a union has none of them.
-            [
-                can.manage_members && !union,
-                { title: 'Privacidad', href: privacy(slug), icon: ShieldCheck },
-                'admin',
-            ],
-        ];
+            can.view_dashboard && can.view_work_centers,
+            { title: 'Panel', href: tenantDashboard(slug), icon: House },
+        ],
+        [
+            !union && can.view_work_centers,
+            {
+                title: 'Centros de trabajo',
+                href: workCenters(slug),
+                icon: Factory,
+            },
+        ],
+        [
+            can.manage_organization,
+            {
+                title: union ? 'Agremiados' : 'Empleados',
+                href: employees(slug),
+                icon: Users,
+            },
+        ],
+        // The people's keys and invitations: every company has it, whatever its tools; a union has no people of its own here.
+        [
+            can.view_worker_access && !union,
+            { title: 'Accesos', href: workerAccess(slug), icon: KeyRound },
+        ],
+    ];
 
-    return pages
-        .filter(([visible, , own]) => visible && own === group)
-        .map(([, item]) => item);
+    // The company's settings, behind one door: it opens the first and stays lit on the others.
+    const settings: NavItem[] =
+        first === undefined
+            ? []
+            : [
+                  {
+                      title: 'Configuración',
+                      href: first.href,
+                      icon: Settings,
+                      also: others.map((item) => item.href),
+                      sections: [first, ...others],
+                  },
+              ];
+
+    return [
+        ...pages.filter(([visible]) => visible).map(([, item]) => item),
+        ...settings,
+    ];
 };
 
 /**
@@ -125,18 +101,8 @@ export const mainNavItems = (
             : [];
     }
 
-    return companyItems(tenant, 'daily');
+    return companyItems(tenant);
 };
-
-/**
- * The company's account pages (who has access, with which roles, the plan and the privacy of results): they are rarely
- * the day's work, so the sidebar folds them under «Administración». They come right after the daily pages, so the menu's
- * order (menu-order.json, which StartRoute walks) is the same as when they were all in one list.
- */
-export const adminNavItems = (tenant: NavTenant | null): NavItem[] =>
-    tenant === null || handlesCasesOnly(tenant)
-        ? []
-        : companyItems(tenant, 'admin');
 
 /**
  * The sidebar's "Siguiente obligación": when the soonest evaluation in course closes ("en 11 días", "mañana",
@@ -171,21 +137,21 @@ export const settingsNavItems = (impersonating: boolean): NavItem[] =>
               appearanceItem,
           ];
 
-/** Where "Configuración" in the user menu lands. */
+/** Where «Mi cuenta» in the user menu lands. */
 export const settingsEntryHref = (impersonating: boolean): NavItem['href'] =>
     impersonating ? editAppearance() : editProfile();
 
 /**
- * The sidebar's groups: the company's daily pages (no heading), the three families of tools, the company's
- * administration, and for Humetría staff the sales desk and the platform.
+ * The sidebar's groups: the company's daily pages (no heading, «Configuración» last), the three families of tools, and
+ * for Humetría staff the sales desk and the platform.
  */
 export type NavSectionKey =
     | 'main'
     | 'compliance'
     | 'listening'
     | 'operations'
-    | 'admin'
     | 'console'
+    | 'clients'
     | 'sales'
     | 'platform';
 
@@ -204,8 +170,23 @@ export const navTrail = (
     path: string,
 ): BreadcrumbItem[] => {
     const all = sections.flatMap(({ label, items }) =>
-        items.map((item) => ({ label, item, url: toUrl(item.href) })),
+        items.map((item) => ({ label, item, url: toPath(item.href) })),
     );
+    // A page of an entry with sections reads as the entry and the section: «Configuración › Canales de comunicación».
+    for (const { item } of all) {
+        const section = (item.sections ?? []).find(({ href }) => {
+            const url = toPath(href);
+
+            return path === url || path.startsWith(`${url}/`);
+        });
+
+        if (section !== undefined) {
+            return [
+                { title: item.title, href: item.href },
+                { title: section.title },
+            ];
+        }
+    }
     const exact = all.find(({ url }) => url === path);
 
     if (exact !== undefined) {
@@ -233,9 +214,9 @@ export const activeChild = (
 ): NavItem | undefined =>
     children.find((child) =>
         [child.href, ...(child.also ?? [])].some(
-            (href) => toUrl(href) === path,
+            (href) => toPath(href) === path,
         ),
     ) ??
     children
-        .filter((child) => path.startsWith(`${toUrl(child.href)}/`))
-        .toSorted((a, b) => toUrl(b.href).length - toUrl(a.href).length)[0];
+        .filter((child) => path.startsWith(`${toPath(child.href)}/`))
+        .toSorted((a, b) => toPath(b.href).length - toPath(a.href).length)[0];

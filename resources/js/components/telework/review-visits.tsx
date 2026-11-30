@@ -21,7 +21,7 @@ export default function ReviewVisits({
     return (
         <section className="overflow-hidden card">
             <header className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted px-5 py-3">
-                <h2 className="text-lg font-semibold">Visitas</h2>
+                <h2 className="text-card-title">Visitas</h2>
                 {canAsk && (
                     <Form
                         {...store.form({

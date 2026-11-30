@@ -25,7 +25,7 @@ export default function DemoMark({ children }: { children: ReactNode }) {
             {demo && (
                 <div
                     data-slot="demo-mark"
-                    className="pointer-events-none fixed top-1/2 right-0 z-50 -translate-y-1/2 rounded-l-md border border-r-0 border-primary bg-background px-2 py-0.5 text-xs font-semibold tracking-widest text-primary [writing-mode:vertical-rl] print:top-1/2 print:right-auto print:left-1/2 print:-translate-x-1/2 print:-rotate-30 print:border-0 print:bg-transparent print:p-0 print:text-9xl print:opacity-10 print:[writing-mode:horizontal-tb]"
+                    className="pointer-events-none fixed top-1/2 right-0 z-50 -translate-y-1/2 rounded-l-md border border-r-0 border-primary bg-background px-2 py-0.5 text-caption text-primary [writing-mode:vertical-rl] print:top-1/2 print:right-auto print:left-1/2 print:-translate-x-1/2 print:-rotate-30 print:border-0 print:bg-transparent print:p-0 print:text-9xl print:opacity-10 print:[writing-mode:horizontal-tb]"
                 >
                     DEMO
                 </div>

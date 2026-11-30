@@ -6,6 +6,7 @@ use App\Modules\Assistant\Support\ToolRegistry;
 use App\Modules\Assistant\Tools\GetCampaignProgress;
 use App\Modules\Assistant\Tools\GetComplianceOverview;
 use App\Modules\Assistant\Tools\GetFirstSteps;
+use App\Modules\Assistant\Tools\GetRecruitmentStatus;
 use App\Modules\Assistant\Tools\GetRiskResults;
 use App\Modules\Assistant\Tools\ListPendingActions;
 use App\Modules\Assistant\Tools\OfferChoices;
@@ -29,7 +30,7 @@ beforeEach(function (): void {
     $this->scope = assistantScopeIn($this->a);
 });
 
-it('gives the seven tools of Humi for a scope', function (): void {
+it('gives the eight tools of Humi for a scope', function (): void {
     $tools = resolve(ToolRegistry::class)->for($this->scope);
 
     expect(array_map(fn (Tool $tool): string => $tool::class, $tools))->toBe([
@@ -40,6 +41,7 @@ it('gives the seven tools of Humi for a scope', function (): void {
         SearchRegulations::class,
         GetFirstSteps::class,
         OfferChoices::class,
+        GetRecruitmentStatus::class,
     ]);
 });
 
@@ -86,6 +88,15 @@ it('does not offer a tool of a module the company does not have, and offers it a
     // A tool that reads two norms stays while the company has either; the one only of NOM-035 does not come back.
     expect($offered())->toBe([GetComplianceOverview::class, ListPendingActions::class, SearchRegulations::class, GetFirstSteps::class, OfferChoices::class]);
 });
+
+it('offers the compliance overview to a company with only Reclutamiento or only Ingresos, with the line of each', function (string $module): void {
+    resolve(CompanyModules::class)->syncPlan($this->a->id, [$module], CarbonImmutable::now(config('app.display_timezone')));
+
+    $offered = array_map(fn (Tool $tool): string => $tool::class, resolve(ToolRegistry::class)->for($this->scope));
+
+    expect($offered)->toBe([GetComplianceOverview::class, SearchRegulations::class, GetFirstSteps::class, OfferChoices::class, GetRecruitmentStatus::class])
+        ->and(array_column(toolCard(GetComplianceOverview::class, $this->scope)['rows'], 'key'))->toContain($module);
+})->with(['recruitment', 'onboarding']);
 
 it('tells only the norms the company has in the compliance overview and the pending actions', function (): void {
     resolve(CompanyModules::class)->syncPlan($this->a->id, ['nom037'], CarbonImmutable::now(config('app.display_timezone')));

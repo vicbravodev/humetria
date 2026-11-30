@@ -38,17 +38,27 @@ it('closes expired evaluations hourly, sends the Monday digests, refreshes the c
         'billing:release-holds' => '50 3 * * *',
         'leave:grant-entitlements' => '30 0 * * *',
         'leave:route-requests' => '40 0 * * *',
+        'expenses:route-requests' => '50 0 * * *',
+        'recruitment:remind-requisitions' => '20 8 * * *',
+        'recruitment:block-candidates' => '5 3 * * *',
+        'recruitment:delete-candidates' => '10 3 * * *',
+        'recruitment:remind-talent-pool' => '0 10 * * *',
         'engagement:close-expired' => '0 * * * *',
+        'surveys:open-due' => '0 * * * *',
+        'surveys:close-expired' => '0 * * * *',
         'engagement:launch-pulses' => '0 8 * * *',
         'engagement:announce-pulses' => '10 8 * * *',
         'messaging:reconcile-unknown' => '0 * * * *',
         'messaging:replay-orphans' => '* * * * *',
         'messaging:watch-failures' => '*/5 * * * *',
         'messaging:purge' => '25 3 * * *',
+        // The panels read the live notices from the cache only: rebuilt every minute, a flushed cache never hides a maintenance.
+        'announcements:refresh' => '* * * * *',
         'horizon:snapshot' => '*/5 * * * *',
         'schedule:heartbeat' => '*/5 * * * *',
         'geoip:update' => '0 6 5 * *',
         'queue:prune-batches' => '0 0 * * *',
+        "model:prune --model='App\\Modules\\WorkerAccess\\Models\\SentNotice'" => '0 0 * * *',
         // As long as Horizon keeps them (trim.failed): a week to look at a failure before it is gone.
         'queue:prune-failed --hours=168' => '0 0 * * *',
     ]);
@@ -80,6 +90,14 @@ it('grants the vacation periods of the day at 00:30 display time, once and witho
 
 it('routes the vacation requests at 00:40 display time, after the grant, once and without overlapping', function (): void {
     $event = collect(app(Schedule::class)->events())->sole(fn (Event $event): bool => str_contains($event->command ?? '', 'leave:route-requests'));
+
+    expect($event->timezone)->toBe('America/Mexico_City')
+        ->and($event->onOneServer)->toBeTrue()
+        ->and($event->withoutOverlapping)->toBeTrue();
+});
+
+it('reminds the approvers of the requisitions at 08:20 display time, once and without overlapping', function (): void {
+    $event = collect(app(Schedule::class)->events())->sole(fn (Event $event): bool => str_contains($event->command ?? '', 'recruitment:remind-requisitions'));
 
     expect($event->timezone)->toBe('America/Mexico_City')
         ->and($event->onOneServer)->toBeTrue()

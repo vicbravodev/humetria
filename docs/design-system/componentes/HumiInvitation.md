@@ -8,7 +8,7 @@ Globo con el que la burbuja cerrada de Humi invita a preguntarle algo real de la
   barra de 3 px que cuenta 8 s. En el teléfono cabe en `100vw − 92px` y sus controles miden 44 px.
 - **Mensaje:** una pregunta de menos de 90 caracteres con un dato real de la página, tuteo, sin exclamaciones ni emoji.
   Sale del dato `invite.{página}` de `tenant.assistant.facts`; sin dato no hay globo (nunca un «¿Necesitas ayuda?»).
-  Páginas: Campañas, Resultados de una evaluación, Centros de trabajo y Programas de intervención.
+  Páginas: Campañas, Resultados de una evaluación, Centros de trabajo, Programas de intervención, Vacantes e Ingresos.
 - **Cuándo:** con la burbuja cerrada y sin diálogo ni recorrido abiertos; tras 60 s en la página, luego a lo más una vez
   cada 10 min, 2 por sesión y 1 al día en la misma página (`lib/assistant/invitation-rules.ts`, con su Vitest).
 - **Cómo se va:** sola al terminar la barra (el cursor o el foco la pausan), con Esc o la X. «Ahora no» dos veces seguidas

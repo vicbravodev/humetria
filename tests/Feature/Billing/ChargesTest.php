@@ -194,7 +194,7 @@ it('lets support read the charges, and leaves them out of the totals of the acco
     SubscriptionCharge::factory()->recurring()->for($subscription)->create(['tenant_id' => $tenant->id]);
 
     $this->actingAs(support())->get(route('billing.accounts.show', $account))
-        ->assertInertia(fn (Assert $page) => $page->has('charges.data', 1)->where('summary.subtotal', '$4,900'));
+        ->assertInertia(fn (Assert $page) => $page->has('charges.data', 1)->where('summary.subtotal', '$4,900.00'));
 });
 
 it('does not give away the charges of an account that is not the one asked for', function (): void {

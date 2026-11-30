@@ -15,8 +15,8 @@ import type {
 } from '@/types';
 
 /**
- * Who has access, then the invitations still open, in one table (pantallas: Usuarios); on a phone each row is a card, the
- * name first and the role, the access and the actions after it.
+ * The tab of «Usuarios» in view: who has access or the invitations still open (pantallas: Usuarios); on a phone each
+ * row is a card, the name first and the role, the access and the actions after it.
  */
 export default function MembersTable({
     members,
@@ -30,7 +30,9 @@ export default function MembersTable({
     return (
         <StackedTable>
             <TableCaption className="sr-only">
-                Personas con acceso a la empresa e invitaciones sin aceptar
+                {invitations.length > 0
+                    ? 'Invitaciones sin aceptar'
+                    : 'Personas con acceso a la empresa'}
             </TableCaption>
             <TableHeader>
                 <TableRow>

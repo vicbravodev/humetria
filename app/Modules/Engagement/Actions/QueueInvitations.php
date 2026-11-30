@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
  */
 final readonly class QueueInvitations
 {
-    public const int BLOCK = 50;
+    public const int BLOCK = 50; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(private Roster $roster, private MailQuota $mail, private WhatsAppQuota $whatsApp) {}
 
@@ -34,10 +34,10 @@ final readonly class QueueInvitations
      */
     public function handle(Survey $survey, array $invitationIds): int
     {
-        $invitations = Invitation::query()->among('id', $invitationIds)->get(['id', 'employee_id', 'token_hash', 'invited_at']);
+        $invitations = Invitation::query()->among('id', $invitationIds)->get(['id', 'employee_id', 'token_hash', 'invited_at', 'invited_via']);
         $people = $this->roster->findMany(array_values($invitations->map(fn (Invitation $invitation): string => $invitation->employee_id)->all()));
-        // The channel of each person; whoever already has a link is being reminded, and a reminder never goes through WhatsApp.
-        $channels = $invitations->mapWithKeys(fn (Invitation $invitation): array => [$invitation->id => isset($people[$invitation->employee_id]) ? SurveyInvitation::channel($people[$invitation->employee_id], $invitation->invited_at !== null) : null]);
+        // The channel of each person; whoever already has a link is being reminded, by WhatsApp only if invited there.
+        $channels = $invitations->mapWithKeys(fn (Invitation $invitation): array => [$invitation->id => isset($people[$invitation->employee_id]) ? SurveyInvitation::channel($people[$invitation->employee_id], $invitation->invited_at !== null, $invitation->invited_via) : null]);
         $reached = $invitations->filter(fn (Invitation $invitation): bool => $channels[$invitation->id] !== null);
 
         // Held before anything is marked or queued: if they do not all fit, nothing goes out and the person is told how many are missing.

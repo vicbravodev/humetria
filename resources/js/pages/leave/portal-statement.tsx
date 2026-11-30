@@ -1,9 +1,9 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, CircleCheck } from 'lucide-react';
+import { Head } from '@inertiajs/react';
+import { CircleCheck } from 'lucide-react';
 import PrintButton from '@/components/humetria/print-button';
-import PortalShell from '@/components/leave/portal-shell';
 import StatementSheet from '@/components/leave/statement-sheet';
 import { Button } from '@/components/ui/button';
+import WorkerFrame from '@/components/worker-frame';
 import { acknowledge } from '@/routes/portal/vacations/statements';
 import { show } from '@/routes/portal/vacations';
 import type { StatementSheetData } from '@/types';
@@ -22,17 +22,10 @@ export default function LeavePortalStatement({
     sheet: StatementSheetData;
 }) {
     return (
-        <PortalShell company={company}>
+        <WorkerFrame company={company} back={show.url(slug)}>
             <Head title="Constancia de vacaciones" />
-            <div className="flex w-full max-w-[760px] flex-col gap-6">
-                <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-                    <Link
-                        href={show.url(slug)}
-                        className="touch-hit flex w-fit items-center gap-1.5 text-base font-medium text-primary"
-                    >
-                        <ArrowLeft aria-hidden className="size-4" />
-                        Volver a mis vacaciones
-                    </Link>
+            <div className="flex w-full flex-col gap-6">
+                <div className="flex justify-end print:hidden">
                     <PrintButton variant="outline" />
                 </div>
                 <StatementSheet sheet={sheet} />
@@ -63,6 +56,6 @@ export default function LeavePortalStatement({
                     )}
                 </div>
             </div>
-        </PortalShell>
+        </WorkerFrame>
     );
 }

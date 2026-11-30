@@ -1,14 +1,18 @@
+import { withMxnCode } from '@/lib/mxn';
 import { TriangleAlert } from 'lucide-react';
 import LeftOutNotice from '@/components/compensation/left-out-notice';
+import CountingFigure from '@/components/humetria/counting-figure';
 import ScenarioCompareBars from '@/components/compensation/scenario-compare-bars';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useIsUnion } from '@/hooks/use-is-union';
 import type {
     OtherScenario,
     ScenarioPreview,
 } from '@/lib/compensation/scenario-draft';
 import { compareBars, headlineTexts } from '@/lib/compensation/scenario-draft';
+import { figureText } from '@/lib/compensation/report';
+
+const pesosText = (value: number): string => figureText('pesos', value);
 
 /**
  * The live cost (board V4-Comp-Escenario): the first year with its retroactivity, each year after and per person a month,
@@ -43,17 +47,25 @@ export default function ScenarioCostAside({
         <aside
             aria-label="Costo del escenario"
             aria-busy={loading}
-            className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 card p-6 shadow-raised min-[1240px]:sticky min-[1240px]:top-6"
+            className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 card p-6 wide:sticky wide:top-6"
         >
             <div className="grid gap-1.5" aria-live="polite">
                 <p className="text-muted-foreground">Costo del primer año</p>
-                <p className="text-[40px] leading-[48px] font-semibold tracking-[-0.02em] tabular-nums">
-                    {texts.first}
+                <p className="text-kpi tabular-nums">
+                    {preview === null ? (
+                        texts.first
+                    ) : (
+                        <CountingFigure
+                            value={Math.round(preview.first_year_cents / 100)}
+                            text={texts.first}
+                            format={pesosText}
+                        />
+                    )}
                 </p>
                 {preview !== null && (
                     <p className="text-sm text-muted-foreground">
-                        Incluye {preview.retroactive_text} de retroactivo · +
-                        {preview.over_today_text} % sobre {today}
+                        Incluye {withMxnCode(preview.retroactive_text)} de
+                        retroactivo · +{preview.over_today_text} % sobre {today}
                     </p>
                 )}
             </div>
@@ -89,12 +101,11 @@ export default function ScenarioCostAside({
                 <LeftOutNotice people={preview.left_out} />
             )}
             <Button
+                loading={processing}
                 type="submit"
                 size="lg"
-                disabled={processing}
                 className="w-full"
             >
-                {processing && <Spinner />}
                 Guardar y ver reporte
             </Button>
         </aside>

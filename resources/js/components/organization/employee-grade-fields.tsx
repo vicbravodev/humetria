@@ -20,7 +20,7 @@ export default function EmployeeGradeFields({
             <EmployeeChoiceField
                 name="job_category"
                 label="Categoría"
-                placeholder="Opcional"
+                optional
                 source={namedSource(
                     choices.jobCategoriesUrl,
                     category,
@@ -33,7 +33,7 @@ export default function EmployeeGradeFields({
             <EmployeeChoiceField
                 name="job_level"
                 label="Nivel"
-                placeholder="Opcional"
+                optional
                 source={namedSource(choices.jobLevelsUrl, level, 'Sin nivel')}
                 defaultValue={level}
                 error={errors['job_level']}

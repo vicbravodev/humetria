@@ -42,7 +42,7 @@ it('lists as a queue the accounts with a statement still open 15 days after it w
         ->where('counts.all', 3)
         ->has('accounts.data', 1)
         ->where('accounts.data.0.id', queueAccountOf($late)->id)
-        ->where('accounts.data.0.overdue', '$5,684'));
+        ->where('accounts.data.0.overdue', '$5,684.00'));
     expect($clean->id)->not->toBe($late->id);
 });
 

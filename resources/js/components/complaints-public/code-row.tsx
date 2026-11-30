@@ -17,7 +17,7 @@ export default function CodeRow({
         <div className="grid gap-1.5">
             <p className="text-base text-muted-foreground">{label}</p>
             <div className="flex flex-wrap items-center gap-3">
-                <code className="rounded-lg bg-muted px-3 py-2.5 text-xl font-semibold tracking-wider">
+                <code className="rounded-lg bg-muted px-3 py-2.5 text-xl font-semibold">
                     {groupCode(code)}
                 </code>
                 <Button

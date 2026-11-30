@@ -1,9 +1,9 @@
-import { Lock } from 'lucide-react';
 import SurveyArc from '@/components/engagement/survey/survey-arc';
 import { Button } from '@/components/ui/button';
 import { percentLabel } from '@/lib/chart';
 import { focusOnMount } from '@/lib/focus';
 import type { Tally } from '@/lib/engagement/survey-flow';
+import Notice from '@/components/humetria/notice';
 
 /**
  * The step before sending (board «Pulso: paso de envío»), centered: the arch with how many questions were answered, that
@@ -26,31 +26,31 @@ export default function ReadyToSend({
                 max={total}
                 label={`${answered} de ${total} preguntas contestadas`}
             >
-                <span className="text-[2rem] leading-none font-semibold tracking-[-0.03em] tabular-nums">
+                <span className="text-kpi leading-none tabular-nums">
                     {percentLabel(answered, total)}
                 </span>
-                <span className="text-sm font-medium text-muted-foreground">
+                <span className="text-base font-medium text-muted-foreground">
                     {answered} de {total}
                 </span>
             </SurveyArc>
             <h1
                 ref={focusOnMount}
                 tabIndex={-1}
-                className="text-[1.625rem] leading-[2.125rem] font-semibold tracking-[-0.01em] focus:outline-none"
+                className="text-title-portal focus:outline-none"
             >
                 Listo para enviar
             </h1>
-            <p className="max-w-xs text-[17px] leading-[26px] text-muted-foreground">
+            <p className="max-w-xs text-lead text-muted-foreground">
                 Contestó {answered} de {total} preguntas. Cuando envíe sus
                 respuestas ya no podrá cambiarlas.
             </p>
-            <p className="flex max-w-xs items-center gap-2 rounded-xl bg-accent px-3.5 py-2.5 text-left text-base text-accent-foreground">
-                <Lock
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-primary"
-                />
+            <Notice
+                tone="confidential"
+                size="portal"
+                className="max-w-xs text-left"
+            >
                 El sistema no guarda quién contestó qué.
-            </p>
+            </Notice>
             {tally.firstOmitted !== null && (
                 <Button
                     variant="link"

@@ -27,7 +27,7 @@ export default function DemoNextSteps({ className }: Props) {
                         key={step}
                         data-reveal="idle"
                         className={cn(
-                            'relative grid grid-cols-[36px_minmax(0,1fr)] gap-3.5 pb-[22px] reveal-slide-8 last:pb-0',
+                            'relative grid grid-cols-[36px_minmax(0,1fr)] gap-3.5 pb-6 reveal-slide-8 last:pb-0',
                             enterDelay(0.1 + index * 0.08),
                         )}
                     >

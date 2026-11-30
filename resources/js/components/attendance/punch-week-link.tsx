@@ -7,7 +7,7 @@ export default function PunchWeekLink({ href }: { href: string }) {
     return (
         <Link
             href={href}
-            className="flex min-h-16 items-center gap-3.5 card p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex min-h-16 items-center gap-3.5 card p-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
             <IconTile icon={CalendarDays} />
             <span className="flex min-w-0 flex-1 flex-col text-base">

@@ -36,7 +36,7 @@ export default function TableChecklist({
             aria-labelledby="table-title"
             className="flex flex-col gap-3.5 card p-6"
         >
-            <h2 id="table-title" className="text-lg leading-7 font-semibold">
+            <h2 id="table-title" className="text-card-title">
                 Lo que pide la Tabla
             </h2>
             <p className="text-sm text-muted-foreground">

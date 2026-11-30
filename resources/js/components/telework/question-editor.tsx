@@ -1,7 +1,6 @@
 import { Form } from '@inertiajs/react';
 import QuestionFields from '@/components/telework/question-fields';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { update } from '@/routes/tenant/telework/checklist/questions';
 import type { ChecklistQuestion, RequirementOption } from '@/types';
@@ -39,10 +38,7 @@ export default function QuestionEditor({
                         errors={errors}
                     />
                     <div className="flex gap-2 sm:col-span-2">
-                        <Button disabled={processing}>
-                            {processing && <Spinner />}
-                            Guardar pregunta
-                        </Button>
+                        <Button loading={processing}>Guardar pregunta</Button>
                         <Button type="button" variant="ghost" onClick={onDone}>
                             Cancelar
                         </Button>

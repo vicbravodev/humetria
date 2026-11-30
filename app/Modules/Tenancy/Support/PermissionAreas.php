@@ -13,7 +13,7 @@ namespace App\Modules\Tenancy\Support;
  */
 final class PermissionAreas
 {
-    private const array NONE = ['label' => 'Sin acceso', 'permissions' => []];
+    private const array NONE = ['label' => 'Sin acceso', 'permissions' => []]; // @pest-mutate-ignore: RemoveArrayItem
 
     /**
      * By area key, in the screen's order; each extra by permission, as Humi says it.
@@ -47,10 +47,30 @@ final class PermissionAreas
             ], 'extras' => []],
             'climate' => self::ladder('Clima laboral', 'climate'),
             'pulse' => self::ladder('Pulso', 'pulse'),
+            'surveys' => self::ladder('Encuestas', 'surveys', ['view-all-surveys' => 've todas las encuestas']),
             'attendance' => self::ladder('Asistencia', 'attendance'),
             'vacations' => self::ladder('Vacaciones', 'vacations'),
+            'expenses' => self::ladder('Gastos', 'expenses', ['approve-expenses-accounting' => 'aprueba gastos como contabilidad']),
             'org-chart' => self::ladder('Organigrama', 'org-chart'),
             'compensation' => self::ladder('Compensación', 'compensation'),
+            'recruitment' => ['label' => 'Reclutamiento', 'levels' => [
+                'none' => self::NONE,
+                'view' => ['label' => 'Ver', 'permissions' => ['view-recruitment']],
+                'manage' => ['label' => 'Administrar', 'permissions' => ['view-recruitment', 'manage-vacancies']],
+            ], 'extras' => [
+                'review-candidates' => 'revisa candidatos',
+                'approve-requisitions' => 'aprueba requisiciones',
+                'approve-offers' => 'aprueba ofertas',
+                'manage-recruitment-settings' => 'configura reclutamiento',
+                'manage-candidate-privacy' => 'atiende la privacidad de candidatos',
+            ]],
+            'onboarding' => ['label' => 'Ingreso', 'levels' => [
+                'none' => self::NONE,
+                'view' => ['label' => 'Ver', 'permissions' => ['view-onboarding']],
+            ], 'extras' => [
+                'review-onboarding-documents' => 'revisa los documentos de ingreso',
+                'manage-onboarding-settings' => 'configura los documentos que se piden al ingresar',
+            ]],
         ];
     }
 

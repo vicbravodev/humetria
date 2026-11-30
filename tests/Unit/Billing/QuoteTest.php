@@ -8,6 +8,7 @@ use App\Modules\Billing\Support\Catalog;
 use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\Proration;
 use App\Modules\Billing\Support\Quote;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Tests\TestCase;
 
@@ -92,14 +93,14 @@ it('explains the amount in lines: the plan, the discount of the channel and the 
         ['extra_centers', pesos(298)],
     ])
         ->and($quote->subtotalCents)->toBe(pesos(8218))
-        ->and($quote->lines[0]->explanation)->toBe('100 personas × $99 = $9,900')
+        ->and($quote->lines[0]->explanation)->toBe('100 personas × $99.00 = $9,900.00')
         ->and($quote->lines[1]->explanation)->toBe('20% de descuento de canal: 3 empresas con Integral pagado')
-        ->and($quote->lines[2]->explanation)->toBe('2 centros más de los 3 incluidos × $149 = $298');
+        ->and($quote->lines[2]->explanation)->toBe('2 centros más de los 3 incluidos × $149.00 = $298.00');
 });
 
 it('says why the minimum applies when the rate gives less', function (): void {
     expect(Quote::for(Plan::Jornada, Profile::Direct, 20, 1, 'v1')->lines[0]->explanation)
-        ->toBe('Mínimo del plan: $1,990 (20 personas × $39 = $780)');
+        ->toBe('Mínimo del plan: $1,990.00 (20 personas × $39.00 = $780.00)');
 });
 
 it('does not discount the extra centers: the discount is only on the plan line', function (): void {
@@ -135,7 +136,7 @@ it('uses a negotiated price instead of the table, even above the limit, and stil
 
     expect($quote->requiresQuotation)->toBeFalse()
         ->and($quote->lines[0]->code)->toBe('plan')
-        ->and($quote->lines[0]->explanation)->toBe('Precio negociado: $8,000')
+        ->and($quote->lines[0]->explanation)->toBe('Precio negociado: $8,000.00')
         ->and($quote->subtotalCents)->toBe(pesos(8149));
 });
 
@@ -209,15 +210,15 @@ it('prorates from the day a subscription starts to the end of its month', functi
     'February' => ['2027-02-28', [1, 28]],
 ]);
 
-it('writes money in pesos without decimals when there are none', function (int $cents, string $text): void {
-    expect(Money::format($cents))->toBe($text);
+it('writes money in pesos with its two decimals always, the minus before the symbol', function (int $cents, string $text): void {
+    expect(Mxn::text($cents))->toBe($text);
 })->with([
-    [0, '$0'],
-    [199_000, '$1,990'],
-    [1_000_000_00, '$1,000,000'],
+    [0, '$0.00'],
+    [199_000, '$1,990.00'],
+    [1_000_000_00, '$1,000,000.00'],
     [14_950, '$149.50'],
     [5, '$0.05'],
-    [-198_000, '-$1,980'],
+    [-198_000, '-$1,980.00'],
 ]);
 
 it('reads pesos typed in a form as cents, never through a float', function (string $typed, ?int $cents): void {

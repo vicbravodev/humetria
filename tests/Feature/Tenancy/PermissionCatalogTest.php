@@ -6,7 +6,10 @@ use App\Modules\Tenancy\Enums\Module;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\TenantModule;
 use App\Modules\Tenancy\Support\PermissionCatalog;
+use App\Modules\Tenancy\Support\PermissionDefinition;
 use Illuminate\Support\Facades\DB;
+
+mutates(PermissionCatalog::class, PermissionDefinition::class);
 
 /** @return list<string> */
 function catalogNames(): array
@@ -48,7 +51,9 @@ it('has exactly these sensitive permissions', function (): void {
 
     expect($sensitive)->toEqualCanonicalizing([
         'view-trauma-screenings', 'handle-complaints', 'manage-complaint-channel',
-        'view-compensation', 'manage-compensation', 'review-workplaces',
+        'view-compensation', 'manage-compensation', 'review-workplaces', 'view-all-surveys',
+        'review-candidates', 'manage-candidate-privacy',
+        'review-onboarding-documents',
     ]);
 });
 

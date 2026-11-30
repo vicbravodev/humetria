@@ -19,16 +19,16 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const { impersonator } = usePage().props;
 
     return (
-        <div className="flex flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+        <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
             <PageHeader
-                title="Configuración"
-                description="Tu cuenta personal. Lo de la empresa está en Usuarios."
+                title="Mi cuenta"
+                description="Tu cuenta personal. Lo de la empresa está en Configuración."
             />
 
             <div className="flex flex-wrap items-start gap-8">
                 <nav
                     className="flex w-full flex-col gap-0.5 md:max-w-[220px] md:flex-[1_1_200px]"
-                    aria-label="Configuración"
+                    aria-label="Mi cuenta"
                 >
                     {settingsNavItems(impersonator !== null).map((item) => {
                         const current = isCurrentOrParentUrl(item.href);
@@ -40,7 +40,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 href={item.href}
                                 aria-current={current ? 'page' : undefined}
                                 className={cn(
-                                    'flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-meta transition-colors duration-150 ease-out hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:size-5 [&>svg]:text-muted-foreground',
+                                    'flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-meta transition-colors duration-fast ease-out hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:size-5 [&>svg]:text-muted-foreground',
                                     current &&
                                         'bg-card font-medium ring-1 ring-border hover:bg-card [&>svg]:text-primary',
                                 )}
@@ -52,7 +52,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     })}
                 </nav>
 
-                <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-10 card p-5 md:p-7">
+                <div className="flex w-full max-w-[880px] min-w-0 flex-[999_1_480px] flex-col gap-10 card p-6">
                     {children}
                 </div>
             </div>

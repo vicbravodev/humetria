@@ -16,8 +16,8 @@ export default function CenterField({
 }) {
     return (
         <div className="grid gap-2">
-            <Label htmlFor="complaint-center">
-                Centro de trabajo (opcional)
+            <Label htmlFor="complaint-center" optional>
+                Centro de trabajo
             </Label>
             <Combobox
                 id="complaint-center"
@@ -27,7 +27,7 @@ export default function CenterField({
                 {...(value === null ? {} : { defaultValue: value })}
                 onChange={onChange}
             />
-            <p className="text-caption text-muted-foreground">
+            <p className="text-muted-foreground">
                 Si su centro es pequeño, decirlo puede acotar quién es usted.
                 Déjelo vacío si prefiere no indicarlo.
             </p>

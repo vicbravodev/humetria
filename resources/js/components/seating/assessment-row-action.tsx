@@ -1,6 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { whoAssesses } from '@/lib/seating/assessment';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { show, store } from '@/routes/tenant/seating/assessments';
@@ -52,8 +51,7 @@ export default function AssessmentRowAction({
                         name="employee_id"
                         value={person.employeeId}
                     />
-                    <Button size="sm" disabled={processing}>
-                        {processing && <Spinner />}
+                    <Button loading={processing} size="sm">
                         {label}
                         <span className="sr-only"> a {person.name}</span>
                     </Button>

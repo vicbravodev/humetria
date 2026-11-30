@@ -9,8 +9,7 @@ import type { DemoGuideStep } from '@/types/demo-guide';
 // The step done on the presenter's own computer, in a person's portal (Demos\Support\Tours\LeaveTour).
 const PORTAL_STEP = 'leave.key';
 
-const LABEL =
-    'text-xs font-semibold tracking-wide text-muted-foreground uppercase';
+const LABEL = 'text-caption caps text-muted-foreground';
 
 /** The current step: where it stands, «Qué hacer», «Qué está pasando», «Por qué importa» and what the presenter can do. */
 export default function GuideStep({
@@ -28,9 +27,7 @@ export default function GuideStep({
                     <p className="text-meta text-muted-foreground tabular-nums">
                         {progressLabel(current)}
                     </p>
-                    <h2 className="text-lg leading-6 font-semibold">
-                        {current.title}
-                    </h2>
+                    <h2 className="text-card-title">{current.title}</h2>
                 </div>
                 {current.kind === 'do' ? (
                     <Badge>Hazlo</Badge>

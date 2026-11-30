@@ -1,9 +1,9 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
-import ComplaintsHeader from '@/components/complaints/complaints-header';
 import DesignateDialog from '@/components/complaints/designate-dialog';
 import HandlersTable from '@/components/complaints/handlers-table';
+import PageHeader from '@/components/humetria/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -37,21 +37,24 @@ export default function Handlers({
     return (
         <>
             <Head title="Quiénes atienden las quejas" />
-            <div className="flex w-full flex-col gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
-                <ComplaintsHeader
-                    eyebrow="NOM-035 · numeral 8.1 b"
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+                <PageHeader
+                    caption="NOM-035 · numeral 8.1 b"
                     title="Quiénes atienden"
                     status={
                         <Badge variant={badge.variant}>{badge.label}</Badge>
                     }
-                    lead="Solo estas personas pueden recibir quejas, y ninguna recibe una queja contra su propio rol. Cada cambio queda en la bitácora y se avisa a las demás."
+                    description="Solo estas personas pueden recibir quejas, y ninguna recibe una queja contra su propio rol. Cada cambio queda en la bitácora y se avisa a las demás."
                 >
                     <Button onClick={() => setDesignating(true)}>
                         <UserPlus aria-hidden />
                         Designar a alguien
                     </Button>
-                </ComplaintsHeader>
-                <HandlersTable handlers={handlers} />
+                </PageHeader>
+                <HandlersTable
+                    handlers={handlers}
+                    onDesignate={() => setDesignating(true)}
+                />
             </div>
             <DesignateDialog
                 open={designating}

@@ -6,11 +6,11 @@ namespace App\Modules\Compensation\Actions;
 
 use App\Modules\Compensation\Models\GradeSalary;
 use App\Modules\Compensation\Support\BenefitValue;
-use App\Modules\Compensation\Support\Calculation\Money;
 use App\Modules\Compensation\Support\MinimumWageCheck;
 use App\Modules\Organization\Contracts\CompensationRoster;
 use App\Modules\Organization\Contracts\JobGrades;
 use App\Modules\Organization\Data\JobGradeData;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -71,7 +71,7 @@ final readonly class ListTabulator
     {
         return [
             'daily_salary' => BenefitValue::decimal($salary->daily_salary_cents),
-            'daily_salary_text' => Money::format($salary->daily_salary_cents),
+            'daily_salary_text' => Mxn::text($salary->daily_salary_cents),
             'effective_from' => $salary->effective_from->toDateString(),
             // Persistent, in its row: the toast of saving is gone in seconds.
             'below_minimum' => $inForceOn === null

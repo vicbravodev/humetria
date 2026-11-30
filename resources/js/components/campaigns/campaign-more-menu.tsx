@@ -1,13 +1,5 @@
-import { Link } from '@inertiajs/react';
-import { Ellipsis } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import RowMenu from '@/components/humetria/row-menu';
+import type { RowMenuItem } from '@/components/humetria/row-menu';
 import { results } from '@/routes/tenant/campaigns';
 import type { CampaignDialog, CampaignKind } from '@/types';
 
@@ -24,40 +16,37 @@ export default function CampaignMoreMenu({
     canReplace: boolean;
     onOpen: (dialog: CampaignDialog) => void;
 }) {
+    const items: RowMenuItem[] = [
+        { label: 'Ver resultados', href: results(route) },
+        ...(kind === 'nom035_evaluation'
+            ? [
+                  {
+                      label: 'Invitar a quien falte',
+                      onSelect: () => onOpen('invite'),
+                  },
+              ]
+            : []),
+        ...(canReplace
+            ? [
+                  {
+                      label: 'Sortear reemplazos',
+                      onSelect: () => onOpen('replacements'),
+                  },
+              ]
+            : []),
+        {
+            label: 'Cerrar evaluación',
+            destructive: true,
+            onSelect: () => onOpen('close'),
+        },
+    ];
+
     return (
-        <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-                <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label="Más acciones"
-                    data-tour="close-evaluation"
-                >
-                    <Ellipsis aria-hidden="true" />
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild>
-                    <Link href={results(route)}>Ver resultados</Link>
-                </DropdownMenuItem>
-                {kind === 'nom035_evaluation' && (
-                    <DropdownMenuItem onSelect={() => onOpen('invite')}>
-                        Invitar a quien falte
-                    </DropdownMenuItem>
-                )}
-                {canReplace && (
-                    <DropdownMenuItem onSelect={() => onOpen('replacements')}>
-                        Sortear reemplazos
-                    </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                    variant="destructive"
-                    onSelect={() => onOpen('close')}
-                >
-                    Cerrar evaluación
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <RowMenu
+            label="Más acciones"
+            items={items}
+            data-tour="close-evaluation"
+            header
+        />
     );
 }

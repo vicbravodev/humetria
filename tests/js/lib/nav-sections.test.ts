@@ -31,6 +31,33 @@ const shape = (sections: ReturnType<typeof navSections>) =>
         section.items.map((item) => item.title),
     ]);
 
+// The whole panel of an owner: the company pages, then the three families the landing offers.
+const OWNER_PANEL = [
+    [
+        'Acme',
+        [
+            'Panel',
+            'Centros de trabajo',
+            'Empleados',
+            'Accesos',
+            'Configuración',
+        ],
+    ],
+    ['Cumple la norma', ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia']],
+    ['Escucha a tu gente', ['Quejas', 'Clima', 'Pulso', 'Encuestas']],
+    [
+        'Ordena tu operación',
+        [
+            'Vacaciones',
+            'Gastos',
+            'Organigrama',
+            'Compensación',
+            'Reclutamiento',
+            'Ingresos',
+        ],
+    ],
+];
+
 describe('navSections', () => {
     it('groups the panel by the three families the landing offers, after the company pages', () => {
         expect(
@@ -41,22 +68,7 @@ describe('navSections', () => {
                     home: 'Acme',
                 }),
             ),
-        ).toEqual([
-            ['Acme', ['Panel', 'Centros de trabajo', 'Empleados', 'Accesos']],
-            [
-                'Administración',
-                ['Usuarios', 'Roles', 'Plan y uso', 'Privacidad'],
-            ],
-            [
-                'Cumple la norma',
-                ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
-            ],
-            ['Escucha a tu gente', ['Quejas', 'Clima', 'Pulso']],
-            [
-                'Ordena tu operación',
-                ['Vacaciones', 'Organigrama', 'Compensación'],
-            ],
-        ]);
+        ).toEqual(OWNER_PANEL);
     });
 
     it('marks the company pages as the section without a heading', () => {
@@ -64,7 +76,7 @@ describe('navSections', () => {
             navSections({ tenant: acme(), isStaff: false }).map(
                 (section) => section.key,
             ),
-        ).toEqual(['main', 'admin', 'compliance', 'listening', 'operations']);
+        ).toEqual(['main', 'compliance', 'listening', 'operations']);
     });
 
     it('leaves out a family the role has nothing to open in', () => {
@@ -104,8 +116,7 @@ describe('navSections', () => {
                 }),
             ),
         ).toEqual([
-            ['Humetría', ['Panel', 'Agremiados']],
-            ['Administración', ['Usuarios', 'Roles', 'Plan y uso']],
+            ['Humetría', ['Panel', 'Agremiados', 'Configuración']],
             ['Ordena tu operación', ['Compensación']],
         ]);
     });

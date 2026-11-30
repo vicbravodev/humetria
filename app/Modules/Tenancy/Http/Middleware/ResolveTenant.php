@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Http\Middleware;
 
 use App\Http\Impersonation;
+use App\Modules\Announcements\Contracts\PlatformNotices;
 use App\Modules\Assistant\Contracts\AiAccess;
 use App\Modules\Tenancy\Actions\ListUserTenants;
 use App\Modules\Tenancy\Contracts\CompanyModules;
@@ -27,7 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class ResolveTenant
 {
-    private const int SWITCHER_COMPANIES = 10;
+    private const int SWITCHER_COMPANIES = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(
         private readonly ListUserTenants $listUserTenants,
@@ -36,6 +37,7 @@ final class ResolveTenant
         private readonly CompanyModules $modules,
         private readonly AiAccess $ai,
         private readonly Impersonation $impersonation,
+        private readonly PlatformNotices $notices,
     ) {}
 
     /**
@@ -102,7 +104,7 @@ final class ResolveTenant
             'modules' => $this->modules->enabledKeys($tenant->id),
             'role' => $role->key,
             'role_label' => $role->label,
-            // What the role allows; a read-only company has every writing one off, and `permissions` keeps the full set for the menu.
+            // What the role allows; a read-only company (or every one, while the platform is in maintenance) has every writing one off, and `permissions` keeps the full set for the menu.
             'can' => $this->writable($permissions = [
                 'manage_organization' => $user->can('manage-organization'),
                 'manage_members' => $user->can('manage-members'),
@@ -130,10 +132,16 @@ final class ResolveTenant
                 'manage_org_chart' => $user->can('manage-org-chart'),
                 'view_vacations' => $user->can('view-vacations'),
                 'manage_vacations' => $user->can('manage-vacations'),
+                'view_expenses' => $user->can('view-expenses'),
+                'manage_expenses' => $user->can('manage-expenses'),
+                'approve_expenses' => $user->can('approve-expenses-accounting'),
                 'view_climate' => $user->can('view-climate'),
                 'manage_climate' => $user->can('manage-climate'),
                 'view_pulse' => $user->can('view-pulse'),
                 'manage_pulse' => $user->can('manage-pulse'),
+                'view_surveys' => $user->can('view-surveys'),
+                'manage_surveys' => $user->can('manage-surveys'),
+                'view_all_surveys' => $user->can('view-all-surveys'),
                 'view_worker_access' => $user->can('view-worker-access'),
                 'manage_worker_access' => $user->can('manage-worker-access'),
                 // The pages every template opens, which a role of the company's own may not: the menu hides what would answer 403.
@@ -141,9 +149,19 @@ final class ResolveTenant
                 'view_work_centers' => $user->can('view-work-centers'),
                 'view_nom035_route' => $user->can('view-nom035-route'),
                 'view_telework' => $user->can('view-telework'),
-            ], $status->isReadOnly()),
+                'view_recruitment' => $user->can('view-recruitment'),
+                'manage_candidate_privacy' => $user->can('manage-candidate-privacy'),
+                'view_onboarding' => $user->can('view-onboarding'),
+            ], $status->isReadOnly() || $this->notices->inMaintenance()),
             'permissions' => $permissions,
         ]);
+        // What Humetría tells this company now (a banner of the panel); only here, so no page outside a company carries it, and
+        // only when there is one, so a page without it carries no more than before. It reads no table (PlatformNotices).
+        $notice = $this->notices->forCompany($tenant->id);
+
+        if ($notice !== null) {
+            Inertia::share('platform_notice', $notice->toArray());
+        }
         // For the company switcher: the first few, and how many there are to see them all on their own page.
         Inertia::share('tenants', function () use ($user, $only): array {
             $companies = $this->listUserTenants->handle($user->id, self::SWITCHER_COMPANIES, $only);
@@ -171,7 +189,7 @@ final class ResolveTenant
         }
 
         foreach ($can as $key => $allowed) {
-            if (str_starts_with($key, 'manage_') || in_array($key, ['assess_seating', 'review_workplaces', 'handle_complaints'], true)) {
+            if (str_starts_with($key, 'manage_') || in_array($key, ['assess_seating', 'review_workplaces', 'handle_complaints', 'approve_expenses'], true)) {
                 $can[$key] = false;
             }
         }

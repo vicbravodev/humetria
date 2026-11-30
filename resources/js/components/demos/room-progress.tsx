@@ -3,7 +3,7 @@ import { Spinner } from '@/components/ui/spinner';
 /** The step the run going on is at; the room asks again while it runs (RoomPoll). */
 export default function RoomProgress({ step }: { step: string | null }) {
     return (
-        <div role="status" className="flex items-center gap-3 card px-5 py-3.5">
+        <div role="status" className="flex items-center gap-3 card p-6">
             <Spinner />
             <p className="text-meta">
                 {step === null

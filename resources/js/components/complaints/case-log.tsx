@@ -18,7 +18,7 @@ export default function CaseLog({
 }) {
     return (
         <details className="group card p-6 [&_summary::-webkit-details-marker]:hidden">
-            <summary className="-my-2.5 flex min-h-11 cursor-pointer items-center gap-2 rounded-sm text-lg font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            <summary className="-my-2.5 flex min-h-11 cursor-pointer items-center gap-2 rounded-sm text-card-title focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                 <ChevronRight
                     aria-hidden
                     className="size-4 transition-transform group-open:rotate-90"

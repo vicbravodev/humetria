@@ -12,8 +12,8 @@ const quote = (subtotal: string | null): Quote => ({
     lines: [],
     subtotal,
     subtotal_cents: subtotal === null ? null : 100,
-    vat: subtotal === null ? null : '$1',
-    total: subtotal === null ? null : '$2',
+    vat: subtotal === null ? null : '$1.00',
+    total: subtotal === null ? null : '$2.00',
 });
 
 const effect = {
@@ -29,8 +29,8 @@ const answer = (overrides: Record<string, unknown> = {}) => ({
     from: { id: 'a', name: 'Asesores' },
     to: { id: 'b', name: 'Directo' },
     effective_on: '1 ene 2027',
-    current: quote('$2,490'),
-    quote: quote('$3,990'),
+    current: quote('$2,490.00'),
+    quote: quote('$3,990.00'),
     profile: { before: 'Canal', after: 'Directo' },
     effects: [effect],
     access: 'Sin cambios de acceso',
@@ -96,15 +96,15 @@ describe('transferPriceChange', () => {
     };
 
     it('writes the change in price', () => {
-        expect(transferPriceChange(preview('$2,490', '$3,990'))).toBe(
-            'De $2,490 a $3,990',
+        expect(transferPriceChange(preview('$2,490.00', '$3,990.00'))).toBe(
+            'De $2,490.00\u00A0MXN a $3,990.00\u00A0MXN',
         );
     });
 
     it.each([
-        ['the same price', '$2,490', '$2,490'],
-        ['no plan', null, '$2,490'],
-        ['no destination', '$2,490', null],
+        ['the same price', '$2,490.00', '$2,490.00'],
+        ['no plan', null, '$2,490.00'],
+        ['no destination', '$2,490.00', null],
     ])('says nothing for %s', (_name, current, next) => {
         expect(transferPriceChange(preview(current, next))).toBeNull();
     });
@@ -112,7 +112,7 @@ describe('transferPriceChange', () => {
     it('says nothing when a quotation is needed', () => {
         expect(
             transferPriceChange({
-                ...preview('$2,490', '$3,990'),
+                ...preview('$2,490.00', '$3,990.00'),
                 quote: quote(null),
             }),
         ).toBeNull();

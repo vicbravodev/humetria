@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import ProgressBar from '@/components/humetria/progress-bar';
 import { nextObligation } from '@/lib/app-navigation';
 
 /**
@@ -19,22 +20,18 @@ export function NextObligationCard() {
             data-test="next-obligation"
             className="mx-3 mb-2.5 flex flex-col gap-2 rounded-xl border p-3 group-data-[collapsible=icon]:hidden"
         >
-            <h2 className="text-caption font-medium">Siguiente obligación</h2>
+            <h2 className="text-caption">Siguiente obligación</h2>
             <p className="text-caption text-muted-foreground">
                 {obligation.lead}{' '}
                 <b className="font-semibold text-foreground">
                     {obligation.when}
                 </b>
             </p>
-            <div
-                aria-hidden
-                className="h-1.5 overflow-hidden rounded-full bg-track"
-            >
-                <span
-                    className="block h-full rounded-full bg-primary"
-                    style={{ width: `${inCourse.elapsed}%` }}
-                />
-            </div>
+            <ProgressBar
+                value={inCourse.elapsed}
+                max={100}
+                label="Tiempo transcurrido de la evaluación"
+            />
         </section>
     );
 }

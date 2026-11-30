@@ -24,7 +24,7 @@ export default function ContentPhone({
             >
                 Así lo verán en su celular
             </h2>
-            <div className="overflow-hidden rounded-[32px] border-[6px] border-foreground bg-card shadow-float">
+            <div className="overflow-hidden rounded-device border-[6px] border-foreground bg-card shadow-float">
                 <div className="flex items-center justify-between gap-3 border-b px-4 py-3 text-caption">
                     <span className="truncate font-semibold">{company}</span>
                     <span className="text-muted-foreground">

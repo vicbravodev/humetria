@@ -1,7 +1,6 @@
 import { Form } from '@inertiajs/react';
 import Notice from '@/components/humetria/notice';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { countOf } from '@/lib/plural';
 import { route } from '@/routes/tenant/complaints/unassigned';
@@ -19,8 +18,7 @@ export default function UnassignedNotice({ count }: { count: number }) {
             {({ processing }) => (
                 <Notice
                     action={
-                        <Button variant="outline" disabled={processing}>
-                            {processing && <Spinner />}
+                        <Button loading={processing} variant="outline">
                             Asignar de nuevo
                         </Button>
                     }

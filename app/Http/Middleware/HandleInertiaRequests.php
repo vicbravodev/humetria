@@ -12,6 +12,7 @@ use App\Modules\FirstSteps\Contracts\FirstSteps;
 use App\Modules\Tenancy\Contracts\CompanyBranding;
 use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Modules\Tenancy\Data\CompanyBrand;
+use Closure;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Middleware;
@@ -27,6 +28,20 @@ final class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    /**
+     * Every page under /admin (the panel and its login) is kept encrypted in the browser's history: once the person signs
+     * out (or opens modo tableta) the key is forgotten, and «Atrás» asks the server again instead of showing the panel to
+     * whoever uses the device next. Set on every request: the factory outlives one request in a long-lived process.
+     *
+     * @param  Closure(Request): mixed  $next
+     */
+    public function handle(Request $request, Closure $next): mixed
+    {
+        Inertia::encryptHistory($request->is('admin', 'admin/*'));
+
+        return parent::handle($request, $next);
+    }
 
     /**
      * Determines the current asset version.
@@ -61,6 +76,9 @@ final class HandleInertiaRequests extends Middleware
             ],
             // The superadmin working as auth.user, for the banner that lets them out; null otherwise.
             'impersonator' => $this->impersonatorName(),
+            // Seconds before that entry ends by itself, for the banner's countdown; only while someone is impersonating, so a
+            // page without a session (and its SSR golden file) does not change.
+            ...$this->impersonationLeft(),
             // The company routes override these (Tenancy's ResolveTenant); the kernel only gives the defaults.
             'tenant' => null,
             'tenants' => [],
@@ -188,6 +206,16 @@ final class HandleInertiaRequests extends Middleware
         $inCourse = app(OpenCampaigns::class)->inCourse();
 
         return ['count' => $inCourse->count, 'daysLeft' => $inCourse->daysLeft, 'elapsed' => $inCourse->elapsed];
+    }
+
+    /**
+     * @return array{impersonationLeft?: int}
+     */
+    private function impersonationLeft(): array
+    {
+        $left = app(Impersonation::class)->secondsLeft();
+
+        return $left === null ? [] : ['impersonationLeft' => $left];
     }
 
     private function impersonatorName(): ?string

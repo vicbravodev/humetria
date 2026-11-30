@@ -152,6 +152,22 @@ it('stays on the question after choosing an option, and moves on with «Siguient
         ->assertSee('Pregunta 3 de 44');
 });
 
+it('slides the next question in from the side after «Siguiente» or «Omitir pregunta», never on choosing', function (): void {
+    engagementInvitee();
+
+    $page = visit('/engagement/the-token')->on()->mobile()->click('Comenzar');
+    // The screen «Comenzar» brought is marked, then an option is chosen: the same screen stays, nothing slides in again.
+    $page->script("() => { document.querySelector('[data-step-enter]').dataset.marked = 'yes'; document.querySelector('input[type=radio][value=\"4\"]').click(); return true; }");
+    $page->assertSee('Pregunta 1 de 44')
+        ->assertScript("() => document.querySelector('[data-step-enter][data-marked]') !== null", true)
+        ->click('Siguiente')
+        ->assertSee('Pregunta 2 de 44')
+        ->assertScript("() => getComputedStyle(document.querySelector('[data-step-enter]')).animationName", 'step-from-right')
+        ->click('Anterior')
+        ->assertSee('Pregunta 1 de 44')
+        ->assertScript("() => getComputedStyle(document.querySelector('[data-step-enter]')).animationName", 'step-from-left');
+});
+
 it('keeps the closed answers on the device across a reload and the comments nowhere', function (): void {
     engagementInvitee();
     $page = visit('/engagement/the-token')->on()->mobile()->click('Comenzar');

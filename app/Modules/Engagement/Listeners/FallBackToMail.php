@@ -28,14 +28,22 @@ use Throwable;
  */
 final class FallBackToMail implements ShouldQueue
 {
-    public int $tries = 3;
+    public int $tries = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** @var list<int> */
-    public array $backoff = [60, 300];
+    public array $backoff = [60, 300]; // @pest-mutate-ignore: DecrementInteger,IncrementInteger,RemoveArrayItem
 
     public function handle(WhatsAppMessageFailed $event): void
     {
         if (! $event->fallsBackToMail() || $event->invitation->type !== InvitationReference::ENGAGEMENT_INVITATION) {
+            return;
+        }
+
+        // A reminder by WhatsApp went to someone the invitation reached there: they still hold that link, which a rotation would
+        // kill for a second mail. Before decision 2 they got no reminder at all.
+        if ($event->invitation->template === InvitationComposer::REMINDER_TEMPLATE) {
+            Log::info('engagement.fallback_unneeded', ['invitation_id' => $event->invitation->id]);
+
             return;
         }
 

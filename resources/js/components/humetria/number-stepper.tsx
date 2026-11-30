@@ -11,6 +11,7 @@ export default function NumberStepper({
     name,
     label,
     value,
+    prefix,
     suffix,
     hint,
     error,
@@ -22,7 +23,9 @@ export default function NumberStepper({
     name: string;
     label: string;
     value: string;
-    /** What the number counts, after it: "%", "al mes", "meses". */
+    /** What goes before the number: "$" for pesos. */
+    prefix?: string | undefined;
+    /** What the number counts, after it: "%", "MXN al mes", "meses". */
     suffix: string;
     hint?: string | undefined;
     /** Shown while it is empty: what an empty value means. */
@@ -42,8 +45,9 @@ export default function NumberStepper({
         <div className="grid content-start gap-2">
             <Label htmlFor={id}>{label}</Label>
             <div
+                data-slot="input-group"
                 className={cn(
-                    'flex min-h-12 items-center rounded-lg border border-input bg-card has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
+                    'flex h-11 items-center rounded-md border border-input bg-card has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
                     error !== undefined && 'border-destructive',
                 )}
             >
@@ -51,11 +55,14 @@ export default function NumberStepper({
                     type="button"
                     aria-label={`Bajar ${label.toLowerCase()}`}
                     onClick={() => onStep(-1)}
-                    className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="grid h-full w-11 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                     <Minus aria-hidden className="size-4" />
                 </button>
-                <span className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-lg font-medium tabular-nums">
+                <span className="flex min-w-0 flex-1 items-center justify-center gap-1.5 self-stretch text-lg font-medium tabular-nums">
+                    {prefix !== undefined && (
+                        <span className="shrink-0">{prefix}</span>
+                    )}
                     <input
                         id={id}
                         name={name}
@@ -69,7 +76,7 @@ export default function NumberStepper({
                             described === '' ? undefined : described
                         }
                         onChange={(event) => onChange(event.target.value)}
-                        className="field-sizing-content h-11 max-w-[9ch] min-w-[1ch] bg-transparent text-right outline-none placeholder:text-muted-foreground"
+                        className="field-sizing-content h-full max-w-[9ch] min-w-[1ch] bg-transparent text-right outline-none placeholder:text-muted-foreground"
                     />
                     <span className="shrink-0">{suffix}</span>
                 </span>
@@ -77,7 +84,7 @@ export default function NumberStepper({
                     type="button"
                     aria-label={`Subir ${label.toLowerCase()}`}
                     onClick={() => onStep(1)}
-                    className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="grid h-full w-11 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                     <Plus aria-hidden className="size-4" />
                 </button>

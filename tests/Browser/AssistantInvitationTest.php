@@ -167,3 +167,13 @@ it('turns the suggestions off with «No volver a sugerir», says where they turn
         ->assertScript('() => document.querySelector(\'#humi-suggestions\').getAttribute("aria-checked")', 'true')
         ->assertScript('() => Object.keys(localStorage).filter((key) => key.startsWith("humi.suggestions.")).map((key) => JSON.parse(localStorage.getItem(key)).off).join()', 'false');
 });
+
+it('keeps a touch of 44 px on every button of the invitation on a desktop, where they look smaller', function (): void {
+    invitingCompany();
+
+    visit('/admin/acme/campaigns')
+        ->assertScript(bubbleArrived(), true)
+        ->assertScript(aheadBy(61), 'ahead')
+        // Measured in the same pass that finds it: the bubble does not wait.
+        ->assertScript(eventually("() => document.querySelector('.humi-invite') !== null && (".smallTouchTargets('.humi-invite').")() === ''"), true);
+});

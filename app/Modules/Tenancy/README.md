@@ -10,7 +10,7 @@ Este README cubre lo que no se ve leyendo una sola clase: **quién puede hacer q
 - **Catálogo** (`Support/PermissionCatalog`): cada permiso del panel con su etiqueta, módulo, si es `sensitive` (pide
   confirmación y lo marca la bitácora), si es `ownerOnly` (`manage-members`: no se reparte) y la herramienta que exige
   (`requiresModule`). Una prueba ata el catálogo a la tabla `permissions`: un permiso nuevo sin entrada rompe el CI.
-- **Plantillas**: owner, hr, viewer, committee y complaints (`Enums/TenantRole`) son roles de Spatie con `tenant_id` nulo.
+- **Plantillas**: owner, hr, viewer, committee, complaints, accounting y recruiter (`Enums/TenantRole`) son roles de Spatie con `tenant_id` nulo.
   No se editan; las migraciones que agregan permisos solo llegan a ellas, nunca a las copias.
 - **Roles propios**: filas de `roles` con el `tenant_id` de la empresa, nombre interno `custom_<uuid>` (ninguna etiqueta
   choca con una plantilla), `label` (lo que escribió el dueño) y `based_on` (informativo). Máximo

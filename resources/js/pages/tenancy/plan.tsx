@@ -1,12 +1,11 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { Layers } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
+import CompanySettingsFrame from '@/components/company-settings-frame';
 import PageHeader from '@/components/humetria/page-header';
 import SupportLink from '@/components/humetria/support-link';
 import PlanTools from '@/components/tenancy/plan-tools';
 import PlanUsage from '@/components/tenancy/plan-usage';
-import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { edit } from '@/routes/tenant/channels';
 import type { CompanyPlan, PlanTool, PlanUse } from '@/types';
 
 /** «Plan y uso» (the owner's): which plan the company has, what it uses of its limits and which tools it has. */
@@ -21,13 +20,12 @@ export default function Plan({
     usage: { centers: PlanUse | null; people: PlanUse };
     tools: PlanTool[];
 }) {
-    const tenantSlug = useTenantSlug();
-
     return (
-        <>
+        <CompanySettingsFrame>
             <Head title="Plan y uso" />
-            <div className="flex flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="flex w-full flex-col gap-8">
                 <PageHeader
+                    caption="Configuración"
                     title="Plan y uso"
                     description={
                         plan === null
@@ -39,26 +37,20 @@ export default function Plan({
                     <EmptyState
                         icon={Layers}
                         title="Tu empresa aún no tiene un plan asignado"
+                        action={
+                            <SupportLink
+                                button
+                                subject="Quiero contratar un plan"
+                            >
+                                Escríbenos para contratar uno
+                            </SupportLink>
+                        }
                     >
-                        Mientras tanto usas todas las herramientas sin tope.{' '}
-                        <SupportLink subject="Quiero contratar un plan">
-                            Escríbenos para contratar uno
-                        </SupportLink>
-                        .
+                        Mientras tanto usas todas las herramientas sin tope.
                     </EmptyState>
                 )}
                 <PlanUsage centers={usage.centers} people={usage.people} />
                 {!union && <PlanTools tools={tools} />}
-                <p className="text-sm text-muted-foreground">
-                    Por dónde les escribimos a tus personas:{' '}
-                    <Link
-                        href={edit(tenantSlug)}
-                        className="font-medium text-primary underline-offset-4 hover:underline"
-                    >
-                        Canales de comunicación
-                    </Link>
-                    .
-                </p>
                 {plan !== null && (
                     <p className="text-sm text-muted-foreground">
                         Para ampliar tu plan o cambiar de herramientas,{' '}
@@ -69,6 +61,6 @@ export default function Plan({
                     </p>
                 )}
             </div>
-        </>
+        </CompanySettingsFrame>
     );
 }

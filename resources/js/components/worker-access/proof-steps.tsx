@@ -34,7 +34,7 @@ export default function ProofSteps({
     return (
         <div className="flex flex-col gap-3">
             <Button
-                className="h-14 w-full text-lg font-semibold"
+                className="h-14 w-full text-lead font-semibold"
                 disabled={proof.working}
                 onClick={() => void proof.sign()}
             >

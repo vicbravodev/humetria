@@ -244,8 +244,8 @@ it('finds the person searched: the page opens on their way down, the others dimm
         ->assertPresent(orgCard('Ana López'))
         // Only the way down to her: the rest of Gerardo's team waits behind «Ver 1 más».
         ->assertSee('Ver 1 más')
-        // Sofía is not on her way: her card is dimmed.
-        ->assertScript('() => getComputedStyle(document.querySelector(\'[aria-label^="Sofía Luna,"]\')).opacity', '0.45')
+        // Sofía is not on her way: her card is dimmed in muted, in solid tokens (no opacity that drops her name under 4.5:1).
+        ->assertScript('() => { const probe = document.createElement("span"); probe.style.background = "var(--muted)"; document.body.append(probe); const muted = getComputedStyle(probe).backgroundColor; probe.remove(); const sofia = getComputedStyle(document.querySelector(\'[aria-label^="Sofía Luna,"]\')); return sofia.backgroundColor === muted && sofia.opacity === "1"; }', true)
         ->assertScript('() => getComputedStyle(document.querySelector(\'[aria-label^="Ana López,"]\').closest("[data-slot=org-node]") ?? document.querySelector(\'[aria-label^="Ana López,"]\')).opacity', '1'), 1)
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
@@ -627,7 +627,7 @@ it('reaches the team from the start of the person\'s pages, and comes back', fun
         ->assertScript(pathBecomes($start.'/team'), true)
         ->assertPathIs($start.'/team')
         ->assertSee('Su jefe directo')
-        ->click('Volver a mi portal')
+        ->click('Atrás')
         ->assertScript(pathBecomes($start), true)
         ->assertPathIs($start)
         ->assertNoJavaScriptErrors();
@@ -770,4 +770,29 @@ it('shows a toast at full contrast from its first frame: it slides in, it does n
     // for seconds, so the check builds one on the page and reads the transition sonner's CSS gives it.
     visitPage('organization/org-chart-quality', '/admin/acme/org-chart/quality')
         ->assertScript('() => { const toast = document.createElement("li"); toast.setAttribute("data-sonner-toast", ""); toast.setAttribute("data-mounted", "true"); document.body.appendChild(toast); const property = getComputedStyle(toast).transitionProperty; toast.remove(); return property; }', 'transform, height, box-shadow');
+});
+
+// «Deshacer» of a notice (Toast.md) is reached by a finger as a small Button is: 44 px of touch around its 32 px, with the
+// Button's radius and text from their tokens. Built on the page, like the toast above.
+it('gives «Deshacer» of a notice the touch, the radius and the text of a small Button', function (): void {
+    acmeOrgChart();
+
+    visitPage('organization/org-chart-quality', '/admin/acme/org-chart/quality')
+        ->assertScript(<<<'JS'
+            () => {
+                const toast = document.createElement('li');
+                toast.setAttribute('data-sonner-toast', '');
+                toast.setAttribute('data-styled', 'true');
+                const button = document.createElement('button');
+                button.setAttribute('data-button', '');
+                button.textContent = 'Deshacer';
+                toast.appendChild(button);
+                document.body.appendChild(toast);
+                const touch = getComputedStyle(button, '::before');
+                const look = getComputedStyle(button);
+                const measured = [touch.content, touch.position, button.getBoundingClientRect().height - parseFloat(touch.top) - parseFloat(touch.bottom), look.borderRadius, look.fontSize].join(' ');
+                toast.remove();
+                return measured;
+            }
+            JS, '"" absolute 44 8px 14px');
 });

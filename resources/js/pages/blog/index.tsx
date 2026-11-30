@@ -3,7 +3,6 @@ import BlogPagination from '@/components/blog/blog-pagination';
 import LandingFooter from '@/components/landing/landing-footer';
 import LandingHeader from '@/components/landing/landing-header';
 import { LEAD, TITLE, WRAP } from '@/components/landing/landing-layout';
-import MotionFrame from '@/components/landing/motion-frame';
 import SeoHead from '@/components/landing/seo-head';
 import { cn } from '@/lib/utils';
 import { home } from '@/routes';
@@ -18,7 +17,7 @@ export default function BlogIndex({
     const [first, ...rest] = articles;
 
     return (
-        <MotionFrame>
+        <>
             <SeoHead seo={seo} />
             <LandingHeader sectionBase={home().url} />
             <main className={cn(WRAP, 'pt-10 pb-16 sm:pt-12 lg:pt-16')}>
@@ -54,6 +53,6 @@ export default function BlogIndex({
                 />
             </main>
             <LandingFooter sectionBase={home().url} />
-        </MotionFrame>
+        </>
     );
 }

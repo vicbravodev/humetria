@@ -30,7 +30,7 @@ function requestFor(?string $routeName, ?User $user = null): Request
 
 it('renders the allowed pages for a visitor', function (string $route, string $component): void {
     expect(SsrPages::allows(requestFor($route), ['component' => $component]))->toBeTrue();
-})->with([['home', 'landing'], ['privacy-notice', 'privacy-notice'], ['blog.index', 'blog/index'], ['blog.show', 'blog/show']]);
+})->with([['home', 'landing'], ['privacy-notice', 'privacy-notice'], ['blog.index', 'blog/index'], ['blog.show', 'blog/show'], ['careers.index', 'recruitment/public/careers'], ['careers.show', 'recruitment/public/vacancy']]);
 
 it('does not render when the switch is off', function (): void {
     config(['inertia.ssr.enabled' => false]);
@@ -68,8 +68,8 @@ it('does not render while the circuit breaker is open, and does again when it cl
 it('lists only public GET routes with a name, no parameters and no auth', function (): void {
     expect(SsrPages::ALLOWED)->not->toBeEmpty();
 
-    // The one parameter allowed is the slug of a blog article: public text in the address, never a credential.
-    $parameters = ['blog.show' => ['slug']];
+    // The parameters allowed are public slugs (a blog article, a company's careers page and its vacancy): never a credential.
+    $parameters = ['blog.show' => ['slug'], 'careers.index' => ['company'], 'careers.show' => ['company', 'vacancy']];
 
     foreach (array_keys(SsrPages::ALLOWED) as $name) {
         expect(Route::has($name))->toBeTrue();
@@ -162,7 +162,7 @@ it('sends nothing to Node for a superadmin working as a company owner', function
     $tenant = Tenant::factory()->create();
     ownerOf($tenant);
 
-    $this->actingAs(superadmin())->post(route('companies.impersonate', $tenant));
+    $this->actingAs(superadmin())->post(route('companies.impersonate', $tenant), supportEntry());
     $this->get('/')->assertOk();
 
     expect(nodeRenders())->toBe(0);

@@ -1,9 +1,5 @@
 import { Form } from '@inertiajs/react';
-import {
-    InputGroup,
-    InputGroupInput,
-    InputGroupText,
-} from '@/components/ui/input-group';
+import PesosInput from '@/components/humetria/pesos-input';
 import { gradeName } from '@/lib/compensation/salaries';
 import { store } from '@/routes/tenant/compensation/tabulator';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -37,22 +33,18 @@ export default function GradeSalaryInline({
                     />
                     <input type="hidden" name="level" value={grade.level} />
                     <input type="hidden" name="effective_from" value={today} />
-                    <InputGroup className="border-destructive">
-                        <InputGroupText>$</InputGroupText>
-                        <InputGroupInput
-                            name="daily_salary"
-                            inputMode="decimal"
-                            autoComplete="off"
-                            placeholder="Captura el salario"
-                            aria-label={`Salario diario de ${gradeName(grade)}, desde hoy`}
-                            aria-invalid
-                            aria-describedby={
-                                errors['daily_salary'] === undefined
-                                    ? undefined
-                                    : `grade-${grade.id}-error`
-                            }
-                        />
-                    </InputGroup>
+                    <PesosInput
+                        className="border-destructive"
+                        name="daily_salary"
+                        placeholder="Captura el salario"
+                        aria-label={`Salario diario de ${gradeName(grade)}, desde hoy`}
+                        aria-invalid
+                        aria-describedby={
+                            errors['daily_salary'] === undefined
+                                ? undefined
+                                : `grade-${grade.id}-error`
+                        }
+                    />
                     {errors['daily_salary'] !== undefined && (
                         <p
                             id={`grade-${grade.id}-error`}

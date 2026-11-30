@@ -30,9 +30,14 @@ export function monthsLimit(horizon: string): number {
     return Math.min(36, Number.isInteger(years) && years > 0 ? years * 12 : 36);
 }
 
-/** "%" or "al mes": what the raise is written in. */
+/** "%" or "MXN al mes": what the raise is written in. */
 export function raiseSuffix(unit: RaiseUnit): string {
-    return unit === 'percent' ? '%' : 'al mes';
+    return unit === 'percent' ? '%' : 'MXN al mes';
+}
+
+/** "$" before a raise in pesos; nothing before a percent. */
+export function raisePrefix(unit: RaiseUnit): string | undefined {
+    return unit === 'amount' ? '$' : undefined;
 }
 
 /** "68 personas", or nothing while the first numbers arrive. */

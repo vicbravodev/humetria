@@ -1,7 +1,7 @@
 import { Fingerprint } from 'lucide-react';
 import KeySharedAccountNote from '@/components/worker-access/key-shared-account-note';
 import StatusLine from '@/components/worker-access/status-line';
-import WorkerFrame from '@/components/worker-access/worker-frame';
+import WorkerFrame from '@/components/worker-frame';
 import PersonHeading from '@/components/humetria/person-heading';
 import ToneTile from '@/components/humetria/tone-tile';
 import { Button } from '@/components/ui/button';
@@ -30,7 +30,7 @@ export default function KeyScreen({
             company={company}
             actions={
                 <Button
-                    className="h-14 w-full text-lg font-semibold"
+                    className="h-14 w-full text-lead font-semibold"
                     disabled={working}
                     onClick={onCreate}
                 >
@@ -47,7 +47,7 @@ export default function KeyScreen({
                 Es la huella, el rostro o el PIN que ya usa para desbloquear
                 este dispositivo. Con ella entrará sin esperar un correo.
             </PersonHeading>
-            <section className="flex items-center gap-4 card p-5">
+            <section className="flex items-center gap-4 card p-6">
                 <ToneTile icon={Fingerprint} />
                 <p className="text-base text-muted-foreground">
                     El dispositivo le pedirá confirmar. Tarda unos segundos.

@@ -183,6 +183,25 @@
         "extraLabels": {}
     },
     {
+        "key": "surveys",
+        "section": "listening",
+        "label": "Encuestas",
+        "levels": {
+            "none": [],
+            "view": ["view-surveys"],
+            "manage": ["view-surveys", "manage-surveys"]
+        },
+        "levelLabels": {
+            "none": "Sin acceso",
+            "view": "Ver",
+            "manage": "Administrar"
+        },
+        "extras": ["view-all-surveys"],
+        "extraLabels": {
+            "view-all-surveys": "Ver todas las encuestas de la empresa"
+        }
+    },
+    {
         "key": "attendance",
         "section": "operations",
         "label": "Asistencia",
@@ -217,6 +236,25 @@
         "extraLabels": {}
     },
     {
+        "key": "expenses",
+        "section": "operations",
+        "label": "Gastos",
+        "levels": {
+            "none": [],
+            "view": ["view-expenses"],
+            "manage": ["view-expenses", "manage-expenses"]
+        },
+        "levelLabels": {
+            "none": "Sin acceso",
+            "view": "Ver",
+            "manage": "Administrar"
+        },
+        "extras": ["approve-expenses-accounting"],
+        "extraLabels": {
+            "approve-expenses-accounting": "Aprobar como contabilidad"
+        }
+    },
+    {
         "key": "org-chart",
         "section": "operations",
         "label": "Organigrama",
@@ -249,5 +287,52 @@
         },
         "extras": [],
         "extraLabels": {}
+    },
+    {
+        "key": "recruitment",
+        "section": "operations",
+        "label": "Reclutamiento",
+        "levels": {
+            "none": [],
+            "view": ["view-recruitment"],
+            "manage": ["view-recruitment", "manage-vacancies"]
+        },
+        "levelLabels": {
+            "none": "Sin acceso",
+            "view": "Ver",
+            "manage": "Administrar"
+        },
+        "extras": [
+            "review-candidates",
+            "approve-requisitions",
+            "approve-offers",
+            "manage-recruitment-settings",
+            "manage-candidate-privacy"
+        ],
+        "extraLabels": {
+            "review-candidates": "Revisar candidatos (su CV y su ficha)",
+            "approve-requisitions": "Aprobar requisiciones de personal",
+            "approve-offers": "Aprobar ofertas antes de enviarlas",
+            "manage-recruitment-settings": "Configurar reclutamiento (aviso de privacidad, retención y plantillas)",
+            "manage-candidate-privacy": "Atender la privacidad de candidatos (solicitudes ARCO)"
+        }
+    },
+    {
+        "key": "onboarding",
+        "section": "operations",
+        "label": "Ingreso",
+        "levels": {
+            "none": [],
+            "view": ["view-onboarding"]
+        },
+        "levelLabels": {
+            "none": "Sin acceso",
+            "view": "Ver"
+        },
+        "extras": ["review-onboarding-documents", "manage-onboarding-settings"],
+        "extraLabels": {
+            "review-onboarding-documents": "Revisar los documentos de cada persona nueva (aceptar o rechazar)",
+            "manage-onboarding-settings": "Configurar los documentos que se piden al ingresar"
+        }
     }
 ]

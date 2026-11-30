@@ -28,7 +28,7 @@ export default function ToolPageStep({ step, index, state, onPick }: Props) {
                 onClick={onPick}
                 data-test={`step-${index}`}
                 className={cn(
-                    'relative grid w-full gap-2 overflow-hidden rounded-2xl border p-5 text-left transition-[background-color,border-color,box-shadow] duration-200 ease-out',
+                    'relative grid w-full gap-2 overflow-hidden rounded-2xl border p-5 text-left transition-[background-color,border-color,box-shadow] duration-base ease-out',
                     shown
                         ? 'border-border bg-card shadow-raised'
                         : 'border-transparent',

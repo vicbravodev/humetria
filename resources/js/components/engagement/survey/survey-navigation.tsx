@@ -1,7 +1,6 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import SurveyActions from '@/components/engagement/survey/survey-actions';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 /**
  * The actions of the screen, stuck to the bottom of a phone: «Comenzar» alone on the welcome; then «Anterior» and
@@ -33,7 +32,7 @@ export default function SurveyNavigation({
             <SurveyActions>
                 <Button
                     size="lg"
-                    className="h-14 w-full rounded-[10px] text-[17px]"
+                    className="h-14 w-full text-lead"
                     onClick={onNext}
                 >
                     Comenzar
@@ -48,7 +47,7 @@ export default function SurveyNavigation({
                 <Button
                     variant="ghost"
                     size="lg"
-                    className="min-h-12 px-2 text-[17px]"
+                    className="min-h-12 px-2 text-lead"
                     onClick={onBack}
                     disabled={sending}
                 >
@@ -56,12 +55,12 @@ export default function SurveyNavigation({
                     Anterior
                 </Button>
                 <Button
+                    loading={sending}
                     size="lg"
-                    className="min-h-[3.25rem] flex-1 rounded-[10px] text-[17px] md:min-w-40 md:flex-none"
+                    className="min-h-[3.25rem] flex-1 text-lead md:min-w-40 md:flex-none"
                     onClick={onNext}
-                    disabled={!canAdvance || sending}
+                    disabled={!canAdvance}
                 >
-                    {sending && <Spinner />}
                     {next}
                     {next === 'Siguiente' && <ArrowRight aria-hidden="true" />}
                 </Button>

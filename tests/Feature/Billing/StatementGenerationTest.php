@@ -53,9 +53,9 @@ it('makes the draft of a month from the quote: the plan line, then the VAT on it
     expect($lines->pluck('code')->all())->toBe(['plan', 'vat'])
         ->and($lines->pluck('position')->all())->toBe([1, 2])
         ->and($lines->pluck('amount_cents')->all())->toBe([490_000, 78_400])
-        ->and($lines[0]->explanation)->toBe('100 personas × $49 = $4,900')
+        ->and($lines[0]->explanation)->toBe('100 personas × $49.00 = $4,900.00')
         ->and($lines[1]->label)->toBe('IVA 16%')
-        ->and($lines[1]->explanation)->toBe('16% sobre el subtotal de $4,900');
+        ->and($lines[1]->explanation)->toBe('16% sobre el subtotal de $4,900.00');
     Log::shouldHaveReceived('info')->once()->with('billing.statement_generated', ['tenant_id' => $tenant->id, 'period' => '2026-12', 'total_cents' => 568_400]);
 });
 
@@ -66,7 +66,7 @@ it('takes every amount from the quote, VAT included, whatever the plan', functio
 
     expect([$statement->subtotal_cents, $statement->vat_cents, $statement->total_cents])->toBe([$subtotal, $vat, $subtotal + $vat]);
 })->with([
-    'direct Integral, 100 people, 4 centers: $10,049' => [['plan' => Plan::Integral, 'centers' => 4], 1_004_900, 160_784],
+    'direct Integral, 100 people, 4 centers: $10,049.00' => [['plan' => Plan::Integral, 'centers' => 4], 1_004_900, 160_784],
     'direct Jornada, 20 people: the minimum' => [['plan' => Plan::Jornada, 'seats' => 20, 'centers' => 1], 199_000, 31_840],
     'direct, 0 people: the minimum' => [['plan' => Plan::Cumplimiento, 'seats' => 0], 299_000, 47_840],
 ]);

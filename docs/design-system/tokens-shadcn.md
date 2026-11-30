@@ -76,21 +76,27 @@ Fuera del set de shadcn, pero necesarias para el sistema. Se agregan al mismo `:
 
 | Estilo | Tamaño / interlínea | Peso | Uso |
 |---|---|---|---|
+| `report-title` | 44 / 52 | 600 | El título de `ReportHeader` y el del cartel impreso (`PosterPage`). |
 | `display` | 36 / 44 | 600 | Bienvenida, portada de reporte. Una por pantalla. |
 | `h1` | 30 / 38 | 600 | Título de página. |
 | `h2` | 24 / 32 | 600 | Sección; título de sección en la encuesta. |
-| `h3` | 20 / 28 | 600 | Tarjeta, diálogo. |
+| `h3` | 20 / 28 | 600 | Diálogo, estado vacío, etapa de la ruta, sección de página. |
+| `card-title` | 18 / 26 | 600 | Título de tarjeta y de un bloque dentro de ella. |
+| `title-portal` | 26 / 34 | 600 | Título de una pantalla del portal y de la encuesta. |
 | `h4` | 18 / 26 | 500 | Subtítulo en tarjeta. |
 | `question` | 20 / 30 | 500 | Enunciado de pregunta de la encuesta. |
 | `body-lg` | 18 / 28 | 400 | Opciones e instrucción de la encuesta. |
+| `lead` | 17 / 24 | 400 | La frase bajo el título de `PageHeader`. |
 | `body` | 16 / 24 | 400 | Cuerpo e inputs (también en móvil). |
 | `body-strong` | 16 / 24 | 500 | Botones, labels, navegación. |
 | `small` | 14 / 20 | 400 | Metadatos del panel. Nunca en la encuesta. |
 | `meta` | 15 / 22 | 400 | Migas, datos bajo el título de una página y textos secundarios del panel. |
-| `caption` | 13 / 18 | 500, +0.02em, MAYÚSCULAS | Encabezados de tabla y etiquetas de KPI. |
+| `caption` | 13 / 18 | 500, MAYÚSCULAS con +0.06em (`caps`) | Encabezados de tabla y etiquetas de KPI. |
 | `kpi` | 32 / 40 | 600, cifras tabulares | Valor de KPI. |
 
-`caption` y `meta` son tokens de Tailwind (`text-caption`, `text-meta`, en `@theme` de `resources/css/app.css`): fijan tamaño e interlínea; el peso y las mayúsculas van aparte donde se usan. Escribirlos a mano (`text-[13px]`) lo rechaza `tests/Unit/DesignTokensOnlyTest.php`.
+La escala es cerrada: ningún tamaño fuera de estos pasos (`tests/Unit/DesignTokensOnlyTest.php`). La única excepción es el sitio público, cuyos titulares pasan de 36 px (`components/landing/landing-layout.ts`: 32, 44 y 56 px; el hero hasta 60).
+
+`caption`, `meta`, `lead`, `question`, `h1`, `h3`, `card-title`, `title-portal`, `report-title` y `kpi` son tokens de Tailwind (`text-caption`, `text-meta`, `text-lead`, `text-question`, `text-h1`, `text-h3`, `text-card-title`, `text-title-portal`, `text-report-title`, `text-kpi`, en `@theme` de `resources/css/app.css`): fijan tamaño e interlínea; `h1`, `title-portal`, `report-title` y `kpi` traen además su peso 600 y su tracking −0.01em, `h3` y `card-title` su peso 600 sin tracking, `question` su peso 500 y `caption` su peso 500 y su tracking +0.02em. Las mayúsculas de `caption` van con la utilidad `caps` (`uppercase` y +0.06em, que en mayúsculas sustituye el +0.02em del token) y el peso de `meta` aparte, donde se usan. `caption` es el mínimo: `text-xs` (12 px) no se usa, tampoco en `components/ui` (`Select` en la etiqueta de grupo, el atajo de `DropdownMenu`, `SidebarMenuBadge` y el tamaño `sm` del sidebar van en `text-caption`; lo fija `ShadcnAdjustmentsTest`). Escribirlos a mano (`text-[13px]`) lo rechaza `tests/Unit/DesignTokensOnlyTest.php`, que también compara su tamaño e interlínea con `tokens.json`.
 
 Figtree se carga desde Google Fonts (`wght@400;500;600`) o con `next/font/google`. No se usan otros pesos.
 
@@ -283,10 +289,14 @@ Figtree se carga desde Google Fonts (`wght@400;500;600`) o con `next/font/google
 
 ## Ajustes a los componentes de shadcn
 
-Cinco cambios en el código que genera `npx shadcn add`. Sin ellos, los tokens no bastan para cumplir el contraste:
+Seis cambios en el código que genera `npx shadcn add`. Sin ellos, los tokens no bastan para cumplir el contraste:
 
 1. **Foco:** reemplaza `focus-visible:ring-[3px] focus-visible:ring-ring/50` por `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`. Un anillo al 50 % no llega a 3:1.
 2. **Botón `destructive`:** `bg-destructive text-on-destructive` en los dos modos; elimina `dark:bg-destructive/60`.
 3. **Bordes de controles:** `Input`, `SelectTrigger`, `Checkbox`, `RadioGroupItem` y el botón `outline` usan `border-input`, no `border-border`. Quita `dark:bg-input/30` (el fondo es `bg-card`).
 4. **Tamaño:** controles en `h-11` (44 px), `px-4`, y `text-base` también en `md:`. Elimina `md:text-sm`.
 5. **Sombras y movimiento:** elimina `shadow-xs`/`shadow-sm` de botones, inputs y tarjetas. Lo que flota (`Popover`, `Select` abierto, `Dialog`, `Tooltip`, `Sonner`) usa `shadow-float`; el panel de la página, `shadow-raised`. Las transiciones usan `ease-out` (que el tema redefine como curva fuerte), nunca `ease-linear`; el `Button` lleva `active:scale-[0.97]`, y `Select`, `DropdownMenu` y `Popover` crecen desde su disparador. `Calendar` (react-day-picker) no se genera con shadcn: vive en `components/ui/calendar.tsx` con los tokens del design system.
+6. **Esqueleto de carga:** `Skeleton` en `bg-muted animate-pulse rounded-md`, sin `bg-primary/10`: la superficie `muted` del sistema, sin opacidad sobre un token. Lo fija `ShadcnAdjustmentsTest`.
+7. **Tamaño mínimo del texto:** la etiqueta de grupo de `Select`, el atajo de `DropdownMenu`, `SidebarMenuBadge` y el tamaño `sm` del sidebar van en `text-caption` (13 px), nunca `text-xs`.
+8. **Badge:** además de los seis estados, `count` (`primary` sólido, sin punto) y `count-muted` (`muted`, sin punto) para un conteo, con cifras tabulares.
+9. **Velo de los modales:** `DialogOverlay` y `SheetOverlay` llevan, además del oscuro, un desenfoque ligero de la página (`backdrop-blur-[4px]`), en toda la plataforma (decisión del 2026-11-28).

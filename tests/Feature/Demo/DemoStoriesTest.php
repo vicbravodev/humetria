@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Demos\Contracts\DemoWorkspace;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
@@ -30,7 +31,13 @@ it('tells the whole story on one prepared demo company', function (): void {
 
     resolve(DemoWorkspace::class)->prepare();
 
-    foreach (['foundation', 'nom035', 'engagement', 'leave', 'attendance', 'complaints', 'disclosure', 'seating', 'telework', 'coherence', 'compensation'] as $story) {
+    // The planner sees the prepared company. Without this, an autovacuum ANALYZE from outside would see the tables empty
+    // (it does not count rows this test has not committed) and the pages of the story would plan for empty tables: a run of
+    // minutes became one of half an hour on CI. Inside this transaction, ANALYZE counts them and keeps autovacuum out.
+    DB::statement('ANALYZE');
+    expect(DB::scalar("select reltuples from pg_class where relname = 'attendance_marks'"))->toBeGreaterThan(0);
+
+    foreach (['foundation', 'nom035', 'engagement', 'leave', 'attendance', 'complaints', 'disclosure', 'seating', 'telework', 'recruitment', 'coherence', 'compensation'] as $story) {
         foreach (require __DIR__."/Sections/{$story}.php" as $name => $group) {
             // By reference: a group that scans the logs sees everything logged until then, its own visitor actions too.
             section("{$story}: {$name}", function () use ($group, &$logged): void {
@@ -43,7 +50,7 @@ it('tells the whole story on one prepared demo company', function (): void {
 it('keeps every file a module writes for the demo on a fake disk', function (): void {
     $disks = config()->array('billing.storage_disks');
 
-    expect($disks)->toEqualCanonicalizing(['telework_files', 'seating_files', 'intervention_files', 'disclosure_files']);
+    expect($disks)->toEqualCanonicalizing(['telework_files', 'seating_files', 'intervention_files', 'disclosure_files', 'expense_files', 'recruitment_files', 'careers_images', 'onboarding_files']);
 
     foreach ($disks as $key) {
         expect(Storage::disk(config()->string("filesystems.{$key}"))->path(''))->toContain('framework/testing/disks');

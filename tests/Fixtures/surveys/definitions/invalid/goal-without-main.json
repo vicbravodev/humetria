@@ -1,0 +1,40 @@
+{
+    "mode": "anonymous",
+    "definition": {
+        "sections": [
+            {
+                "key": "s_intro001",
+                "title": "",
+                "visibleWhen": null,
+                "questions": [
+                    {
+                        "key": "q_complete",
+                        "type": "yes_no",
+                        "title": "¿Tomó el curso completo?",
+                        "required": true
+                    },
+                    {
+                        "key": "q_clarity1",
+                        "type": "scale",
+                        "title": "El instructor explicó con claridad",
+                        "required": true,
+                        "scaleLabels": ["Nada de acuerdo", "Muy de acuerdo"]
+                    },
+                    {
+                        "key": "q_matrix01",
+                        "type": "matrix",
+                        "title": "Qué tan de acuerdo está",
+                        "required": true,
+                        "rows": ["El material fue útil", "El tiempo alcanzó"],
+                        "scaleLabels": ["Nada", "Mucho"]
+                    }
+                ]
+            }
+        ],
+        "fields": [],
+        "mainQuestionKey": null,
+        "goal": 50
+    },
+    "path": "goal",
+    "message": "Elige la pregunta principal antes de la meta."
+}

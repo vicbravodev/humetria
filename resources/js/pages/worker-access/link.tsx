@@ -7,6 +7,7 @@ export default function AccessLink({
     company,
     opens,
     firstUse,
+    firstStep,
     homeUrl,
 }: {
     company: string;
@@ -14,13 +15,19 @@ export default function AccessLink({
     opens: boolean;
     /** Whether it is the link RH issued: the person's first use, so «Continuar» is preceded by the three steps. */
     firstUse: boolean;
+    /** The last of those steps: their first entry, or their documents for someone who is joining. */
+    firstStep: 'attendance' | 'onboarding';
     homeUrl: string;
 }) {
     return (
         <>
             <Head title="Entrar a mi portal" />
             {opens ? (
-                <LinkContinue company={company} firstUse={firstUse} />
+                <LinkContinue
+                    company={company}
+                    firstUse={firstUse}
+                    firstStep={firstStep}
+                />
             ) : (
                 <LinkProblem company={company} homeUrl={homeUrl} />
             )}

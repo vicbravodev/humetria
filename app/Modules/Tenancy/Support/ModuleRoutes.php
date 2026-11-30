@@ -26,7 +26,11 @@ final class ModuleRoutes
             'pulse' => ['tenant.pulse.*'],
             'climate' => ['tenant.climate.*'],
             'compensation' => ['tenant.compensation.*'],
+            'expenses' => ['tenant.expenses.*'],
+            'recruitment' => ['tenant.recruitment.*'],
+            'onboarding' => ['tenant.onboarding.*'],
             'sso' => ['tenant.sso.*'],
+            'custom_surveys' => ['tenant.surveys.*'],
         ];
     }
 
@@ -51,6 +55,7 @@ final class ModuleRoutes
             'tenant.plan',
             'tenant.privacy.*',
             'tenant.roles.*',
+            'tenant.settings.*',
             'tenant.work-centers.*',
             'tenant.worker-access.*',
         ];

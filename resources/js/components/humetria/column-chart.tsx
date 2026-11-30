@@ -49,7 +49,7 @@ export default function ColumnChart({
                                     role="img"
                                     aria-label={column.tooltip}
                                     tabIndex={0}
-                                    className="relative block h-40 w-full max-w-28 border-b outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-48"
+                                    className="relative block h-40 w-full max-w-28 border-b focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:h-48"
                                 >
                                     {baseline !== undefined && (
                                         <span

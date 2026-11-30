@@ -31,7 +31,9 @@ export default function TabulatorTable({
                     <TableRow>
                         <TableHead className="pl-4">Categoría</TableHead>
                         <TableHead>Nivel</TableHead>
-                        <TableHead>Salario diario hoy</TableHead>
+                        <TableHead className="whitespace-normal">
+                            Salario diario hoy (MXN)
+                        </TableHead>
                         <TableHead>Desde</TableHead>
                         <TableHead className="text-right">Personas</TableHead>
                         <TableHead>
@@ -84,7 +86,8 @@ export default function TabulatorTable({
                                     grade.people
                                 )}
                             </TableCell>
-                            <TableCell className="w-px pr-4 text-right">
+                            {/* No leading padding: the ghost button brings its own inset, and the row needs those 16 px for the below-minimum chip at 1440 px. */}
+                            <TableCell className="w-px pr-4 pl-0 text-right">
                                 <GradeRowAction grade={grade} />
                             </TableCell>
                         </TableRow>

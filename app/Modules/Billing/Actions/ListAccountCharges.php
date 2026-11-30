@@ -9,9 +9,9 @@ use App\Modules\Billing\Data\AccountChargeRow;
 use App\Modules\Billing\Models\AccountCompany;
 use App\Modules\Billing\Models\BillingAccount;
 use App\Modules\Billing\Models\SubscriptionCharge;
-use App\Modules\Billing\Support\Money;
 use App\Modules\Billing\Support\ShortDate;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
+use App\Support\Mxn;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 final readonly class ListAccountCharges
@@ -50,7 +50,7 @@ final readonly class ListAccountCharges
             $charge->kind->label(),
             $charge->description,
             $charge->scope,
-            Money::format($charge->amount_cents),
+            Mxn::text($charge->amount_cents),
             ShortDate::format($charge->charge_on),
             $charge->ends_on === null ? null : ShortDate::format($charge->ends_on),
             $approvers[$charge->approved_by] ?? '',

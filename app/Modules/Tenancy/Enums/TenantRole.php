@@ -7,7 +7,8 @@ namespace App\Modules\Tenancy\Enums;
 /**
  * The Spatie roles a user can have inside a company (its team). What each allows lives in Spatie's permissions:
  * manage-organization (owner, hr) and manage-members (owner); a viewer only looks; the committee (Comisión de seguridad e higiene) sees only NOM-037, Ley Silla and the complaints channel; the handler of complaints
- * (an outsider: a lawyer, a trusted person) only the channel.
+ * (an outsider: a lawyer, a trusted person) only the channel; accounting (Contabilidad) views expenses and approves them as accounting;
+ * the recruiter only Reclutamiento: vacancies, candidates, requisitions and offers, not its settings nor the privacy of candidates.
  */
 enum TenantRole: string
 {
@@ -16,6 +17,8 @@ enum TenantRole: string
     case Viewer = 'viewer';
     case Committee = 'committee';
     case Complaints = 'complaints';
+    case Accounting = 'accounting';
+    case Recruiter = 'recruiter';
 
     public function label(): string
     {
@@ -25,6 +28,8 @@ enum TenantRole: string
             self::Viewer => 'Solo consulta',
             self::Committee => 'Comisión de seguridad e higiene',
             self::Complaints => 'Atención de quejas',
+            self::Accounting => 'Contabilidad',
+            self::Recruiter => 'Reclutamiento',
         };
     }
 
@@ -37,6 +42,8 @@ enum TenantRole: string
             self::Viewer => "Te invitaron a consultar {$tradeName}",
             self::Committee => "Te invitaron a la Comisión de seguridad e higiene de {$tradeName}",
             self::Complaints => "Te invitaron a atender el canal de quejas de {$tradeName}",
+            self::Accounting => "Te invitaron a Contabilidad de {$tradeName}",
+            self::Recruiter => "Te invitaron a reclutar en {$tradeName}",
         };
     }
 }

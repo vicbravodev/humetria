@@ -5,11 +5,11 @@ import AccidentAnswered from '@/components/telework/accident-answered';
 import AccidentActionChips from '@/components/telework/accident-action-chips';
 import AccidentStep from '@/components/telework/accident-step';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { review } from '@/routes/tenant/telework/notices';
 import type { AccidentNotice, Choice } from '@/types';
+import { Label } from '@/components/ui/label';
 
 const NOTE_HINT =
     'Por ejemplo: se le entregó una faja y se acordó no cargar más de 10 kg.';
@@ -60,12 +60,9 @@ export default function AccidentAnswer({
                             }
                         />
                         <div className="grid gap-2">
-                            <label
-                                htmlFor="accident-note"
-                                className="text-sm font-medium"
-                            >
-                                Nota (opcional)
-                            </label>
+                            <Label htmlFor="accident-note" optional>
+                                Nota
+                            </Label>
                             <Textarea
                                 id="accident-note"
                                 name="note"
@@ -83,11 +80,11 @@ export default function AccidentAnswer({
                         text="Le llega a su portal lo que registraste. Así sabe que su aviso no se perdió."
                     >
                         <Button
+                            loading={processing}
                             type="submit"
-                            disabled={processing || chosen.length === 0}
+                            disabled={chosen.length === 0}
                             className="self-start"
                         >
-                            {processing && <Spinner />}
                             Guardar y avisar a {notice.person}
                         </Button>
                     </AccidentStep>

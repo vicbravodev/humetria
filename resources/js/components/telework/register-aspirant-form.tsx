@@ -5,7 +5,6 @@ import InputError from '@/components/humetria/input-error';
 import AspirantPersonFields from '@/components/telework/aspirant-person-fields';
 import WorkplaceFields from '@/components/telework/workplace-fields';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { show } from '@/routes/tenant/telework/committee';
 import { store } from '@/routes/tenant/telework/teleworkers';
@@ -29,8 +28,8 @@ export default function RegisterAspirantForm({
                     <AspirantPersonFields route={route} errors={errors} />
                     <InputError message={errors['work_center']} />
                     {Array.from({ length: places }, (_, index) => (
-                        <fieldset key={index} className="grid gap-4 card p-5">
-                            <legend className="px-1 text-base font-semibold">
+                        <fieldset key={index} className="grid gap-4 card p-6">
+                            <legend className="px-1 text-card-title">
                                 {places === 1
                                     ? 'Lugar de trabajo'
                                     : `Lugar ${index + 1}`}
@@ -43,7 +42,7 @@ export default function RegisterAspirantForm({
                         </fieldset>
                     ))}
                     <InputError message={errors['workplaces']} />
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-[18px]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                         <Button
                             type="button"
                             variant="outline"
@@ -56,8 +55,7 @@ export default function RegisterAspirantForm({
                             <Button variant="ghost" asChild>
                                 <Link href={show(route)}>Cancelar</Link>
                             </Button>
-                            <Button type="submit" disabled={processing}>
-                                {processing && <Spinner />}
+                            <Button loading={processing} type="submit">
                                 Registrar persona
                             </Button>
                         </div>

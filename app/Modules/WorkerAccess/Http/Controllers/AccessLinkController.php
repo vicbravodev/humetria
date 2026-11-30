@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Http\Controllers;
 
-use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\WorkerAccess\Actions\OpenAccessLink;
 use App\Modules\WorkerAccess\Actions\RequestAccessLink;
+use App\Modules\WorkerAccess\Data\WorkerIdentity;
 use App\Modules\WorkerAccess\Enums\LinkKind;
 use App\Modules\WorkerAccess\Http\Requests\RequestLinkRequest;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
+use App\Modules\WorkerAccess\Support\PortalPeople;
 use App\Modules\WorkerAccess\Support\WorkerDestination;
+use App\Modules\WorkerAccess\Support\WorkerSections;
 use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +28,7 @@ use Inertia\Response;
  */
 final readonly class AccessLinkController
 {
-    public function __construct(private Companies $companies, private Roster $roster) {}
+    public function __construct(private Companies $companies, private PortalPeople $people, private WorkerSections $sections) {}
 
     public function request(RequestLinkRequest $request, RequestAccessLink $ask): JsonResponse
     {
@@ -45,6 +47,8 @@ final readonly class AccessLinkController
             'opens' => $link !== null,
             // The link RH issued is the person's first use (a key comes first); it names nobody before it is spent.
             'firstUse' => $link?->kind === LinkKind::Issued,
+            // The third of its steps: their documents when they are joining (their «Mi ingreso» leads their start), else their first entry.
+            'firstStep' => $link?->kind === LinkKind::Issued && $this->joining($link->employee_id) ? 'onboarding' : 'attendance',
             'homeUrl' => route('worker.home', $tenant),
         ]);
     }
@@ -65,11 +69,26 @@ final readonly class AccessLinkController
         return $link->kind === LinkKind::Issued ? redirect()->route('worker.key.show', $tenant) : redirect()->to($destination->pull($tenant));
     }
 
+    /** Whether the person's start offers them «Mi ingreso», wherever it goes in it: a file of theirs waits for them. */
+    private function joining(string $employeeId): bool
+    {
+        $person = $this->people->find($employeeId);
+        $company = $this->companies->current();
+
+        if ($person === null) {
+            return false;
+        }
+
+        $sections = $this->sections->for(new WorkerIdentity($company->id, $person->id, $company->tradeName, $person->name));
+
+        return array_any($sections, fn ($section): bool => $section->key === 'onboarding');
+    }
+
     /** The link when it would still open, without spending it: the same rule as OpenAccessLink. */
     private function opening(string $token): ?WorkerAccessLink
     {
         $link = WorkerAccessLink::findPending($token);
-        $person = $link === null ? null : $this->roster->find($link->employee_id);
+        $person = $link === null ? null : $this->people->find($link->employee_id);
 
         return $person !== null && $person->active ? $link : null;
     }

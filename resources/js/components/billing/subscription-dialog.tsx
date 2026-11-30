@@ -1,54 +1,49 @@
 import { useState } from 'react';
 import SubscriptionForm from '@/components/billing/subscription-form';
-import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
-import type { AccountCompanyRow, AccountKind } from '@/types';
+import FormSheet from '@/components/humetria/form-sheet';
+import { saveLabel } from '@/lib/billing-preview';
+import { update } from '@/routes/billing/subscriptions';
+import type { AccountCompanyRow, AccountKind, ModulesChange } from '@/types';
 
-/** Gives a company its plan, or changes the one it has, from its row: with the price beside the form, before saving. */
+/**
+ * Gives a company its plan, or changes the one it has, in the wide side panel: the price beside the fields, before saving.
+ * Whoever opens it holds it open. The main action names the tools the plan takes away, as the price beside it says.
+ */
 export default function SubscriptionDialog({
     company,
     accountKind,
     today,
+    open,
+    onOpenChange,
 }: {
     company: AccountCompanyRow;
     accountKind: AccountKind;
     today: string;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
 }) {
-    const [open, setOpen] = useState(false);
+    const [modules, setModules] = useState<ModulesChange | null>(null);
     const has = company.subscription !== null;
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-                <Button
-                    variant={has ? 'ghost' : 'outline'}
-                    size="sm"
-                    aria-label={`${has ? 'Editar plan' : 'Asignar plan'} de ${company.trade_name}`}
-                >
-                    {has ? 'Editar plan' : 'Asignar plan'}
-                </Button>
-            </DialogTrigger>
-            <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-4xl">
-                <DialogTitle>
-                    {has ? 'Editar plan' : 'Asignar plan'} ·{' '}
-                    {company.trade_name}
-                </DialogTitle>
-                <DialogDescription>
-                    Las herramientas pasan a ser las del plan.
-                </DialogDescription>
+        <FormSheet
+            wide
+            open={open}
+            onOpenChange={onOpenChange}
+            title={`${has ? 'Editar plan' : 'Asignar plan'} · ${company.trade_name}`}
+            description="Las herramientas pasan a ser las del plan."
+            form={update.form(company.company_id)}
+            submit={saveLabel(modules)}
+        >
+            {(errors) => (
                 <SubscriptionForm
                     company={company}
                     accountKind={accountKind}
                     today={today}
-                    onDone={() => setOpen(false)}
+                    errors={errors}
+                    onModules={setModules}
                 />
-            </DialogContent>
-        </Dialog>
+            )}
+        </FormSheet>
     );
 }

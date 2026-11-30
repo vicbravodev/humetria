@@ -15,12 +15,13 @@ use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\Statement;
 use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\Models\SubscriptionCharge;
+use App\Modules\Billing\Support\DueDate;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Testing\TestResponse;
 use Inertia\Support\SessionKey;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(DescribeStatement::class, ListAccountStatements::class, StatementPeriodRequest::class, AdjustStatementRequest::class);
+mutates(DescribeStatement::class, ListAccountStatements::class, StatementPeriodRequest::class, AdjustStatementRequest::class, DueDate::class);
 
 /** @return array{0: Tenant, 1: App\Modules\Billing\Models\BillingAccount} a company with a December plan. */
 function consoleCompany(): array
@@ -62,12 +63,12 @@ it('previews the lines of a month without writing, and asks for a quotation inst
         ->assertOk()
         ->assertJsonPath('period', 'dic 2026')
         ->assertJsonPath('lines.0.label', 'Cumplimiento')
-        ->assertJsonPath('lines.0.amount', '$4,900')
-        ->assertJsonPath('lines.0.explanation', '100 personas × $49 = $4,900')
+        ->assertJsonPath('lines.0.amount', '$4,900.00')
+        ->assertJsonPath('lines.0.explanation', '100 personas × $49.00 = $4,900.00')
         ->assertJsonPath('lines.1.label', 'IVA 16%')
-        ->assertJsonPath('subtotal', '$4,900')
-        ->assertJsonPath('vat', '$784')
-        ->assertJsonPath('total', '$5,684');
+        ->assertJsonPath('subtotal', '$4,900.00')
+        ->assertJsonPath('vat', '$784.00')
+        ->assertJsonPath('total', '$5,684.00');
 
     expect(Statement::query()->count())->toBe(0);
 
@@ -201,20 +202,20 @@ it('shows a statement with its lines, who made and issued it, what was paid of i
             ->where('statement.state', 'partially_paid')
             ->where('statement.state_label', 'Pago parcial')
             ->where('statement.is_adjustment', false)
-            ->where('statement.subtotal', '$4,900')
-            ->where('statement.vat', '$784')
-            ->where('statement.total', '$5,684')
-            ->where('statement.paid', '$3,000')
-            ->where('statement.balance', '$2,684')
+            ->where('statement.subtotal', '$4,900.00')
+            ->where('statement.vat', '$784.00')
+            ->where('statement.total', '$5,684.00')
+            ->where('statement.paid', '$3,000.00')
+            ->where('statement.balance', '$2,684.00')
             ->where('statement.catalog_version', 'v1')
             ->where('statement.vat_percent', 16)
             ->has('lines', 2)
             ->where('lines.0.label', 'Cumplimiento')
-            ->where('lines.0.amount', '$4,900')
+            ->where('lines.0.amount', '$4,900.00')
             ->where('lines.1.label', 'IVA 16%')
             ->has('payments', 1)
             ->where('payments.0.reference', 'SPEI-77')
-            ->where('payments.0.amount', '$3,000')
+            ->where('payments.0.amount', '$3,000.00')
             ->where('payments.0.paid_on', '9 dic 2026')
             ->where('payments.0.reversed', false)
             ->has('adjustments', 0)
@@ -232,7 +233,32 @@ it('shows a draft without paid or balance, and an adjustment pointing at the ori
     $this->get(route('billing.statements.show', $adjustment))
         ->assertInertia(fn (Assert $page) => $page->where('statement.is_adjustment', true)->where('statement.adjusts_id', $original->id)->where('statement.reason', 'Error'));
     $this->get(route('billing.statements.show', $original))
-        ->assertInertia(fn (Assert $page) => $page->has('adjustments', 1)->where('adjustments.0.id', $adjustment->id)->where('adjustments.0.total', '-$116'));
+        ->assertInertia(fn (Assert $page) => $page->has('adjustments', 1)->where('adjustments.0.id', $adjustment->id)->where('adjustments.0.total', '-$116.00'));
+});
+
+it('shows what is left of a statement after its credits, the same balance the account owes, and a credit with nothing to pay', function (): void {
+    [$tenant, $account] = consoleCompany();
+    $statement = issuedStatement($tenant);
+    $payment = Payment::factory()->create(['billing_account_id' => $account->id, 'amount_cents' => 300_000]);
+    App\Modules\Billing\Models\PaymentAllocation::factory()->create(['payment_id' => $payment->id, 'statement_id' => $statement->id, 'amount_cents' => 300_000]);
+    $credit = fn (int $cents) => resolve(App\Modules\Billing\Actions\AdjustStatement::class)->handle($statement, new App\Modules\Billing\Data\AdjustmentData('Ajuste', $cents, 'Error'), User::factory()->create());
+    $credit(-100_000); // -$1,160 of the $2,684 left
+
+    $this->actingAs(support())->get(route('billing.statements.show', $statement))
+        ->assertInertia(fn (Assert $page) => $page->where('statement.paid', '$3,000.00')->where('statement.balance', '$1,524.00')->where('statement.state', 'partially_paid'));
+    $this->get(route('billing.accounts.show', $account))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('statements.data.1.id', $statement->id)
+            ->where('statements.data.1.balance', '$1,524.00')
+            ->where('statements.data.0.state', 'credit')
+            ->where('statements.data.0.balance', '$0.00')
+            ->where('receivable.outstanding', '$1,524.00'));
+
+    $credit(-200_000); // -$2,320: more than the $1,524 left
+    $this->get(route('billing.statements.show', $statement))
+        ->assertInertia(fn (Assert $page) => $page->where('statement.balance', '$0.00')->where('statement.state', 'paid'));
+    $this->get(route('billing.accounts.show', $account))
+        ->assertInertia(fn (Assert $page) => $page->where('statements.data.2.balance', '$0.00')->where('statements.data.2.state', 'paid')->where('receivable.outstanding', '$0.00'));
 });
 
 it('hides a statement from everyone but the staff, and answers 404 for one that does not exist', function (): void {
@@ -251,9 +277,10 @@ it('prints a statement as plain HTML with its lines, totals and explanations, un
         ->assertSee('Estado de cuenta')
         ->assertSee('dic 2026')
         ->assertSee('Cumplimiento')
-        ->assertSee('100 personas × $49 = $4,900')
+        ->assertSee('100 personas × $49.00 = $4,900.00')
         ->assertSee('IVA 16%')
-        ->assertSee('$5,684')
+        ->assertSee("Total</td><td class=\"amount\">\$5,684.00\u{A0}MXN", false)
+        ->assertSee('Importes en pesos mexicanos (MXN).')
         ->assertSee('@media print', false);
 
     expect($response->getContent())->toMatch('/<style nonce="[^"]+">/');
@@ -280,11 +307,11 @@ it('lists the statements of the account, a page at a time, with the paid, the ba
             ->where('statements.data.0.balance', null)
             ->where('statements.data.1.id', $statement->id)
             ->where('statements.data.1.trade_name', 'Cliente Uno')
-            ->where('statements.data.1.total', '$5,684')
-            ->where('statements.data.1.paid', '$5,684')
-            ->where('statements.data.1.balance', '$0')
+            ->where('statements.data.1.total', '$5,684.00')
+            ->where('statements.data.1.paid', '$5,684.00')
+            ->where('statements.data.1.balance', '$0.00')
             ->where('statements.data.1.state', 'paid')
-            ->where('receivable.outstanding', '$0')
+            ->where('receivable.outstanding', '$0.00')
             ->where('receivable.open_statements', 0));
 });
 
@@ -304,7 +331,7 @@ it('adds up what the account owes across its issued statements', function (): vo
     Statement::factory()->issued()->create(['billing_account_id' => $account->id, 'tenant_id' => $other->id, 'subtotal_cents' => 100_000, 'vat_cents' => 0, 'total_cents' => 100_000]);
 
     $this->actingAs(superadmin())->get(route('billing.accounts.show', $account))
-        ->assertInertia(fn (Assert $page) => $page->where('receivable.outstanding', '$6,684')->where('receivable.open_statements', 2));
+        ->assertInertia(fn (Assert $page) => $page->where('receivable.outstanding', '$6,684.00')->where('receivable.open_statements', 2));
 });
 
 it('does not touch the company: generating, issuing and adjusting leave its access, dates and restriction alone', function (): void {

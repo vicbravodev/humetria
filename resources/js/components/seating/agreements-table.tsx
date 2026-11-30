@@ -2,6 +2,7 @@ import { shortDate } from '@/lib/calendar-date';
 import { Timer } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
 import Pagination from '@/components/humetria/pagination';
+import { Button } from '@/components/ui/button';
 import {
     Table,
     TableBody,
@@ -10,6 +11,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import AgreementForm from '@/components/seating/agreement-form';
 import AgreementMissingRow from '@/components/seating/agreement-missing-row';
 import type { AgreementRow, Paginated } from '@/types';
 
@@ -20,34 +22,40 @@ import type { AgreementRow, Paginated } from '@/types';
 export default function AgreementsTable({
     agreements,
     missing,
-    action,
+    workCenterId,
+    canManage,
 }: {
     agreements: Paginated<AgreementRow>;
     /** The positions without an agreement, by name. */
     missing: string[];
-    /** Where an agreement is registered; null for who may not. */
-    action: string | null;
+    workCenterId: string;
+    /** Whether the way to register an agreement shows. */
+    canManage: boolean;
 }) {
+    // The same way to register an agreement in the header of the section and in its empty state.
+    const register = (variant: 'default' | 'outline') =>
+        canManage && (
+            <AgreementForm
+                workCenterId={workCenterId}
+                trigger={<Button variant={variant}>Registrar acuerdo</Button>}
+            />
+        );
+
     return (
         <section
             aria-label="Acuerdos de pausas"
             className="flex flex-col gap-4"
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">
-                    Acuerdos de pausas
-                </h2>
-                {action !== null && (
-                    <a
-                        href={action}
-                        className="touch-hit inline-flex h-10 items-center rounded-md border border-input bg-card px-4 font-medium hover:bg-muted"
-                    >
-                        Registrar acuerdo
-                    </a>
-                )}
+                <h2 className="text-h3">Acuerdos de pausas</h2>
+                {register('outline')}
             </div>
             {agreements.total === 0 && missing.length === 0 ? (
-                <EmptyState icon={Timer} title="Sin acuerdos de pausas">
+                <EmptyState
+                    icon={Timer}
+                    title="Sin acuerdos de pausas"
+                    {...(canManage ? { action: register('default') } : {})}
+                >
                     Registra qué pausas se acordaron con las personas de cada
                     puesto y cómo se llegó al acuerdo.
                 </EmptyState>
@@ -82,7 +90,7 @@ export default function AgreementsTable({
                                                 href={agreement.evidenceHref}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="touch-hit ml-2 rounded-sm text-primary underline-offset-4 hover:underline"
+                                                className="touch-hit ml-2 rounded-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                             >
                                                 Evidencia
                                             </a>
@@ -94,7 +102,8 @@ export default function AgreementsTable({
                                 <AgreementMissingRow
                                     key={name}
                                     name={name}
-                                    action={action}
+                                    workCenterId={workCenterId}
+                                    canManage={canManage}
                                 />
                             ))}
                         </TableBody>

@@ -49,6 +49,16 @@ export default function CommitteePanel({
                 <EmptyState
                     icon={Users}
                     title="La Comisión no tiene integrantes"
+                    {...(canManage
+                        ? {
+                              action: (
+                                  <AssignMemberForm
+                                      workCenterId={workCenterId}
+                                      candidates={candidates}
+                                  />
+                              ),
+                          }
+                        : {})}
                 >
                     {canManage
                         ? 'Agrega al menos a una persona para que el centro vuelva a tener una Comisión activa.'
@@ -61,8 +71,8 @@ export default function CommitteePanel({
                     canManage={canManage}
                 />
             )}
-            {canManage && (
-                <div className="card p-5">
+            {canManage && committee.members.length > 0 && (
+                <div className="card p-6">
                     <AssignMemberForm
                         workCenterId={workCenterId}
                         candidates={candidates}
@@ -79,7 +89,7 @@ export default function CommitteePanel({
                     }
                     target="_blank"
                     rel="noreferrer"
-                    className="flex min-h-11 w-fit items-center gap-2 text-sm font-medium text-primary hover:underline"
+                    className="flex min-h-11 w-fit items-center gap-2 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     <FileText aria-hidden="true" className="size-[18px]" />
                     Ver el acta de constitución (PDF)

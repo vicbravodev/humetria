@@ -1,30 +1,43 @@
-import { Form } from '@inertiajs/react';
 import { Send } from 'lucide-react';
+import { useState } from 'react';
 import DatePicker from '@/components/humetria/date-picker';
+import FormSheet from '@/components/humetria/form-sheet';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
+import { SheetTrigger } from '@/components/ui/sheet';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { launch } from '@/routes/tenant/seating/survey';
 
-/** Launches the survey for everyone in the center: the only thing HR decides is the last day people can answer. */
+/** Launches the survey for everyone in the center, from the side panel: HR only decides the last day people can answer. */
 export default function SurveyLaunchForm({
     workCenterId,
 }: {
     workCenterId: string;
 }) {
     const tenantSlug = useTenantSlug();
+    const [open, setOpen] = useState(false);
 
     return (
-        <Form
-            {...launch.form([tenantSlug, workCenterId])}
-            noValidate
-            className="grid gap-4"
+        <FormSheet
+            open={open}
+            onOpenChange={setOpen}
+            title="Lanzar la encuesta"
+            description="Se invita a todas las personas activas del centro. Las respuestas son anónimas."
+            form={launch.form([tenantSlug, workCenterId])}
+            submit="Lanzar la encuesta"
+            trigger={
+                <SheetTrigger asChild>
+                    <Button>
+                        <Send aria-hidden />
+                        Lanzar la encuesta
+                    </Button>
+                </SheetTrigger>
+            }
         >
-            {({ processing, errors }) => (
+            {(errors) => (
                 <>
-                    <div className="grid gap-2 sm:w-72">
+                    <div className="grid gap-2">
                         <Label htmlFor="survey-closes-on">
                             Último día para contestar
                         </Label>
@@ -37,12 +50,8 @@ export default function SurveyLaunchForm({
                     </div>
                     {/* Why the survey cannot go out (a center with nobody to ask, one already open) is said here, not lost. */}
                     <InputError message={errors['work_center_id']} />
-                    <Button className="w-fit" disabled={processing}>
-                        {processing ? <Spinner /> : <Send aria-hidden />}
-                        Lanzar la encuesta
-                    </Button>
                 </>
             )}
-        </Form>
+        </FormSheet>
     );
 }

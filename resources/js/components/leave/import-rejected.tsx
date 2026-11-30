@@ -18,10 +18,7 @@ export default function ImportRejected({
 }) {
     return (
         <section aria-labelledby="import-rejected" className="grid gap-3">
-            <h2
-                id="import-rejected"
-                className="text-lg leading-[26px] font-semibold"
-            >
+            <h2 id="import-rejected" className="text-card-title">
                 Por qué se quedan fuera
             </h2>
             <Table>

@@ -25,7 +25,7 @@ export default function OrgPanelTeam({
 
     return (
         <section aria-labelledby="org-panel-team" className="grid gap-2">
-            <h3 id="org-panel-team" className="text-sm font-semibold">
+            <h3 id="org-panel-team" className="text-card-title">
                 Su equipo directo ({directReports})
             </h3>
             {state.status === 'loading' && reports.length === 0 && (

@@ -171,6 +171,16 @@ function suspension(): array
     return ['restriction' => 'suspended', 'restriction_reason' => 'Suspendida', 'restricted_at' => now()];
 }
 
+/**
+ * What entering a real company as support asks: the reason and how long (the demo company asks neither).
+ *
+ * @return array{reason: string, minutes: int}
+ */
+function supportEntry(): array
+{
+    return ['reason' => 'Revisar una invitación rebotada', 'minutes' => 30];
+}
+
 function signInAsSuperadmin(): void
 {
     test()->actingAs(superadmin());
@@ -196,6 +206,21 @@ function ownerOf(Tenant $tenant): User
 function departure(array $with = []): array
 {
     return ['terminated_on' => Carbon\CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(), 'reason' => 'resignation', ...$with];
+}
+
+/**
+ * The path of a copy of the stamped CFDI of the hotel (to XAXX010101000, $10,403.20, keys 90111800 and 90101501) with
+ * each `search => replace` applied: another receiver, UUID, total, currency or key. Another fixture of
+ * tests/Fixtures/expenses by its name.
+ *
+ * @param  array<string, string>  $replace
+ */
+function expenseInvoice(array $replace = [], string $fixture = 'cfdi40-income'): string
+{
+    $path = (string) tempnam(sys_get_temp_dir(), 'cfdi');
+    file_put_contents($path, strtr((string) file_get_contents(__DIR__."/Fixtures/expenses/{$fixture}.xml"), $replace));
+
+    return $path;
 }
 
 function workIn(Tenant $tenant): void
@@ -493,10 +518,50 @@ function signInToPanel(?User $user = null): string
 }
 
 /**
+ * Whether the toast on screen covers none of what `$selector` finds (the fixed «Nueva solicitud» on a phone, a table on a
+ * desktop): true only when there is a toast, there is something to cover, and their boxes do not meet.
+ */
+function toastClearOf(string $selector): string
+{
+    $selector = json_encode($selector, JSON_THROW_ON_ERROR);
+
+    return "() => { const toasts = [...document.querySelectorAll('[data-sonner-toast]')].map((toast) => toast.getBoundingClientRect()); const covered = [...document.querySelectorAll({$selector})].map((element) => element.getBoundingClientRect()); const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; return toasts.length > 0 && covered.length > 0 && toasts.every((toast) => covered.every((element) => !meet(toast, element))); }";
+}
+
+/**
+ * A browser script that lists, as JSON, what still moves a second after the page opens with reduced motion: a running
+ * animation that moves or scales (transform, translate, scale), or one that runs at all and is not an endless state
+ * indicator (spinner, scanner, «pensando»). Use it as `->assertScript(movingWithReducedMotion(), '[]')` on a page visited
+ * with `['reducedMotion' => 'reduce']` (auditoria-motion.md, prueba 7).
+ */
+function movingWithReducedMotion(): string
+{
+    return <<<'JS'
+        () => new Promise((resolve) => setTimeout(() => resolve(JSON.stringify(document.getAnimations()
+            .filter((animation) => animation.playState === 'running')
+            .filter((animation) => animation.effect?.getTiming().iterations !== Infinity
+                || animation.effect?.getKeyframes().some((frame) => ['transform', 'translate', 'scale'].some((property) => frame[property] !== undefined && frame[property] !== 'none')))
+            .map((animation) => animation.animationName ?? animation.effect?.target?.className ?? 'animation'))), 1000))
+        JS;
+}
+
+/**
  * A browser script that lists every Content-Security-Policy violation of the page so far, as JSON.
  * Use it as `->assertScript(cspViolations(), '[]')`. The Reporting API buffers the reports raised
  * before the observer existed, so violations during page load are caught too.
  */
+/**
+ * A script that says whether the amount column of the table in `$within` (the last header that says «(MXN)») reads to the
+ * right, 24 px from its edge, with every cell centered in its row: on a desktop, where the table is a table.
+ */
+function amountColumnAligned(string $within = 'main'): string
+{
+    return '() => { const table = document.querySelector('.json_encode("{$within} table").'); const heads = [...table.querySelectorAll("thead th")]; '
+        .'const column = heads.findLastIndex((head) => head.textContent.includes("(MXN)")); '
+        .'const right = (cell) => { const style = getComputedStyle(cell); return style.textAlign === "right" && style.paddingRight === "24px" && style.verticalAlign === "middle"; }; '
+        .'return column >= 0 && right(heads[column]) && [...table.querySelectorAll("tbody tr")].every((row) => right(row.children[column])); }';
+}
+
 function cspViolations(): string
 {
     return '() => new Promise((resolve) => {
@@ -544,6 +609,47 @@ function englishWords(): string
 }
 
 /**
+ * A script that answers the Inertia component on screen, waiting up to five seconds for `$component`.
+ * Inertia keeps the current page object in the history state; before it boots, only in the initial <script data-page>.
+ * Under /admin it is encrypted (HandleInertiaRequests) with the key Inertia keeps in sessionStorage, and written only once
+ * encrypted: the page is read again until it is the expected one (or five seconds pass), never once at a fixed moment.
+ */
+function currentInertiaComponent(string $component): string
+{
+    $expected = json_encode($component, JSON_THROW_ON_ERROR);
+
+    return "async () => {
+        const read = async () => {
+            const page = window.history.state?.page;
+            const stored = JSON.parse(sessionStorage.getItem('historyKey') ?? 'null');
+            if (page === undefined || page === null) {
+                return JSON.parse(document.querySelector('script[data-page]').textContent).component;
+            }
+            if (!(page instanceof ArrayBuffer)) {
+                return page.component;
+            }
+            // A page that emptied the session storage itself took the key along: only the page it was opened on is known.
+            if (stored === null) {
+                return JSON.parse(document.querySelector('script[data-page]').textContent).component;
+            }
+            const key = await crypto.subtle.importKey('raw', new Uint8Array(stored), { name: 'AES-GCM' }, false, ['decrypt']);
+            const bytes = new Uint8Array(page);
+            const text = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.subarray(0, 12) }, key, bytes.subarray(12)));
+
+            return JSON.parse(text).component;
+        };
+        const until = Date.now() + 5000;
+        let component = await read();
+        while (component !== {$expected} && Date.now() < until) {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            component = await read();
+        }
+
+        return component;
+    }";
+}
+
+/**
  * Opens a page in the browser and checks it is healthy: the rendered Inertia component is exactly
  * `$component`, with no JavaScript errors, no CSP violations, no accessibility issues (axe, level 1)
  * and no English left in what it shows (see ENGLISH_STOPLIST).
@@ -564,8 +670,7 @@ function visitPage(string $component, string $url, bool $dark = false, bool $mob
         $reach($page);
     }
 
-    // Inertia keeps the current page object in the history state; before it boots, only in the initial <script data-page>.
-    $page->assertScript('() => (window.history.state?.page ?? JSON.parse(document.querySelector("script[data-page]").textContent)).component', $component);
+    $page->assertScript(currentInertiaComponent($component), $component);
 
     return pageIsHealthy($page, $mobile);
 }
@@ -612,10 +717,11 @@ function pageIsHealthy(AwaitableWebpage $page, bool $mobile): AwaitableWebpage
  * A script that names the controls a finger can hardly hit: less than 44 px tall, counting the invisible area a
  * pseudo-element (`touch-hit`, the small buttons) or its input group adds around them. Left out, as WCAG 2.5.8 leaves
  * them: a link or button inside a sentence, and a checkbox or radio whose label also toggles it. Empty when every control is big enough.
+ * `$within`, a selector, looks only inside that part of the page.
  */
-function smallTouchTargets(): string
+function smallTouchTargets(string $within = 'body'): string
 {
-    return <<<'JS'
+    return str_replace('__WITHIN__', json_encode($within, JSON_THROW_ON_ERROR), <<<'JS'
         () => {
             const reach = (element) => {
                 const box = element.getBoundingClientRect();
@@ -631,7 +737,7 @@ function smallTouchTargets(): string
             };
             const labelled = (element) => element.closest('label') !== null || (element.id !== '' && document.querySelector(`label[for="${element.id}"]`) !== null);
 
-            return Array.from(document.querySelectorAll('a[href], button, summary, [role="tab"], [role="combobox"], input:not([type="hidden"]), select, textarea')).filter((element) => {
+            return Array.from(document.querySelector(__WITHIN__).querySelectorAll('a[href], button, summary, [role="tab"], [role="combobox"], input:not([type="hidden"]), select, textarea')).filter((element) => {
                 const box = element.getBoundingClientRect();
                 if (box.width <= 1 || box.height <= 1 || getComputedStyle(element).visibility === 'hidden' || element.closest('[aria-hidden="true"], [inert]')) return false;
                 if (element.matches('a, button') && Array.from(element.parentElement.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '')) return false;
@@ -639,7 +745,7 @@ function smallTouchTargets(): string
                 return reach(element) < 43.5;
             }).map((element) => `${element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 40)} (${Math.round(reach(element))} px)`).join(' | ');
         }
-        JS;
+        JS);
 }
 
 /**
@@ -1177,6 +1283,32 @@ function planFor(BillingAccount $account, array $attributes = [], ?Tenant $tenan
 }
 
 /**
+ * A company with a plan that writes by WhatsApp first and mail second, with WhatsApp on in the deployment and messages to spare: a
+ * person with a mobile gets the notices of the portal by WhatsApp (WorkerAccess's PortalNotices), one without by mail.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function whatsAppFirstCompany(array $attributes = []): Tenant
+{
+    config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'messaging.recipient_keys' => [1 => base64_encode('a-key')],
+        'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100, 'whatsapp.templates.portal_notices' => true]);
+    [, $account] = paidCompany();
+    $tenant = planFor($account, tenant: Tenant::factory()->create($attributes));
+    Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create(['preference' => 1]);
+    Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->create(['channel' => 'mail', 'preference' => 2]);
+    app()->forgetScopedInstances();
+
+    return $tenant;
+}
+
+/** The notices of the portal queued by WhatsApp in the current company, as [template => [employee id, words]] in order. */
+function whatsAppNotices(): array
+{
+    return App\Modules\WorkerAccess\Models\SentNotice::query()->orderBy('created_at')->get()
+        ->map(fn (App\Modules\WorkerAccess\Models\SentNotice $notice): array => [$notice->template, $notice->employee_id, $notice->parameters])->all();
+}
+
+/**
  * Puts the company on a plan whose campaign email quota for the month is exactly `$quota` (the floor, with nothing per seat).
  */
 function withMailQuota(Tenant $tenant, int $quota): void
@@ -1321,6 +1453,28 @@ function climateManagerSurvey(Tenant $tenant, array $groups): App\Modules\Engage
 }
 
 /**
+ * A script that answers whether every figure the selector finds is set in the design system's `kpi` step (32/40, 600,
+ * tabular figures), as `KpiCard` and `text-kpi` write it. Use it as `->assertScript(inKpiStep('main p.tabular-nums'), true)`.
+ */
+function inKpiStep(string $selector): string
+{
+    $source = json_encode($selector, JSON_THROW_ON_ERROR);
+
+    return <<<JS
+        () => {
+            const figures = [...document.querySelectorAll({$source})];
+
+            return figures.length > 0 && figures.every((figure) => {
+                const style = getComputedStyle(figure);
+
+                return style.fontSize === '32px' && style.lineHeight === '40px' && style.fontWeight === '600'
+                    && style.fontVariantNumeric.includes('tabular-nums');
+            });
+        }
+        JS;
+}
+
+/**
  * Switches the page to the print media, as the browser does for paper or a PDF, without firing `beforeprint`.
  * Pest's browser plugin has no emulateMedia, so this sends Playwright's own message to the page.
  */
@@ -1347,4 +1501,101 @@ function assertPrintLetterhead(AwaitableWebpage $page, string $center): void
         ->assertScript('() => /Emitido el \\d{1,2} \\w+ \\d{4}/.test(document.querySelector(\'[data-slot="print-letterhead"]\').innerText)', true)
         ->assertScript("() => document.querySelector('[data-slot=\"print-letterhead\"]').innerText.includes(".json_encode($center).')', true)
         ->assertScript('() => getComputedStyle(document.querySelector(\'[data-slot="print-letterhead"]\').parentElement).page', 'dossier');
+}
+
+/**
+ * A script that says how many lines (by their middles) the buttons of the row holding `$text` take, in the table of the page: 1 is a row whose
+ * actions sit side by side.
+ */
+function buttonLinesOfRow(string $text): string
+{
+    $text = json_encode($text, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+
+    return "() => { const row = [...document.querySelectorAll('tr')].find((tr) => tr.textContent.includes({$text})); return new Set([...row.querySelectorAll('button, a[data-slot=\"button\"]')].map((button) => ((box) => Math.round((box.top + box.bottom) / 2))(button.getBoundingClientRect()))).size; }";
+}
+
+/** Makes entering the company `$tenantId` fail, as a sweep over every company meets it; the others enter as always. */
+function failToEnter(string $tenantId): void
+{
+    $directory = resolve(App\Modules\Tenancy\Contracts\Companies::class);
+
+    app()->instance(App\Modules\Tenancy\Contracts\Companies::class, new readonly class($directory, $tenantId) implements App\Modules\Tenancy\Contracts\Companies
+    {
+        public function __construct(private App\Modules\Tenancy\Contracts\Companies $directory, private string $failing) {}
+
+        public function enter(string $tenantId): App\Modules\Tenancy\Data\CompanySummary
+        {
+            return $tenantId === $this->failing ? throw new RuntimeException('The company could not be entered.') : $this->directory->enter($tenantId);
+        }
+
+        public function enterBySlug(string $slug): ?App\Modules\Tenancy\Data\CompanySummary
+        {
+            return $this->directory->enterBySlug($slug);
+        }
+
+        public function current(): App\Modules\Tenancy\Data\CompanySummary
+        {
+            return $this->directory->current();
+        }
+
+        public function contact(): ?string
+        {
+            return $this->directory->contact();
+        }
+    });
+}
+
+/** A company with Encuestas granted from the console, as the module is never in a plan. */
+function surveysCompany(): Tenant
+{
+    $tenant = Tenant::factory()->create();
+    resolve(App\Modules\Tenancy\Actions\GrantModule::class)->handle($tenant, 'custom_surveys', 'Piloto de encuestas', null, superadmin());
+
+    // A grant writes a module row: the company is read again, as the next request would.
+    return $tenant->refresh();
+}
+
+/** The panel of acme with Encuestas, its owner signed in; returns the company. */
+function surveysPanel(): Tenant
+{
+    signInToPanel(User::factory()->create(['name' => 'Laura Garza']));
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    resolve(App\Modules\Tenancy\Actions\GrantModule::class)->handle($tenant, 'custom_surveys', 'Piloto de encuestas', null, superadmin());
+    workIn($tenant->refresh());
+
+    return $tenant;
+}
+
+/**
+ * The definition of a valid fixture of tests/Fixtures/surveys/definitions/valid.
+ *
+ * @return array<array-key, mixed>
+ */
+function validSurveyDefinition(string $name = 'anonymous-training'): array
+{
+    $fixture = json_decode((string) file_get_contents(__DIR__."/Fixtures/surveys/definitions/valid/{$name}.json"), true, flags: JSON_THROW_ON_ERROR);
+
+    return is_array($fixture) && is_array($fixture['definition'] ?? null) ? $fixture['definition'] : [];
+}
+
+/** A member of `$tenant` with `$role` and, besides it, `$permissions` given directly by the owner. */
+function memberWith(Tenant $tenant, TenantRole $role, array $permissions): User
+{
+    $user = memberOf($tenant, $role);
+    resolve(App\Modules\Tenancy\Actions\GrantMemberPermissions::class)
+        ->handle(TenantMembership::query()->where('tenant_id', $tenant->id)->where('user_id', $user->id)->sole(), $permissions, ownerOf($tenant));
+
+    return $user;
+}
+
+/** A member of `$tenant` whose only role is a company role with exactly `$permissions`. */
+function memberHolding(Tenant $tenant, array $permissions): User
+{
+    $user = memberOf($tenant, TenantRole::Viewer);
+    $role = resolve(App\Modules\Tenancy\Actions\CreateCompanyRole::class)->handle($tenant, 'Rol '.Str::random(6), $permissions, null, ownerOf($tenant));
+    resolve(Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
+    $user->syncRoles([$role]);
+    $user->unsetRelation('roles')->unsetRelation('permissions');
+
+    return $user;
 }

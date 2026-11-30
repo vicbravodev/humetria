@@ -34,7 +34,7 @@ export default function QueueRow({
                             type="button"
                             aria-pressed={selected}
                             onClick={onSelect}
-                            className="touch-hit text-left font-medium outline-none focus-visible:underline"
+                            className="touch-hit rounded-sm text-left font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         >
                             {request.name}
                         </button>

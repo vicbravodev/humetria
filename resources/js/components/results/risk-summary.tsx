@@ -15,7 +15,7 @@ export default function RiskSummary({
 
     return (
         <div className="flex flex-col gap-4">
-            <p className="max-w-[520px] text-[22px] leading-8 font-medium tracking-[-0.01em] text-pretty">
+            <p className="max-w-[520px] text-2xl font-medium tracking-[-0.01em] text-pretty">
                 {riskVerdict(results.final)}
                 {worst !== null && ` ${worst}`}
             </p>

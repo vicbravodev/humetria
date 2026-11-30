@@ -12,10 +12,10 @@ export default function RoomSessionFailed({
     return (
         <section
             aria-labelledby="room-session"
-            className="flex max-w-3xl flex-col gap-4 card p-5 md:p-6"
+            className="flex max-w-3xl flex-col gap-4 card p-6"
         >
             <div className="flex flex-wrap items-center gap-3">
-                <h2 id="room-session" className="text-lg font-semibold">
+                <h2 id="room-session" className="text-card-title">
                     {sessionTitle(session.client)}
                 </h2>
                 <Badge variant="destructive">Falló</Badge>

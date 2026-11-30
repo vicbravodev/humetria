@@ -1,6 +1,6 @@
 /** Pages that carry their own frame, outside the panel: the exact names, then the families that share a prefix. */
 const STANDALONE_NAMES = new Set([
-    // The survey has its own frame (SurveyShell).
+    // The survey has its own frame (PublicFrame).
     'landing',
     // The notice of privacy is part of the public site: the landing's header and footer, not the panel.
     'privacy-notice',
@@ -15,6 +15,10 @@ const STANDALONE_NAMES = new Set([
     'campaigns/survey',
     // The climate and pulse survey of the person's emailed link: the same frame, no account.
     'engagement/survey',
+    // A custom survey answered by its open link: its own frame, no account.
+    'surveys/respond',
+    // The same survey on a tablet in modo tableta: its own frame, no account.
+    'surveys/kiosk',
     // The feedback a manager reads in their portal: their own link, no account.
     'engagement/portal-feedback',
     // «Nos dijeron / Haremos» in the person's portal: their own link, no account.
@@ -56,16 +60,24 @@ const STANDALONE_NAMES = new Set([
 ]);
 
 const STANDALONE_PREFIXES = [
-    // The person's portal has its own frame (PortalShell): no account, no panel.
+    // The person's portal has its own frame (WorkerFrame): no account, no panel.
     'telework/portal',
     // The vacations pages of the person's portal (theirs, their team's, a statement): their own link, no account.
     'leave/portal',
+    // The expenses pages of the person's portal (theirs, one request): their own link, no account.
+    'expenses/portal',
     // The person's Ley Silla pages (their tasks, the two questions, the seat report, the result): their own link, no account.
     'seating/portal',
     // The channel for complaints is public and keeps no trace of who came: no panel, no account.
     'complaints-public/',
     // The permanent page of the workers, opened with a link: no account, no panel.
     'disclosure-public/',
+    // A company's careers pages (job board, a vacancy): public, no account, their own frame (CareersShell).
+    'recruitment/public/',
+    // «Contratación» in the portal of a boss marked as hiring manager: their own session, no account, no panel.
+    'recruitment/portal/',
+    // «Mi ingreso» in the portal of someone just hired: their own session, no account, no panel.
+    'onboarding/portal/',
 ];
 
 /** Whether a page renders without the panel around it. */

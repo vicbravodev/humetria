@@ -2,7 +2,7 @@ Lista desplegable con búsqueda (`components/humetria/combobox.tsx`): para más 
 
 **Recibe:** `id`, `name`, `source`, `defaultValue` (`{value, label}`), `placeholder`, `invalid` y `describedBy`.
 
-- Mismo alto, borde y foco que `Select`; la flecha gira media vuelta al abrir y el menú usa `popover` y `shadow-float`, del ancho del campo.
+- Mismo alto, borde y foco que `Select`; la flecha gira media vuelta al abrir y lleva `-me-1` para que su dibujo quede a la distancia del texto, como en `Select`, y el menú usa `popover` y `shadow-float`, del ancho del campo.
 - La búsqueda ignora mayúsculas y acentos («queretaro» encuentra «Querétaro»). Primero van las opciones que empiezan con lo escrito, luego las que tienen una palabra que empieza así y al final las que solo lo contienen.
 - Teclado: las flechas, Inicio y Fin mueven la opción activa (siempre a la vista) y Enter la elige. Es un `combobox` con su `listbox` y `aria-activedescendant`, como `CommandPalette`.
 - Opciones de 40 px; la activa con fondo `accent`; la elegida en 500 con palomita en `primary`. Elegir una cierra el menú y regresa el foco al campo.

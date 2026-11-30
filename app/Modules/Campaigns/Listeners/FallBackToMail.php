@@ -8,6 +8,7 @@ use App\Modules\Billing\Contracts\MailQuota;
 use App\Modules\Campaigns\Enums\CampaignStatus;
 use App\Modules\Campaigns\Enums\InstrumentStatus;
 use App\Modules\Campaigns\Enums\InvitationStatus;
+use App\Modules\Campaigns\Enums\SurveyEmail;
 use App\Modules\Campaigns\Models\Participant;
 use App\Modules\Campaigns\Support\CampaignClock;
 use App\Modules\Campaigns\Support\InvitationComposer;
@@ -37,6 +38,14 @@ final class FallBackToMail implements ShouldQueue
     public function handle(WhatsAppMessageFailed $event): void
     {
         if (! $event->fallsBackToMail() || $event->invitation->type !== InvitationReference::CAMPAIGN_PARTICIPANT) {
+            return;
+        }
+
+        // A reminder by WhatsApp went to someone the invitation reached there: they still hold that link, which a rotation would
+        // kill for a second mail. Before decision 2 they got no reminder at all.
+        if ($event->invitation->template === SurveyEmail::Reminder->whatsAppTemplate()) {
+            Log::info('campaign.fallback_unneeded', ['participant_id' => $event->invitation->id]);
+
             return;
         }
 

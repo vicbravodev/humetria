@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Check } from 'lucide-react';
+import { Circle, CircleCheck, CircleDot } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -21,18 +21,18 @@ export default function RouteTask({
     action: string | null;
     primary: boolean;
 }) {
+    // Where the task stands, as a Lucide icon and not a circle of its own: done, the next one, or still open.
+    const Mark = done ? CircleCheck : primary ? CircleDot : Circle;
+
     return (
-        <li className="grid grid-cols-[24px_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2.5 border-t px-[18px] py-4 first:border-t-0 @[520px]:grid-cols-[24px_minmax(0,1fr)_auto]">
-            <span
+        <li className="grid grid-cols-[24px_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2.5 border-t px-5 py-4 first:border-t-0 @[520px]:grid-cols-[24px_minmax(0,1fr)_auto]">
+            <Mark
                 aria-hidden
                 className={cn(
-                    'inline-flex size-6 items-center justify-center rounded-full border-[1.5px] border-input',
-                    done && 'border-primary bg-primary text-primary-foreground',
-                    primary && 'border-2 border-primary bg-accent',
+                    'size-6',
+                    done || primary ? 'text-primary' : 'text-muted-foreground',
                 )}
-            >
-                {done && <Check className="size-3.5" />}
-            </span>
+            />
             <div className="min-w-0">
                 <p className="font-medium">{title}</p>
                 {detail !== null && (

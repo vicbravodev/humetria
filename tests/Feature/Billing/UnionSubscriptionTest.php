@@ -98,8 +98,8 @@ it('previews the plan of a union with its fee and the one module it opens', func
     $this->actingAs(superadmin())->postJson(route('billing.subscriptions.preview', $union->id), unionInput())
         ->assertOk()
         ->assertJsonPath('quote.lines.0.label', 'Sindicato')
-        ->assertJsonPath('quote.lines.0.amount', '$1,990')
-        ->assertJsonPath('quote.lines.0.explanation', 'Cuota fija mensual: $1,990');
+        ->assertJsonPath('quote.lines.0.amount', '$1,990.00')
+        ->assertJsonPath('quote.lines.0.explanation', 'Cuota fija mensual: $1,990.00');
 });
 
 it('makes the statement of a union: its flat fee and the VAT', function (): void {
@@ -109,7 +109,7 @@ it('makes the statement of a union: its flat fee and the VAT', function (): void
     $this->postJson(route('billing.statements.preview', $union->id), ['period' => '2026-12'])
         ->assertOk()
         ->assertJsonPath('lines.0.label', 'Sindicato')
-        ->assertJsonPath('subtotal', '$1,990')
+        ->assertJsonPath('subtotal', '$1,990.00')
         ->assertJsonPath('vat', '$318.40')
         ->assertJsonPath('total', '$2,308.40');
 

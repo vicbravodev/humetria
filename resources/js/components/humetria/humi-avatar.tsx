@@ -11,7 +11,7 @@ export default function HumiAvatar({
 }: {
     expression?: HumiExpression;
     size?: number;
-    /** Floats and blinks softly. */
+    /** Blinks softly; Humi floats only in an empty state (Humi `floats`). */
     animated?: boolean;
     /** Another tint for the badge, where it sits on the accent itself. */
     className?: string;

@@ -54,6 +54,10 @@ final class PermissionCatalog
             new PermissionDefinition('view-vacations', 'Ver vacaciones', 'vacations', 'Consultar saldos y solicitudes.', requiresModule: Module::Vacations),
             new PermissionDefinition('manage-vacations', 'Administrar vacaciones', 'vacations', 'Gestionar políticas, saldos y solicitudes.', requiresModule: Module::Vacations),
 
+            new PermissionDefinition('view-expenses', 'Ver gastos', 'expenses', 'Consultar anticipos, reembolsos y comprobaciones.', requiresModule: Module::Expenses),
+            new PermissionDefinition('manage-expenses', 'Administrar gastos', 'expenses', 'Configurar niveles, topes y plazos, y exportar.', requiresModule: Module::Expenses),
+            new PermissionDefinition('approve-expenses-accounting', 'Aprobar como contabilidad', 'expenses', 'Liberar anticipos, revisar comprobaciones y marcar pagado.', requiresModule: Module::Expenses),
+
             new PermissionDefinition('view-org-chart', 'Ver organigrama', 'org_chart', 'Consultar el organigrama.', requiresModule: Module::OrgChart),
             new PermissionDefinition('manage-org-chart', 'Administrar organigrama', 'org_chart', 'Editar las líneas de reporte.', requiresModule: Module::OrgChart),
 
@@ -63,8 +67,24 @@ final class PermissionCatalog
             new PermissionDefinition('view-climate', 'Ver clima', 'climate', 'Consultar las encuestas de clima y sus resultados.', requiresModule: Module::Climate),
             new PermissionDefinition('manage-climate', 'Administrar clima', 'climate', 'Crear y lanzar encuestas de clima.', requiresModule: Module::Climate),
 
+            new PermissionDefinition('view-surveys', 'Ver encuestas', 'custom_surveys', 'Consultar las encuestas propias y las compartidas, con sus resultados.', requiresModule: Module::CustomSurveys),
+            new PermissionDefinition('manage-surveys', 'Administrar encuestas', 'custom_surveys', 'Crear, editar, lanzar y compartir las encuestas propias y las compartidas.', requiresModule: Module::CustomSurveys),
+            new PermissionDefinition('view-all-surveys', 'Ver todas las encuestas', 'custom_surveys', 'Ver todas las encuestas de la empresa, identificadas incluidas.', sensitive: true, requiresModule: Module::CustomSurveys),
+
             new PermissionDefinition('view-compensation', 'Ver compensación', 'compensation', 'Consultar prestaciones, salarios y escenarios.', sensitive: true, requiresModule: Module::Compensation, unionAllowed: true),
             new PermissionDefinition('manage-compensation', 'Administrar compensación', 'compensation', 'Editar prestaciones, salarios y escenarios.', sensitive: true, requiresModule: Module::Compensation, unionAllowed: true),
+
+            new PermissionDefinition('view-recruitment', 'Ver reclutamiento', 'recruitment', 'Consultar vacantes y las métricas de reclutamiento.', requiresModule: Module::Recruitment),
+            new PermissionDefinition('manage-vacancies', 'Administrar vacantes', 'recruitment', 'Crear y publicar vacantes, requisiciones y ofertas.', requiresModule: Module::Recruitment),
+            new PermissionDefinition('review-candidates', 'Revisar candidatos', 'recruitment', 'Ver el CV y la ficha de cada candidato y moverlo en el proceso.', sensitive: true, requiresModule: Module::Recruitment),
+            new PermissionDefinition('approve-requisitions', 'Aprobar requisiciones', 'recruitment', 'Aprobar o rechazar las requisiciones de personal.', requiresModule: Module::Recruitment),
+            new PermissionDefinition('approve-offers', 'Aprobar ofertas', 'recruitment', 'Aprobar las ofertas antes de enviarlas al candidato.', requiresModule: Module::Recruitment),
+            new PermissionDefinition('manage-recruitment-settings', 'Configurar reclutamiento', 'recruitment', 'Editar el aviso de privacidad, la retención, las plantillas y los catálogos.', requiresModule: Module::Recruitment),
+            new PermissionDefinition('manage-candidate-privacy', 'Atender la privacidad de candidatos', 'recruitment', 'Responder solicitudes ARCO, bloquear candidatos y exportar sus datos.', sensitive: true, requiresModule: Module::Recruitment),
+
+            new PermissionDefinition('view-onboarding', 'Ver ingresos', 'onboarding', 'Consultar el avance del expediente de cada persona nueva.', requiresModule: Module::Onboarding),
+            new PermissionDefinition('review-onboarding-documents', 'Revisar documentos de ingreso', 'onboarding', 'Abrir, aceptar o rechazar los documentos que entrega cada persona nueva.', sensitive: true, requiresModule: Module::Onboarding),
+            new PermissionDefinition('manage-onboarding-settings', 'Configurar ingresos', 'onboarding', 'Editar el catálogo de documentos que se piden al ingresar.', requiresModule: Module::Onboarding),
         ];
     }
 

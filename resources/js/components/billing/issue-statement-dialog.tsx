@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import { Send } from 'lucide-react';
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,7 @@ export default function IssueStatementDialog({
                 </Button>
             }
             title={`Emitir el estado de cuenta de ${statement.period}`}
-            description={`Se deberán ${statement.total} con IVA. Una vez emitido no se puede editar ni borrar; si algo está mal, se corrige con un ajuste. Emitirlo no cambia el acceso de la empresa.`}
+            description={`Se deberán ${withMxnCode(statement.total)} con IVA. Una vez emitido no se puede editar ni borrar; si algo está mal, se corrige con un ajuste. Emitirlo no cambia el acceso de la empresa.`}
             confirmLabel="Confirmar emisión"
             destructive={false}
             form={issue.form(statement.id)}

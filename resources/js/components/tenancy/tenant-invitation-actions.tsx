@@ -1,7 +1,6 @@
 import { Form, usePage } from '@inertiajs/react';
 import CancelInvitationDialog from '@/components/tenancy/cancel-invitation-dialog';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { resend } from '@/routes/companies/invitations';
 import type { TenantRow } from '@/types';
 
@@ -25,13 +24,12 @@ export default function TenantInvitationActions({
             >
                 {({ processing }) => (
                     <Button
+                        loading={processing}
                         type="submit"
                         variant="ghost"
                         size="sm"
-                        disabled={processing}
                         aria-label={`Reenviar invitación de ${tenant.trade_name}`}
                     >
-                        {processing && <Spinner />}
                         Reenviar
                     </Button>
                 )}

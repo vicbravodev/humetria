@@ -8,10 +8,10 @@ import {
 
 const preview = {
     period: 'dic 2026',
-    lines: [{ label: 'Cumplimiento', amount: '$4,900', explanation: 'x' }],
-    subtotal: '$4,900',
-    vat: '$784',
-    total: '$5,684',
+    lines: [{ label: 'Cumplimiento', amount: '$4,900.00', explanation: 'x' }],
+    subtotal: '$4,900.00',
+    vat: '$784.00',
+    total: '$5,684.00',
 };
 
 describe('parseStatementPreview', () => {
@@ -40,7 +40,7 @@ describe('parseOpenStatements', () => {
     const row = {
         id: 'a',
         label: 'Uno · nov 2026',
-        balance: '$3,980',
+        balance: '$3,980.00',
         balance_input: '3980',
     };
 

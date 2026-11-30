@@ -11,10 +11,10 @@ export function UserInfo({
     return (
         <>
             <Initials name={user.name} />
-            <div className="grid flex-1 text-left text-sm leading-tight">
+            <div className="grid flex-1 text-left text-sm">
                 <span className="truncate font-medium">{user.name}</span>
                 {showEmail && (
-                    <span className="truncate text-xs text-muted-foreground">
+                    <span className="truncate text-caption text-muted-foreground">
                         {user.email}
                     </span>
                 )}

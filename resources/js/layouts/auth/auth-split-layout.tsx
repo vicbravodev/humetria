@@ -10,7 +10,7 @@ import { home } from '@/routes';
 export default function AuthSplitLayout({ children }: { children: ReactNode }) {
     return (
         <div className="flex min-h-dvh bg-background">
-            <main className="flex min-w-0 flex-1 flex-col px-4 py-8 sm:px-10">
+            <main className="flex min-w-0 flex-1 flex-col px-4 py-8 [view-transition-name:page] sm:px-10">
                 <a
                     href={home().url}
                     className="touch-hit self-start rounded-md"
@@ -18,7 +18,7 @@ export default function AuthSplitLayout({ children }: { children: ReactNode }) {
                     <Logo className="h-[26px]" />
                 </a>
                 <div className="flex flex-1 items-center justify-center py-10">
-                    <div className="flex w-full max-w-[400px] flex-col gap-7">
+                    <div className="flex w-full max-w-[400px] flex-col gap-8">
                         {children}
                     </div>
                 </div>

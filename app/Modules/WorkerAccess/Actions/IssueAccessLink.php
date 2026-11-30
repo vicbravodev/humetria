@@ -9,11 +9,12 @@ use App\Modules\Billing\Contracts\WhatsAppQuota;
 use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Messaging\Data\InvitationReference;
 use App\Modules\Organization\Contracts\Roster;
-use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\WorkerAccess\Data\InvitationOutcome;
 use App\Modules\WorkerAccess\Enums\LinkKind;
 use App\Modules\WorkerAccess\Notifications\WorkerInvitation;
+use App\Modules\WorkerAccess\Support\PortalPeople;
+use App\Modules\WorkerAccess\Support\PortalPerson;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -32,6 +33,7 @@ use Illuminate\Support\Facades\Notification;
 final readonly class IssueAccessLink
 {
     public function __construct(
+        private PortalPeople $people,
         private Roster $roster,
         private Companies $companies,
         private CreateAccessLink $create,
@@ -42,7 +44,7 @@ final readonly class IssueAccessLink
 
     public function handle(string $employeeId, int $issuedBy): InvitationOutcome
     {
-        $person = $this->roster->find($employeeId);
+        $person = $this->people->find($employeeId);
 
         if ($person === null || ! $person->active) {
             return new InvitationOutcome(InvitationOutcome::UNAVAILABLE);
@@ -70,13 +72,18 @@ final readonly class IssueAccessLink
         return new InvitationOutcome(InvitationOutcome::SENT);
     }
 
-    /** @return array<string, string> */
-    private function routes(RosterEntry $person, string $email): array
+    /**
+     * A hire still incomplete (PortalPeople) is not on the Roster, which alone holds the mobile: they are reached by mail.
+     *
+     * @return array<string, string>
+     */
+    private function routes(PortalPerson $person, string $email): array
     {
-        $routes = $this->channels->route($email, $person->mobile, config()->boolean('whatsapp.templates.worker_invite_v1'));
+        $mobile = $this->roster->find($person->id)?->mobile;
+        $routes = $this->channels->route($email, $mobile, config()->boolean('whatsapp.templates.worker_invite_v1'));
 
         if (isset($routes['whatsapp']) && ! $this->whatsApp->tryReserve(1)) {
-            $routes = $this->channels->route($email, $person->mobile, false);
+            $routes = $this->channels->route($email, $mobile, false);
         }
 
         return $routes === [] ? ['mail' => $email] : $routes;

@@ -15,7 +15,7 @@ export default function SchedulePreview({
     weeklyMaximum: WeeklyMaximum;
 }) {
     return (
-        <div className="flex items-center gap-5 rounded-lg bg-muted/50 p-4">
+        <div className="flex items-center gap-5 rounded-lg bg-muted p-4">
             <WeekRibbon days={scheduleRibbon(minutes)} size="md" />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <p>

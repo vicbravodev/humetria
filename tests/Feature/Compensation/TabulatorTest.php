@@ -242,7 +242,7 @@ it('saves a salary under the minimum and says so, without blocking', function ()
 
     expect(GradeSalary::query()->sole()->daily_salary_cents)->toBe(25000)
         ->and($flash['toast']['type'] ?? null)->toBe('warning')
-        ->and($flash['toast']['message'] ?? '')->toContain('Salario guardado.')->toContain('Está por debajo del salario mínimo general ($315.04 diarios');
+        ->and($flash['toast']['message'] ?? '')->toContain('Salario guardado.')->toContain("Está por debajo del salario mínimo general (\$315.04\u{A0}MXN diarios");
 });
 
 it('saves a salary at the minimum as always', function (): void {

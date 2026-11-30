@@ -110,7 +110,8 @@ it('sends each list of records as a paginator', function (string $component, Clo
     'time clock correction requests' => ['attendance/corrections', fn () => route('tenant.attendance.corrections.index', listsCompany()[0]), ['requests']],
     'time clock offline marks' => ['attendance/corrections', fn () => route('tenant.attendance.corrections.index', [listsCompany()[0], 'status' => 'offline']), ['offlineMarks']],
     'time clock offline marks not accepted' => ['attendance/corrections', fn () => route('tenant.attendance.corrections.index', [listsCompany()[0], 'status' => 'not_accepted']), ['offlineMarks']],
-    'time clock overview: the people of a week and the centers' => ['attendance/index', fn () => route('tenant.attendance.index', listsCompany()[0]), ['people', 'centers']],
+    'time clock overview: the people of a week' => ['attendance/index', fn () => route('tenant.attendance.index', listsCompany()[0]), ['people']],
+    'time clock centers: their zones and screens' => ['attendance/centers', fn () => route('tenant.attendance.centers', listsCompany()[0]), ['centers']],
     'time clock center: its zones and its QR screens' => ['attendance/center', function () {
         [$tenant, $plant] = listsCompany();
 
@@ -225,6 +226,19 @@ it('sends each list of records as a paginator', function (string $component, Clo
 
         return route('portal.vacations.team.show', asPerson($employee->id));
     }, ['requests']],
+    'my expenses in the portal' => ['expenses/portal', function () {
+        [$tenant] = listsCompany();
+        $employee = Database\Factories\Organization\EmployeeFactory::new()->create(['tenant_id' => $tenant->id]);
+        Database\Factories\Expenses\ExpenseCenterFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $employee->work_center_id]);
+
+        return route('portal.expenses.show', asPerson($employee->id));
+    }, ['requests']],
+    'the expenses a manager answers in the portal' => ['expenses/portal-team', function () {
+        [$tenant] = listsCompany();
+        $employee = Database\Factories\Organization\EmployeeFactory::new()->create(['tenant_id' => $tenant->id]);
+
+        return route('portal.expenses.team.show', asPerson($employee->id));
+    }, ['requests']],
     'Clima' => ['engagement/index', fn () => route('tenant.climate.index', listsCompany()[0]), ['surveys']],
     'a draft of Clima' => ['engagement/show', function () {
         [$tenant] = listsCompany();
@@ -243,6 +257,52 @@ it('sends each list of records as a paginator', function (string $component, Clo
     }, ['entries', 'requests']],
     'the vacations policies' => ['leave/policies', fn () => route('tenant.vacations.policies.index', listsCompany()[0]), ['policies']],
     'the vacations settings' => ['leave/settings', fn () => route('tenant.vacations.settings.show', listsCompany()[0]), ['types', 'holidays']],
+    'the expenses dashboard' => ['expenses/index', fn () => route('tenant.expenses.index', listsCompany()[0]), ['lines']],
+    'the expenses requests' => ['expenses/requests', fn () => route('tenant.expenses.requests.index', listsCompany()[0]), ['requests']],
+    'the expenses settings' => ['expenses/settings', fn () => route('tenant.expenses.settings.show', listsCompany()[0]), ['centers', 'approvers']],
+    'the expenses catalogs' => ['expenses/catalogs', fn () => route('tenant.expenses.catalogs.show', listsCompany()[0]), ['categories', 'projects']],
+    'the expenses policies' => ['expenses/policies', fn () => route('tenant.expenses.policies.index', listsCompany()[0]), ['policies']],
+    'the vacancies' => ['recruitment/vacancies', fn () => route('tenant.recruitment.vacancies.index', listsCompany()[0]), ['vacancies']],
+    'the offers' => ['recruitment/offers', fn () => route('tenant.recruitment.offers.index', listsCompany()[0]), ['offers']],
+    'the ARCO requests of the candidates' => ['recruitment/privacy', fn () => route('tenant.recruitment.privacy.index', listsCompany()[0]), ['requests']],
+    'the requisitions' => ['recruitment/requisitions', fn () => route('tenant.recruitment.requisitions.index', [listsCompany()[0], 'tab' => 'all']), ['requisitions']],
+    'the recruitment catalogs' => ['recruitment/settings', fn () => route('tenant.recruitment.settings.show', [listsCompany()[0], 'tab' => 'catalogs']), ['reasons', 'sources']],
+    'the onboardings' => ['onboarding/index', fn () => route('tenant.onboarding.index', listsCompany()[0]), ['files']],
+    'the catalog of onboarding documents' => ['onboarding/settings', fn () => route('tenant.onboarding.settings.show', listsCompany()[0]), ['requirements']],
+    'the public careers page' => ['recruitment/public/careers', fn () => route('careers.index', listsCompany()[0]->slug), ['vacancies']],
+    'the hiring managers' => ['recruitment/settings', fn () => route('tenant.recruitment.settings.show', [listsCompany()[0], 'tab' => 'hiring']), ['hiringManagers']],
+    'the start of «Contratación» in the portal' => ['recruitment/portal/hiring', function () {
+        [$tenant] = listsCompany();
+        workIn($tenant);
+        $boss = Database\Factories\Organization\EmployeeFactory::new()->create(['tenant_id' => $tenant->id]);
+        App\Modules\Recruitment\Models\HiringManager::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $boss->id]);
+
+        return route('portal.hiring.show', asPerson($boss->id));
+    }, ['vacancies', 'requisitions']],
+    'the candidates of a vacancy in the portal' => ['recruitment/portal/vacancy', function () {
+        [$tenant] = listsCompany();
+        workIn($tenant);
+        $boss = Database\Factories\Organization\EmployeeFactory::new()->create(['tenant_id' => $tenant->id]);
+        App\Modules\Recruitment\Models\HiringManager::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $boss->id]);
+        $vacancy = App\Modules\Recruitment\Models\Vacancy::factory()->create(['tenant_id' => $tenant->id, 'hiring_manager_employee_id' => $boss->id]);
+
+        return route('portal.hiring.vacancies.show', [asPerson($boss->id), $vacancy->id]);
+    }, ['candidates']],
+    'the internal vacancies in the portal' => ['recruitment/portal/internal-vacancies', function () {
+        [$tenant] = listsCompany();
+        workIn($tenant);
+        $person = Database\Factories\Organization\EmployeeFactory::new()->create(['tenant_id' => $tenant->id]);
+
+        return route('portal.internal-jobs.index', asPerson($person->id));
+    }, ['vacancies']],
+    'the internal vacancies and own applications in the portal' => ['recruitment/portal/internal-vacancies', function () {
+        [$tenant] = listsCompany();
+        workIn($tenant);
+        $person = Database\Factories\Organization\EmployeeFactory::new()->create(['tenant_id' => $tenant->id]);
+
+        return route('portal.internal-jobs.mine', asPerson($person->id));
+    }, ['vacancies']],
+    'the centers of the careers page' => ['recruitment/settings', fn () => route('tenant.recruitment.settings.show', [listsCompany()[0], 'tab' => 'careers']), ['careersLocations']],
     'the vacations calendar' => ['leave/calendar', fn () => route('tenant.vacations.calendar', listsCompany()[0]), ['people']],
     'the vacations calendar with everybody' => ['leave/calendar', fn () => route('tenant.vacations.calendar', [listsCompany()[0], 'with_absence' => '0']), ['people']],
     'the vacations requests queue' => ['leave/requests', fn () => route('tenant.vacations.requests.index', listsCompany()[0]), ['requests']],
@@ -329,6 +389,18 @@ it('sends each list of records as a paginator', function (string $component, Clo
 
         return route('billing.accounts.index');
     }, ['accounts']],
+    'the catalog and the negotiated prices' => ['billing/plans', function () {
+        App\Modules\Billing\Models\Subscription::factory()->create(['negotiated_price_cents' => 300_000]);
+        signInAsSuperadmin();
+
+        return route('billing.plans.index');
+    }, ['negotiated']],
+    'the platform announcements' => ['announcements/index', function () {
+        App\Modules\Announcements\Models\Announcement::factory()->create();
+        signInAsSuperadmin();
+
+        return route('announcements.index');
+    }, ['announcements']],
     'a billing account and the companies it pays' => ['billing/account', function () {
         $account = App\Modules\Billing\Models\BillingAccount::factory()->create();
         App\Modules\Billing\Models\AccountCompany::factory()->for($account, 'account')->create();
@@ -347,7 +419,7 @@ it('sends each list of records as a paginator', function (string $component, Clo
         signInAsSuperadmin();
 
         return route('platform-users.index');
-    }, ['users']],
+    }, ['users', 'people']],
     'audit trail' => ['tenancy/audit', function () {
         App\Models\AuditEntry::query()->forceCreate(['id' => (string) Illuminate\Support\Str::uuid(), 'event' => 'tenant.created', 'metadata' => [], 'created_at' => now()]);
         signInAsSuperadmin();
@@ -365,4 +437,26 @@ it('sends each list of records as a paginator', function (string $component, Clo
 
         return route('security.edit');
     }, ['passkeys']],
+    'Encuestas' => ['surveys/index', function () {
+        $tenant = surveysCompany();
+        test()->actingAs(ownerOf($tenant));
+
+        return route('tenant.surveys.index', $tenant);
+    }, ['surveys']],
+    'a survey' => ['surveys/show', function () {
+        $tenant = surveysCompany();
+        test()->actingAs(ownerOf($tenant));
+        $survey = App\Modules\Surveys\Models\Survey::factory()->create(['tenant_id' => $tenant->id]);
+
+        return route('tenant.surveys.show', [$tenant, $survey->id]);
+    }, ['applications']],
+    'who answered an identified application' => ['surveys/respondents', function () {
+        $tenant = surveysCompany();
+        test()->actingAs(ownerOf($tenant));
+        $survey = App\Modules\Surveys\Models\Survey::factory()->identified()->create(['tenant_id' => $tenant->id]);
+        $version = App\Modules\Surveys\Models\SurveyVersion::factory()->frozen()->create(['tenant_id' => $tenant->id, 'survey_id' => $survey->id, 'definition' => validSurveyDefinition('identified-every-extra')]);
+        $application = App\Modules\Surveys\Models\Application::factory()->open()->openLink()->create(['tenant_id' => $tenant->id, 'version_id' => $version->id]);
+
+        return route('tenant.surveys.applications.respondents', [$tenant, $survey->id, $application->id]);
+    }, ['respondents']],
 ]);

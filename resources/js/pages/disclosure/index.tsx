@@ -1,10 +1,10 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { Building2 } from 'lucide-react';
-import DisclosureHeader from '@/components/disclosure/disclosure-header';
 import MatrixReach from '@/components/disclosure/matrix-reach';
 import MatrixTable from '@/components/disclosure/matrix-table';
 import EmptyState from '@/components/humetria/empty-state';
 import NextStepCard from '@/components/humetria/next-step-card';
+import PageHeader from '@/components/humetria/page-header';
 import Pagination from '@/components/humetria/pagination';
 import ProgressBar from '@/components/humetria/progress-bar';
 import { Button } from '@/components/ui/button';
@@ -33,11 +33,11 @@ export default function DisclosureIndex({
     return (
         <>
             <Head title="Lo que tus personas deben conocer" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
-                <DisclosureHeader
-                    eyebrow="NOM-035 · numerales 5.1, 5.7 y 7.8"
+            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+                <PageHeader
+                    caption="NOM-035 · numerales 5.1, 5.7 y 7.8"
                     title="Lo que tus personas deben conocer"
-                    lead={`La norma pide que cada persona pueda consultar ${progress.total} cosas. Escribes cada una una vez y llega a tus centros por su página, el cartel y el correo.`}
+                    description={`La norma pide que cada persona pueda consultar ${progress.total} cosas. Escribes cada una una vez y llega a tus centros por su página, el cartel y el correo.`}
                 >
                     <div className="flex w-full max-w-[240px] flex-col gap-2">
                         <p className="flex justify-between gap-3 text-sm">
@@ -56,7 +56,7 @@ export default function DisclosureIndex({
                             label="Cosas listas en todos tus centros"
                         />
                     </div>
-                </DisclosureHeader>
+                </PageHeader>
                 {next !== null && (
                     <NextStepCard
                         title={next.title}
@@ -72,6 +72,8 @@ export default function DisclosureIndex({
                         {next.text}
                     </NextStepCard>
                 )}
+                {/* The ways to the people's page, the poster and who confirmed: before the matrix, never under its pages. */}
+                <MatrixReach reach={reach} manage={can.manage} />
                 {centers.total === 0 ? (
                     <EmptyState
                         icon={Building2}
@@ -102,7 +104,6 @@ export default function DisclosureIndex({
                         />
                     </section>
                 )}
-                <MatrixReach reach={reach} manage={can.manage} />
             </div>
         </>
     );

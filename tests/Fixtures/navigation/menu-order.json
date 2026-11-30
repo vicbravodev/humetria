@@ -4,9 +4,6 @@
     "/employees",
     "/access",
     "/members",
-    "/roles",
-    "/plan",
-    "/privacy",
     "/campaigns",
     "/telework",
     "/seating",
@@ -14,7 +11,11 @@
     "/complaints",
     "/climate",
     "/pulse",
+    "/surveys",
     "/vacations",
+    "/expenses",
     "/org-chart",
-    "/compensation"
+    "/compensation",
+    "/recruitment/vacancies",
+    "/onboarding"
 ]

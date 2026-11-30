@@ -13,9 +13,7 @@ export default function CutTable({
 }) {
     return (
         <div className="grid gap-2">
-            <h3 className="text-caption font-medium text-muted-foreground">
-                {caption}
-            </h3>
+            <h3 className="text-caption text-muted-foreground">{caption}</h3>
             <ReportTable
                 caption={caption}
                 rows={cuts}
@@ -28,17 +26,17 @@ export default function CutTable({
                         right: true,
                     },
                     {
-                        label: 'Antes',
+                        label: 'Antes (MXN)',
                         cell: (cut) => cut.before_text,
                         right: true,
                     },
                     {
-                        label: 'Después',
+                        label: 'Después (MXN)',
                         cell: (cut) => cut.after_text,
                         right: true,
                     },
                     {
-                        label: 'Cambio',
+                        label: 'Cambio (MXN)',
                         cell: (cut) => cut.delta_text,
                         right: true,
                     },

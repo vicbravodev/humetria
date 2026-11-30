@@ -32,7 +32,7 @@ final class UpdateCompanyChannelsRequest extends FormRequest
             'mail_enabled' => ['required', 'boolean'],
             'whatsapp_enabled' => ['required', 'boolean'],
             'preferred' => ['required', 'in:mail,whatsapp'],
-            'whatsapp_monthly_cap' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'whatsapp_monthly_cap' => ['nullable', 'integer', 'min:1', 'max:20000'],
             'consent_accepted' => ['sometimes', 'boolean'],
         ];
     }

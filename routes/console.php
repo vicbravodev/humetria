@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Announcements\Support\LiveNotices;
 use App\Modules\Attendance\Actions\CloseDays;
 use App\Modules\Attendance\Actions\DispatchCloseDays;
 use App\Modules\Billing\Actions\ExpireUsageReservations;
@@ -23,6 +24,7 @@ use App\Modules\Engagement\Actions\AnnounceUpcomingPulses;
 use App\Modules\Engagement\Actions\CloseExpiredSurveys;
 use App\Modules\Engagement\Actions\LaunchScheduledPulses;
 use App\Modules\Engagement\Support\Results\ItemStatisticsReport;
+use App\Modules\Expenses\Actions\RouteRequests as RouteExpenseRequests;
 use App\Modules\Interventions\Actions\SendProgramDigests;
 use App\Modules\Leave\Actions\GrantEntitlements;
 use App\Modules\Leave\Actions\RouteRequests;
@@ -32,10 +34,17 @@ use App\Modules\Messaging\Actions\ReconcileUnknown;
 use App\Modules\Messaging\Actions\ReplayOrphanEvents;
 use App\Modules\Messaging\Actions\ResumeWhatsApp;
 use App\Modules\Messaging\Actions\WatchFailures;
+use App\Modules\Operations\Contracts\SchedulerHeartbeat;
+use App\Modules\Recruitment\Actions\RemindPendingRequisitions;
+use App\Modules\Recruitment\Jobs\BlockExpiredCandidates;
+use App\Modules\Recruitment\Jobs\DeleteBlockedCandidates;
+use App\Modules\Recruitment\Jobs\RemindTalentPoolRenewal;
 use App\Modules\Results\Actions\RemindReferrals;
 use App\Modules\Seating\Actions\RemindStandingQuestions;
 use App\Modules\Seating\Actions\ScheduleSeatingChecks;
 use App\Modules\Seating\Actions\SendSeatingDigests;
+use App\Modules\Surveys\Actions\CloseExpiredApplications;
+use App\Modules\Surveys\Actions\OpenDueApplications;
 use App\Modules\Telework\Actions\RemindUnansweredAccidents;
 use App\Modules\Telework\Actions\ScheduleReviews;
 use App\Modules\Telework\Actions\SendTeleworkDigests;
@@ -65,7 +74,10 @@ Artisan::command('engagement:item-stats {survey}', function (string $survey, Ite
 })->purpose('Print, per question of a survey, how many were shown it, answered and skipped it (for the pilot)');
 
 // PostHog alerts when this line stops arriving: the scheduler (or its container) is down (docs/operations/observability.md).
-Artisan::command('schedule:heartbeat', fn () => Log::info('schedule.heartbeat'))->purpose('Log that the scheduler is alive');
+Artisan::command('schedule:heartbeat', function (SchedulerHeartbeat $heartbeat): void {
+    Log::info('schedule.heartbeat');
+    $heartbeat->beat();
+})->purpose('Log that the scheduler is alive');
 
 Artisan::command('campaigns:close-expired', function (CloseExpiredCampaigns $closeExpired): void {
     $this->info('Evaluaciones cerradas: '.$closeExpired->handle());
@@ -143,6 +155,14 @@ Artisan::command('engagement:close-expired', function (CloseExpiredSurveys $clos
     $this->info('Encuestas cerradas: '.$closeExpired->handle());
 })->purpose('Close the climate and pulse surveys whose last day is over');
 
+Artisan::command('surveys:open-due', function (OpenDueApplications $open): void {
+    $this->info('Aplicaciones abiertas: '.$open->handle());
+})->purpose('Open the scheduled custom survey applications whose first day came in Mexico');
+
+Artisan::command('surveys:close-expired', function (CloseExpiredApplications $close): void {
+    $this->info('Aplicaciones cerradas: '.$close->handle());
+})->purpose('Close the custom survey applications whose last day is over in Mexico');
+
 Artisan::command('engagement:launch-pulses', function (LaunchScheduledPulses $launch): void {
     $this->info('Pulsos lanzados: '.$launch->handle());
 })->purpose('Launch the pulse of every company whose schedule is due today, and move its next date ahead');
@@ -151,10 +171,32 @@ Artisan::command('engagement:announce-pulses', function (AnnounceUpcomingPulses 
     $this->info('Avisos enviados: '.$announce->handle());
 })->purpose('Tell owner and hr, three days before, that the scheduled pulse goes out, with the commitments still open');
 
+Artisan::command('announcements:refresh', function (LiveNotices $notices): void {
+    $notices->refresh();
+})->purpose('Rebuild from their tables the notices and the maintenance the panels read from the cache, so a flushed cache is back within a minute');
+
 Artisan::command('demos:forget-ad-clicks', function (ForgetAdClicks $forget): void {
     $this->info('Identificadores de clic olvidados: '.$forget->handle());
 })->purpose('Forget the Google Ads click id of every demo request older than 90 days, as the privacy notice promises');
 
+Artisan::command('recruitment:remind-requisitions', function (RemindPendingRequisitions $remind): void {
+    $this->info('Requisiciones recordadas: '.$remind->handle());
+})->purpose('Remind whoever approves requisitions of each one that waited five days without an answer, once');
+
+Artisan::command('recruitment:block-candidates', function (): void {
+    BlockExpiredCandidates::dispatch();
+    $this->info('Bloqueo de candidatos encolado');
+})->purpose('Block the candidates whose retention period (or talent pool) ended: out of every list, search and link');
+
+Artisan::command('recruitment:delete-candidates', function (): void {
+    DeleteBlockedCandidates::dispatch();
+    $this->info('Borrado de candidatos encolado');
+})->purpose('Erase the candidates blocked longer than their company\'s block, with their applications and files; the stage history keeps its frozen copy');
+
+Artisan::command('recruitment:remind-talent-pool', function (): void {
+    RemindTalentPoolRenewal::dispatch();
+    $this->info('Recordatorios de la bolsa de talento encolados');
+})->purpose('Ask each candidate whose talent pool consent ends in 30 days to renew it, once');
 Artisan::command('demo:end-stale-session', function (EndStaleDemoSession $end): void {
     $this->info(match ($end->handle()) {
         'expired' => 'Sesión vencida: terminando.',
@@ -169,6 +211,11 @@ Artisan::command('leave:route-requests', function (RouteRequests $route): void {
     $done = $route->handle();
     $this->info("Solicitudes disfrutadas: {$done['taken']}, reasignadas: {$done['reassigned']}, escaladas a RH: {$done['escalated']}");
 })->purpose('Mark the vacations that ended as taken, give each waiting request to the manager the person has today, and pass to RH the ones no manager answered in time');
+
+Artisan::command('expenses:route-requests', function (RouteExpenseRequests $route): void {
+    $done = $route->handle();
+    $this->info("Solicitudes movidas: {$done['moved']}, avisos al dueño: {$done['ownerAlerts']}, recordatorios: {$done['reminders']}, vencidas: {$done['overdue']}");
+})->purpose('Move each expense request whose manager cannot take it or let it run out to the next one up, tell the owner what accounting cannot take, remind of the proof due soon and mark the advances overdue');
 
 Schedule::command('campaigns:close-expired')->hourly()->onOneServer()->withoutOverlapping();
 Schedule::command('campaigns:send-digests')->weeklyOn(1, '9:00')->timezone(config()->string('app.display_timezone'))->onOneServer();
@@ -256,7 +303,18 @@ Schedule::command('billing:release-holds')->dailyAt('03:50')->timezone(config()-
 Schedule::command('leave:grant-entitlements')->dailyAt('00:30')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // After the grant: what ended yesterday becomes taken, and a request nobody answered reaches RH first thing in the day.
 Schedule::command('leave:route-requests')->dailyAt('00:40')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+// After Vacaciones: who is away today is known, and a step nobody answered moves up first thing in the day.
+Schedule::command('expenses:route-requests')->dailyAt('00:50')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+// In the local morning, so the reminder arrives at the start of the working day; a run again reminds nobody twice.
+Schedule::command('recruitment:remind-requisitions')->dailyAt('08:20')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+// The retention of candidates (design §6.9), at night: block whom the clock reached, erase whom the block kept enough.
+Schedule::command('recruitment:block-candidates')->dailyAt('03:05')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+Schedule::command('recruitment:delete-candidates')->dailyAt('03:10')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+Schedule::command('recruitment:remind-talent-pool')->dailyAt('10:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('engagement:close-expired')->hourly()->onOneServer()->withoutOverlapping();
+// Every hour of Mexico's clock: an application opens at 00:00 of its first day there and closes at 00:00 after its last.
+Schedule::command('surveys:open-due')->hourly()->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+Schedule::command('surveys:close-expired')->hourly()->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // First thing in the local morning, so a pulse goes out at the start of the working day; a run again launches nothing twice.
 Schedule::command('engagement:launch-pulses')->dailyAt('08:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // Ten minutes later, and three days ahead of the run: the date of a heads-up is the day the launch command will find due.
@@ -286,6 +344,7 @@ Artisan::command('messaging:purge', function (PurgeMessaging $purge): void {
 
 // After the day's mail and the nightly holds, in the quiet of the display time.
 Schedule::command('messaging:purge')->dailyAt('03:25')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+Schedule::command('announcements:refresh')->everyMinute()->onOneServer()->withoutOverlapping();
 
 // A data request of a person (ARCO): by hand, with the phone asked for on a hidden prompt so it stays out of the terminal history.
 Artisan::command('messaging:forget', function (ForgetRecipient $forget): int {
@@ -314,5 +373,7 @@ Schedule::command('schedule:heartbeat')->everyFiveMinutes();
 // DB-IP publishes at the start of each month. On every server: each reads its own copy.
 Schedule::command('geoip:update')->monthlyOn(5, '06:00');
 Schedule::command('queue:prune-batches')->daily();
+// The notices of the portal that went by WhatsApp: a month later their message ended long ago.
+Schedule::command('model:prune', ['--model' => [App\Modules\WorkerAccess\Models\SentNotice::class]])->daily()->onOneServer();
 // A week, as long as Horizon keeps them (horizon.trim.failed): a failure is still there to read after a weekend.
 Schedule::command('queue:prune-failed', ['--hours' => 168])->daily();

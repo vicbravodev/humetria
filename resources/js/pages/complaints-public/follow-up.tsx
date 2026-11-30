@@ -2,7 +2,7 @@ import { Head } from '@inertiajs/react';
 import FollowUpForm from '@/components/complaints-public/follow-up-form';
 import FollowUpPaused from '@/components/complaints-public/follow-up-paused';
 import FollowUpView from '@/components/complaints-public/follow-up-view';
-import PublicShell from '@/components/complaints-public/public-shell';
+import PublicFrame from '@/components/public-frame';
 import { useFollowUp } from '@/hooks/use-follow-up';
 import type { ExternalAlternative } from '@/types';
 
@@ -34,7 +34,7 @@ export default function FollowUpPage({
                     onOpen={state.open}
                 />
             ) : (
-                <PublicShell company={company}>
+                <PublicFrame company={company}>
                     <div className="flex w-full max-w-xl flex-col gap-6">
                         {notice}
                         <FollowUpView
@@ -50,7 +50,7 @@ export default function FollowUpPage({
                             }}
                         />
                     </div>
-                </PublicShell>
+                </PublicFrame>
             )}
         </>
     );

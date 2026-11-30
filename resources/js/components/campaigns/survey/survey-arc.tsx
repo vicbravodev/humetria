@@ -30,7 +30,7 @@ export default function SurveyArc({
     }, []);
 
     return (
-        <div className="animate-in duration-200 ease-out fade-in zoom-in-96 [&_path:last-child]:duration-300">
+        <div className="animate-in duration-base ease-out fade-in zoom-in-96 [&_path:last-child]:duration-slow">
             <ArcMeter
                 value={grown ? value : 0}
                 max={max}

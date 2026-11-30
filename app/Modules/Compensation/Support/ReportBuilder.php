@@ -17,7 +17,6 @@ use App\Modules\Compensation\Enums\CostConcept;
 use App\Modules\Compensation\Enums\PayGroup;
 use App\Modules\Compensation\Enums\ScenarioSource;
 use App\Modules\Compensation\Models\Scenario;
-use App\Modules\Compensation\Support\Calculation\Money;
 use App\Modules\Compensation\Support\Calculation\Projection;
 use App\Modules\Compensation\Support\Calculation\ScenarioCost;
 use App\Modules\Compensation\Support\Calculation\SeniorityPremium;
@@ -25,6 +24,7 @@ use App\Modules\Compensation\Support\Calculation\Sensitivity;
 use App\Modules\Organization\Contracts\Areas;
 use App\Modules\Organization\Contracts\JobGrades;
 use App\Modules\Results\Contracts\SmallGroups;
+use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 
 /**
@@ -68,22 +68,22 @@ final readonly class ReportBuilder
                 'horizon_years' => $scenario->horizon_years, 'retroactive_months' => $scenario->retroactive_months,
                 'unionized_raise' => PercentBasisPoints::format($scenario->group_changes['unionized'] ?? 0),
                 'trusted_raise' => ($scenario->group_changes['trusted'] ?? null) === null ? null : PercentBasisPoints::format($scenario->group_changes['trusted']),
-                'raise_text' => RaiseText::of($scenario), 'raise_unit' => $scenario->raise_unit->value,
+                'raise_text' => RaiseText::of($scenario), 'raise_text_mxn' => RaiseText::withCode($scenario), 'raise_unit' => $scenario->raise_unit->value,
                 'source' => $scenario->source->value, 'average' => $this->average($scenario), 'pay_basis' => $scenario->pay_basis->value,
             ],
             'coverage' => $this->coverage($cost, $shared),
             'headline' => [
                 'people' => $cost->people, 'retroactive_months' => $scenario->retroactive_months,
-                'first_year_text' => Money::format($cost->firstYearCents()), 'recurring_text' => Money::format($cost->recurringCents),
-                'retroactive_text' => Money::format($cost->retroactiveCents),
-                'before_text' => Money::format($cost->beforeCents), 'after_text' => Money::format($cost->afterCents),
+                'first_year_text' => Mxn::text($cost->firstYearCents()), 'recurring_text' => Mxn::text($cost->recurringCents),
+                'retroactive_text' => Mxn::text($cost->retroactiveCents),
+                'before_text' => Mxn::text($cost->beforeCents), 'after_text' => Mxn::text($cost->afterCents),
                 'first_year_cents' => $cost->firstYearCents(), 'recurring_cents' => $cost->recurringCents, 'retroactive_cents' => $cost->retroactiveCents,
                 'before_cents' => $cost->beforeCents, 'after_cents' => $cost->afterCents,
             ],
             'concepts' => array_map(fn (ConceptCost $concept): array => $this->concept($concept, $names), array_values(array_filter($cost->concepts, fn (ConceptCost $concept): bool => $concept->beforeCents !== 0 || $concept->afterCents !== 0 || $concept->retroactiveCents !== 0))),
             'months' => array_map(fn (MonthlyCost $month): array => [
-                'month' => $month->month->toDateString(), 'before_text' => Money::format($month->beforeCents),
-                'after_text' => Money::format($month->afterCents), 'delta_text' => Money::format($month->deltaCents()),
+                'month' => $month->month->toDateString(), 'before_text' => Mxn::text($month->beforeCents),
+                'after_text' => Mxn::text($month->afterCents), 'delta_text' => Mxn::text($month->deltaCents()),
             ], $cost->months),
             'cuts' => $this->cuts($cuts),
             'raises' => $this->raises(ScenarioCost::monthlyRaises($input), $shared),
@@ -96,7 +96,7 @@ final readonly class ReportBuilder
             'example' => AverageExample::of($scenario, $input),
             'assumptions' => $assumptions['rows'],
             'warnings' => [...$this->warnings($cost, $input, $years, $shared), 'class_one_premium' => $scenario->source === ScenarioSource::Average && $this->premiums->at($scenario->effective_on) === null],
-            'person_value' => $shared ? ['rows' => [], 'person_total_text' => Money::format(0), 'company_total_text' => Money::format(0)] : $this->personValue($cost, $input, $names),
+            'person_value' => $shared ? ['rows' => [], 'person_total_text' => Mxn::text(0), 'company_total_text' => Mxn::text(0)] : $this->personValue($cost, $input, $names),
         ];
     }
 
@@ -124,8 +124,8 @@ final readonly class ReportBuilder
     {
         return [
             'type' => $concept->type->value, 'key' => $concept->key, 'label' => $this->labels->label($concept->type, $concept->key, $names),
-            'before_text' => Money::format($concept->beforeCents), 'after_text' => Money::format($concept->afterCents),
-            'delta_text' => Money::format($concept->deltaCents()), 'first_year_text' => Money::format($concept->firstYearCents()),
+            'before_text' => Mxn::text($concept->beforeCents), 'after_text' => Mxn::text($concept->afterCents),
+            'delta_text' => Mxn::text($concept->deltaCents()), 'first_year_text' => Mxn::text($concept->firstYearCents()),
             'first_year_cents' => $concept->firstYearCents(), 'recurring_cents' => $concept->recurringCents,
         ];
     }
@@ -169,7 +169,7 @@ final readonly class ReportBuilder
 
         return [
             'workers' => AveragePayroll::workers($scenario),
-            'monthly_salary_text' => Money::format($scenario->average_monthly_salary_cents ?? 0),
+            'monthly_salary_text' => Mxn::text($scenario->average_monthly_salary_cents ?? 0),
             'tenure_years' => $scenario->average_tenure_years ?? 0,
             'group' => ($scenario->average_group ?? PayGroup::Unionized)->label(),
         ];
@@ -194,8 +194,8 @@ final readonly class ReportBuilder
     private function cutRows(array $cuts, callable $label): array
     {
         $rows = array_map(fn (CostCut $cut): array => [
-            'label' => $label($cut->key), 'people' => $cut->people, 'before_text' => Money::format($cut->beforeCents),
-            'after_text' => Money::format($cut->afterCents), 'delta_text' => Money::format($cut->deltaCents()),
+            'label' => $label($cut->key), 'people' => $cut->people, 'before_text' => Mxn::text($cut->beforeCents),
+            'after_text' => Mxn::text($cut->afterCents), 'delta_text' => Mxn::text($cut->deltaCents()),
         ], $cuts);
         usort($rows, fn (array $a, array $b): int => $b['people'] <=> $a['people'] ?: strcmp($a['label'], $b['label']));
 
@@ -236,9 +236,9 @@ final readonly class ReportBuilder
     {
         return [
             'year' => $year->year, 'effective_on' => $year->effectiveOn->toDateString(), 'people' => $year->people,
-            'before_text' => Money::format($year->beforeCents), 'after_text' => Money::format($year->afterCents),
-            'delta_text' => Money::format($year->deltaCents()),
-            'retroactive_text' => $year->retroactiveCents === 0 ? null : Money::format($year->retroactiveCents),
+            'before_text' => Mxn::text($year->beforeCents), 'after_text' => Mxn::text($year->afterCents),
+            'delta_text' => Mxn::text($year->deltaCents()),
+            'retroactive_text' => $year->retroactiveCents === 0 ? null : Mxn::text($year->retroactiveCents),
             'cost_cents' => $year->costCents(),
         ];
     }
@@ -251,8 +251,8 @@ final readonly class ReportBuilder
         $estimate = SeniorityPremium::estimate($input);
 
         return [
-            'people' => $estimate->people, 'before_text' => Money::format($estimate->beforeCents),
-            'after_text' => Money::format($estimate->afterCents), 'delta_text' => Money::format($estimate->deltaCents()),
+            'people' => $estimate->people, 'before_text' => Mxn::text($estimate->beforeCents),
+            'after_text' => Mxn::text($estimate->afterCents), 'delta_text' => Mxn::text($estimate->deltaCents()),
         ];
     }
 
@@ -264,8 +264,8 @@ final readonly class ReportBuilder
         $result = Sensitivity::around($input);
 
         return [
-            'one_point_text' => Money::format($result->onePointCents), 'base_text' => Money::format($result->baseCents),
-            'minus_text' => Money::format($result->minusOneCents), 'plus_text' => Money::format($result->plusOneCents),
+            'one_point_text' => Mxn::text($result->onePointCents), 'base_text' => Mxn::text($result->baseCents),
+            'minus_text' => Mxn::text($result->minusOneCents), 'plus_text' => Mxn::text($result->plusOneCents),
         ];
     }
 
@@ -354,12 +354,12 @@ final readonly class ReportBuilder
             $company += $concept->firstYearCents();
             $rows[] = [
                 'label' => $this->labels->label($concept->type, $concept->key, $names), 'type' => $concept->type->value,
-                'person_text' => $isPerson ? Money::format($concept->firstYearCents()) : null,
-                'company_text' => Money::format($concept->firstYearCents()),
+                'person_text' => $isPerson ? Mxn::text($concept->firstYearCents()) : null,
+                'company_text' => Mxn::text($concept->firstYearCents()),
                 'exempt' => $concept->type === CostConcept::Benefit && ($exempt[$concept->key] ?? false),
             ];
         }
 
-        return ['rows' => $rows, 'person_total_text' => Money::format($person), 'company_total_text' => Money::format($company)];
+        return ['rows' => $rows, 'person_total_text' => Mxn::text($person), 'company_total_text' => Mxn::text($company)];
     }
 }

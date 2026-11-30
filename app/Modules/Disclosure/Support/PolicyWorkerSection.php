@@ -27,7 +27,13 @@ final readonly class PolicyWorkerSection implements WorkerSection
             return null;
         }
 
-        $center = $this->roster->find($person->employeeId)->workCenterId ?? '';
+        // A hire the Roster cannot place yet (no center, no gender) has no center whose policy to ask of them.
+        $center = $this->roster->find($person->employeeId)?->workCenterId;
+
+        if ($center === null) {
+            return null;
+        }
+
         $inForce = $this->standing->inForce([$center])[$center] ?? null;
         $waiting = $inForce === null ? 0 : Acknowledgment::query()->where('document_id', $inForce->documentId)->where('employee_id', $person->employeeId)->whereNull('acknowledged_at')->count();
 

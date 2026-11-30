@@ -11,4 +11,9 @@ describe('sectionIcon', () => {
     it('gives marking its own icon', () => {
         expect(sectionIcon('attendance')).not.toBe(sectionIcon('telework'));
     });
+
+    it('gives the internal vacancies their own icon, apart from hiring', () => {
+        expect(sectionIcon('internal-jobs')).not.toBe(sectionIcon('hiring'));
+        expect(sectionIcon('internal-jobs')).not.toBe(sectionIcon('telework'));
+    });
 });

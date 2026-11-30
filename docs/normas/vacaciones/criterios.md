@@ -251,6 +251,8 @@ los derechos de las personas trabajadoras» [DOF-2022, transitorio Segundo].
 en un tramo aparte, «adicional». La política puede fijarles una caducidad en meses desde el aniversario y un tope de
 días que pasan al siguiente periodo. Sin esas reglas, se tratan igual que los de ley. **El tramo legal nunca caduca ni
 tiene tope** (C-11).
+Antes de que caduquen, la persona recibe un aviso, una sola vez por periodo, por WhatsApp o por correo: cuántos días
+adicionales le quedan y su último día. Sale 30 días antes (configurable).
 
 **Por qué.** La LFT regula el mínimo; no dice nada de los días que la empresa da de más. Nos apoyamos en que lo que la
 ley protege es el piso (art. 56 y transitorio Segundo del decreto, C-13) y en que una prestación superior se rige por

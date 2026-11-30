@@ -138,6 +138,8 @@ export type ScenarioRow = {
     trusted_raise: string | null;
     /** "4 % sindicalizados · 2.5 % confianza" or "$608 al mes a sindicalizados y confianza". */
     raise_text: string;
+    /** The raise with MXN after each amount, for outside a table. */
+    raise_text_mxn: string;
     changed_benefits: number;
     people: number;
     first_year_cents: number;

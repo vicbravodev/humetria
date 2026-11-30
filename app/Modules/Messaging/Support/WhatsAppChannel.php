@@ -45,7 +45,7 @@ final class WhatsAppChannel
             return;
         }
 
-        $delivery = $this->create->handle('whatsapp', $reference, $this->templates->forInvitation($reference->type)->key, $e164);
+        $delivery = $this->create->handle('whatsapp', $reference, $reference->template ?? $this->templates->forInvitation($reference->type)->key, $e164);
 
         DB::afterCommit(fn () => SendWhatsAppMessage::dispatch($delivery->id));
     }

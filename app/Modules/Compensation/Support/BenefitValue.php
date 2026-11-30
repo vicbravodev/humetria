@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Compensation\Support;
 
 use App\Modules\Compensation\Enums\BenefitKind;
-use App\Modules\Compensation\Support\Calculation\Money;
+use App\Support\Mxn;
 
 /**
  * A benefit's value between what a person types ("12,5") and what is stored: a whole number of hundredths (15 days are
@@ -42,7 +42,7 @@ final class BenefitValue
         return match ($kind) {
             BenefitKind::SalaryDays => $number === '1' ? '1 día' : "{$number} días",
             BenefitKind::SalaryPercent => "{$number} %",
-            BenefitKind::FixedAmount => Money::format($hundredths),
+            BenefitKind::FixedAmount => Mxn::text($hundredths),
             BenefitKind::UmaMultiple => "{$number} UMA",
         };
     }

@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import type { NavTenant } from '@/lib/app-navigation';
-import {
-    adminNavItems,
-    complianceNavItems,
-    mainNavItems,
-} from '@/lib/app-navigation';
+import { complianceNavItems, mainNavItems } from '@/lib/app-navigation';
 import { can } from '../support/tenant-can';
 
 const acme = (): NavTenant => ({
@@ -14,9 +10,7 @@ const acme = (): NavTenant => ({
     can: can(true, true),
 });
 const titles = (tenant: NavTenant) =>
-    [...mainNavItems(tenant, false), ...adminNavItems(tenant)].map(
-        (item) => item.title,
-    );
+    mainNavItems(tenant, false).map((item) => item.title);
 
 describe('a union account', () => {
     const union: NavTenant = { ...acme(), type: 'union' };
@@ -29,13 +23,7 @@ describe('a union account', () => {
     });
 
     // Board 40 (V4-Menu-Roles): a union's people are its members, «Agremiados».
-    it('keeps the panel, its members and users, and drops the work centers', () => {
-        expect(titles(union)).toEqual([
-            'Panel',
-            'Agremiados',
-            'Usuarios',
-            'Roles',
-            'Plan y uso',
-        ]);
+    it('keeps the panel, its members and its settings, and drops the work centers', () => {
+        expect(titles(union)).toEqual(['Panel', 'Agremiados', 'Configuración']);
     });
 });

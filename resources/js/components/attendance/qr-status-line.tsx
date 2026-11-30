@@ -22,8 +22,8 @@ export default function QrStatusLine({
         <p
             role="status"
             className={cn(
-                'flex items-center justify-center gap-2 rounded-2xl bg-background px-4 py-3 text-center text-lg',
-                shown ? 'shadow-lg' : 'mb-auto',
+                'flex items-center justify-center gap-2 rounded-xl bg-background px-4 py-3 text-center text-lg',
+                shown ? 'shadow-float' : 'mb-auto',
                 problem ? 'text-foreground' : 'text-muted-foreground',
             )}
         >

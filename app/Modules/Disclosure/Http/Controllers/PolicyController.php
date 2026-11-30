@@ -7,10 +7,12 @@ namespace App\Modules\Disclosure\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Disclosure\Actions\DiscardDraft;
 use App\Modules\Disclosure\Actions\PublishPolicy;
+use App\Modules\Disclosure\Actions\RestoreDraft;
 use App\Modules\Disclosure\Actions\SaveDraft;
 use App\Modules\Disclosure\Actions\StartPolicyDraft;
 use App\Modules\Disclosure\Http\Requests\DraftRequest;
 use App\Modules\Disclosure\Http\Requests\PublishRequest;
+use App\Modules\Disclosure\Http\Requests\RestoreDraftRequest;
 use App\Modules\Disclosure\Support\PolicyPages;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use Illuminate\Http\RedirectResponse;
@@ -53,9 +55,18 @@ final class PolicyController extends Controller
     {
         Gate::authorize('manage-disclosure');
         $discard->handle($document);
-        Inertia::flash('toast', ['type' => 'info', 'message' => 'Borrador descartado.']);
+        Inertia::flash('toast', ['type' => 'info', 'message' => 'Borrador descartado.', 'undo' => route('tenant.disclosure.drafts.restore', [$tenant, $document])]);
 
         return redirect()->route('tenant.disclosure.policy', $tenant);
+    }
+
+    /** The «Deshacer» of the notice of a discard, of the policy or of a block of 5.7: back to the page it was clicked on. */
+    public function restore(RestoreDraftRequest $request, mixed $tenant, string $document, RestoreDraft $restore): RedirectResponse
+    {
+        $restore->handle($document);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Borrador recuperado.']);
+
+        return back();
     }
 
     /** Published from the route of a center (its stage 1), it goes back to that route. */

@@ -18,7 +18,7 @@ export default function DashboardUrgencies({
 
     return (
         <section aria-labelledby="urgent" className="flex flex-col gap-3">
-            <h2 id="urgent" className="text-xl leading-7 font-semibold">
+            <h2 id="urgent" className="text-h3">
                 {title}
             </h2>
             <UrgencyList

@@ -6,6 +6,7 @@ use App\Modules\Seating\Actions\SavePauseAgreement;
 use App\Modules\Seating\Http\Controllers\PauseAgreementController;
 use App\Modules\Seating\Models\PauseAgreement;
 use App\Modules\Seating\Models\StandingPosition;
+use App\Modules\Seating\Support\EvidenceStore;
 use App\Modules\Telework\Models\CommitteeAssignment;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(SavePauseAgreement::class, PauseAgreementController::class);
+mutates(SavePauseAgreement::class, PauseAgreementController::class, EvidenceStore::class);
 
 beforeEach(function (): void {
     Storage::fake(config()->string('filesystems.seating_files'));
@@ -81,6 +82,18 @@ it('rejects what an agreement cannot be', function (array $bad, string $field): 
     'no date' => [['agreed_on' => null], 'agreed_on'],
 ]);
 
+it('opens the plan on its measures and shows the pause agreements in their own tab', function (?string $asked, string $tab): void {
+    $this->actingAs($this->hr);
+
+    $this->get(route('tenant.seating.plan', [$this->tenant, $this->center->id, ...($asked === null ? [] : ['tab' => $asked])]))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->component('seating/plan')->where('tab', $tab));
+})->with([
+    'nothing asked: the measures' => [null, 'measures'],
+    'the measures' => ['measures', 'measures'],
+    'the agreements' => ['agreements', 'agreements'],
+    'unknown: the measures' => ['everything', 'measures'],
+]);
+
 it('keeps the earlier agreements: a new one for the same position is a new row and the latest counts', function (): void {
     $this->actingAs($this->hr);
     $this->post(agreementUrl(), agreementForm(['agreed_on' => '2026-01-10', 'minutes_each' => 5]));
@@ -140,4 +153,13 @@ it('refuses in the database zero pauses or zero minutes', function (): void {
     foreach ($attempts as $constraint => $attempt) {
         expect(fn () => DB::transaction($attempt))->toThrow(QueryException::class, $constraint);
     }
+});
+
+it('leaves no evidence behind when the agreement cannot be saved', function (): void {
+    PauseAgreement::saving(fn () => throw new RuntimeException('database down'));
+    $this->actingAs($this->hr);
+
+    $this->post(agreementUrl(), agreementForm(['evidence' => UploadedFile::fake()->createWithContent('acta.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF")]))->assertServerError();
+
+    expect(Storage::disk(config()->string('filesystems.seating_files'))->allFiles())->toBe([]);
 });

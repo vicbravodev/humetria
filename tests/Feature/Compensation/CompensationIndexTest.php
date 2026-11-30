@@ -7,14 +7,16 @@ use App\Modules\Compensation\Models\GradeSalary;
 use App\Modules\Compensation\Models\SalaryOverride;
 use App\Modules\Compensation\Models\Scenario;
 use App\Modules\Compensation\Models\WorkRiskPremium;
+use App\Modules\Compensation\Support\CompensationStart;
 use App\Modules\Compensation\Support\ContractStatus;
+use App\Modules\Compensation\Support\ScenarioRows;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Organization\Models\JobGrade;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(ContractStatus::class);
+mutates(ContractStatus::class, CompensationStart::class, ScenarioRows::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-04 10:00:00');
@@ -92,18 +94,19 @@ it('lists the active scenarios with what each costs against today, and what a po
         ->assertInertia(fn (Assert $page) => $page
             ->where('scenarios.total', 2)->where('scenarios.per_page', 10)
             ->where('scenarios.data.0.id', $amount->id)
-            ->where('scenarios.data.0.raise_text', '$608 al mes a sindicalizados y confianza')
+            ->where('scenarios.data.0.raise_text', '$608.00 al mes a sindicalizados y confianza')
+            ->where('scenarios.data.0.raise_text_mxn', "\$608.00\u{A0}MXN al mes a sindicalizados y confianza")
             ->where('scenarios.data.1.id', $four->id)
             ->where('scenarios.data.1.raise_text', '4 % sindicalizados · 2.5 % confianza')
             ->where('scenarios.data.1.first_year_cents', fn (int $cents): bool => $cents > 0)
-            ->where('scenarios.data.1.first_year_text', fn (string $text): bool => preg_match('/\A\$[\d,]+\z/', $text) === 1)
+            ->where('scenarios.data.1.first_year_text', fn (string $text): bool => preg_match('/\A\$[\d,]+\.\d\d\z/', $text) === 1)
             ->where('scenarios.data.1.over_today_text', fn (string $text): bool => preg_match('/\A[1-9](\.\d)?\z/', $text) === 1)
             ->where('counts', ['active' => 2, 'archived' => 1])
             ->where('today.people', 10)
-            ->where('today.cost_text', fn (string $text): bool => preg_match('/\A\$[\d,]+\z/', $text) === 1)
+            ->where('today.cost_text', fn (string $text): bool => preg_match('/\A\$[\d,]+\.\d\d\z/', $text) === 1)
             // 7 unionized and 3 trusted at the same salary: a point to the unionized costs more than twice one to the trusted.
-            ->where('negotiation.unionized_point_text', fn (string $text): bool => preg_match('/\A\$[\d,]+00\z/', $text) === 1)
-            ->where('negotiation.trusted_point_text', fn (string $text): bool => preg_match('/\A\$[\d,]+00\z/', $text) === 1));
+            ->where('negotiation.unionized_point_text', fn (string $text): bool => preg_match('/\A\$[\d,]+00\.00\z/', $text) === 1)
+            ->where('negotiation.trusted_point_text', fn (string $text): bool => preg_match('/\A\$[\d,]+00\.00\z/', $text) === 1));
 });
 
 it('pages the scenarios of the start ten at a time', function (): void {
@@ -132,5 +135,5 @@ it('leaves out what a point to the trusted costs when nobody is trusted', functi
     Employee::factory()->create(['tenant_id' => $this->tenant->id, 'job_grade_id' => $grade->id, 'hired_on' => '2025-01-01', 'staff_group' => 'unionized', 'state' => 'JAL', 'employee_number' => 'E-1']);
 
     $this->get(route('tenant.compensation.index', $this->tenant))
-        ->assertInertia(fn (Assert $page) => $page->where('negotiation.trusted_point_text', null)->where('negotiation.unionized_point_text', fn (string $text): bool => $text !== '$0'));
+        ->assertInertia(fn (Assert $page) => $page->where('negotiation.trusted_point_text', null)->where('negotiation.unionized_point_text', fn (string $text): bool => $text !== '$0.00'));
 });

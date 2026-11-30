@@ -11,9 +11,7 @@ export default function PublicMeasures({
             aria-label="Medidas del Programa de intervención"
             className="flex flex-col gap-2"
         >
-            <h3 className="text-base font-semibold">
-                Del Programa de intervención
-            </h3>
+            <h3 className="text-card-title">Del Programa de intervención</h3>
             <ul className="flex flex-col divide-y rounded-lg border">
                 {measures.map((measure) => (
                     <li
@@ -23,7 +21,7 @@ export default function PublicMeasures({
                         <span className="font-medium text-pretty">
                             {measure.title}
                         </span>
-                        <span className="text-sm text-muted-foreground">
+                        <span className="text-muted-foreground">
                             {measure.statusLabel} · para el {measure.dueOn}
                         </span>
                     </li>

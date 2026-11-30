@@ -2,7 +2,6 @@ import { Form } from '@inertiajs/react';
 import { BadgeCheck, Clock } from 'lucide-react';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { verify } from '@/routes/tenant/sso/domains';
 import type { SsoDomain } from '@/types';
@@ -31,7 +30,7 @@ export default function DomainList({
             <InputError message={error} />
             <ul className="grid gap-4">
                 {domains.map((domain) => (
-                    <li key={domain.id} className="grid gap-3 card p-5">
+                    <li key={domain.id} className="grid gap-3 card p-6">
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium">{domain.domain}</span>
                             <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
@@ -68,11 +67,10 @@ export default function DomainList({
                                 >
                                     {({ processing }) => (
                                         <Button
+                                            loading={processing}
                                             type="submit"
                                             variant="outline"
-                                            disabled={processing}
                                         >
-                                            {processing && <Spinner />}
                                             Verificar ahora
                                         </Button>
                                     )}

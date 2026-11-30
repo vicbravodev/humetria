@@ -28,8 +28,9 @@ El detalle que no hace falta en cada sesión vive en `docs/` y se lee cuando toc
 - **Mientras se trabaja:** solo los tests de la tarea (`php artisan test --compact --filter=…` o la ruta; `composer test:fast`
   corre lo que tu cambio afecta), Pint y PHPStan. Nunca la suite completa tras cada cambio.
 - **La verificación completa es el CI** (job `ci` de `.github/workflows/tests.yml`, que espera a `build` —el frontend, una vez—,
-  `checks`, `tests` en 3 shards, `coverage` —une los shards y aplica el 90 %—, `browser` en 4 shards y `ssr`; los shards se
-  reparten por tiempo con `tests/.pest/shards.json`, ver `docs/testing.md`). Terminado = CI en verde y cobertura ≥ 90%
+  `checks`, `tests` en 3 shards, `coverage` —une los shards y aplica el 90 %—, `browser` en 6 shards y `ssr`; los shards se
+  reparten por tiempo con `tests/.pest/shards.json`, que se escribe con los tiempos del CI y nunca con `--update-shards`:
+  `docs/testing.md`, «Los shards»). `main` solo entra por PR con `ci` en verde (ruleset). Terminado = CI en verde y cobertura ≥ 90%
   (Unit/Feature y Vitest); no se baja el umbral.
   `composer ci:check` repite el CI en local: solo si el dueño lo pide o para reproducir un fallo del CI.
 - Un cambio que solo trae documentación que nadie lee (`docs/`, `.md` de la raíz) se salta el CI y el deploy
@@ -41,9 +42,13 @@ El detalle que no hace falta en cada sesión vive en `docs/` y se lee cuando toc
   detalle, sus datos vivos si los hay, y sus criterios en `docs/normas/*/criterios.md` (entran solos al buscador). Mismas
   reglas de privacidad: conteos y estados, nunca respuestas ni personas. `tests/Feature/Assistant/ModuleCoverageTest.php`
   falla con un módulo nuevo sin conexión; eximir uno exige su razón en ese test.
-- **Mutación: semanal en CI** (`mutation.yml`, `--min=95`), nunca en los PR. Entra sola la clase cuyo test declara
-  `mutates(Clase::class)`. En local **solo si el usuario la pide**, acotada: `composer mutate -- --class=…`. Nunca se baja
-  `--min`; si falla, falta el test que mata al mutante. Detalle: `docs/testing.md`.
+- **Mutación: semanal en CI** (`mutation.yml`, `--min=95`), nunca en los PR. Entra la clase cuyo test declara
+  `mutates(Clase::class)`; por omisión toda clase de lógica entra (que sobre un test a que falte un borde crítico) y solo se
+  exime lo que no decide nada (DTO, texto o catálogo fijo, adaptador externo) con su razón en `MutationCoverageTest`. Todo
+  módulo, el Kernel incluido, pasa el 95. **Un feature termina con `composer mutate:changed` en verde**: una vez, al final,
+  antes de pedir el PR (los módulos cuyo código cambió). Fuera de ese cierre, en local solo si el usuario la pide, acotada:
+  `composer mutate -- --class=…`. Nunca se baja `--min`; si falla, falta el test que mata al mutante, y si ese test destapa
+  un bug se corrige el código, no el test. Detalle: `docs/testing.md`.
 
 ## Arquitectura: monolito modular
 
@@ -84,7 +89,11 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   (`worker-access.php`, que además sirve, sin sesión, el manifest, el service worker y el cascarón de la app instalable:
   entra con su llave o con un enlace de un solo uso); ninguna dirección suya lleva una credencial que
   sirva más de una vez (`RouteSecurityTest`). El token del enlace es la credencial (con throttle por enlace y por
-  dirección) en `survey.php` y `engagement-survey.php`, las encuestas; `complaints-public.php`, el canal de denuncias;
+  dirección) en `survey.php` y `engagement-survey.php`, las encuestas; `surveys-respond.php`, las encuestas personalizadas:
+  el enlace personal (`/s/r/{token}`) toma una sola respuesta y el abierto con su QR (`/s/{token}`) sirve a todos mientras la
+  aplicación esté abierta; su tableta (`/s/k/{slug}/…`) entra con la cookie cifrada que dejó el panel, buena para una sola
+  aplicación, con throttle por dirección; `complaints-public.php`, el canal de denuncias;
+  `recruitment-public.php`, la página de empleos de cada empresa, la postulación y el seguimiento del candidato;
   `shared-report.php` y `compensation-shared.php`, reportes por enlace temporal; `sso.php`, el inicio de sesión con el proveedor de la empresa (callback con `state`, `nonce` y PKCE); `workers.php`, la página de trabajadores;
   `attendance-device.php`, los checadores: la pantalla del QR de un centro (`/a/{slug}`, con su cookie) y Marcar y Mi semana de la
   persona (`/me/{slug}/…`), firmados por acción; los boletos y la entrega de marcas sin conexión van sin sesión, cookies ni
@@ -94,6 +103,7 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
 
 ### Módulos
 
+- `Announcements`: avisos de la plataforma a las empresas (banner en su panel, por plan o a todas) y el modo mantenimiento.
 - `Assistant`: Humi, el asistente de IA (ver su README).
 - `Attendance`: asistencia: checadores y kiosco, zonas en mapa, horarios, correcciones, marcas sin conexión y su revisión.
 - `Billing`: cuentas, suscripciones, cargos, estados de cuenta y pagos.
@@ -106,6 +116,8 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   (`/admin/demo`), puerta y reinicio (`docs/operations/demo.md`).
 - `Disclosure`: difusión: documentos y políticas, acuses, publicación de resultados, página de trabajadores.
 - `Engagement`: encuestas de clima y pulso, anónimas (ver su README).
+- `Expenses`: gastos: anticipos y reembolsos, aprobación por la línea de mando y contabilidad, comprobación con CFDI (validado
+  en segundo plano ante el SAT), tablero (ver su README).
 - `FirstSteps`: el recorrido de primeros pasos del dueño.
 - `Instruments`: catálogo y calificación de instrumentos (Guías I/II/III, lista de NOM-037, Ley Silla); sin tablas.
 - `Interventions`: programa de intervención: acciones, avance, evidencia.
@@ -114,11 +126,19 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   estados (ver su README).
 - `Notifications`: avisos push (Web Push con VAPID) a la persona trabajadora, que dicen solo de qué tipo son (cifrado, sin nombres ni datos): suscripciones y envío; reacciona a
   eventos públicos de Attendance y WorkerAccess; nunca manda correo (ver su README).
+- `Onboarding`: ingreso de cada persona nueva: expediente, documentos y su revisión, contrato del art. 25 LFT y su acuse con
+  la llave (ver su README).
+- `Operations`: consola de la plataforma para el superadmin: salud del sistema (colas, trabajos fallidos, latido del
+  programador, webhooks) y mensajería en conteos; sin tablas, nunca datos de personas.
 - `Organization`: áreas, empleados, niveles de puesto, líneas de reporte (organigrama).
+- `Recruitment`: reclutamiento: requisiciones, vacantes y página de empleos, candidatos y su proceso, entrevistas, ofertas,
+  IA de apoyo, privacidad y retención de candidatos (ver su README).
 - `Responses`: respuestas anónimas y tamizaje de Guía I.
 - `Results`: agregados con mínimo por grupo, reportes, canalización de Guía I.
 - `Seating`: Ley Silla: asientos, evaluación de riesgo, medidas, encuesta.
 - `Sso`: inicio de sesión único (OIDC) de las personas con cuenta, plan Integral (ver su README).
+- `Surveys`: encuestas personalizadas (`custom_surveys`, fuera de todo plan: solo por concesión): constructor, aplicaciones
+  anónimas o identificadas, enlaces, QR y tableta, resultados con mínimos (ver su README).
 - `Telework`: NOM-037: teletrabajadores, lista de verificación, documentos, comité, su sección del portal.
 - `Tenancy`: empresas, centros de trabajo, miembros y roles, módulos y límites por empresa (`CompanyModules`).
 - `WorkerAccess`: identidad de la persona trabajadora sin cuenta: llaves, enlaces de un solo uso, sesión y prueba reciente;
@@ -164,7 +184,7 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 - El panel de una empresa se graba solo con `POSTHOG_SESSION_RECORDING=true`, anónimo y enmascarado (`lib/session-recording.ts`):
   se ve la interfaz y se oculta todo dato de la empresa (`lib/recording-mask.ts`: lo que viene en las props, datos con forma
   personal, opciones de búsqueda, `ph-mask`), campos y atributos; sin persona, empresa ni dirección; nunca quejas, Guía I,
-  Humi (`ph-no-capture`), la cuenta personal ni al suplantar. Una pantalla sensible nueva entra en `UNRECORDED` con su test;
+  Gastos, Humi (`ph-no-capture`), la cuenta personal ni al suplantar. Una pantalla sensible nueva entra en `UNRECORDED` con su test;
   un dato calculado en el navegador que no venga en las props lleva `ph-mask`.
 - Reglas y operación de SSR, medición, eventos y errores a PostHog: `docs/operations/ssr.md` (se actualiza en el mismo PR).
 - Errores: el navegador de toda página manda a PostHog `$exception` con el mensaje enmascarado (`lib/error-tracking.ts`,
@@ -185,6 +205,12 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
   es solo el default de la plataforma. Debajo del mínimo el grupo no se muestra; se aplica después de cada filtro. Con 1
   (sin mínimo) ningún texto promete ocultar: advierte con honestidad que un grupo muy pequeño podría identificar respuestas.
 - La Guía I sí es identificada (obligación de canalizar, numeral 5.5) y solo la ven roles autorizados.
+- Una encuesta personalizada (`Surveys`) es identificada solo si se creó así; el modo se congela al lanzar su primera
+  aplicación y quien contesta lo lee antes de empezar. Como la Guía I, es excepción a la regla de las props de abajo: sus
+  respuestas viven en `survey_identified_responses` y solo las ve quien ve la encuesta (`view-surveys` en las propias y
+  compartidas; el dueño y `view-all-surveys`, todas). Ver por persona (`surveys.respondents_viewed`) y exportar
+  (`surveys.exported`) van a la bitácora con `RecordAudit`, sin contenido. Las anónimas viven en `survey_responses` y
+  `survey_comments`, sin llaves, como las demás; un modo nunca lee las tablas del otro.
 - Toda página que ve RH tiene un test que afirma que sus props de Inertia no contienen respuestas individuales.
 - El modelo de amenaza es RH y la aplicación, no el operador con acceso a la base de datos.
 
@@ -208,6 +234,8 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 
 - Locale `es`; atributo nuevo en un FormRequest → `lang/es/validation.php` → `attributes`.
 - Todo en UTC (`timestampTz`); solo al mostrar se convierte a `config('app.display_timezone')` (America/Mexico_City).
+- Montos en pesos con `App\Support\Mxn` / `@/lib/mxn`: dos decimales siempre; `$7,968.28` en la celda (el encabezado dice «(MXN)»),
+  `$12,840.00 MXN` suelto o en correo, `1234.50` en CSV (`docs/design-system/design-system.md`, «Montos»).
 
 ## Design system
 
@@ -227,7 +255,7 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
   `muted`, pestañas con conteo, estados vacíos con siguiente paso); una que se vea como un formulario sin diseñar no está
   terminada. Una pieza que usan dos o más módulos vive en `components/humetria/`: es la que llega al design system.
 - **Antes de cerrar un trabajo con UI:** `/impeccable critique` y `/impeccable polish` sobre lo cambiado, y revisión en el
-  navegador en claro y oscuro a 375, 768, 1024, 1350 y 2000 px, junto al diseño aprobado: sin huecos muertos ni columnas
+  navegador en claro y oscuro a 320, 375, 768, 1024, 1350 y 2000 px, junto al diseño aprobado: sin huecos muertos ni columnas
   de relleno.
 - **El design system se mantiene en el mismo PR:** un cambio a `components/ui`, `components/humetria`, los tokens de
   `resources/css/app.css` o `docs/design-system/` actualiza `DESIGN.md` y los docs que toca, y termina con `/design-sync`
@@ -259,7 +287,7 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 
 ## Normas y documentos
 
-- `docs/normas/` (`nom-035`, `nom-037`, `ley-silla`, `jornada`, `vacaciones`, `compensation`; `permisos`, de la plataforma):
+- `docs/normas/` (`nom-035`, `nom-037`, `ley-silla`, `jornada`, `vacaciones`, `compensation`, `reclutamiento`, `nmx-r-025`; `permisos`, de la plataforma):
   criterios con su fuente y texto de referencia. **Mandan**: si el código los contradice, se corrige el código o se actualiza el criterio con su justificación.
   Las pruebas de los instrumentos se escriben contra el texto de referencia.
 - NOM-035 aplica **por centro de trabajo**: hasta 15 trabajadores → solo Guía I; 16 a 50 → Guías I y II; más de 50 →

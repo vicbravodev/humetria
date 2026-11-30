@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * A text the company tells its people: a draft, or a version published for some work centers (criterio C-50). A published
@@ -37,6 +38,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $published_by
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
+ * @property CarbonImmutable|null $deleted_at A discarded draft, kept so its notice can undo it.
  * @property-read int|null $centers_count
  */
 #[Table('disclosure_documents')]
@@ -45,7 +47,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 final class Document extends Model
 {
     /** @use HasFactory<DocumentFactory> */
-    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+    use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids, SoftDeletes;
 
     /**
      * @return HasMany<DocumentCenter, $this>
@@ -70,6 +72,7 @@ final class Document extends Model
             'edits' => 'array',
             'step' => 'integer',
             'published_at' => 'immutable_datetime',
+            'deleted_at' => 'immutable_datetime',
         ];
     }
 }

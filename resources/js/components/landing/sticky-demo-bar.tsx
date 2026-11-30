@@ -11,7 +11,7 @@ export default function StickyDemoBar() {
             data-test="sticky-demo-bar"
             inert={formInView}
             className={cn(
-                'sticky bottom-0 z-10 border-t bg-background p-3 transition-opacity duration-200 motion-reduce:transition-none md:hidden',
+                'sticky bottom-0 z-10 border-t bg-background p-3 transition-opacity duration-base motion-reduce:transition-none md:hidden',
                 formInView && 'pointer-events-none opacity-0',
             )}
         >

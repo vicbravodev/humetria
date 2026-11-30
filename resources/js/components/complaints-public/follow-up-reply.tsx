@@ -2,7 +2,6 @@ import { useState } from 'react';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 
 /** The box where the person writes to who attends their case. */
@@ -19,7 +18,7 @@ export default function FollowUpReply({
 
     return (
         <form
-            className="flex flex-col gap-3 card p-5"
+            className="flex flex-col gap-3 card p-6"
             onSubmit={(event) => {
                 event.preventDefault();
                 onReply(text, () => setText(''));
@@ -37,12 +36,12 @@ export default function FollowUpReply({
                 value={text}
                 onChange={(event) => setText(event.target.value)}
             />
-            <InputError message={error} />
+            <InputError message={error} className="text-base" />
             <Button
+                loading={processing}
                 className="self-end"
-                disabled={processing || text.trim() === ''}
+                disabled={text.trim() === ''}
             >
-                {processing && <Spinner />}
                 Enviar
             </Button>
         </form>

@@ -26,14 +26,12 @@ it('lists who pays what, with the kind of each account and how many companies it
 
     visitPage('billing/accounts', '/admin/billing/accounts', $dark, $mobile)
         ->assertSee('Cuentas')
-        ->assertSee('2 cuentas')
+        ->assertSee('Quién paga qué y qué falta por cobrar')
         ->assertSee('Consultores Asociados S.C.')
         ->assertSee('CAS010101AB1')
         ->assertSee('Consultor')
-        ->assertSee('2 empresas')
-        ->assertSee('Laura Pérez')
         ->assertSee('Grupo Directo S.A.')
-        ->assertSee('Crear cuenta');
+        ->assertSee('Nueva cuenta');
 })->with($looks);
 
 it('shows an empty list with its next step', function (): void {
@@ -50,14 +48,14 @@ it('shows support the accounts without the button that creates one', function ()
 
     visitPage('billing/accounts', '/admin/billing/accounts')
         ->assertSee('Grupo Directo S.A.')
-        ->assertDontSee('Crear cuenta');
+        ->assertDontSee('Nueva cuenta');
 });
 
 it('creates an account from the list and lands on its page', function (): void {
     signInAsSuperadmin();
 
     visitPage('billing/accounts', '/admin/billing/accounts')
-        ->click('Crear cuenta')
+        ->click('Nueva cuenta')
         ->assertSee('Quien paga por una o varias empresas')
         ->click('Consultor')
         ->fill('legal_name', 'Consultores Nuevos S.C.')
@@ -71,6 +69,63 @@ it('creates an account from the list and lands on its page', function (): void {
     expect(BillingAccount::query()->sole()->kind->value)->toBe('consultant');
 });
 
+it('creates an account with every field filled, its fiscal row side by side without overlapping or leaving the panel', function (int $width): void {
+    signInAsSuperadmin();
+    // Each field of the fiscal row stays inside the panel and none covers another.
+    $fits = <<<'JS'
+        () => {
+            const panel = document.querySelector('[data-slot="sheet-content"]').getBoundingClientRect();
+            const boxes = ['billing-tax_regime', 'billing-postal_code', 'billing-cfdi_use'].map((id) => document.getElementById(id).getBoundingClientRect());
+            const inside = boxes.every((box) => box.left >= panel.left && box.right <= panel.right);
+            const apart = boxes.every((a, i) => boxes.every((b, j) => i === j || a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
+            return inside && apart;
+        }
+        JS;
+
+    visit('/admin/billing/accounts')->resize($width, 900)
+        ->click('Nueva cuenta')
+        ->click('Consultor')
+        ->fill('legal_name', 'Consultores Nuevos S.C.')
+        ->fill('rfc', 'CNU010101AB1')
+        ->fill('contact_name', 'Marta Ruiz')
+        ->fill('#billing-contact_phone', '55 1234 5678')
+        ->fill('contact_email', 'marta@nuevos.mx')
+        ->click('#billing-tax_regime')
+        ->click('[role="option"]:has-text("601 ·")')
+        ->fill('postal_code', '06600')
+        ->click('#billing-cfdi_use')
+        ->click('[role="option"]:has-text("G03 ·")')
+        ->assertScript($fits, true)
+        ->press('Guardar cuenta')
+        ->assertSee('Cuenta creada.')
+        ->assertNoJavaScriptErrors();
+
+    expect(BillingAccount::query()->sole())
+        ->contact_email->toBe('marta@nuevos.mx')
+        ->tax_regime->toBe('601')
+        ->postal_code->toBe('06600')
+        ->cfdi_use->toBe('G03');
+})->with([375, 768, 1350]);
+
+it('shows the whole example of the contact phone in the panel', function (int $width): void {
+    signInAsSuperadmin();
+    // The example the field shows fits in it: measured with its own font, against its width without padding.
+    $fits = <<<'JS'
+        () => {
+            const input = document.getElementById('billing-contact_phone');
+            const style = getComputedStyle(input);
+            const context = document.createElement('canvas').getContext('2d');
+            context.font = style.font;
+            const room = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            return input.placeholder !== '' && context.measureText(input.placeholder).width <= room;
+        }
+        JS;
+
+    visit('/admin/billing/accounts')->resize($width, 900)
+        ->click('Nueva cuenta')
+        ->assertScript($fits, true);
+})->with([375, 768, 1350]);
+
 it('shows an account with the companies it pays, none of them with a plan yet', function (bool $dark, bool $mobile): void {
     signInAsSuperadmin();
     $account = BillingAccount::factory()->consultant()->create(['legal_name' => 'Consultores Asociados S.C.', 'rfc' => 'CAS010101AB1', 'contact_name' => 'Laura Pérez', 'contact_email' => 'laura@consultores.mx']);
@@ -82,8 +137,8 @@ it('shows an account with the companies it pays, none of them with a plan yet', 
         ->assertSee('Consultores Asociados S.C.')
         ->assertSee('Consultor')
         ->assertSee('CAS010101AB1')
-        ->assertSee('Editar cuenta')
-        ->assertSee('Vincular empresa')
+        ->assertSee('Editar datos fiscales')
+        ->assertSee('Vincular')
         ->assertSee('Acme Industrial')
         ->assertSee('Sin plan asignado')
         ->assertSee('Asignar plan');
@@ -104,12 +159,12 @@ it('links a company found by name, and the account then pays it', function (): v
     Tenant::factory()->create(['trade_name' => 'Zapatería Libre', 'rfc' => 'ZAP010101AB1']);
 
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}")
-        ->click('Vincular empresa')
+        ->click('[data-slot="empty-state"] [aria-label="Vincular empresa"]')
         ->click('#billing-company_id')
         ->type('[role="combobox"][aria-controls="billing-company_id-options"]', 'zapat')
         ->assertSee('Zapatería Libre · ZAP010101AB1')
         ->keys('[role="combobox"][aria-controls="billing-company_id-options"]', 'Enter')
-        ->press('Vincular')
+        ->click('[role="dialog"] button[type="submit"]')
         ->assertSee('Empresa vinculada.')
         ->assertSee('Zapatería Libre')
         ->assertSee('Sin plan asignado');
@@ -125,7 +180,7 @@ it('shows an account with its fiscal data and the way to correct it', function (
         ->assertSee('Consultores Asociados S.C.')
         ->assertSee('Consultor')
         ->assertSee('CAS010101AB1')
-        ->assertSee('Editar cuenta');
+        ->assertSee('Editar datos fiscales');
 })->with($looks);
 
 it('shows a consultant\'s portfolio: each company with its plan and cost, and what the account adds up to', function (bool $dark, bool $mobile): void {
@@ -136,17 +191,41 @@ it('shows a consultant\'s portfolio: each company with its plan and cost, and wh
     }
 
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}", $dark, $mobile)
-        ->assertSee('Al mes, sin IVA')
-        ->assertSee('$19,950')
-        ->assertSee('$23,142')
-        ->assertSee('Próxima renovación')
+        ->assertSee('Próximos cargos')
+        ->assertSee("\$19,950.00\u{A0}MXN sin IVA")
+        ->assertSee("\$23,142.00\u{A0}MXN")
+        ->assertSee('Renovación')
         ->assertSee('Cliente 1')
-        ->assertSee('Cumplimiento')
-        ->assertSee('Canal Cumplimiento')
+        ->assertSee('Cumplimiento · 100 asientos')
         ->assertSee('$3,990')
-        ->assertSee('0 de 100 personas')
+        ->click('[aria-label="Acciones de Cliente 1"]')
         ->assertSee('Editar plan');
 })->with($looks);
+
+it('shows a company the account pays with its whole name, its plan in at most two lines and its state as a pill, inside the card', function (bool $dark): void {
+    signInAsSuperadmin();
+    $account = BillingAccount::factory()->create();
+    planFor($account, ['plan' => Plan::Integral, 'profile' => Profile::Direct, 'seats' => 300, 'centers' => 3], Tenant::factory()->create(['trade_name' => 'IDHY Ingeniería y Desarrollo Hidráulico S.A. de C.V.']));
+    $row = <<<'JS'
+        () => {
+            const card = document.querySelector('[aria-labelledby="account-companies"]').getBoundingClientRect();
+            const name = document.querySelector('[data-test="company-name"]');
+            const plan = document.querySelector('[data-test="company-plan"]');
+            const lines = Math.round(plan.getBoundingClientRect().height / parseFloat(getComputedStyle(plan).lineHeight));
+            const whole = name.scrollWidth <= name.clientWidth && name.scrollHeight <= name.clientHeight;
+            const inside = [...document.querySelectorAll('[aria-labelledby="account-companies"] li *')].every((element) => {
+                const box = element.getBoundingClientRect();
+                return box.width === 0 || (box.left >= card.left && box.right <= card.right);
+            });
+            const pill = document.querySelector('[aria-labelledby="account-companies"] li [data-slot="badge"]')?.textContent;
+            return `${whole} ${lines <= 2} ${inside} ${pill}`;
+        }
+        JS;
+
+    visitPage('billing/account', "/admin/billing/accounts/{$account->id}", $dark)->resize(1350, 900)
+        ->assertSee('IDHY Ingeniería y Desarrollo Hidráulico S.A. de C.V.')
+        ->assertScript($row, 'true true true Requiere cotización');
+})->with(['light' => false, 'dark' => true]);
 
 it('shows the centers a company may really have, not the ones it contracted below the plan', function (): void {
     signInAsSuperadmin();
@@ -154,8 +233,8 @@ it('shows the centers a company may really have, not the ones it contracted belo
     planFor($account, ['plan' => Plan::Cumplimiento, 'centers' => 1]);
 
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}")
-        ->assertSee('0 de 2 centros')
-        ->assertDontSee('de 1 centros');
+        ->assertSee('2 centros')
+        ->assertDontSee('1 centro');
 });
 
 it('chooses the tax regime and the CFDI use from the SAT catalog', function (): void {
@@ -163,7 +242,7 @@ it('chooses the tax regime and the CFDI use from the SAT catalog', function (): 
     $account = BillingAccount::factory()->consultant()->create(['tax_regime' => 'texto libre', 'cfdi_use' => null]);
 
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}")
-        ->click('Editar cuenta')
+        ->click('Editar datos fiscales')
         ->click('#billing-tax_regime')
         ->click('[role="option"]:has-text("601 ·")')
         ->click('#billing-cfdi_use')
@@ -184,7 +263,7 @@ it('says why the channel discount applies, or what is missing for it', function 
 
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}")
         ->assertSee('Sin descuento: 2 de las 3 empresas con Integral pagado')
-        ->assertSee('$19,800');
+        ->assertSee('$19,800.00');
 });
 
 it('shows a company that needs a quotation without an amount', function (): void {
@@ -203,10 +282,10 @@ it('shows support the portfolio without the buttons that change it', function ()
     planFor($account, ['profile' => Profile::Direct]);
 
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}")
-        ->assertSee('$4,900')
+        ->assertSee('$4,900.00')
         ->assertDontSee('Editar plan')
         ->assertDontSee('Vincular empresa')
-        ->assertDontSee('Editar cuenta');
+        ->assertDontSee('Editar datos fiscales');
 });
 
 it('names the tools a plan takes away before it is assigned', function (): void {
@@ -216,8 +295,8 @@ it('names the tools a plan takes away before it is assigned', function (): void 
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}")
         ->click('Asignar plan')
         ->click('[name="profile"][value="channel_compliance"]')
-        ->assertSee('Asistencia, Vacaciones, Organigrama, Compensación')
-        ->assertSee('Asignar y quitar 4 herramientas');
+        ->assertSee('Asistencia, Vacaciones, Organigrama, Compensación, Gastos')
+        ->assertSee('Asignar y quitar 5 herramientas');
 });
 
 it('says what a plan takes away in a warning of its own, with an icon, apart from the price', function (): void {
@@ -252,13 +331,15 @@ it('shows the next amount before saving a plan, and saves it', function (): void
         ->assertSee('Las herramientas pasan a ser las del plan.')
         ->click('[name="profile"][value="channel_compliance"]')
         ->fill('seats', '50')
-        ->assertSee('Banda de canal hasta 50 personas: $2,490')
+        ->assertSee('Banda de canal hasta 50 personas: $2,490.00')
         ->fill('seats', '100')
-        ->assertSee('Banda de canal hasta 100 personas: $3,990')
+        ->assertSee('Banda de canal hasta 100 personas: $3,990.00')
+        // The lines of the quote are not a table: the block says once which currency they are in.
+        ->assertSee('Importes en pesos mexicanos (MXN).')
         ->assertSee('IVA')
-        ->press('Asignar y quitar 4 herramientas')
+        ->press('Asignar y quitar 5 herramientas')
         ->assertSee('Plan asignado.')
-        ->assertSee('Canal Cumplimiento')
+        ->assertSee('Cumplimiento · 100 asientos')
         ->assertSee('$3,990');
 
     expect(Subscription::query()->sole())->seats->toBe(100);
@@ -270,10 +351,11 @@ it('shows $2,490 to $3,990 when a channel company goes from 50 to 51 people, bef
     Subscription::factory()->create(['tenant_id' => $tenant->id, 'plan' => Plan::Cumplimiento, 'profile' => Profile::ChannelCompliance, 'seats' => 50, 'centers' => 2]);
 
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}")
+        ->click('[data-slot="row-menu"]')
         ->click('Editar plan')
-        ->assertSee('Banda de canal hasta 50 personas: $2,490')
+        ->assertSee('Banda de canal hasta 50 personas: $2,490.00')
         ->fill('seats', '51')
-        ->assertSee('De $2,490 a $3,990 al mes');
+        ->assertSee("De \$2,490.00\u{A0}MXN a \$3,990.00\u{A0}MXN al mes");
 
     expect(Subscription::query()->sole()->seats)->toBe(50);
 });
@@ -301,7 +383,7 @@ it('shows the extra charges of the account with who approved each', function (bo
     visitPage('billing/account', "/admin/billing/accounts/{$account->id}", $dark, $mobile)
         ->assertSee('Cargos extra')
         ->assertSee('Implementación')
-        ->assertSee('$12,500')
+        ->assertSee('$12,500.00')
         ->assertSee('Desde 15 dic 2026')
         ->assertSee('Acompañamiento')
         ->assertSee('$1,500.50')
@@ -327,9 +409,24 @@ it('adds a charge to a company with a plan, and lists it', function (): void {
         ->press('Guardar cargo')
         ->assertSee('Cargo agregado.')
         ->assertSee('Una sesión al mes')
-        ->assertSee('$1,500');
+        ->assertSee('$1,500.00');
 
     expect(SubscriptionCharge::query()->sole())->amount_cents->toBe(150_000);
+});
+
+it('asks which company an action of the page is for when the account pays more than one', function (): void {
+    signInAsSuperadmin();
+    $account = BillingAccount::factory()->consultant()->create();
+    planFor($account, [], Tenant::factory()->create(['trade_name' => 'Cliente Uno']));
+    planFor($account, [], Tenant::factory()->create(['trade_name' => 'Cliente Dos']));
+
+    visitPage('billing/account', "/admin/billing/accounts/{$account->id}")
+        ->click('Agregar cargo')
+        ->assertSee('Elige la empresa')
+        ->click('#billing-pick-company')
+        ->click('[role="option"]:has-text("Cliente Dos")')
+        ->press('Continuar')
+        ->assertSee('Agregar cargo · Cliente Dos');
 });
 
 it('does not offer a charge to a company with no plan', function (): void {
@@ -348,7 +445,7 @@ it('moves a company to another account after showing what it would do, and keeps
     $to = BillingAccount::factory()->create(['legal_name' => 'Grupo Directo Destino S.A.', 'rfc' => 'GDD010101AB1']);
 
     visitPage('billing/account', "/admin/billing/accounts/{$from->id}")
-        ->click('Trasladar')
+        ->click('Transferir una empresa a otra cuenta…')
         ->assertSee('La empresa conserva su plan y su gente conserva su acceso')
         ->click('#transfer-to_account')
         ->type('[role="combobox"][aria-controls="transfer-to_account-options"]', 'destino')

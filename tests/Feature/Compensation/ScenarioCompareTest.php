@@ -6,12 +6,17 @@ use App\Modules\Compensation\Models\Benefit;
 use App\Modules\Compensation\Models\ContractTerm;
 use App\Modules\Compensation\Models\GradeSalary;
 use App\Modules\Compensation\Models\Scenario;
+use App\Modules\Compensation\Support\ConceptLabels;
+use App\Modules\Compensation\Support\ScenarioComparison;
+use App\Modules\Compensation\Support\ScenarioEditor;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Organization\Models\JobGrade;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+
+mutates(ScenarioComparison::class, ConceptLabels::class, ScenarioEditor::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-04 10:00:00');
@@ -42,15 +47,15 @@ it('compares scenarios by concept, the cascade in its order', function (): void 
             ->where('scenarios.0.id', $this->a->id)->where('scenarios.0.name', 'A: cinco por ciento')
             ->where('scenarios.1.id', $this->b->id)->where('scenarios.2.id', $c->id)
             ->where('scenarios.0.people', 1)
-            ->where('scenarios.0.first_year_text', fn (string $text): bool => str_starts_with($text, '$') && $text !== '$0')
+            ->where('scenarios.0.first_year_text', fn (string $text): bool => str_starts_with($text, '$') && $text !== '$0.00')
             ->where('rows.0.label', 'Salario')->where('rows.0.type', 'salary')
             // 5 % of $500 a day for 365 days is $9,125.00; 6 % is $10,950.00; the bonus changes no salary.
-            ->where('rows.0.cells', ['$9,125', '$10,950', '$9,125'])
+            ->where('rows.0.cells', ['$9,125.00', '$10,950.00', '$9,125.00'])
             ->where('rows.1.label', 'Aguinaldo')->where('rows.1.type', 'benefit')
             ->where('rows.2.label', 'Prima vacacional')
             // The contract's bonus is in every scenario; C raises it from $1,000 to $1,500 a month: $6,000 more a year.
             ->where('rows.3.label', 'Bono de transporte')
-            ->where('rows.3.cells', ['$0', '$0', '$6,000'])
+            ->where('rows.3.cells', ['$0.00', '$0.00', '$6,000.00'])
             ->where('rows.4.type', 'contribution')
             ->where('rows.4.label', 'IMSS: excedente de enfermedad y maternidad'));
 });
@@ -101,20 +106,34 @@ it('puts the scenarios from the cheapest, each with what it costs over the cheap
     $this->get(compareUrl($this->tenant, $this->b->id, $this->a->id))
         ->assertInertia(fn (Assert $page) => $page
             ->where('scenarios.0.id', $this->a->id)->where('scenarios.0.above_lowest_text', null)
-            ->where('scenarios.0.raise_text', '5 % sindicalizados y confianza')->where('scenarios.0.retroactive_months', 0)
+            ->where('scenarios.0.raise_text', '5 % sindicalizados y confianza')->where('scenarios.0.raise_text_mxn', '5 % sindicalizados y confianza')->where('scenarios.0.retroactive_months', 0)
             ->where('scenarios.1.id', $this->b->id)
-            ->where('scenarios.1.above_lowest_text', fn (string $text): bool => preg_match('/\A\+\$[\d,]+\z/', $text) === 1)
+            ->where('scenarios.1.above_lowest_text', fn (string $text): bool => preg_match('/\A\+\$[\d,]+\.\d\d\z/', $text) === 1)
             // The 1 % between them, on the $500 of one person: $1,825 of salary a year, plus what it drags.
-            ->where('rows.0.difference_text', '+$1,825')
+            ->where('rows.0.difference_text', '+$1,825.00')
             ->where('totals.first_year', fn ($cells): bool => count($cells) === 2)
             ->where('distance.from', 'A: cinco por ciento')->where('distance.to', 'B: seis por ciento')
-            ->where('distance.first_year_text', fn (string $text): bool => preg_match('/\A\$[\d,]+\z/', $text) === 1)
+            ->where('distance.first_year_text', fn (string $text): bool => preg_match('/\A\$[\d,]+\.\d\d\z/', $text) === 1)
             ->where('distance.mostly', 'salario')
-            ->where('moves.unionized_point_text', fn (string $text): bool => preg_match('/\A\$[\d,]+00\z/', $text) === 1)
+            ->where('moves.unionized_point_text', fn (string $text): bool => preg_match('/\A\$[\d,]+00\.00\z/', $text) === 1)
             ->where('moves.trusted_point_text', null)
-            ->where('moves.retroactive_month_text', fn (string $text): bool => preg_match('/\A\$[\d,]+00\z/', $text) === 1)
+            ->where('moves.retroactive_month_text', fn (string $text): bool => preg_match('/\A\$[\d,]+00\.00\z/', $text) === 1)
             ->where('midpoint', ['raise_unit' => 'percent', 'unionized_raise' => '5.5', 'trusted_raise' => '', 'retroactive_months' => 0]));
 });
+
+it('offers the trusted a point in between when either scenario raises them on their own, the other giving them the raise of the unionized', function (array $lower, array $higher, string $unionized, string $trusted): void {
+    $cheaper = Scenario::factory()->create(['tenant_id' => $this->tenant->id, 'group_changes' => $lower]);
+    $dearer = Scenario::factory()->create(['tenant_id' => $this->tenant->id, 'group_changes' => $higher]);
+
+    $this->get(compareUrl($this->tenant, $dearer->id, $cheaper->id))
+        ->assertInertia(fn (Assert $page) => $page->where('scenarios.0.id', $cheaper->id)
+            ->where('midpoint', ['raise_unit' => 'percent', 'unionized_raise' => $unionized, 'trusted_raise' => $trusted, 'retroactive_months' => 0]));
+})->with([
+    'the cheaper raises the trusted' => [['unionized' => 500, 'trusted' => 200], ['unionized' => 700, 'trusted' => null], '6', '4.5'],
+    'the dearer raises the trusted' => [['unionized' => 500, 'trusted' => null], ['unionized' => 700, 'trusted' => 301], '6', '4.01'],
+    'the cheaper raises nobody, against an even raise' => [['unionized' => null, 'trusted' => null], ['unionized' => 600, 'trusted' => 300], '3', '1.5'],
+    'the cheaper raises nobody, against an odd raise' => [['unionized' => null, 'trusted' => null], ['unionized' => 600, 'trusted' => 301], '3', '1.51'],
+]);
 
 it('offers no point in between two scenarios that raise in different ways', function (): void {
     $amount = Scenario::factory()->create(['tenant_id' => $this->tenant->id, 'raise_unit' => 'amount', 'group_changes' => ['unionized' => 60_800, 'trusted' => null], 'retroactive_months' => 3]);

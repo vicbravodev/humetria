@@ -6,7 +6,8 @@ namespace App\Modules\Tenancy\Data;
 
 /**
  * A work center as a NOM-035 report names it (num. 7.7 a): the company's legal name and RFC, the center's name, its
- * address in one line and its main activity.
+ * address in one line and its main activity. Its municipality, state and postal code apart, for what places it on a map
+ * without its street (a public job posting).
  */
 final readonly class WorkCenterProfile
 {
@@ -17,5 +18,9 @@ final readonly class WorkCenterProfile
         public string $rfc,
         public string $address,
         public string $mainActivity,
+        public string $municipality,
+        /** The state's name («Nuevo León»). */
+        public string $state,
+        public string $postalCode,
     ) {}
 }

@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import { isRecord, optional, parseQuote } from '@/lib/billing-preview';
 import type { TransferEffect, TransferPreview } from '@/types';
 
@@ -104,7 +105,7 @@ export function transferPriceChange(preview: TransferPreview): string | null {
         return null;
     }
 
-    return `De ${from} a ${to}`;
+    return `De ${withMxnCode(from)} a ${withMxnCode(to)}`;
 }
 
 /** The next cut after today ("2026-11-10" → "2026-12-01"): the first day a move can take effect without touching a month already billed. */

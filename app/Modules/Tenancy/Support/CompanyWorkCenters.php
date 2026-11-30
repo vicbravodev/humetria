@@ -74,6 +74,9 @@ final class CompanyWorkCenters implements WorkCenters
             $tenant->rfc,
             $workCenter->address(),
             $workCenter->main_activity,
+            $workCenter->municipality,
+            $workCenter->state->label(),
+            $workCenter->postal_code,
         );
     }
 

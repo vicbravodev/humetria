@@ -2,6 +2,7 @@ import { TriangleAlert } from 'lucide-react';
 import WeekRibbon from '@/components/humetria/week-ribbon';
 import type { WeekView } from '@/lib/attendance/week';
 import { ribbonDays, weekNotices, weekTotal } from '@/lib/attendance/week-text';
+import Notice from '@/components/humetria/notice';
 
 /**
  * The week at a glance (board «Asistencia: su semana»): the total with its seven bars, ordinary and extra in a line each and
@@ -15,18 +16,16 @@ export default function WeekTotal({ week }: { week: WeekView }) {
         <>
             <section
                 aria-labelledby="week-total-title"
-                className="flex items-end justify-between gap-4 card p-4"
+                className="flex items-end justify-between gap-4 card p-6"
             >
                 <div className="flex min-w-0 flex-col">
                     <h2
                         id="week-total-title"
-                        className="text-caption font-medium tracking-wide text-muted-foreground uppercase"
+                        className="text-base font-medium text-muted-foreground"
                     >
                         Total de la semana
                     </h2>
-                    <p className="text-[40px] leading-[44px] font-semibold tracking-[-0.02em] tabular-nums">
-                        {total}
-                    </p>
+                    <p className="text-kpi tabular-nums">{total}</p>
                     {lines.map((line) => (
                         <p
                             key={line}
@@ -36,7 +35,7 @@ export default function WeekTotal({ week }: { week: WeekView }) {
                         </p>
                     ))}
                     {detail !== null && (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-base text-muted-foreground">
                             {detail}
                         </p>
                     )}
@@ -44,17 +43,13 @@ export default function WeekTotal({ week }: { week: WeekView }) {
                 <WeekRibbon days={ribbonDays(week.days)} size="md" />
             </section>
             {notices.length > 0 && (
-                <ul className="flex flex-col gap-2 rounded-xl bg-warning px-3.5 py-3 text-base text-warning-foreground">
-                    {notices.map((notice) => (
-                        <li key={notice} className="flex items-start gap-2.5">
-                            <TriangleAlert
-                                aria-hidden
-                                className="mt-0.5 size-5 shrink-0"
-                            />
-                            {notice}
-                        </li>
-                    ))}
-                </ul>
+                <Notice size="portal" icon={TriangleAlert}>
+                    <ul className="flex flex-col gap-2">
+                        {notices.map((notice) => (
+                            <li key={notice}>{notice}</li>
+                        ))}
+                    </ul>
+                </Notice>
             )}
         </>
     );

@@ -1,9 +1,9 @@
-import { Check } from 'lucide-react';
+import { CircleCheck, CircleDashed } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import type { MatrixCell as State } from '@/types';
 
 /**
- * Where one thing stands in one center (board V4-Difusion): a filled check when it is ready, a dashed ring when it is missing,
+ * Where one thing stands in one center (board V4-Difusion): CircleCheck in primary when it is ready, CircleDashed when it is missing,
  * and a word for the rest. The word is always there for a screen reader.
  */
 export default function MatrixCell({
@@ -16,8 +16,8 @@ export default function MatrixCell({
 }) {
     if (state === 'done') {
         return (
-            <span className="inline-flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <Check aria-hidden className="size-3.5" strokeWidth={3} />
+            <span className="inline-flex">
+                <CircleCheck aria-hidden className="size-6 text-primary" />
                 <span className="sr-only">Listo</span>
             </span>
         );
@@ -25,7 +25,8 @@ export default function MatrixCell({
 
     if (state === 'missing' && !draft) {
         return (
-            <span className="inline-flex size-6 rounded-full border-[1.5px] border-dashed border-destructive">
+            <span className="inline-flex">
+                <CircleDashed aria-hidden className="size-6 text-destructive" />
                 <span className="sr-only">Falta</span>
             </span>
         );

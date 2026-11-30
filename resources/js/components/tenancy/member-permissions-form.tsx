@@ -1,10 +1,9 @@
 import { Link } from '@inertiajs/react';
 import AccessSummary from '@/components/tenancy/access-summary';
 import AreaSections from '@/components/tenancy/area-sections';
-import SaveBar from '@/components/tenancy/save-bar';
+import SaveBar from '@/components/humetria/save-bar';
 import SensitiveConfirm from '@/components/tenancy/sensitive-confirm';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useMemberPermissions } from '@/hooks/use-member-permissions';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { areasFor, beyondRole } from '@/lib/permission-areas';
@@ -83,8 +82,7 @@ export default function MemberPermissionsForm({
                 />
                 {canManage && (
                     <div className="flex flex-wrap gap-2 max-lg:hidden">
-                        <Button type="submit" disabled={editor.processing}>
-                            {editor.processing && <Spinner />}
+                        <Button loading={editor.processing} type="submit">
                             Guardar permisos
                         </Button>
                         <Button variant="outline" asChild>
@@ -95,6 +93,7 @@ export default function MemberPermissionsForm({
             </AccessSummary>
             {canManage && (
                 <SaveBar
+                    className="lg:hidden"
                     status={
                         <>
                             <strong className="font-semibold text-foreground">

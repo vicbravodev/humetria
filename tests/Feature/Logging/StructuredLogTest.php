@@ -106,6 +106,8 @@ it('redacts each sensitive key', function (string $key): void {
     'credential', 'lat', 'lng', 'q', 'token_hash',
     // Vacaciones: why a request was turned down is written by a person, about a person.
     'rejection_reason',
+    // Gastos: why an expense went past the policy, in the person's words.
+    'overrun_reason',
     // Inicio de sesión único: the secret of a company's identity provider and what it hands back are credentials.
     'client_secret', 'id_token', 'access_token', 'code_verifier',
     // WhatsApp: a phone number reaches a person, and what the provider sends or asks for is a credential or a person's data.
@@ -117,6 +119,12 @@ it('redacts each sensitive key', function (string $key): void {
     'qr', 'justification', 'lat_e5', 'lng_e5',
     // Avisos push: the address of a phone's push service and its keys identify the phone.
     'endpoint', 'p256dh', 'auth',
+    // Clima y pulso: what a person writes, the themes drawn from it, and what a company commits to answer it.
+    'comment', 'comments', 'themes', 'heard', 'will_do', 'owner_name',
+    // Encuestas: the name a person writes on an identified open link.
+    'respondent_name',
+    // Organización: identidad: a person's CURP and NSS (the RFC is above), and the hashes that find a person by them.
+    'curp', 'nss', 'curp_hash', 'rfc_hash', 'nss_hash',
 ]);
 
 it('redacts every salary key at any depth', function (): void {

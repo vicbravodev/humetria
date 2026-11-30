@@ -22,7 +22,11 @@ final class TemplateRegistry
         'fecha_limite' => 'viernes 20 de noviembre',
         'fecha' => 'lunes 16 de noviembre',
         'minutos' => '15',
+        'dias' => '14',
     ];
+
+    /** The example of the code in the short address of a notice (`/m/{code}`), as submitted. */
+    private const string CODE_EXAMPLE = 'a1b2c3';
 
     /** @var array<string, TemplateDefinition|AuthenticationTemplate>|null */
     private ?array $templates = null;
@@ -39,6 +43,8 @@ final class TemplateRegistry
             'campaign_participant' => 'survey_invite_v1',
             'engagement_invitation' => 'engagement_invite_v1',
             'worker_access_link' => 'worker_invite_v1',
+            'survey_invitation_anonymous' => 'custom_survey_invite_anonymous_v1',
+            'survey_invitation_identified' => 'custom_survey_invite_identified_v1',
             default => throw new InvalidArgumentException("No WhatsApp template for invitation type [{$invitationType}]."),
         });
 
@@ -68,22 +74,26 @@ final class TemplateRegistry
             $this->template('engagement_invite_v1', $language, "{$greeting} Queremos saber cómo le va en su trabajo con esta encuesta anónima: nadie verá sus respuestas individuales. Tiene hasta el {{fecha_limite}} para contestarla y su enlace es personal.", 'Encuesta anónima de clima', $invite('engagement.survey.show')),
             $this->template('survey_reminder_v1', $language, $reminder('evaluación'), null, [$link('Continuar', 'survey.show'), $stop]),
             $this->template('engagement_reminder_v1', $language, $reminder('encuesta anónima'), null, [$link('Continuar', 'engagement.survey.show'), $stop]),
+            // Submitted on 2026-11-28 as notices, not invitations (the _v1 of seating and engagement were taken as MARKETING).
+            $this->template('engagement_invite_v2', $language, 'Hola, buen día. {{empresa}} le envió una encuesta anónima de clima laboral. Tiene hasta el {{fecha_limite}} para contestarla. Su enlace es personal y nadie verá sus respuestas individuales.', null, $invite('engagement.survey.show'), self::ACCENTED_FOOTER),
+            $this->template('seating_invite_v2', $language, 'Hola, buen día. {{empresa}} le envió la encuesta de Ley Silla sobre los asientos y las pausas de su puesto. Tiene hasta el {{fecha_limite}} para contestarla. Su enlace es personal y solo sirve una vez.', null, $invite('survey.show'), self::ACCENTED_FOOTER),
+            $this->template('trauma_invite_v1', $language, 'Hola, buen día. {{empresa}} le pide contestar un cuestionario confidencial sobre su trabajo. Puede hacerlo hasta el {{fecha_limite}}. Su enlace es personal y solo sirve una vez.', null, $invite('survey.show'), self::ACCENTED_FOOTER),
+            // The surveys a company writes: never their name nor a question (a chat is not private), only what the mode means.
+            $this->template('custom_survey_invite_anonymous_v1', $language, "{$greeting} Tiene una encuesta anónima pendiente: nadie verá sus respuestas individuales. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", null, $invite('surveys.respond.show'), self::ACCENTED_FOOTER),
+            $this->template('custom_survey_invite_identified_v1', $language, "{$greeting} Tiene una encuesta pendiente. Sus respuestas llevan su nombre. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", null, $invite('surveys.respond.show'), self::ACCENTED_FOOTER),
         ];
     }
 
     /**
-     * The notices that open the worker's portal. Their routes carry the section in the middle (`/me/{slug}/telework`), and
-     * Meta's URL variable goes at the end: until a route ends in the variable, the button is pending.
+     * The notices that open the worker's portal. Their button opens the short address of the page (`/m/{code}`, WorkerAccess),
+     * since Meta's URL variable goes only at the end and the portal has the company's slug in the middle.
      *
      * @return list<TemplateDefinition>
      */
     private function portalNotices(): array
     {
-        $language = config()->string('whatsapp.language');
         $stop = TemplateButton::quickReply(TemplateButton::OPT_OUT_LABEL);
-        $hello = 'Hola, buen día.';
-        $pending = fn (string $text): TemplateButton => TemplateButton::pendingUrl($text, 'No route ends in the variable for this notice (the portal sections have the slug in the middle); worker.home (/me/{slug}) is the nearest one.');
-        $notice = fn (string $key, string $body, string $button, bool $optOut = true): TemplateDefinition => $this->template($key, $language, "{$hello} {$body}", null, [$pending($button), ...($optOut ? [$stop] : [])]);
+        $notice = fn (string $key, string $body, string $button, bool $optOut = true): TemplateDefinition => $this->notice($key, "Hola, buen día. {$body}", $button, $optOut ? [$stop] : []);
 
         return [
             $notice('leave_decision_v1', '{{empresa}} ya respondió su solicitud del {{fecha}}. Puede verla en su portal.', 'Ver respuesta'),
@@ -97,6 +107,12 @@ final class TemplateRegistry
             $notice('telework_answered_v1', '{{empresa}} respondió el aviso que usted envió. El detalle solo se ve en su portal.', 'Ver respuesta', false),
             $notice('support_waiting_v1', '{{empresa}} le dejó un aviso en su portal personal. Solo usted puede verlo.', 'Ver aviso', false),
             $notice('attendance_correction_v1', '{{empresa}} respondió su solicitud de corrección de asistencia. Puede verla en su portal.', 'Ver respuesta'),
+            $notice('attendance_mark_corrected_v1', '{{empresa}} corrigió una marca de su asistencia del {{fecha}}. Puede revisarla en su portal.', 'Ver mi semana'),
+            $notice('attendance_dispute_answered_v1', '{{empresa}} respondió la objeción que hizo a su semana de asistencia. Puede verla en su portal.', 'Ver respuesta', false),
+            $notice('attendance_missing_exit_v1', 'No quedó registrada su salida del {{fecha}} en {{empresa}}. Si salió, puede pedir la corrección en su portal.', 'Pedir corrección'),
+            $notice('attendance_week_to_confirm_v1', 'Su semana de asistencia en {{empresa}} está lista para que la confirme. Puede revisarla en su portal.', 'Confirmar semana'),
+            $notice('leave_days_granted_v1', 'Ya tiene {{dias}} días de vacaciones disponibles en {{empresa}}. Puede consultarlos y pedirlos en su portal.', 'Ver mis vacaciones'),
+            $notice('leave_days_expiring_v1', 'Tiene {{dias}} días de vacaciones en {{empresa}} que vencen el {{fecha}}. Puede pedirlos en su portal.', 'Ver mis vacaciones'),
         ];
     }
 
@@ -104,15 +120,30 @@ final class TemplateRegistry
     private function access(): array
     {
         $language = config()->string('whatsapp.language');
-        $pending = fn (string $text, string $what): TemplateButton => TemplateButton::pendingUrl($text, "The {$what} sits after the slug in the route, and Meta's variable goes at the end: a route that ends in it is missing.");
+        $short = fn (string $text): TemplateButton => TemplateButton::urlWithVariable($text, $this->base('worker.link.short'), 'abc123');
 
         return [
             // Submitted to Meta on 2026-11-26: the button opens the short route of the one-use link, which ends in the token.
-            $this->template('worker_invite_v1', $language, 'Hola, buen día. {{empresa}} le invita a crear su acceso personal al portal. El enlace es personal y solo sirve una vez.', null, [TemplateButton::urlWithVariable('Crear mi acceso', $this->base('worker.link.short'), 'abc123')], self::ACCENTED_FOOTER),
-            $this->template('access_link_v1', $language, 'Hola, buen día. Este es el enlace que pidió para entrar a su portal de {{empresa}}. Solo sirve una vez y vence en {{minutos}} minutos.', null, [$pending('Entrar al portal', 'one-use link')]),
-            $this->template('key_registered_v1', $language, 'Hola, buen día. Se registró una llave de acceso nueva en su portal de {{empresa}}. Si no fue usted, avísenos.', null, [$pending('No fui yo', 'signed address that revokes the key')]),
+            $this->template('worker_invite_v1', $language, 'Hola, buen día. {{empresa}} le invita a crear su acceso personal al portal. El enlace es personal y solo sirve una vez.', null, [$short('Crear mi acceso')], self::ACCENTED_FOOTER),
+            $this->template('worker_invite_v2', $language, 'Hola, buen día. {{empresa}} dio de alta su acceso al portal de personal. Para activarlo, abra su enlace personal; solo sirve una vez.', null, [$short('Activar mi acceso')], self::ACCENTED_FOOTER),
+            // Submitted with the short address of the portal too; they go by mail only: a page code cannot carry a one-use link
+            // or the signed «No fui yo» without becoming a credential.
+            $this->notice('access_link_v1', 'Hola, buen día. Este es el enlace que pidió para entrar a su portal de {{empresa}}. Solo sirve una vez y vence en {{minutos}} minutos.', 'Entrar al portal', []),
+            $this->notice('key_registered_v1', 'Hola, buen día. Se registró una llave de acceso nueva en su portal de {{empresa}}. Si no fue usted, avísenos.', 'No fui yo', []),
             new AuthenticationTemplate('proof_code_v1', $language),
         ];
+    }
+
+    /**
+     * A notice whose button opens the short address of a page of the portal (`/m/{code}`), with the accented footer.
+     *
+     * @param  list<TemplateButton>  $after  the buttons after the link
+     */
+    private function notice(string $key, string $body, string $button, array $after): TemplateDefinition
+    {
+        $link = TemplateButton::urlWithVariable($button, $this->base('worker.notice.short'), self::CODE_EXAMPLE);
+
+        return $this->template($key, config()->string('whatsapp.language'), $body, null, [$link, ...$after], self::ACCENTED_FOOTER);
     }
 
     /**

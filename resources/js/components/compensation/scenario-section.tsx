@@ -17,7 +17,7 @@ export default function ScenarioSection({
         <section className="grid gap-5 card p-6">
             <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                 <div className="grid min-w-0 gap-1">
-                    <h2 className="text-lg leading-6 font-semibold">{title}</h2>
+                    <h2 className="text-card-title">{title}</h2>
                     {description !== undefined && (
                         <p className="max-w-[640px] text-muted-foreground">
                             {description}

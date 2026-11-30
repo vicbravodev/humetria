@@ -20,7 +20,8 @@ type Start = { load: () => Promise<RecordingEngine>; origin: string };
 
 /**
  * The pages never recorded, by their component: the complaints and their cases, the Guía I (by event and the list to
- * refer), Humi and the personal account. Humi's dock, present on every page, is blocked with `ph-no-capture`.
+ * refer), Humi, the personal account, a survey someone answers and the view by person of an identified one, and Gastos
+ * (receipts and personal amounts). Humi's dock, present on every page, is blocked with `ph-no-capture`.
  */
 const UNRECORDED = [
     'complaints/',
@@ -28,6 +29,20 @@ const UNRECORDED = [
     'results/screenings',
     'assistant/',
     'settings/',
+    'surveys/respond',
+    'surveys/respondents',
+    'surveys/kiosk',
+    'expenses/',
+    // The process of a vacancy names its candidates (the editor of a vacancy shares the prefix and names none).
+    'recruitment/vacancy',
+    // Everything about a candidate or a new hire: their page, their offer, their ARCO requests, the public pages and the
+    // portal they see (those have nobody signed in, so they never record; listed so a later session cannot change that).
+    'recruitment/candidate',
+    'recruitment/offers',
+    'recruitment/privacy',
+    'recruitment/public/',
+    'recruitment/portal/',
+    'onboarding/',
 ];
 
 /** What the recording carries to PostHog: the frames and their session, nothing about the page or the person. */

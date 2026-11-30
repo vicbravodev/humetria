@@ -48,13 +48,9 @@ export default function OfflineQueueCount({
                 </Notice>
             )}
             {lines.map((line) => (
-                <p
-                    key={line}
-                    role="status"
-                    className="rounded-xl bg-accent px-4 py-3 text-base"
-                >
+                <Notice tone="info" size="portal" key={line} role="status">
                     {line}
-                </p>
+                </Notice>
             ))}
         </div>
     );

@@ -14,6 +14,7 @@ use App\Modules\Campaigns\Enums\Standing;
 use App\Modules\Campaigns\Http\Requests\CreateEvaluationRequest;
 use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\Campaigns\Support\CampaignPages;
+use App\Modules\Tenancy\Contracts\GroupMinimums;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -31,9 +32,22 @@ final class CampaignController extends Controller
 
     public function index(Request $request): Response
     {
-        return Inertia::render('campaigns/index', [
-            ...$this->pages->index(),
-            // The work center the new-evaluation assistant chose, asked for by that assistant alone.
+        return Inertia::render('campaigns/index', $this->pages->index($request->string('tab')->toString()));
+    }
+
+    /**
+     * The new evaluation's own page (pantalla NOM035-Nueva): the work center, then its guides. From a work center's card
+     * (`work_center`) it opens at the second step; one archived, unknown or of another company opens at the first.
+     */
+    public function create(Request $request, GroupMinimums $groupMinimums): Response
+    {
+        Gate::authorize('manage-campaigns');
+        $chosen = $request->string('work_center')->toString();
+
+        return Inertia::render('campaigns/create', [
+            'workCenter' => Str::isUuid($chosen) ? $this->pages->candidate($chosen) : null,
+            'minGroup' => $groupMinimums->current(),
+            // The work center chosen at the first step, asked for by that step alone.
             'candidate' => Inertia::optional(fn (): ?array => $this->pages->candidate($request->string('evaluate')->toString())),
         ]);
     }

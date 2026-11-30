@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\WorkerAccess\Actions;
 
 use App\Actions\RecordAudit;
-use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\WorkerAccess\Events\WorkerAccessRevoked;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
@@ -13,6 +12,7 @@ use App\Modules\WorkerAccess\Models\WorkerAccessState;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Models\WorkerDeviceKey;
 use App\Modules\WorkerAccess\Notifications\KeyDisowned;
+use App\Modules\WorkerAccess\Support\PortalPeople;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Notification;
  */
 final readonly class DisownKey
 {
-    public function __construct(private RecordAudit $audit, private Companies $companies, private Roster $roster) {}
+    public function __construct(private RecordAudit $audit, private Companies $companies, private PortalPeople $people) {}
 
     /** @throws ModelNotFoundException when the key is not the company's */
     public function handle(string $credentialId): void
@@ -60,7 +60,7 @@ final readonly class DisownKey
         Log::info('worker_access.not_me', ['key_id' => $credential->id, 'employee_id' => $credential->employee_id]);
         event(new WorkerAccessRevoked($credential->employee_id, 'not_me', $credential->id));
         $contact = $this->companies->contact();
-        $person = $this->roster->find($credential->employee_id);
+        $person = $this->people->find($credential->employee_id);
 
         if ($contact !== null && $person !== null) {
             Notification::route('mail', $contact)->notify(new KeyDisowned($person->name, $credential->label, $this->companies->current()));

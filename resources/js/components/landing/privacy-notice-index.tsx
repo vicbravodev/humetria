@@ -11,7 +11,7 @@ export default function PrivacyNoticeIndex({
             aria-label="En este aviso"
             className="hidden lg:sticky lg:top-24 lg:block lg:self-start"
         >
-            <p className="mb-3 text-caption font-medium tracking-wide text-muted-foreground uppercase">
+            <p className="mb-3 text-caption font-medium caps text-muted-foreground">
                 En este aviso
             </p>
             <ol className="grid gap-1 border-l">

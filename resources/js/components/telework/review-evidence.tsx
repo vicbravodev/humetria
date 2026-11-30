@@ -12,7 +12,7 @@ export default function ReviewEvidence({ evidence }: { evidence: Evidence[] }) {
 
     return (
         <section className="overflow-hidden card">
-            <h2 className="border-b bg-muted px-5 py-3 text-lg font-semibold">
+            <h2 className="border-b bg-muted px-5 py-3 text-card-title">
                 Evidencia pedida
             </h2>
             <ul className="divide-y">

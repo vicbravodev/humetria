@@ -50,43 +50,45 @@ describe('reportSteps of an average payroll', () => {
             'integral',
             'total',
         ]);
-        expect(steps[0]?.result.value).toBe('$15,900 (+$900)');
+        expect(steps[0]?.result.value).toBe(
+            '$15,900.00\u00A0MXN (+$900.00\u00A0MXN)',
+        );
         expect(steps[1]?.lines.map((line) => line.label)).toEqual([
             'Aguinaldo, 15 días',
             'Prima vacacional, 12 días al 25 %',
         ]);
-        expect(steps[1]?.result.value).toBe('+$540 al año');
+        expect(steps[1]?.result.value).toBe('+$540.00\u00A0MXN al año');
         expect(steps[2]).toMatchObject({
             lines: [
                 { label: 'Factor de integración', value: '1.0493' },
-                { label: 'SBC diario antes', value: '$524.65' },
+                { label: 'SBC diario antes', value: '$524.65\u00A0MXN' },
             ],
-            result: { value: '$556.14 (+$31.49)' },
+            result: { value: '$556.14\u00A0MXN (+$31.49\u00A0MXN)' },
         });
         // Per worker, to the cent: the figures of one person are the ones a reader checks by hand.
         expect(steps[3]).toMatchObject({
             lines: [
                 {
                     label: 'IMSS, retiro, cesantía e Infonavit',
-                    value: '+$2,373.48 al año',
+                    value: '+$2,373.48\u00A0MXN al año',
                 },
             ],
             result: {
                 label: 'Cuotas del SBC, sin impuesto sobre nómina',
-                value: '+$197.79 al mes',
+                value: '+$197.79\u00A0MXN al mes',
             },
         });
         expect(steps[4]?.lines).toEqual([
-            { label: 'Salario', value: '+$10,800.00 al año' },
-            { label: 'Prestaciones', value: '+$540.00 al año' },
-            { label: 'Cuotas', value: '+$2,373.48 al año' },
+            { label: 'Salario', value: '+$10,800.00\u00A0MXN al año' },
+            { label: 'Prestaciones', value: '+$540.00\u00A0MXN al año' },
+            { label: 'Cuotas', value: '+$2,373.48\u00A0MXN al año' },
         ]);
         expect(steps[4]?.result.value).toBe(
-            '+$13,713.48 al año ($1,142.79 al mes)',
+            '+$13,713.48\u00A0MXN al año ($1,142.79\u00A0MXN al mes)',
         );
         expect(steps[5]?.result).toEqual({
             label: 'Costo del primer año',
-            value: '$6,856,500',
+            value: '$6,856,500.00\u00A0MXN',
         });
     });
 
@@ -103,24 +105,24 @@ describe('reportSteps of an average payroll', () => {
         expect(steps[3]?.lines).toEqual([
             {
                 label: 'IMSS, retiro, cesantía e Infonavit',
-                value: '+$2,373.48 al año',
+                value: '+$2,373.48\u00A0MXN al año',
             },
             {
                 label: 'Impuesto sobre nómina del estado',
-                value: '+$340.20 al año',
+                value: '+$340.20\u00A0MXN al año',
             },
         ]);
         // The highlighted figure is what its label says: the quotas, without the tax.
         expect(steps[3]?.result).toEqual({
             label: 'Cuotas del SBC, sin impuesto sobre nómina',
-            value: '+$197.79 al mes',
+            value: '+$197.79\u00A0MXN al mes',
         });
         expect(steps[4]?.lines.at(-1)).toEqual({
             label: 'Impuesto sobre nómina del estado',
-            value: '+$340.20 al año',
+            value: '+$340.20\u00A0MXN al año',
         });
         expect(steps[4]?.result.value).toBe(
-            '+$14,053.68 al año ($1,171.14 al mes)',
+            '+$14,053.68\u00A0MXN al año ($1,171.14\u00A0MXN al mes)',
         );
     });
 
@@ -135,9 +137,30 @@ describe('reportSteps of an average payroll', () => {
 
         expect(total?.lines).toEqual([
             { label: 'Personas', value: '500' },
-            { label: 'Costo integral al año', value: '$6,856,500' },
-            { label: 'Retroactivo de 2 meses', value: '$100,000' },
+            { label: 'Costo integral al año', value: '$6,856,500.00\u00A0MXN' },
+            { label: 'Retroactivo de 2 meses', value: '$100,000.00\u00A0MXN' },
         ]);
+    });
+});
+
+describe('the raise of the walk', () => {
+    it('says the raise in pesos with MXN, outside of a table, as the server writes it', () => {
+        const report = average();
+        report.scenario = {
+            ...report.scenario,
+            raise_text: '$500.00 al mes',
+            raise_text_mxn: '$500.00\u00A0MXN al mes',
+        };
+
+        expect(reportSteps(report)[0]?.lines[1]).toEqual({
+            label: 'Aumento',
+            value: '$500.00\u00A0MXN al mes',
+        });
+        expect(
+            baseFacts(report)?.find(
+                (fact) => fact.label === 'Aumento propuesto',
+            )?.value,
+        ).toBe('$500.00\u00A0MXN al mes');
     });
 });
 
@@ -170,11 +193,13 @@ describe('reportSteps of the roster', () => {
             'integral',
             'total',
         ]);
-        expect(steps[0]?.result.value).toBe('+$8 al año');
-        expect(steps[1]?.result.value).toBe('+$1 al año');
-        expect(steps[2]?.result.value).toBe('+$1 al año');
-        expect(steps[3]?.result.value).toBe('$812 al mes (90 personas)');
-        expect(steps.at(-1)?.result.value).toBe('$1,023,676');
+        expect(steps[0]?.result.value).toBe('+$8.00\u00A0MXN al año');
+        expect(steps[1]?.result.value).toBe('+$0.80\u00A0MXN al año');
+        expect(steps[2]?.result.value).toBe('+$0.50\u00A0MXN al año');
+        expect(steps[3]?.result.value).toBe(
+            '$812.00\u00A0MXN al mes (90 personas)',
+        );
+        expect(steps.at(-1)?.result.value).toBe('$1,023,675.92\u00A0MXN');
     });
 });
 
@@ -184,8 +209,8 @@ describe('baseFacts', () => {
             baseFacts(average())?.map((fact) => [fact.label, fact.value]),
         ).toEqual([
             ['Trabajadores', '500'],
-            ['Nómina mensual', '$7,500,000'],
-            ['Salario promedio', '$15,000'],
+            ['Nómina mensual', '$7,500,000.00\u00A0MXN'],
+            ['Salario promedio', '$15,000.00\u00A0MXN'],
             ['Aumento propuesto', '5 % sindicalizados · 3 % confianza'],
             ['Aguinaldo', '15 días'],
             ['Vacaciones', '12 días'],

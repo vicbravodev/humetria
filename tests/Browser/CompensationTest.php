@@ -106,6 +106,10 @@ it('shows the tabulator with the salary of each category and level', function (b
         ->assertSee('Operador')
         ->assertSee('$524.65')
         ->assertSee('nadie todavía')
+        // Importing is an action of the header, beside «Nuevo salario», not a card nor a button under the table.
+        ->assertDontSee('Arrastra aquí tu CSV o elige un archivo')
+        ->assertScript('() => { const button = [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Importar CSV")); return button.getBoundingClientRect().top < document.querySelector("table").getBoundingClientRect().top; }', true)
+        ->press('Importar CSV')
         ->assertSee('Arrastra aquí tu CSV o elige un archivo')
         ->assertSee('Descargar plantilla');
 })->with($looks);
@@ -168,8 +172,9 @@ it('imports a tabulator file from its page and lists the new categories', functi
     $path = salaryCsvOnDisk("categoria,nivel,salario_diario,vigencia\nOperador,A,524.65,2020-01-01\nTécnico,B,700,2020-01-01\n");
 
     visit("{$url}/compensation/tabulator")
+        ->press('Importar CSV')
         ->attach('file', $path)
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
         ->assertSee('Se importó el tabulador: 2 salarios.')
         ->assertSee('Operador')
         ->assertSee('$700.00')
@@ -201,8 +206,10 @@ it('lists the rows of a tabulator file to fix and imports nothing', function (bo
     $path = salaryCsvOnDisk("categoria,nivel,salario_diario,vigencia\nOperador,A,0,2020-01-01\n");
 
     visitPage('compensation/tabulator', "{$url}/compensation/tabulator", $dark, $mobile, fn ($page) => $page
+        ->press('Importar CSV')
         ->attach('file', $path)
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
+        // The dialog stays open with the rows to fix.
         ->assertSee('No se importó nada'))
         ->assertSee('Corrige 1 fila')
         ->assertSeeIn('[aria-labelledby="import-problems"] tbody tr', 'Fila 2')
@@ -225,7 +232,9 @@ it('shows the people with an individual salary and what they have earned', funct
         ->assertSee('Operador · A')
         ->assertSee('$650.25')
         ->assertSee('Convenio de planta')
-        ->assertSee('Sin persona que costear');
+        ->assertSee('Sin persona que costear')
+        // Importing is an action of the header, not a card nor a button under the table.
+        ->assertScript('() => { const button = [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Importar CSV")); return button.getBoundingClientRect().top < document.querySelector("table").getBoundingClientRect().top; }', true);
 })->with($looks);
 
 it('saves the individual salary of a person from its sheet', function (): void {
@@ -257,8 +266,9 @@ it('imports a file of individual salaries from its page', function (): void {
     $path = salaryCsvOnDisk("id_de_la_empresa,salario_diario,vigencia\nE-001,650.25,2020-01-01\n");
 
     visit("{$url}/compensation/overrides")
+        ->press('Importar CSV')
         ->attach('file', $path)
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
         ->assertSee('Se importó 1 sueldo individual.')
         ->assertSee('$650.25')
         ->assertNoJavaScriptErrors();
@@ -271,8 +281,10 @@ it('lists the rows of an individual salaries file to fix and imports nothing', f
     $path = salaryCsvOnDisk("id_de_la_empresa,salario_diario,vigencia\nE-404,650.25,2020-01-01\n");
 
     visitPage('compensation/overrides', "{$url}/compensation/overrides", $dark, $mobile, fn ($page) => $page
+        ->press('Importar CSV')
         ->attach('file', $path)
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
+        // The dialog stays open with the rows to fix.
         ->assertSee('No se importó nada'))
         ->assertSee('Corrige 1 fila')
         ->assertSeeIn('[aria-labelledby="import-problems"] tbody tr', 'Fila 2')
@@ -312,8 +324,8 @@ it('compares two ticked scenarios by concept', function (bool $dark, bool $mobil
         ->click('Comparar 2')
         ->assertPathBeginsWith("{$url}/compensation/scenarios/compare")
         ->assertSee('Comparar escenarios')
-        ->assertSee('$9,125')
-        ->assertSee('$10,950')
+        ->assertSee('$9,125.00')
+        ->assertSee('$10,950.00')
         ->assertSee('IMSS: invalidez y vida')
         ->assertNoJavaScriptErrors();
 
@@ -349,12 +361,15 @@ it('shows the report of a scenario with its analysis, one notice of accuracy and
     visitPage('compensation/report', "{$url}/compensation/scenarios/{$scenario->id}/report", $dark, $mobile)
         ->assertSee('Revisión 2027')
         ->assertSee('Lo que cuesta este aumento')
-        ->assertSee('Cada $1 de aumento cuesta')
+        ->assertSee("Cada \$1.00\u{A0}MXN de aumento cuesta")
         ->assertSee('1. De dónde sale el costo')
         ->assertSee('2. El cálculo paso a paso')
         ->assertSee('3. Quién recibe el aumento')
         ->assertSee('Operador · A')
         ->assertSee('4. Frente a otros niveles de aumento')
+        // The header of «Frente a otros niveles» says the currency; on a phone the table turns into cards without it, so each amount says it itself.
+        ->assertScript('() => document.querySelector("#frente thead").textContent.includes("Primer año (MXN)")', true)
+        ->assertScript('() => document.querySelector("#frente tbody tr").innerText.split("\u00a0MXN").length - 1', $mobile ? 2 : 0)
         ->assertSee('5. Los próximos años')
         ->assertSee('6. Qué más evaluar')
         ->assertSee('7. Supuestos y salvedades')
@@ -367,8 +382,20 @@ it('shows the report of a scenario with its analysis, one notice of accuracy and
         ->click('[data-test="report-detail"]')
         ->assertSee('E-900')
         ->assertSee('Prima de antigüedad')
+        // Its figures are cards, not table cells: each says MXN.
+        ->assertScript('() => [...[...document.querySelectorAll("section h2")].find((title) => title.textContent === "Prima de antigüedad").closest("section").querySelectorAll("dd")].every((figure) => figure.innerText.endsWith("\u00a0MXN"))', true)
         ->assertDontSee('Valor para la persona y costo para la empresa');
 })->with($looks);
+
+// Jerarquía por pantalla (design-system.md): at most three KPIs; what each $1 of raise costs goes in a line below them.
+it('sums the report up in three figures and says what each $1 of raise costs below them', function (): void {
+    $url = signInToPanel();
+    $scenario = reportScenario(Tenant::query()->where('slug', 'acme')->sole());
+
+    visitPage('compensation/report', "{$url}/compensation/scenarios/{$scenario->id}/report")
+        ->assertScript('() => document.querySelectorAll("#resumen .text-kpi").length', 3)
+        ->assertSee("Cada \$1.00\u{A0}MXN de aumento cuesta");
+});
 
 it('has the final figures of the report in print without waiting for the count', function (): void {
     $url = signInToPanel();
@@ -393,6 +420,8 @@ it('prints the report as a letter document: letterhead, no controls, the folded 
         // The letterhead names the company and the scenario and the day it was issued, and the sheet is the `report` named page.
         ->assertScript('() => getComputedStyle(document.querySelector(\'[data-slot="print-letterhead"]\')).display', 'flex')
         ->assertScript('() => /Emitido el \\d{1,2} de \\w+ de \\d{4}/.test(document.querySelector(\'[data-slot="print-letterhead"]\').innerText)', true)
+        // A printed document says once which currency its amounts are in.
+        ->assertScript('() => document.querySelector(\'[data-slot="print-letterhead"]\').innerText.includes("Importes en pesos mexicanos (MXN).")', true)
         ->assertScript('() => getComputedStyle(document.querySelector("[data-report-sheet]")).page', 'report')
         // The running head of the next sheets travels as custom properties of the page.
         ->assertScript('() => getComputedStyle(document.documentElement).getPropertyValue("--print-report-title").includes("Revisión 2027")', true)
@@ -495,6 +524,26 @@ it('opens a dialog with a fade only when the person asks for reduced motion', fu
         ->assertNoJavaScriptErrors();
 });
 
+// A dialog comes from its button (design-system.md, «Movimiento»): it starts 10 px off center toward what opened it.
+it('opens a dialog from the side of the button that opened it', function (): void {
+    $url = signInToPanel();
+    $scenario = reportScenario(Tenant::query()->where('slug', 'acme')->sole());
+
+    visit("{$url}/compensation/scenarios/{$scenario->id}/report")
+        ->click('Compartir')
+        ->assertScript(<<<'JS'
+            () => {
+                const dialog = document.querySelector("[data-slot=dialog-content]");
+                const button = [...document.querySelectorAll("button")].find((each) => each.textContent.trim() === "Compartir").getBoundingClientRect();
+                const x = parseFloat(dialog.style.getPropertyValue("--tw-enter-translate-x"));
+                const y = parseFloat(dialog.style.getPropertyValue("--tw-enter-translate-y"));
+                const toward = Math.sign(button.left + button.width / 2 - innerWidth / 2) === Math.sign(x) && Math.sign(button.top + button.height / 2 - innerHeight / 2) === Math.sign(y);
+                return Math.round(Math.hypot(x, y)) === 10 && toward;
+            }
+            JS, true)
+        ->assertNoJavaScriptErrors();
+});
+
 it('opens the report of a scenario from its list', function (): void {
     $url = signInToPanel();
     $tenant = Tenant::query()->where('slug', 'acme')->sole();
@@ -533,7 +582,10 @@ it('shares the report from its page, shows the link once and revokes it', functi
 
     expect(ReportShare::query()->withoutGlobalScopes()->sole()->scenario_id)->toBe($scenario->id);
 
+    // The open links live in «Compartir», where they are made: not at the end of the report.
     visit("{$url}/compensation/scenarios/{$scenario->id}/report")
+        ->assertDontSee('Enlaces abiertos')
+        ->click('Compartir')
         ->assertSee('Enlaces abiertos')
         ->click('[aria-label^="Revocar el enlace"]')
         ->press('Revocar enlace')
@@ -597,8 +649,9 @@ it('takes a union from its roster to a report shared with someone who has no acc
 
     // 2. The tabulator, from its CSV.
     visit('/admin/sindicato/compensation/tabulator')
+        ->press('Importar CSV')
         ->attach('file', salaryCsvOnDisk("categoria,nivel,salario_diario,vigencia\nOperador,A,500,2018-01-01\n"))
-        ->press('Importar')
+        ->press('[role="dialog"] button[type="submit"]')
         ->assertSee('Se importó el tabulador: 1 salario.')
         ->assertNoJavaScriptErrors();
 
@@ -653,6 +706,21 @@ it('shows the editor of a new scenario with its assumptions', function (bool $da
         ->click('Revisar')
         ->assertSee('Meta de inflación del Banco de México');
 })->with($looks);
+
+// Every panel page carries its h1 through PageHeader (design-system.md, «Piezas»); the name is a field under it.
+it('titles the editor of a scenario with its h1 and asks for its name in a field under it', function (): void {
+    $url = signInToPanel();
+    $scenario = Scenario::factory()->create(['tenant_id' => Tenant::query()->where('slug', 'acme')->sole()->id, 'name' => 'Revisión 2027']);
+
+    visit("{$url}/compensation/scenarios/create")
+        ->assertScript('() => document.querySelector("main h1")?.textContent', 'Nuevo escenario')
+        ->assertScript('() => document.getElementById("scenario-name").labels[0].textContent', 'Nombre del escenario');
+
+    visit("{$url}/compensation/scenarios/{$scenario->id}")
+        ->assertScript('() => document.querySelector("main h1")?.textContent', 'Revisión 2027')
+        ->assertValue('name', 'Revisión 2027')
+        ->assertNoJavaScriptErrors();
+});
 
 it('reads the start date of a scenario in one line beside the retroactive and the years, at 1440 px', function (): void {
     $url = signInToPanel();
@@ -731,9 +799,13 @@ it('saves a raise of a fixed amount a month from the editor', function (): void 
     visit("{$url}/compensation/scenarios/create")
         ->fill('name', 'Monto fijo')
         ->click('Monto fijo al mes')
+        // The stepper says what the number is: pesos, in MXN, a month.
+        ->assertScript('() => ((text) => text.startsWith("$") && text.endsWith("MXN al mes"))(document.getElementById("scenario-unionized_raise").parentElement.textContent)', true)
         ->fill('unionized_raise', '608')
         ->press('Guardar y ver reporte')
         ->waitForText('Escenario guardado.')
+        // Outside of a table, the raise says its currency.
+        ->assertSee("\$608.00\u{A0}MXN al mes")
         ->assertNoJavaScriptErrors();
 
     $scenario = Scenario::query()->withoutGlobalScopes()->sole();
@@ -752,7 +824,9 @@ it('adds a benefit to change in the editor, in its own unit, and saves its new v
         ->type('[role="combobox"][aria-controls="scenario-benefit-search-options"]', 'transp')
         ->click('[role="option"]:has-text("Bono de transporte")')
         ->assertSee('Nueva en el contrato')
-        ->assertSee('Valor nuevo (pesos)')
+        ->assertSee('Valor nuevo')
+        // A value in pesos is typed between «$» and «MXN», not with the unit in the label.
+        ->assertScript('() => document.querySelector(\'[name="term_changes[0][value]"]\').closest("[data-slot=input-group]")?.textContent.includes("MXN") ?? false', true)
         ->fill('[name="term_changes[0][value]"]', '1500')
         ->fill('unionized_raise', '0')
         ->press('Guardar y ver reporte')
@@ -845,7 +919,10 @@ it('shows a new benefit with what it costs today as it is answered (board V4-Com
         ->assertSee('Nueva prestación')
         ->click('Monto fijo')
         ->type('[name="value"]', '100')
-        ->assertSee('al año, a 1 persona, con sus cuotas'))
+        ->assertSee('al año, a 1 persona, con sus cuotas')
+        // A value in pesos is typed in a field of pesos, and what it costs says MXN.
+        ->assertScript('() => document.querySelector("[name=value]").closest("[data-slot=input-group]")?.innerText.includes("MXN") ?? false', true)
+        ->assertScript('() => document.querySelector("aside[aria-label=\'Lo que cuesta hoy\']").innerText.split("\u00a0MXN").length - 1', 2))
         ->assertSee('¿Cuenta para las cuotas del IMSS?')
         ->assertSee('Al guardar, tus 2 escenarios se recalculan solos');
 })->with($looks);
@@ -926,7 +1003,7 @@ it('shows the report of an average payroll with the notice of the premium of cla
 
     visitPage('compensation/report', "{$url}/compensation/quick/{$scenario->id}/report", $dark, $mobile)
         ->assertSee('Reporte de impacto')
-        ->assertSee('plantilla promedio de 500 personas a $15,000.00 al mes')
+        ->assertSee("plantilla promedio de 500 personas a \$15,000.00\u{A0}MXN al mes")
         ->assertSee('Riesgo de trabajo con la prima media de clase I.')
         ->assertSee('Capturar mi prima')
         // The step by step of one average worker and the ladder of raises, from the engine; no «Quién recibe» for one row.

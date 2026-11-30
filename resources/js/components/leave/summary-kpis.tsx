@@ -1,10 +1,26 @@
 import { Link } from '@inertiajs/react';
 import { CalendarClock, Hourglass, Inbox } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import CountingFigure from '@/components/humetria/counting-figure';
+import KpiCard from '@/components/humetria/kpi-card';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { countOf, plural } from '@/lib/plural';
 import { index as balances } from '@/routes/tenant/vacations/balances';
 import { index as requests } from '@/routes/tenant/vacations/requests';
 import type { LeaveSummary } from '@/types';
+
+const WHOLE = new Intl.NumberFormat('es-MX');
+const whole = (value: number): string => WHOLE.format(value);
+const LINK = 'touch-hit underline-offset-4 hover:underline';
+
+function label(Icon: LucideIcon, text: string) {
+    return (
+        <span className="inline-flex items-center gap-2">
+            <Icon aria-hidden className="size-4" />
+            {text}
+        </span>
+    );
+}
 
 /**
  * The three numbers of the overview, one leading and two behind it: what waits for RH (with what waits for the managers),
@@ -22,21 +38,22 @@ export default function SummaryKpis({ summary }: { summary: LeaveSummary }) {
                 Resumen de vacaciones
             </h2>
             <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-                <div className="flex flex-col gap-3 card p-6">
-                    <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                        <Inbox aria-hidden className="size-4" />
-                        Esperan tu respuesta
-                    </p>
-                    <p className="text-[40px] leading-[48px] font-semibold tracking-[-0.03em] tabular-nums">
-                        {summary.escalated}
-                    </p>
-                    <p className="text-meta text-muted-foreground">
-                        {summary.pending > 0 ? (
+                <KpiCard
+                    label={label(Inbox, 'Esperan tu respuesta')}
+                    value={
+                        <CountingFigure
+                            value={summary.escalated}
+                            text={whole(summary.escalated)}
+                            format={whole}
+                        />
+                    }
+                    note={
+                        summary.pending > 0 ? (
                             <Link
                                 href={requests.url(tenantSlug, {
                                     query: { tab: 'waiting' },
                                 })}
-                                className="touch-hit underline-offset-4 hover:underline"
+                                className={LINK}
                             >
                                 {summary.pending}{' '}
                                 {plural(summary.pending, 'espera', 'esperan')} a
@@ -44,49 +61,49 @@ export default function SummaryKpis({ summary }: { summary: LeaveSummary }) {
                             </Link>
                         ) : (
                             'Ninguna espera a un jefe'
-                        )}
-                    </p>
-                </div>
-                <div className="flex flex-col gap-3 card p-6">
-                    <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                        <CalendarClock aria-hidden className="size-4" />
-                        Ventanas por cerrar
-                    </p>
-                    <p className="text-[32px] leading-10 font-semibold tracking-[-0.02em] tabular-nums">
-                        {summary.windowsClosing}
-                    </p>
-                    <p className="text-meta text-muted-foreground">
-                        Periodos con plazo por vencer o vencido
-                    </p>
-                </div>
-                <div className="flex flex-col gap-3 card p-6">
-                    <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                        <Hourglass aria-hidden className="size-4" />
-                        Días por disfrutar
-                    </p>
-                    <p className="text-[32px] leading-10 font-semibold tracking-[-0.02em] tabular-nums">
-                        {new Intl.NumberFormat('es-MX').format(
-                            summary.liabilityDays,
-                        )}
-                    </p>
-                    <p className="text-meta text-muted-foreground">
-                        {countOf(summary.periods, 'periodo', 'periodos')} ·{' '}
-                        {summary.prescribableDays > 0 ? (
-                            <Link
-                                href={balances.url(tenantSlug)}
-                                className="touch-hit underline-offset-4 hover:underline"
-                            >
-                                {countOf(
-                                    summary.prescribableDays,
-                                    'día podría prescribir',
-                                    'días podrían prescribir',
-                                )}
-                            </Link>
-                        ) : (
-                            'ninguno por prescribir'
-                        )}
-                    </p>
-                </div>
+                        )
+                    }
+                />
+                <KpiCard
+                    label={label(CalendarClock, 'Ventanas por cerrar')}
+                    value={
+                        <CountingFigure
+                            value={summary.windowsClosing}
+                            text={whole(summary.windowsClosing)}
+                            format={whole}
+                        />
+                    }
+                    note="Periodos con plazo por vencer o vencido"
+                />
+                <KpiCard
+                    label={label(Hourglass, 'Días por disfrutar')}
+                    value={
+                        <CountingFigure
+                            value={summary.liabilityDays}
+                            text={whole(summary.liabilityDays)}
+                            format={whole}
+                        />
+                    }
+                    note={
+                        <>
+                            {countOf(summary.periods, 'periodo', 'periodos')} ·{' '}
+                            {summary.prescribableDays > 0 ? (
+                                <Link
+                                    href={balances.url(tenantSlug)}
+                                    className={LINK}
+                                >
+                                    {countOf(
+                                        summary.prescribableDays,
+                                        'día podría prescribir',
+                                        'días podrían prescribir',
+                                    )}
+                                </Link>
+                            ) : (
+                                'ninguno por prescribir'
+                            )}
+                        </>
+                    }
+                />
             </div>
             {summary.prescribableDays > 0 && (
                 <p className="text-meta text-muted-foreground">

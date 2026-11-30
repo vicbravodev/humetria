@@ -19,9 +19,9 @@ export default function TransferPreviewPanel({
             aria-label="Lo que pasaría"
             aria-live="polite"
             data-test="transfer-preview"
-            className="grid content-start gap-4 rounded-xl border bg-muted/40 p-5"
+            className="grid content-start gap-4 rounded-lg border bg-muted p-4"
         >
-            <h3 className="flex items-center gap-2 text-base font-semibold">
+            <h3 className="flex items-center gap-2 text-card-title">
                 <ArrowRightLeft aria-hidden className="size-4" />
                 Lo que pasaría
             </h3>

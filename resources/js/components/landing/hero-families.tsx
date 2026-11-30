@@ -22,14 +22,14 @@ export default function HeroFamilies() {
                             data-track-target={family.key}
                             className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         >
-                            <b className="text-[17px] leading-tight font-semibold transition-colors group-hover:text-family">
+                            <b className="text-lead leading-tight font-semibold transition-colors group-hover:text-family">
                                 {family.name}
                             </b>
                             <span className="row-span-2 flex items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
                                 {family.tools.length}
                                 <ArrowRight
                                     aria-hidden
-                                    className="size-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
+                                    className="size-4 transition-transform duration-base ease-out group-hover:translate-x-0.5"
                                 />
                             </span>
                             <small className="line-clamp-2 min-h-[2lh] text-sm leading-snug text-muted-foreground">

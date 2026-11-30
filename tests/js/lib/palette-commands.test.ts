@@ -3,21 +3,7 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 import { paletteCommands } from '@/lib/palette-commands';
 import { toUrl } from '@/lib/utils';
 
-import { can, coverage } from '../support/tenant-can';
-
-/** The tools beyond compliance, all off: the palette tests look at the compliance pages. */
-const noTools = {
-    view_attendance: false,
-    manage_attendance: false,
-    view_org_chart: false,
-    manage_org_chart: false,
-    view_vacations: false,
-    manage_vacations: false,
-    view_climate: false,
-    manage_climate: false,
-    view_pulse: false,
-    manage_pulse: false,
-};
+import { can, coverage, noTools } from '../support/tenant-can';
 
 const actions = () => ({
     visit: vi.fn(),
@@ -62,9 +48,9 @@ describe('paletteCommands', () => {
             }).map(({ label }) => label);
 
         expect(labels(true)).toContain('Empresas');
-        expect(labels(true)).toContain('Cuentas');
+        expect(labels(true)).toContain('Cuentas y cobranza');
         expect(labels(false)).not.toContain('Empresas');
-        expect(labels(false)).not.toContain('Cuentas');
+        expect(labels(false)).not.toContain('Cuentas y cobranza');
         expect(labels(false)).toContain('Panel');
         // Outside a company the superadmin has no panel: /admin takes them to Empresas.
         expect(labels(true)).not.toContain('Panel');
@@ -115,6 +101,7 @@ describe('paletteCommands', () => {
 
 describe('paletteCommands inside a company', () => {
     it('offers the actions a role may take inside a company, before the pages', () => {
+        const spies = actions();
         const actionsFor = (manage: boolean) =>
             paletteCommands({
                 isStaff: false,
@@ -148,7 +135,7 @@ describe('paletteCommands inside a company', () => {
                 },
                 sidebarExpanded: true,
                 impersonating: false,
-                actions: actions(),
+                actions: spies,
             });
         const commands = actionsFor(true);
 
@@ -157,9 +144,13 @@ describe('paletteCommands inside a company', () => {
                 .filter(({ group }) => group === 'Acciones')
                 .map(({ label, id }) => [label, id]),
         ).toEqual([
-            ['Nueva evaluación', 'new-evaluation'],
+            ['Nueva evaluación', '/admin/acme/campaigns/new'],
             ['Cargar empleados desde CSV', '/admin/acme/employees/import'],
         ]);
+        commands.find(({ label }) => label === 'Nueva evaluación')?.run();
+        expect(toUrl(spies.visit.mock.calls[0]?.[0] ?? '')).toBe(
+            '/admin/acme/campaigns/new',
+        );
         expect(commands[0]?.group).toBe('Acciones');
         expect(
             actionsFor(false).filter(({ group }) => group === 'Acciones'),
@@ -168,7 +159,7 @@ describe('paletteCommands inside a company', () => {
 });
 
 describe('paletteCommands while impersonating', () => {
-    it("opens Configuración at appearance while impersonating, since the owner's account is off limits", () => {
+    it("opens Mi cuenta at appearance while impersonating, since the owner's account is off limits", () => {
         const settingsUrl = (impersonating: boolean) => {
             const spies = actions();
             paletteCommands({
@@ -229,7 +220,7 @@ describe('paletteCommands inside a union', () => {
         const ids = commands.map(({ id }) => id);
 
         expect(ids).toContain('/admin/sindicato/employees/import');
-        expect(ids).not.toContain('new-evaluation');
+        expect(ids).not.toContain('/admin/sindicato/campaigns/new');
         expect(ids).not.toContain('/admin/sindicato/campaigns');
         expect(ids).not.toContain('/admin/sindicato/telework');
         expect(ids).not.toContain('/admin/sindicato/work-centers');

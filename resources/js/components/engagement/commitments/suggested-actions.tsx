@@ -13,13 +13,11 @@ export default function SuggestedActions({
     }
 
     return (
-        <section className="flex flex-col gap-5 card p-5 sm:p-6">
+        <section className="flex flex-col gap-5 card p-6">
             <div className="flex items-start gap-3">
                 <IconTile icon={Lightbulb} />
                 <div>
-                    <h2 className="text-lg font-semibold">
-                        Ideas para empezar
-                    </h2>
+                    <h2 className="text-card-title">Ideas para empezar</h2>
                     <p className="text-sm text-muted-foreground">
                         Para los temas donde actuar primero. Elige lo que sí
                         puedas cumplir y escríbelo como compromiso con

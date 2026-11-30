@@ -1,5 +1,6 @@
 import AgreementCard from '@/components/attendance/agreement-card';
-import PersonFrame from '@/components/attendance/person-frame';
+import WorkerFrame from '@/components/worker-frame';
+import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import { Button } from '@/components/ui/button';
 import { markName } from '@/lib/attendance/next-step';
 import type { MarkType } from '@/lib/attendance/next-step';
@@ -27,19 +28,20 @@ export default function PunchAgreement({
     const accept = `Acepto y marcar ${markName(step).toLowerCase()}`;
 
     return (
-        <PersonFrame
+        <WorkerFrame
             company={company}
+            area={TIME_RECORD}
             actions={
                 <>
                     <Button
-                        className="h-14 w-full text-[17px] font-semibold"
+                        className="h-14 w-full text-lead font-semibold"
                         onClick={onAccept}
                     >
                         {accept}
                     </Button>
                     <Button
                         variant="outline"
-                        className="h-14 w-full text-[17px]"
+                        className="h-14 w-full text-lead"
                         onClick={onLater}
                     >
                         Ahora no
@@ -49,10 +51,10 @@ export default function PunchAgreement({
         >
             <div className="flex w-full max-w-md flex-col gap-5">
                 <div className="flex flex-col gap-2">
-                    <p className="text-caption font-medium tracking-wide text-primary uppercase">
+                    <p className="text-base font-medium text-primary">
                         Acuerdo de registro · versión {agreement.version}
                     </p>
-                    <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] text-balance">
+                    <h1 className="text-title-portal text-balance">
                         Antes de marcar, acepte el acuerdo
                     </h1>
                     <p className="text-muted-foreground">
@@ -63,6 +65,6 @@ export default function PunchAgreement({
                 </div>
                 <AgreementCard body={agreement.body} />
             </div>
-        </PersonFrame>
+        </WorkerFrame>
     );
 }

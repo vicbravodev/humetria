@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Sso\Providers;
 
 use App\Modules\Sso\Contracts\DomainOwnership;
+use App\Modules\Sso\Contracts\SsoSession;
 use App\Modules\Sso\Support\DnsDomainOwnership;
+use App\Modules\Sso\Support\SessionSsoSession;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -19,6 +21,7 @@ final class SsoServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(DomainOwnership::class, DnsDomainOwnership::class);
+        $this->app->bind(SsoSession::class, SessionSsoSession::class);
     }
 
     public function boot(): void

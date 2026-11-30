@@ -13,10 +13,11 @@ const BOX: Record<Size, string> = {
     lg: 'h-[141px] w-[196px]',
 };
 
+// The percentage inside: a KPI figure (text-kpi) in the arches that hold one; the small one keeps 18 px, with the tracking of the scale.
 const FIGURE: Record<Size, string> = {
-    sm: 'text-lg',
-    md: 'text-[32px]',
-    lg: 'text-[40px]',
+    sm: 'text-lg leading-none',
+    md: 'text-kpi leading-none',
+    lg: 'text-kpi',
 };
 
 /**
@@ -65,7 +66,7 @@ export default function ArcMeter({
                 <path
                     d={ARC}
                     fill="none"
-                    className="stroke-primary transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none"
+                    className="stroke-primary transition-[stroke-dashoffset] duration-slow ease-out motion-reduce:transition-none"
                     strokeWidth={5.22}
                     strokeLinecap="round"
                     pathLength={100}
@@ -80,7 +81,7 @@ export default function ArcMeter({
                     {showPercent && (
                         <span
                             className={cn(
-                                'leading-none font-semibold tracking-[-0.03em] tabular-nums',
+                                'font-semibold tabular-nums',
                                 FIGURE[size],
                             )}
                         >

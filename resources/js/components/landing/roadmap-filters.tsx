@@ -39,7 +39,7 @@ export default function RoadmapFilters({
                         aria-pressed={area === option.key}
                         onClick={() => onChange(option.key)}
                         className={cn(
-                            'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                            'inline-flex pill-11 shrink-0 items-center gap-2 border text-sm font-medium whitespace-nowrap transition-colors pill-pad-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                             area === option.key
                                 ? 'border-primary bg-primary text-primary-foreground'
                                 : 'bg-card text-foreground hover:bg-accent',

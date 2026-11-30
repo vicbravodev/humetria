@@ -28,7 +28,7 @@ export default function RosterArea({
                 aria-describedby={`roster-${name}-error`}
             />
             {hint !== undefined && (
-                <p className="text-[14px] text-muted-foreground">{hint}</p>
+                <p className="text-sm text-muted-foreground">{hint}</p>
             )}
             <InputError id={`roster-${name}-error`} message={error} />
         </div>

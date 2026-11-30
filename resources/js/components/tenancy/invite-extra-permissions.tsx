@@ -12,9 +12,10 @@ import { ownLevels } from '@/lib/permission-floor';
 import { keepsAcknowledgement, sensitiveAdded } from '@/lib/permission-groups';
 import { countOf } from '@/lib/plural';
 import type { PermissionGroup } from '@/types';
+import { OptionalMark } from '@/components/ui/label';
 
 /**
- * «Permisos adicionales (opcional)» of an invitation, folded until asked for: the same areas as a role's, with the chosen role's
+ * «Permisos adicionales» of an invitation, optional,, folded until asked for: the same areas as a role's, with the chosen role's
  * levels as the floor; what goes past them is given when the person accepts. They go with the form as `permissions[]`; a
  * sensitive one asks for the confirmation (`acknowledge_sensitive`).
  */
@@ -48,7 +49,10 @@ export default function InviteExtraPermissions({
                 className="group flex min-h-14 items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 text-left font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
                 <span className="flex flex-col">
-                    Permisos adicionales (opcional)
+                    <span>
+                        Permisos adicionales
+                        <OptionalMark />
+                    </span>
                     <span className="text-sm font-normal text-muted-foreground">
                         Lo que tendrá además de su rol
                         {raised > 0 && ` · ${countOf(raised, 'área', 'áreas')}`}

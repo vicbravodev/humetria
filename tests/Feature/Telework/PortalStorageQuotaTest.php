@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Billing\Models\UsageCounter;
 use App\Modules\Disclosure\Support\DisclosureFiles;
+use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\Interventions\Support\InterventionFiles;
 use App\Modules\Seating\Support\SeatingFiles;
 use App\Modules\Telework\Support\FileStore;
@@ -20,7 +21,7 @@ use Illuminate\Support\Str;
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-18 18:00:00');
-    foreach (['telework_files', 'seating_files', 'intervention_files', 'disclosure_files'] as $key) {
+    foreach (['telework_files', 'seating_files', 'intervention_files', 'disclosure_files', 'expense_files'] as $key) {
         config(["filesystems.{$key}" => "fake-{$key}"]);
         Storage::fake("fake-{$key}");
     }
@@ -61,7 +62,7 @@ it('stores nothing and takes no quota when the checklist was already sent', func
     expect(($this->used)())->toBe(0)->and(Storage::disk('fake-telework_files')->allFiles())->toBe([]);
 });
 
-it('gives back the quota of a file a rollback deletes, in the four modules', function (string $store, string $disk): void {
+it('gives back the quota of a file a rollback deletes, in the five modules', function (string $store, string $disk): void {
     $path = "documents/{$this->tenant->id}/a.pdf";
     resolve($store)->put($path, str_repeat('x', 300));
     expect(($this->used)())->toBe(300);
@@ -74,6 +75,7 @@ it('gives back the quota of a file a rollback deletes, in the four modules', fun
     'seating' => [SeatingFiles::class, 'fake-seating_files'],
     'interventions' => [InterventionFiles::class, 'fake-intervention_files'],
     'disclosure' => [DisclosureFiles::class, 'fake-disclosure_files'],
+    'expenses' => [ReceiptFiles::class, 'fake-expense_files'],
 ]);
 
 it('refuses an oversized photo on the field itself, before anything is stored', function (): void {

@@ -2,7 +2,7 @@ import { Head } from '@inertiajs/react';
 import { useEffect } from 'react';
 import SurveyDone from '@/components/engagement/survey/survey-done';
 import SurveyRunner from '@/components/engagement/survey/survey-runner';
-import SurveyShell from '@/components/engagement/survey/survey-shell';
+import PublicFrame from '@/components/public-frame';
 import SurveyUnavailableNotice from '@/components/engagement/survey/survey-unavailable';
 import { tokenOfPath } from '@/lib/engagement/replies';
 import { forgetLink } from '@/lib/survey';
@@ -21,7 +21,7 @@ export default function Survey(survey: EngagementSurveyProps) {
     }, [token]);
 
     return (
-        <SurveyShell company={company}>
+        <PublicFrame company={company ?? 'Encuesta'}>
             <Head title="Encuesta" />
             {unavailable === 'done' && <SurveyDone />}
             {unavailable !== null && unavailable !== 'done' && (
@@ -30,6 +30,6 @@ export default function Survey(survey: EngagementSurveyProps) {
             {unavailable === null && token !== null && (
                 <SurveyRunner survey={survey} token={token} />
             )}
-        </SurveyShell>
+        </PublicFrame>
     );
 }

@@ -403,3 +403,14 @@ it('leaves even when the phone has no push at all', function (): void {
 
     $page->press('Cuenta')->waitForText('Su cuenta')->press('Salir')->waitForText('Entre a su portal')->assertDontSee('Ana López');
 });
+
+it('gives a person who is joining the step of their documents, not their first entry', function (): void {
+    anaLink('joining-token');
+    Database\Factories\Onboarding\OnboardingFileFactory::new()->createOne(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+    visitPage('worker-access/link', '/me/acme/link/joining-token', mobile: true)
+        ->assertSee('Entregue sus documentos')
+        ->assertSee('Desde «Mi ingreso»')
+        ->assertDontSee('Marque su primera entrada')
+        ->assertNoJavaScriptErrors();
+});

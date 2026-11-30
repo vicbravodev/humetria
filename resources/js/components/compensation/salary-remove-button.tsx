@@ -1,3 +1,4 @@
+import { withMxnCode } from '@/lib/mxn';
 import { Trash2 } from 'lucide-react';
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ export default function SalaryRemoveButton({
                     </Button>
                 }
                 title="¿Eliminar este salario?"
-                description={`Es el de ${salary.daily_salary_text} desde el ${since}. Úsalo para un error de captura: el salario anterior vuelve a regir y los escenarios se calculan de nuevo con él. Para un cambio de verdad, captura la vigencia nueva en lugar de borrar.`}
+                description={`Es el de ${withMxnCode(salary.daily_salary_text)} desde el ${since}. Úsalo para un error de captura: el salario anterior vuelve a regir y los escenarios se calculan de nuevo con él. Para un cambio de verdad, captura la vigencia nueva en lugar de borrar.`}
                 confirmLabel="Eliminar salario"
                 form={form}
                 preserveScroll

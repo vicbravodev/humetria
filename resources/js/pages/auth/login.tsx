@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import AuthHeading from '@/components/auth-heading';
+import AuthStatus from '@/components/auth-status';
 import InputError from '@/components/humetria/input-error';
 import PasskeyVerify from '@/components/passkeys/passkey-verify';
 import PasswordInput from '@/components/humetria/password-input';
@@ -9,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { home } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
@@ -30,11 +30,7 @@ export default function Login({ status, canResetPassword }: Props) {
                 Entra a tu cuenta de Humetría.
             </AuthHeading>
 
-            {status && (
-                <p role="status" className="text-sm font-medium text-primary">
-                    {status}
-                </p>
-            )}
+            {status && <AuthStatus>{status}</AuthStatus>}
 
             <Form
                 {...store.form()}
@@ -88,12 +84,11 @@ export default function Login({ status, canResetPassword }: Props) {
                         </Label>
 
                         <Button
+                            loading={processing}
                             type="submit"
                             className="w-full"
-                            disabled={processing}
                             data-test="login-button"
                         >
-                            {processing && <Spinner />}
                             Iniciar sesión
                         </Button>
                     </>

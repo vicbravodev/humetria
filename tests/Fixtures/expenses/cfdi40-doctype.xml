@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE cfdi:Comprobante [
+  <!ENTITY secret SYSTEM "file:///etc/passwd">
+]>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-11-20T21:45:10" Total="100.00" TipoDeComprobante="I">
+  <cfdi:Emisor Rfc="AAA010101AAA" Nombre="&secret;"/>
+  <cfdi:Receptor Rfc="XAXX010101000"/>
+</cfdi:Comprobante>

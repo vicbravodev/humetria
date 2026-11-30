@@ -24,8 +24,8 @@ function assertLogoInsideItsBox(AwaitableWebpage $page): void
 
 it('renders the login page accessibly', function (bool $dark, bool $mobile): void {
     assertLogoInsideItsBox(visitPage('auth/login', '/admin/login', $dark, $mobile)
-        // The title reads as one, as the Login screen draws it: 28/36 in 600.
-        ->assertScript('() => { const title = getComputedStyle(document.querySelector("h1")); return title.fontSize === "28px" && title.lineHeight === "36px" && title.fontWeight === "600"; }'));
+        // The title reads as one, in the h1 step of tokens.json: 30/38 in 600.
+        ->assertScript('() => { const title = getComputedStyle(document.querySelector("h1")); return title.fontSize === "30px" && title.lineHeight === "38px" && title.fontWeight === "600"; }'));
 })->with($looks);
 
 // Every field error is announced when it appears (InputError): a screen reader hears what to fix without hunting for it.
@@ -48,6 +48,23 @@ it('renders the dashboard accessibly with the company\'s mark in the sidebar, no
         }
     })->assertScript('() => { const header = document.querySelector(\'[data-slot="sidebar-header"]\'); return header !== null && header.querySelector(\'img[alt="Humetría"]\') === null && header.textContent.trim().length > 0; }');
 })->with($looks);
+
+// Without a logo the head of the sidebar carries only the company's initials: TenantSwitcher, right below, names it.
+it('heads the sidebar of a company without a logo with its initials alone, its name left to the card below', function (): void {
+    signInToPanel();
+    Tenant::query()->where('slug', 'acme')->update(['trade_name' => 'Acme Industrial']);
+
+    visitPage('dashboard', '/admin/acme')
+        ->assertScript(<<<'JS'
+            () => {
+                const mark = document.querySelector('[data-slot="sidebar-header"] > a');
+                const shown = [...mark.querySelectorAll('span')].filter((span) => span.children.length === 0 && span.getBoundingClientRect().width > 1);
+
+                return `${shown.map((span) => span.textContent).join()} ${mark.textContent.includes('Acme Industrial')}`;
+            }
+            JS, 'AI true')
+        ->assertSeeIn('[data-test="tenant-switcher"]', 'Acme Industrial');
+});
 
 it('gives every tab of the phone\'s menu, «Más» included, a 44 px touch target', function (bool $dark): void {
     $panel = signInToPanel();
@@ -155,9 +172,9 @@ it('folds the sidebar to its icons and remembers it', function (bool $dark): voi
         // Each item keeps a 44 px square target and only its icon shows.
         ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="menu-button"]\')].every((button) => { const box = button.getBoundingClientRect(); return box.width >= 44 && box.width < 56 && box.height >= 44; })')
         ->assertScript('() => document.querySelector(\'[data-sidebar="group-label"]\').getBoundingClientRect().height === 0 || getComputedStyle(document.querySelector(\'[data-sidebar="group-label"]\')).opacity === "0"')
-        // Its name comes back as a tooltip.
+        // Its name comes back as a tooltip, once the first tooltip's 300 ms have passed.
         ->hover('[data-sidebar="menu-button"][href$="/admin/companies"]')
-        ->assertScript('() => document.querySelector(\'[role="tooltip"]\')?.textContent', 'Empresas')
+        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(document.querySelector(\'[role="tooltip"]\')?.textContent), 450))', 'Empresas')
         // axe reads colors as painted: let the tooltip finish fading in before it judges the contrast.
         ->assertScript(SETTLED), 1);
 
@@ -240,7 +257,7 @@ it('titles the settings like every other page and marks where you are', function
 
     visitPage('settings/profile', '/admin/settings/profile', $dark)
         ->assertScript('() => getComputedStyle(document.querySelector("main h1")).fontSize', '30px')
-        ->assertScript('() => document.querySelector(\'nav[aria-label="Configuración"] [aria-current="page"]\')?.textContent', 'Perfil')
+        ->assertScript('() => document.querySelector(\'nav[aria-label="Mi cuenta"] [aria-current="page"]\')?.textContent', 'Perfil')
         // Deleting the account sits in an outlined zone, not on a red block.
         ->assertScript('() => { const zone = getComputedStyle(document.querySelector(\'[data-slot="danger-zone"]\')); const probe = document.createElement("span"); probe.style.color = "var(--card)"; document.body.append(probe); const card = getComputedStyle(probe).color; probe.remove(); return zone.backgroundColor === card; }');
 })->with(['light' => false, 'dark' => true]);

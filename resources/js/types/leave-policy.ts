@@ -2,6 +2,9 @@
 export type LeaveLaw = { firstYearDays: number; premiumPercent: number };
 
 /** A policy of the company as a card. */
+/** The tabs of the policies page: the policies (the default) and to whom each applies. */
+export type LeavePoliciesTab = 'policies' | 'assignments';
+
 export type LeavePolicyCard = {
     id: string;
     name: string;

@@ -80,3 +80,74 @@ export function pointsDelta(value: number, reference: number): string {
 
     return `${points > 0 ? '+' : '−'}${Math.abs(points)} pts`;
 }
+
+/** The box of a small chart, and how far inside its top (and its bottom, for a line) the marks stay so none is clipped. */
+export type ChartBox = { width: number; height: number; pad: number };
+
+export type Sparkline = {
+    line: string;
+    area: string;
+    dot: { x: number; y: number };
+};
+
+/**
+ * A line across `values` from left to right, as SVG points: zero at the bottom and the largest at the top (all at the
+ * bottom when every value is zero), the area under it down to the edge, and a dot on the last. Nothing of nothing.
+ */
+export function sparkline(values: number[], box: ChartBox): Sparkline | null {
+    const max = Math.max(0, ...values);
+    const span = box.height - 2 * box.pad;
+    const points = values.map((value, index) => ({
+        x:
+            values.length === 1
+                ? box.width
+                : (index * box.width) / (values.length - 1),
+        y: box.height - box.pad - (max === 0 ? 0 : (value / max) * span),
+    }));
+    const first = points[0];
+    const last = points.at(-1);
+
+    if (first === undefined || last === undefined) {
+        return null;
+    }
+
+    const line = points.map(({ x, y }) => `${x},${y}`).join(' ');
+
+    return {
+        line,
+        area: `${first.x},${box.height} ${line} ${last.x},${box.height}`,
+        dot: last,
+    };
+}
+
+export type MiniBar = { x: number; y: number; width: number; height: number };
+
+/** A bar for each value, centered in its slot and three fifths of it wide, standing on the bottom as tall as its value against the largest. */
+export function miniBars(values: number[], box: ChartBox): MiniBar[] {
+    const max = Math.max(0, ...values);
+    const slot = box.width / values.length;
+
+    return values.map((value, index) => {
+        const height = max === 0 ? 0 : (value / max) * (box.height - box.pad);
+
+        return {
+            x: index * slot + slot * 0.2,
+            y: box.height - height,
+            width: slot * 0.6,
+            height,
+        };
+    });
+}
+
+/** The parts of a whole, one after another, in the five colors of the charts; past the fifth they start again. */
+const SEGMENT_TONES = [
+    'bg-chart-1',
+    'bg-chart-2',
+    'bg-chart-3',
+    'bg-chart-4',
+    'bg-chart-5',
+];
+
+export function segmentTone(index: number): string {
+    return SEGMENT_TONES[index % SEGMENT_TONES.length] ?? '';
+}

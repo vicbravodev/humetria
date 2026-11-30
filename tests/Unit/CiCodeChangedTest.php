@@ -52,8 +52,9 @@ function documentsTheCodeReads(): array
                     $documents = [...$documents, ...$matches[0]];
                 }
 
-                // A string that is nothing but the name of a markdown file: one at the root, read by its name.
-                if (preg_match('~^[\'"]([\w.-]+\.md)[\'"]$~', $token[1], $atRoot) === 1) {
+                // A string that is nothing but the name of a markdown file: one at the root, read by its name. A name no
+                // file at the root has is no read of one (the procedimiento.md the NMX evidence writes inside its ZIP).
+                if (preg_match('~^[\'"]([\w.-]+\.md)[\'"]$~', $token[1], $atRoot) === 1 && is_file("{$root}/{$atRoot[1]}")) {
                     $documents[] = $atRoot[1];
                 }
             }
@@ -85,9 +86,13 @@ it('runs the pipeline when anything else changed', function (array $paths): void
     'a file at the root that is not markdown' => [['composer.json']],
     'a norm the instrument tests read' => [['docs/normas/nom-035/texto-de-referencia.md']],
     'the criteria the assistant reads' => [['docs/normas/vacaciones/criterios.md']],
+    'the recruitment criteria the assistant reads' => [['docs/normas/reclutamiento/criterios.md']],
     'the item bank a test reads' => [['docs/superpowers/specs/2026-11-09-engagement-item-bank.md']],
     'the operations manual a test reads' => [['docs/operations/ssr.md']],
     'the share image a test reads' => [['docs/design-system/og/og-v1.html']],
+    'the Button sheet a test reads' => [['docs/design-system/componentes/Button.md']],
+    'the rules of the design system a test reads' => [['docs/design-system/design-system.md']],
+    'a piece of the design system a test reads' => [['docs/design-system/componentes/Alert.md']],
     'the rules of the project, which a test reads' => [['CLAUDE.md']],
     'no path at all, when the change could not be read' => [[]],
 ]);

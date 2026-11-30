@@ -1,17 +1,27 @@
-import { Activity, Calculator, Gauge, Network } from 'lucide-react';
+import {
+    Activity,
+    Calculator,
+    ClipboardList,
+    Gauge,
+    Network,
+} from 'lucide-react';
 
 import {
     complaints,
     handlesCasesOnly,
     handlesOrManagesComplaints,
 } from '@/lib/complaints-navigation';
+import { expensesNavItems } from '@/lib/expenses-navigation';
 import { vacationsNavItems } from '@/lib/leave-navigation';
 import { hasModule } from '@/lib/modules';
+import { onboardingNavItems } from '@/lib/onboarding-navigation';
+import { recruitmentNavItems } from '@/lib/recruitment-navigation';
 import { index as climate } from '@/routes/tenant/climate';
 import { index as compensation } from '@/routes/tenant/compensation';
 import { index as quickEstimates } from '@/routes/tenant/compensation/quick';
 import { index as orgChart, quality } from '@/routes/tenant/org-chart';
 import { index as pulse } from '@/routes/tenant/pulse';
+import { index as surveys } from '@/routes/tenant/surveys';
 import type { NavItem, NavTenant } from '@/types';
 
 /** A company's own people: not a union, nor whoever only handles complaints, whose cases are its whole menu. */
@@ -44,7 +54,7 @@ const orgChartItem = (tenant: NavTenant): NavItem => ({
 });
 
 /**
- * "Escucha a tu gente": the complaints channel, Clima and Pulso, for whoever may open each in a company that has its
+ * "Escucha a tu gente": the complaints channel, Clima, Pulso and Encuestas, for whoever may open each in a company that has its
  * module (the server keeps them from anyone else).
  */
 export const listeningNavItems = (tenant: NavTenant | null): NavItem[] =>
@@ -78,10 +88,22 @@ export const listeningNavItems = (tenant: NavTenant | null): NavItem[] =>
                       },
                   ],
               ],
+              [
+                  'custom_surveys',
+                  tenant.can.view_surveys && inCompany(tenant),
+                  () => [
+                      {
+                          title: 'Encuestas',
+                          href: surveys(tenant.slug),
+                          icon: ClipboardList,
+                      },
+                  ],
+              ],
           ]);
 
 /**
- * "Ordena tu operación": the vacations, the org chart and Compensación, each in a company that has its module.
+ * "Ordena tu operación": the vacations, Gastos, the org chart, Compensación, Reclutamiento and Ingresos, each in a company
+ * that has its module.
  * Compensación is a union's too, for its side of the table: a union has every module, so it keeps it.
  */
 export const operationsNavItems = (tenant: NavTenant | null): NavItem[] =>
@@ -92,6 +114,11 @@ export const operationsNavItems = (tenant: NavTenant | null): NavItem[] =>
                   'vacations',
                   companyStaff(tenant),
                   () => vacationsNavItems(tenant),
+              ],
+              [
+                  'expenses',
+                  companyStaff(tenant),
+                  () => expensesNavItems(tenant),
               ],
               [
                   'org_chart',
@@ -118,5 +145,15 @@ export const operationsNavItems = (tenant: NavTenant | null): NavItem[] =>
                           ],
                       },
                   ],
+              ],
+              [
+                  'recruitment',
+                  inCompany(tenant),
+                  () => recruitmentNavItems(tenant),
+              ],
+              [
+                  'onboarding',
+                  inCompany(tenant),
+                  () => onboardingNavItems(tenant),
               ],
           ]);

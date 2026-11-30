@@ -11,6 +11,7 @@ use App\Modules\Campaigns\Listeners\FallBackToMail;
 use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\Campaigns\Models\Participant;
 use App\Modules\Campaigns\Notifications\SurveyInvitation;
+use App\Modules\Campaigns\Support\InvitationComposer;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\InvitationReference;
 use App\Modules\Messaging\Events\WhatsAppMessageFailed;
@@ -28,7 +29,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
-mutates(FallBackToMail::class);
+mutates(FallBackToMail::class, InvitationComposer::class);
 
 beforeEach(function (): void {
     Carbon::setTestNow('2026-11-02 17:00:00');
@@ -90,6 +91,18 @@ it('rotates the link and mails the person when the number has no WhatsApp (CUJ 3
         return $channels === ['mail'] && $notifiable->routes === ['mail' => $this->employee->email]
             && str_contains((string) $mail->toMail($notifiable)->actionUrl, $this->participant->refresh()->surveyToken());
     });
+});
+
+it('leaves the link alone when a reminder by WhatsApp fails: the person still holds the invitation that reached them', function (): void {
+    Log::spy();
+    $failure = waFailure($this->participant, $this->campaign);
+
+    event(new WhatsAppMessageFailed($failure->deliveryId, $failure->tenantId, $failure->createdAt, new InvitationReference(InvitationReference::CAMPAIGN_PARTICIPANT, $this->participant->id, InvitationReference::CAMPAIGN, $this->campaign->id, 'survey_reminder_v1'), $failure->cause));
+
+    expect($this->participant->refresh()->surveyToken())->toBe($this->oldToken)
+        ->and($this->participant->token_version)->toBe(0);
+    Notification::assertNothingSent();
+    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'campaign.fallback_unneeded' && $context === ['participant_id' => $this->participant->id]);
 });
 
 it('does not put the phone or the message of Meta in the logs', function (): void {

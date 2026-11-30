@@ -6,9 +6,9 @@ export default function RoomComplaints({ link }: { link: DemoShareLink }) {
     return (
         <section
             aria-labelledby="room-complaints"
-            className="flex flex-col gap-3 card p-5"
+            className="flex flex-col gap-3 card p-6"
         >
-            <h3 id="room-complaints" className="text-base font-semibold">
+            <h3 id="room-complaints" className="text-card-title">
                 Canal de denuncias
             </h3>
             <RoomShareLink link={link} alt="Código QR del canal de denuncias">

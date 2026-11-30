@@ -8,6 +8,7 @@
         "php": "^8.3",
         "ext-exif": "*",
         "ext-gd": "*",
+        "ext-zip": "*",
         "bacon/bacon-qr-code": "^3.1.1",
         "brick/math": "^1.0",
         "giggsey/libphonenumber-for-php-lite": "9.0.43",
@@ -22,6 +23,7 @@
         "laravel/wayfinder": "^0.1.14",
         "maxmind-db/reader": "^1.14",
         "minishlink/web-push": "^11.0",
+        "smalot/pdfparser": "^2.13",
         "spatie/laravel-permission": "^8.3",
         "web-auth/webauthn-lib": "^5.3"
     },
@@ -132,6 +134,10 @@
         "mutate:critical": [
             "Composer\\Config::disableProcessTimeout",
             "scripts/mutate-critical.sh"
+        ],
+        "mutate:changed": [
+            "Composer\\Config::disableProcessTimeout",
+            "scripts/mutate-critical.sh --changed --min=95 --ignore-min-score-on-zero-mutations"
         ],
         "mutate:full": [
             "Composer\\Config::disableProcessTimeout",

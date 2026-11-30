@@ -1,11 +1,15 @@
-import type { AuditFilters } from '@/types';
+import { EXPENSES_AUDIT_LABELS } from '@/lib/expenses/audit-labels';
+import { SURVEYS_AUDIT_LABELS } from '@/lib/surveys/audit-labels';
 
 const LABELS: Record<string, string> = {
+    ...EXPENSES_AUDIT_LABELS,
+    ...SURVEYS_AUDIT_LABELS,
     'tenant.created': 'Empresa dada de alta',
     'tenant.updated': 'Empresa actualizada',
     'tenant.activated': 'Empresa activada',
     'tenant.reactivated': 'Empresa reactivada',
     'tenant.trial_started': 'Prueba iniciada',
+    'tenant.trial_extended': 'Prueba extendida',
     'tenant.owner_changed': 'Dueño cambiado',
     'tenant.module_granted': 'Herramienta concedida',
     'tenant.module_revoked': 'Herramienta quitada',
@@ -23,6 +27,7 @@ const LABELS: Record<string, string> = {
     'tenant_role.deleted': 'Rol propio borrado',
     'impersonation.started': 'Inicio de impersonación',
     'impersonation.stopped': 'Fin de impersonación',
+    'impersonation.expired': 'Impersonación terminada por tiempo',
     'user.password_reset_sent': 'Enlace de contraseña enviado',
     'user.two_factor_removed': 'Verificación en dos pasos quitada',
     'user.support_granted': 'Rol de soporte dado',
@@ -30,6 +35,9 @@ const LABELS: Record<string, string> = {
     'user.superadmin_created': 'Superadmin creado',
     'demo.updated': 'Solicitud de demo actualizada',
     'demo.converted': 'Solicitud de demo convertida',
+    'demo.assigned': 'Responsable de la solicitud de demo cambiado',
+    'demo.scheduled': 'Demo agendada',
+    'demo.discarded': 'Solicitud de demo descartada',
     'demo.prepare_started': 'Preparación de la demo iniciada',
     'demo.reset_started': 'Reinicio de la demo iniciado',
     'demo.door_opened': 'Sala de la demo abierta',
@@ -76,6 +84,46 @@ const LABELS: Record<string, string> = {
     'employee.manager_changed': 'Jefe directo cambiado',
     'employee.deactivated': 'Persona dada de baja',
     'employee.reactivated': 'Persona reactivada',
+    'employee.position_changed': 'Cambio de puesto',
+    'recruitment.vacancy_closed': 'Vacante cerrada',
+    'recruitment.applications_rejected': 'Postulaciones rechazadas',
+    'recruitment.candidate_viewed': 'Ficha de un candidato consultada',
+    'recruitment.candidates_merged': 'Candidaturas unidas',
+    'recruitment.candidate_exported': 'Datos de un candidato exportados',
+    'recruitment.evidence_exported': 'Evidencia NMX-R-025 descargada',
+    'recruitment.data_request_resent':
+        'Respuesta ARCO reenviada a un candidato',
+    'recruitment.data_request_delivered':
+        'Entrega de una respuesta ARCO registrada por otro medio',
+    'recruitment.data_request_answered':
+        'Solicitud ARCO de un candidato respondida',
+    'recruitment.candidates_deleted': 'Candidatos borrados por la retención',
+    'recruitment.cv_downloaded': 'CV de un candidato descargado',
+    'recruitment.candidate_assessed': 'CV de un candidato evaluado con IA',
+    'recruitment.attachment_downloaded':
+        'Archivo adjunto de un candidato descargado',
+    'recruitment.requisition_approved': 'Requisición aprobada',
+    'recruitment.requisition_rejected': 'Requisición rechazada',
+    'recruitment.hiring_manager_enabled':
+        'Persona marcada como jefe que contrata',
+    'recruitment.hiring_manager_disabled': 'Marca de jefe que contrata quitada',
+    'recruitment.offer_drafted': 'Oferta redactada',
+    'recruitment.offer_revised': 'Versión nueva de una oferta',
+    'recruitment.offer_submitted': 'Oferta lista o enviada a aprobación',
+    'recruitment.offer_approved': 'Oferta aprobada',
+    'recruitment.offer_sent': 'Oferta enviada al candidato',
+    'recruitment.offer_withdrawn': 'Oferta retirada',
+    'recruitment.offer_accepted': 'Oferta aceptada por el candidato',
+    'recruitment.offer_declined': 'Oferta declinada por el candidato',
+    'recruitment.candidate_hired': 'Candidato contratado',
+    'recruitment.offer_answer_recorded':
+        'Respuesta a una oferta registrada a mano',
+    'recruitment.offer_letter_downloaded':
+        'Carta firmada de una oferta descargada',
+    'recruitment.requisition_changes_requested':
+        'Cambio pedido al jefe en una requisición',
+    'onboarding.document_viewed': 'Documento de ingreso abierto',
+    'onboarding.contract_viewed': 'Contrato de ingreso abierto',
     'nom035.dossier_viewed': 'Expediente de NOM-035 consultado',
     'disclosure.poster_viewed': 'Cartel de difusión consultado',
     'disclosure.dossier_viewed': 'Expediente de difusión consultado',
@@ -209,6 +257,14 @@ const LABELS: Record<string, string> = {
     'billing.charge_removed': 'Cargo eliminado',
     'billing.statement_adjusted': 'Estado de cuenta ajustado',
     'billing.report_exported': 'Reporte de cobranza exportado',
+    'billing.reminders_sent': 'Recordatorios de cobro enviados',
+    'audit.exported': 'Bitácora exportada',
+    'announcement.created': 'Aviso creado',
+    'announcement.updated': 'Aviso editado',
+    'announcement.maintenance_started':
+        'Mantenimiento de la plataforma iniciado',
+    'announcement.maintenance_ended':
+        'Mantenimiento de la plataforma terminado',
     'billing.payment_reversed': 'Pago revertido',
     'billing.statement_discarded': 'Estado de cuenta descartado',
     'billing.subscription_set': 'Plan de la empresa definido',
@@ -238,24 +294,4 @@ const LABELS: Record<string, string> = {
 /** An event as a person reads it; one the map does not know yet shows its own name. */
 export function eventLabel(event: string): string {
     return LABELS[event] ?? event;
-}
-
-/** The trail's filters as its address carries them: only the ones in use. */
-export function auditQuery(
-    filters: AuditFilters,
-): Partial<Record<keyof AuditFilters, string>> {
-    const q = filters.q.trim();
-
-    return {
-        ...(q === '' ? {} : { q }),
-        ...(filters.family === '' ? {} : { family: filters.family }),
-        ...(filters.company === '' ? {} : { company: filters.company }),
-        ...(filters.from === '' ? {} : { from: filters.from }),
-        ...(filters.to === '' ? {} : { to: filters.to }),
-    };
-}
-
-/** Whether any filter narrows the trail: an empty list is then the filters' doing. */
-export function auditFiltered(filters: AuditFilters): boolean {
-    return Object.keys(auditQuery(filters)).length > 0;
 }

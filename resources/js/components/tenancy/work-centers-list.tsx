@@ -1,5 +1,3 @@
-import { SearchX } from 'lucide-react';
-import EmptyState from '@/components/humetria/empty-state';
 import WorkCentersArchivedTable from '@/components/tenancy/work-centers-archived-table';
 import WorkCentersEmpty from '@/components/tenancy/work-centers-empty';
 import WorkCentersGrid from '@/components/tenancy/work-centers-grid';
@@ -27,16 +25,7 @@ export default function WorkCentersList({
     manage: { states: MexicanStateOption[]; full: boolean } | null;
 }) {
     if (workCenters.total === 0) {
-        return search === '' ? (
-            <WorkCentersEmpty view={view} />
-        ) : (
-            <EmptyState
-                icon={SearchX}
-                title={`Ningún centro coincide con «${search}»`}
-            >
-                Revisa cómo se escribe o busca por el municipio.
-            </EmptyState>
-        );
+        return <WorkCentersEmpty view={view} search={search} manage={manage} />;
     }
 
     return view === 'active' ? (

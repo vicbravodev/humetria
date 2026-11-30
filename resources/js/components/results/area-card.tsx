@@ -25,14 +25,12 @@ export default function AreaCard({
 
     return (
         <div
-            className="flex break-inside-avoid flex-col gap-4 rounded-lg border bg-card p-6 motion-safe:animate-report-rise"
+            className="flex break-inside-avoid flex-col gap-4 card p-6 motion-safe:animate-report-rise"
             style={{ animationDelay: `${index * 100}ms` }}
         >
             <div className="flex items-baseline justify-between gap-3">
                 <div className="flex flex-col gap-0.5">
-                    <h3 className="text-xl leading-7 font-semibold">
-                        {area.name}
-                    </h3>
+                    <h3 className="text-h3">{area.name}</h3>
                     <span className="text-sm text-muted-foreground">
                         {area.answered} cuestionarios
                     </span>
@@ -40,7 +38,7 @@ export default function AreaCard({
                 <div className="flex flex-col items-end">
                     <span
                         className={cn(
-                            'text-[32px] leading-9 font-semibold tracking-[-0.01em] tabular-nums',
+                            'text-kpi tabular-nums',
                             tone !== null && riskText(tone),
                         )}
                     >

@@ -13,10 +13,16 @@ export type TenantCan = {
     manage_org_chart: boolean;
     view_vacations: boolean;
     manage_vacations: boolean;
+    view_expenses: boolean;
+    manage_expenses: boolean;
+    approve_expenses: boolean;
     view_climate: boolean;
     manage_climate: boolean;
     view_pulse: boolean;
     manage_pulse: boolean;
+    view_surveys: boolean;
+    manage_surveys: boolean;
+    view_all_surveys: boolean;
     manage_seating: boolean;
     assess_seating: boolean;
     view_compensation: boolean;
@@ -34,4 +40,7 @@ export type TenantCan = {
     view_work_centers: boolean;
     view_nom035_route: boolean;
     view_telework: boolean;
+    view_recruitment: boolean;
+    manage_candidate_privacy: boolean;
+    view_onboarding: boolean;
 };

@@ -11,6 +11,7 @@ use App\Modules\Complaints\Models\Complaint;
 use App\Modules\Complaints\Models\ComplaintAssignment;
 use App\Modules\Complaints\Models\ComplaintChannel;
 use App\Modules\Complaints\Support\CasePages;
+use App\Modules\Complaints\Support\EntryText;
 use App\Modules\Complaints\Support\InboxPages;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -19,7 +20,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(InboxPages::class, CasePages::class, ComplaintController::class, ViewCase::class);
+mutates(InboxPages::class, CasePages::class, ComplaintController::class, ViewCase::class, EntryText::class);
 
 // How many queries the inbox makes: measured, then fixed so that a new N+1 breaks the test.
 // Rediseño v2: one more, the count of the cases waiting for their acknowledgement (board V4-Quejas-Bandeja).
@@ -279,7 +280,7 @@ it('lets in the people who can handle complaints and keeps out the rest', functi
 
 it('keeps the case routes closed to a superadmin acting as the owner', function (): void {
     $complaint = heldBy($this, [$this->owner]);
-    $this->actingAs(superadmin())->post(route('companies.impersonate', $this->tenant));
+    $this->actingAs(superadmin())->post(route('companies.impersonate', $this->tenant), supportEntry());
 
     $this->get(route('tenant.complaints.index', $this->tenant))->assertNotFound();
     $this->get(route('tenant.complaints.cases.show', [$this->tenant, $complaint->id]))->assertNotFound();

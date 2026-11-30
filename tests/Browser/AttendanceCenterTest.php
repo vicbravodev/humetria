@@ -304,9 +304,9 @@ it('lets RH change a zone', function (): void {
     expect(AttendanceZone::query()->sole()->name)->toBe('Nave 1 y patio');
 });
 
-it('reads where RH stands on a center opened from the overview, whose own document allows it', function (): void {
+it('reads where RH stands on a center opened from the list of centers, whose own document allows it', function (): void {
     centerPanel(withZone: false);
-    $page = visit('/admin/acme/attendance')->assertSee('Centros y zonas');
+    $page = visit('/admin/acme/attendance/centers')->assertSee('Centros y zonas');
     standingAt($page, 19.4401, -99.2011, 8);
 
     $page->click('[aria-label="Zonas y pantallas de Planta Norte"]')

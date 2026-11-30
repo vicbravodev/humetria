@@ -17,6 +17,7 @@ import type {
     ScheduleView,
     WeeklyMaximum,
 } from '@/types';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 
 const EMPTY: Record<ScheduleView, { title: string; text: string }> = {
     all: {
@@ -56,6 +57,7 @@ export default function SchedulesTable({
             <EmptyState
                 icon={CalendarClock}
                 title={searching ? 'Nadie con ese nombre' : EMPTY[status].title}
+                {...(searching ? { action: <ClearFiltersAction /> } : {})}
             >
                 {searching
                     ? 'Revisa cómo lo escribiste o busca con otra parte del nombre.'

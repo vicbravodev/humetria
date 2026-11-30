@@ -105,6 +105,7 @@ window.HumetriaPage = {
         },
         inCourse: { count: 1, daysLeft: 9, elapsed: 64 },
         firstSteps: null,
+        demoGuide: null,
         brand: null,
         sidebarOpen: true,
     },
@@ -160,7 +161,7 @@ const {
 } = window.Humetria;
 
 <TooltipProvider>
-    <main className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-16">
+    <main className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
         <PageHeader
             title="Evaluación 2026"
             caption="NOM-035 · Planta Apodaca"

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\WorkerAccess\Actions\ProveWithCode;
+use App\Modules\WorkerAccess\Actions\SendProofCode;
 use App\Modules\WorkerAccess\Contracts\WorkerKeys;
 use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Http\Middleware\RequireRecentProof;
@@ -12,6 +14,7 @@ use App\Modules\WorkerAccess\Http\Middleware\ResolveWorkerTenant;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Notifications\ProofCode;
 use App\Modules\WorkerAccess\Support\ProofCodes;
+use App\Modules\WorkerAccess\Support\ProofSteps;
 use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
@@ -24,7 +27,7 @@ use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\SoftAuthenticator;
 
-mutates(RequireRecentProof::class, ProofCodes::class);
+mutates(RequireRecentProof::class, ProofCodes::class, ProveWithCode::class, SendProofCode::class, ProofSteps::class);
 
 /*
  * What is delicate asks for a recent proof (spec «Prueba reciente», Goal 8): a signature of the person's key, or a code by
@@ -95,6 +98,27 @@ it('asks for a recent proof on exactly the delicate pages and forms of the perso
     expect($delicate)->toBe([
         'portal.documents.acknowledge',
         'portal.equipment.respond',
+        'portal.expenses.lines.receipt',
+        'portal.expenses.lines.remove',
+        'portal.expenses.lines.store',
+        'portal.expenses.requests.cancel',
+        'portal.expenses.requests.nothing',
+        'portal.expenses.requests.proof',
+        'portal.expenses.requests.store',
+        'portal.expenses.team.approve',
+        'portal.expenses.team.reject',
+        'portal.hiring.applications.cv',
+        'portal.hiring.applications.show',
+        'portal.hiring.requisitions.store',
+        'portal.hiring.requisitions.update',
+        'portal.hiring.requisitions.withdraw',
+        'portal.hiring.scorecards.store',
+        'portal.hiring.vacancies.show',
+        'portal.internal-jobs.apply',
+        'portal.internal-jobs.mine',
+        'portal.onboarding.data.update',
+        'portal.onboarding.documents.store',
+        'portal.onboarding.show',
         'portal.policy.acknowledge',
         'portal.seating.acknowledgment',
         'portal.seating.acknowledgments.store',

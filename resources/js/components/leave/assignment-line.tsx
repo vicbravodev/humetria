@@ -1,20 +1,16 @@
 import { Replace } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import FormDialog from '@/components/humetria/form-dialog';
 import RowMenu from '@/components/humetria/row-menu';
 import AssignmentSelect from '@/components/leave/assignment-select';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { update } from '@/routes/tenant/vacations/assignments';
 import type { LeavePolicyOption } from '@/types';
 
 /**
  * One sentence of whom a policy goes to («Sindicalizados siguen Contrato colectivo»); «Cambiar», in the menu of the line,
- * opens the choice of its policy. A viewer reads the sentence and has no menu.
+ * opens the choice of its policy in a dialog, saved with «Guardar política». A viewer reads the sentence and has no menu.
  */
 export default function AssignmentLine({
     text,
@@ -36,6 +32,7 @@ export default function AssignmentLine({
     /** A pill or a warning next to the sentence. */
     note?: ReactNode;
 }) {
+    const tenantSlug = useTenantSlug();
     const [changing, setChanging] = useState(false);
 
     return (
@@ -54,27 +51,33 @@ export default function AssignmentLine({
                             },
                         ]}
                     />
-                    <Dialog open={changing} onOpenChange={setChanging}>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>
-                                    Política de {label.toLowerCase()}
-                                </DialogTitle>
-                                <DialogDescription>
-                                    Elige la política que sigue. «Ley» le quita
-                                    la suya.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <AssignmentSelect
-                                label={`Política de ${label.toLowerCase()}`}
-                                target={target}
-                                value={value}
-                                options={options}
-                                disabled={false}
-                                onChosen={() => setChanging(false)}
-                            />
-                        </DialogContent>
-                    </Dialog>
+                    <FormDialog
+                        open={changing}
+                        onOpenChange={setChanging}
+                        title={`Política de ${label.toLowerCase()}`}
+                        description="Elige la política que sigue. «Ley» le quita la suya."
+                        form={update.form(tenantSlug)}
+                        submit="Guardar política"
+                    >
+                        {(errors) => (
+                            <>
+                                {Object.entries(target).map(([name, sent]) => (
+                                    <input
+                                        key={name}
+                                        type="hidden"
+                                        name={name}
+                                        value={sent}
+                                    />
+                                ))}
+                                <AssignmentSelect
+                                    label="Política"
+                                    value={value}
+                                    options={options}
+                                    error={errors['policy_id']}
+                                />
+                            </>
+                        )}
+                    </FormDialog>
                 </span>
             )}
         </li>

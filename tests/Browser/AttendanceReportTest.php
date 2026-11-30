@@ -70,6 +70,15 @@ it('shows RH the report of a center\'s week: its figures, each person\'s days an
     'dark, phone' => [true, true],
 ]);
 
+// Jerarquía por pantalla (design-system.md): at most three KPIs; the days with marks are counted in a line below them.
+it('shows the period in three figures and counts its days with marks below them', function (): void {
+    [$url, $plant] = reportPanel();
+
+    visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}")
+        ->assertScript('() => document.querySelectorAll(\'[aria-label="El periodo en cifras"] .text-kpi\').length', 3)
+        ->assertSee('días con marcas, persona por persona');
+});
+
 it('shows RH the lateness of a day and the count of each person, apart from the notices', function (): void {
     [$url, $plant] = reportPanel();
     // Ana starts at 07:30 on Mondays and marked at 08:00: 30 minutes late. Her Tuesday has no start time.

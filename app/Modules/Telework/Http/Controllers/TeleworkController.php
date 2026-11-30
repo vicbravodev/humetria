@@ -41,7 +41,7 @@ final class TeleworkController extends Controller
         Gate::authorize('view-telework');
         $userId = $this->userId($request);
 
-        return Inertia::render('telework/center', $pages->center($tenant, $this->visibleCenter($workCenter, $userId, $workCenters, $visible), $userId));
+        return Inertia::render('telework/center', $pages->center($tenant, $this->visibleCenter($workCenter, $userId, $workCenters, $visible), $userId, $request->string('tab')->toString()));
     }
 
     /**

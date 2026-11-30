@@ -19,7 +19,7 @@ export default function BlogCard({
         <article
             className={cn(
                 FAMILY_CLASS[article.family],
-                'group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-shadow duration-200 hover:shadow-raised',
+                'group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-shadow duration-base hover:shadow-raised',
                 featured && 'lg:grid lg:grid-cols-[1.15fr_1fr]',
             )}
         >
@@ -43,7 +43,7 @@ export default function BlogCard({
                 )}
             >
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
-                    <span className="rounded-full bg-family-soft px-2.5 py-0.5 font-medium text-family">
+                    <span className="inline-flex pill-[22px] items-center bg-family-soft font-medium whitespace-nowrap text-family">
                         {article.toolName}
                     </span>
                     <span>

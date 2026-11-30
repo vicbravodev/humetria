@@ -1,5 +1,6 @@
 import { createInertiaApp, resetLayoutProps, router } from '@inertiajs/react';
 import AppErrorBoundary from '@/components/app-error-boundary';
+import MotionProvider from '@/components/humetria/motion-provider';
 import { documentTitle } from '@/lib/document-title';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -94,17 +95,21 @@ void createInertiaApp({
     layout: frameFor,
     strictMode: true,
     defaults: {
+        // A form that stays on screen says «saved» with a check in its button for a second (Button `done`).
+        form: { recentlySuccessfulDuration: 1000 },
         visitOptions: (href, options) =>
             pageTransition(href, options, window.location.href),
     },
     ...(cspNonce === undefined ? {} : { nonce: cspNonce }),
     withApp(app) {
         return (
-            <TooltipProvider delayDuration={0}>
-                <AppErrorBoundary>{app}</AppErrorBoundary>
-                <Toaster />
-                <RecentProofDialog />
-            </TooltipProvider>
+            <MotionProvider>
+                <TooltipProvider>
+                    <AppErrorBoundary>{app}</AppErrorBoundary>
+                    <Toaster />
+                    <RecentProofDialog />
+                </TooltipProvider>
+            </MotionProvider>
         );
     },
     progress: {

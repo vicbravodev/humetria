@@ -11,13 +11,13 @@ describe('parseBenefitPreview', () => {
         expect(
             parseBenefitPreview({
                 people: 68,
-                yearly_text: '$1,061,616',
-                per_person_month_text: '$1,301',
+                yearly_text: '$1,061,616.00',
+                per_person_month_text: '$1,301.00',
             }),
         ).toEqual({
             people: 68,
-            yearly_text: '$1,061,616',
-            per_person_month_text: '$1,301',
+            yearly_text: '$1,061,616.00',
+            per_person_month_text: '$1,301.00',
         });
     });
 
@@ -26,8 +26,8 @@ describe('parseBenefitPreview', () => {
         expect(
             parseBenefitPreview({
                 people: '68',
-                yearly_text: '$1',
-                per_person_month_text: '$1',
+                yearly_text: '$1.00',
+                per_person_month_text: '$1.00',
             }),
         ).toBeNull();
         expect(parseBenefitPreview({ people: 68 })).toBeNull();

@@ -76,7 +76,7 @@ describe('adding a person', function (): void {
         resolve(CompanyLimits::class)->reconcile();
 
         $this->actingAs(ownerOf($tenant))->post(route('tenant.employees.store', $tenant), planSeatForm($center))
-            ->assertSessionHasErrors(['seats' => 'Tu plan cubre 50 personas y ya las tienes todas. Pide una ampliación a Humetría para dar de alta a más. Con 51 personas el importe pasa de $2,490 a $3,990 al mes, sin IVA.']);
+            ->assertSessionHasErrors(['seats' => "Tu plan cubre 50 personas y ya las tienes todas. Pide una ampliación a Humetría para dar de alta a más. Con 51 personas el importe pasa de \$2,490.00\u{A0}MXN a \$3,990.00\u{A0}MXN al mes, sin IVA."]);
     });
 
     it('does not limit a company without a plan', function (): void {

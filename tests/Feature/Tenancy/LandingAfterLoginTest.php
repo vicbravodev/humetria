@@ -68,6 +68,14 @@ it('sends the handler of complaints to the cases, from /admin and from the panel
     $this->actingAs($handler)->get(route('tenant.dashboard', $tenant))->assertRedirect(route('tenant.complaints.index', $tenant));
 });
 
+it('sends whoever recruits to the vacancies, from /admin and from the panel', function (): void {
+    $tenant = Tenant::factory()->create();
+    $recruiter = memberOf($tenant, TenantRole::Recruiter);
+
+    $this->actingAs($recruiter)->get(route('dashboard'))->assertRedirect(route('tenant.recruitment.vacancies.index', $tenant));
+    $this->actingAs($recruiter)->get(route('tenant.dashboard', $tenant))->assertRedirect(route('tenant.recruitment.vacancies.index', $tenant));
+});
+
 it('keeps on the panel a member of the Comisión who was also given the work centers', function (): void {
     $tenant = Tenant::factory()->create();
     $committee = memberOf($tenant, TenantRole::Committee);
