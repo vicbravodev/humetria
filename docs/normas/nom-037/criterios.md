@@ -442,6 +442,14 @@ teletrabajadora y de cada integrante de la Comisión. Desde la decisión A3 (202
 persona del padrón le faltan menos de 30 días para cumplir 12 meses sin capacitación. Al registrarla, RH marca los
 temas del 8.1 que cubrió, y Humetría señala los que faltan.
 
+Para el 5.9 cuenta toda capacitación del centro a la que asistió la persona **desde 12 meses antes de su alta**, aunque
+sea anterior a ella (12 meses exactos cuentan; uno más, no), y los 12 meses corren desde la última. Así una empresa que
+carga hoy a quienes ya teletrabajaban, o que capacita a una persona como aspirante antes de darla de alta, no aparece
+en falta con la evidencia que sí tiene. Una más vieja no cuenta: quien vuelve tras una ausencia larga empieza de nuevo y
+tiene 12 meses desde su alta. Se ancla al alta y no a hoy para que el vencimiento no cambie con el paso de los días: si
+se midiera desde hoy, una capacitación previa al alta dejaría de contar al cumplir el año y la persona volvería a verse
+al corriente en lugar de vencida.
+
 **Qué dice la norma.** «capacitación al menos una vez al año» [DOF, 5.9]. Temas: reconocer peligros con la lista de
 verificación (riesgos por condiciones peligrosas e inseguras, ergonómicos, psicosociales), la Política de
 Teletrabajo y el manejo de las TIC [DOF, 8.1]. Puede ser «remota, presencial o mixta, como parte de la jornada de
@@ -709,7 +717,7 @@ marca en ningún caso. «No aplica» nunca marca. Los criterios usados:
 
 | Versión | Fecha | Cambio |
 |---|---|---|
-| 1.3 | 2026-11-30 | Decisiones del dueño tras la auditoría (A2, A3): C-22, la justificación de RH no cubre el 5.7; C-05, la fecha de alta real. |
+| 1.3 | 2026-11-30 | Decisiones del dueño tras la auditoría (A2, A3): C-22, la justificación de RH no cubre el 5.7; C-05, la fecha de alta real; C-24, cuentan las capacitaciones del centro desde 12 meses antes del alta. |
 | 1.2 | 2026-11-05 | C-19, C-21, C-23: la política y los documentos también se escriben con preguntas (decisión A3 del rediseño, `docs/rediseno/PREGUNTAS-FRONT-BACK.md`); la redacción va marcada `TODO-LEGAL` hasta que la valide un abogado. |
 | 1.1 | 2026-10-30 | C-23: la información de riesgos es un PDF de la empresa, como la política (sin texto base). |
 | 1 | 2026-10-30 | Aprobado: el usuario aprueba la tabla del anexo como valor inicial de la respuesta favorable. |

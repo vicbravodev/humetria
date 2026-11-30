@@ -296,12 +296,39 @@ describe('the due date', function (): void {
             ->and($due->warnOn($teleworker)->toDateString())->toBe('2025-01-28');
     });
 
-    it('does not count a training held before the person joined', function (): void {
+    // C-24: a training of the center in the twelve months before joining counts, though the person was not yet in the roster.
+    it('counts a training of the center held before the person joined', function (): void {
         $teleworker = joinedOn('2026-01-10 15:00:00');
         heldOn('2026-01-09', [$this->ana]);
         $due = resolve(TrainingDue::class);
 
-        expect($due->dueOn($teleworker)->toDateString())->toBe('2027-01-10');
+        expect($due->dueOn($teleworker)->toDateString())->toBe('2027-01-09')
+            ->and($due->schedule([$teleworker])[$teleworker->id]['last'])->toBe('2026-01-09');
+    });
+
+    it('counts a training held exactly twelve months before joining, and not one the day before', function (string $held, ?string $last, string $due): void {
+        $teleworker = joinedOn('2026-01-10 15:00:00');
+        heldOn($held, [$this->ana]);
+
+        expect(resolve(TrainingDue::class)->schedule([$teleworker])[$teleworker->id])->toMatchArray(['last' => $last])
+            ->and(resolve(TrainingDue::class)->dueOn($teleworker)->toDateString())->toBe($due);
+    })->with([
+        'twelve months' => ['2025-01-10', '2025-01-10', '2026-01-10'],
+        'twelve months and a day' => ['2025-01-09', null, '2027-01-10'],
+    ]);
+
+    it('does not count a training of another center held before the person joined', function (): void {
+        $teleworker = joinedOn('2026-01-10 15:00:00');
+        heldOn('2026-01-09', [$this->ana], ['hazards'], $this->other);
+
+        expect(resolve(TrainingDue::class)->dueOn($teleworker)->toDateString())->toBe('2027-01-10');
+    });
+
+    it('counts the trainings of a backdated join day, so a roster loaded today keeps its history', function (): void {
+        $teleworker = joinedOn('2024-05-01 15:00:00');
+        heldOn('2025-11-10', [$this->ana]);
+
+        expect(resolve(TrainingDue::class)->dueOn($teleworker)->toDateString())->toBe('2026-11-10');
     });
 
     it('counts a training held on the day the person joined, read in the company time zone', function (): void {
@@ -315,16 +342,16 @@ describe('the due date', function (): void {
         expect(resolve(TrainingDue::class)->dueOn($teleworker)->toDateString())->toBe('2027-01-20');
     });
 
-    it('ignores the trainings of a previous period of a person who returned', function (): void {
-        TeleworkerFactory::new()->ended()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'started_at' => '2025-01-10 15:00:00']);
-        heldOn('2025-12-01', [$this->ana]);
+    it('counts the training of a previous period within the twelve months before the person returned, and no older one', function (): void {
+        TeleworkerFactory::new()->ended()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'started_at' => '2024-01-10 15:00:00']);
+        heldOn('2025-02-28', [$this->ana]);
         $again = joinedOn('2026-03-01 15:00:00');
 
         $due = resolve(TrainingDue::class);
         expect($due->dueOn($again)->toDateString())->toBe('2027-03-01');
 
-        heldOn('2026-03-05', [$this->ana]);
-        expect($due->dueOn($again)->toDateString())->toBe('2027-03-05');
+        heldOn('2025-12-01', [$this->ana]);
+        expect($due->dueOn($again)->toDateString())->toBe('2026-12-01');
     });
 
     it('ignores a training the person did not attend', function (): void {

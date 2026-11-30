@@ -56,7 +56,8 @@ use Illuminate\Database\Eloquent\Builder;
  *   while some wait for the person.
  * - 5.8, 5.10, 5.13, 5.14: the document of that kind in force.
  * - 5.9 y 8 Capacitación, by people (`TrainingDue`): not applicable without active people; done when nobody is past twelve
- *   months since their last training in their period (a person who never trained is within their first twelve months);
+ *   months since their last training in the center, counted from twelve months before they joined (a person who never
+ *   trained is within their first twelve months);
  *   partial when some are overdue; missing when everyone is.
  * - 5.11 Avisos: the notices of a risk of work (the accident notices the numeral asks to follow up), reviewed against all.
  *   Not applicable if there never was one. The medical exams of the numeral are outside what Humetría covers (criterios),

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * When each person's yearly training falls due (numeral 5.9, criterio C-24): twelve months after the last training they
- * attended in their work center, or after they joined the roster if they never attended one. Calendar days in the
+ * attended in their work center (since twelve months before they joined the roster), or after they joined if none. Calendar days in the
  * company's time zone; a month that is shorter ends on its last day (29 Feb + 12 months is 28 Feb). The warning goes out
  * one month before (the 11-month notice).
  */
@@ -54,10 +54,11 @@ final readonly class TrainingDue
     }
 
     /**
-     * For each person (by teleworker id) the last training they attended in their center during the current period, and
-     * the day the next one is due. Only trainings held on or after the day the period started count: what a person
-     * learned before teleworking is not training about their workplace (numeral 5.9). Without one, the due day counts
-     * from the start of the period. One query per thousand people.
+     * For each person (by teleworker id) the last training they attended in their center since twelve months before the
+     * day the period started, and the day the next one is due. A training of the center in the year before joining counts
+     * (criterio C-24): it is evidence of 5.9 the company has, and the yearly clock runs from it. One older than that is
+     * not counted, so a person who returns after a long absence starts over. Without one, the due day counts from the
+     * start of the period. One query per thousand people.
      *
      * @param  list<Teleworker>  $teleworkers
      * @return array<string, array{last: string|null, due: CarbonImmutable}>
@@ -93,7 +94,7 @@ final readonly class TrainingDue
                 ->join('trainings as training', fn (JoinClause $join) => $join->on('training.id', '=', 'attendee.training_id')->on('training.work_center_id', '=', 'period.work_center_id'))
                 ->where('period.tenant_id', $this->tenant->id())
                 ->whereIn('period.id', $ids)
-                ->whereRaw('training.held_on >= (coalesce(period.started_at, period.created_at) at time zone ?)::date', [$zone])
+                ->whereRaw("training.held_on >= (coalesce(period.started_at, period.created_at) at time zone ?)::date - interval '12 months'", [$zone])
                 ->groupBy('period.id')
                 ->selectRaw('period.id, max(training.held_on) as held_on')
                 ->get();
