@@ -74,3 +74,20 @@ it('serves the public files from the public domain, careers images under their o
     expect(Storage::disk('r2_public')->url('logos/acme/logo.png'))->toBe('https://archivos.example.com/logos/acme/logo.png')
         ->and(Storage::disk('r2_careers')->url('cover/acme/a.webp'))->toBe('https://archivos.example.com/careers/cover/acme/a.webp');
 });
+
+it('keeps every company file in R2 in production, the private ones never in the public bucket', function (): void {
+    $root = dirname(__DIR__, 2);
+    preg_match_all("/'([a-z_]+)' => env\\('([A-Z_]+_DISK)'/", (string) file_get_contents($root.'/config/filesystems.php'), $disks, PREG_SET_ORDER);
+    preg_match_all('/^([A-Z0-9_]+)=(.*)$/m', (string) file_get_contents($root.'/.env.production.example'), $lines, PREG_SET_ORDER);
+    $production = array_column($lines, 2, 1);
+    $public = ['tenant_logos' => 'r2_public', 'careers_images' => 'r2_careers'];
+
+    expect($disks)->toHaveCount(10); // the default disk and the nine of the modules
+
+    foreach ($disks as [, $key, $variable]) {
+        expect($production[$variable] ?? null)->toBe($public[$key] ?? 'r2', "{$variable} in .env.production.example");
+    }
+
+    expect(array_intersect_key($production, array_flip(['R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_ENDPOINT', 'R2_BUCKET', 'R2_PUBLIC_BUCKET', 'R2_PUBLIC_URL'])))->toHaveCount(6)
+        ->and($production['R2_ACCESS_KEY_ID'].$production['R2_SECRET_ACCESS_KEY'])->toBe('');
+});
