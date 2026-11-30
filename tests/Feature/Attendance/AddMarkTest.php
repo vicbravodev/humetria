@@ -70,6 +70,22 @@ describe('the action', function (): void {
         expect(addMark($this, MarkType::End, '2026-11-06 01:00')->type)->toBe(MarkType::End);
     });
 
+    it('reads the time in the zone the day started, as the report shows it (a trip to Tijuana)', function (): void {
+        AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->center->id, 'type' => MarkType::Start,
+            'marked_at' => CarbonImmutable::parse('2026-11-09 08:00', 'America/Tijuana')->utc(), 'timezone' => 'America/Tijuana',
+        ]);
+        AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->center->id, 'type' => MarkType::End,
+            'marked_at' => CarbonImmutable::parse('2026-11-05 17:00', 'America/Mexico_City')->utc(),
+        ]);
+
+        $mark = addMark($this, MarkType::End, '2026-11-09 17:00');
+
+        expect($mark->timezone)->toBe('America/Tijuana')
+            ->and($mark->marked_at?->equalTo(CarbonImmutable::parse('2026-11-09 17:00', 'America/Tijuana')))->toBeTrue();
+    });
+
     it('reopens the answered week it touches', function (): void {
         $week = WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02']);
 
@@ -110,12 +126,16 @@ describe('from the report', function (): void {
         expect(AttendanceMark::query()->where('type', MarkType::End)->sole()->corrected_by)->toBe($this->hr->id);
     });
 
-    it('says why it refuses a time', function (): void {
+    it('says beside the time why it refuses it, adding nothing', function (string $at, string $message): void {
         $this->actingAs($this->hr);
 
-        $this->post(route('tenant.attendance.marks.add', ['acme', $this->ana->id]), ['type' => 'end', 'at' => '2026-11-05 07:00', 'note' => 'Salió a las 7:00, olvidó marcar.'])
-            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'Con esa hora el día queda en desorden (una salida antes de su entrada o una entrada con otra abierta). Revisa la hora.']);
-    });
+        $this->post(route('tenant.attendance.marks.add', ['acme', $this->ana->id]), ['type' => 'end', 'at' => $at, 'note' => 'Salió a las 7:00, olvidó marcar.'])
+            ->assertSessionHasErrors(['at' => $message]);
+        expect(AttendanceMark::query()->count())->toBe(1);
+    })->with([
+        'before its start' => ['2026-11-05 07:00', 'Con esa hora el día queda en desorden: la salida sería antes de su entrada o con otra jornada abierta. Revisa la hora y el día.'],
+        'to come' => ['2026-11-12 09:00', 'Esa hora aún no llega. Revisa la hora y el día.'],
+    ]);
 
     it('asks for a type, a local time and the note, in Spanish', function (): void {
         $this->actingAs($this->hr);

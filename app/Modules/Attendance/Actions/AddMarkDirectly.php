@@ -12,6 +12,7 @@ use App\Modules\Attendance\Exceptions\CorrectionRejected;
 use App\Modules\Attendance\Jobs\SendMarkCorrected;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Support\CorrectedSequence;
+use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\MarkLock;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
@@ -25,7 +26,7 @@ use InvalidArgumentException;
 /**
  * RH adds a mark a person forgot, with no request first (criterio 5.4; ASI-M6): the end of a day left open, above all the last
  * one of a person who left and can no longer ask. As an approved request that adds a mark does (ResolveCorrection): a new mark
- * by RH with its note, at a local time of the person's center, the weeks it touches reopen and the audit trail keeps who.
+ * by RH with its note, at a local time of the zone where the day it closes started (else the person's center's), the weeks it touches reopen and the audit trail keeps who.
  * Never one to come (`future_time`) nor one that leaves the day out of order (`sequence_invalid`).
  */
 final readonly class AddMarkDirectly
@@ -46,7 +47,7 @@ final readonly class AddMarkDirectly
             throw new InvalidArgumentException('Only a member adds a mark of a person of the company, with a note.');
         }
 
-        $timezone = $this->timezones->forCenter($person->workCenterId);
+        $timezone = $this->zoneOf($person->id, $local, $this->timezones->forCenter($person->workCenterId));
         $at = CarbonImmutable::createFromFormat('!Y-m-d H:i', $local, $timezone) ?: throw new InvalidArgumentException('A local time is Y-m-d H:i.');
 
         if ($at->isFuture()) {
@@ -84,5 +85,19 @@ final readonly class AddMarkDirectly
         SendMarkCorrected::dispatch($mark->tenant_id, $mark->id);
 
         return $mark;
+    }
+
+    /**
+     * The zone the time is read in: that of the day it falls in, the zone its last start was taken (the report shows the day
+     * at that hour: a trip to Tijuana), else the person's center's. The start is looked for a few hours past the time read in
+     * the center's zone, wider than any gap between the zones of the country.
+     */
+    private function zoneOf(string $employeeId, string $local, string $centerZone): string
+    {
+        $guess = CarbonImmutable::createFromFormat('!Y-m-d H:i', $local, $centerZone) ?: throw new InvalidArgumentException('A local time is Y-m-d H:i.');
+        $zone = EffectiveMarks::of($employeeId)->where('type', MarkType::Start)->where('marked_at', '<=', $guess->addHours(3)->utc())
+            ->latest('marked_at')->value('timezone');
+
+        return is_string($zone) ? $zone : $centerZone;
     }
 }
