@@ -368,3 +368,5 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
   - **2.1**: una semana que cruza el 1 de enero toma los límites del año de su domingo.
   - **2.5 y 2.9**: el reporte señala el domingo trabajado (prima dominical, art. 71) y el festivo trabajado (art. 75).
   - **2.5**: un horario sin día de descanso no se guarda (art. 69).
+  - **3.3.1**: una marca sin conexión declarada antes de la baja de la persona se acepta aunque llegue después: la baja revoca
+    sus llaves al instante y la firma prueba que marcó antes. Una declarada después de la baja se rechaza.

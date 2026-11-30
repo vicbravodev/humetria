@@ -22,6 +22,7 @@ use App\Modules\Attendance\Support\OfflineChallenge;
 use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Attendance\Support\QrToken;
 use App\Modules\Attendance\Support\VerifiedOfflineMark;
+use App\Modules\Organization\Actions\DeactivateEmployee;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -490,6 +491,20 @@ describe('what is refused', function (): void {
         'no agreement accepted' => ['agreement', 'agreement_not_accepted'],
         'another center' => ['center', 'wrong_center'],
     ]);
+
+    it('keeps the marks of the last day declared before the person left, once the phone delivers them, and refuses one declared after', function (string $signer): void {
+        // Ana marks her start without a connection at 14:00; RH records her departure at 14:30; the phone delivers at 15:00.
+        $tickets = [romTicket('13:00:00'), romTicket('13:00:00')];
+        $this->travelTo(romAt('14:30:00'));
+        resolve(DeactivateEmployee::class)->handle($this->ana['employee']);
+
+        $before = romDeliver(romMark(['signer' => $signer, 'ticket' => $tickets[0], 'declared' => '14:00:00']));
+        $after = romDeliver(romMark(['signer' => $signer, 'ticket' => $tickets[1], 'declared' => '14:31:00', 'type' => MarkType::End, 'seq' => 1]));
+
+        expect($before->status)->toBe('received')
+            ->and(AttendanceMark::query()->sole()->employee_id)->toBe($this->ana['employee']->id)
+            ->and($after->status)->toBe('rejected');
+    })->with(['passkey', 'device_key']);
 
     it('does not reject a mark for a version of the agreement published while the phone was without a connection', function (): void {
         // The ticket is of 8 November; version 2 of the text appears on the 9th and Ana only accepted version 1.

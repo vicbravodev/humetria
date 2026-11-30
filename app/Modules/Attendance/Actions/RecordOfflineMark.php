@@ -144,7 +144,9 @@ final readonly class RecordOfflineMark
         return match (true) { // @pest-mutate-ignore: TrueToFalse
             $signed instanceof DeviceSigned && ($v->submission->declaredAt->greaterThan($signed->passExpiresAt) || $signed->passIssuedAt->greaterThan($v->receivedAt)) => OfflineRejection::PassExpired,
             $v->receivedAt->greaterThan($v->ticketIssuedAt->addDays(config()->integer('attendance.offline.ticket_horizon_days'))) => OfflineRejection::TicketExpired,
-            ! $v->person->active => OfflineRejection::PersonInactive,
+            // A person who left marks no more, but what they marked before leaving still arrives: the departure revokes their
+            // keys at once, and a key revoked after the time declared (the signature allows no other) signed while they worked.
+            ! $v->person->active && $signed->revokedAt === null => OfflineRejection::PersonInactive,
             $v->submission->workCenterId !== $v->person->workCenterId => OfflineRejection::WrongCenter,
             ! $this->agreements->acceptedAt($v->person->id, $v->ticketIssuedAt) => OfflineRejection::AgreementNotAccepted,
             default => null,
