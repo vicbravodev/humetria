@@ -304,7 +304,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 ### Tables, Tabs and Empty States
 
 - **Tablas:** cabecera `muted` en `caption`, filas de 52 px con divisor, cifras a la derecha, acciones de la fila en `RowMenu`, paginadas en el servidor con `Pagination` fija al pie en escritorio.
-- **Pestañas:** `CountTabs`, una pastilla `card` sobre la pista `muted`, con conteo; como máximo 4.
+- **Pestañas:** `CountTabs`, una pastilla `card` sobre la pista `muted`, con conteo; como máximo 4. Si no caben, la pista se desvanece en la orilla donde siguen más y trae a la vista la pestaña elegida.
 - **Vacío:** `EmptyState` dice qué llena la lista y ofrece el siguiente paso.
 
 ### Navigation

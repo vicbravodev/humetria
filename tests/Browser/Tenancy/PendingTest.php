@@ -67,3 +67,17 @@ it('names the tool above what waits while the screen is too narrow for its own c
         ->resize(1440, 900)
         ->assertScript('() => getComputedStyle(document.querySelector("main thead th")).display', 'table-cell');
 });
+
+it('fades the tabs where more continue, and shows the one chosen though it is the last', function (): void {
+    signInToPanel();
+    tagPendingWork(...array_map(
+        fn (string $module): App\Contracts\PendingWork => pendingWorkSource($module, [pendingRow($module, '2026-11-28')]),
+        ['vacations', 'expenses', 'attendance', 'onboarding', 'recruitment', 'complaints', 'nom037', 'nom035'],
+    ));
+
+    visit('/admin/acme/pending')->resize(1100, 900)
+        ->assertScript('() => document.querySelector(\'nav[aria-label="Pendientes por herramienta"]\').hasAttribute("data-more-end")', true);
+
+    visit('/admin/acme/pending?tool=screenings')->resize(1100, 900)
+        ->assertScript('() => { const track = document.querySelector(\'nav[aria-label="Pendientes por herramienta"]\').getBoundingClientRect(); const tab = document.querySelector(\'nav[aria-label="Pendientes por herramienta"] [aria-current="page"]\').getBoundingClientRect(); return tab.left >= track.left - 1 && tab.right <= track.right + 1; }', true);
+});
