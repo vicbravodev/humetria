@@ -90,7 +90,8 @@ it('lets the owner upload the logo and the dark logo in one go', function (): vo
 
     expect($tenant->logo_path)->toStartWith("logos/{$tenant->id}/")
         ->and($tenant->logo_dark_path)->toStartWith("logos/{$tenant->id}/");
-    expect(AuditEntry::query()->pluck('event')->all())->toBe(['tenant.logo_updated', 'tenant.logo_dark_updated']);
+    // Both in one request share created_at (Postgres' now() is the transaction's) and ids are random: the order is not kept.
+    expect(AuditEntry::query()->pluck('event')->sort()->values()->all())->toBe(['tenant.logo_dark_updated', 'tenant.logo_updated']);
 });
 
 it('keeps the logo it has when only the dark one comes', function (): void {
