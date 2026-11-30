@@ -163,6 +163,22 @@ it('refuses RH, and answers 404 to another company', function (): void {
     Notification::assertNothingSent();
 });
 
+it('shows the address for replies only on «Marca»: never on another page of the panel nor of the person', function (): void {
+    $this->tenant->forceFill(['reply_to' => 'rh-privado@acme.mx', 'reply_to_confirmed_at' => now(), 'mail_sender_name' => 'Remitente Secreto'])->save();
+    resolve(App\Modules\Tenancy\Contracts\CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], Carbon\CarbonImmutable::now(config('app.display_timezone')));
+
+    foreach ([$this->owner, memberOf($this->tenant, TenantRole::Hr)] as $member) {
+        expect((string) $this->actingAs($member)->get(route('tenant.dashboard', $this->tenant))->assertOk()->getContent())
+            ->not->toContain('rh-privado@acme.mx')->not->toContain('Remitente Secreto');
+    }
+
+    auth()->logout();
+
+    foreach (['/me/acme', '/me/acme/offline', '/me/acme/manifest.webmanifest'] as $page) {
+        expect((string) $this->get($page)->getContent())->not->toContain('rh-privado@acme.mx')->not->toContain('Remitente Secreto');
+    }
+});
+
 describe('the link', function (): void {
     beforeEach(function (): void {
         $this->actingAs($this->owner);
@@ -219,10 +235,12 @@ describe('the link', function (): void {
 });
 
 describe('the confirmation email', function (): void {
-    it('is retried three times, a minute and five minutes apart', function (): void {
+    it('is retried three times, a minute and five minutes apart, and queued encrypted: it carries a signed link', function (): void {
         $email = new ConfirmReplyToEmail('Grupo Altamar', 'https://humetria.test/reply-to/x/confirm');
 
-        expect($email->tries)->toBe(3)->and($email->backoff())->toBe([60, 300]);
+        expect($email->tries)->toBe(3)
+            ->and($email->backoff())->toBe([60, 300])
+            ->and($email)->toBeInstanceOf(Illuminate\Contracts\Queue\ShouldBeEncrypted::class);
     });
 
     it('tells who asked for it and what confirming does, with the link', function (): void {

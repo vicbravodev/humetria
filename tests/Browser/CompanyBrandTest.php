@@ -101,3 +101,30 @@ it('lets whoever reads the address confirm it, without an account', function (bo
 
     expect($tenant->refresh()->reply_to_confirmed_at)->not->toBeNull();
 })->with($looks);
+
+it('shows the owner a company with its whole brand: both logos, its accent, its icon and its address confirmed', function (bool $dark, bool $mobile): void {
+    Illuminate\Support\Facades\Storage::fake('public');
+    $tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Grupo Altamar', 'brand_color' => '#1f3a8a', 'reply_to' => 'rh@grupoaltamar.mx', 'reply_to_confirmed_at' => now(), 'app_short_name' => 'Altamar']);
+    $image = function (int $width, int $height): string {
+        $canvas = imagecreatetruecolor($width, $height);
+        imagefill($canvas, 0, 0, (int) imagecolorallocate($canvas, 31, 58, 138));
+        $path = tempnam(sys_get_temp_dir(), 'brand').'.png';
+        imagepng($canvas, $path);
+
+        return $path;
+    };
+    resolve(App\Modules\Tenancy\Actions\SetTenantLogo::class)->handle($tenant, $image(300, 120));
+    resolve(App\Modules\Tenancy\Actions\SetTenantLogo::class)->handle($tenant, $image(300, 120), dark: true);
+    resolve(App\Modules\Tenancy\Actions\SetTenantAppIcon::class)->handle($tenant, $image(512, 512), '#ffffff');
+    test()->actingAs(ownerOf($tenant));
+
+    visitPage('tenancy/brand', '/admin/acme/brand', $dark, $mobile)
+        ->assertSee('Claro y oscuro')
+        ->assertSee('Color propio')
+        ->assertSee('Subido')
+        ->assertSee('Confirmado')
+        ->assertSee('Responder a: rh@grupoaltamar.mx')
+        ->assertPresent('[aria-label="Quitar: Logo para modo claro"]')
+        ->assertPresent('[aria-label="Quitar: Logo para modo oscuro"]')
+        ->assertPresent('[aria-label="Quitar: Ícono de la app"]');
+})->with($looks);

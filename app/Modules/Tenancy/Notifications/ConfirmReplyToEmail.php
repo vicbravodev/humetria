@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Notifications;
 
 use App\Modules\Billing\Contracts\MailBag;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -13,9 +14,9 @@ use Illuminate\Notifications\Notification;
 /**
  * The link that confirms the address a company's people's replies will reach («Configuración › Marca»): sent to that very
  * address, in Humetría's name (a notification of Tenancy: SendAsCompany leaves it the platform's), so whoever reads it
- * learns which company asked and that nothing happens unless they confirm.
+ * learns which company asked and that nothing happens unless they confirm. Queued encrypted: it carries a signed link.
  */
-final class ConfirmReplyToEmail extends Notification implements MailBag, ShouldQueue
+final class ConfirmReplyToEmail extends Notification implements MailBag, ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

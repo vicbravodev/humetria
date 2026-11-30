@@ -296,3 +296,13 @@ describe('the app of its people', function (): void {
         expect($this->tenant->refresh()->app_short_name)->toBeNull();
     });
 });
+
+it('lets the staff working as the owner change the brand too: the console has no field for the app', function (): void {
+    $this->actingAs(superadmin())->post(route('companies.impersonate', $this->tenant), supportEntry());
+
+    $this->put(route('tenant.brand.app.update', $this->tenant), ['icon_background' => '#1f3a8a', 'short_name' => 'Altamar'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('tenant.brand.edit', $this->tenant));
+
+    expect($this->tenant->refresh()->app_short_name)->toBe('Altamar');
+});
