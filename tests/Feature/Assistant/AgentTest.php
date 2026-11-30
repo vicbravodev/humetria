@@ -58,7 +58,7 @@ it('caches its tool definitions but not its instructions, which carry the open p
 it('works with the tools of the registry, built for its scope', function (): void {
     $tools = collect(HumiAssistant::make(scope: $this->scope)->tools());
 
-    expect($tools)->toHaveCount(8)
+    expect($tools)->toHaveCount(9)
         ->and($tools->map(fn (Tool $tool): string => $tool::class))->toContain(GetRiskResults::class, SearchRegulations::class);
 });
 
